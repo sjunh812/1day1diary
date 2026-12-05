@@ -295,17 +295,20 @@ object DiaryStreakSize {
     val artDot: Dp = 8.dp
     val artDotGap: Dp = DiarySpacing.x1
 
-    /** 1년 넘은 연속의 달 칸. 연도 이름 칸은 칸 앞 12까지 */
+    /** 1년 넘은 연속의 달 칸 */
     val artMonth: Dp = 14.dp
     val artMonthGap: Dp = 5.dp
     val artYearRowGap: Dp = DiarySpacing.x1_5
     val artYearLabel: Dp = 40.dp
 
+    /** 이름과 그림 사이의 최소 간격. 1배 글자는 최소 칸 안에 들어 Figma와 같음 */
+    val artLabelGap: Dp = DiarySpacing.x2
+
     /** 쓴 날 막대. 디자인 시스템 "막대 줄"과 같은 높이·사이 */
     val artBar: Dp = DiarySpacing.x2
     val artBarRowGap: Dp = DiarySpacing.x3
 
-    /** 막대 옆 일수 칸. "1,000일"이 한 줄에 들어감 */
+    /** 막대 옆 일수 칸 */
     val artCount: Dp = 48.dp
 
     /** 달 칸·막대 모서리(자료 그림 막대 끝 4) */

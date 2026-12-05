@@ -27,8 +27,11 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import kotlin.math.ceil
 import org.jetbrains.compose.resources.pluralStringResource
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -148,10 +151,12 @@ private fun MonthArt(years: List<YearMonths>, colors: StreakArtColors, progress:
         }
     // 움직이는 동안 칸마다 새로 만들지 않음
     val clip = remember { Path() }
+    val yearStyle = DiaryTheme.typography.micro.copy(color = colors.label)
+    val yearWidth = labelWidth(years.map { it.year.toString() }, yearStyle, DiaryStreakSize.artYearLabel)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DiaryStreakSize.artYearRowGap)) {
         years.forEachIndexed { row, year ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                YearLabel(year.year, colors)
+                BasicText(year.year.toString(), Modifier.width(yearWidth), style = yearStyle, maxLines = 1, softWrap = false)
                 Canvas(Modifier.weight(1f).height(DiaryStreakSize.artMonth)) {
                     val gap = DiaryStreakSize.artMonthGap.toPx()
                     val cell = minOf(DiaryStreakSize.artMonth.toPx(), (size.width - gap * (MONTHS - 1)) / MONTHS)
@@ -183,43 +188,41 @@ private fun MonthArt(years: List<YearMonths>, colors: StreakArtColors, progress:
 @Composable
 private fun WrittenArt(years: List<YearWritten>, colors: StreakArtColors, progress: () -> Float, modifier: Modifier = Modifier) {
     val type = DiaryTheme.typography
+    val yearStyle = type.caption.copy(color = colors.count)
+    val countStyle = type.captionStrong.copy(color = colors.value, textAlign = TextAlign.End)
+    // 연도는 지역 형식 없이 숫자 그대로
+    val names = years.map { it.year.toString() }
+    val counts = years.map { pluralStringResource(Res.plurals.streak_art_days, it.days, it.days.grouped()) }
+    val yearWidth = labelWidth(names, yearStyle, DiaryStreakSize.artYearLabel)
+    val countWidth = labelWidth(counts, countStyle, DiaryStreakSize.artCount)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DiaryStreakSize.artBarRowGap)) {
-        years.forEach { year ->
+        years.forEachIndexed { index, year ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(
-                    year.year.toString(),
-                    Modifier.width(DiaryStreakSize.artYearLabel),
-                    style = type.caption.copy(color = colors.count),
-                    maxLines = 1,
-                    softWrap = false
-                )
+                BasicText(names[index], Modifier.width(yearWidth), style = yearStyle, maxLines = 1, softWrap = false)
                 Canvas(Modifier.weight(1f).height(DiaryStreakSize.artBar)) {
                     val radius = CornerRadius(size.height / 2)
                     drawRoundRect(colors.track, cornerRadius = radius)
                     val bar = size.width * year.days / year.length * progress()
                     if (bar > 0f) drawRoundRect(colors.bar, size = Size(maxOf(bar, size.height), size.height), cornerRadius = radius)
                 }
-                BasicText(
-                    pluralStringResource(Res.plurals.streak_art_days, year.days, year.days.grouped()),
-                    Modifier.width(DiaryStreakSize.artCount),
-                    style = type.captionStrong.copy(color = colors.value, textAlign = TextAlign.End),
-                    maxLines = 1
-                )
+                BasicText(counts[index], Modifier.width(countWidth), style = countStyle, maxLines = 1, softWrap = false)
             }
         }
     }
 }
 
-/** 연도 이름(예: 2026). 지역 형식 없이 숫자 그대로 */
+/**
+ * 이름 칸 폭. 줄마다 같아 그림 끝이 맞음
+ * 언어·글자 크기로 이름이 길어지면 가장 긴 이름에 그림과의 사이를 더함
+ */
 @Composable
-private fun YearLabel(year: Int, colors: StreakArtColors) {
-    BasicText(
-        year.toString(),
-        Modifier.width(DiaryStreakSize.artYearLabel),
-        style = DiaryTheme.typography.micro.copy(color = colors.label),
-        maxLines = 1,
-        softWrap = false
-    )
+private fun labelWidth(texts: List<String>, style: TextStyle, min: Dp): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(texts, style, density, measurer) {
+        val widest = texts.maxOfOrNull { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width } ?: 0
+        maxOf(min, with(density) { widest.toDp() } + DiaryStreakSize.artLabelGap)
+    }
 }
 
 private inline fun DrawScope.clipRound(

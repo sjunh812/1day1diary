@@ -391,9 +391,9 @@ class StreakNewsTest {
         host.cancel()
     }
 
-    /** 알림 허용 창을 닫은 뒤에 물은 것으로 적음. 그 전에 앱이 꺼지면 다음에 다시 물음 */
+    /** 알림 허용 창을 띄운 뒤에 물은 것으로 적음. 그 전에 앱이 꺼지면 다음에 다시 물음 */
     @Test
-    fun notification_ask_is_recorded_after_it_closes() = runTest(dispatcher) {
+    fun notification_ask_is_recorded_after_it_is_shown() = runTest(dispatcher) {
         fixture.askDue = true
         val shell = growingShell(3, FakeAds(due = false))
         val news = newsOf(shell) { it !is SaveNews.AskNotification }

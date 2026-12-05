@@ -166,7 +166,7 @@ internal class StreakNewsTurn(
     }
 
     // 토스트의 [기록 보기]로 연 시트가 닫힌 뒤에 물음
-    // 물은 것은 창이 닫힌 뒤에 적음. 그 전에 잠기거나 앱이 꺼지면 다음에 연속 토스트나 카드가 뜨는 저장에 다시 물음
+    // 물은 것은 허용 창을 띄운 뒤에 적음. 그 전에 잠기거나 앱이 꺼지면 다음에 연속 토스트나 카드가 뜨는 저장에 다시 물음
     private suspend fun askNotification() {
         _sheet.first { !it }
         if (!notificationAskDue()) return

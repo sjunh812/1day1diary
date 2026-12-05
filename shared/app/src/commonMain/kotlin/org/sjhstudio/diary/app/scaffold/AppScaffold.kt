@@ -33,7 +33,6 @@ import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -139,7 +138,6 @@ import org.sjhstudio.diary.app.resources.tab_settings
 import org.sjhstudio.diary.app.resources.write_draft_kept
 import org.sjhstudio.diary.app.resources.write_failed
 import org.sjhstudio.diary.app.resources.write_new
-import org.sjhstudio.diary.app.resources.write_saved
 import org.sjhstudio.diary.app.settings.settingsEntries
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyArea
@@ -232,35 +230,34 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     val shell = koinViewModel<AppShellViewModel>()
     val adRemoval = koinViewModel<AdRemovalViewModel>()
     RewardNotSavedNotice(adRemoval, toast)
-    // 홈 칩과 저장 토스트가 함께 엶. 상세가 앞에 있어도 열려 앱 틀에 둠
-    var streakSheet by rememberSaveable { mutableStateOf(false) }
     val actions = remember(shell, adRemoval) {
-        ShellActions(shell.plan, shell.showAds, shell::screenShown, shell::saved, shell::restoreTrashed, adRemoval::open) {
-            streakSheet = true
-        }
+        ShellActions(
+            shell.plan,
+            shell.showAds,
+            shell::screenShown,
+            shell::saved,
+            shell::restoreTrashed,
+            adRemoval::open,
+            shell.streakNews::openSheet
+        )
     }
     AdRemovalSheets(adRemoval)
     FirstAdNotice(shell)
-    StreakNewsHost(shell, toast) { streakSheet = true }
-    if (streakSheet) {
-        StreakSheetRoute(
-            onShare = { days ->
-                streakSheet = false
-                nav.push(StreakShareKey(days))
-            },
-            onDismiss = { streakSheet = false }
-        )
+    StreakNewsHost(shell.streakNews, toast)
+    // 홈 칩과 연속 토스트가 함께 엶. 상세가 앞에 있어도 열려 앱 틀에 둠
+    // 공유 화면이 앞에 있는 동안만 숨겨 뒤로 가면 시트·카드로 돌아옴
+    val streakSheet by shell.streakNews.sheet.collectAsStateWithLifecycle()
+    val card by shell.streakNews.card.collectAsStateWithLifecycle()
+    val sharing = nav.top is StreakShareKey
+    if (streakSheet && !sharing) {
+        StreakSheetRoute(onShare = { days -> nav.push(StreakShareKey(days)) }, onDismiss = shell.streakNews::sheetClosed)
     }
-    val card by shell.card.collectAsStateWithLifecycle()
-    card?.let { shown ->
+    card?.takeUnless { sharing }?.let { shown ->
         AnniversaryCard(
             shown.anniversary,
             shown.art,
-            onShare = {
-                shell.cardClosed()
-                nav.push(StreakShareKey.of(shown.anniversary))
-            },
-            onDismiss = shell::cardClosed
+            onShare = { nav.push(StreakShareKey.of(shown.anniversary)) },
+            onDismiss = shell.streakNews::cardClosed
         )
     }
     val adNotice by shell.adNotice.collectAsStateWithLifecycle()
@@ -490,9 +487,6 @@ private class ShellActions(
     val onStreak: () -> Unit
 )
 
-/** 화면을 닫고 나서 앱 틀이 띄우는 알림 */
-private enum class Message { Saved, DraftKept }
-
 /** 토스트는 탭과 레일 위, 화면 아래쪽에 뜸(`docs/design.md` 토스트) */
 @Composable
 private fun ContentWithToast(
@@ -508,7 +502,6 @@ private fun ContentWithToast(
     rail: (@Composable () -> Unit)? = null
 ) {
     Box(modifier) {
-        val saved = stringResource(Res.string.write_saved)
         val draftKept = stringResource(Res.string.write_draft_kept)
         val trashed = stringResource(Res.string.detail_trashed)
         val undo = stringResource(Res.string.detail_trashed_undo)
@@ -521,7 +514,7 @@ private fun ContentWithToast(
             twoPane,
             onWrite,
             rail = rail,
-            notify = { message -> scope.launch { toast.show(if (message == Message.Saved) saved else draftKept) } },
+            onKeepDraft = { scope.launch { toast.show(draftKept) } },
             showText = { text -> scope.launch { toast.show(text) } },
             modifier = Modifier.fillMaxSize(),
             introPending = introPending,
@@ -559,7 +552,7 @@ private fun Content(
     twoPane: Boolean,
     onWrite: () -> Unit,
     rail: (@Composable () -> Unit)?,
-    notify: (Message) -> Unit,
+    onKeepDraft: () -> Unit,
     showText: (String) -> Unit,
     modifier: Modifier,
     /** 새 기능 시트가 뜰 차례이거나 떠 있음. 그동안 홈 팁을 띄우지 않음 */
@@ -742,12 +735,12 @@ private fun Content(
                             pop()
                             // 수정은 보던 상세로 돌아가고, 새 일기는 그 일기의 상세로 감
                             if ((nav.top as? EntryDetailKey)?.entryId != id) nav.openEntry(id)
-                            notify(Message.Saved)
+                            // 저장 토스트는 광고 뒤 연속 기록 소식과 함께 앱 틀 화면 모델이 정함
                             shell.onSaved(id)
                         },
                         onClosed = { kept ->
                             pop()
-                            if (kept) notify(Message.DraftKept)
+                            if (kept) onKeepDraft()
                         },
                         onPlus = { nav.push(PlusKey()) },
                         onConvenience = { nav.push(WriteConvenienceKey) }

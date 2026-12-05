@@ -80,8 +80,10 @@ class AppShellViewModel(
     private val askReview: suspend () -> Unit,
     /** 쓰기 알림·연속 알림 다시 맞추기 */
     private val refreshReminders: suspend () -> Unit = {},
-    /** 알림 허용을 물을 차례면 참. 한 번 참이면 다음부터 거짓 */
+    /** 알림 허용을 물을 차례면 참 */
     private val notificationAskDue: suspend () -> Boolean = { false },
+    /** 알림 허용을 물었음. 그 뒤로 [notificationAskDue]가 거짓 */
+    private val notificationAsked: suspend () -> Unit = {},
     private val screen: (String) -> Unit
 ) : ViewModel() {
     /** 일기가 있는지. 읽기 전에는 null(그동안 홈 쓰기 버튼을 숨김) */
@@ -96,13 +98,10 @@ class AppShellViewModel(
 
     private val _adNotice = MutableStateFlow(AdNotice.None)
 
-    private val streakTurn = StreakNewsTurn(streaks, notificationAskDue)
+    private val streakTurn = StreakNewsTurn(streaks, notificationAskDue, notificationAsked)
 
-    /** 저장 뒤 광고 차례가 끝나고 띄울 연속 기록 토스트와 알림 허용 묻기 */
-    val streakNews: Flow<StreakNews> = streakTurn.news
-
-    /** 기념일 카드 */
-    val card: StateFlow<AnniversaryCardState?> = streakTurn.card
+    /** 광고 차례가 끝난 뒤의 저장 소식, 기념일 카드, 기록 시트 */
+    val streakNews: StreakNews = streakTurn
 
     init {
         // 잠기면 저장 뒤 차례를 끝냄. 잠금을 풀자마자 안내나 광고가 뜨지 않게 함
@@ -160,6 +159,8 @@ class AppShellViewModel(
      */
     fun saved(entryId: String) {
         savedEntry = EntryDetailKey(entryId)
+        // 차례는 하나. 앞 저장의 토스트·알림 묻기는 새 저장 소식이 대신함. 잠금이 거둘 차례도 하나로 남음
+        adTurn?.cancel()
         adTurn =
             viewModelScope.launchSafely {
                 // 안내를 띄울지 읽는 동안 잠기면 띄우지 않음. 답하지 않았으니 다음 저장에 다시 뜸
@@ -174,22 +175,20 @@ class AppShellViewModel(
     }
 
     /**
-     * 광고 차례가 끝난 뒤(광고가 없었거나 닫힘). 기념일이면 카드, 늘었으면 2일째부터 토스트
-     * 카드나 토스트를 띄웠으면 리뷰 창은 다음으로 미룸. 광고 차례였던 저장([hadAdTurn])도 리뷰를 묻지 않음
+     * 광고 차례가 끝난 뒤(광고가 없었거나 닫힘). 기념일이면 카드, 늘었으면 2일째부터 연속 토스트, 둘 다 아니면 저장 토스트
+     * 카드나 연속 토스트를 띄웠으면 리뷰 창은 다음으로 미룸. 광고 차례였던 저장([hadAdTurn])도 리뷰를 묻지 않음
      */
     private suspend fun afterAdTurn(hadAdTurn: Boolean) {
         if (streakTurn.afterSave()) return
         // 잠기거나 저장한 일기를 떠나면 거둠
         if (!hadAdTurn && savedEntry != null) review = viewModelScope.launchSafely { askReview() }
+        streakTurn.show(SaveNews.Saved)
     }
 
     /** 홈이 앞에 있고 다른 시트가 없음. 미래 일기·복원으로 닿은 기념일이 있으면 카드 */
     fun homeShown() {
         viewModelScope.launchSafely { streakTurn.anniversary() }
     }
-
-    /** 카드의 [확인]·[공유하기]·바깥 */
-    fun cardClosed() = streakTurn.cardClosed()
 
     /** 휴지통으로 옮긴 일기 되돌리기 */
     fun restoreTrashed(id: String) {
@@ -259,10 +258,8 @@ val appShellModule =
                 },
                 askReview = get<PromptRepository>()::askReviewIfDue,
                 refreshReminders = get<Reminders>()::refresh,
-                notificationAskDue = {
-                    val reminders = get<StreakReminderRepository>()
-                    reminders.shouldAskNotificationAfterSave().also { due -> if (due) reminders.markNotificationAsked() }
-                },
+                notificationAskDue = get<StreakReminderRepository>()::shouldAskNotificationAfterSave,
+                notificationAsked = get<StreakReminderRepository>()::markNotificationAsked,
                 screen = get<Telemetry>()::screen
             )
         }

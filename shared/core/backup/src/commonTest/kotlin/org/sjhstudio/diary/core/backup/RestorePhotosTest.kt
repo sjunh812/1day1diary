@@ -130,7 +130,7 @@ class RestorePhotosTest {
         assertIs<RestorePreparation.Ready>(cut.pick(zip))
         cut.merge()
         val result = assertIs<RestoreState.Done>(cut.finished()).result
-        cut.dismiss()
+        b.dismiss(cut)
         gateFree()
         app.coroutineContext.job.cancelAndJoin()
         return result
@@ -192,7 +192,7 @@ class RestorePhotosTest {
 
         assertEquals(2, result.photosPending)
         assertEquals(PhotoStop.NO_SPACE, result.photosStop)
-        controller.dismiss()
+        b.dismiss(controller)
         gateFree()
         assertTrue(fs.exists(held))
         b.freeBytes = 1_000_000_000
@@ -306,9 +306,7 @@ class RestorePhotosTest {
         b.store.update { it.copy(accountKey = "sub-1") }
         val cut = b.controller(scope, photos = CutDrive(drive, after = 0))
         val result = cut.restoreLatest()
-        cut.dismiss()
-        // 닫기의 사본 정리는 뒤에서 돎. 같은 폴더를 쓰는 다음 컨트롤러와 엇갈리지 않게 끝날 때까지 기다림
-        until { !fs.exists(b.work / "incoming") }
+        b.dismiss(cut)
         gateFree()
         return result
     }
@@ -396,7 +394,7 @@ class RestorePhotosTest {
         b.store.update { it.copy(accountKey = "sub-1") }
         val controller = b.controller(backgroundScope)
         controller.restoreLatest()
-        controller.dismiss()
+        b.dismiss(controller)
         gateFree()
         val kept = b.scheduler.restoreKept
         val again = b.controller(backgroundScope)
@@ -666,7 +664,7 @@ class RestorePhotosTest {
         assertIs<RestorePreparation.Ready>(first.pick(zip))
         first.merge()
         assertIs<RestoreState.Done>(first.finished())
-        first.dismiss()
+        b.dismiss(first)
         // 받던 파일이 깨져 찾을 수 없는 사진으로 굳음
         val photos = b.db.backupDao().allMedia()
         photos.forEach { row ->
@@ -697,7 +695,7 @@ class RestorePhotosTest {
         first.prepare(first.backups().entriesOrNull!!.first().snapshotName)
         first.merge()
         assertIs<RestoreState.Done>(first.finished())
-        first.dismiss()
+        b.dismiss(first)
         val row = b.db.backupDao().allMedia().single()
         fs.delete(b.media / requireNotNull(row.fileName))
         b.db.mediaDao().update(row.copy(status = MediaStatus.MISSING.id))

@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.testing
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.LocalDate
 import org.sjhstudio.diary.core.data.streak.StreakRepository
@@ -35,7 +36,13 @@ class FakeStreakRepository(
         restoredCount++
     }
 
-    override suspend fun art(anniversary: Anniversary): StreakArt? = art
+    /** 있으면 그림 읽기가 이 값이 끝날 때까지 멈춤. 실제 저장소처럼 읽는 사이를 만듦 */
+    var artGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun art(anniversary: Anniversary): StreakArt? {
+        artGate?.await()
+        return art
+    }
 
     override suspend fun reminderHour(): Int = hour
 

@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -52,13 +53,13 @@ class StreakNewsTest {
         return shell
     }
 
-    /** 앱 틀처럼 소식을 받아 적고 닫음. [close]가 거짓이면 띄운 채로 둠 */
-    private fun TestScope.newsOf(shell: AppShellViewModel, close: () -> Boolean = { true }): List<SaveNews> {
+    /** 앱 틀처럼 소식을 받아 적고 닫음. [close]가 거짓인 소식은 띄운 채로 둠 */
+    private fun TestScope.newsOf(shell: AppShellViewModel, close: (SaveNews) -> Boolean = { true }): List<SaveNews> {
         val news = mutableListOf<SaveNews>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             shell.streakNews.news.filterNotNull().collect {
                 news += it.news
-                if (close()) shell.streakNews.newsClosed(it.id)
+                if (close(it.news)) shell.streakNews.newsClosed(it.id)
             }
         }
         return news
@@ -105,6 +106,30 @@ class StreakNewsTest {
         assertEquals(0, fixture.reviews)
     }
 
+    /** 광고가 떠 있는 동안은 소식을 띄우지 않고 닫힌 뒤에 띄움 */
+    @Test
+    fun toast_waits_until_the_ad_closes() = runTest(dispatcher) {
+        val closed = CompletableDeferred<Unit>()
+        val ads =
+            object : AfterSaveAds {
+                override suspend fun prepare() = Unit
+
+                override suspend fun show(): Boolean {
+                    closed.await()
+                    return true
+                }
+            }
+        val shell = growingShell(3, ads)
+        val news = newsOf(shell)
+        shell.saved("e1")
+        advanceUntilIdle()
+        assertEquals(emptyList(), news)
+
+        closed.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf<SaveNews>(SaveNews.Streak(3)), news)
+    }
+
     /** 기념일이면 토스트 대신 카드, 리뷰 창은 다음으로 */
     @Test
     fun anniversary_card_replaces_the_toast_and_defers_the_review() = runTest(dispatcher) {
@@ -144,9 +169,14 @@ class StreakNewsTest {
     fun home_shows_the_card_once() = runTest(dispatcher) {
         val card = Anniversary.StreakDays(30, LocalDate(2026, 11, 6))
         fixture.streaks.nextAnniversary = card
+        // 홈이 그림을 읽는 사이 저장 뒤 차례가 겹침
+        val loading = CompletableDeferred<Unit>()
+        fixture.streaks.artGate = loading
         val shell = fixture.shell(ads = FakeAds(due = false))
         shell.homeShown()
         shell.saved("e1")
+        advanceUntilIdle()
+        loading.complete(Unit)
         advanceUntilIdle()
         assertEquals(card, shell.streakNews.card.value?.anniversary)
         assertEquals(listOf<Anniversary>(card), fixture.streaks.shown)
@@ -244,6 +274,29 @@ class StreakNewsTest {
         assertEquals(listOf<SaveNews>(SaveNews.Saved), news)
     }
 
+    /** 카드 그림을 읽는 사이 잠겨 차례를 거두면 본 것으로 적지 않음. 홈을 다시 열면 뜸 */
+    @Test
+    fun locking_while_the_card_art_loads_keeps_the_card_for_later() = runTest(dispatcher) {
+        val card = Anniversary.StreakDays(7, LocalDate(2026, 12, 1))
+        val loading = CompletableDeferred<Unit>()
+        val shell = growingShell(7, FakeAds(due = false))
+        fixture.streaks.nextAnniversary = card
+        fixture.streaks.artGate = loading
+        shell.saved("e1")
+        advanceUntilIdle()
+        fixture.locked.value = true
+        advanceUntilIdle()
+        assertNull(shell.streakNews.card.value)
+        assertEquals(emptyList(), fixture.streaks.shown)
+
+        fixture.locked.value = false
+        loading.complete(Unit)
+        shell.homeShown()
+        advanceUntilIdle()
+        assertEquals(card, shell.streakNews.card.value?.anniversary)
+        assertEquals(listOf<Anniversary>(card), fixture.streaks.shown)
+    }
+
     /** 지우기·자정으로 줄었다가 다시 늘면 토스트 */
     @Test
     fun toast_returns_after_the_streak_drops() = runTest(dispatcher) {
@@ -312,16 +365,19 @@ class StreakNewsTest {
     /** 토스트의 [기록 보기]로 연 시트가 닫힌 뒤에 알림 허용을 물음 */
     @Test
     fun notification_waits_for_the_sheet() = runTest(dispatcher) {
+        // 화면 모델이 닫기 안에서 바로 이어 돌아도(Main.immediate) 시트가 먼저 열려 있음
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         fixture.askDue = true
         val shell = growingShell(3, FakeAds(due = false))
         val news = mutableListOf<SaveNews>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            shell.streakNews.news.filterNotNull().collect {
-                news += it.news
-                if (it.news is SaveNews.Streak) shell.streakNews.openSheet()
-                shell.streakNews.newsClosed(it.id)
+        // 앱 틀은 따로 돎. 시험이 기다리게 배경이 아닌 곳에 두고 끝에 멈춤
+        val host =
+            launch(StandardTestDispatcher(testScheduler)) {
+                shell.streakNews.news.filterNotNull().collect {
+                    news += it.news
+                    shell.streakNews.newsClosed(it.id, openSheet = it.news is SaveNews.Streak)
+                }
             }
-        }
         shell.saved("e1")
         advanceUntilIdle()
         assertEquals(listOf<SaveNews>(SaveNews.Streak(3)), news)
@@ -331,6 +387,23 @@ class StreakNewsTest {
         shell.streakNews.sheetClosed()
         advanceUntilIdle()
         assertEquals(listOf(SaveNews.Streak(3), SaveNews.AskNotification), news)
+        assertFalse(fixture.askDue)
+        host.cancel()
+    }
+
+    /** 알림 허용 창을 닫은 뒤에 물은 것으로 적음. 그 전에 앱이 꺼지면 다음에 다시 물음 */
+    @Test
+    fun notification_ask_is_recorded_after_it_closes() = runTest(dispatcher) {
+        fixture.askDue = true
+        val shell = growingShell(3, FakeAds(due = false))
+        val news = newsOf(shell) { it !is SaveNews.AskNotification }
+        shell.saved("e1")
+        advanceUntilIdle()
+        assertEquals(listOf(SaveNews.Streak(3), SaveNews.AskNotification), news)
+        assertTrue(fixture.askDue)
+
+        shell.streakNews.newsClosed(shell.streakNews.news.value!!.id)
+        advanceUntilIdle()
         assertFalse(fixture.askDue)
     }
 

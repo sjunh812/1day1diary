@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.app.scaffold
 
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -7,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.sjhstudio.diary.core.data.streak.StreakRepository
 import org.sjhstudio.diary.core.model.Anniversary
 import org.sjhstudio.diary.core.model.StreakArt
@@ -19,7 +21,7 @@ sealed interface SaveNews {
     /** "🔥 N일째 일기를 썼어요". 저장 토스트를 대신함 */
     data class Streak(val days: Int) : SaveNews
 
-    /** 토스트·카드·기록 시트가 닫힌 뒤 알림 허용을 한 번 물음(스펙 016 FR-008) */
+    /** 연속 토스트·카드·기록 시트가 닫힌 뒤 알림 허용을 한 번 물음(스펙 016 US4.4) */
     data object AskNotification : SaveNews
 }
 
@@ -40,8 +42,11 @@ interface StreakNews {
     /** 기록 시트. 홈 칩과 연속 토스트의 [기록 보기]가 엶. 닫을 때까지 두어 공유 화면에서 돌아오면 다시 보임 */
     val sheet: StateFlow<Boolean>
 
-    /** [id] 소식이 아직 떠 있을 때만 내림. 늦게 닫힌 앞 토스트가 새 소식을 내리지 않게 */
-    fun newsClosed(id: Long)
+    /**
+     * [id] 소식이 아직 떠 있을 때만 내림. 늦게 닫힌 앞 토스트가 새 소식을 내리지 않게
+     * [openSheet]는 연속 토스트의 [기록 보기]
+     */
+    fun newsClosed(id: Long, openSheet: Boolean = false)
 
     /** 카드의 [확인]·바깥 */
     fun cardClosed()
@@ -126,7 +131,9 @@ internal class StreakNewsTurn(
         }
     }
 
-    override fun newsClosed(id: Long) {
+    override fun newsClosed(id: Long, openSheet: Boolean) {
+        // 시트를 먼저 열어 알림 허용 묻기가 시트가 닫힐 때까지 기다리게 함
+        if (openSheet) _sheet.value = true
         _news.update { shown -> shown.takeUnless { it?.id == id } }
     }
 
@@ -136,8 +143,10 @@ internal class StreakNewsTurn(
             cardLock.withLock {
                 if (_card.value != null) return@withLock false
                 val anniversary = streaks.anniversary() ?: return@withLock false
-                streaks.markShown(anniversary)
+                // 그림을 읽고 띄운 뒤에 본 것으로 적음. 읽는 사이 거두면 다음에 다시 뜸
                 _card.value = AnniversaryCardState(anniversary, streaks.art(anniversary))
+                // 띄운 카드는 차례를 거둬도 본 것으로 남김
+                withContext(NonCancellable) { streaks.markShown(anniversary) }
                 true
             }
         if (shown) _card.first { it == null }
@@ -157,7 +166,7 @@ internal class StreakNewsTurn(
     }
 
     // 토스트의 [기록 보기]로 연 시트가 닫힌 뒤에 물음
-    // 물은 것은 띄운 뒤에 적음. 그 전에 잠기거나 앱이 꺼지면 다음 저장에 다시 물음
+    // 물은 것은 창이 닫힌 뒤에 적음. 그 전에 잠기거나 앱이 꺼지면 다음에 연속 토스트나 카드가 뜨는 저장에 다시 물음
     private suspend fun askNotification() {
         _sheet.first { !it }
         if (!notificationAskDue()) return

@@ -107,8 +107,7 @@ class AppShellViewModel(
         // 잠기면 저장 뒤 차례를 끝냄. 잠금을 풀자마자 안내나 광고가 뜨지 않게 함
         viewModelScope.launchSafely {
             locked.filter { it }.collect {
-                adTurn?.cancel()
-                removalWait?.cancel()
+                turn?.cancel()
                 review?.cancel()
                 _adNotice.value = AdNotice.None
             }
@@ -126,11 +125,8 @@ class AppShellViewModel(
     /** 광고를 볼 사람이 홈에 처음 옴. 앱 추적 허용(iOS)을 아직 묻지 않았으면 물음 */
     fun homeReady() = askTracking()
 
-    /** 저장 뒤 광고 차례. 화면을 옮겨도 이어지고 잠기면 거둠 */
-    private var adTurn: Job? = null
-
-    /** [광고 없애기]로 연 시트가 끝나길 기다리는 광고 차례. 화면을 옮겨도 이어지고 잠기면 거둠 */
-    private var removalWait: Job? = null
+    /** 저장 뒤 차례(첫 광고 안내, 광고, 소식). 화면을 옮겨도 이어지고 잠기면 거둠 */
+    private var turn: Job? = null
 
     /** 광고 차례가 아니었을 때의 리뷰 요청. 저장한 일기 상세를 떠나거나 잠기면 거둠 */
     private var review: Job? = null
@@ -160,8 +156,8 @@ class AppShellViewModel(
     fun saved(entryId: String) {
         savedEntry = EntryDetailKey(entryId)
         // 차례는 하나. 앞 저장의 토스트·알림 묻기는 새 저장 소식이 대신함. 잠금이 거둘 차례도 하나로 남음
-        adTurn?.cancel()
-        adTurn =
+        turn?.cancel()
+        turn =
             viewModelScope.launchSafely {
                 // 안내를 띄울지 읽는 동안 잠기면 띄우지 않음. 답하지 않았으니 다음 저장에 다시 뜸
                 // 안내가 뜨면 답한 뒤 광고와 그 뒤 차례를 이음(confirmAdNotice, removeAdsFirst)
@@ -198,7 +194,7 @@ class AppShellViewModel(
     /** 안내에서 [확인]이나 바깥. 광고를 띄움 */
     fun confirmAdNotice() {
         if (!answerNotice(next = AdNotice.None)) return
-        adTurn =
+        turn =
             viewModelScope.launchSafely {
                 ads.show()
                 afterAdTurn(hadAdTurn = true)
@@ -212,7 +208,7 @@ class AppShellViewModel(
     fun removeAdsFirst() {
         if (!answerNotice(next = AdNotice.AwaitingRemoval)) return
         removal.open()
-        removalWait =
+        turn =
             viewModelScope.launchSafely {
                 removal.state.first { it.idle }
                 _adNotice.value = AdNotice.None

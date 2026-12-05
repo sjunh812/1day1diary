@@ -27,22 +27,28 @@ internal fun StreakNewsHost(streakNews: StreakNews, toast: DiaryToastState) {
     val shown by streakNews.news.collectAsStateWithLifecycle()
     LaunchedEffect(shown, toast, notifications) {
         val current = shown ?: return@LaunchedEffect
-        when (val news = current.news) {
-            SaveNews.Saved -> toast.show(getString(Res.string.write_saved))
+        val openSheet =
+            when (val news = current.news) {
+                SaveNews.Saved -> {
+                    toast.show(getString(Res.string.write_saved))
+                    false
+                }
 
-            is SaveNews.Streak -> {
-                val text =
-                    when (news.days) {
-                        2 -> getString(Res.string.streak_toast_two)
-                        3 -> getString(Res.string.streak_toast_three)
-                        else -> getPluralString(Res.plurals.streak_toast, news.days, news.days.grouped())
-                    }
-                // 시트를 먼저 열어 알림 허용 묻기가 시트가 닫힐 때까지 기다리게 함
-                if (toast.show(text, getString(Res.string.streak_toast_action)) == DiaryToastResult.ActionPerformed) streakNews.openSheet()
+                is SaveNews.Streak -> {
+                    val text =
+                        when (news.days) {
+                            2 -> getString(Res.string.streak_toast_two)
+                            3 -> getString(Res.string.streak_toast_three)
+                            else -> getPluralString(Res.plurals.streak_toast, news.days, news.days.grouped())
+                        }
+                    toast.show(text, getString(Res.string.streak_toast_action)) == DiaryToastResult.ActionPerformed
+                }
+
+                SaveNews.AskNotification -> {
+                    notifications.askInContext()
+                    false
+                }
             }
-
-            SaveNews.AskNotification -> notifications.askInContext()
-        }
-        streakNews.newsClosed(current.id)
+        streakNews.newsClosed(current.id, openSheet)
     }
 }

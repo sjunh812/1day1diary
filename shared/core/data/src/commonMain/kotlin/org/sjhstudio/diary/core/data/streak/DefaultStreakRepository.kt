@@ -6,7 +6,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -16,6 +15,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.sjhstudio.diary.core.data.Today
+import org.sjhstudio.diary.core.data.diary.rejoiningOr
 import org.sjhstudio.diary.core.data.diary.toDayMoods
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.datastore.StreakStore
@@ -54,13 +54,13 @@ class DefaultStreakRepository(
 ) : StreakRepository {
     private val entries get() = db.value.entryDao()
 
-    /** 홈 칩과 기록 시트. 읽지 못하면 연속 없음 */
+    /** 홈 칩과 기록 시트. 처음부터 읽지 못하면 연속 없음 */
     @OptIn(ExperimentalCoroutinesApi::class)
     override val streak: Flow<Streak> =
         today.date
             .flatMapLatest { day -> entries.writtenDates(day.toString()).map { Streak.of(it.toDates(), day) } }
             .flowOn(compute)
-            .catch { if (it is Exception) emit(Streak.NONE) else throw it }
+            .rejoiningOr(Streak.NONE)
             .distinctUntilChanged()
 
     /** 기록 시트 최근 7일. 그날 기분은 달력과 같이 마지막으로 고른 기분 */
@@ -73,7 +73,7 @@ class DefaultStreakRepository(
                     recentDays(day, toDayMoods(rows).mapValues { it.value.mood })
                 }
             }.flowOn(compute)
-            .catch { if (it is Exception) emit(emptyList()) else throw it }
+            .rejoiningOr(emptyList())
             .distinctUntilChanged()
 
     /**

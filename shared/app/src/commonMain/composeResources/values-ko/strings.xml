@@ -31,7 +31,6 @@
     <string name="streak_toast_two">🔥 이틀째 일기를 썼어요</string>
     <string name="streak_toast_three">🔥 3일째, 작심삼일을 넘겼어요</string>
     <plurals name="streak_toast">
-        <item quantity="one">🔥 %1$s일째 일기를 썼어요</item>
         <item quantity="other">🔥 %1$s일째 일기를 썼어요</item>
     </plurals>
     <string name="streak_toast_action">기록 보기</string>

@@ -86,7 +86,7 @@
     <string name="streak_share_story">9:16</string>
     <string name="streak_share_square">1:1</string>
     <string name="streak_share_button">Share</string>
-    <string name="streak_share_failed">Couldn’t create the image. Please tap again.</string>
+    <string name="streak_share_failed">Couldn't create the image. Please tap again.</string>
     <string name="streak_share_reward_title">Watch a short ad to share</string>
     <string name="streak_share_reward_body">You can share as soon as the ad ends.</string>
     <string name="streak_share_reward_cancel">Cancel</string>

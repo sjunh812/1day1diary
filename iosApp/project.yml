@@ -87,8 +87,8 @@ targets:
         # 연속 기록 공유 창에서 이미지 저장을 고를 때 묻는다. 없으면 iOS가 앱을 바로 끝낸다.
         NSPhotoLibraryAddUsageDescription: Used only to save your streak image to Photos.
         # 편의 기능에서 자동 입력을 켜거나 장소 시트의 내 위치 가져오기를 누를 때 묻는다.
-        NSLocationWhenInUseUsageDescription: Your location is checked only to add weather and place to new entries. It is not stored.
-        # 홈 목록의 첫 광고를 받기 직전에 한 번 묻는다(docs/DECISIONS.md 2026-11-12 ATT).
+        NSLocationWhenInUseUsageDescription: Your location is checked only to add weather and place to your entries. It isn't stored.
+        # 광고를 볼 사람이 홈에 처음 올 때 한 번 묻는다(docs/DECISIONS.md 2026-12-02 ATT).
         NSUserTrackingUsageDescription: If you allow, you'll see ads that match your interests. Your diary entries are never used for ads.
         # 설정 앱의 앱별 언어에 화면 언어를 모두 올린다(docs/design.md 여러 언어).
         CFBundleLocalizations:

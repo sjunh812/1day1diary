@@ -60,7 +60,7 @@
     <string name="settings_reminder">通知</string>
     <string name="reminder_value_off">關閉</string>
     <string name="reminder_value_blocked">通知已關閉</string>
-    <string name="reminder_body">每天在同一時間提醒你寫日記。</string>
+    <string name="reminder_body">在你設定的時間提醒你寫日記。</string>
     <string name="reminder_time">提醒時間</string>
     <string name="reminder_save">儲存</string>
     <string name="reminder_permission_title">通知已關閉</string>
@@ -220,14 +220,12 @@
     <string name="licenses_weather_license">CC BY 4.0</string>
     <!-- 연속 알림 문구(스펙 016 FR-008). 숫자만, 일기 내용 없음 -->
     <plurals name="streak_notify_title">
-        <item quantity="one">🔥 今天寫就是第%1$s天</item>
         <item quantity="other">🔥 今天寫就是第%1$s天</item>
     </plurals>
     <string name="streak_notify_first">今天的事今天寫下，記得最清楚。</string>
     <string name="streak_notify_hurdle">三分鐘熱度的關卡，撐過今天就好。</string>
     <string name="streak_notify_week">距離一週只剩一天。</string>
     <plurals name="streak_notify_milestone">
-        <item quantity="one">距離%1$s天只剩一天。</item>
         <item quantity="other">距離%1$s天只剩一天。</item>
     </plurals>
     <string name="streak_notify_keep">在這裡停下太可惜了。</string>

@@ -49,17 +49,17 @@
         <item quantity="one">Day %1$s of writing every day</item>
         <item quantity="other">Day %1$s of writing every day</item>
     </plurals>
-    <string name="anniversary_week_line">You haven’t missed a single day all week.</string>
-    <string name="anniversary_since_line">You haven’t missed a day since %1$s.</string>
+    <string name="anniversary_week_line">You haven't missed a single day all week.</string>
+    <string name="anniversary_since_line">You haven't missed a day since %1$s.</string>
     <plurals name="anniversary_years_line">
         <item quantity="one">Over %1$s year of writing every day. Day one was %2$s.</item>
         <item quantity="other">Over %1$s years of writing every day. Day one was %2$s.</item>
     </plurals>
     <plurals name="anniversary_written_title">
-        <item quantity="one">You’ve written on %1$s day</item>
-        <item quantity="other">You’ve written on %1$s days</item>
+        <item quantity="one">You've written on %1$s day</item>
+        <item quantity="other">You've written on %1$s days</item>
     </plurals>
-    <string name="anniversary_written_line">Even with days off, look how far you’ve come.</string>
+    <string name="anniversary_written_line">Even with days off, look how far you've come.</string>
     <string name="anniversary_share">Share</string>
     <string name="anniversary_confirm">OK</string>
     <plurals name="streak_art_days">

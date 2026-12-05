@@ -87,7 +87,7 @@ class RestorePhotoAccountTest {
         cut.prepare(cut.backups().entriesOrNull!!.first().snapshotName)
         cut.merge()
         val result = assertIs<RestoreState.Done>(cut.finished()).result
-        cut.dismiss()
+        b.dismiss(cut)
         gateFree()
         return result
     }

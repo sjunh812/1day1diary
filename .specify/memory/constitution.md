@@ -47,7 +47,7 @@
 
 - 일기와 사진을 보관하는 서버를 두지 않는다. 저장 공간은 사용자 본인의 클라우드를 쓴다. 우리 비용은 0원이다.
 - 꼭 필요한 작은 서버 일(공지, 새 버전 소개, 기능 스위치)은 카드 등록 없이 쓰고 한도를 넘으면 과금이 아니라 차단되는 무료 플랜에서만 돈다.
-- 앱에 들어가는 라이브러리와 글꼴은 상업 이용과 앱 내장이 허락된 라이선스만 쓴다. Google 서비스(Firebase Analytics·Crashlytics·Remote Config, Play 결제, 광고를 넣으면 AdMob), Apple 서비스, RevenueCat(월 매출 $2,500까지 무료)은 예외로 둔다(사용자 결정 2026-10-31).
+- 앱에 들어가는 라이브러리와 글꼴은 상업 이용과 앱 내장이 허락된 라이선스만 쓴다. Google 서비스(Firebase Analytics·Crashlytics·Remote Config, Play 결제, 광고(AdMob)), Apple 서비스, RevenueCat(월 매출 $2,500까지 무료)은 예외로 둔다(사용자 결정 2026-10-31).
 - 피할 수 없는 비용은 Apple Developer Program 연 99달러다.
 
 까닭: 개인 개발자가 사용자가 늘어도 비용 걱정 없이 오래 운영할 수 있어야 한다.
@@ -101,4 +101,4 @@
 - 버전은 유의적 버전을 따른다. 원칙을 빼거나 뜻을 바꾸면 MAJOR, 원칙이나 절을 더하면 MINOR, 표현만 다듬으면 PATCH다.
 - 모든 스펙과 계획은 Constitution Check에서 이 원칙을 하나씩 확인한다.
 
-**Version**: 0.13.2 | **Ratified**: 2026-10-31 | **Last Amended**: 2026-11-30
+**Version**: 0.13.3 | **Ratified**: 2026-10-31 | **Last Amended**: 2026-12-06

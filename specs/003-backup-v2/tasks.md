@@ -94,7 +94,7 @@ description: "스펙 003 백업 v2 작업 목록"
 - [x] T033 [P] [US1] `shared/core/backup/{test}/core/backup/BackupRunnerTest.kt`: 처음 백업(폴더·README·`appProperties`), 두 번째 백업은 새 사진만, 같은 사진은 드라이브에 하나, 목록 파일이 마지막, 확인값이 다르면 다시 올림, 완료 뒤에만 `last_success_at`·`sync_base`
 - [x] T034 [P] [US1] `{test}/core/backup/BackupInterruptionTest.kt`: 사진 올리는 중 끊김·앱 종료(상태 파일에서 잇기), 세션 만료, 목록 파일 전 끊김(목록에 안 보임, 이전 백업 그대로), 이미 올린 사진 재전송 0(SC-002)
 - [x] T035 [P] [US1] `{test}/core/backup/BackupAccountTest.kt`: 토큰 만료 → 한 번 새로 받기 → `AUTH`, 다른 계정이면 `backup_media`가 섞이지 않음, 드라이브에서 폴더를 지우면 새로 만들고 처음부터, 폴더 이름을 바꿔도 `appProperties`로 이어짐
-- [x] T036 [P] [US1] `{test}/core/backup/RetentionPolicyTest.kt`, `MediaJanitorTest.kt`: 기기마다 최근 5개 + 달마다 1개, 다른 기기 백업 안 건드림, 목록 파일 없는 스냅샷 7일 뒤 정리, `diary.unrefSince` 30일, 다시 가리키면 지움, 모두 휴지통으로
+- [ ] T036 [P] [US1] `{test}/core/backup/RetentionPolicyTest.kt`, `MediaJanitorTest.kt`(사진 정리와 이 시험은 아직 없음, 2026-12-06 확인): 기기마다 최근 5개 + 달마다 1개, 다른 기기 백업 안 건드림, 목록 파일 없는 스냅샷 7일 뒤 정리, `diary.unrefSince` 30일, 다시 가리키면 지움, 모두 휴지통으로
 - [x] T037 [P] [US1] `{test}/core/backup/BackupConcurrencyTest.kt`: 백업 중 일기 쓰기·수정·삭제 → 다음 백업에 들어가고 이번 스냅샷은 한 시점. 이전·복원 중에는 백업이 시작되지 않음 2026-11-05: 시험 5건. 백업과 복원이 잠금 하나(`BackupGate`)를 나누게 했고, 기록 이전이 끝나기 전에는 백업이 돌지 않는다. 복원은 도는 백업을 기다린다
 - [x] T038 [P] [US1] `{test}/core/backup/LargeBackupTest.kt`: 일기 1만 편·사진 1만 장(가짜 바이트, 한 장 30MB 몇 개)이 메모리 상한 안에서 끝까지, 진행 숫자가 바이트 단위로 나아감(SC-005) 2026-11-05: `androidHostTest`에 뒀다. 내용을 쌓지 않는 대역 드라이브로 돌았고 힙 증가 64MB 상한 안에서 끝난다
 
@@ -103,7 +103,7 @@ description: "스펙 003 백업 v2 작업 목록"
 - [x] T039 [US1] `shared/core/backup/{kt}/core/backup/DriveLayout.kt`: 루트·`snapshots`·`media` 폴더 찾기와 만들기(`appProperties`, 같은 종류 여럿이면 가장 먼저 만든 것), README 올리기(문자열 리소스 `backup_readme_body`), 스냅샷 이름 규칙
 - [x] T040 [US1] `{kt}/core/backup/UploadPlanner.kt`: 드라이브 `media/` 목록으로 `backup_media` 맞추기 → 올릴 사진 정하기(공간·Wi-Fi 규칙은 US4·US5에서 채울 자리) → 목록 파일의 `media` 칸 만들기
 - [x] T041 [US1] `{kt}/core/backup/BackupRunner.kt`: 상태 기계(data-model.md 백업), `backup/state.json` 쓰기·잇기, 사진 → 스냅샷 → 목록 파일, 파일마다 `sha256Checksum`(없으면 MD5) 확인, 동시에 2장(research O5), 다시 하기 규칙, 끝나면 `sync_base`·`BackupStore` 고치기
-- [x] T042 [US1] `{kt}/core/backup/RetentionPolicy.kt`, `MediaJanitor.kt`: `contracts/backup-format.md` "보관과 정리"
+- [ ] T042 [US1] `{kt}/core/backup/RetentionPolicy.kt`, `MediaJanitor.kt`(`MediaJanitor`는 아직 없음, 2026-12-06 확인): `contracts/backup-format.md` "보관과 정리"
 - [x] T043 [US1] `shared/core/platform/{android}/core/platform/AndroidBackupScheduler.kt` 지금 백업: Android 14 이상 `BackupTransferJobService`(사용자가 시작한 데이터 전송, 진행 알림), 13 이하 급한 작업 + `setForeground`(`dataSync`), `onTimeout`·작업 멈춤에서 상태 남기기(research R14) 2026-11-05: 작업 관리자 하나로 모든 버전을 처리했다(`BackupNowWorker`, 급한 작업 + `dataSync` 진행 알림). research R14의 Android 14 전용 경로는 만들지 않아 `RUN_USER_INITIATED_JOBS`를 뺐다. 실제 드라이브로 느린 네트워크에서 지금 백업을 누르고 앱을 나가도 포그라운드 서비스로 끝까지 도는 것을 API 36 에뮬레이터에서 봤다. 연결 직후 자동 백업이 먼저 돌면 그 작업이 끝날 때까지 지키도록 고쳤다. 사진이 많은 큰 백업과 복원은 일기 12,004편·사진 1,948장으로 에뮬레이터에서 왕복해 일치를 확인했다(2026-11-05). 실기기는 남았다
 - [ ] T044 [P] [US1] `shared/core/platform/{ios}/core/platform/IosBackupScheduler.kt`와 `iosApp/iosApp/Backup/ContinuedBackupTask.swift`: 앞에서는 공통 코드로, iOS 26 이상은 `BGContinuedProcessingTask`로 넘겨 진행 보고, 17~25는 `beginBackgroundTask` 안에서 조각(research R15)
 - [x] T045 [US1] `shared/feature/backup/{kt}/feature/backup/BackupSettingsScreen.kt`·`BackupSettingsViewModel.kt`: 연결, 상태(마지막 성공, 사진 n/N), 지금 백업과 진행, 자동 백업, "백업에서 복원하기"와 "백업 설정" 두 줄(복원은 지금 백업 버튼과 떨어뜨림, FR-027). `BackupOptionsScreen.kt`: 계정, 사진은 Wi-Fi에서만, 파일로 백업하기, 연결 끊기(드라이브 백업은 지우지 않음 안내). Figma "화면" 백업 (B1), 백업 설정 (B13), 드라이브 연결 (B2)

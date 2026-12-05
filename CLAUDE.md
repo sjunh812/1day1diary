@@ -1,7 +1,7 @@
 # 1일 1일기
 
 바쁜 사람을 위한 간편한 일기장(`org.sjhstudio.diary`). Java/Kotlin View 앱 1.7.4(35, `app/`)를 Compose Multiplatform으로 다시 만들어
-Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으로 냈다. 지금 버전은 2.3.0(52)이다. 리뉴얼 기획은 `docs/PRD.md`에 있다.
+Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으로 냈다. 지금 버전은 Android 2.4.0(53), iOS 2.4.1(55)이다. 리뉴얼 기획은 `docs/PRD.md`에 있다.
 
 ## 문서
 

@@ -1,6 +1,6 @@
 # 스토어 출시 준비
 
-Play는 1.7.4를 쓰던 앱을 2.0.0(2026-11-15)부터 리뉴얼 앱으로 업데이트했고, App Store에는 2.0.1로 새로 냈다. 지금은 2.3.0 (52)이 두 스토어에 있다. 2.1.0부터 두 스토어의 버전과 빌드 번호를 맞추고, 다음 빌드 번호는 53이다.
+Play는 1.7.4를 쓰던 앱을 2.0.0(2026-11-15)부터 리뉴얼 앱으로 업데이트했고, App Store에는 2.0.1로 새로 냈다. 지금은 Android 2.4.0 (53), iOS 2.4.1 (55)이 나가 있다. 2.1.0부터 두 스토어의 버전과 빌드 번호를 맞춘다. 2.4.0은 iOS만 반려 뒤 54로 다시 냈고, 2.4.1은 iOS 이름·검색어만 바꾼 판이라 번호가 어긋났다. 다음 빌드 번호는 56이다.
 규격과 정책은 바뀌니 제출 직전에 출처를 다시 본다.
 
 ## 업데이트가 이어지려면 (Play)
@@ -325,17 +325,17 @@ D11은 닫혔다. 2026-11-27에 중국 본토와 러시아·벨라루스를 뺀 
 
 - 회원 계정이 없다. 구글 로그인은 백업을 사용자 본인의 구글 드라이브에 두는 권한만 받는다(4.8 Sign in with Apple, 5.1.1(v) 계정 삭제에 해당하지 않음). 백업을 시험할 구글 계정이 필요하면 심사용 계정을 따로 적는다.
 - 구매 복원은 설정 > Plus 화면에 있다.
-- 추적 허용 창 띄우는 순서: "The App Tracking Transparency prompt appears right before the first full-screen ad: write and save one entry, then tap OK on the ad notice." 광고를 받지 못했어도 이 순간에 뜬다(`docs/DECISIONS.md` 2026-11-16).
+- 추적 허용 창 띄우는 순서: "The App Tracking Transparency prompt appears the first time the home screen opens after onboarding." 광고를 받지 못했어도 이때 뜬다. Plus·광고 제거 사용자에게는 뜨지 않는다(`docs/DECISIONS.md` 2026-12-02).
 - 첫 구독 상품은 구독 그룹으로 넣어야 제출된다.
 
 ### 앱에 들어 있는 것
 
 | 항목 | 상태 | 자리 |
 | --- | --- | --- |
-| 권한 문구(Face ID, 카메라, 위치, 추적) 여덟 언어 | 있음 | `iosApp/project.yml`, `*.lproj/InfoPlist.strings` |
-| 사진 고르기 | 권한 문구가 필요 없다. 시스템 사진 고르기는 앱에 보관함 권한을 주지 않는다 | FileKit |
-| 알림 | 매일 알림과 백업 알림 모두 기기 안 알림이다. 푸시 권한(APNs)과 인증서는 쓰지 않는다 | `IosReminderScheduler`, `IosBackupNotifier` |
-| 추적 동의(ATT) | 첫 광고(목록·보상형·전면)를 받기 직전에 한 번 묻는다. 전면 광고 차례에는 광고를 받았는지와 상관없이 묻는다. 거절해도 광고는 나온다 | `GoogleAdsBridge` |
+| 권한 문구(Face ID, 카메라, 위치, 추적, 사진 저장) 여덟 언어 | 있음 | `iosApp/project.yml`, `*.lproj/InfoPlist.strings` |
+| 사진 | 고르기는 권한 문구가 필요 없다. 시스템 사진 고르기는 앱에 보관함 권한을 주지 않는다. 연속 기록 이미지를 사진에 저장할 때만 추가 권한(`NSPhotoLibraryAddUsageDescription`)을 묻는다 | FileKit, 연속 기록 공유 화면 |
+| 알림 | 쓰기 알림, 연속 기록 알림, 백업 알림 모두 기기 안 알림이다. 푸시 권한(APNs)과 인증서는 쓰지 않는다 | `IosReminderScheduler`, `IosStreakReminderScheduler`, `IosBackupNotifier` |
+| 추적 동의(ATT) | 광고를 볼 사람이 온보딩 뒤 홈에 처음 올 때 한 번 묻는다. 새 기능 시트나 광고 안내가 떠 있으면 닫힌 뒤 묻는다. 거절해도 광고는 나온다 | `GoogleAdsBridge` |
 | 광고 동의 창(UMP) | EEA·영국·스위스에서만 첫 목록 광고 직전에 뜨고, 그다음 추적 허용을 묻는다(`docs/business.md` 광고 동의) | `GoogleAdsBridge` |
 | 개인정보 매니페스트 | 앱이 직접 쓰는 필수 사유 API 네 가지(남은 공간, 파일 시각, 부팅 시각, UserDefaults)를 적었다. 수집 데이터는 SDK(Firebase, Google 광고, GoogleSignIn)가 각자 매니페스트로 알린다. RevenueCat은 KMP SDK 안에 정적으로 묶여 와서 자체 매니페스트가 따라오지 않으므로, 그 매니페스트의 구매 기록(앱 기능, 연결 안 됨)을 우리 매니페스트에 옮겨 적었다 | `iosApp/iosApp/PrivacyInfo.xcprivacy` |
 | 수출 규정 | 표준 HTTPS만 써서 `ITSAppUsesNonExemptEncryption`을 false로 뒀다. TestFlight가 빌드마다 묻지 않는다 | `iosApp/project.yml` |

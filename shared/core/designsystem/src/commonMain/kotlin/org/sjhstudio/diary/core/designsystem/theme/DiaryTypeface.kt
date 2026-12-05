@@ -47,7 +47,7 @@ internal fun TextStyle.fittedTo(metrics: DiaryFontMetrics?): TextStyle {
 /**
  * 한글 잉크 높이를 Pretendard에 맞추는 글자 크기 배율
  * 본문 줄 높이 안에서 잉크를 가운데에 둘 수 있는 데까지만 키움
- * 줄 상자에 비해 잉크가 아주 작고 아래에 있는 글꼴(나눔손글씨 응원해)은 끝까지 키우면 가운데로 올릴 자리가 없음
+ * 줄 상자에 비해 잉크가 아주 작고 아래에 있는 글꼴(나눔손글씨 힘내라는 말보단)은 끝까지 키우면 가운데로 올릴 자리가 없음
  */
 internal val DiaryFontMetrics.sizeScale: Float
     get() {

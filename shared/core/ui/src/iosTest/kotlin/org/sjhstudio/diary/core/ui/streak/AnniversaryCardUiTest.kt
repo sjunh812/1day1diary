@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.ui.streak
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -106,6 +107,29 @@ class AnniversaryCardUiTest {
         onNode(hasText(line)).assertExists()
     }
 
+    /** 다 찬 그림부터 그리면 바로 끝남. 공유에서 돌아오거나 화면을 돌려도 다시 차오르지 않음 */
+    @Test
+    fun a_filled_card_does_not_fill_again() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var filledEnds = 0
+        var freshEnds = 0
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Column {
+                    WeekCard(filled = true) { filledEnds++ }
+                    WeekCard(filled = false) { freshEnds++ }
+                }
+            }
+        }
+
+        mainClock.advanceTimeByFrame()
+        assertEquals(1, filledEnds)
+        assertEquals(0, freshEnds)
+
+        mainClock.advanceTimeBy(FILL_TIME)
+        assertEquals(1, freshEnds)
+    }
+
     /** 해가 많은 그림도 카드가 주어진 높이 안에 다 들어감. 그림만 줄어듦 */
     @Test
     fun long_art_shrinks_so_the_card_fits() = runComposeUiTest {
@@ -157,6 +181,16 @@ class AnniversaryCardUiTest {
     }
 
     @Composable
+    private fun WeekCard(filled: Boolean, onFillEnd: () -> Unit) = AnniversaryCardContent(
+        Anniversary.StreakDays(7, LocalDate(2026, 11, 29)),
+        StreakArt.Days(List(7) { Mood.GOOD }),
+        onShare = {},
+        onConfirm = {},
+        filled = filled,
+        onFillEnd = onFillEnd
+    )
+
+    @Composable
     private fun LongCard(maxHeight: Dp) = DiaryTheme(darkTheme = false) {
         AnniversaryCardContent(
             Anniversary.WrittenDays(10_000),
@@ -170,5 +204,8 @@ class AnniversaryCardUiTest {
 
     private companion object {
         const val CARD = "card"
+
+        /** 채우기(900ms)보다 넉넉히 */
+        const val FILL_TIME = 2_000L
     }
 }

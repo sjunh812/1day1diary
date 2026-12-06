@@ -112,7 +112,8 @@ fun AnniversaryCardContent(
     val fill = remember(anniversary) { Animatable(if (reduceMotion || filled) 1f else 0f) }
     val fillEnd by rememberUpdatedState(onFillEnd)
     LaunchedEffect(anniversary) {
-        fill.animateTo(1f, tween(FILL_MILLIS, easing = DiaryMotion.decelerate))
+        // 다 찬 그림은 같은 값으로 900ms를 돌지 않고 바로 끝
+        if (fill.value < 1f) fill.animateTo(1f, tween(FILL_MILLIS, easing = DiaryMotion.decelerate))
         fillEnd()
     }
     val padding = DiarySpacing.x6

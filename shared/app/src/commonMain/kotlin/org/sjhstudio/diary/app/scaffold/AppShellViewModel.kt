@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -115,7 +116,8 @@ class AppShellViewModel(
         // 기록 이전을 지난 뒤에만 만들어지는 화면 모델이라 여기서 일기를 봄
         // 첫 값으로 앱을 열 때, 그 뒤로 저장·삭제·복원마다 알림 문구와 시각을 맞춤
         viewModelScope.launchSafely {
-            streaks.streak.distinctUntilChanged().collectLatest {
+            // 읽지 못한 동안은 토스트 기준과 알림을 그대로 둠
+            streaks.streak.filterNotNull().distinctUntilChanged().collectLatest {
                 streakTurn.streakChanged(it.current)
                 refreshReminders()
             }

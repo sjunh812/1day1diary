@@ -87,7 +87,7 @@ class StreakShareViewModel(
     // 기록 시트에서 오면 지금 연속의 첫날. 그새 숫자가 바뀌었으면 오늘로 끝나는 연속으로 봄
     private suspend fun resolve(): Anniversary {
         if (target.written) return Anniversary.WrittenDays(target.days)
-        val start = target.start ?: streaks.streak.first().takeIf { it.current == target.days }?.start
+        val start = target.start ?: streaks.streak.first()?.takeIf { it.current == target.days }?.start
         return Anniversary.StreakDays(target.days, start ?: currentDate().minus(DatePeriod(days = target.days - 1)))
     }
 

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -127,7 +128,7 @@ class HomeViewModel(
     val chip: StateFlow<StreakChip?> =
         combine(
             // 처음 센 숫자, 그리고 줄었을 때(지우기·자정)는 움직이지 않고 그 숫자를 본 것으로 둠
-            streaks.streak.onEach { now -> seen.update { before -> before?.coerceAtMost(now.current) ?: now.current } },
+            streaks.streak.filterNotNull().onEach { now -> seen.update { before -> before?.coerceAtMost(now.current) ?: now.current } },
             seen
         ) { now, before ->
             StreakChip(now.current, now.writtenToday, previous = before?.takeIf { it < now.current }).takeIf { now.current >= CHIP_FROM }

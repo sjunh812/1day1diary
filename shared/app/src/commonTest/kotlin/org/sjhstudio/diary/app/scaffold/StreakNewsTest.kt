@@ -357,6 +357,31 @@ class StreakNewsTest {
         assertEquals(listOf(SaveNews.Streak(3), SaveNews.Streak(3)), news)
     }
 
+    /** 연속을 읽지 못하다 다시 읽은 값은 본 것으로 둠. 늘지 않은 저장에 연속 토스트가 뜨지 않음 */
+    @Test
+    fun streak_read_after_a_failed_read_is_not_announced_as_grown() = runTest(dispatcher) {
+        fixture.streaks.streak.value = null
+        val shell = fixture.shell(ads = FakeAds(due = false))
+        val news = newsOf(shell)
+        advanceUntilIdle()
+        fixture.streaks.streak.value = streakOf(5)
+        advanceUntilIdle()
+        shell.saved("e1")
+        advanceUntilIdle()
+        assertEquals(listOf<SaveNews>(SaveNews.Saved), news)
+    }
+
+    /** 연속을 읽지 못하면 연속 소식 없이 저장 토스트 */
+    @Test
+    fun saving_while_the_streak_cannot_be_read_shows_the_saved_toast() = runTest(dispatcher) {
+        fixture.streaks.streak.value = null
+        val shell = fixture.shell(ads = FakeAds(due = false))
+        val news = newsOf(shell)
+        shell.saved("e1")
+        advanceUntilIdle()
+        assertEquals(listOf<SaveNews>(SaveNews.Saved), news)
+    }
+
     /** 연속이 없는 첫날에는 묻지 않음. 연속 알림이 쓸모 있는 때에 물음 */
     @Test
     fun notification_is_not_asked_without_a_streak() = runTest(dispatcher) {

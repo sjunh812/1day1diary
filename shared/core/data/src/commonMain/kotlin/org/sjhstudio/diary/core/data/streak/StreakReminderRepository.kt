@@ -40,12 +40,9 @@ class StreakReminderRepository(
     /** 오늘 썼으면 오늘 것을 지우고 내일 하나, 오늘 아직이면 오늘 하나, 연속이 없거나 꺼져 있으면 없음 */
     suspend fun refresh() {
         if (!dataReady()) return
-        val plan =
-            if (preferences.enabled.first()) {
-                streakReminderPlan(streaks.streak.first(), streaks.reminderHour(), clock.now(), timeZone(), streaks.lastDayHard())
-            } else {
-                null
-            }
+        // 꺼져 있으면 취소. 켜져 있는데 연속을 읽지 못하면 맞춰 둔 알림을 그대로 둠
+        val streak = if (preferences.enabled.first()) streaks.streak.first() ?: return else null
+        val plan = streak?.let { streakReminderPlan(it, streaks.reminderHour(), clock.now(), timeZone(), streaks.lastDayHard()) }
         if (plan == null) scheduler.cancel() else scheduler.schedule(plan.at, text(plan.copy))
     }
 
@@ -55,7 +52,8 @@ class StreakReminderRepository(
      */
     suspend fun due(): ReminderText? {
         if (!preferences.enabled.first() || !dataReady()) return null
-        return dueStreakReminder(streaks.streak.first(), streaks.lastDayHard())?.let { text(it) }
+        // 연속을 읽지 못하면 울리지 않음
+        return streaks.streak.first()?.let { dueStreakReminder(it, streaks.lastDayHard()) }?.let { text(it) }
     }
 
     /** 저장 뒤 알림 권한을 물을지. 연속 알림이 켜져 있고, 허용 전이고, 앞서 묻지 않았을 때 한 번 */

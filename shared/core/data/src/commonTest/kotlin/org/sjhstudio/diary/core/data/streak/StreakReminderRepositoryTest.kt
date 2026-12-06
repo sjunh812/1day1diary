@@ -101,6 +101,18 @@ class StreakReminderRepositoryTest {
         assertNull(repository.due())
     }
 
+    /** 연속을 잠시 읽지 못하면 맞춰 둔 알림을 지우지 않고, 울릴 때는 울리지 않음 */
+    @Test
+    fun unreadable_streak_keeps_the_reminder_and_stays_silent() = runTest {
+        streaks.streak.value = streak(current = 4, writtenToday = false)
+        repository.refresh()
+        val scheduled = scheduler.calls.size
+        streaks.streak.value = null
+        repository.refresh()
+        assertEquals(scheduled, scheduler.calls.size)
+        assertNull(repository.due())
+    }
+
     /** 기록 이전 전에는 일기 DB를 열지 않아 아무것도 하지 않음 */
     @Test
     fun before_migration_touches_nothing() = runTest {

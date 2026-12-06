@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.data.streak.StreakRepository
 import org.sjhstudio.diary.core.model.RecentDay
@@ -32,7 +33,7 @@ private const val SHARE_FROM = 2
 /** 기록 시트 숫자와 최근 7일 */
 class StreakSheetViewModel(streaks: StreakRepository) : ViewModel() {
     val state: StateFlow<StreakSheetState?> =
-        combine(streaks.streak, streaks.recentDays, ::StreakSheetState)
+        combine(streaks.streak.filterNotNull(), streaks.recentDays, ::StreakSheetState)
             .stateInSafely(viewModelScope, WhileUiSubscribed, null)
 }
 

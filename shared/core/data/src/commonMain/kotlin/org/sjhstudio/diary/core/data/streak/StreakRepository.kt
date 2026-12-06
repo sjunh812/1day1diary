@@ -9,8 +9,11 @@ import org.sjhstudio.diary.core.model.StreakArt
 
 /** 연속 기록(스펙 016). 홈 칩·기록 시트, 기념일 카드, 알림 시각과 쉬어 간 날 */
 interface StreakRepository {
-    /** 홈 칩과 기록 시트. 읽지 못하면 연속 없음 */
-    val streak: Flow<Streak>
+    /**
+     * 홈 칩과 기록 시트. 읽지 못하는 동안은 null이고 잠시 뒤 다시 읽음
+     * 연속 없음(0)과 갈라야 저장 토스트 기준·알림이 읽지 못한 값을 사실로 믿지 않음
+     */
+    val streak: Flow<Streak?>
 
     /** 기록 시트 최근 7일 */
     val recentDays: Flow<List<RecentDay>>

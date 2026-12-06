@@ -19,7 +19,7 @@ class FakeStreakRepository(
     var art: StreakArt? = null,
     var hardDay: Boolean = false
 ) : StreakRepository {
-    override val streak = MutableStateFlow(streak)
+    override val streak = MutableStateFlow<Streak?>(streak)
     override val recentDays = MutableStateFlow(recent)
     val shown = mutableListOf<Anniversary>()
     var notificationAsked = false

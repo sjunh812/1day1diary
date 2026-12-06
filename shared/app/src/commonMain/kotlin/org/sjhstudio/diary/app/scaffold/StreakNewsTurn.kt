@@ -120,11 +120,12 @@ internal class StreakNewsTurn(
 
     // 이번 저장으로 늘었으면 띄울 토스트. 2일째부터는 날수, 끊긴 뒤 다시 1일째면 새 출발
     private suspend fun grownNews(): SaveNews? {
-        val streak = streaks.streak.first()
+        // 읽지 못하면 연속 소식 없이 저장 토스트
+        val streak = streaks.streak.first() ?: return null
         val grew = streak.current > (announced ?: 0)
         announced = maxOf(announced ?: 0, streak.current)
-        if (!grew || !streak.writtenToday) return null
         return when {
+            !grew || !streak.writtenToday -> null
             streak.current >= TOAST_FROM -> SaveNews.Streak(streak.current, streaks.lastDayHard())
             streak.brokenBefore -> SaveNews.Restart
             else -> null

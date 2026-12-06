@@ -13,6 +13,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -68,7 +69,7 @@ class StreakRepositoryTest {
     fun streak_recounts_at_local_midnight() = runTest {
         write(4, 3, 2, 1, 0)
         val seen = Channel<Streak>(Channel.UNLIMITED)
-        val job = backgroundScope.launch { repo().streak.collect { seen.send(it) } }
+        val job = backgroundScope.launch { repo().streak.filterNotNull().collect { seen.send(it) } }
 
         val first = seen.receive()
         assertEquals(5, first.current)
@@ -91,13 +92,13 @@ class StreakRepositoryTest {
     fun trashed_entries_are_not_counted() = runTest {
         write(2, 1, 0)
         trash("d1-null")
-        val streak = repo().streak.first()
+        val streak = repo().streak.filterNotNull().first()
         assertEquals(1, streak.current)
         assertEquals(3 - 1, streak.daysWritten)
         assertTrue(streak.brokenBefore)
 
         db.entryDao().setDeletedAt("d1-null", deletedAt = null, now = 2L)
-        assertEquals(3, repo().streak.first { it.current == 3 }.current)
+        assertEquals(3, repo().streak.filterNotNull().first { it.current == 3 }.current)
     }
 
     /** 앞날짜 일기는 그날이 와야 셈. 오늘 아직이면 어제까지 */
@@ -105,7 +106,7 @@ class StreakRepositoryTest {
     fun future_entries_count_only_when_their_day_comes() = runTest {
         write(3, 2, 1)
         db.seed(entry("tomorrow", date = today.plus(1).toString()))
-        val streak = repo().streak.first()
+        val streak = repo().streak.filterNotNull().first()
         assertEquals(3, streak.current)
         assertFalse(streak.writtenToday)
         assertEquals(3, streak.daysWritten)
@@ -116,9 +117,9 @@ class StreakRepositoryTest {
     fun back_filling_updates_the_running_count() = runTest {
         write(5, 4, 2, 1, 0)
         val repo = repo()
-        assertEquals(3, repo.streak.first().current)
+        assertEquals(3, repo.streak.filterNotNull().first().current)
         write(3)
-        val joined = repo.streak.first { it.current == 6 }
+        val joined = repo.streak.filterNotNull().first { it.current == 6 }
         assertEquals(day(5), joined.start)
         assertFalse(joined.brokenBefore)
     }

@@ -56,13 +56,12 @@ class DefaultStreakRepository(
 ) : StreakRepository {
     private val entries get() = db.value.entryDao()
 
-    /** 홈 칩과 기록 시트. 처음부터 읽지 못하면 연속 없음 */
     @OptIn(ExperimentalCoroutinesApi::class)
-    override val streak: Flow<Streak> =
+    override val streak: Flow<Streak?> =
         today.date
             .flatMapLatest { day -> entries.writtenDates(day.toString()).map { Streak.of(it.toDates(), day) } }
             .flowOn(compute)
-            .rejoiningOr(Streak.NONE)
+            .rejoiningOr<Streak?>(null)
             .distinctUntilChanged()
 
     /** 기록 시트 최근 7일. 그날 기분은 달력과 같이 마지막으로 고른 기분 */

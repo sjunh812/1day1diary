@@ -96,6 +96,7 @@ targets:
           - ko
           - ja
           - zh-Hant
+          - zh-Hans
           - es
           - pt
           - de

@@ -41,9 +41,10 @@ abstract class StringResourceCheckTask : DefaultTask() {
                 val ownProblems = reference.plurals("one", where) + reference.plurals("other", where) + reference.escapes(where)
                 ownProblems +
                     LOCALES.flatMap { (locale, quantities) ->
-                        val file = File(english.parentFile.parentFile, "values-$locale/${english.name}")
+                        val folder = folder(locale, where)
+                        val file = File(english.parentFile.parentFile, "$folder/${english.name}")
                         if (!file.exists()) {
-                            listOf("$where: values-$locale/${english.name}이 없다")
+                            listOf("$where: $folder/${english.name}이 없다")
                         } else {
                             compare(reference, parse(file), file.relativeTo(base).invariantSeparatorsPath, quantities)
                         }
@@ -68,6 +69,10 @@ abstract class StringResourceCheckTask : DefaultTask() {
         quantities.forEach { addAll(translated.plurals(it, where)) }
         addAll(translated.escapes(where))
     }
+
+    // Compose는 문자 체계 없는 기기(zh-HK)를 문자 체계 달린 폴더로 잇지 않아 번체를 values-zh에 둠
+    private fun folder(locale: String, where: String): String =
+        if (locale == "b+zh+Hant" && "composeResources" in where) "values-zh" else "values-$locale"
 
     private fun Strings.plurals(quantity: String, where: String): List<String> =
         entries.filter { it.value.kind == "plurals" && quantity !in it.value.quantities }
@@ -114,6 +119,7 @@ abstract class StringResourceCheckTask : DefaultTask() {
                 "ko" to listOf("other"),
                 "ja" to listOf("other"),
                 "b+zh+Hant" to listOf("other"),
+                "b+zh+Hans" to listOf("other"),
                 "es" to listOf("one", "other"),
                 "pt" to listOf("one", "other"),
                 "de" to listOf("one", "other"),

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="letter_arrived">你有一封信 💌</string>
+    <string name="letter_open">打开信件</string>
+    <string name="letter_title">开发者的一封信</string>
+    <string name="letter_hello">您好，我是\n1日1日记的开发者 👋</string>
+    <string name="letter_short">我知道这个 App 曾让您感到不便，所以将它**从头**重新打造。**现在照片也能一起备份**，也加入了实用的新功能。\n\n为了能持续更新，我加入了广告和付费功能。相应地，我向您做出两个承诺。</string>
+    <string name="letter_sign">SeoJuNyang 敬上</string>
+    <string name="letter_start">继续</string>
+    <string name="onboarding_backup_title">照片也能一起备份</string>
+    <string name="onboarding_backup_body">开启自动备份后，每天会将日记备份到你的 Google 云端硬盘一次。\n换了设备，日记和照片也都还在。</string>
+    <string name="onboarding_write_title">一天一行就够了</string>
+    <string name="onboarding_write_body">选个心情，随手写几行。</string>
+    <string name="onboarding_own_title">只存在你的设备和云端硬盘</string>
+    <string name="onboarding_own_body">不用注册。连同照片\n备份到你自己的 Google 云端硬盘。</string>
+    <string name="onboarding_next">下一步</string>
+    <string name="onboarding_start">开始使用</string>
+    <string name="onboarding_skip">跳过</string>
+    <plurals name="letter_moved"><item quantity="other">至今您已写下**%1$s篇日记**。\n衷心感谢您一直使用这个还不完美的 App。</item></plurals>
+    <string name="letter_promise_free">您一直在用的功能将继续免费</string>
+    <string name="letter_promise_ads">阅读或写日记时不会显示广告</string>
+    <string name="letter_close">恳请您继续支持 🙇‍♂️</string>
+    <string name="onboarding_style_title">让文字更有变化</string>
+    <string name="onboarding_style_body">试试粗体、文字颜色、荧光笔和清单。\n写的时候会自动保存草稿。</string>
+    <string name="onboarding_trash_title">不小心删除了？没关系</string>
+    <string name="onboarding_trash_body">30天内都能从回收站恢复日记。</string>
+    <string name="letter_to">致所有使用1日1日记的您</string>
+    <string name="letter_feedback_invite">如果有想要的功能，欢迎告诉我们。</string>
+    <string name="letter_feedback">提供意见</string>
+    <string name="onboarding_find_title">搜索和统计更方便</string>
+    <string name="onboarding_find_body">按心情、天气或日期范围找日记，\n还能看每周、每月或每年的心情。</string>
+    <string name="onboarding_tablet_title">平板上空间更大</string>
+    <string name="onboarding_tablet_body">列表和日记并排显示，\n接上键盘就能马上写。</string>
+    <string name="onboarding_look_back_title">回顾过去的日子</string>
+    <string name="onboarding_look_back_body">一眼看出心情的变化，\n还能按心情、天气或日期范围找日记。</string>
+    <!-- 새 기능 안내 시트 -->
+    <string name="intro_mood_title">心情主题登场了</string>
+    <string name="intro_mood_body">可以把心情表情换成喜欢的主题。</string>
+    <string name="intro_mood_point_moods">心情增加到 15 种</string>
+    <string name="intro_mood_point_themes">有 5 种免费主题、4 种 Plus 主题</string>
+    <string name="intro_close">关闭</string>
+    <string name="intro_mood_open">查看心情主题</string>
+</resources>

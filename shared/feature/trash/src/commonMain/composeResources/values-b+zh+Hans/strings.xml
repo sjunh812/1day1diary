@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="trash_title">回收站</string>
+    <string name="trash_empty">清空</string>
+    <string name="trash_notice">日记会在30天后永久删除。</string>
+    <string name="trash_empty_title">回收站是空的</string>
+    <string name="trash_empty_body">删除的日记可在30天内从这里恢复。</string>
+    <string name="trash_restore">恢复</string>
+    <string name="trash_delete_forever">永久删除</string>
+    <string name="trash_restored">已恢复</string>
+    <string name="trash_confirm_title">要永久删除吗？</string>
+    <string name="trash_confirm_delete">删除</string>
+    <string name="trash_confirm_body_one">这篇日记会被删除，无法恢复。</string>
+    <string name="trash_row_when">%1$s %2$s</string>
+    <plurals name="trash_days_left">
+        <item quantity="other">剩下%1$d天</item>
+    </plurals>
+    <plurals name="trash_confirm_body_all">
+        <item quantity="other">回收站中的%1$s篇日记会被删除，无法恢复。</item>
+    </plurals>
+</resources>

@@ -295,11 +295,11 @@ UI 서체는 Pretendard 한 벌(SIL OFL)이고 굵기는 400·500·600·700이�
 
 ## 여러 언어
 
-한국어, 영어, 일본어, 번체 중국어, 스페인어, 포르투갈어(브라질), 독일어, 프랑스어로 낸다. 맞는 언어가 없으면 영어다(2026-11-01 사용자 요청, 2026-11-27 다섯 언어 추가, `docs/DECISIONS.md`).
+한국어, 영어, 일본어, 중국어(번체·간체), 스페인어, 포르투갈어(브라질), 독일어, 프랑스어로 낸다. 맞는 언어가 없으면 영어다(2026-11-01 사용자 요청, 2026-11-27 다섯 언어 추가, 2026-12-06 간체 추가, `docs/DECISIONS.md`).
 
-- **문자열**: 모듈마다 `composeResources/values`(영어), `values-ko`, `values-ja`, `values-b+zh+Hant`, `values-es`, `values-pt`, `values-de`, `values-fr`에 같은 이름으로 둔다.
-  Android 앱 껍데기(`composeApp/src/main/res`)와 iOS 앱 이름(`iosApp/iosApp/*.lproj/InfoPlist.strings`, 중국어는 `zh-Hant.lproj`)도 같다. 빌드의 `stringResourceCheck`가 빠진 이름, 남는 이름, `%1$s` 자리가 다른 것을 잡는다.
-- **중국어는 번체만**: 폴더를 문자 체계로 나눠(`b+zh+Hant`) 대만·홍콩·마카오 기기에만 나온다. 간체 기기는 영어다. 간체를 쓰는 중국 본토에는 내지 않는다(`docs/release.md` 출시 국가).
+- **문자열**: 모듈마다 `composeResources/values`(영어), `values-ko`, `values-ja`, `values-zh`(번체), `values-b+zh+Hans`(간체), `values-es`, `values-pt`, `values-de`, `values-fr`에 같은 이름으로 둔다.
+  Android 앱 껍데기(`composeApp/src/main/res`, 번체는 `values-b+zh+Hant`)와 iOS 앱 이름(`iosApp/iosApp/*.lproj/InfoPlist.strings`, 중국어는 `zh-Hant.lproj`·`zh-Hans.lproj`)도 같다. 빌드의 `stringResourceCheck`가 빠진 이름, 남는 이름, `%1$s` 자리가 다른 것을 잡는다.
+- **중국어 두 벌**: 간체 기기(`zh-Hans-*`)는 간체, 대만·홍콩·마카오와 문자 체계가 없는 중국어 기기(iOS 홍콩 `zh-HK`)는 번체다. Compose 리소스는 문자 체계 없는 기기 언어를 문자 체계 달린 폴더로 잇지 않고, 두 폴더가 다 문자 체계를 달면 그런 기기에서 두 폴더가 함께 걸려 앱이 꺼진다. 그래서 번체는 `values-zh`(문자 체계 없음), 간체는 `values-b+zh+Hans`에 둔다. Android 앱 껍데기와 iOS는 운영체제가 문자 체계를 채워 `b+zh+Hant`·`b+zh+Hans`, `zh-Hant.lproj`·`zh-Hans.lproj`로 둔다. 중국 본토에는 내지 않는다(`docs/release.md` 출시 국가).
 - **개수 문구**는 `plurals`로 둔다. 영어·스페인어·포르투갈어·독일어·프랑스어는 `one`·`other`, 한국어·일본어·중국어는 `other` 하나다. 없는 꼴(프랑스어 `many` 등)은 `other`를 쓴다. 숫자 둘이 든 문장은 앞 숫자로 꼴을 고른다.
 - **말투와 표기**
   - 한국어: 위 "화면 배치 원칙"의 문구 줄.
@@ -311,13 +311,14 @@ UI 서체는 Pretendard 한 벌(SIL OFL)이고 굵기는 400·500·600·700이�
     오류는 무슨 일·까닭·할 일을 사용자 눈으로 쓴다([SmartHR Design System 표기](https://smarthr.design/products/contents/idiomatic-usage/count/),
     [기호](https://smarthr.design/products/contents/idiomatic-usage/symbol/), [오류 메시지](https://smarthr.design/products/contents/error-messages/overview/)).
   - 번체 중국어: 대만 낱말(裝置, 檔案, 備份, 還原, 設定), 사용자는 你, 편지는 您. 전각 문장부호, 숫자·영문은 반각이고 한자와 숫자 사이를 띄지 않는다.
+  - 간체 중국어: 번체 문구를 글자 변환한 뒤 본토 앱 낱말로 바꿨다(设备, 文件, 账号, 网络, 设置, 恢复, 撤销, 屏幕). 사용자는 你, 편지는 您. 문장부호와 숫자 표기는 번체와 같고 따옴표는 “ ”.
   - 스페인어: 중남미 중립형, tú(개발자의 편지만 한국어 합니다체에 맞춰 usted). 스페인에서도 읽히게 지역 말을 피한다. 포르투갈어: 브라질, você. 독일어: du(편지까지). 프랑스어: vous, 물음표·느낌표·쌍점 앞에 좁은 줄바꿈 없는 공백(U+202F), « » 따옴표.
-  - 다섯 언어는 원어민 검수 없이 낸다(2026-11-27, 영어·일본어와 같음). 지적이 오면 고친다.
+  - 다섯 언어와 간체는 원어민 검수 없이 낸다(2026-11-27·2026-12-06, 영어·일본어와 같음). 지적이 오면 고친다.
   - 낱말은 플랫폼과 맞춘다. 권한 허용·Allow·許可, 설정·Settings·設定, 저장 공간·storage·ストレージ, 기록 이전·transfer·移行.
   - 같은 뜻은 한 낱말로 쓴다(2026-11-07). 일기 한 편·entry·1件, 일기 전체·diary·日記, 기록 이전·transfer·移行, 예전 앱·previous version·以前のアプリ,
     복원·Restore·復元, 되돌리기·Undo·元に戻す, 기기·device·デバイス(휴대폰·태블릿 구분 없이 이 낱말만 씀, 2026-11-15), 비밀번호·passcode·パスコード, 돌아보기·Insights·ふりかえり.
 - **따옴표**: Compose 리소스는 `\'`와 `\"`를 풀지 않아 역슬래시가 화면에 그대로 나온다. 그냥 따옴표로 쓰고, `stringResourceCheck`가 막는다.
-- **글꼴**: 기본 글꼴일 때 일본어·중국어 밖의 화면은 Pretendard다. 일본어·중국어 화면은 시스템 글꼴이다(iOS 히라기노 산스·PingFang TC, Android Noto Sans CJK. 일본어는 열린 결정 D13의 추천안으로 두었고, 일본 사용자 문의가 들어오면 정한다). 판단은 `usesSystemFont`. 글꼴을 고르면 언어와 상관없이 그 글꼴이고, 없는 글자는 시스템 글꼴로 채워진다.
+- **글꼴**: 기본 글꼴일 때 일본어·중국어 밖의 화면은 Pretendard다. 일본어·중국어 화면은 시스템 글꼴이다(iOS 히라기노 산스·PingFang TC·SC, Android Noto Sans CJK. 일본어는 열린 결정 D13의 추천안으로 두었고, 일본 사용자 문의가 들어오면 정한다). 판단은 `usesSystemFont`. 글꼴을 고르면 언어와 상관없이 그 글꼴이고, 없는 글자는 시스템 글꼴로 채워진다.
   Pretendard는 가나 184자는 있지만 한자가 없어 섞으면 한 낱말 안에서 글꼴이 바뀐다.
 - **줄바꿈**: 글의 언어를 따른다. 화면 글은 화면 언어다. 한국어·일본어는 Android 13 이상에서 구절 단위로 바꾼다(`LineBreak.WordBreak.Phrase`).
   언어를 한국어로 묶지 않는다. 묶으면 일본어 한자가 한국어 글자 모양으로 그려진다(한중일 통합 한자).

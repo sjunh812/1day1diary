@@ -22,6 +22,7 @@ fun featureSurveyUrl(language: String): String {
         "ko" -> "1FAIpQLSdPvleZ5KnV9QbCScs7shJNHFb_LNVaRTUqw8z2h8iUY4IA_Q"
         "ja" -> "1FAIpQLSdG284xIU9O8aRD38SgCUjO2QJDDRJMLR0evHsv3I6tm5Y7_w"
         "zh-Hant" -> "1FAIpQLSdwCt7PIWJnpUpg3omFc1gdNUnXSBhE1POH1Z9DWSpg7ish1w"
+        "zh-Hans" -> "1FAIpQLScf7zjFCYBSvi-J0gj7_70UVfAelTkO4mnwgSIBg0sAURXOew"
         "es" -> "1FAIpQLSe1F9J978-sKxmDaxTiKhZ_zuAIWKfidn4v9WZUfd7GZXNrRw"
         "pt" -> "1FAIpQLSe3bhYWQmlii3M_XBDX1mYbqvMoWShtRRRFlKOnrmraeTLZkg"
         "de" -> "1FAIpQLSerozrDYia8IITujzGgNdrigu3i_agfgFWDgTPm3idoeLJPuQ"

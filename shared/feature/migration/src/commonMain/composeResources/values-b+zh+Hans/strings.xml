@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="migration_preparing_title">正在准备迁移日记</string>
+    <string name="migration_preparing_body">正在将日记迁移到新版本，原本的日记会完整保留。</string>
+
+    <string name="migration_progress_title">正在迁移日记</string>
+    <string name="migration_progress_body">完成前屏幕会保持常亮。</string>
+    <string name="migration_progress_entries">日记</string>
+    <string name="migration_progress_entries_value">%1$s / %2$s篇</string>
+    <string name="migration_progress_photos">照片</string>
+    <string name="migration_progress_photos_value">%1$s / %2$s张</string>
+    <string name="migration_progress_note">如果 App 中途关闭，会重新开始迁移。原本的日记会完整保留。</string>
+
+    <plurals name="migration_done_title">
+        <item quantity="other">已迁移全部%1$s篇日记 🎉</item>
+    </plurals>
+    <plurals name="migration_done_photos">
+        <item quantity="other">%1$s张照片也一起迁移了。</item>
+    </plurals>
+    <plurals name="migration_missing_photos_title">
+        <item quantity="other">找不到%1$s张照片</item>
+    </plurals>
+    <string name="migration_missing_photos_body">旧版 App 把这些照片存放在缓存空间，因此已被删除。照片原本的位置会保留在日记中。</string>
+    <string name="migration_missing_photos_body_short">照片原本的位置会保留在日记中。</string>
+    <plurals name="migration_date_fixed_title">
+        <item quantity="other">已修正%1$s篇日记的日期</item>
+    </plurals>
+    <string name="migration_date_fixed_body">旧版 App 因错误而晚一天显示这些日记，现在已改回你写日记时选的日期。</string>
+    <string name="migration_start">开始使用</string>
+
+    <string name="migration_partial_title">只迁移了部分日记</string>
+    <plurals name="migration_partial_body">
+        <item quantity="other">已迁移%1$s篇日记，但原始文件损坏，有%2$s篇无法读取。App 会在下次更新后再试一次。原本的日记会完整保留。</item>
+    </plurals>
+    <string name="migration_partial_footnote">之后也能在“设置 > 迁移结果”再次查看。</string>
+    <string name="migration_export_original">导出原始文件</string>
+    <string name="migration_contact">联系我们</string>
+
+    <string name="migration_skip">从新的日记开始</string>
+    <string name="migration_failed_title">无法迁移日记</string>
+    <string name="migration_failed_body_mismatch">检查迁移的日记时发生问题。原本的日记会完整保留。</string>
+    <string name="migration_failed_body_snapshot">无法复制原本的日记，因此已停止迁移。原本的日记会完整保留。</string>
+    <string name="migration_failed_body_read">无法读取旧版 App 的文件，因此已停止迁移。原本的日记会完整保留。</string>
+    <string name="migration_failed_body_write">无法在新版本中保存日记，因此已停止迁移。原本的日记会完整保留。</string>
+    <string name="migration_failed_body_unknown">发生问题，因此已停止迁移。原本的日记会完整保留。</string>
+    <string name="migration_view_legacy">查看旧日记</string>
+    <string name="migration_retry">再试一次</string>
+    <string name="migration_no_space_title">设备存储空间不足</string>
+    <string name="migration_no_space_body">迁移需要再多%1$s的设备空间。请删除不用的照片或 App 后再检查一次。原本的日记会完整保留。</string>
+    <string name="migration_check_again">再检查一次</string>
+
+    <plurals name="migration_entries_recovered">
+        <item quantity="other">已迁移%1$s篇之前无法读取的日记</item>
+    </plurals>
+    <plurals name="migration_photos_found">
+        <item quantity="other">找到%1$s张遗失的照片</item>
+    </plurals>
+
+    <string name="legacy_reader_title">旧日记</string>
+    <string name="legacy_reader_notice">这些日记只能阅读。迁移到新版本后即可编辑。</string>
+    <string name="legacy_reader_empty">没有可阅读的旧日记</string>
+
+    <string name="migration_export_file_name">1日1日记-原始文件-%1$s.zip</string>
+    <string name="migration_export_done">已保存原始文件</string>
+    <string name="migration_export_failed">无法保存原始文件，请重新选择保存位置。</string>
+    <string name="migration_export_failed_left">无法保存原始文件，请到保存位置删除未完成的文件。</string>
+    <string name="migration_mail_missing">找不到电子邮件 App，请发邮件至%1$s。</string>
+    <string name="migration_mail_subject">[1日1日记] 日记迁移问题</string>
+    <string name="migration_mail_body">以下信息只会用来找出并解决问题，不包含日记内容。\n\nApp 版本：%1$s\n设备：%2$s\n停止的阶段：%3$s\n问题类型：%4$s\n尝试次数：%5$s\n日记数：%6$s\n照片数：%7$s\n无法读取的日记数：%8$s\n\n请告诉我们发生了什么事，或想询问的问题。\n</string>
+    <string name="migration_readme">这是1日1日记的原始文件。\n\n里面是旧版 App（1.7.x）使用的日记，保持迁移到新版本前的原样。\n\n- legacy-snapshot：日记文件（note.db）和设置，不含密码\n- media：从旧版 App 迁移的照片\n\n如果想恢复日记，请保留这个文件，并发邮件至sjunh812@naver.com。\n</string>
+    <string name="support_sheet_title">我们可以修复损坏的日记</string>
+    <string name="support_sheet_body">请将日记文件附加在电子邮件中发给我们，我们会修复成可读取的文件并发回给你。</string>
+    <string name="support_sheet_contains">文件中包含原样的日记内容，但不含照片和密码。</string>
+    <string name="support_sheet_deleted">发回修复好的文件后，我们会立即删除。</string>
+    <string name="support_sheet_restore">收到文件后，请用“从文件恢复”合并。</string>
+    <string name="support_without">不附文件发邮件</string>
+    <string name="support_with">附上文件发邮件</string>
+    <string name="support_file_name">1日1日记-客服-%1$s.zip</string>
+    <string name="support_failed">无法准备文件，请不附文件直接联系我们。</string>
+    <string name="support_mail_subject">[1日1日记] 损坏日记修复</string>
+    <string name="support_mail_body">发回修复好的文件后，我们会立即删除附加的文件。文件中只有日记文件，不含照片和密码。\n\nApp 版本：%1$s\n设备：%2$s\n无法读取的日记数：%3$s\n\n请告诉我们发生了什么事，或想询问的问题。\n</string>
+    <string name="legacy_reader_failed">无法读取旧日记</string>
+</resources>

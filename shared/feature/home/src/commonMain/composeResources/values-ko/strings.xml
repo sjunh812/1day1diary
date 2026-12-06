@@ -63,6 +63,7 @@
     <string name="streak_every_day">매일 쓰고 있어요</string>
     <string name="streak_started">%1$s에 시작했어요</string>
     <string name="streak_today">오늘</string>
+    <string name="streak_day_open">일기 보기</string>
     <string name="streak_longest">최고 기록</string>
     <string name="streak_days_written">지금까지 쓴 날</string>
     <plurals name="streak_days">

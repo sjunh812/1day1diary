@@ -253,7 +253,12 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     val card by shell.streakNews.card.collectAsStateWithLifecycle()
     val sharing = nav.top is StreakShareKey
     if (streakSheet && !sharing) {
-        StreakSheetRoute(onShare = { days -> nav.push(StreakShareKey(days)) }, onDismiss = shell.streakNews::sheetClosed)
+        StreakSheetRoute(
+            onShare = { days -> nav.push(StreakShareKey(days)) },
+            onOpen = nav::openEntry,
+            onWrite = { date -> nav.push(WriteKey(date = date.toString())) },
+            onDismiss = shell.streakNews::sheetClosed
+        )
     }
     // 공유 화면에서 돌아오거나 화면을 돌려도 그림이 다시 차오르지 않게 카드 밖에 둠
     var cardFilled by rememberSaveable(card?.anniversary) { mutableStateOf(false) }

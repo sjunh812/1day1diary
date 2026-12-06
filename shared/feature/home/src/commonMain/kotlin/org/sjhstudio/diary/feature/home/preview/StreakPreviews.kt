@@ -6,6 +6,7 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.model.DayEntry
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.RecentDay
 import org.sjhstudio.diary.core.model.Streak
@@ -18,7 +19,7 @@ private val Moods = listOf(Mood.GOOD, Mood.CALM, null, Mood.TIRED, Mood.LAUGH, M
 private fun recent(writtenToday: Boolean) = Moods.mapIndexed { index, mood ->
     val date = Today.minus(DatePeriod(days = Moods.lastIndex - index))
     val written = writtenToday || index < Moods.lastIndex
-    RecentDay(date, written, mood.takeIf { written })
+    RecentDay(date, DayEntry("entry-$index", mood).takeIf { written })
 }
 
 private fun state(writtenToday: Boolean): StreakSheetState {
@@ -37,7 +38,7 @@ private fun state(writtenToday: Boolean): StreakSheetState {
 
 @Composable
 private fun Sheet(dark: Boolean, writtenToday: Boolean = true) = DiaryTheme(darkTheme = dark) {
-    StreakSheet(state(writtenToday), Today, onShare = {}, onDismiss = {})
+    StreakSheet(state(writtenToday), Today, onShare = {}, onOpen = {}, onWrite = {}, onDismiss = {})
 }
 
 @Preview(name = "기록 시트 · 라이트", locale = "ko", widthDp = 390, heightDp = 844)

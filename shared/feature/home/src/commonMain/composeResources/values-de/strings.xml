@@ -66,6 +66,7 @@
     <string name="streak_every_day">in Folge geschrieben</string>
     <string name="streak_started">Begonnen am %1$s</string>
     <string name="streak_today">Heute</string>
+    <string name="streak_day_open">Eintrag ansehen</string>
     <string name="streak_longest">Rekord</string>
     <string name="streak_days_written">Geschriebene Tage</string>
     <plurals name="streak_days">

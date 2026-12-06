@@ -2,6 +2,8 @@ package org.sjhstudio.diary.feature.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
@@ -27,6 +30,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetTextButton
+import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diaryTouchOutset
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryStreakSize
@@ -38,7 +43,9 @@ import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.streak.NoMoodCheck
 import org.sjhstudio.diary.feature.home.resources.Res
 import org.sjhstudio.diary.feature.home.resources.detail_share
+import org.sjhstudio.diary.feature.home.resources.home_empty_action
 import org.sjhstudio.diary.feature.home.resources.streak_chip
+import org.sjhstudio.diary.feature.home.resources.streak_day_open
 import org.sjhstudio.diary.feature.home.resources.streak_days
 import org.sjhstudio.diary.feature.home.resources.streak_days_written
 import org.sjhstudio.diary.feature.home.resources.streak_every_day
@@ -50,9 +57,18 @@ import org.sjhstudio.diary.feature.home.resources.streak_today
  * 기록 시트(Figma "연속 기록 · 칩과 기록 시트 (S1-d)", 스펙 016 FR-003)
  * 머리 숫자, 시작한 날, 최근 7일, 최고 기록·지금까지 쓴 날, 보라 글자 버튼 [공유하기]
  * 오늘 아직이면 숫자는 어제까지, "오늘" 칸은 빈 원
+ * 최근 7일 칸을 누르면 쓴 날은 얼굴이 보이는 일기([onOpen]), 안 쓴 날은 그 날짜로 쓰기([onWrite])
  */
 @Composable
-fun StreakSheet(state: StreakSheetState, today: LocalDate, onShare: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+fun StreakSheet(
+    state: StreakSheetState,
+    today: LocalDate,
+    onShare: () -> Unit,
+    onOpen: (entryId: String) -> Unit,
+    onWrite: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val colors = DiaryTheme.colors
     val type = DiaryTheme.typography
     val streak = state.streak
@@ -71,7 +87,7 @@ fun StreakSheet(state: StreakSheetState, today: LocalDate, onShare: () -> Unit, 
             )
         }
         streak.start?.let { start -> StartedLine(start, today) }
-        RecentDays(state.recent)
+        RecentDays(state.recent, onOpen, onWrite)
         Row(Modifier.fillMaxWidth().padding(top = DiarySpacing.x1), horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
             Stat(stringResource(Res.string.streak_longest), streak.longest, Modifier.weight(1f))
             Stat(stringResource(Res.string.streak_days_written), streak.daysWritten, Modifier.weight(1f))
@@ -104,16 +120,38 @@ private fun StartedLine(start: LocalDate, today: LocalDate) {
     BasicText(text, style = DiaryTheme.typography.body.copy(color = colors.textSecondary))
 }
 
-/** 최근 7일. 마지막 칸이 오늘 */
+/**
+ * 최근 7일. 마지막 칸이 오늘
+ * 누르는 곳은 칸 양옆 8씩 넓힘. 좁은 폰(360)에서도 이웃 칸과 겹치지 않는 폭
+ */
 @Composable
-private fun RecentDays(days: List<RecentDay>) {
+private fun RecentDays(days: List<RecentDay>, onOpen: (entryId: String) -> Unit, onWrite: (LocalDate) -> Unit) {
     val colors = DiaryTheme.colors
     val dates = rememberDiaryDateFormat()
     val todayLabel = stringResource(Res.string.streak_today)
+    val openLabel = stringResource(Res.string.streak_day_open)
+    val writeLabel = stringResource(Res.string.home_empty_action)
     Row(Modifier.fillMaxWidth().padding(vertical = DiarySpacing.x1), horizontalArrangement = Arrangement.SpaceBetween) {
         days.forEachIndexed { index, day ->
             val isToday = index == days.lastIndex
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)) {
+            val entry = day.entry
+            val interaction = remember { MutableInteractionSource() }
+            val date = dates.fullDate(day.date)
+            Column(
+                Modifier
+                    .diaryTouchOutset(horizontal = DiarySpacing.x2)
+                    .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        role = Role.Button,
+                        onClickLabel = if (entry != null) openLabel else writeLabel
+                    ) { if (entry != null) onOpen(entry.id) else onWrite(day.date) }
+                    .padding(horizontal = DiarySpacing.x2)
+                    .clearAndSetSemantics { contentDescription = date },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)
+            ) {
                 BasicText(
                     if (isToday) todayLabel else dates.weekdayShort(day.date),
                     style = DiaryTheme.typography.micro.copy(color = if (isToday) colors.textPrimary else colors.textTertiary),

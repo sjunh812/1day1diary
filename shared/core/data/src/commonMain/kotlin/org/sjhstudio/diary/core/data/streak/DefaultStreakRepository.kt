@@ -17,6 +17,7 @@ import kotlinx.datetime.TimeZone
 import org.sjhstudio.diary.core.data.Today
 import org.sjhstudio.diary.core.data.diary.rejoiningOr
 import org.sjhstudio.diary.core.data.diary.toDayMoods
+import org.sjhstudio.diary.core.data.diary.toShownEntries
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.datastore.StreakStore
 import org.sjhstudio.diary.core.model.Anniversary
@@ -64,14 +65,14 @@ class DefaultStreakRepository(
             .rejoiningOr<Streak?>(null)
             .distinctUntilChanged()
 
-    /** 기록 시트 최근 7일. 그날 기분은 달력과 같이 마지막으로 고른 기분 */
+    /** 기록 시트 최근 7일. 그날 얼굴은 달력과 같이 기분을 고른 마지막 일기 */
     @OptIn(ExperimentalCoroutinesApi::class)
     override val recentDays: Flow<List<RecentDay>> =
         today.date
             .flatMapLatest { day ->
                 val range = recentDaysRange(day)
                 entries.dayMoods(range.start.toString(), range.end.toString()).map { rows ->
-                    recentDays(day, toDayMoods(rows).mapValues { it.value.mood })
+                    recentDays(day, toShownEntries(rows))
                 }
             }.flowOn(compute)
             .rejoiningOr(emptyList())

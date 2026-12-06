@@ -5,12 +5,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.datetime.LocalDate
 import org.sjhstudio.diary.core.database.DayMoodRow
+import org.sjhstudio.diary.core.model.DayEntry
 import org.sjhstudio.diary.core.model.Mood
 
 class DayMoodsTest {
     private val day = LocalDate(2026, 11, 28)
 
-    private fun of(vararg moods: String?) = toDayMoods(moods.map { DayMoodRow(day.toString(), it) }).getValue(day)
+    private fun of(vararg moods: String?) = toDayMoods(
+        moods.mapIndexed { i, mood ->
+            DayMoodRow("e$i", day.toString(), mood)
+        }
+    ).getValue(day)
 
     @Test
     fun mood_comes_first_when_the_last_entry_has_none() {
@@ -37,6 +42,20 @@ class DayMoodsTest {
         val d = of(null, null)
         assertNull(d.mood)
         assertNull(d.previousMood)
+    }
+
+    private fun shown(vararg moods: String?) =
+        toShownEntries(moods.mapIndexed { i, mood -> DayMoodRow("e$i", day.toString(), mood) }).getValue(day)
+
+    /** 기록 시트 칸을 누르면 얼굴이 보이는 그 일기가 열림 */
+    @Test
+    fun shown_entry_is_the_one_whose_face_shows() {
+        assertEquals(DayEntry("e2", Mood.ANGRY), shown("sad", null, "angry", null))
+    }
+
+    @Test
+    fun day_without_moods_shows_its_last_entry() {
+        assertEquals(DayEntry("e1", null), shown(null, null))
     }
 
     @Test

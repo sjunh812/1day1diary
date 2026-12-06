@@ -244,13 +244,22 @@ class StreakTest {
 
     @Test
     fun recent_days_end_today() {
-        val moods = mapOf(day(0) to Mood.GOOD, day(2) to null, day(6) to Mood.SAD, day(7) to Mood.BAD)
-        val recent = recentDays(today, moods)
+        val entries =
+            mapOf(
+                day(0) to DayEntry("a", Mood.GOOD),
+                day(2) to DayEntry("b", null),
+                day(6) to DayEntry("c", Mood.SAD),
+                day(7) to DayEntry("d", Mood.BAD)
+            )
+        val recent = recentDays(today, entries)
         assertEquals((6 downTo 0).map(::day), recent.map { it.date })
-        assertEquals(RecentDay(day(6), written = true, mood = Mood.SAD), recent.first())
-        assertEquals(RecentDay(day(2), written = true, mood = null), recent[4])
-        assertEquals(RecentDay(day(1), written = false, mood = null), recent[5])
-        assertEquals(RecentDay(today, written = true, mood = Mood.GOOD), recent.last())
+        assertEquals(RecentDay(day(6), DayEntry("c", Mood.SAD)), recent.first())
+        assertEquals(RecentDay(day(2), DayEntry("b", null)), recent[4])
+        assertTrue(recent[4].written)
+        assertNull(recent[4].mood)
+        assertEquals(RecentDay(day(1), null), recent[5])
+        assertFalse(recent[5].written)
+        assertEquals(RecentDay(today, DayEntry("a", Mood.GOOD)), recent.last())
         assertEquals(DateRange(day(6), today), recentDaysRange(today))
     }
 

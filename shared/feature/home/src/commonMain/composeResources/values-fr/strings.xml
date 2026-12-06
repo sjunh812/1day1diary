@@ -66,6 +66,7 @@
     <string name="streak_every_day">à écrire chaque jour</string>
     <string name="streak_started">Commencé le %1$s</string>
     <string name="streak_today">Auj.</string>
+    <string name="streak_day_open">Voir l’entrée</string>
     <string name="streak_longest">Record</string>
     <string name="streak_days_written">Jours écrits</string>
     <plurals name="streak_days">

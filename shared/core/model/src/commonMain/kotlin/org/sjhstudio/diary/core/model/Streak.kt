@@ -162,16 +162,25 @@ fun passedMilestones(days: Collection<LocalDate>, today: LocalDate): ShownMilest
     )
 }
 
-/** 기록 시트 최근 7일 한 칸. 쓴 날인데 [mood]가 null이면 기분을 고르지 않은 날 */
-data class RecentDay(val date: LocalDate, val written: Boolean, val mood: Mood?)
+/** 그날 얼굴이 보이는 일기 한 편 */
+data class DayEntry(val id: String, val mood: Mood?)
+
+/**
+ * 기록 시트 최근 7일 한 칸. [entry]는 그날 얼굴이 보이는 일기, 안 쓴 날은 null
+ * 쓴 날인데 [mood]가 null이면 기분을 고르지 않은 날
+ */
+data class RecentDay(val date: LocalDate, val entry: DayEntry?) {
+    val written: Boolean get() = entry != null
+    val mood: Mood? get() = entry?.mood
+}
 
 /** [today]로 끝나는 최근 7일 */
 fun recentDaysRange(today: LocalDate): DateRange = DateRange(today.minus(DatePeriod(days = RECENT_DAYS - 1)), today)
 
-/** [today]로 끝나는 최근 7일. [moods]는 쓴 날과 그날의 기분 */
-fun recentDays(today: LocalDate, moods: Map<LocalDate, Mood?>): List<RecentDay> = (RECENT_DAYS - 1 downTo 0).map { back ->
+/** [today]로 끝나는 최근 7일. [entries]는 쓴 날과 그날 얼굴이 보이는 일기 */
+fun recentDays(today: LocalDate, entries: Map<LocalDate, DayEntry>): List<RecentDay> = (RECENT_DAYS - 1 downTo 0).map { back ->
     val date = today.minus(DatePeriod(days = back))
-    RecentDay(date, written = date in moods, mood = moods[date])
+    RecentDay(date, entries[date])
 }
 
 /** 평소 쓰는 시각을 셀 일기 한 편. 일기 날짜와 저장 시각만 */

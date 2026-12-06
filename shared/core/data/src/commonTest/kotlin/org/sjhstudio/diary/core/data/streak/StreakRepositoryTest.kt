@@ -28,6 +28,7 @@ import org.sjhstudio.diary.core.data.diary.memoryDatabase
 import org.sjhstudio.diary.core.data.diary.seed
 import org.sjhstudio.diary.core.datastore.StreakStore
 import org.sjhstudio.diary.core.model.Anniversary
+import org.sjhstudio.diary.core.model.DayEntry
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.RecentDay
 import org.sjhstudio.diary.core.model.Streak
@@ -135,9 +136,9 @@ class StreakRepositoryTest {
         )
         val recent = repo().recentDays.first()
         assertEquals((6 downTo 0).map(::day), recent.map { it.date })
-        assertEquals(RecentDay(day(0), written = true, mood = Mood.GOOD), recent[6])
-        assertEquals(RecentDay(day(1), written = false, mood = null), recent[5])
-        assertEquals(RecentDay(day(3), written = true, mood = null), recent[3])
+        assertEquals(RecentDay(day(0), DayEntry("b", Mood.GOOD)), recent[6])
+        assertEquals(RecentDay(day(1), null), recent[5])
+        assertEquals(RecentDay(day(3), DayEntry("c", null)), recent[3])
     }
 
     /** 띄운 기념일은 같은 연속에서 다시 띄우지 않음. 지웠다 다시 써도 */

@@ -63,6 +63,7 @@
     <string name="streak_every_day">每天都在寫</string>
     <string name="streak_started">從%1$s開始</string>
     <string name="streak_today">今天</string>
+    <string name="streak_day_open">查看日記</string>
     <string name="streak_longest">最高紀錄</string>
     <string name="streak_days_written">至今寫過的天數</string>
     <plurals name="streak_days">

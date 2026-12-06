@@ -30,6 +30,7 @@ import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.EntryListRow
 import org.sjhstudio.diary.core.database.asModel
 import org.sjhstudio.diary.core.model.Checklist
+import org.sjhstudio.diary.core.model.DayEntry
 import org.sjhstudio.diary.core.model.DayMood
 import org.sjhstudio.diary.core.model.EntryDetail
 import org.sjhstudio.diary.core.model.EntryPhoto
@@ -260,4 +261,10 @@ internal fun toDayMoods(rows: List<DayMoodRow>): Map<LocalDate, DayMood> = rows.
             previousMood = back?.let { moods[it] },
             moods = moods.filterNotNull()
         )
+}
+
+/** 날짜마다 얼굴이 보이는 일기. 기분을 고른 마지막 일기, 없으면 마지막 일기 */
+internal fun toShownEntries(rows: List<DayMoodRow>): Map<LocalDate, DayEntry> = rows.groupBy { it.date }.entries.associate { (date, day) ->
+    val shown = day.lastOrNull { Mood.fromId(it.mood) != null } ?: day.last()
+    LocalDate.parse(date) to DayEntry(shown.id, Mood.fromId(shown.mood))
 }

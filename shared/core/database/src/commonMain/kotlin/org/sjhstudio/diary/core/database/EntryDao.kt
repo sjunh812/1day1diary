@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
  * 달력과 기분 흐름이 읽는 한 줄
  * 시간순이라 그날 마지막 줄이 그날의 기분
  */
-data class DayMoodRow(val date: String, val mood: String?)
+data class DayMoodRow(val id: String, val date: String, val mood: String?)
 
 /**
  * 목록 한 줄에 쓰는 값
@@ -143,7 +143,7 @@ interface EntryDao {
 
     /** 달력: 시간순으로 읽어 그날 마지막 일기를 뒤에 둠 */
     @Query(
-        "SELECT date, mood FROM entry WHERE deleted_at IS NULL AND date BETWEEN :from AND :to " +
+        "SELECT id, date, mood FROM entry WHERE deleted_at IS NULL AND date BETWEEN :from AND :to " +
             "ORDER BY date, time, created_at"
     )
     fun dayMoods(from: String, to: String): Flow<List<DayMoodRow>>

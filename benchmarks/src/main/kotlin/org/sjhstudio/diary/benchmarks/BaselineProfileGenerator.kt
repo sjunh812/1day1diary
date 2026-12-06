@@ -129,6 +129,8 @@ class BaselineProfileGenerator {
         open(INSIGHT_TAB)
         // 탭 이름과 같은 제목이 떠야 넘어온 것. 달력 스크롤 영역을 잡지 않게
         check(waitUntil { device.findObjects(By.text(INSIGHT_TAB)).size > 1 }) { "돌아보기로 넘어가지 않았다" }
+        // 이번 달 일기가 없으면 한 화면에 들어가 넘길 곳이 없어 전체 기간으로
+        open(INSIGHT_ALL)
         // 차트를 그리며 노드가 새로 생길 수 있어 넘길 때마다 다시 찾음
         fun flingInsight(direction: Direction) {
             val page = checkNotNull(device.wait(Until.findObject(By.scrollable(true)), TIMEOUT)) { "돌아보기를 찾지 못했다" }
@@ -240,5 +242,8 @@ class BaselineProfileGenerator {
 
         // feature/home home_search와 같음
         val SEARCH_BUTTON: Pattern = Pattern.compile("검색|Search|検索")
+
+        // feature/insight insight_tab_all과 같음
+        val INSIGHT_ALL: Pattern = Pattern.compile("전체|All|すべて")
     }
 }

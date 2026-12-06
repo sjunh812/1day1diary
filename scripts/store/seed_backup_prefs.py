@@ -1,6 +1,6 @@
 """견본 기기의 백업 설정에 "오늘 오전 8:10 백업" 상태를 넣는다(구글 로그인 없이 백업 화면을 찍으려고).
 
-쓰는 법(앱을 끈 뒤): python3 -I scripts/store/seed_backup_prefs.py <앱 컨테이너>/Library/Application Support/datastore/backup.preferences_pb
+쓰는 법(앱을 끈 뒤): python3 -I scripts/store/seed_backup_prefs.py <앱 컨테이너>/Library/Application Support/device/backup.preferences_pb
 견본만 쓰는 시뮬레이터에서만 돌린다. 실제 드라이브에는 아무것도 올라가지 않는다.
 """
 import sys, time, datetime

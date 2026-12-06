@@ -30,6 +30,28 @@ final class StoreShots: DeviceTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: x, dy: y)).tap()
     }
 
+    /** 오늘(달력), 이전 달(달력), 이전 기간(돌아보기) 버튼 이름. 앱 문자열과 같음 */
+    let monthWords: [String: [String]] = [
+        "ko": ["오늘", "이전 달", "이전 기간"],
+        "en": ["Today", "Previous month", "Previous period"],
+        "ja": ["今日", "前の月", "前の期間"],
+        "zh-Hant": ["今天", "上個月", "上一個期間"],
+        "es": ["Hoy", "Mes anterior", "Período anterior"],
+        "pt": ["Hoje", "Mês anterior", "Período anterior"],
+        "de": ["Heute", "Vorheriger Monat", "Vorheriger Zeitraum"],
+        "fr": ["Aujourd’hui", "Mois précédent", "Période précédente"],
+    ]
+
+    /** 견본 일기가 든 2026년 11월로. 지금 달에서 그만큼 이전으로 넘김 */
+    func toSampleMonth(insight: Bool = false) {
+        let names = monthWords[lang]!
+        // 달력은 고른 달을 기억해 지금 달로 되돌린 뒤 넘김
+        if !insight { tapIfExists(names[0], timeout: 1); sleep(1) }
+        let now = Calendar.current.dateComponents([.year, .month], from: Date())
+        let back = (now.year! - 2026) * 12 + now.month! - 11
+        for _ in 0..<max(back, 0) { tap(names[insight ? 2 : 1]); sleep(1) }
+    }
+
     func pickTheme(_ key: String) {
         tap(w("settings")); sleep(1)
         tap(w("moodTheme")); sleep(1)
@@ -56,12 +78,14 @@ final class StoreShots: DeviceTestCase {
         tapIfExists(w("close"), timeout: 2); sleep(1)
         shot("home")
         tap(w("calendar")); sleep(2)
+        toSampleMonth()
         at(48, 284); sleep(2)
         shot("calendar")
         at(200, 640); sleep(2)
         shot("detail")
         tapIfExists(w("back"), timeout: 2); sleep(1)
         tap(w("insight")); sleep(2)
+        toSampleMonth(insight: true)
         shot("insight")
         tap(w("settings")); sleep(1)
         tap(w("backup")); sleep(2)
@@ -82,6 +106,7 @@ final class StoreShots: DeviceTestCase {
             }
             tapIfExists(w("back"), timeout: 2); sleep(1)
             tap(w("calendar")); sleep(2)
+            toSampleMonth()
             at(48, 284); sleep(2)
             shot("cal-\(key)")
         }
@@ -162,6 +187,7 @@ final class StoreShots: DeviceTestCase {
         tapIfExists(w("back"), timeout: 2); sleep(1)
         pickTheme("bubble"); tapIfExists(w("back"), timeout: 2); sleep(1)
         tap(w("calendar")); sleep(2)
+        toSampleMonth()
         at(48, 284); sleep(2)
         shot("cal-bubble")
         pickTheme("basic"); tapIfExists(w("back"), timeout: 2); sleep(1)
@@ -223,11 +249,17 @@ final class StoreShots: DeviceTestCase {
         return nil
     }
 
-    /** 고른 오늘(11월 28일, 토) 칸에서 왼쪽 6칸, 위 2줄 = 11월 8일(일) */
+    /**
+     * 고른 칸에서 11월 8일(일) 칸으로. 이전 달로 넘기면 1일, 11월이면 오늘이 골라져 있음
+     * 11월 1일이 일요일이라 n일은 (n-1)/7줄, (n-1)%7칸
+     */
     func tapDay8() {
         if !landscape { at(156, 251); return }
         guard let f = selectedDayFrame() else { XCTFail("no selected day"); return }
-        at(CGFloat(f[0] + f[2] / 2 - 6 * f[2]), CGFloat(f[1] + f[3] / 2 - 2 * (f[3] + 4)))
+        let now = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        let picked = now.year == 2026 && now.month == 11 ? now.day! : 1
+        let dx = Double(-((picked - 1) % 7)), dy = Double(1 - (picked - 1) / 7)
+        at(CGFloat(f[0] + f[2] / 2 + dx * f[2]), CGFloat(f[1] + f[3] / 2 + dy * (f[3] + 4)))
     }
 
     func tapByTree(_ text: String) {
@@ -264,14 +296,17 @@ final class StoreShots: DeviceTestCase {
         tapByTree(place[lang]!); sleep(2)
         shot("home")
         tap(w("calendar")); sleep(2)
+        toSampleMonth()
         tapDay8(); sleep(2)
-                if landscape { tapByTree(sea[lang]!) } else { at(850, 150) }
+        if landscape { tapByTree(sea[lang]!) } else { at(850, 150) }
         sleep(2)
         shot("detail")
         tap(w("calendar")); sleep(2)
+        toSampleMonth()
         tapDay8(); sleep(2)
         shot("calendar")
         tap(w("insight")); sleep(2)
+        toSampleMonth(insight: true)
         shot("insight")
         tap(w("settings")); sleep(1)
         tap(w("backup")); sleep(2)

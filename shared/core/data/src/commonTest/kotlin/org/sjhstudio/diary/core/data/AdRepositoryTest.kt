@@ -4,6 +4,8 @@ import androidx.datastore.preferences.core.emptyPreferences
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -39,6 +41,9 @@ class AdRepositoryTest {
         var warmed = 0
         var reward = true
         var ready = true
+
+        /** 참이면 준비됐는지 물은 바로 뒤 받기가 끝남 */
+        var loadsRightAfterCheck = false
         var dayWhileShowing: String? = null
         var dayBeforeImpression: String? = null
 
@@ -54,6 +59,12 @@ class AdRepositoryTest {
             prepared++
         }
 
+        override suspend fun interstitialReady(): Boolean {
+            val wasReady = ready
+            if (loadsRightAfterCheck) ready = true
+            return wasReady
+        }
+
         override suspend fun showInterstitial(onImpression: () -> Unit): Boolean {
             if (ready) dayBeforeImpression = store.current().lastInterstitialDay
             if (!ready || !impression) return false
@@ -66,6 +77,9 @@ class AdRepositoryTest {
 
         var rewardedShown = 0
 
+        /** 거짓이면 받아 둔 영상을 띄우지 못함 */
+        var shows = true
+
         /** 있으면 영상을 받는 동안 이것이 열릴 때까지 기다림 */
         var loading: CompletableDeferred<Unit>? = null
 
@@ -76,9 +90,11 @@ class AdRepositoryTest {
             // 영상을 받는 몇 초 동안
             loading?.await() ?: yield()
             return ReadyReward { onEarned ->
+                if (!shows) return@ReadyReward false
                 rewardedShown++
                 if (reward) onEarned()
                 closing?.await()
+                true
             }
         }
     }
@@ -106,15 +122,41 @@ class AdRepositoryTest {
         val repo = repo()
 
         // 답하기 전까지는 차례마다 다시 띄움
-        assertTrue(repo.interstitialNoticeDue())
-        assertTrue(repo.interstitialNoticeDue())
+        assertEquals(AfterSaveTurn.Notice, repo.turnAfterSave())
+        assertEquals(AfterSaveTurn.Notice, repo.turnAfterSave())
+        assertEquals(0, player.shown)
         repo.interstitialNoticeAnswered()
-        assertFalse(repo.interstitialNoticeDue())
         repo.showAfterSave()
         assertEquals(1, player.shown)
 
         now += 1.days
-        assertFalse(repo.interstitialNoticeDue())
+        assertEquals(AfterSaveTurn.Ad, repo.turnAfterSave())
+        assertEquals(2, player.shown)
+    }
+
+    /** 받아 둔 광고가 없으면 안내와 광고를 함께 다음 차례로 미룸 */
+    @Test
+    fun no_notice_and_no_ad_without_an_ad_to_show() = runTest {
+        val repo = repo()
+        player.ready = false
+        assertEquals(AfterSaveTurn.Ad, repo.turnAfterSave())
+
+        player.ready = true
+        assertEquals(AfterSaveTurn.Notice, repo.turnAfterSave())
+        assertEquals(0, player.shown)
+    }
+
+    /** 준비됐는지 물은 바로 뒤 받기가 끝나도 첫 광고는 안내 없이 뜨지 않음 */
+    @Test
+    fun an_ad_that_loads_right_after_the_check_waits_for_the_notice() = runTest {
+        val repo = repo()
+        player.ready = false
+        player.loadsRightAfterCheck = true
+
+        assertEquals(AfterSaveTurn.Ad, repo.turnAfterSave())
+
+        assertEquals(0, player.shown)
+        assertEquals(AfterSaveTurn.Notice, repo.turnAfterSave())
     }
 
     /** 공간이 차 기록을 못 써도 같은 프로세스에서는 안내를 다시 띄우지 않음 */
@@ -125,18 +167,19 @@ class AdRepositoryTest {
         repo.interstitialNoticeAnswered()
 
         now += 1.days
-        assertFalse(repo.interstitialNoticeDue())
+        assertEquals(AfterSaveTurn.Ad, repo.turnAfterSave())
+        assertEquals(1, player.shown)
     }
 
     @Test
     fun no_notice_when_no_ad_is_due() = runTest {
         plans.plan.value = Plan.AD_FREE
-        assertFalse(repo().interstitialNoticeDue())
+        assertEquals(AfterSaveTurn.None, repo().turnAfterSave())
 
         plans.plan.value = Plan.FREE
         val repo = repo()
         repo.showAfterSave()
-        assertFalse(repo.interstitialNoticeDue())
+        assertEquals(AfterSaveTurn.None, repo.turnAfterSave())
         assertFalse(store.current().interstitialNoticed)
     }
 
@@ -238,6 +281,52 @@ class AdRepositoryTest {
         runCurrent()
         assertEquals(0, player.rewardedShown)
         assertTrue(repo.showAds.first())
+    }
+
+    /** 연속 기록 공유 영상은 그 공유 한 번만. 하루 광고 없음을 주지 않음 */
+    @Test
+    fun a_share_reward_opens_one_share_without_a_day_off() = runTest {
+        val repo = repo()
+        val share = ShareRewardAds(repo, player)
+        val reward = assertNotNull(share.load())
+
+        assertTrue(share.watch(reward))
+        assertEquals(1, player.rewardedShown)
+        assertTrue(repo.showAds.first())
+    }
+
+    @Test
+    fun a_closed_share_reward_does_not_share() = runTest {
+        player.reward = false
+        val share = ShareRewardAds(repo(), player)
+
+        assertFalse(share.watch(assertNotNull(share.load())))
+    }
+
+    /** 받은 영상을 띄우지 못하면 받지 못한 때처럼 바로 공유 */
+    @Test
+    fun a_share_reward_that_cannot_be_shown_still_shares() = runTest {
+        player.shows = false
+        val share = ShareRewardAds(repo(), player)
+
+        assertTrue(share.watch(assertNotNull(share.load())))
+        assertEquals(0, player.rewardedShown)
+    }
+
+    /** 광고 없는 사용자는 영상 없이 바로 공유 */
+    @Test
+    fun paid_plans_share_without_a_video() = runTest {
+        plans.plan.value = Plan.AD_FREE
+
+        val share = ShareRewardAds(repo(), player)
+        assertNull(share.load())
+        assertTrue(share.adFree())
+        assertEquals(0, player.rewardedShown)
+    }
+
+    @Test
+    fun free_plan_is_not_ad_free_for_sharing() = runTest {
+        assertFalse(ShareRewardAds(repo(), player).adFree())
     }
 
     @Test

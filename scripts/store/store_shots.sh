@@ -1,6 +1,6 @@
 #!/bin/sh
 # 스토어 스크린샷용 캡처를 찍는다. 견본만 쓰는 시뮬레이터에서만 돌린다(그 기기의 일기와 사진을 모두 지움)
-#   sh scripts/store/store_shots.sh <phone|ipad> <기기 UDID> <ko|en|ja|zh-Hant|es|pt|de|fr> [land] <결과 폴더>
+#   sh scripts/store/store_shots.sh <phone|ipad> <기기 UDID> <ko|en|ja|zh-Hant|zh-Hans|es|pt|de|fr> [land] <결과 폴더>
 # phone: iPhone 17 Pro Max, ipad: iPad Pro 13"(land를 주면 가로). 개발 빌드를 먼저 깐다(-diaryPlan PLUS로 Plus 테마를 엶)
 # 시험 프로젝트는 cd iosApp && xcodegen generate --spec uitest.yml 로 만든다
 set -eu
@@ -12,6 +12,7 @@ case "$lang" in
   en) device=en; locale=en_US; place="Riverside park" ;;
   ja) device=ja; locale=ja_JP; place="川沿いの公園" ;;
   zh-Hant) device=zh-Hant-TW; locale=zh_TW; place="河濱公園" ;;
+  zh-Hans) device=zh-Hans-CN; locale=zh_CN; place="河滨公园" ;;
   es) device=es-MX; locale=es_MX; place="Parque junto al río" ;;
   pt) device=pt-BR; locale=pt_BR; place="Parque à beira do rio" ;;
   de) device=de-DE; locale=de_DE; place="Park am Fluss" ;;
@@ -34,8 +35,12 @@ mkdir -p "$work/art"; swift "$root/scripts/store/make_photos.swift" "$work/art"
 python3 -I "$root/scripts/store/seed_ios.py" "$udid" "$lang" "$work/art" mood
 container=$(xcrun simctl get_app_container "$udid" org.sjhstudio.diary data)
 python3 -I "$root/scripts/store/seed_extra.py" "$container/Library/Application Support/diary.db" "$place"
-prefs="$container/Library/Application Support/datastore/backup.preferences_pb"
-grep -q store-sample "$prefs" 2>/dev/null || python3 -I "$root/scripts/store/seed_backup_prefs.py" "$prefs"
+# 백업 설정은 기기 전용 자리(device/)에서 읽음. 지난 실행의 백업 시각·연결 실패가 남지 않게 매번 새로 씀
+support="$container/Library/Application Support"
+rm -f "$support/datastore/backup.preferences_pb"
+python3 -I "$root/scripts/store/seed_prefs.py" backup "$support/device/backup.preferences_pb"
+# 맥락 팁은 본 것으로 둠. 찍는 날에 따라 안내 줄이 끼지 않게
+python3 -I "$root/scripts/store/seed_prefs.py" welcome "$support/datastore/welcome.preferences_pb"
 
 # 잠금 비밀번호는 키체인에 두어 서명 없는 빌드로는 저장되지 않음. 임시 서명(ad-hoc)으로 만든다
 # testExtra: 맞춤 페이지 장(비눗방울 달력, 사진 격자, 잠금)

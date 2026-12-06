@@ -9,7 +9,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -24,11 +27,15 @@ import org.sjhstudio.diary.app.lock.LockState
 import org.sjhstudio.diary.app.navigation.EntryDetailKey
 import org.sjhstudio.diary.app.navigation.WriteKey
 import org.sjhstudio.diary.core.data.AdRepository
+import org.sjhstudio.diary.core.data.AfterSaveTurn
 import org.sjhstudio.diary.core.data.ListTipRule
 import org.sjhstudio.diary.core.data.PlanRepository
 import org.sjhstudio.diary.core.data.PlusLookReset
 import org.sjhstudio.diary.core.data.PromptRepository
 import org.sjhstudio.diary.core.data.diary.EntryRepository
+import org.sjhstudio.diary.core.data.reminder.Reminders
+import org.sjhstudio.diary.core.data.streak.StreakReminderRepository
+import org.sjhstudio.diary.core.data.streak.StreakRepository
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.ui.WhileUiSubscribed
@@ -49,11 +56,11 @@ enum class AdNotice {
 interface AfterSaveAds {
     suspend fun prepare()
 
-    /** 전면 광고 차례였으면 참 */
-    suspend fun show(): Boolean
+    /** 저장 뒤 광고 차례. 첫 안내에 답하기 전이면 광고 대신 안내 */
+    suspend fun turn(): AfterSaveTurn
 
-    /** 이번 광고 앞에 첫 안내를 띄울지 */
-    suspend fun noticeDue(): Boolean = false
+    /** 안내에 답한 뒤 광고. 전면 광고 차례였으면 참 */
+    suspend fun show(): Boolean
 
     /** 안내에 답함. 그 뒤로 안내를 띄우지 않음 */
     suspend fun noticeAnswered() = Unit
@@ -70,8 +77,15 @@ class AppShellViewModel(
     private val removal: AdRemovalFlow,
     locked: Flow<Boolean>,
     showAds: Flow<Boolean> = flowOf(false),
+    private val streaks: StreakRepository,
     private val askTracking: () -> Unit = {},
     private val askReview: suspend () -> Unit,
+    /** 쓰기 알림·연속 알림 다시 맞추기 */
+    private val refreshReminders: suspend () -> Unit = {},
+    /** 알림 허용을 물을 차례면 참 */
+    private val notificationAskDue: suspend () -> Boolean = { false },
+    /** 알림 허용을 물었음. 그 뒤로 [notificationAskDue]가 거짓 */
+    private val notificationAsked: suspend () -> Unit = {},
     private val screen: (String) -> Unit
 ) : ViewModel() {
     /** 일기가 있는지. 읽기 전에는 null(그동안 홈 쓰기 버튼을 숨김) */
@@ -86,14 +100,27 @@ class AppShellViewModel(
 
     private val _adNotice = MutableStateFlow(AdNotice.None)
 
+    private val streakTurn = StreakNewsTurn(streaks, notificationAskDue, notificationAsked)
+
+    /** 광고 차례가 끝난 뒤의 저장 소식, 기념일 카드, 기록 시트 */
+    val streakNews: StreakNews = streakTurn
+
     init {
         // 잠기면 저장 뒤 차례를 끝냄. 잠금을 풀자마자 안내나 광고가 뜨지 않게 함
         viewModelScope.launchSafely {
             locked.filter { it }.collect {
-                adTurn?.cancel()
-                removalWait?.cancel()
+                turn?.cancel()
                 review?.cancel()
                 _adNotice.value = AdNotice.None
+            }
+        }
+        // 기록 이전을 지난 뒤에만 만들어지는 화면 모델이라 여기서 일기를 봄
+        // 첫 값으로 앱을 열 때, 그 뒤로 저장·삭제·복원마다 알림 문구와 시각을 맞춤
+        viewModelScope.launchSafely {
+            // 읽지 못한 동안은 토스트 기준과 알림을 그대로 둠
+            streaks.streak.filterNotNull().distinctUntilChanged().collectLatest {
+                streakTurn.streakChanged(it.current)
+                refreshReminders()
             }
         }
     }
@@ -101,11 +128,8 @@ class AppShellViewModel(
     /** 광고를 볼 사람이 홈에 처음 옴. 앱 추적 허용(iOS)을 아직 묻지 않았으면 물음 */
     fun homeReady() = askTracking()
 
-    /** 저장 뒤 광고 차례. 화면을 옮겨도 이어지고 잠기면 거둠 */
-    private var adTurn: Job? = null
-
-    /** [광고 없애기]로 연 시트가 끝나길 기다리는 광고 차례. 화면을 옮겨도 이어지고 잠기면 거둠 */
-    private var removalWait: Job? = null
+    /** 저장 뒤 차례(첫 광고 안내, 광고, 소식). 화면을 옮겨도 이어지고 잠기면 거둠 */
+    private var turn: Job? = null
 
     /** 광고 차례가 아니었을 때의 리뷰 요청. 저장한 일기 상세를 떠나거나 잠기면 거둠 */
     private var review: Job? = null
@@ -130,24 +154,39 @@ class AppShellViewModel(
 
     /**
      * 일기를 저장해 작성 화면이 닫히고 [entryId] 상세가 열림. 새 일기와 수정 모두
-     * 오늘 차례면 전면 광고, 아니면 리뷰 창
+     * 오늘 차례면 전면 광고. 그 뒤 연속 기록 소식, 둘 다 없었으면 리뷰 창
      */
     fun saved(entryId: String) {
         savedEntry = EntryDetailKey(entryId)
-        adTurn =
+        // 차례는 하나. 앞 저장의 토스트·알림 묻기는 새 저장 소식이 대신함. 잠금이 거둘 차례도 하나로 남음
+        turn?.cancel()
+        turn =
             viewModelScope.launchSafely {
                 // 안내를 띄울지 읽는 동안 잠기면 띄우지 않음. 답하지 않았으니 다음 저장에 다시 뜸
-                val due =
-                    if (ads.noticeDue()) {
-                        _adNotice.value = AdNotice.Showing
-                        true
-                    } else {
-                        // 띄우기 시작한 광고는 저장소가 끝까지 감(AdRepository.showAfterSave)
-                        ads.show()
-                    }
-                // 광고 차례의 자식이라 잠기면 함께 거둠. 저장한 일기를 떠나면 이것만 거둠
-                if (!due && savedEntry != null) review = launchSafely { askReview() }
+                // 안내가 뜨면 답한 뒤 광고와 그 뒤 차례를 이음(confirmAdNotice, removeAdsFirst)
+                // 띄우기 시작한 광고는 저장소가 끝까지 감(AdRepository.showAfterSave)
+                when (ads.turn()) {
+                    AfterSaveTurn.Notice -> _adNotice.value = AdNotice.Showing
+                    AfterSaveTurn.Ad -> afterAdTurn(hadAdTurn = true)
+                    AfterSaveTurn.None -> afterAdTurn(hadAdTurn = false)
+                }
             }
+    }
+
+    /**
+     * 광고 차례가 끝난 뒤(광고가 없었거나 닫힘). 기념일이면 카드, 늘었으면 2일째부터 연속 토스트, 둘 다 아니면 저장 토스트
+     * 카드나 연속 토스트를 띄웠으면 리뷰 창은 다음으로 미룸. 광고 차례였던 저장([hadAdTurn])도 리뷰를 묻지 않음
+     */
+    private suspend fun afterAdTurn(hadAdTurn: Boolean) {
+        if (streakTurn.afterSave()) return
+        // 잠기거나 저장한 일기를 떠나면 거둠
+        if (!hadAdTurn && savedEntry != null) review = viewModelScope.launchSafely { askReview() }
+        streakTurn.show(SaveNews.Saved)
+    }
+
+    /** 홈이 앞에 있고 다른 시트가 없음. 미래 일기·복원으로 닿은 기념일이 있으면 카드 */
+    fun homeShown() {
+        viewModelScope.launchSafely { streakTurn.anniversary() }
     }
 
     /** 휴지통으로 옮긴 일기 되돌리기 */
@@ -158,7 +197,11 @@ class AppShellViewModel(
     /** 안내에서 [확인]이나 바깥. 광고를 띄움 */
     fun confirmAdNotice() {
         if (!answerNotice(next = AdNotice.None)) return
-        viewModelScope.launchSafely { ads.show() }
+        turn =
+            viewModelScope.launchSafely {
+                ads.show()
+                afterAdTurn(hadAdTurn = true)
+            }
     }
 
     /**
@@ -168,11 +211,12 @@ class AppShellViewModel(
     fun removeAdsFirst() {
         if (!answerNotice(next = AdNotice.AwaitingRemoval)) return
         removal.open()
-        removalWait =
+        turn =
             viewModelScope.launchSafely {
                 removal.state.first { it.idle }
                 _adNotice.value = AdNotice.None
                 ads.show()
+                afterAdTurn(hadAdTurn = true)
             }
     }
 
@@ -190,7 +234,7 @@ class AppShellViewModel(
 val appShellModule =
     module {
         viewModel {
-            AppRootViewModel(get(), get(), get(), get(), get(), get(), PlusLookReset(get(), get()), ListTipRule(get(), get()))
+            AppRootViewModel(get(), get(), get(), get(), get(), get(), get(), get(), PlusLookReset(get(), get()), ListTipRule(get(), get()))
         }
         viewModel {
             val ads = get<AdRepository>()
@@ -200,17 +244,21 @@ val appShellModule =
                 removal = get<AdRemoval>(),
                 locked = get<LockController>().appLocked,
                 showAds = ads.showAds,
+                streaks = get(),
                 askTracking = ads::askTracking,
                 ads = object : AfterSaveAds {
                     override suspend fun prepare() = ads.prepareAfterSave()
 
-                    override suspend fun show() = ads.showAfterSave()
+                    override suspend fun turn() = ads.turnAfterSave()
 
-                    override suspend fun noticeDue() = ads.interstitialNoticeDue()
+                    override suspend fun show() = ads.showAfterSave()
 
                     override suspend fun noticeAnswered() = ads.interstitialNoticeAnswered()
                 },
                 askReview = get<PromptRepository>()::askReviewIfDue,
+                refreshReminders = get<Reminders>()::refresh,
+                notificationAskDue = get<StreakReminderRepository>()::shouldAskNotificationAfterSave,
+                notificationAsked = get<StreakReminderRepository>()::markNotificationAsked,
                 screen = get<Telemetry>()::screen
             )
         }

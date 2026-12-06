@@ -10,7 +10,7 @@
     <string name="onboarding_backup_title">Vos photos sont sauvegardées aussi</string>
     <string name="onboarding_backup_body">Avec la sauvegarde auto, vos entrées vont dans votre Google Drive une fois par jour.\nChangez d’appareil, votre journal et vos photos sont toujours là.</string>
     <string name="onboarding_write_title">Une ligne par jour suffit</string>
-    <string name="onboarding_write_body">Choisissez une humeur et notez quelques lignes.</string>
+    <string name="onboarding_write_body">Choisissez une humeur et écrivez juste une ligne.</string>
     <string name="onboarding_own_title">Seulement sur votre appareil et votre Drive</string>
     <string name="onboarding_own_body">Sans inscription. Sauvegardez dans votre propre Google Drive,\nphotos comprises.</string>
     <string name="onboarding_next">Suivant</string>
@@ -25,7 +25,7 @@
     <string name="onboarding_trash_title">Supprimé par erreur ? Pas de souci</string>
     <string name="onboarding_trash_body">Vous pouvez restaurer les entrées de la corbeille pendant 30 jours.</string>
     <string name="letter_to">À vous qui utilisez 1 Day 1 Diary</string>
-    <string name="letter_feedback_invite">Si vous souhaitez une fonction, n’hésitez pas à nous le dire.</string>
+    <string name="letter_feedback_invite">Si vous souhaitez une fonction, n’hésitez pas à me le dire.</string>
     <string name="letter_feedback">Envoyer un avis</string>
     <string name="onboarding_find_title">Recherche et stats simplifiées</string>
     <string name="onboarding_find_body">Trouvez des entrées par humeur, météo ou période,\net voyez vos humeurs par semaine, mois ou année.</string>

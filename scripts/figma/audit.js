@@ -7,7 +7,8 @@ if (figma.root.name !== '1일 1일기') throw new Error('wrong file');
 await figma.loadAllPagesAsync();
 figma.skipInvisibleInstanceChildren = true;
 const page = figma.root.children.find((p) => p.name === '화면');
-const spacing = new Set([0, 1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 34, 36, 40, 56, 70]);
+// 18은 고르기 줄로 끝나는 시트 아래 안쪽(`docs/design.md` 바텀 시트)
+const spacing = new Set([0, 1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 34, 36, 40, 56, 70]);
 const radii = new Set([0, 8, 10, 12, 14, 16, 20, 28, 999]);
 const types = new Set(['28/38/Bold', '22/30/Bold', '20/28/Bold', '22/28/Medium', '28/34/Regular', '17/24/SemiBold', '17/28/Regular',
   '15/22/Regular', '15/22/SemiBold', '14/20/Medium', '13/18/Regular', '13/18/Medium', '12/16/Medium',
@@ -15,10 +16,12 @@ const types = new Set(['28/38/Bold', '22/30/Bold', '20/28/Bold', '22/28/Medium',
   '22/28/SemiBold']);
 // 값을 일부러 다르게 둔 자리: 기분 묶음 이름은 첫 얼굴 선에 맞춘 계산값, 글꼴·글자 크기 견본은 그 크기를 그대로 보임,
 // 체크 상자 모서리는 변의 25%(ChecklistMarks), 알림 그림의 앱 아이콘은 시스템 모양
-const intended = /^(묶음 이름|font-preview|reading|check-box|app-icon)$/;
+// 연속 기록 불 이모지는 글자가 아닌 그림 글자라 글자 스타일·색 변수 없음
+const intended = /^(묶음 이름|font-preview|reading|check-box|app-icon|불 이모지)$/;
+// 칩 움직임 장면은 커지는 중간 크기를 그대로 보임
 const skip = (n) => {
   for (let p = n; p && p.type !== 'PAGE'; p = p.parent) {
-    if (/설명|로띠|보관|진행 현황|화면 흐름 지도|^mark\/|^status|^시스템/.test(p.name)) return true;
+    if (/설명|로띠|보관|진행 현황|화면 흐름 지도|칩 움직임|^mark\/|^status|^시스템/.test(p.name)) return true;
   }
   return false;
 };
@@ -37,10 +40,21 @@ const report = (kind, n, value) => {
   found[kind].count += 1;
   if (found[kind].examples.length < 5) found[kind].examples.push(`${n.id} ${path(n)} ${value}`);
 };
-// 그림(SVG를 들여온 그룹 안 벡터, 기분 얼굴, 테마 화면의 작은 홈 그림)과 사진 견본 안은 색 변수를 쓰지 않음
+// 그림(SVG를 들여온 그룹 안 벡터, 기분 얼굴, 기분 테마 그림, 클레이 얼굴 꾸미기, 테마 화면의 작은 홈 그림)과 사진 견본 안은 색 변수를 쓰지 않음
+// 기념일 카드 그림은 자료 그림이라 칸 모서리 4(데이터 표시 규격)
 const art = (n) => {
   if ((n.type === 'VECTOR' || n.type === 'BOOLEAN_OPERATION') && n.parent && n.parent.type === 'GROUP') return true;
-  for (let p = n.parent; p && p.type !== 'PAGE'; p = p.parent) if (/^(photo|photo-grid|gallery|얼굴|모드 그림)$/.test(p.name)) return true;
+  if (/^(skin|nose|crayon)$/.test(n.name)) return true;
+  for (let p = n.parent; p && p.type !== 'PAGE'; p = p.parent) if (/^(photo|photo-grid|gallery|얼굴|미리보기 얼굴|머리 스타일 격자|모드 그림|그림)$/.test(p.name)) return true;
+  // 키 작은 폰의 결제 화면은 배지 묶음을 비율로 줄임(PlusScreen)
+  for (let p = n.parent; p && p.type !== 'PAGE'; p = p.parent) if (p.name === 'Plus 배지 묶음' && /작은 폰/.test(path(p))) return true;
+  return false;
+};
+// 견본 색(테마 색·피부톤·직접 고르기 색 판)은 고를 색 자체라 색 변수가 아님
+// 사진 크게 보기 바탕은 사진 뷰어처럼 검정, 시스템 창 딤은 운영체제 값, 구역 바탕은 캔버스 정리용
+const rawColor = (n) => {
+  if (n.type === 'SECTION' || /^(견본\/|테마 견본|S3-a · .*사진|system-)/.test(n.name)) return true;
+  for (let p = n; p && p.type !== 'PAGE'; p = p.parent) if (/^(피부톤|색 판|색상 띠)$/.test(p.name)) return true;
   return false;
 };
 for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended.test(x.name) && !art(x))) {
@@ -62,15 +76,17 @@ for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended
   if (n.type === 'TEXT' && n.fontName !== figma.mixed && n.fontSize !== figma.mixed) {
     const key = `${n.fontSize}/${n.lineHeight.value || 'auto'}/${n.fontName.style}`;
     if (!types.has(key)) report('글자 규격', n, key);
-    if (!n.textStyleId) report('글자 스타일 없음', n, key);
+    // 합계 칸 숫자는 `numeral` 굵기만 바꾼 값이라 글자 스타일이 따로 없음
+    if (!n.textStyleId && key !== '22/28/SemiBold') report('글자 스타일 없음', n, key);
   }
   if ('layoutMode' in n && n.layoutMode !== 'NONE') {
-    for (const v of [n.paddingLeft, n.paddingRight, n.paddingTop, n.paddingBottom]) if (!spacing.has(v)) report('안쪽 여백', n, v);
+    // 40 넘는 값은 상단바·홈 표시줄·닫기 버튼 자리를 비우는 값이라 간격 단계로 보지 않음
+    for (const v of [n.paddingLeft, n.paddingRight, n.paddingTop, n.paddingBottom]) if (v <= 40 && !spacing.has(v)) report('안쪽 여백', n, v);
   }
   if (n.type === 'FRAME' && n.cornerRadius !== figma.mixed && !radii.has(n.cornerRadius) && n.cornerRadius < Math.min(n.width, n.height) / 2) {
     report('모서리', n, n.cornerRadius);
   }
-  if ('fills' in n && Array.isArray(n.fills) && !n.id.startsWith('I')) {
+  if ('fills' in n && Array.isArray(n.fills) && !n.id.startsWith('I') && !rawColor(n)) {
     for (const f of n.fills) if (f.type === 'SOLID' && f.visible !== false && !f.boundVariables?.color) report('변수 없는 색', n, n.type);
   }
 }

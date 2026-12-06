@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -74,7 +75,9 @@ import org.sjhstudio.diary.app.ads.AdRemovalSheets
 import org.sjhstudio.diary.app.ads.AdRemovalViewModel
 import org.sjhstudio.diary.app.ads.AdShape
 import org.sjhstudio.diary.app.ads.AdSlot
+import org.sjhstudio.diary.app.ads.AskConsentWhileShown
 import org.sjhstudio.diary.app.ads.RewardNotSavedNotice
+import org.sjhstudio.diary.app.ads.SHARE_ASKER
 import org.sjhstudio.diary.app.navigation.AdvancedStatsKey
 import org.sjhstudio.diary.app.navigation.BackupSettingsKey
 import org.sjhstudio.diary.app.navigation.CalendarKey
@@ -102,6 +105,7 @@ import org.sjhstudio.diary.app.navigation.RestoreProgressKey
 import org.sjhstudio.diary.app.navigation.SETTINGS_LIST
 import org.sjhstudio.diary.app.navigation.SearchKey
 import org.sjhstudio.diary.app.navigation.SettingsKey
+import org.sjhstudio.diary.app.navigation.StreakShareKey
 import org.sjhstudio.diary.app.navigation.TABS
 import org.sjhstudio.diary.app.navigation.TAB_ROOT
 import org.sjhstudio.diary.app.navigation.TabNavigation
@@ -137,7 +141,6 @@ import org.sjhstudio.diary.app.resources.tab_settings
 import org.sjhstudio.diary.app.resources.write_draft_kept
 import org.sjhstudio.diary.app.resources.write_failed
 import org.sjhstudio.diary.app.resources.write_new
-import org.sjhstudio.diary.app.resources.write_saved
 import org.sjhstudio.diary.app.settings.settingsEntries
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyArea
@@ -166,6 +169,7 @@ import org.sjhstudio.diary.core.ui.DiaryDismissSlot
 import org.sjhstudio.diary.core.ui.LocalTabReselect
 import org.sjhstudio.diary.core.ui.WriteFailures
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
+import org.sjhstudio.diary.core.ui.streak.AnniversaryCard
 import org.sjhstudio.diary.feature.backup.BackupAlertButton
 import org.sjhstudio.diary.feature.backup.BackupFoundPrompt
 import org.sjhstudio.diary.feature.backup.BackupNudgeCard
@@ -177,8 +181,11 @@ import org.sjhstudio.diary.feature.calendar.CalendarRoute
 import org.sjhstudio.diary.feature.home.EntryDetailRoute
 import org.sjhstudio.diary.feature.home.HomeRoute
 import org.sjhstudio.diary.feature.home.PhotoViewerRoute
+import org.sjhstudio.diary.feature.home.StreakShareRoute
+import org.sjhstudio.diary.feature.home.StreakSheetRoute
 import org.sjhstudio.diary.feature.insight.AdvancedStatsRoute
 import org.sjhstudio.diary.feature.insight.InsightRoute
+import org.sjhstudio.diary.feature.plus.AdFreeSheet
 import org.sjhstudio.diary.feature.search.SearchRoute
 import org.sjhstudio.diary.feature.settings.FontReplacedNotice
 import org.sjhstudio.diary.feature.welcome.FeatureIntroSheet
@@ -214,7 +221,8 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     FontReplacedNotice(toast) { nav.openInTab(SettingsKey, FontSettingsKey) }
     // 쓰기, 쓰기 위 편의 기능, 사진 크게 보기, 결제는 전체 화면이라 탭과 레일을 덮음
     val writing = nav.top is WriteKey
-    val fullScreen = writing || nav.top is WriteConvenienceKey || nav.top is PhotoViewerKey || nav.top is PlusKey
+    val fullScreen =
+        writing || nav.top is WriteConvenienceKey || nav.top is PhotoViewerKey || nav.top is PlusKey || nav.top is StreakShareKey
     // 파일 불러오기는 일기를 지우지 않으니 다른 탭에 쌓인 화면(쓰던 일기 포함)을 비울 까닭 없음
     BundleStoppedNotice(toast) { nav.openInTab(SettingsKey, FileBackupKey) }
     BackupSkipNotice(toast)
@@ -226,10 +234,45 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     val adRemoval = koinViewModel<AdRemovalViewModel>()
     RewardNotSavedNotice(adRemoval, toast)
     val actions = remember(shell, adRemoval) {
-        ShellActions(shell.plan, shell.showAds, shell::screenShown, shell::saved, shell::restoreTrashed, adRemoval::open)
+        ShellActions(
+            shell.plan,
+            shell.showAds,
+            shell::screenShown,
+            shell::saved,
+            shell::restoreTrashed,
+            adRemoval::open,
+            shell.streakNews::openSheet
+        )
     }
     AdRemovalSheets(adRemoval)
     FirstAdNotice(shell)
+    StreakNewsHost(shell.streakNews, toast)
+    // 홈 칩과 연속 토스트가 함께 엶. 상세가 앞에 있어도 열려 앱 틀에 둠
+    // 공유 화면이 앞에 있는 동안만 숨겨 뒤로 가면 시트·카드로 돌아옴
+    val streakSheet by shell.streakNews.sheet.collectAsStateWithLifecycle()
+    val card by shell.streakNews.card.collectAsStateWithLifecycle()
+    val sharing = nav.top is StreakShareKey
+    if (streakSheet && !sharing) {
+        StreakSheetRoute(
+            onShare = { days -> nav.push(StreakShareKey(days)) },
+            onOpen = nav::openEntry,
+            onWrite = { date -> nav.push(WriteKey(date = date.toString())) },
+            onDismiss = shell.streakNews::sheetClosed
+        )
+    }
+    // 공유 화면에서 돌아오거나 화면을 돌려도 그림이 다시 차오르지 않게 카드 밖에 둠
+    var cardFilled by rememberSaveable(card?.anniversary) { mutableStateOf(false) }
+    card?.takeUnless { sharing }?.let { shown ->
+        AnniversaryCard(
+            shown.anniversary,
+            shown.art,
+            hardDay = shown.hardDay,
+            onShare = { nav.push(StreakShareKey.of(shown.anniversary)) },
+            onDismiss = shell.streakNews::cardClosed,
+            filled = cardFilled,
+            onFillEnd = { cardFilled = true }
+        )
+    }
     val adNotice by shell.adNotice.collectAsStateWithLifecycle()
     val removalState by adRemoval.state.collectAsStateWithLifecycle()
     val homeTop by koinInject<HomeTopState>().top.collectAsStateWithLifecycle()
@@ -237,7 +280,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     val introState by koinViewModel<FeatureIntroViewModel>().state.collectAsStateWithLifecycle()
     val introPending = introState != null
     val homeInFront = !fullScreen && nav.tab == HomeKey && nav.current.size <= 1
-    val otherSheet = adNotice != AdNotice.None || !removalState.idle
+    val otherSheet = adNotice != AdNotice.None || !removalState.idle || card != null || streakSheet
     // 위젯·알림으로 쓰기부터 열었으면 홈으로 돌아올 때 뜸
     FeatureIntroHost(
         canShow =
@@ -255,6 +298,8 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     val showAds by shell.showAds.collectAsStateWithLifecycle()
     val homeClear = homeInFront && !introPending && !otherSheet
     if (showAds && homeClear) LaunchedEffect(shell) { shell.homeReady() }
+    // 저장 없이 닿은 기념일(미래 일기, 복원)은 홈을 열 때 카드
+    if (homeClear) LaunchedEffect(shell) { shell.homeShown() }
     // 홈 쓰기 버튼은 일기 유무를 읽은 뒤 표시. 미리 두면 빈 홈에서 보였다 사라짐
     val hasEntries by shell.hasEntries.collectAsStateWithLifecycle()
 
@@ -451,11 +496,9 @@ private class ShellActions(
     val onScreen: (NavKey) -> Unit,
     val onSaved: (entryId: String) -> Unit,
     val onRestore: (String) -> Unit,
-    val onAdClose: () -> Unit
+    val onAdClose: () -> Unit,
+    val onStreak: () -> Unit
 )
-
-/** 화면을 닫고 나서 앱 틀이 띄우는 알림 */
-private enum class Message { Saved, DraftKept }
 
 /** 토스트는 탭과 레일 위, 화면 아래쪽에 뜸(`docs/design.md` 토스트) */
 @Composable
@@ -472,7 +515,6 @@ private fun ContentWithToast(
     rail: (@Composable () -> Unit)? = null
 ) {
     Box(modifier) {
-        val saved = stringResource(Res.string.write_saved)
         val draftKept = stringResource(Res.string.write_draft_kept)
         val trashed = stringResource(Res.string.detail_trashed)
         val undo = stringResource(Res.string.detail_trashed_undo)
@@ -485,7 +527,7 @@ private fun ContentWithToast(
             twoPane,
             onWrite,
             rail = rail,
-            notify = { message -> scope.launch { toast.show(if (message == Message.Saved) saved else draftKept) } },
+            onKeepDraft = { scope.launch { toast.show(draftKept) } },
             showText = { text -> scope.launch { toast.show(text) } },
             modifier = Modifier.fillMaxSize(),
             introPending = introPending,
@@ -523,7 +565,7 @@ private fun Content(
     twoPane: Boolean,
     onWrite: () -> Unit,
     rail: (@Composable () -> Unit)?,
-    notify: (Message) -> Unit,
+    onKeepDraft: () -> Unit,
     showText: (String) -> Unit,
     modifier: Modifier,
     /** 새 기능 시트가 뜰 차례이거나 떠 있음. 그동안 홈 팁을 띄우지 않음 */
@@ -570,6 +612,7 @@ private fun Content(
                 entry<HomeKey>(metadata = ListPane + tabRoot(HomeKey)) {
                     val top by koinInject<HomeTopState>().top.collectAsStateWithLifecycle()
                     HomeRoute(
+                        onStreakChip = shell.onStreak,
                         backupLine = {
                             BackupStatusLine(onOpen = {
                                 nav.openTab(SettingsKey)
@@ -645,6 +688,16 @@ private fun Content(
                 entry<PhotoViewerKey>(clazzContentKey = { "${it.entryId}/${it.index}" }, metadata = FullScreenEntry) { key ->
                     PhotoViewerRoute(key.entryId, key.index, onClose = pop)
                 }
+                // 기록 시트·기념일 카드의 [공유하기]. 무료 사용자의 광고 제거 시트에는 하루 광고 없음을 두지 않음
+                entry<StreakShareKey>(clazzContentKey = { it.contentKey }, metadata = FullScreenEntry) { key ->
+                    StreakShareRoute(
+                        target = key.target,
+                        onBack = pop,
+                        adFreeSheet = { onDismiss -> AdFreeSheet(onDismiss = onDismiss) },
+                        askConsent = { AskConsentWhileShown(SHARE_ASKER) },
+                        showText = showText
+                    )
+                }
                 entry<CalendarKey>(metadata = tabRoot(CalendarKey)) {
                     CalendarRoute(
                         twoPane = splitWindow,
@@ -696,12 +749,12 @@ private fun Content(
                             pop()
                             // 수정은 보던 상세로 돌아가고, 새 일기는 그 일기의 상세로 감
                             if ((nav.top as? EntryDetailKey)?.entryId != id) nav.openEntry(id)
-                            notify(Message.Saved)
+                            // 저장 토스트는 광고 뒤 연속 기록 소식과 함께 앱 틀 화면 모델이 정함
                             shell.onSaved(id)
                         },
                         onClosed = { kept ->
                             pop()
-                            if (kept) notify(Message.DraftKept)
+                            if (kept) onKeepDraft()
                         },
                         onPlus = { nav.push(PlusKey()) },
                         onConvenience = { nav.push(WriteConvenienceKey) }

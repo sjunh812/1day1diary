@@ -20,10 +20,19 @@
     <string name="reward_close">Cerrar</string>
     <string name="reward_failed_title">No se pudo activar tu día sin anuncios</string>
     <string name="reward_failed_body">El anuncio no cargó o no se vio hasta el final. Vuelve a intentarlo en un rato.</string>
-    <string name="reward_not_saved">Tu dispositivo tiene poco almacenamiento. Es posible que los anuncios vuelvan a aparecer al abrir la app de nuevo.</string>
+    <string name="reward_not_saved">No se pudo guardar tu día sin anuncios en el dispositivo. Es posible que los anuncios vuelvan a aparecer al abrir la app de nuevo.</string>
     <string name="ad_close">Quitar anuncios</string>
     <string name="ad_notice_title">Los anuncios de pantalla completa aparecen una vez al día</string>
     <string name="ad_notice_body">Solo se muestran un momento después de guardar una entrada.</string>
     <string name="ad_notice_ok">OK</string>
     <string name="write_failed">No se pudo guardar. Vuelve a intentarlo en un momento.</string>
+    <!-- 연속 기록 저장 토스트(스펙 016) -->
+    <string name="streak_toast_two">🔥 2 días seguidos escribiendo</string>
+    <string name="streak_toast_three">🔥 Día 3: superaste los primeros tres días</string>
+    <plurals name="streak_toast">
+        <item quantity="one">🔥 %1$s día seguido escribiendo</item>
+        <item quantity="other">🔥 %1$s días seguidos escribiendo</item>
+    </plurals>
+    <string name="streak_toast_action">Ver racha</string>
+    <string name="streak_toast_restart">🌱 Hoy empiezas de nuevo: día 1</string>
 </resources>

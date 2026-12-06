@@ -2,6 +2,8 @@ package org.sjhstudio.diary.core.designsystem.theme
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.KeyframesSpec
+import androidx.compose.animation.core.keyframes
 
 /** 움직임과 상태 오버레이(`docs/design.md` 상태, 움직임, M3 motion·state layer) */
 object DiaryMotion {
@@ -13,6 +15,24 @@ object DiaryMotion {
 
     /** 사라짐. 나타날 때보다 짧게(M3 motion: 나갈 때가 더 빠름) */
     const val EXIT_MILLIS = 150
+
+    /** 칩이 채워지는 순간 [POP_FROM]배에서 시작 */
+    const val POP_FROM = 0.94f
+
+    /** 자동 입력 칩은 쓰는 중에 보여 짧게 0.42초 */
+    const val POP_MILLIS = 420
+
+    /** 연속 기록 칩은 하루 한 번이라 조금 길게 0.5초 */
+    const val STREAK_POP_MILLIS = 500
+
+    /** [POP_FROM]배에서 [POP_PEAK_AT] 지점 [POP_PEAK]배를 거쳐 1배로 */
+    fun pop(durationMillis: Int = POP_MILLIS): KeyframesSpec<Float> = keyframes {
+        this.durationMillis = durationMillis
+        POP_PEAK at (durationMillis * POP_PEAK_AT).toInt()
+    }
+
+    private const val POP_PEAK = 1.05f
+    private const val POP_PEAK_AT = 0.6f
 
     /** 감속 곡선 */
     val decelerate: Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)

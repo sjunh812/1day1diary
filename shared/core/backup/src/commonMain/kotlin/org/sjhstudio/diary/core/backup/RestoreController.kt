@@ -719,12 +719,15 @@ class RestoreController(
         scope.launch { resuming(cellularOnce = true) }
     }
 
-    /** 백업이나 복원이 돌고 있으면 그 일이 끝난 뒤에 다시 불러야 함 */
-    private suspend fun resuming(cellularOnce: Boolean): Boolean {
+    /**
+     * 백업이나 복원이 돌고 있으면 그 일이 끝난 뒤에 다시 불러야 함
+     * 앱으로 돌아올 때 화면 스레드에서 불러 기기 일은 밖에서
+     */
+    private suspend fun resuming(cellularOnce: Boolean): Boolean = withContext(Dispatchers.IO) {
         quietly { rollbackManager.value.expire() }
         quietly { clearAbandonedCopies() }
-        if (!gate.tryEnter()) return true
-        return try {
+        if (!gate.tryEnter()) return@withContext true
+        try {
             quietly { unpackLeftovers() }
             orElseOnFailure(false) { fromDrive(cellularOnce) }
         } finally {
@@ -764,7 +767,7 @@ class RestoreController(
      */
     private suspend fun clearAbandonedCopies() = preparing.withLock {
         val inUse = prepared != null || preparedLegacy != null || preparedFile != null || restoring
-        if (!inUse) withContext(Dispatchers.IO) { clearCopies() }
+        if (!inUse) clearCopies()
     }
 
     private val heldBundle: Path

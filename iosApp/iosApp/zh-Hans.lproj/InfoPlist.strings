@@ -1,0 +1,7 @@
+"CFBundleDisplayName" = "1日1日记";
+"CFBundleName" = "1日1日记";
+"NSFaceIDUsageDescription" = "使用 Face ID 解锁日记。";
+"NSLocationWhenInUseUsageDescription" = "只有在为日记填写天气和地点时才会确认位置，位置信息不会被保存。";
+"NSCameraUsageDescription" = "只有在将拍摄的照片加入日记时才会使用相机。";
+"NSUserTrackingUsageDescription" = "允许后，你会看到符合兴趣的广告。日记内容绝不会用于广告。";
+"NSPhotoLibraryAddUsageDescription" = "只有在将连续记录图片保存到照片时才会使用。";

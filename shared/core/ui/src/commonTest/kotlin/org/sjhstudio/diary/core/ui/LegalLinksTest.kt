@@ -14,7 +14,7 @@ class LegalLinksTest {
 
     @Test
     fun other_languages_open_the_english_translation() {
-        listOf("en", "ja", "zh-Hant", "es", "pt", "de", "fr").forEach { language ->
+        listOf("en", "ja", "zh-Hant", "zh-Hans", "es", "pt", "de", "fr").forEach { language ->
             assertEquals("https://sjunh812.pages.dev/en/1day1diary/privacy/", LegalLinks.privacy(language))
             assertEquals("https://sjunh812.pages.dev/en/1day1diary/terms/", LegalLinks.terms(language))
         }

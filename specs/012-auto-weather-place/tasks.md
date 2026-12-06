@@ -45,6 +45,6 @@
 ## 6단계: 문서와 확인
 
 - [x] T025 `docs/design.md`(편의 기능, 자동 입력 칩·시트 줄), `docs/DECISIONS.md`, `docs/release.md` 위치정보법·데이터 보안 줄(문구는 출시 때 확인)
-- [ ] T026 CI 묶음(`spotlessCheck designTokenCheck coroutineSafetyCheck stringResourceCheck unusedImportCheck detekt :composeApp:lint allTests assembleDebug`)
-- [ ] T027 에뮬레이터 한국어·다크·큰 글자·태블릿, 위치 서울·해외, 권한 거부·다시 묻지 못함·오프라인 `/emulator-check`. iOS 시뮬레이터 같은 순서
-- [ ] T028 문구 humanizer·맞춤법, `/self-review`, 커밋·푸시·PR
+- [x] T026 CI 묶음(`spotlessCheck designTokenCheck coroutineSafetyCheck stringResourceCheck unusedImportCheck detekt :composeApp:lint allTests assembleDebug`)
+- [x] T027 에뮬레이터 한국어·다크·큰 글자·태블릿, 위치 서울·해외, 권한 거부·다시 묻지 못함·오프라인 `/emulator-check`. iOS 시뮬레이터 같은 순서
+- [x] T028 문구 humanizer·맞춤법, `/self-review`, 커밋·푸시·PR(#25로 머지, 2.4.0에 나감)

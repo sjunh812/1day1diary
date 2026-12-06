@@ -24,6 +24,7 @@
 		<string>ko</string>
 		<string>ja</string>
 		<string>zh-Hant</string>
+		<string>zh-Hans</string>
 		<string>es</string>
 		<string>pt</string>
 		<string>de</string>
@@ -71,7 +72,9 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to unlock your diary.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Your location is checked only to add weather and place to new entries. It is not stored.</string>
+	<string>Your location is checked only to add weather and place to your entries. It isn't stored.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Used only to save your streak image to Photos.</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>If you allow, you'll see ads that match your interests. Your diary entries are never used for ads.</string>
 	<key>RevenueCatKey</key>

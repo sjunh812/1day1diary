@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.dp
 /**
  * 간격 단계(`docs/design.md` 간격, SEED dimension 이름)
  * 화면 배치에는 이 단계만 씀
- * 10·14·28 같은 컴포넌트 안 값은 그 컴포넌트 코드 안에만 둠
+ * 28 같은 컴포넌트 안 값은 그 컴포넌트 코드 안에만 둠
  */
 object DiarySpacing {
     /** 2. 아이콘과 글자 사이 같은 좁은 틈에만 */
@@ -258,4 +258,85 @@ object DiaryWriteSize {
 
     /** 두 칸으로 나누는 폭 */
     val twoPaneMin: Dp = 840.dp
+}
+
+/** 연속 기록 크기(Figma "연속 기록 · 칩과 기록 시트 (S1-d)") */
+object DiaryStreakSize {
+    /** 기록 시트 최근 7일 얼굴 */
+    val face: Dp = 28.dp
+
+    /** 오늘 아직 안 쓴 칸의 빈 원 테두리 */
+    val todayRing: Dp = 1.5.dp
+
+    /** 머리 숫자와 뒤 문구 사이 */
+    val headGap: Dp = DiarySpacing.x1_5
+
+    /** 공유 화면 미리보기 최소 높이. 가로 폰에서도 그림이 보이게 */
+    val sharePreviewMin: Dp = 240.dp
+
+    /** 기념일 카드 폭(Figma "연속 기록 · 기념일 카드 (S1-e)") */
+    val card: Dp = 342.dp
+
+    /** 그림 칸 안쪽. 얼굴 칸·점 그림 */
+    val artPadding: Dp = 28.dp
+
+    /** 기념일 카드 그림 칸 최소 높이. 가장 작은 7일 얼굴 칸(얼굴 32, 위아래 32)과 같음 */
+    val artWindowMin: Dp = 96.dp
+
+    /** 7일까지 큰 얼굴 */
+    val artFace: Dp = 32.dp
+    val artFaceGap: Dp = DiarySpacing.x1
+
+    /** 100일 전까지 작은 얼굴 7칸씩 */
+    val artSmallFace: Dp = 24.dp
+
+    /** 200일 전까지 얼굴 10칸씩 */
+    val artGridFace: Dp = 18.dp
+    val artSmallGap: Dp = DiarySpacing.x1_5
+
+    /** 1년까지 기분 색 점 */
+    val artDot: Dp = 8.dp
+    val artDotGap: Dp = DiarySpacing.x1
+
+    /** 1년 넘은 연속의 달 칸 */
+    val artMonth: Dp = 14.dp
+    val artMonthGap: Dp = 5.dp
+    val artYearRowGap: Dp = DiarySpacing.x1_5
+    val artYearLabel: Dp = 40.dp
+
+    /** 이름과 그림 사이의 최소 간격. 1배 글자는 최소 칸 안에 들어 Figma와 같음 */
+    val artLabelGap: Dp = DiarySpacing.x2
+
+    /** 쓴 날 막대. 디자인 시스템 "막대 줄"과 같은 높이·사이 */
+    val artBar: Dp = DiarySpacing.x2
+    val artBarRowGap: Dp = DiarySpacing.x3
+
+    /** 공유 이미지에서 해 줄을 열로 나눌 때 열 사이와 막대 최소 길이 */
+    val artColumnGap: Dp = DiarySpacing.x6
+    val artBarLeast: Dp = 48.dp
+
+    /** 막대 옆 일수 칸 */
+    val artCount: Dp = 48.dp
+
+    /** 달 칸·막대 모서리(자료 그림 막대 끝 4) */
+    val artCellRadius: Dp = DiarySpacing.x1
+
+    /** 공유 이미지(스토리)를 그리는 기준 폭. 미리보기와 저장 그림이 같은 배치를 이만큼 줄이거나 늘림 */
+    val shareFrame: Dp = 216.dp
+
+    /** 1:1 기준 폭. 넓이가 스토리의 0.5625배라 글자·아이콘을 그 제곱근 0.75배로 */
+    val shareFrameSquare: Dp = 288.dp
+
+    /** 공유 이미지 저장 폭(px). 인스타그램 스토리 1080×1920 */
+    const val SHARE_PIXELS: Int = 1080
+
+    /** 공유 이미지 앱 아이콘과 모서리 */
+    val shareIcon: Dp = 18.dp
+    val shareIconRadius: Dp = 4.5.dp
+
+    /** 공유 화면 배경 견본 */
+    val shareSwatch: Dp = 32.dp
+
+    /** 공유 화면 고른 견본 테두리 */
+    val shareSwatchRing: Dp = 2.dp
 }

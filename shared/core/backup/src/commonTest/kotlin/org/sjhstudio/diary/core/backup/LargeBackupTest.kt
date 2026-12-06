@@ -195,6 +195,13 @@ class LargeBackupTest {
 
         override suspend fun download(fileId: String, to: Path) = 0L
 
+        override suspend fun setProperties(fileId: String, props: Map<String, String?>) = lock.withLock {
+            val file = files.getValue(fileId)
+            val merged = file.props.toMutableMap()
+            props.forEach { (key, value) -> if (value == null) merged.remove(key) else merged[key] = value }
+            file.copy(props = merged).also { files[fileId] = it }
+        }
+
         override suspend fun trash(fileId: String) {
             lock.withLock { files.remove(fileId) }
         }

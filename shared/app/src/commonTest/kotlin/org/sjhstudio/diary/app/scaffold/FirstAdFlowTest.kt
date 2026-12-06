@@ -25,6 +25,7 @@ import org.sjhstudio.diary.core.datastore.AdStore
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.testing.FakeEntryRepository
 import org.sjhstudio.diary.core.testing.FakePlanRepository
+import org.sjhstudio.diary.core.testing.FakeStreakRepository
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
 
 // 첫 전면 광고 안내부터 광고까지 실제 광고 규칙(AdRepository)으로 따라감
@@ -55,13 +56,18 @@ class FirstAdFlowTest {
 
         override fun prepareInterstitial() = Unit
 
+        override suspend fun interstitialReady() = true
+
         override suspend fun showInterstitial(onImpression: () -> Unit): Boolean {
             onImpression()
             shown++
             return true
         }
 
-        override suspend fun loadRewarded() = ReadyReward { if (reward) it() }
+        override suspend fun loadRewarded() = ReadyReward {
+            if (reward) it()
+            true
+        }
     }
 
     private val player = Player()
@@ -75,14 +81,15 @@ class FirstAdFlowTest {
             object : AfterSaveAds {
                 override suspend fun prepare() = ads.prepareAfterSave()
 
-                override suspend fun show() = ads.showAfterSave()
+                override suspend fun turn() = ads.turnAfterSave()
 
-                override suspend fun noticeDue() = ads.interstitialNoticeDue()
+                override suspend fun show() = ads.showAfterSave()
 
                 override suspend fun noticeAnswered() = ads.interstitialNoticeAnswered()
             },
             removal = removal,
             locked = flowOf(false),
+            streaks = FakeStreakRepository(),
             askReview = {}
         ) {}
     }

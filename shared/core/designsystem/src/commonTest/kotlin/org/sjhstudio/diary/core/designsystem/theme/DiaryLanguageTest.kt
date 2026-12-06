@@ -10,13 +10,14 @@ class DiaryLanguageTest {
     fun onlyJapaneseAndChineseUseSystemFont() {
         assertTrue(usesSystemFont("ja"))
         assertTrue(usesSystemFont("zh-Hant"))
+        assertTrue(usesSystemFont("zh-Hans"))
         listOf("en", "ko", "es", "pt", "de", "fr").forEach { assertFalse(usesSystemFont(it), it) }
     }
 
     // 한중일은 연·월, 오전·오후가 앞
     @Test
     fun eastAsianLanguagesPutLargerUnitFirst() {
-        listOf("ko", "ja", "zh-Hant").forEach { assertTrue(putsLargerUnitFirst(it), it) }
+        listOf("ko", "ja", "zh-Hant", "zh-Hans").forEach { assertTrue(putsLargerUnitFirst(it), it) }
         listOf("en", "es", "pt", "de", "fr").forEach { assertFalse(putsLargerUnitFirst(it), it) }
     }
 }

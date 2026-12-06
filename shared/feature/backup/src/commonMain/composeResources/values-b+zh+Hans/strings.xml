@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_title">备份</string>
+    <string name="backup_now">立即备份</string>
+    <string name="backup_auto">自动备份</string>
+    <string name="backup_auto_body">每天一次，只备份有更改的部分。</string>
+    <string name="backup_options">备份设置</string>
+    <string name="backup_connect">连接 Google 云端硬盘</string>
+    <string name="backup_intro_title">备份到 Google 云端硬盘</string>
+    <string name="backup_intro_body">将日记和照片存放在你自己的 Google 云端硬盘，换设备时就能全部恢复。</string>
+    <string name="backup_intro_photos_title">照片也会一起备份</string>
+    <string name="backup_intro_photos_body">日记、心情、天气、地点和照片都会上传。</string>
+    <string name="backup_intro_folder_title">只存在你的云端硬盘</string>
+    <string name="backup_intro_folder_body">保存在“1일 1일기 백업”文件夹，我们绝不会查看你的其他文件。</string>
+    <string name="backup_intro_free_title">完全免费</string>
+    <string name="backup_intro_free_body">自动备份也免费，使用的是你自己的 Google 云端硬盘空间。</string>
+    <string name="backup_running">正在备份</string>
+    <string name="backup_running_body">离开 App 也会继续进行，完成后会通知你。</string>
+    <string name="backup_running_body_open">App 开启时才会进行。离开后会暂停，回来时再接着进行。</string>
+    <string name="backup_running_body_quiet">离开 App 也会继续进行。</string>
+    <string name="backup_running_photos">照片 %1$s / %2$s张</string>
+    <string name="backup_reconnect">重新连接</string>
+    <string name="backup_reconnect_title">Google 账号已断开连接</string>
+    <string name="backup_reconnect_body">重新连接即可继续。云端硬盘上的备份都已安全保存。</string>
+    <string name="backup_no_space_title">云端硬盘空间不足</string>
+    <string name="backup_upload_cellular">使用移动数据上传</string>
+    <string name="backup_all_done">包含照片在内，全部都已备份。</string>
+    <string name="backup_finding_title">正在寻找备份</string>
+    <string name="backup_finding_body">正在 Google 云端硬盘中寻找备份。</string>
+    <string name="backup_first_title">还没有备份</string>
+    <string name="backup_first_body">点“立即备份”上传日记和照片。</string>
+    <string name="backup_last">上次备份 %1$s</string>
+    <string name="backup_when_day_time">%1$s %2$s</string>
+    <string name="backup_group_account">账号</string>
+    <string name="backup_account">Google 账号</string>
+    <string name="backup_account_busy">备份或恢复完成后才能切换账号。</string>
+    <string name="backup_group_upload">上传</string>
+    <string name="backup_wifi_only">照片只用 Wi-Fi 上传</string>
+    <string name="backup_wifi_only_body">关闭后也会用移动数据上传照片。</string>
+    <string name="backup_group_connection">连接</string>
+    <string name="backup_disconnect">断开连接</string>
+    <string name="backup_disconnect_body">云端硬盘上的备份会保留。</string>
+    <string name="backup_disconnect_title">要断开连接吗？</string>
+    <string name="backup_disconnect_message">自动备份会停止，云端硬盘上的备份不会被删除。</string>
+    <string name="backup_readme_body">这是1日1日记 App 的备份文件夹。删除这个文件夹，备份就会消失。\n\nThis folder holds backups from the 1 Day 1 Diary app. Deleting it removes your backups.</string>
+    <string name="backup_line_off">备份已关闭</string>
+    <string name="backup_line_on">开启</string>
+    <string name="backup_line_reconnect">需要重新连接</string>
+    <string name="backup_line_receiving">正在接收照片 · %1$s/%2$s张</string>
+    <string name="backup_line_running">正在备份 · 照片 %1$s/%2$s张</string>
+    <string name="backup_line_running_plain">正在备份</string>
+    <string name="backup_line_at">%1$s已备份 · %2$s</string>
+    <string name="backup_line_all">含所有照片</string>
+    <string name="backup_line_waiting">%1$s张照片等待中</string>
+    <string name="backup_line_days">上次备份是%1$d天前</string>
+    <string name="backup_line_today">今天 %1$s</string>
+    <string name="backup_line_yesterday">昨天 %1$s</string>
+    <string name="backup_value_off">关闭</string>
+    <plurals name="backup_photos_unusable">
+        <item quantity="other">找不到%1$s张照片，因此没有备份。</item>
+    </plurals>
+    <plurals name="backup_photos_waiting"><item quantity="other">%1$s张照片会在连接 Wi-Fi 时上传。</item></plurals>
+    <plurals name="backup_photos_next"><item quantity="other">%1$s张照片会在下次备份时上传。</item></plurals>
+    <string name="restore_row">从 Google 云端硬盘恢复</string>
+    <string name="restore_row_body">合并其他设备或旧版 App 的备份。</string>
+    <string name="restore_keep_note">这台设备上的日记会保留。</string>
+    <string name="restore_device_group">%1$s · %2$s</string>
+    <string name="restore_device_unknown">未命名的设备</string>
+    <string name="restore_platform_android">Android</string>
+    <string name="restore_platform_ios">iOS</string>
+    <string name="restore_when">%1$s %2$s</string>
+    <string name="restore_join">%1$s · %2$s</string>
+    <string name="restore_damaged">这份备份有部分损坏，无法恢复</string>
+    <string name="restore_needs_update">请更新 App 以恢复这份备份</string>
+    <string name="restore_empty_title">云端硬盘上还没有备份</string>
+    <string name="restore_empty_body">这台设备的备份会显示在这里。</string>
+    <string name="restore_list_failed">无法读取备份</string>
+    <string name="restore_list_failed_auth">Google 账号已断开连接，请到“备份”页面重新连接。</string>
+    <string name="restore_go_backup">前往备份</string>
+    <string name="restore_list_failed_body">请检查网络连接后再试一次。</string>
+    <string name="restore_retry">再试一次</string>
+    <string name="restore_update_in_store">到商店更新</string>
+    <string name="restore_preview_top">恢复</string>
+    <string name="restore_preview_title">合并这份备份</string>
+    <string name="restore_preview_title_nothing">这份备份的内容都已经在这里了</string>
+    <string name="restore_preview_body">这是%1$s %2$s的备份。\n这台设备上的日记会保留，并合并备份内容。</string>
+    <string name="restore_value_added">要添加的日记</string>
+    <string name="restore_value_updated">更新为较新版本的日记</string>
+    <string name="restore_value_both">保留两个版本的日记</string>
+    <string name="restore_value_photos">要下载的照片</string>
+    <string name="restore_settings_note">字体、日记文字大小、外观、主题颜色、心情主题、列表显示和提醒设置，也会改成备份中的设置。</string>
+    <string name="restore_no_space">照片还需要%1$s的空间，请释放这台设备的空间后再试一次。</string>
+    <string name="restore_merge">合并</string>
+    <string name="restore_size_gb">%1$s GB</string>
+    <string name="restore_size_mb">%1$s MB</string>
+    <string name="restore_size_kb">%1$s KB</string>
+    <string name="restore_running_title">正在恢复日记</string>
+    <string name="restore_waiting_body">备份完成后就会开始。</string>
+    <string name="restore_merging_body">正在合并日记。</string>
+    <string name="restore_fetching_body">日记已合并完成，下载照片期间也能阅读。</string>
+    <string name="restore_value_entries">日记</string>
+    <string name="restore_value_merged">%1$s · 已合并</string>
+    <string name="restore_value_photo">照片</string>
+    <string name="restore_photo_progress">%1$s / %2$s</string>
+    <string name="restore_running_note">离开 App 也会继续进行，完成后会通知你。即使 App 关闭，也只会下载剩下的照片。</string>
+    <string name="restore_running_note_quiet">离开 App 也会继续进行。即使 App 关闭，也只会下载剩下的照片。</string>
+    <string name="restore_running_note_open">App 开启时才会进行。离开后会暂停，回来时只会下载剩下的照片。</string>
+    <string name="restore_see_entries">先看日记</string>
+    <string name="restore_done_nothing">已合并备份</string>
+    <string name="restore_done_body">这台设备上的日记会保留。</string>
+    <string name="restore_note_both_body">这些日记曾在两个地方编辑，已在列表中标记。</string>
+    <string name="restore_note_original_body">这些照片还没有备份。请在原本的设备上再备份一次，就能在这里看到。</string>
+    <string name="restore_note_pending_body">下次打开 App 时会下载完成。</string>
+    <string name="restore_note_pending_file_body">文件中没有这些照片。如果已备份到云端硬盘，连接后就会下载。</string>
+    <string name="restore_note_pending_space_body">设备空间不足。请释放空间后再打开 App 完成下载。</string>
+    <string name="restore_wait_running">正在下载照片。</string>
+    <string name="restore_wait_network">恢复连接后会下载完成。</string>
+    <string name="restore_wait_wifi">连接 Wi-Fi 后会下载完成。若要使用移动数据，请点“立即下载”。</string>
+    <string name="restore_wait_account">Google 云端硬盘已断开连接，请重新连接以完成下载。</string>
+    <string name="restore_wait_other_account">这些照片在 %1$s 的 Google 云端硬盘中，连接该账号即可下载。</string>
+    <string name="restore_wait_other_account_unnamed">这些照片在你恢复时使用的 Google 云端硬盘中，连接该账号即可下载。</string>
+    <string name="restore_wait_file">请再次选择恢复时使用的文件，以获取剩下的照片。</string>
+    <string name="restore_wait_now">立即下载</string>
+    <string name="restore_wait_pick">选择文件</string>
+    <string name="restore_note_missing_body">下载的文件不一致，因此标记为找不到。</string>
+    <string name="restore_lock_title">重新设置锁定</string>
+    <string name="restore_lock_body">备份时锁定为开启，但密码不会备份。</string>
+    <string name="restore_lock_action">设置</string>
+    <string name="restore_start">完成</string>
+    <string name="restore_failed_busy_title">请在恢复完成后再试一次</string>
+    <string name="restore_failed_busy_body">正在恢复中，完成后就能选择其他备份。</string>
+    <string name="restore_failed_mismatch_title">无法验证备份</string>
+    <string name="restore_failed_mismatch_body">下载的文件和备份不一致，因此已停止。这台设备上的内容都没有更改。</string>
+    <string name="restore_failed_other_title">无法恢复</string>
+    <string name="restore_failed_other_body">请稍后再试一次。这台设备上的内容都没有更改。</string>
+    <string name="restore_needs_update_body">请到商店更新 App 后再试一次。这台设备上的内容都没有更改。</string>
+    <string name="restore_pick_other">选择其他备份</string>
+    <string name="restore_found_title">Google 云端硬盘上有备份</string>
+    <string name="restore_found_body">这台设备上的日记会保留，并合并备份内容。</string>
+    <string name="restore_found_later">稍后</string>
+    <string name="restore_found_action">恢复</string>
+    <plurals name="restore_count_entries"><item quantity="other">%1$s篇日记</item></plurals>
+    <plurals name="restore_count_photos"><item quantity="other">%1$s张照片</item></plurals>
+    <plurals name="restore_unit_entries"><item quantity="other">%1$s篇</item></plurals>
+    <plurals name="restore_unit_photos"><item quantity="other">%1$s张</item></plurals>
+    <plurals name="restore_done_added"><item quantity="other">已添加%1$s篇日记</item></plurals>
+    <plurals name="restore_done_trash"><item quantity="other">已将%1$s篇日记恢复到回收站</item></plurals>
+    <plurals name="restore_to_trash"><item quantity="other">%1$s篇日记会恢复到回收站。</item></plurals>
+    <plurals name="restore_done_updated"><item quantity="other">已更新%1$s篇日记</item></plurals>
+    <plurals name="restore_done_photos"><item quantity="other">%1$s张照片也都回来了。</item></plurals>
+    <plurals name="restore_note_both"><item quantity="other">%1$s篇日记保留了两个版本</item></plurals>
+    <plurals name="restore_note_original"><item quantity="other">%1$s张照片在原本的设备上</item></plurals>
+    <plurals name="restore_note_pending"><item quantity="other">还有%1$s张照片要下载</item></plurals>
+    <plurals name="restore_note_missing"><item quantity="other">%1$s张照片无法验证</item></plurals>
+    <plurals name="restore_not_in_backup"><item quantity="other">这份备份中没有%1$s张照片，它们在原本的设备上。</item></plurals>
+    <string name="restore_group_legacy">旧版 App 的备份</string>
+    <string name="restore_legacy_row">来自旧版 App · 不含照片</string>
+    <plurals name="restore_more_backups"><item quantity="other">显示%1$s个较旧的备份</item></plurals>
+    <string name="restore_legacy_title">恢复旧版 App 的备份</string>
+    <string name="restore_legacy_body">这是旧版 App 在%1$s上传的备份。\n这台设备上的日记会保留，并合并备份内容。</string>
+    <string name="restore_legacy_no_photos">这些备份不含照片</string>
+    <string name="restore_legacy_no_photos_body">会恢复文字、心情、天气、地点和收藏。</string>
+    <string name="restore_legacy_recent">之后写的日记可能不在其中。</string>
+    <string name="restore_legacy_recent_body">这份备份只包含旧版 App 最后一次备份前的日记。</string>
+    <string name="restore_value_existing">这台设备上已有的日记</string>
+    <string name="restore_value_unreadable">无法读取的日记</string>
+    <string name="restore_legacy_action">恢复</string>
+    <string name="restore_legacy_same_time_body">日期和时间相同但内容不同，两篇都会保留并加上标记。</string>
+    <string name="restore_legacy_gaps_body">这些备份不含照片，因此标记为找不到。</string>
+    <plurals name="restore_legacy_same_time"><item quantity="other">%1$s篇内容不同的日记</item></plurals>
+    <plurals name="restore_legacy_gaps"><item quantity="other">%1$s张遗失的照片</item></plurals>
+    <string name="backup_alert_title">已经7天无法备份</string>
+    <string name="backup_alert_auth">Google 账号已断开连接，点按即可重新连接。</string>
+    <string name="backup_alert_space">云端硬盘空间不足，点按查看。</string>
+    <string name="backup_alert_offline">当前没有网络连接，连接后会继续备份。</string>
+    <string name="backup_alert_other">请打开 App 查看备份状态。</string>
+    <string name="backup_channel">备份</string>
+    <string name="backup_nudge_entries_photos">%1$s和%2$s只存在这台设备上</string>
+    <plurals name="backup_nudge_entries"><item quantity="other">%1$s篇日记只存在这台设备上</item></plurals>
+    <string name="backup_nudge_body">备份到 Google 云端硬盘，换设备也不怕遗失。</string>
+    <string name="backup_nudge_action">开启备份</string>
+    <string name="backup_nudge_later">稍后</string>
+    <string name="restore_replace_entry">改用这份备份替换</string>
+    <string name="restore_replace_title">要用这份备份替换吗？</string>
+    <string name="restore_replace_action">替换</string>
+    <string name="restore_failed_space_title">这台设备空间不足</string>
+    <string name="restore_failed_space_body">没有空间保留当前日记的副本，因此已停止。这台设备上的内容都没有更改。</string>
+    <string name="backup_folder_title">已创建新的备份文件夹</string>
+    <string name="backup_folder_body">删除的文件夹可在30天内从云端硬盘的回收站恢复。</string>
+    <string name="backup_folder_ok">确定</string>
+    <string name="rollback_title">已用这份备份替换</string>
+    <string name="rollback_until">%1$s前都可以撤销。</string>
+    <string name="rollback_tomorrow">明天前都可以撤销。</string>
+    <string name="rollback_action">撤销</string>
+    <string name="rollback_waiting_title">等待撤销</string>
+    <string name="rollback_waiting_body">恢复完成后会撤销替换。</string>
+    <string name="rollback_running_title">正在撤销替换</string>
+    <string name="rollback_running_body">马上就好。</string>
+    <string name="rollback_failed_title">无法撤销替换</string>
+    <string name="rollback_failed_body">没有删除任何日记，请再试一次。</string>
+    <string name="rollback_ask_title">要撤销替换吗？</string>
+    <string name="rollback_ask_body">替换前的%1$s篇日记会回来。</string>
+    <string name="rollback_ask_after">替换前的%1$s篇日记会回来，替换后写的%2$s篇日记会保留。</string>
+    <plurals name="restore_replace_body"><item quantity="other">这台设备上的%1$s篇日记会被这份备份替换。7天内可以撤销。</item></plurals>
+    <string name="file_top">备份到文件</string>
+    <string name="file_row_body">不用云端硬盘，把全部内容存成一个文件。</string>
+    <string name="file_title">将日记存成一个文件</string>
+    <string name="file_body">不用云端硬盘，也能把%1$s和%2$s存成文件。预估大小：%3$s。</string>
+    <string name="file_body_empty">还没有可保存的日记。你可以在下方从备份文件恢复。</string>
+    <string name="file_place_title">存在你想要的地方</string>
+    <string name="file_place_body">可选择设备存储空间或其他云存储 App。</string>
+    <string name="file_move_title">自行移到新设备</string>
+    <string name="file_move_body">可通过电脑或云存储 App 复制。照片很多时，文件可能太大，无法用聊天 App 发送。</string>
+    <string name="file_trust_title">存放在可信任的地方</string>
+    <string name="file_trust_body">文件中包含原样的日记和照片。</string>
+    <string name="file_restore">从文件恢复</string>
+    <string name="file_restore_body">选择备份文件，与日记合并。</string>
+    <string name="file_action">创建文件</string>
+    <string name="file_writing">正在创建文件</string>
+    <string name="file_write_failed">无法完成文件。请到保存位置删除文件后重新创建。这台设备上的内容都没有更改。</string>
+    <string name="file_reading">正在检查文件</string>
+    <string name="file_write_failed_removed">无法完成文件，因此已将它删除。这台设备上的内容都没有更改。</string>
+    <string name="file_stop_title">要停止创建文件吗？</string>
+    <string name="file_stop_body">现在离开的话，未完成的文件会被删除。这台设备上的内容不会更改。</string>
+    <string name="file_stop_action">停止</string>
+    <string name="file_stopped_notice">备份文件没有完成，因此无法使用。</string>
+    <string name="file_read_failed">这不是备份文件，或有部分已损坏。这台设备上的内容都没有更改。</string>
+    <string name="file_read_unreadable">无法读取完整的文件，请重新选择。这台设备上的内容都没有更改。</string>
+    <string name="file_read_no_space">空间不足，无法打开这个文件。请释放%1$s空间后再试一次。</string>
+    <string name="file_read_no_space_plain">空间不足，无法打开这个文件。请释放一些空间后再试一次。</string>
+    <string name="file_read_needs_update">请更新 App 以恢复这份备份。</string>
+    <string name="file_saved_title">已保存文件</string>
+    <string name="file_saved_body">移到新设备后，请点“从文件恢复”。</string>
+    <string name="file_done">确定</string>
+    <string name="file_name">1日1日记-备份-%1$s</string>
+    <string name="backup_group_backup">备份</string>
+    <string name="backup_group_restore">恢复</string>
+    <string name="restore_replaced_title">已用这份备份替换</string>
+    <string name="restore_replaced_body">7天内可以撤销。</string>
+    <string name="backup_space_text">云端硬盘还需要%1$s空间才能备份日记。</string>
+    <string name="backup_space_manage">管理 Google 存储空间</string>
+    <string name="backup_space_trash">清空云端硬盘的回收站</string>
+    <string name="backup_space_note">没有备份的照片仍在这台设备上。</string>
+    <string name="backup_space_retry">重新备份</string>
+    <plurals name="backup_space_photos"><item quantity="other">日记已备份。剩下的%1$s张照片还需要云端硬盘%2$s的空间。</item></plurals>
+    <string name="restore_contact">联系我们</string>
+    <string name="backup_interrupted_body">已上传的照片都已安全保存。点“立即备份”即可继续。</string>
+    <string name="backup_restored_title">已从%1$s的备份恢复</string>
+    <string name="backup_restored_body">立即备份，把这台设备的日记也存起来。</string>
+    <string name="backup_done_title">备份完成</string>
+    <string name="backup_done_body">日记和照片都已存到云端硬盘。</string>
+    <string name="backup_done_left">剩下的%1$s张照片会在连接 Wi-Fi 时上传。</string>
+    <plurals name="backup_done_left_space"><item quantity="other">云端硬盘空间不足，有%1$s张照片没有上传。</item></plurals>
+    <string name="backup_stopped_title">备份未完成</string>
+    <string name="restore_stopped_title">无法完成恢复</string>
+    <string name="restore_see_result">查看</string>
+    <string name="restore_notice_title">恢复完成</string>
+    <string name="restore_notice_body">所有日记和照片都回来了。</string>
+    <string name="restore_notice_stopped_title">部分照片尚未下载</string>
+    <string name="restore_notice_some">部分照片无法恢复，请打开 App 查看。</string>
+    <string name="restore_notice_left">请打开 App 获取剩下的照片。</string>
+    <string name="backup_failed_offline">没有连接网络。连接后请点“立即备份”。</string>
+    <string name="backup_failed_drive">Google 云端硬盘没有响应。请稍后再点“立即备份”。</string>
+    <string name="backup_failed_local">无法读写这台设备上的文件。请稍后再点“立即备份”。</string>
+    <string name="backup_line_failed">备份未完成</string>
+    <string name="backup_status_failed">无法加载备份状态</string>
+    <string name="backup_skip_empty">还没有可备份的日记</string>
+    <string name="backup_skip_busy">正在进行其他操作，完成后请再试一次。</string>
+    <string name="backup_skip_not_checked">无法确认 Google 云端硬盘上的备份，请稍后再点“立即备份”。</string>
+    <string name="backup_connect_failed_title">无法连接 Google 云端硬盘</string>
+    <string name="backup_connect_failed_offline">请检查网络连接后再试一次。</string>
+    <string name="backup_connect_failed_auth">无法验证 Google 账号，请稍后再试一次。</string>
+    <string name="backup_connect_failed_no_drive">请在 Google 页面中勾选 Google 云端硬盘项目以连接。</string>
+    <string name="backup_connect_failed_other">请稍后再试一次。</string>
+    <string name="backup_connect_failed_close">确定</string>
+    <string name="restore_no_mail">找不到邮件 App，请发邮件至%1$s。</string>
+</resources>

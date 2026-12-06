@@ -79,6 +79,8 @@ class PaidAdsEdgeTest {
 
         override fun prepareInterstitial() = Unit
 
+        override suspend fun interstitialReady() = true
+
         override suspend fun showInterstitial(onImpression: () -> Unit): Boolean {
             onImpression()
             shown++

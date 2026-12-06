@@ -37,6 +37,7 @@ import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
+import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.data.autofill.AutoFillFailure
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
@@ -47,6 +48,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryChip
 import org.sjhstudio.diary.core.designsystem.component.DiaryLoadingDots
 import org.sjhstudio.diary.core.designsystem.component.DiaryNoteLine
+import org.sjhstudio.diary.core.designsystem.component.DiarySheetTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryTimeWheel
 import org.sjhstudio.diary.core.designsystem.component.rememberCalendarWheelRows
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -57,6 +59,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.Checklist
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
+import org.sjhstudio.diary.core.model.currentDate
 import org.sjhstudio.diary.core.platform.PlaceLookup
 import org.sjhstudio.diary.core.ui.DaySaver
 import org.sjhstudio.diary.core.ui.DiaryMonthDays
@@ -64,6 +67,7 @@ import org.sjhstudio.diary.core.ui.DiaryMonthPicker
 import org.sjhstudio.diary.core.ui.DiaryMoodGrid
 import org.sjhstudio.diary.core.ui.DiaryWeatherGrid
 import org.sjhstudio.diary.core.ui.MonthSaver
+import org.sjhstudio.diary.core.ui.diaryLastMonth
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.write.resources.Res
@@ -109,7 +113,7 @@ internal fun WeatherGrid(selected: Weather?, onSelect: (Weather) -> Unit, modifi
 /** 이미 고른 값을 지우는 버튼. 고르기 전에는 할 일이 없어 두지 않음 */
 @Composable
 private fun ClearButton(onClick: () -> Unit) {
-    DiaryButton(stringResource(Res.string.write_none), onClick, Modifier.fillMaxWidth(), kind = DiaryButtonKind.Text)
+    DiarySheetTextButton(stringResource(Res.string.write_none), onClick, Modifier.fillMaxWidth(), DiaryButtonKind.QuietText)
 }
 
 /**
@@ -396,12 +400,7 @@ internal fun ResumeSheet(offer: ResumeOffer, onContinue: () -> Unit, onFresh: ()
             )
         }
         SheetButtons(stringResource(Res.string.write_new_entry), onFresh, stringResource(Res.string.write_resume_continue), onContinue)
-        DiaryButton(
-            stringResource(Res.string.write_discard),
-            onDiscard,
-            Modifier.fillMaxWidth(),
-            kind = DiaryButtonKind.Text
-        )
+        DiarySheetTextButton(stringResource(Res.string.write_discard), onDiscard, Modifier.fillMaxWidth(), DiaryButtonKind.QuietText)
     }
 }
 
@@ -416,7 +415,8 @@ internal fun DateTimeSheet(date: LocalDate, time: LocalTime, onDone: (LocalDate,
     var minute by rememberSaveable { mutableIntStateOf(time.hour * 60 + time.minute) }
     // 고르는 날짜는 뒤 상단 바와 달력의 동그라미가 이미 보여 시트 제목을 따로 두지 않음
     DiaryBottomSheet(onDismiss = onDismiss) {
-        DiaryMonthPicker(month, onChange = { month = it }) { shown ->
+        // 10년 뒤보다 먼 날의 일기도 그 달까지 넘김
+        DiaryMonthPicker(month, onChange = { month = it }, last = diaryLastMonth(currentDate(), date.yearMonth)) { shown ->
             DiaryMonthDays(shown, isPicked = { it == picked }, onPick = { picked = it })
         }
         BasicText(stringResource(Res.string.write_time), style = DiaryTheme.typography.label.copy(color = colors.textSecondary))

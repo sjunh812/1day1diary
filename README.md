@@ -9,7 +9,7 @@ No sign-up. Your entries and photos are backed up only to your own Google Drive.
 
 2.0 rewrote the 1.7.x Java/Kotlin View app in Compose Multiplatform.
 Android and iOS share one codebase and have the same features.
-The app is in Korean, English, Japanese, Traditional Chinese, Spanish, Portuguese, German, and French.
+The app is in Korean, English, Japanese, Traditional Chinese, Simplified Chinese, Spanish, Portuguese, German, and French.
 
 <p>
   <img src="docs/store/screens/en/phone-1.png" width="19%" alt="Diary list" />
@@ -23,14 +23,14 @@ The app is in Korean, English, Japanese, Traditional Chinese, Spanish, Portugues
 
 | Feature | Details |
 | --- | --- |
-| Write | Text, photos, 15 moods, 7 weather types, and a place in one entry. Bold, underline, text color, highlight, and lists. Drafts survive the app being closed. |
+| Write | Text, photos, 15 moods, 7 weather types, and a place in one entry. Weather and place can fill in on their own when you turn it on. Bold, underline, text color, highlight, and lists. Drafts survive the app being closed. |
 | Look back | Find past entries by list, calendar, search, or favorites. Shared entries include the date and mood. |
 | Insights | See which moods came up most by week, month, or year. |
 | Mood themes | 9 face styles for moods: 5 free, 4 with Plus. |
 | Backup and restore | Backs up entries and photos to your Google Drive once a day, on Android and iOS alike. Restoring merges with the entries already on the phone instead of erasing them. You can also move everything as a single file, without Drive. |
 | Migration from 1.7.x | Moves existing entries, photos, and settings as they are. The original data is never changed or deleted. |
 | Lock and trash | Lock with a PIN or biometrics. Deleted entries stay in the trash for 30 days. |
-| Personalize | 7 app theme colors, 10 diary fonts, body text size, dark mode, and list styles. Tablets show the list and the entry side by side. |
+| Personalize | 7 app theme colors, 11 diary fonts, body text size, dark mode, and list styles. Tablets show the list and the entry side by side. |
 
 Everything that was free in 1.7.4, including backups with photos, stays free in 2.0.
 2.0 adds ads, but never on the writing and reading screens, lock, backup, or settings. A full-screen ad shows at most once a day, only after saving an entry.
@@ -39,7 +39,7 @@ There are two paid options.
 | Product | Price | What you get |
 | --- | --- | --- |
 | Remove ads | ₩9,900, one-time | No ads |
-| Plus | ₩14,900 per year | No ads, 30 photos per entry (10 on free), 4 extra mood themes, checklists, advanced insights, a theme color of your own, formatting kept in the list |
+| Plus | ₩14,900 per year or ₩1,900 per month | No ads, 30 photos per entry (10 on free), 4 extra mood themes, checklists, advanced insights, a theme color of your own, formatting kept in the list |
 
 ## Principles
 
@@ -81,6 +81,7 @@ shared/
     drive/        Google Drive REST
     backup/       Backup, restore, file export
     migration/    Migration from 1.7.x
+    weather/      Weather lookup for auto-fill (MET Norway)
     designsystem/ Color, type, and spacing tokens and shared components
     ui/           Screen pieces used by several features
     platform/     Android/iOS differences (expect/actual)
@@ -157,7 +158,7 @@ The project documents are written in Korean.
 - Each feature goes through planning, a Figma prototype, Figma design, a design review, development, and wrap-up. Results go in `specs/<number>-<name>/`.
 - Branches: `main` (release), `develop` (development), and feature branches (`feat/<name>`). Feature branches start from `develop` and come back through a pull request.
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). A Git hook enabled by the first build checks the format.
-- UI strings go into all eight languages' string resources together. `stringResourceCheck` compares them with English.
+- UI strings go into all nine languages' string resources together. `stringResourceCheck` compares them with English.
 
 ## License
 

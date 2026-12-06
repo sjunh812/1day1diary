@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_favorites_only">只看收藏</string>
+    <string name="home_favorites_empty">没有收藏的日记</string>
+    <string name="home_favorites_show_all">显示所有日记</string>
+    <string name="home_empty_title">还没有日记</string>
+    <string name="home_empty_body">第一篇日记，写一行就好。</string>
+    <string name="home_empty_action">写日记</string>
+    <string name="home_month_sheet_title">前往月份</string>
+    <string name="detail_back">返回</string>
+    <string name="detail_favorite">加入收藏</string>
+    <string name="detail_unfavorite">取消收藏</string>
+    <string name="detail_edit">编辑</string>
+    <string name="detail_more">更多</string>
+    <string name="detail_share">分享</string>
+    <string name="detail_trash">移至回收站</string>
+    <string name="detail_photo_close">关闭</string>
+    <string name="detail_photo_page">%1$d / %2$d</string>
+    <string name="detail_missing_photo">找不到照片</string>
+    <string name="home_search">搜索</string>
+    <string name="detail_kept_both_title">保留了两个版本</string>
+    <string name="detail_kept_both_body">这篇日记曾在两个地方编辑。如果只保留这个版本，另一个会移至回收站。</string>
+    <string name="detail_kept_both_other">查看另一个版本</string>
+    <string name="detail_kept_both_keep">只保留这个</string>
+    <string name="detail_kept_both_close">两个都保留</string>
+    <string name="detail_elsewhere_photo">在原本的设备上</string>
+    <string name="detail_missing_title">找不到日记</string>
+    <string name="detail_missing_body">可能已删除或移至回收站。</string>
+    <string name="tip_home_list_style">日记列表可以用卡片或照片网格显示。</string>
+    <string name="tip_home_list_style_action">更改</string>
+    <string name="tip_home_full_preview">列表中也能看到完整日记。</string>
+    <string name="tip_home_full_preview_action">显示全文</string>
+    <string name="tip_home_full_preview_kept">列表和以前一样显示完整日记。</string>
+    <string name="tip_home_full_preview_kept_action">只显示3行</string>
+    <string name="feedback_card_title">1日1日记用起来还好吗？😊</string>
+    <string name="feedback_card_body">我们正在进行问卷调查，让 App 变得更好。告诉我们哪里不方便、想要什么功能吧。</string>
+    <string name="feedback_card_action">填写问卷</string>
+    <string name="feedback_card_close">关闭</string>
+    <string name="update_card_title">有新版本可以更新</string>
+    <string name="update_card_title_required">有重要更新</string>
+    <string name="update_card_default">修复了错误并提升稳定性。</string>
+    <string name="update_card_keep_required">请更新 App，日记会完整保留。</string>
+    <string name="update_card_kept">日记会完整保留。</string>
+    <string name="update_card_failed">无法下载，请稍后再试一次。</string>
+    <string name="update_card_update">更新</string>
+    <string name="update_card_later">稍后</string>
+    <string name="update_card_downloading_title">正在下载新版本</string>
+    <string name="update_card_downloading_body">%1$d% · 下载期间可以继续使用 App。</string>
+    <string name="update_card_downloading_body_unknown">下载期间可以继续使用 App。</string>
+    <string name="update_card_downloaded_title">新版本已准备好</string>
+    <string name="update_card_downloaded_body">重新启动后就会换成新版本。</string>
+    <string name="update_card_restart">重新启动</string>
+    <!-- 연속 기록(스펙 016) -->
+    <plurals name="streak_chip">
+        <item quantity="other">第%1$s天</item>
+    </plurals>
+    <plurals name="streak_chip_description">
+        <item quantity="other">已连续每天写了%1$s天。查看记录</item>
+    </plurals>
+    <plurals name="streak_chip_description_not_yet">
+        <item quantity="other">已连续每天写了%1$s天。今天还没写。查看记录</item>
+    </plurals>
+    <string name="streak_every_day">每天都在写</string>
+    <string name="streak_started">从%1$s开始</string>
+    <string name="streak_today">今天</string>
+    <string name="streak_day_open">查看日记</string>
+    <string name="streak_longest">最高记录</string>
+    <string name="streak_days_written">至今写过的天数</string>
+    <plurals name="streak_days">
+        <item quantity="other">%1$s天</item>
+    </plurals>
+    <!-- 연속 기록 공유 화면(스펙 016) -->
+    <string name="streak_share_title">分享</string>
+    <string name="streak_share_background">背景</string>
+    <string name="streak_share_ratio">比例</string>
+    <string name="streak_share_lavender">薰衣草</string>
+    <string name="streak_share_paper">纸</string>
+    <string name="streak_share_apricot">杏色</string>
+    <string name="streak_share_blossom">樱花</string>
+    <string name="streak_share_sage">鼠尾草</string>
+    <string name="streak_share_mist">薄雾</string>
+    <string name="streak_share_night">夜晚</string>
+    <string name="streak_share_story">9:16</string>
+    <string name="streak_share_square">1:1</string>
+    <string name="streak_share_button">分享</string>
+    <string name="streak_share_failed">无法创建图片，请再点一次。</string>
+    <string name="streak_share_reward_title">看一段短广告就能分享</string>
+    <string name="streak_share_reward_body">广告结束后就能马上分享。</string>
+    <string name="streak_share_reward_cancel">取消</string>
+    <string name="streak_share_reward_watch">观看广告</string>
+    <string name="streak_share_remove_ads">移除广告</string>
+</resources>

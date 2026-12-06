@@ -104,9 +104,12 @@ class BaselineProfileGenerator {
         waitForTabs()
     }
 
-    /** 달을 처음 넘길 때 달력 칸 그리기가 해석 실행되지 않게 좌우로 넘김 */
+    /**
+     * 달력과 돌아보기 탭을 처음 그리는 코드가 해석 실행되지 않게 담음
+     * 달력은 좌우로 달을 넘기고, 돌아보기는 차트와 기분 묶음을 끝까지 넘김
+     */
     @Test
-    fun calendarMonths() = rule.collect(packageName = PACKAGE_NAME) {
+    fun calendarAndInsight() = rule.collect(packageName = PACKAGE_NAME) {
         pressHome()
         startActivityAndWait()
         waitForTabs()
@@ -123,6 +126,19 @@ class BaselineProfileGenerator {
         }
         repeat(MONTH_SWIPES) { swipeMonth(area.right - margin, area.left + margin) }
         repeat(MONTH_SWIPES) { swipeMonth(area.left + margin, area.right - margin) }
+        open(INSIGHT_TAB)
+        // 탭 이름과 같은 제목이 떠야 넘어온 것. 달력 스크롤 영역을 잡지 않게
+        check(waitUntil { device.findObjects(By.text(INSIGHT_TAB)).size > 1 }) { "돌아보기로 넘어가지 않았다" }
+        // 이번 달 일기가 없으면 한 화면에 들어가 넘길 곳이 없어 전체 기간으로
+        open(INSIGHT_ALL)
+        // 차트를 그리며 노드가 새로 생길 수 있어 넘길 때마다 다시 찾음
+        fun flingInsight(direction: Direction) {
+            val page = checkNotNull(device.wait(Until.findObject(By.scrollable(true)), TIMEOUT)) { "돌아보기를 찾지 못했다" }
+            page.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
+            page.fling(direction)
+        }
+        repeat(INSIGHT_FLINGS) { flingInsight(Direction.DOWN) }
+        repeat(INSIGHT_FLINGS) { flingInsight(Direction.UP) }
         open(HOME_TAB)
     }
 
@@ -186,6 +202,7 @@ class BaselineProfileGenerator {
         const val POLL_MILLIS = 100L
         const val FLINGS = 10
         const val MONTH_SWIPES = 3
+        const val INSIGHT_FLINGS = 3
         const val MONTH_SWIPE_STEPS = 20
         const val BACK_PRESSES = 3
         const val SEARCH_TEXT = "한강"
@@ -200,6 +217,7 @@ class BaselineProfileGenerator {
         val HOME_TAB: Pattern = Pattern.compile("홈|Home|ホーム")
         val CALENDAR_TAB: Pattern = Pattern.compile("달력|Calendar|カレンダー")
         val SETTINGS_TAB: Pattern = Pattern.compile("설정|Settings|設定")
+        val INSIGHT_TAB: Pattern = Pattern.compile("돌아보기|Insights|ふりかえり")
         val TEXT_SIZE_ROW: Pattern = Pattern.compile("본문 글자 크기|Diary text size|本文の文字サイズ")
 
         // 줄 화면들에는 없는 설정 목록 줄
@@ -224,5 +242,8 @@ class BaselineProfileGenerator {
 
         // feature/home home_search와 같음
         val SEARCH_BUTTON: Pattern = Pattern.compile("검색|Search|検索")
+
+        // feature/insight insight_tab_all과 같음
+        val INSIGHT_ALL: Pattern = Pattern.compile("전체|All|すべて")
     }
 }

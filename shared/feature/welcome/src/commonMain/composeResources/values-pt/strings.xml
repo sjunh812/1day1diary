@@ -10,7 +10,7 @@
     <string name="onboarding_backup_title">Suas fotos também entram no backup</string>
     <string name="onboarding_backup_body">Com o backup automático ativado, as entradas vão para o seu Google Drive uma vez por dia.\nSe trocar de dispositivo, seu diário e suas fotos continuam lá.</string>
     <string name="onboarding_write_title">Uma linha por dia já basta</string>
-    <string name="onboarding_write_body">Escolha um humor e escreva algumas linhas.</string>
+    <string name="onboarding_write_body">Escolha um humor e escreva só uma linha.</string>
     <string name="onboarding_own_title">Só no seu dispositivo e no seu Drive</string>
     <string name="onboarding_own_body">Sem cadastro. Faça backup no seu próprio Google Drive,\ncom fotos.</string>
     <string name="onboarding_next">Próximo</string>
@@ -25,7 +25,7 @@
     <string name="onboarding_trash_title">Excluiu sem querer? Sem problema</string>
     <string name="onboarding_trash_body">Você pode restaurar entradas da lixeira por 30 dias.</string>
     <string name="letter_to">A todos que usam o 1 Day 1 Diary</string>
-    <string name="letter_feedback_invite">Se quiser algum recurso, é só nos dizer.</string>
+    <string name="letter_feedback_invite">Se quiser algum recurso, é só me dizer.</string>
     <string name="letter_feedback">Enviar sugestão</string>
     <string name="onboarding_find_title">Busca e estatísticas mais fáceis</string>
     <string name="onboarding_find_body">Encontre entradas por humor, clima ou período,\ne veja seus humores por semana, mês ou ano.</string>

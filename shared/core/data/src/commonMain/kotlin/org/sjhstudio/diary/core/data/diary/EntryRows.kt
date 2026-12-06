@@ -161,4 +161,22 @@ internal fun <T> Flow<T>.rejoiningAfterFirst(): Flow<T> = flow {
     )
 }
 
+/**
+ * 첫 값 전에 실패하면 [fallback]을 내고, 그 뒤의 실패는 보던 값을 둔 채 잠시 뒤 다시 붙음
+ * 홈 칩·기록 시트·앱 틀·알림이 함께 보는 값이라 화면마다 [다시 시도]를 두지 않음. 한 번 실패로 멈추면 그 뒤 쓴 일기가 반영되지 않음
+ */
+internal fun <T> Flow<T>.rejoiningOr(fallback: T): Flow<T> = flow {
+    var seen = false
+    emitAll(
+        onEach { seen = true }.retryWhen { cause, _ ->
+            (cause is Exception).also { retry ->
+                if (retry) {
+                    if (!seen) emit(fallback)
+                    delay(REJOIN_AFTER)
+                }
+            }
+        }
+    )
+}
+
 private val REJOIN_AFTER = 5.seconds

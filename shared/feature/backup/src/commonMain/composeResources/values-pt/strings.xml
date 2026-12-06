@@ -89,7 +89,7 @@
     <string name="restore_value_updated">Entradas atualizadas para a versão mais nova</string>
     <string name="restore_value_both">Entradas mantidas nas duas versões</string>
     <string name="restore_value_photos">Fotos a baixar</string>
-    <string name="restore_settings_note">Fonte, tamanho do texto do diário, aparência, modo de lista e lembrete também mudam para as configurações do backup.</string>
+    <string name="restore_settings_note">Fonte, tamanho do texto do diário, aparência, cor do tema, tema de humor, modo de lista e lembrete também mudam para as configurações do backup.</string>
     <string name="restore_no_space">As fotos precisam de mais %1$s de espaço. Libere espaço neste dispositivo e tente de novo.</string>
     <string name="restore_merge">Mesclar</string>
     <string name="restore_size_gb">%1$s GB</string>
@@ -257,12 +257,12 @@
     <string name="restore_see_result">Ver</string>
     <string name="restore_notice_title">Restauração concluída</string>
     <string name="restore_notice_body">Todas as suas entradas e fotos voltaram.</string>
-    <string name="restore_notice_stopped_title">Algumas fotos ainda estão sendo baixadas</string>
+    <string name="restore_notice_stopped_title">Algumas fotos não foram baixadas</string>
     <string name="restore_notice_some">Não foi possível restaurar algumas fotos. Abra o app para verificar.</string>
     <string name="restore_notice_left">Abra o app para receber as fotos restantes.</string>
     <string name="backup_failed_offline">Você não está conectado à internet. Conecte-se e toque em Fazer backup agora.</string>
     <string name="backup_failed_drive">O Google Drive não está respondendo. Aguarde um momento e toque em Fazer backup agora.</string>
-    <string name="backup_failed_local">Não foi possível ler ou gravar arquivos neste dispositivo. Verifique o armazenamento e toque em Fazer backup agora.</string>
+    <string name="backup_failed_local">Não foi possível ler ou gravar arquivos neste dispositivo. Aguarde um momento e toque em Fazer backup agora.</string>
     <string name="backup_line_failed">O backup não terminou</string>
     <string name="backup_status_failed">Não foi possível carregar o status do backup</string>
     <string name="backup_skip_empty">Ainda não há entradas para fazer backup</string>

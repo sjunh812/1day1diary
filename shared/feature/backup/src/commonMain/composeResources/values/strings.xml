@@ -90,7 +90,7 @@
     <string name="restore_value_updated">Entries updated to the newer version</string>
     <string name="restore_value_both">Entries kept in both versions</string>
     <string name="restore_value_photos">Photos to download</string>
-    <string name="restore_settings_note">Your font, diary text size, appearance, list view, and reminder settings also change to those in the backup.</string>
+    <string name="restore_settings_note">Your font, diary text size, appearance, theme color, mood theme, list view, and reminder settings also change to those in the backup.</string>
     <string name="restore_no_space">You need %1$s more space for the photos. Free up space on this device and try again.</string>
     <string name="restore_merge">Merge</string>
     <string name="restore_size_gb">%1$s GB</string>
@@ -227,7 +227,7 @@
     <string name="file_stop_action">Stop</string>
     <string name="file_stopped_notice">The backup file wasn't finished, so it can't be used.</string>
     <string name="file_read_failed">This isn't a backup file, or part of it is damaged. Nothing on this device changed.</string>
-    <string name="file_read_unreadable">Couldn’t read the whole file. Please choose it again. Nothing on this device changed.</string>
+    <string name="file_read_unreadable">Couldn't read the whole file. Please choose it again. Nothing on this device changed.</string>
     <string name="file_read_no_space">Not enough space to open this file. Free up %1$s and try again.</string>
     <string name="file_read_no_space_plain">Not enough space to open this file. Free up some space and try again.</string>
     <string name="file_read_needs_update">Update the app to restore this backup.</string>
@@ -258,12 +258,12 @@
     <string name="restore_see_result">View</string>
     <string name="restore_notice_title">Restore finished</string>
     <string name="restore_notice_body">All your entries and photos are back.</string>
-    <string name="restore_notice_stopped_title">Some photos are still downloading</string>
+    <string name="restore_notice_stopped_title">Some photos weren't downloaded</string>
     <string name="restore_notice_some">Some photos couldn't be restored. Open the app to check.</string>
     <string name="restore_notice_left">Open the app to get the remaining photos.</string>
     <string name="backup_failed_offline">You're not connected to the internet. Connect, then tap Back up now.</string>
     <string name="backup_failed_drive">Google Drive isn't responding. Wait a moment, then tap Back up now.</string>
-    <string name="backup_failed_local">Couldn't read or write files on this device. Check your storage, then tap Back up now.</string>
+    <string name="backup_failed_local">Couldn't read or write files on this device. Wait a moment, then tap Back up now.</string>
     <string name="backup_line_failed">Backup didn't finish</string>
     <string name="backup_status_failed">Couldn't load backup status</string>
     <string name="backup_skip_empty">No diary entries to back up yet</string>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ds_language">zh-Hans</string>
+    <string name="ds_in_progress">进行中</string>
+    <string name="ds_close">关闭</string>
+    <string name="ds_back">返回</string>
+    <string name="ds_delete">删除</string>
+    <string name="ds_pin_progress">已输入%1$d位，共%2$d位</string>
+    <string name="ds_catalog_title">设计系统</string>
+    <string name="ds_catalog_colors">颜色</string>
+    <string name="ds_catalog_typography">文字</string>
+    <string name="ds_catalog_spacing">间距与圆角</string>
+    <string name="ds_catalog_components">组件</string>
+    <string name="ds_catalog_type_sample">天地玄黄 宇宙洪荒 日月盈昃 1234</string>
+    <string name="ds_am">上午</string>
+    <string name="ds_pm">下午</string>
+    <string name="ds_wheel_ampm">上午或下午</string>
+    <string name="ds_wheel_hour">时</string>
+    <string name="ds_wheel_minute">分</string>
+    <string name="ds_wheel_month">月</string>
+    <string name="ds_wheel_year">年</string>
+    <string name="ds_previous">上一个</string>
+    <string name="ds_next">下一个</string>
+</resources>

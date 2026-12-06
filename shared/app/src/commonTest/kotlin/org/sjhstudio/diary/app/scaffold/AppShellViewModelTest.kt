@@ -24,6 +24,7 @@ import org.sjhstudio.diary.app.navigation.EntryDetailKey
 import org.sjhstudio.diary.app.navigation.HomeKey
 import org.sjhstudio.diary.app.navigation.SettingsKey
 import org.sjhstudio.diary.app.navigation.WriteKey
+import org.sjhstudio.diary.core.data.AfterSaveTurn
 import org.sjhstudio.diary.core.data.diary.EntryRepository
 import org.sjhstudio.diary.core.model.DayMood
 import org.sjhstudio.diary.core.model.Mood
@@ -41,25 +42,7 @@ class AppShellViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private class Ads(var notice: Boolean = false, var due: Boolean = true) : AfterSaveAds {
-        val calls = mutableListOf<String>()
-        val shown get() = calls.count { it == "shown" }
-
-        override suspend fun noticeDue() = notice
-
-        override suspend fun noticeAnswered() {
-            notice = false
-        }
-
-        override suspend fun prepare() {
-            calls += "prepared"
-        }
-
-        override suspend fun show(): Boolean {
-            if (due) calls += "shown"
-            return due
-        }
-    }
+    private val fixture = ShellFixture()
 
     private class Entries(base: FakeEntryRepository) : EntryRepository by base {
         val restored = mutableListOf<String>()
@@ -71,18 +54,8 @@ class AppShellViewModelTest {
 
     private val oneEntry = mapOf(LocalDate(2026, 11, 10) to DayMood(LocalDate(2026, 11, 10), Mood.GOOD, 1))
 
-    private var reviews = 0
-    private val locked = MutableStateFlow(false)
-    private val removal = FakeAdRemoval()
-
-    private fun shell(
-        entries: EntryRepository = FakeEntryRepository(),
-        ads: AfterSaveAds = Ads(),
-        screens: MutableList<String> = mutableListOf()
-    ) = AppShellViewModel(entries, FakePlanRepository(), ads, removal, locked, askReview = { reviews++ }) { screens += it }
-
     private fun TestScope.savedWith(ads: AfterSaveAds): AppShellViewModel {
-        val shell = shell(ads = ads)
+        val shell = fixture.shell(ads = ads)
         shell.saved("e1")
         advanceUntilIdle()
         return shell
@@ -92,7 +65,17 @@ class AppShellViewModelTest {
     fun ad_visibility_is_known_before_an_ad_slot_reads_it() = runTest(dispatcher) {
         // 광고 자리는 화면에 돌아올 때마다 새로 그려짐. 처음 값이 거짓이면 자리가 비었다 생겨 스크롤이 맨 위로 감
         val showAds = MutableStateFlow(true)
-        val shell = AppShellViewModel(FakeEntryRepository(), FakePlanRepository(), Ads(), removal, locked, showAds, askReview = {}) {}
+        val shell =
+            AppShellViewModel(
+                FakeEntryRepository(),
+                FakePlanRepository(),
+                FakeAds(),
+                fixture.removal,
+                fixture.locked,
+                showAds,
+                streaks = fixture.streaks,
+                askReview = {}
+            ) {}
         advanceUntilIdle()
         assertTrue(shell.showAds.value)
         showAds.value = false
@@ -102,8 +85,8 @@ class AppShellViewModelTest {
 
     @Test
     fun opening_write_prepares_and_saving_shows_right_away() = runTest(dispatcher) {
-        val ads = Ads()
-        val shell = shell(ads = ads)
+        val ads = FakeAds()
+        val shell = fixture.shell(ads = ads)
         shell.screenShown(HomeKey)
         advanceUntilIdle()
         assertEquals(emptyList(), ads.calls)
@@ -118,22 +101,22 @@ class AppShellViewModelTest {
 
     @Test
     fun every_save_asks_and_the_repository_keeps_once_a_day() = runTest(dispatcher) {
-        val ads = Ads()
+        val ads = FakeAds()
         val shell = savedWith(ads)
         ads.due = false
         shell.saved("e1")
         advanceUntilIdle()
         assertEquals(1, ads.shown)
-        assertEquals(1, reviews)
+        assertEquals(1, fixture.reviews)
     }
 
     @Test
     fun review_is_asked_only_when_no_interstitial_was_due() = runTest(dispatcher) {
-        savedWith(Ads(due = true))
-        assertEquals(0, reviews)
+        savedWith(FakeAds(due = true))
+        assertEquals(0, fixture.reviews)
 
-        savedWith(Ads(due = false))
-        assertEquals(1, reviews)
+        savedWith(FakeAds(due = false))
+        assertEquals(1, fixture.reviews)
     }
 
     @Test
@@ -144,29 +127,42 @@ class AppShellViewModelTest {
             object : AfterSaveAds {
                 override suspend fun prepare() = Unit
 
+                override suspend fun turn() = if (show()) AfterSaveTurn.Ad else AfterSaveTurn.None
+
                 override suspend fun show(): Boolean {
                     gate.await()
                     shown++
                     return true
                 }
             }
-        val shell = shell(ads = slowAds)
+        val shell = fixture.shell(ads = slowAds)
         shell.saved("e1")
         advanceUntilIdle()
         shell.screenShown(SettingsKey)
         gate.complete(Unit)
         advanceUntilIdle()
         assertEquals(1, shown)
-        assertEquals(0, reviews)
+        assertEquals(0, fixture.reviews)
     }
 
     @Test
     fun leaving_the_saved_entry_withdraws_a_pending_review() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
-        val shell = AppShellViewModel(FakeEntryRepository(), FakePlanRepository(), Ads(due = false), removal, locked, askReview = {
-            gate.await()
-            reviews++
-        }) {}
+        val shell =
+            AppShellViewModel(
+                FakeEntryRepository(),
+                FakePlanRepository(),
+                FakeAds(
+                    due = false
+                ),
+                fixture.removal,
+                fixture.locked,
+                streaks = fixture.streaks,
+                askReview = {
+                    gate.await()
+                    fixture.reviews++
+                }
+            ) {}
         shell.saved("e1")
         shell.screenShown(EntryDetailKey("e1"))
         advanceUntilIdle()
@@ -174,42 +170,53 @@ class AppShellViewModelTest {
         shell.screenShown(WriteKey())
         gate.complete(Unit)
         advanceUntilIdle()
-        assertEquals(0, reviews)
+        assertEquals(0, fixture.reviews)
     }
 
     @Test
     fun staying_on_the_saved_entry_keeps_the_review() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
-        val shell = AppShellViewModel(FakeEntryRepository(), FakePlanRepository(), Ads(due = false), removal, locked, askReview = {
-            gate.await()
-            reviews++
-        }) {}
+        val shell =
+            AppShellViewModel(
+                FakeEntryRepository(),
+                FakePlanRepository(),
+                FakeAds(
+                    due = false
+                ),
+                fixture.removal,
+                fixture.locked,
+                streaks = fixture.streaks,
+                askReview = {
+                    gate.await()
+                    fixture.reviews++
+                }
+            ) {}
         shell.saved("e1")
         shell.screenShown(EntryDetailKey("e1"))
         gate.complete(Unit)
         advanceUntilIdle()
-        assertEquals(1, reviews)
+        assertEquals(1, fixture.reviews)
     }
 
     @Test
     fun no_review_while_the_first_ad_notice_shows() = runTest(dispatcher) {
-        val shell = savedWith(Ads(notice = true, due = true))
+        val shell = savedWith(FakeAds(notice = true, due = true))
         shell.confirmAdNotice()
         advanceUntilIdle()
-        assertEquals(0, reviews)
+        assertEquals(0, fixture.reviews)
     }
 
     @Test
     fun no_review_without_saving() = runTest(dispatcher) {
-        val shell = shell(ads = Ads(due = false))
+        val shell = fixture.shell(ads = FakeAds(due = false))
         shell.screenShown(HomeKey)
         advanceUntilIdle()
-        assertEquals(0, reviews)
+        assertEquals(0, fixture.reviews)
     }
 
     @Test
     fun the_first_ad_waits_for_the_notice_and_shows_on_confirm() = runTest(dispatcher) {
-        val ads = Ads(notice = true)
+        val ads = FakeAds(notice = true)
         val shell = savedWith(ads)
         assertEquals(AdNotice.Showing, shell.adNotice.value)
         assertEquals(0, ads.shown)
@@ -223,7 +230,7 @@ class AppShellViewModelTest {
 
     @Test
     fun remove_ads_holds_the_ad_until_the_sheet_closes() = runTest(dispatcher) {
-        val ads = Ads(notice = true)
+        val ads = FakeAds(notice = true)
         val shell = savedWith(ads)
 
         shell.removeAdsFirst()
@@ -232,8 +239,8 @@ class AppShellViewModelTest {
         assertEquals(AdNotice.AwaitingRemoval, shell.adNotice.value)
         assertEquals(0, ads.shown)
 
-        removal.close()
-        removal.close()
+        fixture.removal.close()
+        fixture.removal.close()
         advanceUntilIdle()
         assertEquals(AdNotice.None, shell.adNotice.value)
         assertEquals(1, ads.shown)
@@ -242,13 +249,13 @@ class AppShellViewModelTest {
     /** 시트를 연 채 잠기면 잠금을 풀어도 광고가 뜨지 않음 */
     @Test
     fun locking_with_the_removal_sheet_open_drops_the_ad_turn() = runTest(dispatcher) {
-        val ads = Ads(notice = true)
+        val ads = FakeAds(notice = true)
         val shell = savedWith(ads)
         shell.removeAdsFirst()
-        locked.value = true
+        fixture.locked.value = true
         advanceUntilIdle()
         // 잠금이 시트를 닫음
-        removal.close()
+        fixture.removal.close()
         advanceUntilIdle()
         assertEquals(AdNotice.None, shell.adNotice.value)
         assertEquals(0, ads.shown)
@@ -257,16 +264,16 @@ class AppShellViewModelTest {
     /** 안내에 답하기 전에 잠기면 광고 없이 끝나고, 다음 저장에 안내부터 다시 뜸 */
     @Test
     fun locking_while_the_notice_shows_brings_it_back_on_the_next_save() = runTest(dispatcher) {
-        val ads = Ads(notice = true)
+        val ads = FakeAds(notice = true)
         val shell = savedWith(ads)
-        locked.value = true
+        fixture.locked.value = true
         advanceUntilIdle()
         shell.confirmAdNotice()
         advanceUntilIdle()
         assertEquals(0, ads.shown)
         assertTrue(ads.notice)
 
-        locked.value = false
+        fixture.locked.value = false
         shell.saved("e2")
         advanceUntilIdle()
         assertEquals(AdNotice.Showing, shell.adNotice.value)
@@ -275,15 +282,15 @@ class AppShellViewModelTest {
     /** [광고 없애기]로 연 시트를 기다리는 동안 잠기면 시트가 닫혀도 광고가 뜨지 않음 */
     @Test
     fun locking_while_the_removal_sheet_is_open_ends_the_ad_turn() = runTest(dispatcher) {
-        val ads = Ads(notice = true)
+        val ads = FakeAds(notice = true)
         val shell = savedWith(ads)
         shell.removeAdsFirst()
         advanceUntilIdle()
-        assertEquals(1, removal.opened)
+        assertEquals(1, fixture.removal.opened)
 
-        locked.value = true
+        fixture.locked.value = true
         advanceUntilIdle()
-        removal.close()
+        fixture.removal.close()
         advanceUntilIdle()
         assertEquals(0, ads.shown)
         assertEquals(AdNotice.None, shell.adNotice.value)
@@ -292,14 +299,14 @@ class AppShellViewModelTest {
     /** 보상 영상을 보는 동안은 시트를 닫아도 전면 광고를 미룸 */
     @Test
     fun the_ad_waits_until_the_reward_video_ends() = runTest(dispatcher) {
-        val ads = Ads(notice = true)
+        val ads = FakeAds(notice = true)
         val shell = savedWith(ads)
         shell.removeAdsFirst()
-        removal.state.value = AdRemovalState(watching = true)
+        fixture.removal.state.value = AdRemovalState(watching = true)
         advanceUntilIdle()
         assertEquals(0, ads.shown)
 
-        removal.close()
+        fixture.removal.close()
         advanceUntilIdle()
         assertEquals(1, ads.shown)
     }
@@ -312,30 +319,30 @@ class AppShellViewModelTest {
             object : AfterSaveAds {
                 override suspend fun prepare() = Unit
 
-                override suspend fun show() = true
+                override suspend fun turn() = if (checking.await()) AfterSaveTurn.Notice else AfterSaveTurn.None
 
-                override suspend fun noticeDue() = checking.await()
+                override suspend fun show() = true
             }
-        val shell = shell(ads = ads)
+        val shell = fixture.shell(ads = ads)
         shell.saved("e1")
         advanceUntilIdle()
-        locked.value = true
+        fixture.locked.value = true
         advanceUntilIdle()
         checking.complete(true)
         advanceUntilIdle()
-        locked.value = false
+        fixture.locked.value = false
         advanceUntilIdle()
         assertEquals(AdNotice.None, shell.adNotice.value)
     }
 
     @Test
     fun either_button_on_the_notice_counts_as_answered() = runTest(dispatcher) {
-        val confirmed = Ads(notice = true)
+        val confirmed = FakeAds(notice = true)
         savedWith(confirmed).confirmAdNotice()
         advanceUntilIdle()
         assertFalse(confirmed.notice)
 
-        val removing = Ads(notice = true)
+        val removing = FakeAds(notice = true)
         savedWith(removing).removeAdsFirst()
         advanceUntilIdle()
         assertFalse(removing.notice)
@@ -344,13 +351,13 @@ class AppShellViewModelTest {
 
     @Test
     fun the_home_button_waits_until_entries_are_read() = runTest(dispatcher) {
-        val empty = shell()
+        val empty = fixture.shell()
         assertNull(empty.hasEntries.value)
         backgroundScope.launch { empty.hasEntries.collect {} }
         advanceUntilIdle()
         assertEquals(false, empty.hasEntries.value)
 
-        val some = shell(FakeEntryRepository(oneEntry))
+        val some = fixture.shell(FakeEntryRepository(oneEntry))
         backgroundScope.launch { some.hasEntries.collect {} }
         advanceUntilIdle()
         assertEquals(true, some.hasEntries.value)
@@ -359,7 +366,7 @@ class AppShellViewModelTest {
     @Test
     fun screens_report_only_the_key_name() = runTest(dispatcher) {
         val screens = mutableListOf<String>()
-        val shell = shell(screens = screens)
+        val shell = fixture.shell(screens = screens)
         shell.screenShown(HomeKey)
         assertEquals(listOf(HomeKey.toString()), screens)
     }
@@ -367,7 +374,7 @@ class AppShellViewModelTest {
     @Test
     fun undo_restores_the_trashed_entry() = runTest(dispatcher) {
         val entries = Entries(FakeEntryRepository())
-        val shell = shell(entries)
+        val shell = fixture.shell(entries)
         shell.restoreTrashed("e1")
         advanceUntilIdle()
         assertEquals(listOf("e1"), entries.restored)
@@ -377,9 +384,16 @@ class AppShellViewModelTest {
     fun `asks for tracking only when the home says it is ready`() {
         var asked = 0
         val shell =
-            AppShellViewModel(FakeEntryRepository(), FakePlanRepository(), Ads(), removal, locked, askTracking = {
-                asked++
-            }, askReview = {}) {}
+            AppShellViewModel(
+                FakeEntryRepository(),
+                FakePlanRepository(),
+                FakeAds(),
+                fixture.removal,
+                fixture.locked,
+                streaks = fixture.streaks,
+                askTracking = { asked++ },
+                askReview = {}
+            ) {}
 
         assertEquals(0, asked)
         shell.homeReady()

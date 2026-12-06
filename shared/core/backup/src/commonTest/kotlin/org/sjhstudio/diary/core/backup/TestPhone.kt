@@ -220,6 +220,12 @@ internal suspend fun RestoreController.finished(): RestoreState = withContext(Di
     withTimeout(10_000) { state.first { it is RestoreState.Done || it is RestoreState.Failed } }
 }
 
+/** 닫기의 사본 정리는 뒤에서 돎. 같은 폴더를 쓰는 다음 컨트롤러와 엇갈리지 않게 끝날 때까지 기다림 */
+internal suspend fun TestPhone.dismiss(controller: RestoreController) {
+    controller.dismiss()
+    until { !fs.exists(work / "incoming") }
+}
+
 /** 조건이 참이 될 때까지 기다림 */
 internal suspend fun until(check: suspend () -> Boolean) = withContext(Dispatchers.Default) {
     withTimeout(10_000) {

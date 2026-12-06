@@ -31,11 +31,12 @@ let bezelPt: CGFloat = 14
 func R(_ x: CGFloat, _ top: CGFloat, _ w: CGFloat, _ h: CGFloat) -> NSRect { NSRect(x: x, y: H - top - h, width: w, height: h) }
 
 // 창원단감둥근체에 가나·한자·악센트 글자가 없어 일본어·중국어는 시스템 글꼴, 유럽 언어는 앱 기본 글꼴(Pretendard)
-let usesSystemFont = ["ja", "zh-Hant", "es", "pt", "de", "fr"].contains(lang)
+let usesSystemFont = ["ja", "zh-Hant", "zh-Hans", "es", "pt", "de", "fr"].contains(lang)
 func font(bold: Bool, size: CGFloat) -> NSFont {
     switch lang {
     case "ja": return NSFont(name: bold ? "HiraginoSans-W6" : "HiraginoSans-W3", size: size * 0.92)!
     case "zh-Hant": return NSFont(name: bold ? "PingFangTC-Semibold" : "PingFangTC-Light", size: size * 0.92)!
+    case "zh-Hans": return NSFont(name: bold ? "PingFangSC-Semibold" : "PingFangSC-Light", size: size * 0.92)!
     case "es", "pt", "de", "fr": return NSFont(name: bold ? "Pretendard-SemiBold" : "Pretendard-Regular", size: size * 0.92)!
     default: return NSFont(name: "ChangwonDangamRound-Regular", size: size)!
     }
@@ -59,7 +60,7 @@ func text(_ raw: String, size: CGFloat, color c: NSColor, top: CGFloat, bold: Bo
 }
 
 func header(_ title: String, _ line: String) -> CGFloat {
-    let oneLine = land ? title.replacingOccurrences(of: "\\n", with: ["ja", "zh-Hant"].contains(lang) ? "" : " ") : title
+    let oneLine = land ? title.replacingOccurrences(of: "\\n", with: ["ja", "zh-Hant", "zh-Hans"].contains(lang) ? "" : " ") : title
     let t = text(oneLine, size: 92 * k, color: ink, top: (land ? 110 : 190) * k, bold: true)
     return text(line, size: 46 * k, color: sub, top: t + 34 * k, bold: false)
 }

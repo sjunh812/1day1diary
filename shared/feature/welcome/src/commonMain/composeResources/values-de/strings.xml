@@ -10,7 +10,7 @@
     <string name="onboarding_backup_title">Auch deine Fotos werden gesichert</string>
     <string name="onboarding_backup_body">Mit dem automatischen Backup landen deine Einträge einmal am Tag in deinem Google Drive.\nAuch auf einem neuen Gerät sind Tagebuch und Fotos noch da.</string>
     <string name="onboarding_write_title">Eine Zeile am Tag reicht</string>
-    <string name="onboarding_write_body">Wähle eine Stimmung und schreib ein paar Zeilen.</string>
+    <string name="onboarding_write_body">Wähle eine Stimmung und schreib nur eine Zeile.</string>
     <string name="onboarding_own_title">Nur auf deinem Gerät und in deinem Drive</string>
     <string name="onboarding_own_body">Keine Anmeldung. Sichere in dein eigenes Google Drive,\nFotos inklusive.</string>
     <string name="onboarding_next">Weiter</string>

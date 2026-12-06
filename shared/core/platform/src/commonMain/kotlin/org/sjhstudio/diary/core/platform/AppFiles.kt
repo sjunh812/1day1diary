@@ -21,6 +21,9 @@ expect class AppFiles {
     /** 설정과 잠금 DataStore 파일 */
     val dataStoreDirectory: String
 
+    /** 기기에만 두는 DataStore 파일(백업 설정). 기기 백업으로 다른 기기에 넘어가지 않게 뺌 */
+    val deviceDataStoreDirectory: String
+
     /** 진행 상태, 올리기 전 스냅샷, 되돌리기 사본. 기기 것이라 올리지 않음 */
     val backupDirectory: String
 

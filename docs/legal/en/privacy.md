@@ -3,9 +3,9 @@ Seojunyang (owner: Junhyung Seo) takes care of the personal information of every
 *This is an English translation of the Korean policy. If the two differ, the [Korean version](/1day1diary/privacy/) prevails.*
 
 > **At a glance**
-> 📒 Your entries, photos, moods, and places stay on your device and your own Google Drive. The developer can't see them.
+> 📒 Your entries, photos, moods, and places stay on your device and in your own backups (Google Drive and iCloud Backup). The developer can't see them.
 > 🙅 There's no sign-up, and no server that collects your entries.
-> 📊 The developer only receives usage statistics and crash reports, which never include what you write.
+> 📊 The developer only receives usage statistics, crash reports, purchase records, and the inquiries and surveys you send. Usage statistics and crash reports never include what you write.
 > 📢 The free version shows ads, so your advertising ID is shared with the ad provider.
 
 ---
@@ -16,6 +16,7 @@ Your entries, photos, moods, weather, places, and lock passcode are never sent t
 
 - **Your device:** Entries and photos are stored in space that only this app can access.
 - **Google Drive:** If you turn on backup, they are stored in your own Google Drive. The app can only access the backup files it created, and the developer can't see your Drive.
+- **iCloud (iPhone and iPad):** If iCloud Backup is on in your device settings, your entries and photos are included in your device backup. Apple keeps iCloud backups in your own account, and the developer can't see them.
 - **Automatic weather and place:** Only if you turn it on in Settings > Handy features, the app checks your location once when you open a new entry for today. The place name comes from your operating system's address lookup, and the weather comes from the Norwegian Meteorological Institute (MET Norway), which receives your location rounded to about 1 km. Coordinates are not saved; only the weather and place name stay in your entry.
 - **[Use my location]:** Only when you tap this button, your location is sent to the operating system to turn it into an address. Coordinates are not saved; only the place name stays in your entry.
 
@@ -28,6 +29,7 @@ Your entries, photos, moods, weather, places, and lock passcode are never sent t
 | Showing ads (free version) | Per the ad provider's policy | Advertising ID, approximate region estimated from IP address, ad impression and click records |
 | Verifying and restoring purchases | 5 years after the subscription ends | Product purchased, purchase time, subscription status, anonymous buyer ID |
 | Answering inquiries | 3 years after the reply | Email address, inquiry content, app version, OS, device model |
+| Improving the app (feedback survey, optional) | 3 years after the response | Features you'd like, age range, gender, and any comments you leave (we don't ask for your name or email) |
 
 Payment details such as card numbers are never sent to the developer. Payments are handled by the store you downloaded the app from (Google Play or the App Store).
 
@@ -65,7 +67,8 @@ We use the companies below to run the service. While you use the app, informatio
 
 | Company | Country | Role | Information sent |
 | --- | --- | --- | --- |
-| Google LLC (Firebase Analytics, Crashlytics) | US | Usage statistics, crash reports | Usage statistics and crash reports in section 2 |
+| Google LLC (Firebase Analytics, Crashlytics, Remote Config) | US | Usage statistics, crash reports, delivering in-app notices | Usage statistics and crash reports in section 2 |
+| Google LLC (Google Forms) | US | Storing feedback survey responses | Survey responses in section 2 |
 | Google LLC (AdMob) | US | Showing ads | Ad information in section 2 |
 | RevenueCat, Inc. | US | Verifying and restoring purchases | Purchase information in section 2 |
 | Norwegian Meteorological Institute (MET Norway) | Norway | Providing weather (if automatic weather is on) | Location rounded to about 1 km, IP address |
@@ -114,5 +117,5 @@ In Korea, you can also get advice on privacy violations from these organizations
 
 If this policy changes, we'll let you know through the app or this page.
 
-Announced: November 30, 2026  
-Effective: November 30, 2026
+Announced: December 6, 2026  
+Effective: December 6, 2026

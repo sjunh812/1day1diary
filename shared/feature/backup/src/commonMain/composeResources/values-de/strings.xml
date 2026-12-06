@@ -90,7 +90,7 @@
     <string name="restore_value_updated">Auf neuere Version aktualisiert</string>
     <string name="restore_value_both">In beiden Versionen behalten</string>
     <string name="restore_value_photos">Zu ladende Fotos</string>
-    <string name="restore_settings_note">Schrift, Textgröße, Erscheinungsbild, Listenansicht und Erinnerung werden ebenfalls auf die Werte aus dem Backup gesetzt.</string>
+    <string name="restore_settings_note">Schrift, Textgröße, Erscheinungsbild, Designfarbe, Stimmungsthema, Listenansicht und Erinnerung werden ebenfalls auf die Werte aus dem Backup gesetzt.</string>
     <string name="restore_no_space">Für die Fotos brauchst du noch %1$s. Gib auf diesem Gerät Speicher frei und versuch es erneut.</string>
     <string name="restore_merge">Zusammenführen</string>
     <string name="restore_size_gb">%1$s GB</string>
@@ -258,12 +258,12 @@
     <string name="restore_see_result">Ansehen</string>
     <string name="restore_notice_title">Wiederherstellung abgeschlossen</string>
     <string name="restore_notice_body">Alle Einträge und Fotos sind wieder da.</string>
-    <string name="restore_notice_stopped_title">Einige Fotos werden noch geladen</string>
+    <string name="restore_notice_stopped_title">Einige Fotos wurden nicht geladen</string>
     <string name="restore_notice_some">Einige Fotos konnten nicht wiederhergestellt werden. Öffne die App, um es zu prüfen.</string>
     <string name="restore_notice_left">Öffne die App, um die restlichen Fotos zu laden.</string>
     <string name="backup_failed_offline">Keine Internetverbindung. Verbinde dich und tippe dann auf „Jetzt sichern“.</string>
     <string name="backup_failed_drive">Google Drive antwortet nicht. Warte kurz und tippe dann auf „Jetzt sichern“.</string>
-    <string name="backup_failed_local">Dateien auf diesem Gerät konnten nicht gelesen oder geschrieben werden. Prüfe deinen Speicher und tippe dann auf „Jetzt sichern“.</string>
+    <string name="backup_failed_local">Dateien auf diesem Gerät konnten nicht gelesen oder geschrieben werden. Warte kurz und tippe dann auf „Jetzt sichern“.</string>
     <string name="backup_line_failed">Backup nicht abgeschlossen</string>
     <string name="backup_status_failed">Backup-Status konnte nicht geladen werden</string>
     <string name="backup_skip_empty">Noch keine Einträge zum Sichern</string>

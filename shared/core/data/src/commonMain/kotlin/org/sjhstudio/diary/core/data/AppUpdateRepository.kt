@@ -265,7 +265,7 @@ class AppUpdateRepository(
         /** 업데이트 요약이 가리키는 버전. 지금 앱보다 높을 때만 씀 */
         const val KEY_NOTE_VERSION = "update_note_version"
         const val KEY_NOTE_PREFIX = "update_note_"
-        val NOTE_LANGUAGES = listOf("ko", "en", "ja", "zh-Hant", "es", "pt", "de", "fr")
+        val NOTE_LANGUAGES = listOf("ko", "en", "ja", "zh-Hant", "zh-Hans", "es", "pt", "de", "fr")
 
         /** 화면 언어의 요약 키. 원격 설정 키에 하이픈을 쓸 수 없어 밑줄로(update_note_zh_Hant) */
         fun noteKey(language: String): String = KEY_NOTE_PREFIX + language.replace('-', '_')

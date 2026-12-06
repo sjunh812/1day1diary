@@ -21,10 +21,19 @@
     <string name="reward_close">Close</string>
     <string name="reward_failed_title">Couldn't get your ad-free day</string>
     <string name="reward_failed_body">The ad didn't load or wasn't watched to the end. Please try again in a little while.</string>
-    <string name="reward_not_saved">Your device is low on storage. Ads may show again when you reopen the app.</string>
+    <string name="reward_not_saved">Couldn't save your ad-free day on this device. Ads may show again when you reopen the app.</string>
     <string name="ad_close">Remove ads</string>
     <string name="ad_notice_title">Full-screen ads appear once a day</string>
     <string name="ad_notice_body">They show briefly only after you save an entry.</string>
     <string name="ad_notice_ok">OK</string>
     <string name="write_failed">Couldn't save. Try again in a moment.</string>
+    <!-- 연속 기록 저장 토스트(스펙 016) -->
+    <string name="streak_toast_two">🔥 2 days in a row</string>
+    <string name="streak_toast_three">🔥 Day 3. You made it through the first three days</string>
+    <plurals name="streak_toast">
+        <item quantity="one">🔥 %1$s day in a row</item>
+        <item quantity="other">🔥 %1$s days in a row</item>
+    </plurals>
+    <string name="streak_toast_action">Show streak</string>
+    <string name="streak_toast_restart">🌱 Day 1 again, starting today</string>
 </resources>

@@ -1,0 +1,7 @@
+phone|home|[一行]\n就写完今天的日记|忙碌的日子也能轻松写
+phone|calendar|每天的心情\n留在[日历]上|一眼看完整个月的心情
+stack|cal-shape=图形/cal-clay=黏土脸 · Plus/cal-veggie=蔬果 · Plus|按喜好更换\n[心情主题]|9种个性十足的主题
+phone|detail|和[照片]一起\n留下今天|每篇最多10张照片
+phone|insight|[回顾]哪种心情\n最多|可按周、月、年分别查看
+phone|theme-rose|换成\n喜欢的[颜色]|从7种主题颜色中挑选
+phone|backup|连照片都备份到\n自己的[云端硬盘]|无需注册，每天自动备份一次

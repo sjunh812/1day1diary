@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 알림 작은 아이콘. 꽉 찬 동그라미에 앱 아이콘의 연필을 비워 넣었다(시안 F, 사용자 선택 2026-11-09). -->
+<!-- 알림 작은 아이콘. 꽉 찬 동그라미에 앱 아이콘의 연필을 비워 넣었다. -->
 <!-- 시스템이 한 가지 색으로 칠하므로 모양만 남긴다. 연필 자리는 evenOdd로 뚫는다. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"

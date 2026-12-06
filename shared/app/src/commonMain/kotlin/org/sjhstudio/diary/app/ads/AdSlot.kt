@@ -137,3 +137,6 @@ internal fun RewardNotSavedNotice(viewModel: AdRemovalViewModel, toast: DiaryToa
 }
 
 private const val REWARD_ASKER = "reward"
+
+/** 연속 기록 공유가 광고를 받는 동안의 동의 창 자리 */
+internal const val SHARE_ASKER = "share"

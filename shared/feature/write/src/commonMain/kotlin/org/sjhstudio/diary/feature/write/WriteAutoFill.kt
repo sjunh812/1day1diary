@@ -2,7 +2,6 @@ package org.sjhstudio.diary.feature.write
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.keyframes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -17,6 +16,7 @@ import org.sjhstudio.diary.core.data.autofill.AutoFillFailure
 import org.sjhstudio.diary.core.designsystem.component.DiaryLoadingDots
 import org.sjhstudio.diary.core.designsystem.component.DiaryNoteLine
 import org.sjhstudio.diary.core.designsystem.component.DiaryTip
+import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.ContextTip
 import org.sjhstudio.diary.core.ui.ContextTipBar
@@ -35,12 +35,6 @@ import org.sjhstudio.diary.feature.write.resources.write_place_settings
 import org.sjhstudio.diary.feature.write.resources.write_weather_auto
 import org.sjhstudio.diary.feature.write.resources.write_weather_failed
 import org.sjhstudio.diary.feature.write.resources.write_weather_fetching
-
-// 채우는 순간 칩이 0.94배에서 1.05배를 거쳐 1배로(0.42초)
-private const val POP_MILLIS = 420
-private const val POP_PEAK_MILLIS = 252
-private const val POP_FROM = 0.94f
-private const val POP_PEAK = 1.05f
 
 /** 찾는 중인 칩 뒤의 점 세 개. 화면 읽기에는 "가져오는 중" */
 @Composable
@@ -64,14 +58,8 @@ internal fun rememberAutoPop(field: AutoField, autoFilled: Flow<AutoField>): Ani
     LaunchedEffect(autoFilled, reduceMotion) {
         autoFilled.collect { filled ->
             if (filled != field || reduceMotion) return@collect
-            scale.snapTo(POP_FROM)
-            scale.animateTo(
-                1f,
-                keyframes {
-                    durationMillis = POP_MILLIS
-                    POP_PEAK at POP_PEAK_MILLIS
-                }
-            )
+            scale.snapTo(DiaryMotion.POP_FROM)
+            scale.animateTo(1f, DiaryMotion.pop())
         }
     }
     return scale

@@ -25,6 +25,18 @@ import org.sjhstudio.diary.core.model.currentDate
 import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.model.quietly
 
+/** 일기를 저장한 뒤 전면 광고 차례 */
+enum class AfterSaveTurn {
+    /** 오늘 광고 차례가 아님 */
+    None,
+
+    /** 첫 광고 앞 안내 */
+    Notice,
+
+    /** 광고 차례. 띄웠거나, 못 띄웠거나, 안내할 광고가 없어 다음으로 미룸 */
+    Ad
+}
+
 /**
  * 광고 SDK. 공통 코드는 이것만 봄
  * Android는 `AdMobPlayer`, iOS는 `IosAdPlayer`
@@ -43,6 +55,9 @@ interface AdPlayer {
      * 저장한 순간 기다리지 않게 작성 화면을 열 때 호출
      */
     fun prepareInterstitial()
+
+    /** 받아 둔 전면 광고가 있어 지금 띄울 수 있음 */
+    suspend fun interstitialReady(): Boolean
 
     /**
      * 받아 둔 광고를 띄웠으면 닫힌 뒤 true
@@ -79,16 +94,18 @@ object NoAdPrivacy : AdPrivacy {
 /** 받아 둔 보상 광고 */
 fun interface ReadyReward {
     /**
-     * 띄우고 닫힐 때까지 기다림
+     * 띄우고 닫힐 때까지 기다림. 띄웠다 닫히면 true, 띄우지 못하면 false
      * 끝까지 보면 닫히기 전이라도 바로 [onEarned]. 닫기 전에 앱이 꺼져도 보상이 남게
      */
-    suspend fun show(onEarned: () -> Unit)
+    suspend fun show(onEarned: () -> Unit): Boolean
 }
 
 object NoAdPlayer : AdPlayer {
     override val available = false
 
     override fun prepareInterstitial() = Unit
+
+    override suspend fun interstitialReady() = false
 
     override suspend fun showInterstitial(onImpression: () -> Unit) = false
 
@@ -153,7 +170,7 @@ class AdRepository(
     }
 
     /**
-     * 일기를 저장해 작성 화면이 닫힐 때 호출
+     * 첫 안내에 답한 뒤 띄우는 전면 광고. [turnAfterSave]와 안내의 두 버튼이 부름
      * 하루 한 번만 띄움
      * 시각이 뒤로 가면 덜 보이는 쪽으로 판단
      * 전면 광고 차례였으면 참. 못 띄웠어도 차례였으면 참이라 그 순간에는 리뷰 창을 요청하지 않음
@@ -186,11 +203,20 @@ class AdRepository(
     }
 
     /**
-     * 이번 전면 광고 앞에 첫 안내를 띄울지. 안내에 답하기 전까지 광고 차례마다 참
-     * 기록을 읽지 못하면 안내 없이 지금처럼 광고만
+     * 일기를 저장해 작성 화면이 닫힐 때 호출
+     * 첫 안내에 답하기 전이면 광고 대신 안내. 답한 뒤 [showAfterSave]
+     * 받아 둔 광고가 없으면 안내와 광고를 함께 다음 차례로 미룸. 안내 뒤 광고가 안 나오면 안내가 사실과 다름
+     * 안내 여부와 띄우기를 여기서 함께 정해, 그 사이 받기가 끝난 광고가 안내 없이 뜨지 않음
+     * 기록을 읽지 못하면 안내도 광고도 없음
      */
-    suspend fun interstitialNoticeDue(): Boolean = orElseOnFailure(false) {
-        interstitialDue() && !store.current().interstitialNoticed
+    suspend fun turnAfterSave(): AfterSaveTurn {
+        val noticed = orElseOnFailure(null) { if (interstitialDue()) store.current().interstitialNoticed else null }
+        return when {
+            noticed == null -> AfterSaveTurn.None
+            noticed -> if (showAfterSave()) AfterSaveTurn.Ad else AfterSaveTurn.None
+            orElseOnFailure(false) { player.interstitialReady() } -> AfterSaveTurn.Notice
+            else -> AfterSaveTurn.Ad
+        }
     }
 
     /**
@@ -238,6 +264,37 @@ class AdRepository(
  */
 private suspend fun <T> onceStarted(failed: T, block: suspend () -> T): T =
     orElseOnFailure(failed) { withContext(NonCancellable) { block() } }
+
+/**
+ * 연속 기록 공유 앞 보상 영상(스펙 016 FR-007)
+ * 보상은 그 공유 한 번이라 하루 광고 없음은 적지 않음. 전면 광고 횟수와도 따로
+ */
+interface ShareRewards {
+    /** 광고 없는 사용자이거나 받지 못하면 null이고 바로 공유. 받는 동안 화면을 떠나면 취소 */
+    suspend fun load(): ReadyReward?
+
+    /** 끝까지 봤거나 띄우지 못했으면 참. 못 띄운 광고는 못 받은 광고처럼 공유를 막지 않음 */
+    suspend fun watch(reward: ReadyReward): Boolean
+
+    /** 광고를 보지 않는 사용자(Plus·광고 제거·하루 광고 없음). 광고 제거를 산 뒤 바로 공유할지 */
+    suspend fun adFree(): Boolean
+}
+
+class ShareRewardAds(private val ads: AdRepository, private val player: AdPlayer) : ShareRewards {
+    override suspend fun load(): ReadyReward? = orElseOnFailure(null) {
+        if (!ads.showAds.first()) null else player.loadRewarded()
+    }
+
+    override suspend fun watch(reward: ReadyReward): Boolean = orElseOnFailure(false) {
+        withContext(NonCancellable) {
+            var earned = false
+            val shown = reward.show { earned = true }
+            earned || !shown
+        }
+    }
+
+    override suspend fun adFree(): Boolean = orElseOnFailure(false) { !ads.showAds.first() }
+}
 
 /**
  * 보상 영상 결과

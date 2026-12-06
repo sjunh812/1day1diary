@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">1日1日记</string>
+    <string name="reminder_channel">每日提醒</string>
+    <string name="reminder_body">今天过得如何？✍️ 写一行就好。</string>
+    <!-- 오늘 이미 쓴 날의 쓰기 알림(스펙 016 FR-009) -->
+    <string name="reminder_written_title">今天的日记已经写好了</string>
+    <string name="reminder_written_body">明天同一时间再提醒你。</string>
+    <string name="streak_reminder_channel">连续记录提醒</string>
+    <string name="font_module_title">日记字体</string>
+</resources>

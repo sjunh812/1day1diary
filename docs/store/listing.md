@@ -803,6 +803,7 @@ App Store 줄인 설명(구독 55자, 비소모품 45자 안): Plus는 zh 無廣
 - 버전 표기와 한 줄에 한 가지는 카카오톡 Play "새로운 기능"을, 버전을 먼저 쓰는 것은 Day One을 따랐다.
 - 리뷰 창은 적지 않는다. 스토어가 띄울지 정하므로 약속이 될 수 있다.
 - Play 출시 노트 칸에는 언어 태그째 붙여 넣는다. `<b>`는 글자로 보일 수 있어 쓰지 않는다.
+- 간체(Play `zh-CN`, App Store 중국어(간체))는 간체 화면이 든 판부터 쓴다.
 
 ### 2.4.0 (53)
 
@@ -916,7 +917,7 @@ Play 프로덕션(8개 언어)과 App Store 9개 현지화(영국 영어는 미�
 
 ### Remote Config 업데이트 요약
 
-홈 카드 "새 버전이 나왔어요" 아래 줄이다. 줄마다 "•"로 한 가지씩 쓴다. 2.4.0 값을 게시했다(config v6, 2026-12-04).
+홈 카드 "새 버전이 나왔어요" 아래 줄이다. 줄마다 "•"로 한 가지씩 쓴다. 2.4.0 값을 게시했다(config v6, 2026-12-04). 간체 키는 빈 값으로 더했다(config v7, 2026-12-06).
 
 이 값은 이미 설치된 옛 앱도 읽으므로, 콘솔 값에 **실제 줄바꿈**을 넣는다. `\n`을 글자로 적으면 옛 앱에 "\n"이 그대로 보인다. 아래 표의 ⏎ 자리가 줄바꿈이다.
 
@@ -927,6 +928,7 @@ Play 프로덕션(8개 언어)과 App Store 9개 현지화(영국 영어는 미�
 | `update_note_en` | • You can now add weather and location automatically. ⏎ • Plus is now available as a monthly plan. ⏎ • The Kyobo Handwriting 2019 font is back. |
 | `update_note_ja` | • 天気と場所を自動で入れられます。 ⏎ • Plusを月額でも利用できます。 ⏎ • Kyobo Handwriting 2019 フォントが戻ってきました。 |
 | `update_note_zh_Hant` | • 現在可以自動加入天氣和地點。 ⏎ • Plus 現在也有月訂方案。 ⏎ • Kyobo Handwriting 2019 字型回來了。 |
+| `update_note_zh_Hans` | (빈 값. 간체 화면이 든 판부터 넣는다) |
 | `update_note_es` | • Ahora puedes añadir el tiempo y el lugar automáticamente. ⏎ • Plus ya está disponible con plan mensual. ⏎ • Vuelve la fuente Kyobo Handwriting 2019. |
 | `update_note_pt` | • Agora você pode adicionar o clima e o local automaticamente. ⏎ • O Plus agora tem plano mensal. ⏎ • A fonte Kyobo Handwriting 2019 está de volta. |
 | `update_note_de` | • Wetter und Ort lassen sich jetzt automatisch eintragen. ⏎ • Plus gibt es jetzt auch im Monatsabo. ⏎ • Die Schrift Kyobo Handwriting 2019 ist zurück. |

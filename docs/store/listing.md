@@ -520,6 +520,28 @@ secret,code,carnet,émotions,notes,privé,verrou,gratitude,souvenirs,mot de pass
 
 새로 열지 않는다. 한국·대만·멕시코·브라질·독일·프랑스 스토어의 추가 언어는 영국 영어뿐이다([App Store 현지화 표](https://developer.apple.com/help/app-store-connect/reference/app-store-localizations)). 미국 스토어 추가 언어 가운데 아랍어·중국어 간체·러시아어·베트남어는 열면 그 언어 사용자에게 그 칸의 이름과 설명이 보여 키워드만 채우는 칸으로 쓸 수 없다. 추가 언어 키워드가 그 스토어 검색에 쓰인다는 말도 Apple 문서에 없다.
 
+### 새로 열 현지화 칸 (다음 iOS 제출 때)
+
+스페인 스토어는 스페인어(스페인)·카탈루냐어·영국 영어, 포르투갈 스토어는 포르투갈어(포르투갈)·영국 영어, 캐나다 스토어는 영어(캐나다)·프랑스어(캐나다)만 받는다([App Store 현지화 표](https://developer.apple.com/help/app-store-connect/reference/app-store-localizations)). 지금 있는 스페인어(멕시코)·포르투갈어(브라질)·프랑스어(프랑스) 칸은 이 세 스토어에 쓰이지 않는다. 그래서 앱 화면은 그 나라 말인데 스토어 페이지와 검색은 영어다. 앱 화면은 `es`·`pt`·`fr` 한 벌이라 나라와 상관없이 같은 말로 보인다.
+
+이름·부제·키워드는 새 판을 낼 때만 고칠 수 있어 다음 iOS 판에 넣는다.
+
+| 현지화 | 이름 | 부제 | 키워드 |
+| --- | --- | --- | --- |
+| 스페인어(스페인) | 1Day1Diary - Diario personal (28자) | Diario de emociones con fotos (29자) | 스페인어(멕시코)와 같음 (96자) |
+| 포르투갈어(포르투갈) | 1Day1Diary - Diário pessoal (27자) | Diário de emoções com fotos (27자) | 아래 (98자) |
+| 프랑스어(캐나다) | 1Day1Diary - Journal intime (27자) | Journal d’humeur avec photos (28자) | 프랑스어(프랑스)와 같음 (86자) |
+
+포르투갈어(포르투갈) 키워드. 브라질 말 "senha" 대신 포르투갈에서 쓰는 "palavra-passe"를 넣고 "meu"를 뺐다:
+
+```text
+journal,humor,secreto,palavra-passe,privado,notas,gratidão,memórias,rotina,cadeado,escrever,hábito
+```
+
+- 이름은 우리 현지화끼리 달라야 해서 쌍점 대신 줄표를 쓴다. "이미 사용 중"이 나오면 줄표 앞뒤나 낱말 순서를 바꿔 본다.
+- 설명·홍보 문구·새로운 기능·스크린샷은 짝이 되는 칸(멕시코·브라질·프랑스)을 그대로 쓴다. 앱 화면이 그 말이라 스토어 글과 그림을 화면과 맞춘다.
+- 원어민 검수 전이다.
+
 ### 넣은 뒤 잴 것
 
 - 바뀐 판이 열리고 한두 주 뒤 같은 검색어로 다시 잰다. App Store Connect 분석의 "App Store 검색" 노출·다운로드도 같이 본다.

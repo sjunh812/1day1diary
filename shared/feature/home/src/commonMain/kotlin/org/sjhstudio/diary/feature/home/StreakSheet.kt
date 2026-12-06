@@ -122,7 +122,7 @@ private fun StartedLine(start: LocalDate, today: LocalDate) {
 
 /**
  * 최근 7일. 마지막 칸이 오늘
- * 누르는 곳은 칸 양옆 8씩 넓힘. 좁은 폰(360)에서도 이웃 칸과 겹치지 않는 폭
+ * 누르는 곳은 칸 둘레 8씩 넓힘. 좁은 폰(360)에서도 이웃 칸과 겹치지 않는 폭, 위아래도 같은 여백
  */
 @Composable
 private fun RecentDays(days: List<RecentDay>, onOpen: (entryId: String) -> Unit, onWrite: (LocalDate) -> Unit) {
@@ -139,7 +139,7 @@ private fun RecentDays(days: List<RecentDay>, onOpen: (entryId: String) -> Unit,
             val date = dates.fullDate(day.date)
             Column(
                 Modifier
-                    .diaryTouchOutset(horizontal = DiarySpacing.x2)
+                    .diaryTouchOutset(horizontal = DiarySpacing.x2, vertical = DiarySpacing.x2)
                     .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
                     .clickable(
                         interactionSource = interaction,
@@ -147,7 +147,7 @@ private fun RecentDays(days: List<RecentDay>, onOpen: (entryId: String) -> Unit,
                         role = Role.Button,
                         onClickLabel = if (entry != null) openLabel else writeLabel
                     ) { if (entry != null) onOpen(entry.id) else onWrite(day.date) }
-                    .padding(horizontal = DiarySpacing.x2)
+                    .padding(DiarySpacing.x2)
                     .clearAndSetSemantics { contentDescription = date },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)

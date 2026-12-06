@@ -127,10 +127,16 @@ class BaselineProfileGenerator {
         repeat(MONTH_SWIPES) { swipeMonth(area.right - margin, area.left + margin) }
         repeat(MONTH_SWIPES) { swipeMonth(area.left + margin, area.right - margin) }
         open(INSIGHT_TAB)
-        val page = checkNotNull(device.wait(Until.findObject(By.scrollable(true)), TIMEOUT)) { "돌아보기를 찾지 못했다" }
-        page.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
-        repeat(INSIGHT_FLINGS) { page.fling(Direction.DOWN) }
-        repeat(INSIGHT_FLINGS) { page.fling(Direction.UP) }
+        // 탭 이름과 같은 제목이 떠야 넘어온 것. 달력 스크롤 영역을 잡지 않게
+        check(waitUntil { device.findObjects(By.text(INSIGHT_TAB)).size > 1 }) { "돌아보기로 넘어가지 않았다" }
+        // 차트를 그리며 노드가 새로 생길 수 있어 넘길 때마다 다시 찾음
+        fun flingInsight(direction: Direction) {
+            val page = checkNotNull(device.wait(Until.findObject(By.scrollable(true)), TIMEOUT)) { "돌아보기를 찾지 못했다" }
+            page.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
+            page.fling(direction)
+        }
+        repeat(INSIGHT_FLINGS) { flingInsight(Direction.DOWN) }
+        repeat(INSIGHT_FLINGS) { flingInsight(Direction.UP) }
         open(HOME_TAB)
     }
 

@@ -33,4 +33,5 @@
         <item quantity="other">🔥 連續第%1$s天寫日記</item>
     </plurals>
     <string name="streak_toast_action">查看紀錄</string>
+    <string name="streak_toast_restart">🌱 從今天起重新開始第1天</string>
 </resources>

@@ -24,6 +24,9 @@ sealed interface SaveNews {
      */
     data class Streak(val days: Int, val hardDay: Boolean = false) : SaveNews
 
+    /** "🌱 오늘부터 다시 1일째예요". 끊긴 뒤 처음 쓴 날, 저장 토스트를 대신함 */
+    data object Restart : SaveNews
+
     /** 연속 토스트·카드·기록 시트가 닫힌 뒤 알림 허용을 한 번 물음(스펙 016 US4.4) */
     data object AskNotification : SaveNews
 }
@@ -106,22 +109,26 @@ internal class StreakNewsTurn(
     /** 저장 뒤 카드나 연속 토스트를 띄우고, 닫히면 알림 허용을 물음. 둘 다 없으면 거짓 */
     suspend fun afterSave(): Boolean {
         // 카드를 띄워도 알린 일수는 먼저 올림. 카드가 떠 있는 동안 잠겨도 뒤에 고쳐 저장할 때 토스트가 뜨지 않게
-        val grown = grownTo()
+        val grown = grownNews()
         val card = anniversary()
         if (!card) {
-            if (grown == null) return false
-            show(SaveNews.Streak(grown, streaks.lastDayHard()))
+            show(grown ?: return false)
         }
         askNotification()
         return true
     }
 
-    // 이번 저장으로 늘었고 2일째부터면 그 일수
-    private suspend fun grownTo(): Int? {
+    // 이번 저장으로 늘었으면 띄울 토스트. 2일째부터는 날수, 끊긴 뒤 다시 1일째면 새 출발
+    private suspend fun grownNews(): SaveNews? {
         val streak = streaks.streak.first()
         val grew = streak.current > (announced ?: 0)
         announced = maxOf(announced ?: 0, streak.current)
-        return streak.current.takeIf { grew && streak.writtenToday && it >= TOAST_FROM }
+        if (!grew || !streak.writtenToday) return null
+        return when {
+            streak.current >= TOAST_FROM -> SaveNews.Streak(streak.current, streaks.lastDayHard())
+            streak.brokenBefore -> SaveNews.Restart
+            else -> null
+        }
     }
 
     /** 소식을 띄우고 앱 틀이 닫을 때까지 기다림. 잠겨 차례를 거두면 소식도 내림 */

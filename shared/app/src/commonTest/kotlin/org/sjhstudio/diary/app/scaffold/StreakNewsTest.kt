@@ -204,6 +204,33 @@ class StreakNewsTest {
         assertEquals(null, shell.streakNews.card.value)
     }
 
+    /** 끊긴 뒤 처음 쓴 날은 다시 1일째 토스트, 처음 쓴 일기는 저장 토스트 */
+    @Test
+    fun restart_toast_only_after_a_break() = runTest(dispatcher) {
+        val broken = Streak(0, writtenToday = false, start = null, longest = 5, daysWritten = 5, brokenBefore = true)
+        fixture.streaks.streak.value = broken
+        val shell = fixture.shell(ads = FakeAds(due = false))
+        val news = newsOf(shell)
+        advanceUntilIdle()
+        fixture.streaks.streak.value =
+            Streak(1, writtenToday = true, start = LocalDate(2026, 12, 6), longest = 5, daysWritten = 6, brokenBefore = true)
+        shell.saved("e1")
+        advanceUntilIdle()
+        assertEquals(SaveNews.Restart, news.first())
+    }
+
+    @Test
+    fun first_ever_entry_gets_the_saved_toast() = runTest(dispatcher) {
+        fixture.streaks.streak.value = Streak.NONE
+        val shell = fixture.shell(ads = FakeAds(due = false))
+        val news = newsOf(shell)
+        advanceUntilIdle()
+        fixture.streaks.streak.value = streakOf(1)
+        shell.saved("e1")
+        advanceUntilIdle()
+        assertEquals(listOf<SaveNews>(SaveNews.Saved), news)
+    }
+
     /** 1일째와 끊긴 뒤에는 연속 토스트 대신 저장 토스트. 리뷰 차례 그대로 */
     @Test
     fun no_streak_toast_on_the_first_day() = runTest(dispatcher) {

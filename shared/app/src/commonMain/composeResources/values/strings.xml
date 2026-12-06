@@ -35,4 +35,5 @@
         <item quantity="other">🔥 %1$s days in a row</item>
     </plurals>
     <string name="streak_toast_action">Show streak</string>
+    <string name="streak_toast_restart">🌱 Day 1 again, starting today</string>
 </resources>

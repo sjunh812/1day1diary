@@ -34,4 +34,5 @@
         <item quantity="other">🔥 %1$s dias seguidos escrevendo</item>
     </plurals>
     <string name="streak_toast_action">Ver sequência</string>
+    <string name="streak_toast_restart">🌱 Hoje você recomeça: dia 1</string>
 </resources>

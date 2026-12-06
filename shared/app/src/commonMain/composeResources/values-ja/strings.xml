@@ -34,4 +34,5 @@
         <item quantity="other">🔥 %1$s日続けて日記を書きました</item>
     </plurals>
     <string name="streak_toast_action">記録を見る</string>
+    <string name="streak_toast_restart">🌱 今日からまた1日目です</string>
 </resources>

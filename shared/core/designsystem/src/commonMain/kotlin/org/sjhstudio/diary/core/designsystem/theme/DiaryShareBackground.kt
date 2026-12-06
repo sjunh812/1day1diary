@@ -23,12 +23,12 @@ data class DiaryShareBackground(
     val empty: Color get() = lerp(background, noMood, EMPTY_MIX)
 
     companion object {
-        val Lavender = light(id = "lavender", background = Color(0xFFF8F6FF), noMood = Color(0xFFE8E2FF), check = Color(0xFF66538E))
-        val Paper = light(id = "paper", background = Color(0xFFFAF7F1), noMood = Color(0xFFF5EEE2), check = Color(0xFF7A6021))
-        val Apricot = light(id = "apricot", background = Color(0xFFFEF6F0), noMood = Color(0xFFFDEBDD), check = Color(0xFF8D502F))
-        val Blossom = light(id = "blossom", background = Color(0xFFFDF5F8), noMood = Color(0xFFFAE4EC), check = Color(0xFF8F4965))
-        val Sage = light(id = "sage", background = Color(0xFFF5F9F4), noMood = Color(0xFFE9F2E7), check = Color(0xFF436A35))
-        val Mist = light(id = "mist", background = Color(0xFFF5F8FC), noMood = Color(0xFFE5EDF7), check = Color(0xFF24648F))
+        val Lavender = light(id = "lavender", background = Color(0xFFF6F3FF), noMood = Color(0xFFE7DFFF), check = Color(0xFF66538E))
+        val Paper = light(id = "paper", background = Color(0xFFF9F5EC), noMood = Color(0xFFF4EDDC), check = Color(0xFF7A6021))
+        val Apricot = light(id = "apricot", background = Color(0xFFFFF3EB), noMood = Color(0xFFFFE7D7), check = Color(0xFF8D502F))
+        val Blossom = light(id = "blossom", background = Color(0xFFFDF2F6), noMood = Color(0xFFFAE0EA), check = Color(0xFF8F4965))
+        val Sage = light(id = "sage", background = Color(0xFFF1F7EF), noMood = Color(0xFFE5F0E1), check = Color(0xFF436A35))
+        val Mist = light(id = "mist", background = Color(0xFFF1F6FB), noMood = Color(0xFFE1ECF6), check = Color(0xFF24648F))
         val Night =
             DiaryShareBackground(
                 id = "night",

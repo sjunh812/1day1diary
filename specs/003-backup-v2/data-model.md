@@ -13,7 +13,7 @@ Android 시스템 백업(클라우드 자동 백업, 기기 간 이전)에는 �
 
 | 이름 | Android | iOS | 드라이브 백업 | Android 기기 간 이전 |
 | --- | --- | --- | --- | --- |
-| 백업 설정·상태 | `files/datastore/backup.preferences_pb` | `Application Support/datastore/` | 안 올림(기기 것) | 뺀다 |
+| 백업 설정·상태 | `files/datastore/backup.preferences_pb` | `Application Support/device/`(iCloud·기기 백업에서 뺌, 2026-12-06) | 안 올림(기기 것) | 뺀다 |
 | 진행 중인 백업·복원 | `files/backup/state.json`, `files/backup/restore.json` | `Application Support/backup/` | 안 올림 | 뺀다 |
 | 올리기 전 스냅샷 | `files/backup/outgoing/<이름>.db` | 같음 | 이것을 올림. 끝나면 지운다 | 뺀다 |
 | 받은 스냅샷 | `files/backup/incoming/<이름>.db` | 같음 | 안 올림. 합친 뒤 지운다 | 뺀다 |

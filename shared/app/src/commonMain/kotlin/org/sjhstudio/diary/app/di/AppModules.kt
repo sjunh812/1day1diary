@@ -190,7 +190,7 @@ private val autoFillModule = module {
 /** 시작, 설정, 잠금, 알림, 통계, 광고 */
 private fun coreModule(isDebug: Boolean) = module {
     single(APP_SCOPE) { appCoroutineScope() }
-    single { DataStoreFactory(get<AppFiles>().dataStoreDirectory, get(APP_SCOPE)) }
+    single { get<AppFiles>().let { DataStoreFactory(it.dataStoreDirectory, get(APP_SCOPE), it.deviceDataStoreDirectory) } }
     single { SettingsStore(get<DataStoreFactory>().settings()) }
     single { LockStore(get<DataStoreFactory>().lock()) }
     single<SettingsRepository> { DefaultSettingsRepository(get()) }

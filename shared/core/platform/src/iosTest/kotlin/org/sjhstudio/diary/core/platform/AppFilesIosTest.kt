@@ -23,7 +23,13 @@ class AppFilesIosTest {
 
     @Test
     fun everything_lives_in_application_support_not_caches() {
-        listOf(files.databasePath, files.mediaDirectory, files.thumbnailDirectory, files.dataStoreDirectory).forEach { path ->
+        listOf(
+            files.databasePath,
+            files.mediaDirectory,
+            files.thumbnailDirectory,
+            files.dataStoreDirectory,
+            files.deviceDataStoreDirectory
+        ).forEach { path ->
             assertTrue(path.contains("/Library/Application Support/"), path)
             assertFalse(path.contains("/Caches/"), path)
         }
@@ -36,11 +42,13 @@ class AppFilesIosTest {
         files.ensureDirectories()
 
         val manager = NSFileManager.defaultManager
-        listOf(files.mediaDirectory, files.thumbnailDirectory, files.dataStoreDirectory).forEach { path ->
+        listOf(files.mediaDirectory, files.thumbnailDirectory, files.dataStoreDirectory, files.deviceDataStoreDirectory).forEach { path ->
             assertTrue(manager.fileExistsAtPath(path), path)
         }
         assertEquals(true, isExcludedFromBackup(files.thumbnailDirectory))
+        assertEquals(true, isExcludedFromBackup(files.deviceDataStoreDirectory))
         assertEquals(false, isExcludedFromBackup(files.mediaDirectory))
+        assertEquals(false, isExcludedFromBackup(files.dataStoreDirectory))
     }
 
     private fun isExcludedFromBackup(path: String): Boolean? = memScoped {

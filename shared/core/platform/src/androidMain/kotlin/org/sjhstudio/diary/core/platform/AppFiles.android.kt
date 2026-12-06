@@ -16,6 +16,9 @@ actual class AppFiles(context: Context) {
     actual val thumbnailDirectory: String = File(noBackupDir, "thumbs").absolutePath
     actual val fontDirectory: String = File(noBackupDir, "fonts").absolutePath
     actual val dataStoreDirectory: String = File(filesDir, "datastore").absolutePath
+
+    // 규칙 파일로 모든 파일을 자동 백업·기기 간 이전에서 빼 같은 폴더
+    actual val deviceDataStoreDirectory: String = dataStoreDirectory
     actual val backupDirectory: String = File(filesDir, "backup").absolutePath
     actual val migrationDirectory: String? = File(filesDir, "migration").absolutePath
     actual val legacySnapshotDirectory: String? = File(filesDir, "legacy-snapshot").absolutePath

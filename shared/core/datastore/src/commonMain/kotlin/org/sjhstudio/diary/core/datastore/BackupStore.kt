@@ -117,7 +117,7 @@ class BackupStore(private val dataStore: DataStore<Preferences>) {
     /**
      * 기기 구분값
      * 처음 읽을 때 만듦
-     * 앱을 삭제했다 다시 설치하면 새로 만듦
+     * 앱을 삭제했다 다시 설치하거나 기기 백업으로 새 기기에 옮기면 새로 만듦
      */
     @OptIn(ExperimentalUuidApi::class)
     suspend fun deviceId(): String {

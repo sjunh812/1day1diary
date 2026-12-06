@@ -6,15 +6,18 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import kotlinx.coroutines.CoroutineScope
+import okio.FileSystem
+import okio.Path
 import okio.Path.Companion.toPath
+import okio.SYSTEM
 
 /**
  * 설정, 잠금, 백업 DataStore 파일 열기(data-model)
- * 폴더는 `AppFiles.dataStoreDirectory`
+ * 폴더는 `AppFiles.dataStoreDirectory`, 백업 설정만 `AppFiles.deviceDataStoreDirectory`
  * 한 파일에 DataStore는 프로세스마다 하나만 둠
  * Koin에서 한 번만 만듦
  */
-class DataStoreFactory(private val directory: String, private val scope: CoroutineScope) {
+class DataStoreFactory(private val directory: String, private val scope: CoroutineScope, private val deviceDirectory: String = directory) {
     fun settings(): DataStore<Preferences> = create(SETTINGS_FILE, ReplaceFileCorruptionHandler { emptyPreferences() })
 
     // 잠금 파일이 깨지면 잠금을 푸는 대신 잠긴 채 "키 없음" 흐름으로 보냄(헌법 II)
@@ -22,7 +25,11 @@ class DataStoreFactory(private val directory: String, private val scope: Corouti
 
     // 백업 설정 파일이 깨지면 빈 값으로 시작
     // 드라이브 백업은 그대로라 다시 연결하면 됨
-    fun backup(): DataStore<Preferences> = create(BACKUP_FILE, ReplaceFileCorruptionHandler { emptyPreferences() })
+    fun backup(): DataStore<Preferences> = PreferenceDataStoreFactory.createWithPath(
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        scope = scope,
+        produceFile = { deviceFile(BACKUP_FILE) }
+    )
 
     fun welcome(): DataStore<Preferences> = create(WELCOME_FILE, ReplaceFileCorruptionHandler { emptyPreferences() })
 
@@ -38,6 +45,18 @@ class DataStoreFactory(private val directory: String, private val scope: Corouti
             scope = scope,
             produceFile = { "$directory/$fileName".toPath() }
         )
+
+    // 옛 자리에 있던 파일은 처음 열 때 옮겨 기기 ID와 연결을 그대로 씀
+    private fun deviceFile(fileName: String): Path {
+        val target = "$deviceDirectory/$fileName".toPath()
+        val legacy = "$directory/$fileName".toPath()
+        if (legacy != target && !FileSystem.SYSTEM.exists(target) && FileSystem.SYSTEM.exists(legacy)) {
+            // 백그라운드 백업이 시작 준비보다 먼저 열 수 있음
+            target.parent?.let(FileSystem.SYSTEM::createDirectories)
+            FileSystem.SYSTEM.atomicMove(legacy, target)
+        }
+        return target
+    }
 
     companion object {
         const val SETTINGS_FILE = "settings.preferences_pb"

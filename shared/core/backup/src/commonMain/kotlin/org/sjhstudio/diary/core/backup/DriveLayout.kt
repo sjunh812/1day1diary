@@ -51,6 +51,9 @@ class DriveLayout(private val drive: DriveApi, private val fileSystem: FileSyste
         const val KEY_KIND = "diary.kind"
         const val KEY_DEVICE = "diary.device"
         const val KEY_FORMAT = "diary.format"
+
+        /** 어느 백업도 가리키지 않게 된 드라이브 시각(epoch 밀리초). 사진에만 적음 */
+        const val KEY_UNREF_SINCE = "diary.unrefSince"
         const val KIND_ROOT = "root"
         const val KIND_SNAPSHOTS = "snapshots"
         const val KIND_MEDIA = "media"

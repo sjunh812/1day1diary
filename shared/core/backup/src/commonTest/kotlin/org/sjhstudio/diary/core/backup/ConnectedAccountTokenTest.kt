@@ -152,5 +152,7 @@ private class AccountDrives(
 
     override suspend fun download(fileId: String, to: Path): Long = drive().download(fileId, to)
 
+    override suspend fun setProperties(fileId: String, props: Map<String, String?>): DriveFile = drive().setProperties(fileId, props)
+
     override suspend fun trash(fileId: String) = drive().trash(fileId)
 }

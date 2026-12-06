@@ -274,7 +274,7 @@ class BackupRunner(
         }
 
         val snapshotFile = sendSnapshot(packed, folders, deviceId)
-        sendManifest(base, snapshot, packed, photos, folders, deviceId, now)
+        val manifest = sendManifest(base, snapshot, packed, photos, folders, deviceId, now)
 
         step(BackupStep.Verifying)
         check(snapshotFile.id.isNotEmpty())
@@ -300,7 +300,7 @@ class BackupRunner(
         // 뒷정리가 실패해도 백업은 끝났고 정리는 다음 백업이 다시 함
         quietly {
             failures.stillFine(now)
-            prune(folders, deviceId, now, photos.damaged)
+            prune(folders, deviceId, now, photos.damaged, manifest)
         }
         return BackupOutcome.Done(photos.uploaded.size, photos.left, photos.unusable.size)
     }
@@ -406,6 +406,9 @@ class BackupRunner(
         )
     }
 
+    /** 올린 목록 파일 */
+    private class SentManifest(val manifest: Manifest, val path: Path, val file: DriveFile)
+
     private suspend fun sendManifest(
         base: String,
         snapshot: Snapshot,
@@ -414,7 +417,7 @@ class BackupRunner(
         folders: DriveFolders,
         deviceId: String,
         now: Instant
-    ) {
+    ): SentManifest {
         step(BackupStep.UploadingManifest)
         val pending = db.backupDao().pendingFiles()
         val format = Manifest.driveFormat(snapshot.newMoods)
@@ -435,16 +438,18 @@ class BackupRunner(
             )
         val manifestPath = workDir / OUTGOING / "$base.json"
         fileSystem.write(manifestPath) { writeUtf8(ManifestCodec.encode(manifest)) }
-        upload(
-            manifestPath,
-            NewFile(
-                manifestPath.name,
-                folders.snapshots,
-                "application/json",
-                deviceProps(DriveLayout.KIND_MANIFEST, deviceId) + (DriveLayout.KEY_FORMAT to "$format")
-            ),
-            fileSystem.hashes(manifestPath)
-        )
+        val file =
+            upload(
+                manifestPath,
+                NewFile(
+                    manifestPath.name,
+                    folders.snapshots,
+                    "application/json",
+                    deviceProps(DriveLayout.KIND_MANIFEST, deviceId) + (DriveLayout.KEY_FORMAT to "$format")
+                ),
+                fileSystem.hashes(manifestPath)
+            )
+        return SentManifest(manifest, manifestPath, file)
     }
 
     /** 공간이 부족하면 앞(최근 일기)에서부터 들어가는 만큼만 고름 */
@@ -600,8 +605,9 @@ class BackupRunner(
     /**
      * 끝까지 된 내 백업만 정리
      * 지우지 않고 드라이브 휴지통에 넣고, 목록 파일을 먼저 넣음
+     * 사진은 모든 기기의 백업을 보고 정리
      */
-    private suspend fun prune(folders: DriveFolders, deviceId: String, now: Instant, damaged: List<DriveFile>) {
+    private suspend fun prune(folders: DriveFolders, deviceId: String, now: Instant, damaged: List<DriveFile>, sent: SentManifest) {
         val mine = drive.listAll(DriveQuery(parentId = folders.snapshots, props = mapOf(DriveLayout.KEY_DEVICE to deviceId)))
         val manifests = mine.filter { it.props[DriveLayout.KEY_KIND] == DriveLayout.KIND_MANIFEST }
         val snapshots = mine.filter { it.props[DriveLayout.KEY_KIND] == DriveLayout.KIND_SNAPSHOT }
@@ -624,8 +630,12 @@ class BackupRunner(
         val named = manifests.map { it.name.removeSuffix(".json") }.toSet()
         val cutoff = (now - 7.days).toEpochMilliseconds()
         snapshots.filter { snapshotBase(it.name) !in named && it.createdAt < cutoff }.forEach { drive.trash(it.id) }
-        // 가장 덜 급한 정리라 맨 끝. 실패해도 위의 보관 정리는 끝남
+        // 덜 급한 정리라 끝. 실패해도 위의 보관 정리는 끝남
         damaged.forEach { drive.trash(it.id) }
+        // 보관 정리로 밀려난 백업이 가리키던 사진까지 보게 맨 끝
+        val cache = ManifestCache(drive, fileSystem, workDir)
+        quietly { cache.keep(sent.file, sent.path) }
+        MediaJanitor(drive, cache).sweep(folders.media, sent.manifest, sent.file.createdAt)
     }
 
     /** 형식 2(`.db`)와 3(`.db.gz`) 스냅샷이 같은 백업 이름을 가리키게 함 */

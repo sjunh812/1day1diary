@@ -163,6 +163,17 @@ class KtorDriveApi(
         total
     }
 
+    // 드라이브는 PATCH로 보낸 키만 바꾸고 값이 null인 키는 지움(guides/properties)
+    override suspend fun setProperties(fileId: String, props: Map<String, String?>): DriveFile = call { token ->
+        val body = buildJsonObject { putJsonObject("appProperties") { props.forEach { (key, value) -> put(key, value) } } }
+        parse(
+            client.patch("$API/files/${fileId.encodeURLParameter()}?fields=${FIELDS.encodeURLParameter()}") {
+                bearer(token)
+                setBody(TextContent(body.toString(), ContentType.Application.Json))
+            }
+        ).asFile()
+    }
+
     override suspend fun trash(fileId: String) {
         call { token ->
             check(

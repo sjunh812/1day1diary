@@ -81,6 +81,12 @@ interface DriveApi {
     /** 처음부터 받아 [to]에 새로 쓰고 파일 크기 반환 */
     suspend fun download(fileId: String, to: Path): Long
 
+    /**
+     * `appProperties`의 [props] 키만 고침
+     * 값이 null인 키는 지움
+     */
+    suspend fun setProperties(fileId: String, props: Map<String, String?>): DriveFile
+
     suspend fun trash(fileId: String)
 }
 

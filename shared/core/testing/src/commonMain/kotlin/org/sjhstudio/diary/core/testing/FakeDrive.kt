@@ -27,8 +27,14 @@ enum class DriveFault { OFFLINE, UNAUTHORIZED, RATE_LIMIT, SERVER_ERROR, NO_SPAC
  * 메모리 드라이브(contracts/drive-gateway.md FakeDrive)
  * 실제 드라이브처럼 SHA-256·MD5를 계산하고 `appProperties` 질의와 쪽 넘김을 흉내 냄
  * 백업·복원이 여러 장을 동시에 주고받아 호출 하나씩 차례로 처리
+ * [time]은 드라이브 시계(epoch 밀리초). 만든 차례를 더해 같은 시각에 만든 파일도 순서가 갈림
  */
-class FakeDrive(private val fileSystem: FileSystem, var limit: Long? = null, private val pageSize: Int = 1000) : DriveApi {
+class FakeDrive(
+    private val fileSystem: FileSystem,
+    var limit: Long? = null,
+    private val pageSize: Int = 1000,
+    private val time: () -> Long = { 0L }
+) : DriveApi {
     private class Stored(var meta: DriveFile, val bytes: ByteArray, var trashed: Boolean = false)
 
     private class Session(val meta: NewFile, val size: Long, var bytes: ByteArray = ByteArray(0))
@@ -144,6 +150,15 @@ class FakeDrive(private val fileSystem: FileSystem, var limit: Long? = null, pri
         return file.bytes.size.toLong()
     }
 
+    override suspend fun setProperties(fileId: String, props: Map<String, String?>): DriveFile = lock.withLock {
+        gate()
+        val file = files[fileId] ?: throw DriveNotFound()
+        val merged = file.meta.props.toMutableMap()
+        props.forEach { (key, value) -> if (value == null) merged.remove(key) else merged[key] = value }
+        file.meta = file.meta.copy(props = merged)
+        file.meta
+    }
+
     override suspend fun trash(fileId: String) = lock.withLock {
         gate()
         (files[fileId] ?: throw DriveNotFound()).trashed = true
@@ -181,7 +196,7 @@ class FakeDrive(private val fileSystem: FileSystem, var limit: Long? = null, pri
                 },
                 md5 = if (corrupt) "0".repeat(32) else content.md5().hex(),
                 props = meta.props,
-                createdAt = clock++
+                createdAt = time() + clock++
             )
         files[id] = Stored(file, bytes)
         return file

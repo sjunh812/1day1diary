@@ -60,7 +60,7 @@ interface DriveApi {
     suspend fun uploadChunk(session: UploadSession, from: Long, body: FileRef): ChunkResult
     suspend fun get(fileId: String): DriveFile
     suspend fun download(fileId: String, to: FileRef): Long                // 늘 처음부터 받아 새로 씀
-    suspend fun setProperties(fileId: String, props: Map<String, String?>): DriveFile
+    suspend fun setProperties(fileId: String, props: Map<String, String?>): DriveFile  // PATCH. 보낸 키만 바꾸고 null이면 지움
     suspend fun trash(fileId: String)
 }
 
@@ -100,6 +100,7 @@ sealed interface ChunkResult {
 
 - N바이트를 받은 뒤 끊기, 세션 만료, 특정 파일 내용 깨기(확인값 불일치), 목록 파일 깨기
 - 공간 한도(남은 바이트), 한도 없음
+- 드라이브 시계(파일 생성 시각). 사진 정리의 30일을 기기 시계와 따로 움직여 본다
 - 한 번만 401, 속도 제한 몇 번, 5xx 몇 번
 - 폴더 지우기(휴지통), 다른 계정으로 바꾸기
 - 다른 클라이언트가 만든 파일 숨기기(research R1의 "안 보일 때"를 시험하려고)

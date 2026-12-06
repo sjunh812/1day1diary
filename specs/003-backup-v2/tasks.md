@@ -94,7 +94,7 @@ description: "스펙 003 백업 v2 작업 목록"
 - [x] T033 [P] [US1] `shared/core/backup/{test}/core/backup/BackupRunnerTest.kt`: 처음 백업(폴더·README·`appProperties`), 두 번째 백업은 새 사진만, 같은 사진은 드라이브에 하나, 목록 파일이 마지막, 확인값이 다르면 다시 올림, 완료 뒤에만 `last_success_at`·`sync_base`
 - [x] T034 [P] [US1] `{test}/core/backup/BackupInterruptionTest.kt`: 사진 올리는 중 끊김·앱 종료(상태 파일에서 잇기), 세션 만료, 목록 파일 전 끊김(목록에 안 보임, 이전 백업 그대로), 이미 올린 사진 재전송 0(SC-002)
 - [x] T035 [P] [US1] `{test}/core/backup/BackupAccountTest.kt`: 토큰 만료 → 한 번 새로 받기 → `AUTH`, 다른 계정이면 `backup_media`가 섞이지 않음, 드라이브에서 폴더를 지우면 새로 만들고 처음부터, 폴더 이름을 바꿔도 `appProperties`로 이어짐
-- [ ] T036 [P] [US1] `{test}/core/backup/RetentionPolicyTest.kt`, `MediaJanitorTest.kt`(사진 정리와 이 시험은 아직 없음, 2026-12-06 확인): 기기마다 최근 5개 + 달마다 1개, 다른 기기 백업 안 건드림, 목록 파일 없는 스냅샷 7일 뒤 정리, `diary.unrefSince` 30일, 다시 가리키면 지움, 모두 휴지통으로
+- [x] T036 [P] [US1] `{test}/core/backup/RetentionPolicyTest.kt`, `MediaJanitorTest.kt`: 기기마다 최근 5개 + 달마다 1개, 다른 기기 백업 안 건드림, 목록 파일 없는 스냅샷 7일 뒤 정리, `diary.unrefSince` 30일, 다시 가리키면 지움, 모두 휴지통으로 2026-12-06: 사진 정리(`MediaJanitor`)와 시험 13건을 더했다. 다른 기기만 가리키는 사진, 복원한 기기가 아직 받는 사진, 목록 파일을 못 읽은 회차, 기기 시계가 틀린 기기, 정리 중 끊김까지 본다
 - [x] T037 [P] [US1] `{test}/core/backup/BackupConcurrencyTest.kt`: 백업 중 일기 쓰기·수정·삭제 → 다음 백업에 들어가고 이번 스냅샷은 한 시점. 이전·복원 중에는 백업이 시작되지 않음 2026-11-05: 시험 5건. 백업과 복원이 잠금 하나(`BackupGate`)를 나누게 했고, 기록 이전이 끝나기 전에는 백업이 돌지 않는다. 복원은 도는 백업을 기다린다
 - [x] T038 [P] [US1] `{test}/core/backup/LargeBackupTest.kt`: 일기 1만 편·사진 1만 장(가짜 바이트, 한 장 30MB 몇 개)이 메모리 상한 안에서 끝까지, 진행 숫자가 바이트 단위로 나아감(SC-005) 2026-11-05: `androidHostTest`에 뒀다. 내용을 쌓지 않는 대역 드라이브로 돌았고 힙 증가 64MB 상한 안에서 끝난다
 

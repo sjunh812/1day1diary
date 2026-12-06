@@ -22,17 +22,16 @@ actual fun rememberLocationAccess(onResult: (LocationAnswer) -> Unit): LocationA
     val context = LocalContext.current
     val answer by rememberUpdatedState(onResult)
     // 창이 떠 있는 동안 화면을 돌려도 답을 가를 수 있게 저장
-    var asking by rememberSaveable { mutableStateOf(false) }
     var rationaleBefore by rememberSaveable { mutableStateOf(false) }
     var settingsIfBlocked by rememberSaveable { mutableStateOf(false) }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
-            asking = false
             // 대략 위치만 허용해도 씀
             val granted = results.values.any { it } || context.locationGranted()
-            val result = locationAnswer(granted, rationaleBefore, context.locationRationale())
-            if (result == LocationAnswer.BLOCKED && settingsIfBlocked) context.openAppInfo()
-            answer(result)
+            locationAnswer(results, granted, rationaleBefore, context.locationRationale())?.let { result ->
+                if (result == LocationAnswer.BLOCKED && settingsIfBlocked) context.openAppInfo()
+                answer(result)
+            }
         }
     return remember(context, launcher) {
         object : LocationAccess {
@@ -41,9 +40,6 @@ actual fun rememberLocationAccess(onResult: (LocationAnswer) -> Unit): LocationA
                     answer(LocationAnswer.GRANTED)
                     return
                 }
-                // 겹친 요청은 안드로이드가 빈 답으로 끝내 막힘으로 읽힘
-                if (asking) return
-                asking = true
                 rationaleBefore = context.locationRationale()
                 settingsIfBlocked = openSettingsIfBlocked
                 // 정확한 위치만 물으면 안드로이드 12 일부 버전이 무시해 둘을 함께 물음

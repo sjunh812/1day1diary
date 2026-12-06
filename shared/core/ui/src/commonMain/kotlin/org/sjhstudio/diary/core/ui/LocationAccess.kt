@@ -37,10 +37,17 @@ interface LocationAccess {
 
 /**
  * Android 권한 창의 답을 가름
+ * 결과가 비면 겹친 요청이 취소된 것이라 답이 아님. 답은 떠 있는 창에서 따로 옴
  * 거부인데 묻기 전후 모두 설명 표시(rationale)가 없으면 창 없이 끝난 것
  * 창에서 거부하면 설명 표시가 켜지고, 창에서 영영 거부를 고르려면 그 전에 설명 표시가 켜져 있어야 함
  */
-internal fun locationAnswer(granted: Boolean, rationaleBefore: Boolean, rationaleAfter: Boolean): LocationAnswer = when {
+internal fun locationAnswer(
+    results: Map<String, Boolean>,
+    granted: Boolean,
+    rationaleBefore: Boolean,
+    rationaleAfter: Boolean
+): LocationAnswer? = when {
+    results.isEmpty() -> null
     granted -> LocationAnswer.GRANTED
     !rationaleBefore && !rationaleAfter -> LocationAnswer.BLOCKED
     else -> LocationAnswer.DENIED

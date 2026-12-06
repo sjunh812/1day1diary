@@ -94,7 +94,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         weather = this[Keys.AUTO_WEATHER] ?: false,
         place = this[Keys.AUTO_PLACE] ?: false,
         everOn = this[Keys.AUTO_FILL_EVER_ON] ?: false,
-        locationAsked = this[Keys.LOCATION_ASKED] ?: false,
         permissionTipDay = this[Keys.LOCATION_TIP_DAY]
     )
 
@@ -124,7 +123,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         setOrRemove(Keys.AUTO_WEATHER, settings.autoFill.weather.takeIf { it })
         setOrRemove(Keys.AUTO_PLACE, settings.autoFill.place.takeIf { it })
         setOrRemove(Keys.AUTO_FILL_EVER_ON, settings.autoFill.everOn.takeIf { it })
-        setOrRemove(Keys.LOCATION_ASKED, settings.autoFill.locationAsked.takeIf { it })
         setOrRemove(Keys.LOCATION_TIP_DAY, settings.autoFill.permissionTipDay)
         this[Keys.REMINDER_MINUTE_OF_DAY] = settings.reminderMinuteOfDay
         setOrRemove(Keys.FONT_REPLACED_FROM, settings.fontReplacedFrom)
@@ -155,7 +153,6 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         val AUTO_WEATHER = booleanPreferencesKey("auto_weather")
         val AUTO_PLACE = booleanPreferencesKey("auto_place")
         val AUTO_FILL_EVER_ON = booleanPreferencesKey("auto_fill_ever_on")
-        val LOCATION_ASKED = booleanPreferencesKey("location_asked")
         val LOCATION_TIP_DAY = stringPreferencesKey("location_tip_day")
         val REMINDER_MINUTE_OF_DAY = intPreferencesKey("reminder_minute_of_day")
         val FONT_REPLACED_FROM = stringPreferencesKey("font_replaced_from")

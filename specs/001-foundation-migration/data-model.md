@@ -75,7 +75,7 @@ R1 출시 때 버전 1이다. 002는 `draft`, `draft_media`를, 003은 백업 �
 | `reminder_enabled` | Boolean | false | 매일 알림 |
 | `streak_reminder` | Boolean | 없음(켬) | 연속 알림(스펙 016). 끈 때만 false로 적는다. 기기에만, 백업 안 함 |
 | `auto_weather`, `auto_place` | Boolean | 없음(꺼짐) | 날씨·장소 자동 입력(스펙 012). 기기에만, 백업 안 함 |
-| `auto_fill_ever_on`, `location_asked` | Boolean | 없음 | 한 번이라도 켰는지(처음 알리기 팁), 위치 권한을 물은 적 있는지 |
+| `auto_fill_ever_on` | Boolean | 없음 | 한 번이라도 켰는지(처음 알리기 팁). 2.5.0까지 쓴 `location_asked`는 더 읽지 않는다 |
 | `location_tip_day` | String? | 없음 | 권한 꺼짐 팁을 마지막으로 보인 날(하루 한 번) |
 | `reminder_minute_of_day` | Int | 1320 | 22:00 |
 | `font_replaced_from` | String? | 없음 | 옛 글꼴이 대응표로 바뀌었을 때 옛 글꼴 이름. 처음 열 때 한 번 알리고 지운다 |

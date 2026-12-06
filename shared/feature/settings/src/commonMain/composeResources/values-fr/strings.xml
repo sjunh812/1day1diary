@@ -217,6 +217,8 @@
     <string name="auto_denied">L’accès à la position est désactivé, la fonction n’a donc pas pu être activée</string>
     <string name="auto_cannot_ask">Autorisez l’accès à la position pour l’activer</string>
     <string name="auto_permission_off">L’accès à la position est désactivé</string>
+    <string name="auto_permission_needed">L’accès à la position est nécessaire</string>
+    <string name="auto_allow">Autoriser</string>
     <string name="auto_location_off">La localisation est désactivée sur cet appareil</string>
     <string name="auto_open_settings">Ouvrir les réglages</string>
     <string name="licenses_group_data">Données</string>

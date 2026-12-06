@@ -14,6 +14,7 @@ import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.platform.PlaceLookup
 import org.sjhstudio.diary.feature.write.AutoSlot
+import org.sjhstudio.diary.feature.write.LocationFix
 import org.sjhstudio.diary.feature.write.MoodGrid
 import org.sjhstudio.diary.feature.write.PlaceLocating
 import org.sjhstudio.diary.feature.write.PlaceSheet
@@ -41,20 +42,25 @@ private fun GridsLight() = Grids(dark = false)
 private fun GridsDark() = Grids(dark = true)
 
 @Composable
-private fun Place(locating: PlaceLocating, dark: Boolean = false, auto: AutoSlot = AutoSlot.Idle) = DiaryTheme(darkTheme = dark) {
-    PlaceSheet(
-        "",
-        listOf("망원동", "연남동"),
-        locating,
-        auto = auto,
-        autoName = "",
-        onType = {},
-        onLocate = {},
-        onOpenSettings = {},
-        onDone = {},
-        onDismiss = {}
-    )
-}
+// 권한을 다시 물을 수 있으면 [허용하기], 아니면 [설정 열기]
+private fun location(canAsk: Boolean) = LocationFix(canAsk, allow = {}, openSettings = {})
+
+@Composable
+private fun Place(locating: PlaceLocating, dark: Boolean = false, auto: AutoSlot = AutoSlot.Idle, canAsk: Boolean = false) =
+    DiaryTheme(darkTheme = dark) {
+        PlaceSheet(
+            "",
+            listOf("망원동", "연남동"),
+            locating,
+            auto = auto,
+            autoName = "",
+            onType = {},
+            onLocate = {},
+            location = location(canAsk),
+            onDone = {},
+            onDismiss = {}
+        )
+    }
 
 @Preview(name = "장소 시트 · 라이트", locale = "ko")
 @Composable
@@ -92,16 +98,25 @@ private fun PlaceAutoFindingDark() = Place(PlaceLocating.Idle, dark = true, auto
 @Composable
 private fun PlaceAutoNotFound() = Place(PlaceLocating.Idle, auto = AutoSlot.Failed(AutoFillFailure.NOT_FOUND))
 
+@Preview(name = "장소 시트 · 자동 입력 권한 필요", locale = "ko")
 @Composable
-private fun WeatherAuto(slot: AutoSlot, weather: Weather?, auto: Boolean, dark: Boolean = false) = DiaryTheme(darkTheme = dark) {
-    WeatherSheet(
-        weather = weather,
-        autoLine = { WeatherAutoLine(slot, auto, onRetry = {}, onOpenSettings = {}) },
-        onWeather = {},
-        onClear = {},
-        onDismiss = {}
-    )
-}
+private fun PlaceAutoPermissionNeeded() = Place(PlaceLocating.Idle, auto = AutoSlot.Failed(AutoFillFailure.PERMISSION), canAsk = true)
+
+@Preview(name = "장소 시트 · 자동 입력 권한 꺼짐", locale = "ko")
+@Composable
+private fun PlaceAutoPermissionOff() = Place(PlaceLocating.Idle, auto = AutoSlot.Failed(AutoFillFailure.PERMISSION))
+
+@Composable
+private fun WeatherAuto(slot: AutoSlot, weather: Weather?, auto: Boolean, dark: Boolean = false, canAsk: Boolean = false) =
+    DiaryTheme(darkTheme = dark) {
+        WeatherSheet(
+            weather = weather,
+            autoLine = { WeatherAutoLine(slot, auto, onRetry = {}, location = location(canAsk)) },
+            onWeather = {},
+            onClear = {},
+            onDismiss = {}
+        )
+    }
 
 @Preview(name = "날씨 시트 · 가져오는 중", locale = "ko")
 @Composable
@@ -122,3 +137,12 @@ private fun WeatherOffline() = WeatherAuto(AutoSlot.Failed(AutoFillFailure.OFFLI
 @Preview(name = "날씨 시트 · 권한 꺼짐", locale = "ko")
 @Composable
 private fun WeatherPermissionOff() = WeatherAuto(AutoSlot.Failed(AutoFillFailure.PERMISSION), null, auto = false)
+
+@Preview(name = "날씨 시트 · 권한 필요", locale = "ko")
+@Composable
+private fun WeatherPermissionNeeded() = WeatherAuto(AutoSlot.Failed(AutoFillFailure.PERMISSION), null, auto = false, canAsk = true)
+
+@Preview(name = "날씨 시트 · 권한 필요 · 다크", locale = "ko")
+@Composable
+private fun WeatherPermissionNeededDark() =
+    WeatherAuto(AutoSlot.Failed(AutoFillFailure.PERMISSION), null, auto = false, dark = true, canAsk = true)

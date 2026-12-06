@@ -9,8 +9,6 @@ data class AutoFillSettings(
     val place: Boolean = false,
     /** 한 번이라도 켰는지. 처음 알리기 팁은 켠 적 없는 사람에게만 */
     val everOn: Boolean = false,
-    /** 위치 권한을 물은 적 있는지. Android에서 다시 묻지 못하는 상태를 가르는 데 씀 */
-    val locationAsked: Boolean = false,
     /** 권한 꺼짐 팁을 마지막으로 보인 날(yyyy-MM-dd). 하루 한 번 */
     val permissionTipDay: String? = null
 ) {

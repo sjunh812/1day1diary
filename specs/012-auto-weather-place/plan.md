@@ -36,8 +36,8 @@
 ```text
 shared/core/model/.../AppSettings.kt                 autoFill(weather, place)
 shared/core/model/.../Welcome.kt                     ContextTip.AUTO_FILL
-shared/core/datastore/.../SettingsStore.kt           auto_weather, auto_place, location_asked, location_tip_day
-shared/core/data/.../SettingsRepository.kt           setAutoFill, locationAsked, locationTipShown
+shared/core/datastore/.../SettingsStore.kt           auto_weather, auto_place, auto_fill_ever_on, location_tip_day
+shared/core/data/.../SettingsRepository.kt           setAutoFill, locationTipShown
 shared/core/data/.../autofill/AutoFill.kt            위치 → 장소·날씨 내보내기
 shared/core/platform/.../PlaceFinder.kt              Found(name?, point), GeoPoint, LocationPermission
 shared/core/platform/.../{Android,Ios}PlaceFinder.kt 좌표 함께

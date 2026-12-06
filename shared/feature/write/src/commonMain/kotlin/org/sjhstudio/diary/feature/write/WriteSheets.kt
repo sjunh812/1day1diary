@@ -72,7 +72,6 @@ import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.write.resources.Res
 import org.sjhstudio.diary.feature.write.resources.write_auto_offline
-import org.sjhstudio.diary.feature.write.resources.write_auto_permission_off
 import org.sjhstudio.diary.feature.write.resources.write_close
 import org.sjhstudio.diary.feature.write.resources.write_discard
 import org.sjhstudio.diary.feature.write.resources.write_done
@@ -193,7 +192,7 @@ internal fun PlaceSheet(
     autoName: String,
     onType: () -> Unit,
     onLocate: () -> Unit,
-    onOpenSettings: (locationOff: Boolean) -> Unit,
+    location: LocationFix,
     onDone: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -237,9 +236,9 @@ internal fun PlaceSheet(
             if (locating ==
                 PlaceLocating.Idle
             ) {
-                AutoPlaceResult(auto, onOpenSettings)
+                AutoPlaceResult(auto, location)
             } else {
-                PlaceResult((locating as? PlaceLocating.Done)?.result, onOpenSettings)
+                PlaceResult((locating as? PlaceLocating.Done)?.result, location.openSettings)
             }
         }
         // 전에 쓴 곳은 한 번에 고름
@@ -323,38 +322,40 @@ private fun PlaceResult(result: PlaceLookup?, onOpenSettings: (locationOff: Bool
     when (result) {
         PlaceLookup.Denied -> PlaceNote(stringResource(Res.string.write_place_denied)) { onOpenSettings(false) }
         PlaceLookup.LocationOff -> PlaceNote(stringResource(Res.string.write_place_off)) { onOpenSettings(true) }
-        PlaceLookup.NotFound -> PlaceNote(stringResource(Res.string.write_place_not_found), onOpenSettings = null)
-        is PlaceLookup.Found -> if (result.name == null) PlaceNote(stringResource(Res.string.write_place_not_found), onOpenSettings = null)
+        PlaceLookup.NotFound -> PlaceNote(stringResource(Res.string.write_place_not_found), onAction = null)
+        is PlaceLookup.Found -> if (result.name == null) PlaceNote(stringResource(Res.string.write_place_not_found), onAction = null)
         null -> Unit
     }
 }
 
 /** 자동 입력이 장소를 못 가져온 까닭(prototype "못 가져올 때 문구"). 다시 찾기는 [내 위치]가 맡음 */
 @Composable
-private fun AutoPlaceResult(auto: AutoSlot, onOpenSettings: (locationOff: Boolean) -> Unit) {
+private fun AutoPlaceResult(auto: AutoSlot, location: LocationFix) {
     val failed = auto as? AutoSlot.Failed ?: return
     when (failed.reason) {
-        AutoFillFailure.OFFLINE -> PlaceNote(stringResource(Res.string.write_auto_offline), onOpenSettings = null)
+        AutoFillFailure.OFFLINE -> PlaceNote(stringResource(Res.string.write_auto_offline), onAction = null)
 
-        AutoFillFailure.LOCATION_OFF -> PlaceNote(stringResource(Res.string.write_place_off)) { onOpenSettings(true) }
+        AutoFillFailure.LOCATION_OFF -> PlaceNote(stringResource(Res.string.write_place_off)) { location.openSettings(true) }
 
-        AutoFillFailure.PERMISSION -> PlaceNote(stringResource(Res.string.write_auto_permission_off)) { onOpenSettings(false) }
+        AutoFillFailure.PERMISSION -> location.permissionFix().let { fix ->
+            PlaceNote(stringResource(fix.text), stringResource(fix.action), fix.onAction)
+        }
 
         AutoFillFailure.NOT_FOUND, AutoFillFailure.FAILED -> PlaceNote(
             stringResource(Res.string.write_place_not_found),
-            onOpenSettings = null
+            onAction = null
         )
     }
 }
 
-/** 입력 칸 바로 아래 8, 시작은 제목과 같은 시트 가장자리. 글 뒤에 [설정 열기] */
+/** 입력 칸 바로 아래 8, 시작은 제목과 같은 시트 가장자리. 글 뒤에 [action], 없으면 [설정 열기] */
 @Composable
-private fun PlaceNote(text: String, onOpenSettings: (() -> Unit)?) {
+private fun PlaceNote(text: String, action: String? = null, onAction: (() -> Unit)?) {
     DiaryNoteLine(
         text,
         Modifier.fillMaxWidth().padding(top = DiarySpacing.x2),
-        action = onOpenSettings?.let { stringResource(Res.string.write_place_settings) },
-        onAction = { onOpenSettings?.invoke() }
+        action = onAction?.let { action ?: stringResource(Res.string.write_place_settings) },
+        onAction = { onAction?.invoke() }
     )
 }
 

@@ -85,6 +85,9 @@
     <string name="write_auto_offline">尚未连接网络</string>
     <string name="write_auto_location_off">这台设备的定位服务已关闭</string>
     <string name="write_auto_permission_off">位置权限已关闭</string>
+    <string name="write_auto_permission_needed">需要位置权限</string>
+    <string name="write_auto_allow">允许</string>
+    <string name="tip_location_needed">需要位置权限。</string>
     <string name="write_auto_retry">再试一次</string>
     <string name="write_auto_finding">正在获取</string>
     <string name="tip_auto_fill">可以自动填写天气和地点。</string>

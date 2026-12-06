@@ -112,7 +112,6 @@ class ConvenienceViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         vm.askingLocation(AutoField.PLACE)
         advanceUntilIdle()
-        assertTrue(vm.state.value.autoFill.locationAsked)
         // 권한 창에서 허용하고 돌아옴(회전으로 창의 결과가 사라져도 돌아올 때 위치 상태를 다시 읽음)
         granted = true
         vm.refreshLocation()
@@ -125,5 +124,25 @@ class ConvenienceViewModelTest {
         advanceUntilIdle()
         assertFalse(vm.state.value.autoFill.weather)
         assertEquals(AutoField.WEATHER to AutoNotice.DENIED, vm.state.value.notice)
+    }
+
+    @Test
+    fun blockedAnswerExplainsWithoutTurningOn() = runTest(dispatcher) {
+        granted = false
+        val vm = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        // 창을 띄우지 못함(Android 다시 묻지 않음, iOS 거부)
+        vm.askingLocation(AutoField.WEATHER)
+        vm.locationAnswered(blocked = true)
+        advanceUntilIdle()
+        assertFalse(vm.state.value.autoFill.weather)
+        assertEquals(AutoField.WEATHER to AutoNotice.CANNOT_ASK, vm.state.value.notice)
+        // 창에서 허용하면 켜짐
+        vm.askingLocation(AutoField.WEATHER)
+        granted = true
+        vm.locationAnswered(blocked = false)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.autoFill.weather)
+        assertNull(vm.state.value.notice)
     }
 }

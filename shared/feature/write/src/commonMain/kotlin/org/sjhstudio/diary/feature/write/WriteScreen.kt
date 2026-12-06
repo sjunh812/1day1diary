@@ -181,6 +181,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     // 화면을 돌리거나 폴더블을 펴도 고르던 시트가 닫히지 않게
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     val locationAccess = rememberLocationAccess()
+    val location = rememberLocationFix(locationAccess, vm::locationAnswered)
     val cameraAccess = rememberCameraAccess()
     var cameraOff by rememberSaveable { mutableStateOf(false) }
     val openSheet = { target: Sheet -> sheet = target }
@@ -364,7 +365,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                                 Column(writeArea, horizontalAlignment = Alignment.CenterHorizontally) {
                                     // 태블릿 세로 폭에서도 줄이 너무 길어지지 않게
                                     Column(Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth()) {
-                                        if (!wide) NarrowAttachments(state, actions, locationAccess::openSettings, openPicker, openSheet)
+                                        if (!wide) NarrowAttachments(state, actions, location, openPicker, openSheet)
                                         Editor(
                                             actions.rich,
                                             tools::plainText,
@@ -392,7 +393,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                             SidePanel(
                                 state,
                                 actions,
-                                locationAccess::openSettings,
+                                location,
                                 onPick = openPicker,
                                 onPlace = { openSheet(Sheet.Place) }
                             )
@@ -425,7 +426,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                         state.autoWeather,
                         state.weatherAuto,
                         onRetry = vm::retryWeather,
-                        onOpenSettings = locationAccess::openSettings
+                        location = location
                     )
                 },
                 onWeather = { vm.selectWeather(it, fromSheet = true) },
@@ -442,7 +443,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                 autoName = state.placeName,
                 onType = vm::placeTyped,
                 onLocate = { locationAccess.request { vm.findPlace() } },
-                onOpenSettings = locationAccess::openSettings,
+                location = location,
                 onDone = {
                     vm.setPlace(it)
                     vm.stopFindingPlace()
@@ -701,7 +702,7 @@ private fun RememberWriting(memory: WritingMemory, focused: () -> Boolean) {
 private fun NarrowAttachments(
     state: WriteUiState,
     actions: WriteActions,
-    openLocationSettings: (locationOff: Boolean) -> Unit,
+    location: LocationFix,
     onPick: () -> Unit,
     openSheet: (Sheet) -> Unit
 ) {
@@ -719,7 +720,7 @@ private fun NarrowAttachments(
         AutoTip(
             state,
             actions,
-            openLocationSettings,
+            location,
             Modifier.padding(
                 start = LocalScreenGutter.current,
                 end = LocalScreenGutter.current,
@@ -870,16 +871,11 @@ internal fun RichTextState.applyEdit(edit: ChecklistEdit) = when {
 
 /** 칩 줄 아래 자동 입력 팁. 처음 알리기와 권한 꺼짐은 함께 뜨지 않음 */
 @Composable
-private fun AutoTip(
-    state: WriteUiState,
-    actions: WriteActions,
-    openLocationSettings: (locationOff: Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun AutoTip(state: WriteUiState, actions: WriteActions, location: LocationFix, modifier: Modifier = Modifier) {
     AutoTipRow(
         state.autoTip,
+        location,
         onTurnOn = actions.onConvenience,
-        onOpenSettings = { openLocationSettings(false) },
         onClose = actions.viewModel::closeAutoTip,
         modifier = modifier
     )
@@ -887,13 +883,7 @@ private fun AutoTip(
 
 /** 넓은 화면 옆 칸: 기분, 날씨, 장소, 사진. 폰 칩 줄과 같은 순서(Figma "S2 · 태블릿") */
 @Composable
-private fun SidePanel(
-    state: WriteUiState,
-    actions: WriteActions,
-    openLocationSettings: (locationOff: Boolean) -> Unit,
-    onPick: () -> Unit,
-    onPlace: () -> Unit
-) {
+private fun SidePanel(state: WriteUiState, actions: WriteActions, location: LocationFix, onPick: () -> Unit, onPlace: () -> Unit) {
     val vm = actions.viewModel
     Column(
         Modifier
@@ -903,7 +893,7 @@ private fun SidePanel(
             .padding(DiarySpacing.x6),
         verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)
     ) {
-        AutoTip(state, actions, openLocationSettings)
+        AutoTip(state, actions, location)
         Section(stringResource(Res.string.write_mood)) { MoodGrid(state.mood, vm::selectMood) }
         Section(stringResource(Res.string.write_weather)) {
             WeatherGrid(state.weather, vm::selectWeather)
@@ -911,7 +901,7 @@ private fun SidePanel(
                 state.autoWeather,
                 state.weatherAuto,
                 onRetry = vm::retryWeather,
-                onOpenSettings = openLocationSettings
+                location = location
             )
         }
         Section(stringResource(Res.string.write_place)) { PlaceChip(state, vm.autoFilled, onPlace) }

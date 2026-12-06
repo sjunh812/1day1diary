@@ -871,6 +871,9 @@ class WriteViewModel(
     /** 칩 줄 아래 권한 꺼짐 팁을 닫음. 이 화면에서는 다시 띄우지 않음 */
     fun closeAutoTip() = auto.closeTip()
 
+    /** 팁이나 시트의 [허용하기]로 띄운 권한 창이 닫힘. 창은 화면을 가리지 않아 복귀 신호가 없어 여기서 다시 맞춤 */
+    fun locationAnswered() = auto.refresh()
+
     private fun changed(contentChanged: Boolean = true) {
         if (contentChanged) dirty = true
         refreshCanSave()

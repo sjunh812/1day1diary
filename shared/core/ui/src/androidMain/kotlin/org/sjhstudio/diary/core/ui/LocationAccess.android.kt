@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.ui
 
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,30 +18,38 @@ import org.sjhstudio.diary.core.platform.locationGranted
 @Composable
 actual fun rememberLocationAccess(): LocationAccess {
     val context = LocalContext.current
-    var pending by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
+    var pending by remember { mutableStateOf<((LocationAnswer) -> Unit)?>(null) }
+    var rationaleBefore by remember { mutableStateOf(false) }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
             // 대략 위치만 허용해도 씀
-            pending?.invoke(results.values.any { it } || context.locationGranted())
+            val granted = results.values.any { it } || context.locationGranted()
+            pending?.invoke(locationAnswer(granted, rationaleBefore, context.locationRationale()))
             pending = null
         }
     return remember(context, launcher) {
         object : LocationAccess {
-            override fun request(onResult: (Boolean) -> Unit) {
+            override fun request(onResult: (LocationAnswer) -> Unit) {
+                if (context.locationGranted()) {
+                    onResult(LocationAnswer.GRANTED)
+                    return
+                }
                 pending = onResult
+                rationaleBefore = context.locationRationale()
                 // 정확한 위치만 물으면 안드로이드 12 일부 버전이 무시해 둘을 함께 물음
                 launcher.launch(LOCATION_PERMISSIONS.toTypedArray())
             }
 
-            override fun cannotAsk(askedBefore: Boolean): Boolean {
-                val activity = context.findActivity()
-                return askedBefore && !context.locationGranted() && activity != null &&
-                    LOCATION_PERMISSIONS.none { ActivityCompat.shouldShowRequestPermissionRationale(activity, it) }
-            }
+            override fun cannotAsk(): Boolean = false
 
             override fun openSettings(locationOff: Boolean) {
                 if (locationOff) context.openSystemSettings(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) else context.openAppInfo()
             }
         }
     }
+}
+
+private fun Context.locationRationale(): Boolean {
+    val activity = findActivity() ?: return false
+    return LOCATION_PERMISSIONS.any { ActivityCompat.shouldShowRequestPermissionRationale(activity, it) }
 }

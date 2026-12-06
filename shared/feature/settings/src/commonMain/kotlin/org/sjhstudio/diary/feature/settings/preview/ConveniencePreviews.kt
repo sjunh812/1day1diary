@@ -15,8 +15,9 @@ private val allowed = LocationNow(granted = true, servicesOn = true)
 private val notAllowed = LocationNow(granted = false, servicesOn = true)
 
 @Composable
-private fun Convenience(state: ConvenienceUiState, dark: Boolean = false) = DiaryTheme(darkTheme = dark) {
-    ConvenienceSettingsScreen(state, onToggle = { _, _ -> }, onOpenSettings = {}, onBack = {})
+private fun Convenience(state: ConvenienceUiState, dark: Boolean = false, canAsk: Boolean = false) = DiaryTheme(darkTheme = dark) {
+    ConvenienceSettingsScreen(state, onToggle = { _, _ ->
+    }, canAskLocation = canAsk, onAllowLocation = {}, onOpenSettings = {}, onBack = {})
 }
 
 @Preview(name = "G6 편의 기능 · 모두 꺼짐 · 라이트", locale = "ko", widthDp = 390, heightDp = 844)
@@ -46,6 +47,15 @@ private fun PermissionOff() = Convenience(ConvenienceUiState(AutoFillSettings(we
 @Preview(name = "G6 편의 기능 · 위치 권한 꺼짐 · 다크", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
 private fun PermissionOffDark() = Convenience(ConvenienceUiState(AutoFillSettings(weather = true, place = true), notAllowed), dark = true)
+
+@Preview(name = "G6 편의 기능 · 위치 권한 필요", locale = "ko", widthDp = 390, heightDp = 844)
+@Composable
+private fun PermissionNeeded() = Convenience(ConvenienceUiState(AutoFillSettings(weather = true), notAllowed), canAsk = true)
+
+@Preview(name = "G6 편의 기능 · 위치 권한 필요 · 다크", locale = "ko", widthDp = 390, heightDp = 844)
+@Composable
+private fun PermissionNeededDark() =
+    Convenience(ConvenienceUiState(AutoFillSettings(weather = true), notAllowed), dark = true, canAsk = true)
 
 @Preview(name = "G6 편의 기능 · 태블릿 오른쪽 칸", locale = "ko", widthDp = 664, heightDp = 834)
 @Composable

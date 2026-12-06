@@ -217,6 +217,8 @@
     <string name="auto_denied">O acesso à localização está desativado, por isso não foi possível ativar</string>
     <string name="auto_cannot_ask">Permita o acesso à localização para ativar</string>
     <string name="auto_permission_off">O acesso à localização está desativado</string>
+    <string name="auto_permission_needed">É preciso acesso à localização</string>
+    <string name="auto_allow">Permitir</string>
     <string name="auto_location_off">A localização está desativada neste dispositivo</string>
     <string name="auto_open_settings">Abrir configurações</string>
     <string name="licenses_group_data">Dados</string>

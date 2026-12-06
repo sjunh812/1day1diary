@@ -85,6 +85,9 @@
     <string name="write_auto_offline">인터넷에 연결되어 있지 않아요</string>
     <string name="write_auto_location_off">기기의 위치가 꺼져 있어요</string>
     <string name="write_auto_permission_off">위치 권한이 꺼져 있어요</string>
+    <string name="write_auto_permission_needed">위치 권한이 필요해요</string>
+    <string name="write_auto_allow">허용하기</string>
+    <string name="tip_location_needed">위치 권한이 필요해요.</string>
     <string name="write_auto_retry">다시 시도</string>
     <string name="write_auto_finding">가져오는 중</string>
     <string name="tip_auto_fill">날씨와 장소를 자동으로 넣을 수 있어요.</string>

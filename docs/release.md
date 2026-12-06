@@ -77,7 +77,7 @@ Android 값은 `sh scripts/release/set-secrets.sh <업로드 키 .jks> [Play 서
 - 긴 설명 구성: 한 줄 소개 → 이런 분께 → 주요 기능(무료) → Plus → 백업과 개인정보 → 문의.
 - 문구는 `korean-humanizer`로 번역투를 걷어내고 `korean-spell-check`로 맞춤법을 본다.
 - 다른 언어 설명은 한국어를 옮기지 않고 그 언어로 새로 쓴다. 원어민 검수는 받지 않는다. 대신 그 언어의 일기 앱과 운영체제가 쓰는 말을 찾아 맞춘다(D12 닫음). 앱 이름은 언어마다 따로 쓸 수 있다.
-- 출시 노트는 판마다 `docs/store/listing.md` "새로운 기능"에 남긴다. 넣기 전에 여덟 언어 문구를 사용자에게 확인받는다.
+- 출시 노트는 판마다 `docs/store/listing.md` "새로운 기능"에 남긴다. 넣기 전에 아홉 언어 문구를 사용자에게 확인받는다.
 - 스토어 화면에 나라별 법적 표시가 필요한지는 아래 "나라마다 걸리는 일"에 적는다.
 
 ## 개인정보
@@ -331,7 +331,7 @@ D11은 닫혔다. 2026-11-27에 중국 본토와 러시아·벨라루스를 뺀 
 
 | 항목 | 상태 | 자리 |
 | --- | --- | --- |
-| 권한 문구(Face ID, 카메라, 위치, 추적, 사진 저장) 여덟 언어 | 있음 | `iosApp/project.yml`, `*.lproj/InfoPlist.strings` |
+| 권한 문구(Face ID, 카메라, 위치, 추적, 사진 저장) 아홉 언어 | 있음 | `iosApp/project.yml`, `*.lproj/InfoPlist.strings` |
 | 사진 | 고르기는 권한 문구가 필요 없다. 시스템 사진 고르기는 앱에 보관함 권한을 주지 않는다. 연속 기록 이미지를 사진에 저장할 때만 추가 권한(`NSPhotoLibraryAddUsageDescription`)을 묻는다 | FileKit, 연속 기록 공유 화면 |
 | 알림 | 쓰기 알림, 연속 기록 알림, 백업 알림 모두 기기 안 알림이다. 푸시 권한(APNs)과 인증서는 쓰지 않는다 | `IosReminderScheduler`, `IosStreakReminderScheduler`, `IosBackupNotifier` |
 | 추적 동의(ATT) | 광고를 볼 사람이 온보딩 뒤 홈에 처음 올 때 한 번 묻는다. 새 기능 시트나 광고 안내가 떠 있으면 닫힌 뒤 묻는다. 거절해도 광고는 나온다 | `GoogleAdsBridge` |

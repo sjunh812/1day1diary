@@ -115,7 +115,7 @@ S6 설정
 - 권한은 그 기능을 처음 쓸 때 묻는다. 구매와 평점 요청은 써 본 뒤에(HIG).
 - 업데이트한 사용자에게는 쓰는 법을 다시 가르치지 않고 바뀐 점만 보여준다. 새 사용자는 혜택 중심 3장 이하, 끝나면 바로 쓰기 화면으로 간다
   ([Material 온보딩](https://web.archive.org/web/20191202200312/https://material.io/design/communication/onboarding.html)).
-- 온보딩에서 권한을 묻지 않는다. 쓰기 알림은 켤 때 묻고, 거부하면 그 기능만 끈다. 연속 기록 알림은 일기를 저장한 뒤 한 번 묻는다(스펙 016)
+- 온보딩에서 권한을 묻지 않는다. 쓰기 알림은 켤 때 묻고, 거부하면 그 기능만 끈다. 연속 기록 알림은 연속 토스트나 기념일 카드가 닫힌 뒤 한 번 묻는다(스펙 016)
   ([Android 알림 권한](https://developer.android.com/develop/ui/views/notifications/notification-permission)).
 - 새 사용자도 온보딩(하루 한 줄, 지난날 돌아보기, 내 드라이브, 태블릿 네 장, 건너뛰기 가능)을 본 뒤 홈으로 간다. 편지는 보여주지 않는다.
 

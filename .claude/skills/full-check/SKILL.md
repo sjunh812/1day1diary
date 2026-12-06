@@ -37,7 +37,7 @@ disable-model-invocation: false
 
 ## 5. 문구
 
-- 앱 전체 문자열(`values-ko`부터 여덟 언어), 문서 전체(`CLAUDE.md`, `docs/`, 헌법, 스킬, 처리방침·약관), Figma 설명, 주석
+- 앱 전체 문자열(`values-ko`부터 아홉 언어), 문서 전체(`CLAUDE.md`, `docs/`, 헌법, 스킬, 처리방침·약관), Figma 설명, 주석
 - 문서끼리, 문서와 코드가 맞는지(틀린 경로·값, 낡은 열린 결정, 뒤 결정과 어긋난 앞 문서)
 
 ## 6. 출시 점검

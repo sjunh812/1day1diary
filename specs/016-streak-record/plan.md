@@ -25,7 +25,7 @@ CLAUDE.md 아키텍처 그대로(Compose Multiplatform, Room 3, DataStore, Koin,
 | `shared/core/ui/` 새 `streak/` | 기념일 카드, 그림(얼굴·점·달 칸·막대), 공유 이미지 |
 | `shared/core/data/AdRepository.kt` | 공유 보상형: `watchReward` 재사용, 보상은 그 공유 한 번 |
 | `shared/feature/settings/ReminderSettingsScreen.kt` | 연속 알림 줄 |
-| 문자열 | 각 모듈 `values*/strings.xml` 여덟 언어 |
+| 문자열 | 각 모듈 `values*/strings.xml` 아홉 언어 |
 
 ## Constitution Check
 

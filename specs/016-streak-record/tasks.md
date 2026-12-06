@@ -28,4 +28,4 @@
 
 ## 마무리
 
-- [ ] T040 `docs/business.md`·`docs/DECISIONS.md`·`docs/design.md`, 셀프 리뷰(1회 고침 끝, 재점검 중), PR
+- [x] T040 `docs/business.md`·`docs/DECISIONS.md`·`docs/design.md`, 셀프 리뷰, PR(#30으로 머지)

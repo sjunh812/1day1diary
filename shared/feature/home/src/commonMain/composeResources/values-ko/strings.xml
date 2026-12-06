@@ -83,8 +83,8 @@
     <string name="streak_share_square">1:1</string>
     <string name="streak_share_button">공유하기</string>
     <string name="streak_share_failed">이미지를 만들지 못했어요. 다시 눌러주세요.</string>
-    <string name="streak_share_reward_title">짧은 광고를 보면 공유할 수 있어요</string>
-    <string name="streak_share_reward_body">광고가 끝나면 바로 공유할 수 있어요.</string>
+    <string name="streak_share_reward_title">짧은 광고를 보고 공유할까요?</string>
+    <string name="streak_share_reward_body">광고가 끝나면 공유 창이 바로 열려요.</string>
     <string name="streak_share_reward_cancel">취소</string>
     <string name="streak_share_reward_watch">광고 보기</string>
     <string name="streak_share_remove_ads">광고 없애기</string>

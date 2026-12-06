@@ -21,6 +21,9 @@ import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.drive.DriveException
 import org.sjhstudio.diary.core.drive.DriveFile
 import org.sjhstudio.diary.core.drive.DriveNotFound
+import org.sjhstudio.diary.core.drive.DrivePage
+import org.sjhstudio.diary.core.drive.DriveQuery
+import org.sjhstudio.diary.core.drive.NewFile
 import org.sjhstudio.diary.core.model.BackupEntryState
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.testing.FakeDrive
@@ -331,6 +334,58 @@ class MediaJanitorTest {
 
         assertFalse(onDrive(first))
         assertFalse(onDrive(second))
+    }
+
+    /** 다른 기기가 다시 쓰는 사진은 그 기기의 목록 파일이 오르기 전에 정리가 돌아도 남음 */
+    @Test
+    fun a_photo_another_device_reuses_stays_while_its_backup_is_still_going() = runTest {
+        val hash = phone.unreferencedPhoto("gone", "다시 쓰는 사진")
+        serverNow += 30.days
+        other.write("again")
+        other.photo("again", 0, "다시 쓰는 사진")
+        var raced = false
+        val slow =
+            object : DriveApi by drive {
+                override suspend fun uploadSmall(meta: NewFile, body: Path): DriveFile {
+                    if (!raced && meta.name.endsWith(".json")) {
+                        raced = true
+                        phone.backUp()
+                    }
+                    return drive.uploadSmall(meta, body)
+                }
+            }
+
+        assertEquals(0, other.backUp(slow).photosUploaded)
+
+        assertTrue(raced)
+        assertTrue(onDrive(hash))
+        assertNull(markOf(hash))
+    }
+
+    /** 정리가 목록 파일을 읽은 뒤 다른 기기가 사진을 다시 가리켜도 휴지통에 넣지 않음 */
+    @Test
+    fun a_photo_pointed_to_again_after_the_lists_were_read_stays() = runTest {
+        val hash = phone.unreferencedPhoto("gone", "다시 쓰는 사진")
+        serverNow += 30.days
+        other.write("again")
+        other.photo("again", 0, "다시 쓰는 사진")
+        var raced = false
+        val stale =
+            object : DriveApi by drive {
+                override suspend fun list(query: DriveQuery, pageToken: String?): DrivePage {
+                    val page = drive.list(query, pageToken)
+                    if (!raced && query == MANIFEST_FILES) {
+                        raced = true
+                        other.backUp()
+                    }
+                    return page
+                }
+            }
+
+        phone.backUp(stale)
+
+        assertTrue(raced)
+        assertTrue(onDrive(hash))
     }
 
     private companion object {

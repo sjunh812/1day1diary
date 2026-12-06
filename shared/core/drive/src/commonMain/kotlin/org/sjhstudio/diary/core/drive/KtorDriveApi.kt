@@ -139,8 +139,16 @@ class KtorDriveApi(
         chunkResult(response)
     }
 
+    // 드라이브는 휴지통의 파일도 돌려줌. 목록처럼 없는 파일로 봄
     override suspend fun get(fileId: String): DriveFile = call { token ->
-        parse(client.get("$API/files/${fileId.encodeURLParameter()}?fields=${FIELDS.encodeURLParameter()}") { bearer(token) }).asFile()
+        val json =
+            parse(
+                client.get("$API/files/${fileId.encodeURLParameter()}?fields=${"$FIELDS,trashed".encodeURLParameter()}") {
+                    bearer(token)
+                }
+            )
+        if (json.text("trashed") == "true") throw DriveNotFound()
+        json.asFile()
     }
 
     override suspend fun download(fileId: String, to: Path): Long = call { token ->

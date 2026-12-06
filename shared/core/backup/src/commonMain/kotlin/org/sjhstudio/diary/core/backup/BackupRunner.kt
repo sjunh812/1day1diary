@@ -358,7 +358,8 @@ class BackupRunner(
         )
 
         val local = dao.localPhotos()
-        val missing = local.filter { it.sha256 !in driveHashes && it.fileName != null }
+        val present = driveHashes - drive.reclaim(local.mapNotNullTo(HashSet()) { driveHashes[it.sha256] })
+        val missing = local.filter { it.sha256 !in present && it.fileName != null }
         val allowed = cellularOnce || mayUploadPhotos(store.current().photosOnCellular)
         val quotaLimit = drive.about().free
         val reserve = packed.hashes.byteSize + MANIFEST_RESERVE
@@ -373,7 +374,7 @@ class BackupRunner(
         val tried = planned.mapTo(HashSet()) { it.sha256 }
         val hashes = local.mapTo(HashSet()) { it.sha256 }
         unusable += store.current().unusablePhotos.filter { it !in tried && it in hashes }
-        val inBackup = driveHashes.keys + uploaded
+        val inBackup = present.keys + uploaded
         // 글은 올렸지만 공간 때문에 사진이 남았으면 숫자와 할 일을 보여 줌
         val short = if (allowed) missing.filter { it.sha256 !in uploaded && it.sha256 !in unusable }.sumOf { it.byteSize ?: 0 } else 0
         return PhotoRound(

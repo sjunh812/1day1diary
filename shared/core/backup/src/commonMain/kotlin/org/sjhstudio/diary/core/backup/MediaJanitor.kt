@@ -35,10 +35,14 @@ internal class MediaJanitor(private val drive: DriveApi, private val cache: Mani
             val since = photo.props[DriveLayout.KEY_UNREF_SINCE]?.toLongOrNull()
             when {
                 since == null -> mark(photo, now)
-                now - since >= WAIT.inWholeMilliseconds -> skipIfGone { drive.trash(photo.id) }
+                now - since >= WAIT.inWholeMilliseconds -> skipIfGone { if (stillLoose(photo)) drive.trash(photo.id) }
             }
         }
     }
+
+    /** 목록을 읽은 사이 다른 기기의 백업이 다시 쓰며 시각을 지웠으면 남김 */
+    private suspend fun stillLoose(photo: DriveFile): Boolean =
+        drive.get(photo.id).props[DriveLayout.KEY_UNREF_SINCE] == photo.props[DriveLayout.KEY_UNREF_SINCE]
 
     private suspend fun mark(photo: DriveFile, since: Long?) = skipIfGone {
         drive.setProperties(photo.id, mapOf(DriveLayout.KEY_UNREF_SINCE to since?.toString()))
@@ -59,4 +63,20 @@ internal class MediaJanitor(private val drive: DriveApi, private val cache: Mani
         /** 드라이브 휴지통에서 30일 더 복원할 수 있음 */
         val WAIT = 30.days
     }
+}
+
+/**
+ * 백업이 다시 쓰는 사진의 시각을 목록 파일을 올리기 전에 지움
+ * 그 사이 다른 기기의 정리가 시각만 보고 휴지통에 넣지 않게 함. 그새 없어진 사진의 해시를 돌려줌
+ */
+internal suspend fun DriveApi.reclaim(photos: Collection<DriveFile>): Set<String> {
+    val gone = HashSet<String>()
+    photos.filter { DriveLayout.KEY_UNREF_SINCE in it.props }.forEach { photo ->
+        try {
+            setProperties(photo.id, mapOf(DriveLayout.KEY_UNREF_SINCE to null))
+        } catch (_: DriveNotFound) {
+            gone += photo.name.substringBefore('.')
+        }
+    }
+    return gone
 }

@@ -2,15 +2,22 @@ package org.sjhstudio.diary.feature.settings
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class FeatureSurveyUrlTest {
+    private val appLanguages = listOf("ko", "en", "ja", "zh-Hant", "es", "pt", "de", "fr")
+
     @Test
-    fun korean_opens_the_korean_form_and_others_the_english_form() {
-        val korean = featureSurveyUrl("ko")
+    fun each_app_language_opens_its_own_form() {
+        val urls = appLanguages.map(::featureSurveyUrl)
+        assertEquals(appLanguages.size, urls.toSet().size)
+        urls.forEach { assertTrue(it.startsWith("https://docs.google.com/forms/d/e/") && it.endsWith("/viewform"), it) }
+    }
+
+    @Test
+    fun language_without_a_form_opens_the_english_form() {
+        // 앱도 맞는 언어가 없으면 영어로 보임
         val english = featureSurveyUrl("en")
-        assertNotEquals(korean, english)
-        // 맞는 폼이 없는 언어는 앱처럼 영어
-        listOf("ja", "zh-Hant", "es", "pt", "de", "fr").forEach { assertEquals(english, featureSurveyUrl(it)) }
+        listOf("it", "zh-Hans", "").forEach { assertEquals(english, featureSurveyUrl(it)) }
     }
 }

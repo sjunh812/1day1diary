@@ -24,6 +24,7 @@ import org.sjhstudio.diary.app.navigation.EntryDetailKey
 import org.sjhstudio.diary.app.navigation.HomeKey
 import org.sjhstudio.diary.app.navigation.SettingsKey
 import org.sjhstudio.diary.app.navigation.WriteKey
+import org.sjhstudio.diary.core.data.AfterSaveTurn
 import org.sjhstudio.diary.core.data.diary.EntryRepository
 import org.sjhstudio.diary.core.model.DayMood
 import org.sjhstudio.diary.core.model.Mood
@@ -125,6 +126,8 @@ class AppShellViewModelTest {
         val slowAds =
             object : AfterSaveAds {
                 override suspend fun prepare() = Unit
+
+                override suspend fun turn() = if (show()) AfterSaveTurn.Ad else AfterSaveTurn.None
 
                 override suspend fun show(): Boolean {
                     gate.await()
@@ -316,9 +319,9 @@ class AppShellViewModelTest {
             object : AfterSaveAds {
                 override suspend fun prepare() = Unit
 
-                override suspend fun show() = true
+                override suspend fun turn() = if (checking.await()) AfterSaveTurn.Notice else AfterSaveTurn.None
 
-                override suspend fun noticeDue() = checking.await()
+                override suspend fun show() = true
             }
         val shell = fixture.shell(ads = ads)
         shell.saved("e1")

@@ -25,6 +25,18 @@ import org.sjhstudio.diary.core.model.currentDate
 import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.model.quietly
 
+/** 일기를 저장한 뒤 전면 광고 차례 */
+enum class AfterSaveTurn {
+    /** 오늘 광고 차례가 아님 */
+    None,
+
+    /** 첫 광고 앞 안내 */
+    Notice,
+
+    /** 광고 차례. 띄웠거나, 못 띄웠거나, 안내할 광고가 없어 다음으로 미룸 */
+    Ad
+}
+
 /**
  * 광고 SDK. 공통 코드는 이것만 봄
  * Android는 `AdMobPlayer`, iOS는 `IosAdPlayer`
@@ -158,7 +170,7 @@ class AdRepository(
     }
 
     /**
-     * 일기를 저장해 작성 화면이 닫힐 때 호출
+     * 첫 안내에 답한 뒤 띄우는 전면 광고. [turnAfterSave]와 안내의 두 버튼이 부름
      * 하루 한 번만 띄움
      * 시각이 뒤로 가면 덜 보이는 쪽으로 판단
      * 전면 광고 차례였으면 참. 못 띄웠어도 차례였으면 참이라 그 순간에는 리뷰 창을 요청하지 않음
@@ -191,12 +203,20 @@ class AdRepository(
     }
 
     /**
-     * 이번 전면 광고 앞에 첫 안내를 띄울지. 안내에 답하기 전까지 광고 차례마다 참
-     * 받아 둔 광고가 있을 때만. 안내 뒤 광고가 안 나오면 안내가 사실과 다름
-     * 기록을 읽지 못하면 안내 없이 지금처럼 광고만
+     * 일기를 저장해 작성 화면이 닫힐 때 호출
+     * 첫 안내에 답하기 전이면 광고 대신 안내. 답한 뒤 [showAfterSave]
+     * 받아 둔 광고가 없으면 안내와 광고를 함께 다음 차례로 미룸. 안내 뒤 광고가 안 나오면 안내가 사실과 다름
+     * 안내 여부와 띄우기를 여기서 함께 정해, 그 사이 받기가 끝난 광고가 안내 없이 뜨지 않음
+     * 기록을 읽지 못하면 안내도 광고도 없음
      */
-    suspend fun interstitialNoticeDue(): Boolean = orElseOnFailure(false) {
-        interstitialDue() && !store.current().interstitialNoticed && player.interstitialReady()
+    suspend fun turnAfterSave(): AfterSaveTurn {
+        val noticed = orElseOnFailure(null) { if (interstitialDue()) store.current().interstitialNoticed else null }
+        return when {
+            noticed == null -> AfterSaveTurn.None
+            noticed -> if (showAfterSave()) AfterSaveTurn.Ad else AfterSaveTurn.None
+            orElseOnFailure(false) { player.interstitialReady() } -> AfterSaveTurn.Notice
+            else -> AfterSaveTurn.Ad
+        }
     }
 
     /**

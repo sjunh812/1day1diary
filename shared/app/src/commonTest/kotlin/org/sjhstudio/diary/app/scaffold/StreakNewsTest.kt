@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import org.sjhstudio.diary.app.navigation.EntryDetailKey
 import org.sjhstudio.diary.app.navigation.HomeKey
+import org.sjhstudio.diary.core.data.AfterSaveTurn
 import org.sjhstudio.diary.core.model.Anniversary
 import org.sjhstudio.diary.core.model.Streak
 
@@ -131,6 +132,8 @@ class StreakNewsTest {
         val ads =
             object : AfterSaveAds {
                 override suspend fun prepare() = Unit
+
+                override suspend fun turn() = if (show()) AfterSaveTurn.Ad else AfterSaveTurn.None
 
                 override suspend fun show(): Boolean {
                     closed.await()

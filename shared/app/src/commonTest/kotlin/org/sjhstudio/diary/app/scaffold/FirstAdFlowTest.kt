@@ -81,9 +81,9 @@ class FirstAdFlowTest {
             object : AfterSaveAds {
                 override suspend fun prepare() = ads.prepareAfterSave()
 
-                override suspend fun show() = ads.showAfterSave()
+                override suspend fun turn() = ads.turnAfterSave()
 
-                override suspend fun noticeDue() = ads.interstitialNoticeDue()
+                override suspend fun show() = ads.showAfterSave()
 
                 override suspend fun noticeAnswered() = ads.interstitialNoticeAnswered()
             },

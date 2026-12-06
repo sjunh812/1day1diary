@@ -1,6 +1,7 @@
 package org.sjhstudio.diary.app.scaffold
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.sjhstudio.diary.core.data.AfterSaveTurn
 import org.sjhstudio.diary.core.data.diary.EntryRepository
 import org.sjhstudio.diary.core.testing.FakeEntryRepository
 import org.sjhstudio.diary.core.testing.FakePlanRepository
@@ -11,7 +12,11 @@ internal class FakeAds(var notice: Boolean = false, var due: Boolean = true) : A
     val calls = mutableListOf<String>()
     val shown get() = calls.count { it == "shown" }
 
-    override suspend fun noticeDue() = notice
+    override suspend fun turn() = when {
+        notice -> AfterSaveTurn.Notice
+        show() -> AfterSaveTurn.Ad
+        else -> AfterSaveTurn.None
+    }
 
     override suspend fun noticeAnswered() {
         notice = false

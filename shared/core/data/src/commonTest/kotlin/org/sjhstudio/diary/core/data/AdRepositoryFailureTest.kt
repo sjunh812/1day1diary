@@ -143,7 +143,7 @@ class AdRepositoryFailureTest {
 
         assertFalse(repository.showAds.first())
         repository.prepareAfterSave()
-        repository.showAfterSave()
+        assertEquals(AfterSaveTurn.None, repository.turnAfterSave())
         assertEquals(RewardResult.NotEarned, repository.watchReward())
         assertEquals(0, player.shown)
     }
@@ -154,7 +154,9 @@ class AdRepositoryFailureTest {
         val repository = repo(player)
 
         repository.prepareAfterSave()
-        repository.showAfterSave()
+        assertEquals(AfterSaveTurn.Notice, repository.turnAfterSave())
+        repository.interstitialNoticeAnswered()
+        assertEquals(AfterSaveTurn.Ad, repository.turnAfterSave())
 
         assertEquals(RewardResult.NotEarned, repository.watchReward())
         assertTrue(repository.showAds.first(), "다음 기회에 다시 해 본다")

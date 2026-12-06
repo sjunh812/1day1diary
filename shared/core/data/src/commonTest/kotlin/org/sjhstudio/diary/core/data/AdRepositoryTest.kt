@@ -41,6 +41,9 @@ class AdRepositoryTest {
         var warmed = 0
         var reward = true
         var ready = true
+
+        /** 참이면 준비됐는지 물은 바로 뒤 받기가 끝남 */
+        var loadsRightAfterCheck = false
         var dayWhileShowing: String? = null
         var dayBeforeImpression: String? = null
 
@@ -56,7 +59,11 @@ class AdRepositoryTest {
             prepared++
         }
 
-        override suspend fun interstitialReady() = ready
+        override suspend fun interstitialReady(): Boolean {
+            val wasReady = ready
+            if (loadsRightAfterCheck) ready = true
+            return wasReady
+        }
 
         override suspend fun showInterstitial(onImpression: () -> Unit): Boolean {
             if (ready) dayBeforeImpression = store.current().lastInterstitialDay
@@ -115,26 +122,41 @@ class AdRepositoryTest {
         val repo = repo()
 
         // 답하기 전까지는 차례마다 다시 띄움
-        assertTrue(repo.interstitialNoticeDue())
-        assertTrue(repo.interstitialNoticeDue())
+        assertEquals(AfterSaveTurn.Notice, repo.turnAfterSave())
+        assertEquals(AfterSaveTurn.Notice, repo.turnAfterSave())
+        assertEquals(0, player.shown)
         repo.interstitialNoticeAnswered()
-        assertFalse(repo.interstitialNoticeDue())
         repo.showAfterSave()
         assertEquals(1, player.shown)
 
         now += 1.days
-        assertFalse(repo.interstitialNoticeDue())
+        assertEquals(AfterSaveTurn.Ad, repo.turnAfterSave())
+        assertEquals(2, player.shown)
     }
 
-    /** 받아 둔 광고가 없으면 안내만 뜨지 않고 다음 차례에 광고와 함께 뜸 */
+    /** 받아 둔 광고가 없으면 안내와 광고를 함께 다음 차례로 미룸 */
     @Test
-    fun no_notice_without_an_ad_to_show() = runTest {
+    fun no_notice_and_no_ad_without_an_ad_to_show() = runTest {
         val repo = repo()
         player.ready = false
-        assertFalse(repo.interstitialNoticeDue())
+        assertEquals(AfterSaveTurn.Ad, repo.turnAfterSave())
 
         player.ready = true
-        assertTrue(repo.interstitialNoticeDue())
+        assertEquals(AfterSaveTurn.Notice, repo.turnAfterSave())
+        assertEquals(0, player.shown)
+    }
+
+    /** 준비됐는지 물은 바로 뒤 받기가 끝나도 첫 광고는 안내 없이 뜨지 않음 */
+    @Test
+    fun an_ad_that_loads_right_after_the_check_waits_for_the_notice() = runTest {
+        val repo = repo()
+        player.ready = false
+        player.loadsRightAfterCheck = true
+
+        assertEquals(AfterSaveTurn.Ad, repo.turnAfterSave())
+
+        assertEquals(0, player.shown)
+        assertEquals(AfterSaveTurn.Notice, repo.turnAfterSave())
     }
 
     /** 공간이 차 기록을 못 써도 같은 프로세스에서는 안내를 다시 띄우지 않음 */
@@ -145,18 +167,19 @@ class AdRepositoryTest {
         repo.interstitialNoticeAnswered()
 
         now += 1.days
-        assertFalse(repo.interstitialNoticeDue())
+        assertEquals(AfterSaveTurn.Ad, repo.turnAfterSave())
+        assertEquals(1, player.shown)
     }
 
     @Test
     fun no_notice_when_no_ad_is_due() = runTest {
         plans.plan.value = Plan.AD_FREE
-        assertFalse(repo().interstitialNoticeDue())
+        assertEquals(AfterSaveTurn.None, repo().turnAfterSave())
 
         plans.plan.value = Plan.FREE
         val repo = repo()
         repo.showAfterSave()
-        assertFalse(repo.interstitialNoticeDue())
+        assertEquals(AfterSaveTurn.None, repo.turnAfterSave())
         assertFalse(store.current().interstitialNoticed)
     }
 

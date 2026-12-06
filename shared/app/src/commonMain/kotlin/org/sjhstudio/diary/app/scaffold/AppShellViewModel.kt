@@ -27,6 +27,7 @@ import org.sjhstudio.diary.app.lock.LockState
 import org.sjhstudio.diary.app.navigation.EntryDetailKey
 import org.sjhstudio.diary.app.navigation.WriteKey
 import org.sjhstudio.diary.core.data.AdRepository
+import org.sjhstudio.diary.core.data.AfterSaveTurn
 import org.sjhstudio.diary.core.data.ListTipRule
 import org.sjhstudio.diary.core.data.PlanRepository
 import org.sjhstudio.diary.core.data.PlusLookReset
@@ -55,11 +56,11 @@ enum class AdNotice {
 interface AfterSaveAds {
     suspend fun prepare()
 
-    /** 전면 광고 차례였으면 참 */
-    suspend fun show(): Boolean
+    /** 저장 뒤 광고 차례. 첫 안내에 답하기 전이면 광고 대신 안내 */
+    suspend fun turn(): AfterSaveTurn
 
-    /** 이번 광고 앞에 첫 안내를 띄울지 */
-    suspend fun noticeDue(): Boolean = false
+    /** 안내에 답한 뒤 광고. 전면 광고 차례였으면 참 */
+    suspend fun show(): Boolean
 
     /** 안내에 답함. 그 뒤로 안내를 띄우지 않음 */
     suspend fun noticeAnswered() = Unit
@@ -163,12 +164,12 @@ class AppShellViewModel(
             viewModelScope.launchSafely {
                 // 안내를 띄울지 읽는 동안 잠기면 띄우지 않음. 답하지 않았으니 다음 저장에 다시 뜸
                 // 안내가 뜨면 답한 뒤 광고와 그 뒤 차례를 이음(confirmAdNotice, removeAdsFirst)
-                if (ads.noticeDue()) {
-                    _adNotice.value = AdNotice.Showing
-                    return@launchSafely
-                }
                 // 띄우기 시작한 광고는 저장소가 끝까지 감(AdRepository.showAfterSave)
-                afterAdTurn(hadAdTurn = ads.show())
+                when (ads.turn()) {
+                    AfterSaveTurn.Notice -> _adNotice.value = AdNotice.Showing
+                    AfterSaveTurn.Ad -> afterAdTurn(hadAdTurn = true)
+                    AfterSaveTurn.None -> afterAdTurn(hadAdTurn = false)
+                }
             }
     }
 
@@ -248,9 +249,9 @@ val appShellModule =
                 ads = object : AfterSaveAds {
                     override suspend fun prepare() = ads.prepareAfterSave()
 
-                    override suspend fun show() = ads.showAfterSave()
+                    override suspend fun turn() = ads.turnAfterSave()
 
-                    override suspend fun noticeDue() = ads.interstitialNoticeDue()
+                    override suspend fun show() = ads.showAfterSave()
 
                     override suspend fun noticeAnswered() = ads.interstitialNoticeAnswered()
                 },

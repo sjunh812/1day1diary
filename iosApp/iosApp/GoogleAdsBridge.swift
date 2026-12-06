@@ -245,7 +245,7 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
     var interstitialReady: Bool { interstitialIsFresh }
 
     /// 앱 시작 때 미리 받아 둔 광고라 추적 허용은 띄우기 직전에 물음. 다음 광고부터 답이 반영됨
-    /// 광고를 받아 두지 못했어도 첫 전면 광고 차례에 물음. 창이 늘 같은 때 뜸
+    /// 첫 안내에 답한 뒤 차례면 광고를 받아 두지 못했어도 물음
     func showInterstitial(onImpression: @escaping () -> Void, onDone: @escaping (KotlinBoolean) -> Void) {
         onMain { [self] in
             guard !interstitialUnit.isEmpty else {

@@ -49,5 +49,5 @@ The app's features and screens may change. We'll let you know through the app or
 
 If you have any questions, email us at sjunh812@naver.com.
 
-Announced: November 30, 2026  
-Effective: November 30, 2026
+Announced: December 6, 2026  
+Effective: December 6, 2026

@@ -969,11 +969,11 @@ Play 프로덕션(8개 언어)과 App Store 9개 현지화(영국 영어는 미�
 
 - Plus 테마에는 이름표에 "· Plus"를 붙인다. 따로 결제해야 하는 것을 스크린샷에서 알리라는 App Store 심사 지침 2.3.2 때문이다.
 - 4장 카드는 이름표와 카드 사이를 카드끼리 사이보다 좁게 둔다(사용자 지적). Play 가로 태블릿은 세 장을 나란히 놓는다.
-- 다섯 언어 문구는 `scripts/store/copy/{zh-Hant,es,pt,de,fr}-main[-tab].txt`에 있다.
+- 여섯 언어 문구는 `scripts/store/copy/{zh-Hant,zh-Hans,es,pt,de,fr}-main[-tab].txt`에 있다.
 
 만드는 법:
-1. 캡처: `sh scripts/store/store_shots.sh phone|ipad <UDID> <언어> [land] <결과 폴더>`. develop 개발 빌드를 견본 전용 시뮬레이터(iPhone 17 Pro Max, iPad Pro 13")에 깔고 찍는다. 스크립트가 `seed_ios.py … mood`, `seed_extra.py`로 견본을 넣고 `seed_backup_prefs.py`로 백업을 켠다. Plus 테마는 실행 인자 `-diaryPlan PLUS`로 연다. 원본은 `docs/store/source/ios/<언어>/2.3.0/{phone,ipad,ipad-land}`에 둔다.
-2. 합성: `swift scripts/store/compose_screens.swift <캡처> <결과> <언어> <폭> <높이> <앞이름> scripts/store/copy/<언어>-main.txt`. iPad와 Play 태블릿은 `TABLET=port|land`와 `-tab.txt` 표를 쓴다.
+1. 캡처: `sh scripts/store/store_shots.sh phone|ipad <UDID> <언어> [land] <결과 폴더>`. develop 개발 빌드를 견본 전용 시뮬레이터(iPhone 17 Pro Max, iPad Pro 13")에 깔고 찍는다. 스크립트가 `seed_ios.py … mood`, `seed_extra.py`로 견본을 넣고 `seed_backup_prefs.py`로 백업을 켠다. Plus 테마는 실행 인자 `-diaryPlan PLUS`로 연다. 원본은 `docs/store/source/ios/<언어>/2.3.0/{phone,ipad,ipad-land}`에 둔다. 간체는 `2.5.0/` 아래다.
+2. 합성: `swift scripts/store/compose_screens.swift <캡처> <결과> <언어> <폭> <높이> <앞이름> scripts/store/copy/<언어>-main.txt`. iPad와 Play 태블릿은 `TABLET=port|land`와 `-tab.txt` 표를 쓴다. 기분 테마 장은 폰 캡처의 달력을 잘라 쓰므로 iPad 캡처에 폰 `cal-shape`·`cal-clay`·`cal-veggie`를 더한 폴더를 넘긴다.
 
 ### 가로 그림(그래픽 이미지·헤더·검색 결과)
 

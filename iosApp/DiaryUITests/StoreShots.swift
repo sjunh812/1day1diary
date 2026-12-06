@@ -15,6 +15,8 @@ final class StoreShots: DeviceTestCase {
                "basic": "ベーシック", "shape": "かたち", "clay": "ねんど", "veggie": "やさい・くだもの", "gouache": "ガッシュ", "doodle": "らくがき", "type": "帰り道の夕焼けがきれいだった。今日は早く寝よう。"],
         "zh-Hant": ["laugh": "大笑", "lock": "鎖定", "lockOn": "鎖定日記", "bubble": "泡泡", "listStyle": "列表顯示", "photoGrid": "照片格狀", "feed": "動態", "settings": "設定", "moodTheme": "心情主題", "calendar": "月曆", "home": "首頁", "insight": "回顧", "backup": "備份與還原", "write": "寫日記", "mood": "心情", "excited": "心動", "theme": "主題", "rose": "玫瑰", "lavender": "薰衣草", "custom": "自訂", "close": "關閉", "back": "返回", "skip": "略過", "later": "稍後", "font": "字型", "fontPick": "系統字型",
                "basic": "基本", "shape": "圖形", "clay": "黏土臉", "veggie": "蔬果", "gouache": "水粉", "doodle": "塗鴉夥伴", "type": "回家路上的晚霞好美。今天要早點睡。"],
+        "zh-Hans": ["laugh": "大笑", "lock": "锁定", "lockOn": "锁定日记", "bubble": "泡泡", "listStyle": "列表显示", "photoGrid": "照片网格", "feed": "动态", "settings": "设置", "moodTheme": "心情主题", "calendar": "日历", "home": "首页", "insight": "回顾", "backup": "备份与恢复", "write": "写日记", "mood": "心情", "excited": "心动", "theme": "主题", "rose": "玫瑰", "lavender": "薰衣草", "custom": "自定义", "close": "关闭", "back": "返回", "skip": "跳过", "later": "稍后", "font": "字体", "fontPick": "系统字体",
+               "basic": "基本", "shape": "图形", "clay": "黏土脸", "veggie": "蔬果", "gouache": "水粉", "doodle": "涂鸦伙伴", "type": "回家路上的晚霞好美。今天要早点睡。"],
         "es": ["laugh": "Riendo", "lock": "Bloqueo", "lockOn": "Bloquear diario", "bubble": "Burbujas", "listStyle": "Vista de lista", "photoGrid": "Cuadrícula de fotos", "feed": "Feed", "settings": "Ajustes", "moodTheme": "Tema de ánimo", "calendar": "Calendario", "home": "Inicio", "insight": "Resumen", "backup": "Copia de seguridad y restauración", "write": "Nueva entrada", "mood": "Ánimo", "excited": "Ilusionado", "theme": "Tema", "rose": "Rosa", "lavender": "Lavanda", "custom": "Personalizar", "close": "Cerrar", "back": "Atrás", "skip": "Omitir", "later": "Más tarde", "font": "Fuente", "fontPick": "Pretendard",
                "basic": "Clásico", "shape": "Formas", "clay": "Caras de arcilla", "veggie": "Frutas y verduras", "gouache": "Gouache", "doodle": "Garabatos", "type": "El atardecer de camino a casa fue precioso."],
         "pt": ["laugh": "Rindo", "lock": "Bloqueio", "lockOn": "Bloquear diário", "bubble": "Bolhas", "listStyle": "Modo de lista", "photoGrid": "Grade de fotos", "feed": "Feed", "settings": "Configurações", "moodTheme": "Tema de humor", "calendar": "Calendário", "home": "Início", "insight": "Insights", "backup": "Backup e restauração", "write": "Nova entrada", "mood": "Humor", "excited": "Empolgado", "theme": "Tema", "rose": "Rosé", "lavender": "Lavanda", "custom": "Personalizar", "close": "Fechar", "back": "Voltar", "skip": "Pular", "later": "Depois", "font": "Fonte", "fontPick": "Pretendard",
@@ -36,6 +38,7 @@ final class StoreShots: DeviceTestCase {
         "en": ["Today", "Previous month", "Previous period"],
         "ja": ["今日", "前の月", "前の期間"],
         "zh-Hant": ["今天", "上個月", "上一個期間"],
+        "zh-Hans": ["今天", "上个月", "上一个时间段"],
         "es": ["Hoy", "Mes anterior", "Período anterior"],
         "pt": ["Hoje", "Mês anterior", "Período anterior"],
         "de": ["Heute", "Vorheriger Monat", "Vorheriger Zeitraum"],
@@ -233,10 +236,10 @@ final class StoreShots: DeviceTestCase {
     }
 
     lazy var landscape = FileManager.default.fileExists(atPath: "/tmp/diary-store-land")
-    let sea = ["ko": "오랜만에 바다를", "en": "Drove out to the sea", "ja": "久しぶりに海を見に", "zh-Hant": "好久沒去看海了", "es": "Fui a ver el mar", "pt": "Fui ver o mar", "de": "Endlich mal wieder am Meer", "fr": "Enfin revu la mer"]
+    let sea = ["ko": "오랜만에 바다를", "en": "Drove out to the sea", "ja": "久しぶりに海を見に", "zh-Hant": "好久沒去看海了", "zh-Hans": "好久没去看海了", "es": "Fui a ver el mar", "pt": "Fui ver o mar", "de": "Endlich mal wieder am Meer", "fr": "Enfin revu la mer"]
 
     /** 화면 트리에서 라벨이 [text]를 품은 버튼 칸 가운데를 누름 */
-    let place = ["ko": "한강공원", "en": "Riverside park", "ja": "川沿いの公園", "zh-Hant": "河濱公園", "es": "Parque junto al río", "pt": "Parque à beira do rio", "de": "Park am Fluss", "fr": "Parc au bord de la rivière"]
+    let place = ["ko": "한강공원", "en": "Riverside park", "ja": "川沿いの公園", "zh-Hant": "河濱公園", "zh-Hans": "河滨公园", "es": "Parque junto al río", "pt": "Parque à beira do rio", "de": "Park am Fluss", "fr": "Parc au bord de la rivière"]
 
     /** 화면 트리에서 고른 날짜 칸(정사각 버튼, Selected). 왼쪽 탭 버튼(높이 64)은 빠짐 */
     func selectedDayFrame() -> [Double]? {

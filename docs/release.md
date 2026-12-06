@@ -53,7 +53,7 @@ Android 값은 `sh scripts/release/set-secrets.sh <업로드 키 .jks> [Play 서
 | Play | 폰 스크린샷 | 최소 2장, 추천 노출 자격은 1080px 이상 4장 이상(9:16) | 같음 |
 | Play | 7"·10" 태블릿 | 각 최소 4장 추가 가능, 1,080~7,680px | 같음 |
 
-만드는 법: 실제 앱 화면(시뮬레이터 캡처, 상태바는 잘라냄)에 두 줄 제목과 설명 한 줄을 얹은 세로 틀이다. 제목의 낱말 하나만 브랜드 글자색이다. 여덟 언어로 만들고 앱 화면도 그 언어로 찍는다. 2.3.0 판은 목록, 기분 고르기, 달력, 기분 테마, 사진 일기, 돌아보기, 테마 색, 백업 여덟 장이고, iPad·Play 태블릿은 기분 고르기를 뺀 일곱 장이다. 문구와 만드는 법은 `docs/store/listing.md` "스크린샷"에 있다.
+만드는 법: 실제 앱 화면(시뮬레이터 캡처, 상태바는 잘라냄)에 두 줄 제목과 설명 한 줄을 얹은 세로 틀이다. 제목의 낱말 하나만 브랜드 글자색이다. 아홉 언어로 만들고 앱 화면도 그 언어로 찍는다. 2.3.0 판은 목록, 기분 고르기, 달력, 기분 테마, 사진 일기, 돌아보기, 테마 색, 백업 여덟 장이고, iPad·Play 태블릿은 기분 고르기를 뺀 일곱 장이다. 문구와 만드는 법은 `docs/store/listing.md` "스크린샷"에 있다.
 
 | 파일 | 크기 | 쓰는 칸 |
 | --- | --- | --- |
@@ -65,9 +65,9 @@ Android 값은 `sh scripts/release/set-secrets.sh <업로드 키 .jks> [Play 서
 | `docs/store/screens/ios/<언어>/ipad-1~7` | 2064×2752 세로 | App Store iPad 13" |
 | `docs/store/screens/ios/<언어>/header.png`, `search.png` | 3840×1646, 3840×2560 | App Store 헤더, 검색 결과 |
 
-`<언어>`는 `ko`, `en`, `ja`, `zh-Hant`, `es`, `pt`, `de`, `fr`이다. Play 한국어는 언어 폴더 없이 `screens/` 바로 아래에 둔다. 2.3.0 스크린샷은 여덟 언어 모두 두 스토어에 넣었다. 간체(`zh-Hans`)는 아직 없어 간체를 넣는 업데이트 때 찍는다. 스크립트(`store_shots.sh`, `seed_ios.py`, `StoreShots.swift`, `make_store_screens.swift`)에 그때 간체를 더한다.
+`<언어>`는 `ko`, `en`, `ja`, `zh-Hant`, `zh-Hans`, `es`, `pt`, `de`, `fr`이다. Play 한국어는 언어 폴더 없이 `screens/` 바로 아래에 둔다. 2.3.0 스크린샷은 여덟 언어 모두 두 스토어에 넣었다. 간체(`zh-Hans`)는 간체 화면이 든 2.5.0 때 같은 구성으로 찍었다.
 
-견본 일기는 `scripts/store/seed_ios.py`(30편, 언어마다 새로 씀)와 `make_photos.swift`(직접 그린 풍경 그림)로 넣는다. 한국어·영어는 창원단감둥근체, 일본어·번체 중국어는 시스템 글꼴, 스페인어·포르투갈어·독일어·프랑스어는 Pretendard(창원단감둥근체에 악센트 글자가 없음)이고, 구글 드라이브 백업을 켠 상태로 찍는다. 다시 만들 때는 `scripts/store/store_shots.sh`를 쓴다. 사이트(`site/assets/screens/`)도 같은 캡처를 상태바만 잘라 쓴다.
+견본 일기는 `scripts/store/seed_ios.py`(30편, 언어마다 새로 씀)와 `make_photos.swift`(직접 그린 풍경 그림)로 넣는다. 한국어·영어는 창원단감둥근체, 일본어·중국어(번체·간체)는 시스템 글꼴, 스페인어·포르투갈어·독일어·프랑스어는 Pretendard(창원단감둥근체에 악센트 글자가 없음)이고, 구글 드라이브 백업을 켠 상태로 찍는다. 다시 만들 때는 `scripts/store/store_shots.sh`를 쓴다. 사이트(`site/assets/screens/`)도 같은 캡처를 상태바만 잘라 쓴다.
 기준은 심플, 미감, 가독성이다. 앱 전용 색(`selected`) 바탕 하나, 큰 제목, 곧게 놓은 실제 화면만 둔다. 강조는 낱말 하나다. 도형, 스티커, 기울인 카드는 넣지 않는다.
 
 ## 소개 문구

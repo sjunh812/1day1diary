@@ -1,6 +1,6 @@
 #!/bin/sh
 # 스토어 스크린샷용 캡처를 찍는다. 견본만 쓰는 시뮬레이터에서만 돌린다(그 기기의 일기와 사진을 모두 지움)
-#   sh scripts/store/store_shots.sh <phone|ipad> <기기 UDID> <ko|en|ja|zh-Hant|es|pt|de|fr> [land] <결과 폴더>
+#   sh scripts/store/store_shots.sh <phone|ipad> <기기 UDID> <ko|en|ja|zh-Hant|zh-Hans|es|pt|de|fr> [land] <결과 폴더>
 # phone: iPhone 17 Pro Max, ipad: iPad Pro 13"(land를 주면 가로). 개발 빌드를 먼저 깐다(-diaryPlan PLUS로 Plus 테마를 엶)
 # 시험 프로젝트는 cd iosApp && xcodegen generate --spec uitest.yml 로 만든다
 set -eu
@@ -12,6 +12,7 @@ case "$lang" in
   en) device=en; locale=en_US; place="Riverside park" ;;
   ja) device=ja; locale=ja_JP; place="川沿いの公園" ;;
   zh-Hant) device=zh-Hant-TW; locale=zh_TW; place="河濱公園" ;;
+  zh-Hans) device=zh-Hans-CN; locale=zh_CN; place="河滨公园" ;;
   es) device=es-MX; locale=es_MX; place="Parque junto al río" ;;
   pt) device=pt-BR; locale=pt_BR; place="Parque à beira do rio" ;;
   de) device=de-DE; locale=de_DE; place="Park am Fluss" ;;

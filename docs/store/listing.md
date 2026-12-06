@@ -523,7 +523,7 @@ secret,code,carnet,émotions,notes,privé,verrou,gratitude,souvenirs,mot de pass
 
 스페인 스토어는 스페인어(스페인)·카탈루냐어·영국 영어, 포르투갈 스토어는 포르투갈어(포르투갈)·영국 영어, 캐나다 스토어는 영어(캐나다)·프랑스어(캐나다)만 받는다([App Store 현지화 표](https://developer.apple.com/help/app-store-connect/reference/app-store-localizations)). 지금 있는 스페인어(멕시코)·포르투갈어(브라질)·프랑스어(프랑스) 칸은 이 세 스토어에 쓰이지 않는다. 그래서 앱 화면은 그 나라 말인데 스토어 페이지와 검색은 영어다. 앱 화면은 `es`·`pt`·`fr` 한 벌이라 나라와 상관없이 같은 말로 보인다.
 
-이름·부제·키워드는 새 판을 낼 때만 고칠 수 있다. 이것만으로 판을 따로 내지 않고 연속 기록을 넣는 다음 업데이트에 함께 넣는다(2026-12-06 사용자 결정).
+이름·부제·키워드는 새 판을 낼 때만 고칠 수 있다. 이것만으로 판을 따로 내지 않고 연속 기록을 넣는 다음 업데이트에 함께 넣는다(2026-12-06 사용자 결정). 2.5.0 판에 네 칸을 모두 넣었다(2026-12-06).
 
 | 현지화 | 이름 | 부제 | 키워드 |
 | --- | --- | --- | --- |
@@ -538,7 +538,8 @@ secret,code,carnet,émotions,notes,privé,verrou,gratitude,souvenirs,mot de pass
 journal,humor,secreto,palavra-passe,privado,notas,gratidão,memórias,rotina,cadeado,escrever,hábito
 ```
 
-- 이름은 우리 현지화끼리 달라야 해서 쌍점 대신 줄표를 쓴다. "이미 사용 중"이 나오면 줄표 앞뒤나 낱말 순서를 바꿔 본다.
+- 이름은 우리 현지화끼리 달라야 해서 쌍점 대신 줄표를 쓴다.
+- 새 현지화는 한 번에 하나씩 더하고 저장한 뒤 페이지를 다시 연다. 한 번에 둘을 더하면 둘째 칸 이름이 한국어 이름으로 미리 채워진 채 저장돼 "입력한 앱 이름이 이미 사용 중"이 나온다. 위 이름들은 실제로 쓰이고 있지 않다.
 - 설명·홍보 문구·새로운 기능·스크린샷은 짝이 되는 칸(멕시코·브라질·프랑스)을 그대로 쓴다. 앱 화면이 그 말이라 스토어 글과 그림을 화면과 맞춘다.
 - 중국어(간체)는 짝이 되는 칸이 없어 설명·홍보 문구도 새로 넣는다(아래 "다른 언어"의 "간체 중국어"). 스크린샷은 간체 화면으로 새로 찍는다.
 - 원어민 검수 전이다.
@@ -781,17 +782,18 @@ App Store는 상품 설명 칸이 짧아(비소모품 45자, 구독 55자 안팎
 
 ### 다른 언어 상품 이름(2026-12-01)
 
-Play는 세 상품에 아래 다섯 언어를 넣었다(1개월·1년 같은 내용). App Store는 같은 문구를 줄인 꼴로 넣는다.
+Play는 세 상품에 아래 여섯 언어를 넣었다(1개월·1년 같은 내용, zh-CN은 2026-12-06). App Store는 같은 문구를 줄인 꼴로 넣는다. App Store의 영국 영어·스페인어(스페인)·포르투갈어(포르투갈)·프랑스어(캐나다) 상품 칸은 짝이 되는 칸(영어·멕시코·브라질·프랑스)을 그대로 썼다(2026-12-06).
 
 | 언어 | Plus 이름 | Plus 혜택 | 광고 제거 이름 | 광고 제거 설명 |
 | --- | --- | --- | --- | --- |
 | zh-TW | 1日1日記 Plus | 無廣告書寫 · 每篇最多30張照片 · 檢查清單 · 進階統計 | 移除廣告 | 這不是訂閱。只要付款一次，之後都沒有廣告。 |
+| zh-CN | 1日1日记 Plus | 无广告写日记 · 每篇最多30张照片 · 待办清单 · 高级统计 | 移除广告 | 这不是订阅。只要付款一次，之后都没有广告。 |
 | es-419 | 1 Day 1 Diary Plus | Escribe sin anuncios · Hasta 30 fotos por entrada · Listas de tareas · Estadísticas avanzadas | Quitar anuncios | No es una suscripción. Paga una vez y sin anuncios para siempre. |
 | pt-BR | 1 Day 1 Diary Plus | Escreva sem anúncios · Até 30 fotos por entrada · Checklists · Estatísticas avançadas | Remover anúncios | Não é uma assinatura. Pague uma vez e fique sem anúncios para sempre. |
 | de-DE | 1 Day 1 Diary Plus | Ohne Werbung schreiben · Bis zu 30 Fotos pro Eintrag · Checklisten · Erweiterte Statistiken | Werbung entfernen | Kein Abo. Einmal zahlen und dauerhaft ohne Werbung. |
 | fr-FR | 1 Day 1 Diary Plus | Écrire sans pub · Jusqu’à 30 photos par entrée · Listes de contrôle · Statistiques avancées | Supprimer les pubs | Ce n’est pas un abonnement. Payez une fois, sans pub pour toujours. |
 
-App Store 줄인 설명(구독 55자, 비소모품 45자 안): Plus는 zh 無廣告書寫 · 每篇30張照片 · 檢查清單 · 進階統計, es Sin anuncios · 30 fotos · Listas · Estadísticas, pt Sem anúncios · 30 fotos · Checklists · Estatísticas, de Ohne Werbung · 30 Fotos · Checklisten · Statistiken, fr Sans pub · 30 photos · Listes · Statistiques. 광고 제거는 zh 不是訂閱。付款一次，從此沒有廣告。, es No es suscripción. Un pago, sin anuncios., pt Não é assinatura. Um pagamento, sem anúncios., de Kein Abo. Einmal zahlen, keine Werbung., fr Pas un abonnement. Un paiement, sans pub.
+App Store 줄인 설명(구독 55자, 비소모품 45자 안): Plus는 zh 無廣告書寫 · 每篇30張照片 · 檢查清單 · 進階統計, zh-Hans 无广告写日记 · 每篇30张照片 · 待办清单 · 高级统计, es Sin anuncios · 30 fotos · Listas · Estadísticas, pt Sem anúncios · 30 fotos · Checklists · Estatísticas, de Ohne Werbung · 30 Fotos · Checklisten · Statistiken, fr Sans pub · 30 photos · Listes · Statistiques. 광고 제거는 zh 不是訂閱。付款一次，從此沒有廣告。, zh-Hans 不是订阅。付款一次，从此没有广告。, es No es suscripción. Un pago, sin anuncios., pt Não é assinatura. Um pagamento, sem anúncios., de Kein Abo. Einmal zahlen, keine Werbung., fr Pas un abonnement. Un paiement, sans pub.
 
 ## 새로운 기능
 
@@ -1146,7 +1148,7 @@ Plus（年或月訂閱）
 
 ### 간체 중국어(zh-Hans, Play zh-CN)
 
-아직 스토어에 넣지 않았다. 앱 화면에 간체를 더하는 업데이트(연속 기록)와 함께 App Store "중국어(간체)" 칸과 Play "중국어(간체) – zh-CN" 등록정보를 새로 연다. 번체 글을 글자 변환한 뒤 본토 낱말로 바꿨다(设备, 文件, 账号, 设置, 回收站, 日历, 字体). 원어민 검수 전이다.
+2.5.0 판(연속 기록)과 함께 App Store "중국어(간체)" 칸과 Play "중국어(간체) – zh-CN" 등록정보를 새로 열었다(2026-12-06). App Store는 2.5.0 판에 넣었고, Play는 등록정보를 초안으로 저장해 2.5.0 출시와 함께 검토에 보낸다. 간체 화면이 2.5.0부터라 먼저 내보내지 않는다. 번체 글을 글자 변환한 뒤 본토 낱말로 바꿨다(设备, 文件, 账号, 设置, 回收站, 日历, 字体). 원어민 검수 전이다.
 
 - Play 이름: 1日1日记 - 心情日记・私密日记本 (18자)
 - Play 간단한 설명: 一行就写完今天的日记。选择当天的心情写成心情日记，养成每天写的习惯吧。 (35자)

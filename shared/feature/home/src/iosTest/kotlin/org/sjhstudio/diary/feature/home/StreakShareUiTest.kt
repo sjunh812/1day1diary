@@ -105,13 +105,26 @@ class StreakShareUiTest {
         onNode(hasText(words.title)).assertExists()
     }
 
+    // 광고를 보지 않는 사람에게는 동의 창 자리를 열지 않음
     @Test
     fun ad_free_user_shares_directly() = runComposeUiTest {
         var shared = 0
-        val words = show(FakeShareRewards(freeUser = false)) { shared++ }
+        val words = show(FakeShareRewards(freeUser = false).apply { loading = CompletableDeferred() }) { shared++ }
         onNode(hasText(words.button) and hasClickAction()).performClick()
         waitForIdle()
         onNode(hasText(words.title)).assertDoesNotExist()
+        assertFalse(asking)
+        assertEquals(1, shared)
+    }
+
+    @Test
+    fun an_ad_that_cannot_be_shown_still_shares() = runComposeUiTest {
+        var shared = 0
+        val words = show(FakeShareRewards(shows = false)) { shared++ }
+        onNode(hasText(words.button) and hasClickAction()).performClick()
+        waitForIdle()
+        onNode(hasText(words.watch)).performClick()
+        waitForIdle()
         assertEquals(1, shared)
     }
 }

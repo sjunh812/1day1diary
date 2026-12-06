@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -119,6 +120,17 @@ class StreakShareViewModelTest {
         assertFalse(viewModel.state.value.rewardSheet)
     }
 
+    /** 받은 광고를 띄우지 못하면 못 받은 때처럼 공유 */
+    @Test
+    fun an_ad_that_cannot_be_shown_still_shares() = runTest {
+        rewards.shows = false
+        val (viewModel, shared) = model()
+        viewModel.share()
+        viewModel.watch()
+        assertEquals(1, shared.size)
+        assertFalse(viewModel.state.value.rewardSheet)
+    }
+
     @Test
     fun cancel_closes_the_sheet_without_sharing() = runTest {
         val (viewModel, shared) = model()
@@ -136,6 +148,18 @@ class StreakShareViewModelTest {
         viewModel.share()
         assertFalse(viewModel.state.value.rewardSheet)
         assertEquals(1, shared.size)
+    }
+
+    /** 광고 없는 사용자는 광고를 받지 않아 받는 중(동의 창 자리)이 되지 않음 */
+    @Test
+    fun ad_free_user_never_waits_for_an_ad() = runTest {
+        rewards.freeUser = false
+        rewards.loading = CompletableDeferred()
+        val (viewModel, shared) = model()
+        viewModel.share()
+        assertFalse(viewModel.state.value.preparing)
+        assertEquals(1, shared.size)
+        assertEquals(0, rewards.loads)
     }
 
     /** 오프라인·채울 광고 없음 */

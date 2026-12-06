@@ -115,9 +115,11 @@ class StreakShareViewModel(
     }
 
     private fun prepareReward() {
-        _state.update { it.copy(preparing = true) }
         preparing =
             viewModelScope.launchSafely(onFailure = { requestShare() }) {
+                // 받는 중은 광고를 볼 사용자만. 화면이 그동안 동의 창 자리를 엶
+                if (rewards.adFree()) return@launchSafely requestShare()
+                _state.update { it.copy(preparing = true) }
                 val reward = rewards.load()
                 if (reward == null) {
                     requestShare()

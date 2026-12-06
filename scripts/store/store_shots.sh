@@ -37,9 +37,10 @@ container=$(xcrun simctl get_app_container "$udid" org.sjhstudio.diary data)
 python3 -I "$root/scripts/store/seed_extra.py" "$container/Library/Application Support/diary.db" "$place"
 # 백업 설정은 기기 전용 자리(device/)에서 읽음. 지난 실행의 백업 시각·연결 실패가 남지 않게 매번 새로 씀
 support="$container/Library/Application Support"
-rm -f "$support/datastore/backup.preferences_pb" "$support/device/backup.preferences_pb"
-mkdir -p "$support/device"
-python3 -I "$root/scripts/store/seed_backup_prefs.py" "$support/device/backup.preferences_pb"
+rm -f "$support/datastore/backup.preferences_pb"
+python3 -I "$root/scripts/store/seed_prefs.py" backup "$support/device/backup.preferences_pb"
+# 맥락 팁은 본 것으로 둠. 찍는 날에 따라 안내 줄이 끼지 않게
+python3 -I "$root/scripts/store/seed_prefs.py" welcome "$support/datastore/welcome.preferences_pb"
 
 # 잠금 비밀번호는 키체인에 두어 서명 없는 빌드로는 저장되지 않음. 임시 서명(ad-hoc)으로 만든다
 # testExtra: 맞춤 페이지 장(비눗방울 달력, 사진 격자, 잠금)

@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -53,22 +55,87 @@ import org.sjhstudio.diary.core.ui.resources.streak_art_days
 /**
  * 기념일 그림(Figma "연속 기록 · 기념일 카드", 스펙 016 FR-005)
  * [progress]는 차오른 정도(0~1). 칸이 앞에서부터 나타남
+ * [columns]만큼 해 줄은 열로 나누고, 얼굴은 한 줄 칸을 그 배수로, 점은 열마다 10칸씩 늘림
  */
 @Composable
-fun StreakArtDrawing(art: StreakArt, colors: StreakArtColors, modifier: Modifier = Modifier, progress: () -> Float = { 1f }) {
+fun StreakArtDrawing(
+    art: StreakArt,
+    colors: StreakArtColors,
+    modifier: Modifier = Modifier,
+    columns: Int = 1,
+    progress: () -> Float = { 1f }
+) {
     when (art) {
         is StreakArt.Days ->
             if (art.kind == DayArtKind.Dots) {
-                DotArt(art.moods, colors, progress, modifier)
+                DotArt(art.moods, colors, progress, columns, modifier)
             } else {
-                FaceArt(art.moods, art.kind, colors, progress, modifier)
+                FaceArt(art.moods, art.kind, colors, progress, columns, modifier)
             }
 
-        is StreakArt.Months -> MonthArt(art.years, colors, progress, modifier)
+        is StreakArt.Months -> MonthArt(art.years, colors, progress, columns, modifier)
 
-        is StreakArt.Written -> WrittenArt(art.years, colors, progress, modifier)
+        is StreakArt.Written -> WrittenArt(art.years, colors, progress, columns, modifier)
     }
 }
+
+/**
+ * 공유 이미지 그림. 자리보다 크면 줄이되 열을 나눠 가장 크게 보이는 배치를 고름
+ * 1:1처럼 넓고 낮은 자리에서 해 줄이 길게 늘어서 지나치게 작아지지 않게
+ */
+@Composable
+fun StreakArtFit(art: StreakArt, colors: StreakArtColors, modifier: Modifier = Modifier) {
+    // 막대는 짧아져도 읽혀 열을 좁힐 수 있음. 달 칸·얼굴·점은 칸 크기 그대로
+    val narrowable = art is StreakArt.Written
+    SubcomposeLayout(modifier) { constraints ->
+        val width = constraints.maxWidth
+        val gap = DiaryStreakSize.artColumnGap.roundToPx()
+
+        fun fit(columns: Int): FitTry {
+            val widest = width * columns + gap * (columns - 1)
+            val drawing = subcompose(columns) { StreakArtDrawing(art, colors, columns = columns) }.first()
+            val layoutWidth =
+                if (narrowable && columns > 1) {
+                    // 그림 비율을 자리에 맞추되 막대가 가장 짧은 길이보다 짧아지지 않게
+                    val height = drawing.minIntrinsicHeight(widest)
+                    val least = drawing.minIntrinsicWidth(height) + DiaryStreakSize.artBarLeast.roundToPx() * columns
+                    val fitted = (height.toLong() * width / constraints.maxHeight.coerceAtLeast(1)).toInt()
+                    fitted.coerceIn(maxOf(least, width), widest)
+                } else {
+                    widest
+                }
+            // 얼굴·점은 칸 폭만큼만 차지해 남는 폭을 줄이는 데 쓰지 않음
+            val placeable = drawing.measure(Constraints(maxWidth = layoutWidth))
+            val scale =
+                minOf(
+                    1f,
+                    width / placeable.width.coerceAtLeast(1).toFloat(),
+                    constraints.maxHeight / placeable.height.coerceAtLeast(1).toFloat()
+                )
+            return FitTry(placeable, scale)
+        }
+
+        // 줄이지 않아도 들어가면 한 열 그대로. 열을 늘려 더 커지지 않으면 멈춤
+        var best = fit(1)
+        var columns = 1
+        while (best.scale < 1f && columns < MAX_COLUMNS) {
+            val next = fit(++columns)
+            if (next.scale <= best.scale) break
+            best = next
+        }
+        val chosen = best
+        val height = (chosen.placeable.height * chosen.scale).roundToInt().coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(width, height) {
+            chosen.placeable.placeWithLayer((width - chosen.placeable.width) / 2, 0) {
+                scaleX = chosen.scale
+                scaleY = chosen.scale
+                transformOrigin = TransformOrigin(CENTER, 0f)
+            }
+        }
+    }
+}
+
+private class FitTry(val placeable: Placeable, val scale: Float)
 
 /** 카드 그림 칸 안쪽. 그림마다 Figma 값 */
 fun StreakArt.boxPadding(): PaddingValues = when (this) {
@@ -88,14 +155,22 @@ fun StreakArt.boxPadding(): PaddingValues = when (this) {
 private fun appear(progress: Float, index: Int, count: Int): Float = (progress * count - index).coerceIn(0f, 1f)
 
 @Composable
-private fun FaceArt(moods: List<Mood?>, kind: DayArtKind, colors: StreakArtColors, progress: () -> Float, modifier: Modifier = Modifier) {
-    val (size, gap, perRow) =
+private fun FaceArt(
+    moods: List<Mood?>,
+    kind: DayArtKind,
+    colors: StreakArtColors,
+    progress: () -> Float,
+    columns: Int,
+    modifier: Modifier = Modifier
+) {
+    val (size, gap, rowOfOne) =
         when (kind) {
             DayArtKind.Faces -> Triple(DiaryStreakSize.artFace, DiaryStreakSize.artFaceGap, FACES_PER_ROW)
             DayArtKind.SmallFaces -> Triple(DiaryStreakSize.artSmallFace, DiaryStreakSize.artSmallGap, FACES_PER_ROW)
             else -> Triple(DiaryStreakSize.artGridFace, DiaryStreakSize.artSmallGap, GRID_PER_ROW)
         }
-    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    val perRow = rowOfOne * columns
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         // 칸이 좁으면 줄을 넘기지 않고 얼굴을 줄임. 반올림으로 넘치지 않게 픽셀에서 내림
         val density = LocalDensity.current
         val fit = with(density) { ((constraints.maxWidth - gap.roundToPx() * (perRow - 1)) / perRow).toDp() }
@@ -118,24 +193,25 @@ private fun FaceArt(moods: List<Mood?>, kind: DayArtKind, colors: StreakArtColor
 }
 
 @Composable
-private fun DotArt(moods: List<Mood?>, colors: StreakArtColors, progress: () -> Float, modifier: Modifier = Modifier) {
-    val rows = ceil(moods.size / DOTS_PER_ROW.toFloat()).toInt()
+private fun DotArt(moods: List<Mood?>, colors: StreakArtColors, progress: () -> Float, columns: Int, modifier: Modifier = Modifier) {
+    val perRow = DOTS_PER_ROW + DOTS_STEP * (columns - 1)
+    val rows = ceil(moods.size / perRow.toFloat()).toInt()
     val palette = DiaryTheme.colors.mood
     val fills = remember(moods, palette, colors.noMood) { moods.map { mood -> mood?.let(palette::of) ?: colors.noMood } }
-    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         // 칸이 좁으면 점과 사이를 같은 비율로 줄여 한 줄 점 수를 지킴
-        val natural = DiaryStreakSize.artDot * DOTS_PER_ROW + DiaryStreakSize.artDotGap * (DOTS_PER_ROW - 1)
+        val natural = DiaryStreakSize.artDot * perRow + DiaryStreakSize.artDotGap * (perRow - 1)
         val fit = minOf(1f, maxWidth / natural)
         val dot = DiaryStreakSize.artDot * fit
         val gap = DiaryStreakSize.artDotGap * fit
-        Canvas(Modifier.size(width = dot * DOTS_PER_ROW + gap * (DOTS_PER_ROW - 1), height = dot * rows + gap * (rows - 1))) {
+        Canvas(Modifier.size(width = dot * perRow + gap * (perRow - 1), height = dot * rows + gap * (rows - 1))) {
             val step = (dot + gap).toPx()
             val radius = dot.toPx() / 2
             val shown = progress()
             fills.forEachIndexed { index, color ->
                 val alpha = appear(shown, index, fills.size)
                 if (alpha > 0f) {
-                    val center = Offset(index % DOTS_PER_ROW * step + radius, index / DOTS_PER_ROW * step + radius)
+                    val center = Offset(index % perRow * step + radius, index / perRow * step + radius)
                     drawCircle(color, radius, center, alpha = alpha)
                 }
             }
@@ -144,7 +220,7 @@ private fun DotArt(moods: List<Mood?>, colors: StreakArtColors, progress: () -> 
 }
 
 @Composable
-private fun MonthArt(years: List<YearMonths>, colors: StreakArtColors, progress: () -> Float, modifier: Modifier = Modifier) {
+private fun MonthArt(years: List<YearMonths>, colors: StreakArtColors, progress: () -> Float, columns: Int, modifier: Modifier = Modifier) {
     val count = years.size * MONTHS
     val moods = DiaryTheme.colors.mood
     val fills =
@@ -155,29 +231,28 @@ private fun MonthArt(years: List<YearMonths>, colors: StreakArtColors, progress:
     val clip = remember { Path() }
     val yearStyle = DiaryTheme.typography.micro.copy(color = colors.label)
     val yearWidth = labelWidth(years.map { it.year.toString() }, yearStyle, DiaryStreakSize.artYearLabel)
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DiaryStreakSize.artYearRowGap)) {
-        years.forEachIndexed { row, year ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(year.year.toString(), Modifier.width(yearWidth), style = yearStyle, maxLines = 1, softWrap = false)
-                Canvas(Modifier.weight(1f).height(DiaryStreakSize.artMonth)) {
-                    val gap = DiaryStreakSize.artMonthGap.toPx()
-                    val cell = minOf(DiaryStreakSize.artMonth.toPx(), (size.width - gap * (MONTHS - 1)) / MONTHS)
-                    val radius = CornerRadius(DiaryStreakSize.artCellRadius.toPx())
-                    val shown = progress()
-                    year.months.forEachIndexed { month, value ->
-                        val left = month * (cell + gap)
-                        drawRoundRect(colors.empty, Offset(left, 0f), Size(cell, cell), radius)
-                        val alpha = appear(shown, row * MONTHS + month, count)
-                        val fill = fills[row][month]
-                        if (value != null && fill != null && alpha > 0f) {
-                            clipRound(clip, left, cell, cell, radius) {
-                                drawRect(
-                                    fill,
-                                    Offset(left + value.from * cell, 0f),
-                                    Size((value.to - value.from) * cell, cell),
-                                    alpha = alpha
-                                )
-                            }
+    YearColumns(years.size, columns, DiaryStreakSize.artYearRowGap, modifier) { row ->
+        val year = years[row]
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(year.year.toString(), Modifier.width(yearWidth), style = yearStyle, maxLines = 1, softWrap = false)
+            Canvas(Modifier.weight(1f).height(DiaryStreakSize.artMonth)) {
+                val gap = DiaryStreakSize.artMonthGap.toPx()
+                val cell = minOf(DiaryStreakSize.artMonth.toPx(), (size.width - gap * (MONTHS - 1)) / MONTHS)
+                val radius = CornerRadius(DiaryStreakSize.artCellRadius.toPx())
+                val shown = progress()
+                year.months.forEachIndexed { month, value ->
+                    val left = month * (cell + gap)
+                    drawRoundRect(colors.empty, Offset(left, 0f), Size(cell, cell), radius)
+                    val alpha = appear(shown, row * MONTHS + month, count)
+                    val fill = fills[row][month]
+                    if (value != null && fill != null && alpha > 0f) {
+                        clipRound(clip, left, cell, cell, radius) {
+                            drawRect(
+                                fill,
+                                Offset(left + value.from * cell, 0f),
+                                Size((value.to - value.from) * cell, cell),
+                                alpha = alpha
+                            )
                         }
                     }
                 }
@@ -188,7 +263,13 @@ private fun MonthArt(years: List<YearMonths>, colors: StreakArtColors, progress:
 
 /** 디자인 시스템 "막대 줄" 꼴. 해 이름, 365일 바탕에 쓴 날만큼 채움, 일수 */
 @Composable
-private fun WrittenArt(years: List<YearWritten>, colors: StreakArtColors, progress: () -> Float, modifier: Modifier = Modifier) {
+private fun WrittenArt(
+    years: List<YearWritten>,
+    colors: StreakArtColors,
+    progress: () -> Float,
+    columns: Int,
+    modifier: Modifier = Modifier
+) {
     val type = DiaryTheme.typography
     val yearStyle = type.caption.copy(color = colors.count)
     val countStyle = type.captionStrong.copy(color = colors.value, textAlign = TextAlign.End)
@@ -197,17 +278,29 @@ private fun WrittenArt(years: List<YearWritten>, colors: StreakArtColors, progre
     val counts = years.map { pluralStringResource(Res.plurals.streak_art_days, it.days, it.days.grouped()) }
     val yearWidth = labelWidth(names, yearStyle, DiaryStreakSize.artYearLabel)
     val countWidth = labelWidth(counts, countStyle, DiaryStreakSize.artCount)
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DiaryStreakSize.artBarRowGap)) {
-        years.forEachIndexed { index, year ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicText(names[index], Modifier.width(yearWidth), style = yearStyle, maxLines = 1, softWrap = false)
-                Canvas(Modifier.weight(1f).height(DiaryStreakSize.artBar)) {
-                    val radius = CornerRadius(size.height / 2)
-                    drawRoundRect(colors.track, cornerRadius = radius)
-                    val bar = size.width * year.days / year.length * progress()
-                    if (bar > 0f) drawRoundRect(colors.bar, size = Size(maxOf(bar, size.height), size.height), cornerRadius = radius)
-                }
-                BasicText(counts[index], Modifier.width(countWidth), style = countStyle, maxLines = 1, softWrap = false)
+    YearColumns(years.size, columns, DiaryStreakSize.artBarRowGap, modifier) { index ->
+        val year = years[index]
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(names[index], Modifier.width(yearWidth), style = yearStyle, maxLines = 1, softWrap = false)
+            Canvas(Modifier.weight(1f).height(DiaryStreakSize.artBar)) {
+                val radius = CornerRadius(size.height / 2)
+                drawRoundRect(colors.track, cornerRadius = radius)
+                val bar = size.width * year.days / year.length * progress()
+                if (bar > 0f) drawRoundRect(colors.bar, size = Size(maxOf(bar, size.height), size.height), cornerRadius = radius)
+            }
+            BasicText(counts[index], Modifier.width(countWidth), style = countStyle, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+/** 해 줄을 [columns]열로 나눔. 위에서 아래로 채우고 다음 열로 */
+@Composable
+private fun YearColumns(rows: Int, columns: Int, rowGap: Dp, modifier: Modifier = Modifier, row: @Composable (index: Int) -> Unit) {
+    val perColumn = ceil(rows / columns.toFloat()).toInt().coerceAtLeast(1)
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DiaryStreakSize.artColumnGap)) {
+        repeat(columns) { column ->
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(rowGap)) {
+                for (index in column * perColumn until minOf(rows, (column + 1) * perColumn)) row(index)
             }
         }
     }
@@ -242,7 +335,7 @@ private inline fun DrawScope.clipRound(
 
 /**
  * 자리보다 크면 위 가운데를 기준으로 줄여 넣음
- * 공유 이미지 1:1처럼 높이가 모자랄 때 그림 전체가 보이게
+ * 기념일 카드처럼 높이가 모자랄 때 그림 전체가 보이게
  * [maxHeight]는 자리 밖에서 정한 높이(기념일 카드). [minScale]보다 작게는 줄이지 않고 넘침
  */
 @Composable
@@ -269,5 +362,9 @@ fun ScaleToFit(modifier: Modifier = Modifier, maxHeight: Dp = Dp.Infinity, minSc
 private const val FACES_PER_ROW = 7
 private const val GRID_PER_ROW = 10
 private const val DOTS_PER_ROW = 20
+private const val DOTS_STEP = 10
 private const val MONTHS = 12
 private const val CENTER = 0.5f
+
+// 공유 이미지 그림을 나누는 최대 열
+private const val MAX_COLUMNS = 4

@@ -118,7 +118,7 @@ fun AnniversaryCardContent(
                         .verticalScroll(scroll)
                         .padding(box)
                 ) {
-                    // 해가 많은 그림은 비율 그대로 줄여 한 화면에(공유 이미지 1:1과 같음)
+                    // 해가 많은 그림은 비율 그대로 줄여 한 화면에
                     ScaleToFit(
                         maxHeight = window - box.calculateTopPadding() - box.calculateBottomPadding(),
                         minScale = minScale

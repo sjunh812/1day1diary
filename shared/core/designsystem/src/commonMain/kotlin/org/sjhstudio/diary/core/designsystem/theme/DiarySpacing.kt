@@ -311,6 +311,10 @@ object DiaryStreakSize {
     val artBar: Dp = DiarySpacing.x2
     val artBarRowGap: Dp = DiarySpacing.x3
 
+    /** 공유 이미지에서 해 줄을 열로 나눌 때 열 사이와 막대 최소 길이 */
+    val artColumnGap: Dp = DiarySpacing.x6
+    val artBarLeast: Dp = 48.dp
+
     /** 막대 옆 일수 칸 */
     val artCount: Dp = 48.dp
 

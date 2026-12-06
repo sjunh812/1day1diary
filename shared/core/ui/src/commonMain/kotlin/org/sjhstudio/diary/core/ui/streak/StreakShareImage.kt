@@ -77,10 +77,8 @@ fun StreakShareImage(
         Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = DiarySpacing.x6), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (art != null) {
-                    // 1:1에서 그림이 크면 줄여 넣음
-                    ScaleToFit(Modifier.weight(1f, fill = false)) {
-                        StreakArtDrawing(art, StreakArtColors.share(background))
-                    }
+                    // 자리에 맞춰 열을 나누고 줄여 넣음
+                    StreakArtFit(art, StreakArtColors.share(background), Modifier.weight(1f, fill = false))
                     Spacer(Modifier.height(DiarySpacing.x4))
                 }
                 BasicText(number, style = type.title1.copy(color = background.text, textAlign = TextAlign.Center), maxLines = 1)

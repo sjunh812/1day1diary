@@ -123,7 +123,7 @@ private fun AutoNotice.text(): StringResource = when (this) {
 fun ConvenienceSettingsRoute(onBack: () -> Unit) {
     val viewModel = koinViewModel<ConvenienceViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val access = rememberLocationAccess()
+    val access = rememberLocationAccess { viewModel.locationAnswered(blocked = it == LocationAnswer.BLOCKED) }
     // 시스템 설정에서 허용하고 돌아오면 안내가 사라짐
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshLocation()
@@ -139,17 +139,12 @@ fun ConvenienceSettingsRoute(onBack: () -> Unit) {
 
                 else -> {
                     viewModel.askingLocation(field)
-                    access.request { viewModel.locationAnswered(blocked = it == LocationAnswer.BLOCKED) }
+                    access.request()
                 }
             }
         },
         canAskLocation = !access.cannotAsk(),
-        onAllowLocation = {
-            access.request {
-                if (it == LocationAnswer.BLOCKED) access.openSettings(false)
-                viewModel.refreshLocation()
-            }
-        },
+        onAllowLocation = { access.request(openSettingsIfBlocked = true) },
         onOpenSettings = access::openSettings,
         onBack = onBack
     )

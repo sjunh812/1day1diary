@@ -180,8 +180,8 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     val colors = DiaryTheme.colors
     // 화면을 돌리거나 폴더블을 펴도 고르던 시트가 닫히지 않게
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
-    val locationAccess = rememberLocationAccess()
-    val location = rememberLocationFix(locationAccess, vm::locationAnswered)
+    val locationAccess = rememberLocationAccess { vm.locationAnswered() }
+    val location = rememberLocationFix(locationAccess)
     val cameraAccess = rememberCameraAccess()
     var cameraOff by rememberSaveable { mutableStateOf(false) }
     val openSheet = { target: Sheet -> sheet = target }
@@ -442,7 +442,10 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                 auto = state.autoPlace,
                 autoName = state.placeName,
                 onType = vm::placeTyped,
-                onLocate = { locationAccess.request { vm.findPlace() } },
+                onLocate = {
+                    vm.askingToLocate()
+                    locationAccess.request()
+                },
                 location = location,
                 onDone = {
                     vm.setPlace(it)

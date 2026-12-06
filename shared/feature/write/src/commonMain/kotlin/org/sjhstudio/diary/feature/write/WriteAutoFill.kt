@@ -5,9 +5,7 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.semantics
@@ -25,7 +23,6 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.ContextTip
 import org.sjhstudio.diary.core.ui.ContextTipBar
 import org.sjhstudio.diary.core.ui.LocationAccess
-import org.sjhstudio.diary.core.ui.LocationAnswer
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.write.resources.Res
 import org.sjhstudio.diary.feature.write.resources.tip_auto_fill
@@ -167,25 +164,12 @@ internal class LocationFix(val canAsk: Boolean, val allow: () -> Unit, val openS
     }
 }
 
-/**
- * [LocationFix]를 만듦. 허용 창의 답이 오면 [onAnswer]로 팁과 빈 칸을 다시 맞춤
- * 창을 띄울 수 없었으면 설정을 엶
- */
+/** [LocationFix]를 만듦. 창을 띄울 수 없으면 설정을 엶 */
 @Composable
-internal fun rememberLocationFix(access: LocationAccess, onAnswer: () -> Unit): LocationFix {
+internal fun rememberLocationFix(access: LocationAccess): LocationFix {
     val canAsk = !access.cannotAsk()
-    val notify by rememberUpdatedState(onAnswer)
     return remember(access, canAsk) {
-        LocationFix(
-            canAsk,
-            allow = {
-                access.request { result ->
-                    if (result == LocationAnswer.BLOCKED) access.openSettings(false)
-                    notify()
-                }
-            },
-            openSettings = access::openSettings
-        )
+        LocationFix(canAsk, allow = { access.request(openSettingsIfBlocked = true) }, openSettings = access::openSettings)
     }
 }
 

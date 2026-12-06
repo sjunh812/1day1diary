@@ -14,6 +14,8 @@ import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.platform.PlaceLookup
 import org.sjhstudio.diary.feature.write.AutoSlot
+import org.sjhstudio.diary.feature.write.AutoTip
+import org.sjhstudio.diary.feature.write.AutoTipRow
 import org.sjhstudio.diary.feature.write.LocationFix
 import org.sjhstudio.diary.feature.write.MoodGrid
 import org.sjhstudio.diary.feature.write.PlaceLocating
@@ -41,7 +43,6 @@ private fun GridsLight() = Grids(dark = false)
 @Composable
 private fun GridsDark() = Grids(dark = true)
 
-@Composable
 // 권한을 다시 물을 수 있으면 [허용하기], 아니면 [설정 열기]
 private fun location(canAsk: Boolean) = LocationFix(canAsk, allow = {}, openSettings = {})
 
@@ -102,6 +103,11 @@ private fun PlaceAutoNotFound() = Place(PlaceLocating.Idle, auto = AutoSlot.Fail
 @Composable
 private fun PlaceAutoPermissionNeeded() = Place(PlaceLocating.Idle, auto = AutoSlot.Failed(AutoFillFailure.PERMISSION), canAsk = true)
 
+@Preview(name = "장소 시트 · 자동 입력 권한 필요 · 다크", locale = "ko")
+@Composable
+private fun PlaceAutoPermissionNeededDark() =
+    Place(PlaceLocating.Idle, dark = true, auto = AutoSlot.Failed(AutoFillFailure.PERMISSION), canAsk = true)
+
 @Preview(name = "장소 시트 · 자동 입력 권한 꺼짐", locale = "ko")
 @Composable
 private fun PlaceAutoPermissionOff() = Place(PlaceLocating.Idle, auto = AutoSlot.Failed(AutoFillFailure.PERMISSION))
@@ -146,3 +152,20 @@ private fun WeatherPermissionNeeded() = WeatherAuto(AutoSlot.Failed(AutoFillFail
 @Composable
 private fun WeatherPermissionNeededDark() =
     WeatherAuto(AutoSlot.Failed(AutoFillFailure.PERMISSION), null, auto = false, dark = true, canAsk = true)
+
+@Composable
+private fun PermissionTip(canAsk: Boolean, dark: Boolean = false) = DiaryTheme(darkTheme = dark) {
+    AutoTipRow(AutoTip.PERMISSION_OFF, location(canAsk), onTurnOn = {}, onClose = {})
+}
+
+@Preview(name = "권한 팁 · 필요", locale = "ko")
+@Composable
+private fun PermissionTipNeeded() = PermissionTip(canAsk = true)
+
+@Preview(name = "권한 팁 · 필요 · 다크", locale = "ko")
+@Composable
+private fun PermissionTipNeededDark() = PermissionTip(canAsk = true, dark = true)
+
+@Preview(name = "권한 팁 · 꺼짐", locale = "ko")
+@Composable
+private fun PermissionTipOff() = PermissionTip(canAsk = false)

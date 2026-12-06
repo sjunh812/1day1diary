@@ -12,11 +12,18 @@ enum class LocationAnswer {
     BLOCKED
 }
 
-/** 위치 허용을 묻는 시스템 창과 기기 설정 열기 */
+/**
+ * 위치 허용을 묻는 시스템 창과 기기 설정 열기
+ * 답은 [rememberLocationAccess]에 준 콜백 하나로 옴. 화면을 돌리는 중에 온 답도 잃지 않게
+ */
 @Stable
 interface LocationAccess {
-    /** 물을 수 있으면 시스템 창을 띄우고 답을 알림. 이미 허용했으면 창 없이 [LocationAnswer.GRANTED] */
-    fun request(onResult: (LocationAnswer) -> Unit)
+    /**
+     * 물을 수 있으면 시스템 창을 띄움. 이미 허용했으면 창 없이 [LocationAnswer.GRANTED]
+     * 창이 떠 있는 동안 다시 부르면 그 창의 답 하나만 옴
+     * [openSettingsIfBlocked]면 창을 띄울 수 없을 때 이 앱의 설정을 엶
+     */
+    fun request(openSettingsIfBlocked: Boolean = false)
 
     /**
      * 묻지 않아도 창을 띄울 수 없다고 아는지(iOS 거부·제한)
@@ -40,4 +47,4 @@ internal fun locationAnswer(granted: Boolean, rationaleBefore: Boolean, rational
 }
 
 @Composable
-expect fun rememberLocationAccess(): LocationAccess
+expect fun rememberLocationAccess(onResult: (LocationAnswer) -> Unit): LocationAccess

@@ -181,6 +181,9 @@ data class WriteUiState(
 sealed interface PlaceLocating {
     data object Idle : PlaceLocating
 
+    /** 권한 창의 답을 기다림. 답이 오면 찾음 */
+    data object Asking : PlaceLocating
+
     data object Finding : PlaceLocating
 
     data class Done(val result: PlaceLookup) : PlaceLocating
@@ -298,7 +301,6 @@ class WriteViewModel(
     private var isFavorite = false
     private var pending: Job? = null
     private var photosJob: Job? = null
-    private var locatingJob: Job? = null
 
     /** 날씨·장소 자동 입력. 받은 값은 [fillAuto]로 넣음 */
     private val auto =
@@ -311,6 +313,8 @@ class WriteViewModel(
             state = _state,
             fill = ::fillAuto
         )
+
+    private val placeSearch = PlaceSearch(viewModelScope, places, _state)
 
     /** 자동으로 칸을 채울 때마다 한 번. 칩이 톡 하고 들어오는 움직임 */
     val autoFilled: SharedFlow<AutoField> = auto.filled
@@ -563,26 +567,19 @@ class WriteViewModel(
         changed()
     }
 
-    /** 찾은 이름은 시트 입력 칸에 넣음. 완료를 눌러야 일기에 들어감 */
-    fun findPlace() {
-        if (_state.value.locating == PlaceLocating.Finding) return
+    /** [내 위치 가져오기]로 권한 창을 띄우기 전에 부름. 답이 오면 [locationAnswered]가 찾음 */
+    fun askingToLocate() {
+        // 찾기를 누르면 자동 입력이 장소 칸을 덮지 않음
         auto.touched(AutoField.PLACE)
-        // 방금 권한 창에서 허용했을 수 있음. 권한 창은 화면을 가리지 않아 복귀 신호가 없어 여기서 팁과 날씨를 다시 맞춤
-        auto.refresh()
-        _state.update { it.copy(locating = PlaceLocating.Finding) }
-        locatingJob =
-            viewModelScope.launchSafely {
-                val result = places.find()
-                _state.update { it.copy(locating = PlaceLocating.Done(result)) }
-            }
+        placeSearch.asking()
     }
 
-    /** 시트를 닫으면 찾던 일을 멈추고 안내도 지움 */
-    fun stopFindingPlace() {
-        locatingJob?.cancel()
-        locatingJob = null
-        _state.update { it.copy(locating = PlaceLocating.Idle) }
+    fun findPlace() {
+        auto.touched(AutoField.PLACE)
+        placeSearch.find()
     }
+
+    fun stopFindingPlace() = placeSearch.stop()
 
     /** 장소 시트 입력 칸에 글자를 침. 받는 중이던 장소는 더 넣지 않음 */
     fun placeTyped() = auto.touched(AutoField.PLACE)
@@ -871,8 +868,11 @@ class WriteViewModel(
     /** 칩 줄 아래 권한 꺼짐 팁을 닫음. 이 화면에서는 다시 띄우지 않음 */
     fun closeAutoTip() = auto.closeTip()
 
-    /** 팁이나 시트의 [허용하기]로 띄운 권한 창이 닫힘. 창은 화면을 가리지 않아 복귀 신호가 없어 여기서 다시 맞춤 */
-    fun locationAnswered() = auto.refresh()
+    /** 권한 창이 닫힘. 창은 화면을 가리지 않아 복귀 신호가 없어 여기서 팁과 빈 칸을 다시 맞춤 */
+    fun locationAnswered() {
+        auto.refresh()
+        placeSearch.answered()
+    }
 
     private fun changed(contentChanged: Boolean = true) {
         if (contentChanged) dirty = true

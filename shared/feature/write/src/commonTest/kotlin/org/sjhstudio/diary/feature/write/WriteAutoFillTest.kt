@@ -5,6 +5,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -375,13 +376,29 @@ class WriteAutoFillTest {
         advanceUntilIdle()
         assertEquals(AutoTip.PERMISSION_OFF, viewModel.state.value.autoTip)
         // 장소 시트 [내 위치 가져오기]에서 권한 창이 떠 허용함. 화면 복귀 신호는 오지 않음
+        viewModel.askingToLocate()
+        assertEquals(PlaceLocating.Asking, viewModel.state.value.locating)
         granted = true
         place.complete(found())
         weather.complete(WeatherResult.Found(Weather.SUNNY))
-        viewModel.findPlace()
+        viewModel.locationAnswered()
         advanceUntilIdle()
         assertNull(viewModel.state.value.autoTip)
         assertEquals(Weather.SUNNY, viewModel.state.value.weather)
+        // 답이 오면 기다리던 내 위치 찾기를 이어 감
+        assertIs<PlaceLocating.Done>(viewModel.state.value.locating)
+    }
+
+    @Test
+    fun answerFromTheTipDoesNotStartFindingThePlace() = runTest(dispatcher) {
+        granted = false
+        val viewModel = vm()
+        advanceUntilIdle()
+        // 팁의 [허용하기]로 물은 답. 장소 시트에서 묻지 않았으니 찾지 않음
+        granted = true
+        viewModel.locationAnswered()
+        advanceUntilIdle()
+        assertEquals(PlaceLocating.Idle, viewModel.state.value.locating)
     }
 
     @Test

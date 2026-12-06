@@ -221,7 +221,7 @@ internal fun PlaceSheet(
         Column {
             PlaceField(
                 text,
-                finding = locating == PlaceLocating.Finding || autoFinding,
+                finding = locating == PlaceLocating.Asking || locating == PlaceLocating.Finding || autoFinding,
                 findingText = stringResource(if (autoFinding) Res.string.write_place_fetching else Res.string.write_place_finding),
                 onChange = {
                     if (!typed) {

@@ -56,13 +56,18 @@ class FirstAdFlowTest {
 
         override fun prepareInterstitial() = Unit
 
+        override suspend fun interstitialReady() = true
+
         override suspend fun showInterstitial(onImpression: () -> Unit): Boolean {
             onImpression()
             shown++
             return true
         }
 
-        override suspend fun loadRewarded() = ReadyReward { if (reward) it() }
+        override suspend fun loadRewarded() = ReadyReward {
+            if (reward) it()
+            true
+        }
     }
 
     private val player = Player()

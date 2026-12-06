@@ -242,6 +242,8 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
         interstitial != nil && Date().timeIntervalSince(interstitialAt) < Self.interstitialFresh
     }
 
+    var interstitialReady: Bool { interstitialIsFresh }
+
     /// 앱 시작 때 미리 받아 둔 광고라 추적 허용은 띄우기 직전에 물음. 다음 광고부터 답이 반영됨
     /// 광고를 받아 두지 못했어도 첫 전면 광고 차례에 물음. 창이 늘 같은 때 뜸
     func showInterstitial(onImpression: @escaping () -> Void, onDone: @escaping (KotlinBoolean) -> Void) {
@@ -305,16 +307,16 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
         }
     }
 
-    func showRewarded(onEarned: @escaping () -> Void, onDone: @escaping () -> Void) {
+    func showRewarded(onEarned: @escaping () -> Void, onDone: @escaping (KotlinBoolean) -> Void) {
         onMain { [self] in
             guard let ad = rewarded, let screen = UIApplication.shared.topViewController else {
-                onDone()
+                onDone(false)
                 return
             }
             rewarded = nil
-            presenting = FullScreenHandler(ad: ad, onImpression: {}) { [weak self] _ in
+            presenting = FullScreenHandler(ad: ad, onImpression: {}) { [weak self] shown in
                 self?.presenting = nil
-                onDone()
+                onDone(KotlinBoolean(bool: shown))
             }
             ad.present(from: screen) { onEarned() }
         }

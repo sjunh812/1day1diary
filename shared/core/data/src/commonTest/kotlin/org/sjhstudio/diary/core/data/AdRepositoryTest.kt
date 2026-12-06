@@ -56,6 +56,8 @@ class AdRepositoryTest {
             prepared++
         }
 
+        override suspend fun interstitialReady() = ready
+
         override suspend fun showInterstitial(onImpression: () -> Unit): Boolean {
             if (ready) dayBeforeImpression = store.current().lastInterstitialDay
             if (!ready || !impression) return false
@@ -68,6 +70,9 @@ class AdRepositoryTest {
 
         var rewardedShown = 0
 
+        /** 거짓이면 받아 둔 영상을 띄우지 못함 */
+        var shows = true
+
         /** 있으면 영상을 받는 동안 이것이 열릴 때까지 기다림 */
         var loading: CompletableDeferred<Unit>? = null
 
@@ -78,9 +83,11 @@ class AdRepositoryTest {
             // 영상을 받는 몇 초 동안
             loading?.await() ?: yield()
             return ReadyReward { onEarned ->
+                if (!shows) return@ReadyReward false
                 rewardedShown++
                 if (reward) onEarned()
                 closing?.await()
+                true
             }
         }
     }
@@ -117,6 +124,17 @@ class AdRepositoryTest {
 
         now += 1.days
         assertFalse(repo.interstitialNoticeDue())
+    }
+
+    /** 받아 둔 광고가 없으면 안내만 뜨지 않고 다음 차례에 광고와 함께 뜸 */
+    @Test
+    fun no_notice_without_an_ad_to_show() = runTest {
+        val repo = repo()
+        player.ready = false
+        assertFalse(repo.interstitialNoticeDue())
+
+        player.ready = true
+        assertTrue(repo.interstitialNoticeDue())
     }
 
     /** 공간이 차 기록을 못 써도 같은 프로세스에서는 안내를 다시 띄우지 않음 */
@@ -260,6 +278,16 @@ class AdRepositoryTest {
         val share = ShareRewardAds(repo(), player)
 
         assertFalse(share.watch(assertNotNull(share.load())))
+    }
+
+    /** 받은 영상을 띄우지 못하면 받지 못한 때처럼 바로 공유 */
+    @Test
+    fun a_share_reward_that_cannot_be_shown_still_shares() = runTest {
+        player.shows = false
+        val share = ShareRewardAds(repo(), player)
+
+        assertTrue(share.watch(assertNotNull(share.load())))
+        assertEquals(0, player.rewardedShown)
     }
 
     /** 광고 없는 사용자는 영상 없이 바로 공유 */

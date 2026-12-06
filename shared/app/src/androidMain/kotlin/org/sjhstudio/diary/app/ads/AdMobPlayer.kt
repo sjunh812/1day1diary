@@ -227,6 +227,8 @@ class AdMobPlayer(context: Context, val units: AdUnits, private val current: Cur
     }
 
     // 광고 SDK와 광고 상태는 화면 스레드에서만. 부르는 쪽 스레드와 상관없이 여기서 옮김
+    override suspend fun interstitialReady(): Boolean = withContext(Dispatchers.Main.immediate) { interstitialFresh() }
+
     override suspend fun showInterstitial(onImpression: () -> Unit): Boolean = withContext(Dispatchers.Main.immediate) {
         val ad = interstitial?.takeIf { interstitialFresh() } ?: return@withContext false
         val screen = current.value ?: return@withContext false
@@ -257,7 +259,7 @@ class AdMobPlayer(context: Context, val units: AdUnits, private val current: Cur
         val ad = requestRewardedAd()
         ad?.let {
             ReadyReward { onEarned ->
-                withContext(Dispatchers.Main.immediate) { current.value?.let { ad.showUntilClosed(it, onEarned) } }
+                withContext(Dispatchers.Main.immediate) { current.value?.let { ad.showUntilClosed(it, onEarned) } ?: false }
             }
         }
     }
@@ -265,34 +267,35 @@ class AdMobPlayer(context: Context, val units: AdUnits, private val current: Cur
     private suspend fun requestRewardedAd(): RewardedAd? = suspendCancellableCoroutine { result ->
         // 초기화를 못 하면 기다리지 않고 없음으로
         whenReady(onFailed = { if (result.isActive) result.resume(null) }) {
-            requestRewarded { ad -> if (result.isActive) result.resume(ad) }
+            app.loadRewardedAd(units.rewarded) { ad -> if (result.isActive) result.resume(ad) }
         }
-    }
-
-    private fun requestRewarded(done: (RewardedAd?) -> Unit) {
-        RewardedAd.load(
-            app,
-            units.rewarded,
-            AdRequest.Builder().build(),
-            object : RewardedAdLoadCallback() {
-                override fun onAdLoaded(ad: RewardedAd) = done(ad)
-
-                override fun onAdFailedToLoad(error: LoadAdError) = done(null)
-            }
-        )
     }
 }
 
-/** 띄우고 닫힐 때까지 기다림. 끝까지 본 순간 [onEarned]라 닫기 전에 앱이 꺼져도 보상이 남음 */
+/** 보상 광고를 받음. 못 받으면 null */
+private fun Context.loadRewardedAd(unit: String, done: (RewardedAd?) -> Unit) {
+    RewardedAd.load(
+        this,
+        unit,
+        AdRequest.Builder().build(),
+        object : RewardedAdLoadCallback() {
+            override fun onAdLoaded(ad: RewardedAd) = done(ad)
+
+            override fun onAdFailedToLoad(error: LoadAdError) = done(null)
+        }
+    )
+}
+
+/** 띄우고 닫힐 때까지 기다림. 끝까지 본 순간 [onEarned]라 닫기 전에 앱이 꺼져도 보상이 남음. 띄우지 못하면 false */
 private suspend fun RewardedAd.showUntilClosed(screen: Activity, onEarned: () -> Unit) = suspendCancellableCoroutine { result ->
     fullScreenContentCallback =
         object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() {
-                if (result.isActive) result.resume(Unit)
+                if (result.isActive) result.resume(true)
             }
 
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
-                if (result.isActive) result.resume(Unit)
+                if (result.isActive) result.resume(false)
             }
         }
     show(screen) { onEarned() }

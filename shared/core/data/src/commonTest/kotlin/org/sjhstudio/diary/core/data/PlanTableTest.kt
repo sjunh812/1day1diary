@@ -80,6 +80,8 @@ class PlanTableTest {
             prepared++
         }
 
+        override suspend fun interstitialReady() = true
+
         override suspend fun showInterstitial(onImpression: () -> Unit): Boolean {
             interstitials++
             return true
@@ -88,6 +90,7 @@ class PlanTableTest {
         override suspend fun loadRewarded() = ReadyReward {
             rewards++
             it()
+            true
         }
     }
 

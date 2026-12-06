@@ -74,7 +74,9 @@ import org.sjhstudio.diary.app.ads.AdRemovalSheets
 import org.sjhstudio.diary.app.ads.AdRemovalViewModel
 import org.sjhstudio.diary.app.ads.AdShape
 import org.sjhstudio.diary.app.ads.AdSlot
+import org.sjhstudio.diary.app.ads.AskConsentWhileShown
 import org.sjhstudio.diary.app.ads.RewardNotSavedNotice
+import org.sjhstudio.diary.app.ads.SHARE_ASKER
 import org.sjhstudio.diary.app.navigation.AdvancedStatsKey
 import org.sjhstudio.diary.app.navigation.BackupSettingsKey
 import org.sjhstudio.diary.app.navigation.CalendarKey
@@ -682,6 +684,7 @@ private fun Content(
                         target = key.target,
                         onBack = pop,
                         adFreeSheet = { onDismiss -> AdFreeSheet(onDismiss = onDismiss) },
+                        askConsent = { AskConsentWhileShown(SHARE_ASKER) },
                         showText = showText
                     )
                 }

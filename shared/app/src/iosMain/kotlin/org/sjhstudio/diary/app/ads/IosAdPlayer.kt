@@ -13,6 +13,8 @@ import org.sjhstudio.diary.core.data.AdPlayer
 import org.sjhstudio.diary.core.data.AdPrivacy
 import org.sjhstudio.diary.core.data.ReadyReward
 import platform.UIKit.UIView
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 
 /**
  * Swift가 구현하는 구글 광고 다리(GoogleAdsBridge.swift)
@@ -30,6 +32,9 @@ interface IosAdBridge : IosConsentBridge {
 
     fun prepareInterstitial()
 
+    /** 받아 둔 전면 광고가 1시간 안이라 지금 띄울 수 있음. 화면 스레드에서만 읽음 */
+    val interstitialReady: Boolean
+
     /** 띄웠다 닫히면 true, 받아 둔 광고가 없거나 못 띄우면 false */
     fun showInterstitial(onImpression: () -> Unit, onDone: (Boolean) -> Unit)
 
@@ -38,8 +43,8 @@ interface IosAdBridge : IosConsentBridge {
 
     fun cancelRewarded()
 
-    /** 받아 둔 보상 광고를 띄움. 끝까지 보면 바로 [onEarned], 닫히면 [onDone] */
-    fun showRewarded(onEarned: () -> Unit, onDone: () -> Unit)
+    /** 받아 둔 보상 광고를 띄움. 끝까지 보면 바로 [onEarned], 닫히면 [onDone](true), 못 띄우면 [onDone](false) */
+    fun showRewarded(onEarned: () -> Unit, onDone: (Boolean) -> Unit)
 
     /** 네이티브 광고를 받음. 받으면 [onLoaded], 들고 있는 수를 넘거나 오래돼 치우면 [onDropped] */
     fun loadNative(key: String, onLoaded: () -> Unit, onDropped: () -> Unit)
@@ -140,7 +145,8 @@ class IosAdPlayer(private val bridge: IosAdBridge) : AdPlayer {
     override fun warmUp() {
         if (!available) return
         bridge.warmUp()
-        consent.prepare()
+        // 동의 문지기는 화면 스레드에서만 다룸. 부르는 쪽(앱 시작 단계)은 뒤 스레드
+        dispatch_async(dispatch_get_main_queue()) { consent.prepare() }
     }
 
     override fun askTracking() {
@@ -150,6 +156,8 @@ class IosAdPlayer(private val bridge: IosAdBridge) : AdPlayer {
     override fun prepareInterstitial() {
         if (available) bridge.prepareInterstitial()
     }
+
+    override suspend fun interstitialReady(): Boolean = available && withContext(Dispatchers.Main.immediate) { bridge.interstitialReady }
 
     override suspend fun showInterstitial(onImpression: () -> Unit): Boolean {
         if (!available) return false
@@ -172,7 +180,7 @@ class IosAdPlayer(private val bridge: IosAdBridge) : AdPlayer {
         if (loaded) {
             ReadyReward { onEarned ->
                 suspendCancellableCoroutine { result ->
-                    bridge.showRewarded(onEarned = onEarned) { if (result.isActive) result.resume(Unit) }
+                    bridge.showRewarded(onEarned = onEarned) { shown -> if (result.isActive) result.resume(shown) }
                 }
             }
         } else {

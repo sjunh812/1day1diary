@@ -133,16 +133,16 @@ class StreakShareViewModel(
         _state.update { it.copy(rewardSheet = false) }
     }
 
-    /** 끝까지 보면 공유, 일찍 닫으면 공유하지 않음 */
+    /** 끝까지 보거나 광고를 띄우지 못하면 공유, 일찍 닫으면 공유하지 않음 */
     fun watch() {
         val reward = ready ?: return
         if (_state.value.watching) return
         _state.update { it.copy(watching = true) }
         viewModelScope.launchSafely {
-            val earned = rewards.watch(reward)
+            val allowed = rewards.watch(reward)
             ready = null
             _state.update { it.copy(rewardSheet = false) }
-            if (earned) {
+            if (allowed) {
                 unlocked = true
                 requestShare()
             }

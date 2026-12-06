@@ -88,6 +88,7 @@ import org.sjhstudio.diary.feature.home.resources.streak_share_title
 /**
  * 연속 기록 공유 화면(Figma "S1-e · 공유 화면", 스펙 016 US3-6·7)
  * [adFreeSheet]는 앱 틀이 넘기는 광고 제거 시트("영상 보고 하루만 없애기" 없이). 닫히면 받은 함수를 부름
+ * [askConsent]는 앱 틀이 넘기는 광고 동의 창 자리. 아직 답하지 않은 사람은 답해야 광고를 받음
  * 이미지를 못 만들면 [showText]로 알림
  */
 @Composable
@@ -95,6 +96,7 @@ fun StreakShareRoute(
     target: StreakShareTarget,
     onBack: () -> Unit,
     adFreeSheet: @Composable (onDismiss: () -> Unit) -> Unit,
+    askConsent: @Composable () -> Unit,
     showText: (String) -> Unit
 ) {
     val viewModel = koinViewModel<StreakShareViewModel>(key = target.toString(), parameters = { parametersOf(target) })
@@ -121,7 +123,8 @@ fun StreakShareRoute(
         onShare = viewModel::share,
         onCancelReward = viewModel::cancelReward,
         onWatch = viewModel::watch,
-        onRemoveAds = viewModel::removeAds
+        onRemoveAds = viewModel::removeAds,
+        askConsent = askConsent
     )
     if (state.adFreeSheet) adFreeSheet(viewModel::adFreeClosed)
 }
@@ -136,7 +139,8 @@ internal fun StreakShareScreen(
     onShare: () -> Unit,
     onCancelReward: () -> Unit,
     onWatch: () -> Unit,
-    onRemoveAds: () -> Unit
+    onRemoveAds: () -> Unit,
+    askConsent: @Composable () -> Unit = {}
 ) {
     val gutter = LocalScreenGutter.current
     Column(
@@ -196,6 +200,8 @@ internal fun StreakShareScreen(
             loading = state.preparing || state.sharing
         )
     }
+    // 광고를 받는 동안만 동의 창을 원함
+    if (state.preparing) askConsent()
     if (state.rewardSheet) RewardSheet(state.watching, onCancelReward, onWatch, onRemoveAds)
 }
 

@@ -44,6 +44,9 @@ interface AdPlayer {
      */
     fun prepareInterstitial()
 
+    /** 받아 둔 전면 광고가 있어 지금 띄울 수 있음 */
+    suspend fun interstitialReady(): Boolean
+
     /**
      * 받아 둔 광고를 띄웠으면 닫힌 뒤 true
      * 광고가 화면에 나와 노출이 잡히는 순간 [onImpression] 호출(AdMob `onAdImpression`)
@@ -79,16 +82,18 @@ object NoAdPrivacy : AdPrivacy {
 /** 받아 둔 보상 광고 */
 fun interface ReadyReward {
     /**
-     * 띄우고 닫힐 때까지 기다림
+     * 띄우고 닫힐 때까지 기다림. 띄웠다 닫히면 true, 띄우지 못하면 false
      * 끝까지 보면 닫히기 전이라도 바로 [onEarned]. 닫기 전에 앱이 꺼져도 보상이 남게
      */
-    suspend fun show(onEarned: () -> Unit)
+    suspend fun show(onEarned: () -> Unit): Boolean
 }
 
 object NoAdPlayer : AdPlayer {
     override val available = false
 
     override fun prepareInterstitial() = Unit
+
+    override suspend fun interstitialReady() = false
 
     override suspend fun showInterstitial(onImpression: () -> Unit) = false
 
@@ -187,10 +192,11 @@ class AdRepository(
 
     /**
      * 이번 전면 광고 앞에 첫 안내를 띄울지. 안내에 답하기 전까지 광고 차례마다 참
+     * 받아 둔 광고가 있을 때만. 안내 뒤 광고가 안 나오면 안내가 사실과 다름
      * 기록을 읽지 못하면 안내 없이 지금처럼 광고만
      */
     suspend fun interstitialNoticeDue(): Boolean = orElseOnFailure(false) {
-        interstitialDue() && !store.current().interstitialNoticed
+        interstitialDue() && !store.current().interstitialNoticed && player.interstitialReady()
     }
 
     /**
@@ -247,7 +253,7 @@ interface ShareRewards {
     /** 광고 없는 사용자이거나 받지 못하면 null이고 바로 공유. 받는 동안 화면을 떠나면 취소 */
     suspend fun load(): ReadyReward?
 
-    /** 끝까지 봤으면 참 */
+    /** 끝까지 봤거나 띄우지 못했으면 참. 못 띄운 광고는 못 받은 광고처럼 공유를 막지 않음 */
     suspend fun watch(reward: ReadyReward): Boolean
 
     /** 광고를 보지 않는 사용자(Plus·광고 제거·하루 광고 없음). 광고 제거를 산 뒤 바로 공유할지 */
@@ -260,7 +266,11 @@ class ShareRewardAds(private val ads: AdRepository, private val player: AdPlayer
     }
 
     override suspend fun watch(reward: ReadyReward): Boolean = orElseOnFailure(false) {
-        withContext(NonCancellable) { reward.watch {} } != RewardResult.NotEarned
+        withContext(NonCancellable) {
+            var earned = false
+            val shown = reward.show { earned = true }
+            earned || !shown
+        }
     }
 
     override suspend fun adFree(): Boolean = orElseOnFailure(false) { !ads.showAds.first() }

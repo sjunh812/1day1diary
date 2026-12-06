@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.feature.home
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -12,6 +13,9 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -36,6 +40,8 @@ class StreakShareUiTest {
         var remove = ""
     }
 
+    private var asking = false
+
     private fun ComposeUiTest.show(rewards: FakeShareRewards, onShared: () -> Unit): Words {
         val words = Words()
         val viewModel = StreakShareViewModel(StreakShareTarget(7), streaks, rewards)
@@ -56,7 +62,13 @@ class StreakShareUiTest {
                     onShare = viewModel::share,
                     onCancelReward = viewModel::cancelReward,
                     onWatch = viewModel::watch,
-                    onRemoveAds = viewModel::removeAds
+                    onRemoveAds = viewModel::removeAds,
+                    askConsent = {
+                        DisposableEffect(Unit) {
+                            asking = true
+                            onDispose { asking = false }
+                        }
+                    }
                 )
             }
         }
@@ -76,6 +88,21 @@ class StreakShareUiTest {
         onNode(hasText(words.watch)).performClick()
         waitForIdle()
         assertEquals(1, shared)
+    }
+
+    // 아직 동의에 답하지 않은 사람은 광고를 받는 동안 동의 창이 떠야 받기가 끝남
+    @Test
+    fun asks_for_ad_consent_only_while_the_ad_is_loading() = runComposeUiTest {
+        val loading = CompletableDeferred<Unit>()
+        val words = show(FakeShareRewards().apply { this.loading = loading }) {}
+        assertFalse(asking)
+        onNode(hasText(words.button) and hasClickAction()).performClick()
+        waitForIdle()
+        assertTrue(asking)
+        loading.complete(Unit)
+        waitForIdle()
+        assertFalse(asking)
+        onNode(hasText(words.title)).assertExists()
     }
 
     @Test

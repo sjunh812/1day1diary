@@ -64,7 +64,7 @@
 ```
 
 - `media`는 스냅샷의 `normal`·`pending` 사진 줄이 가리키는 파일을 한 번씩 적는다. `inBackup=false`는 공간이 부족해 올리지 못했거나(FR-018),
-  기기에 파일이 없어(`pending`) 올릴 수 없었던 사진이다. `missing` 줄은 적지 않는다(FR-011).
+  기기에 파일이 없고(`pending`) 드라이브에도 없어 올릴 수 없었던 사진이다. `pending`이어도 다른 기기가 올려 드라이브에 있으면 `true`다. `missing` 줄은 적지 않는다(FR-011).
 - 일기 내용, 장소, 기분, 사진 경로, 잠금 확인값은 목록 파일에 넣지 않는다. `lockEnabled`는 켜져 있었는지만 알린다(FR-026).
 - 읽는 쪽은 모르는 키를 무시한다. 없는 키는 기본값으로 본다.
 - `settings.previewLength`(`"three"`·`"five"`·`"full"`)와 `settings.showListFormatting`(참·거짓)은 목록 본문 길이와 서식 그대로 보기다(스펙 008). 둘 다 없어도 되는 키다. 예전 앱은 모르는 키라 무시하고(`ignoreUnknownKeys = true`), 이 키가 없는 백업을 복원하면 기기 값을 그대로 둔다. 모르는 값도 건너뛴다.

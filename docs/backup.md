@@ -171,7 +171,7 @@ Gmail·Photos와 공유)을 쓴다.
 - `media.status = missing`인 사진 줄은 스냅샷에 남고 파일은 올리지 않는다(올릴 파일이 없다). 매니페스트의 사진 해시 목록에도 넣지 않는다. 복원 뒤에도 같은 자리에 "찾을 수 없는 사진"으로 보인다.
 - 편의 기능의 자동 입력 설정(`auto_weather`, `auto_place`, `auto_fill_ever_on`, `location_asked`, `location_tip_day`)은 기기에만 두고 백업하지 않는다(스펙 012 FR-001).
 - 연속 알림 켬·끔(`streak_reminder`)은 기기에만 두고 백업하지 않는다. 복원한 기기는 기본값(켬)에서 시작한다(스펙 016).
-- `media.status = pending`(다른 기기에서 합쳐 와 파일이 아직 원래 기기에만 있는 사진)은 매니페스트에 `inBackup=false`로 적는다(스펙 003 `contracts/backup-format.md`).
+- `media.status = pending`(다른 기기에서 합쳐 와 파일이 아직 원래 기기에만 있는 사진)은 매니페스트에 적는다. 드라이브에 이미 있으면 `inBackup=true`, 없으면 `false`다(스펙 003 `contracts/backup-format.md`).
 - 썸네일(`thumbs/`)은 올리지 않는다. 복원한 기기에서 처음 보일 때 원본에서 다시 만든다.
 - 임시 저장본(스펙 002 `draft`, `draft_media`)과 백업용 기기 표(`backup_media`, `sync_base`, `merge_mark`)는 스냅샷에서 비운다(스펙 003 R5). 그래서 이 표들만 바꾼 DB 버전(3)은 매니페스트의 `dbVersion`을 올리지 않는다.
 - 고치던 임시 저장본이 있는 일기를 복원이 바꾸면 저장본에 표시(`entry_changed`)를 남긴다. 이어 저장하면 덮어쓰지 않고 합치기의 둘 다 남기기처럼 두 일기로 표시해 사용자가 상세에서 고른다. 복원으로 일기가 사라졌으면 쓴 글을 새 일기로 남긴다.

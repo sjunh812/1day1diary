@@ -50,7 +50,7 @@ const art = (n) => {
   for (let p = n.parent; p && p.type !== 'PAGE'; p = p.parent) if (p.name === 'Plus 배지 묶음' && /작은 폰/.test(path(p))) return true;
   return false;
 };
-// 견본 색(테마 색·피부톤·직접 고르기 색판)은 고를 색 자체라 색 변수가 아님
+// 견본 색(테마 색·피부톤·직접 고르기 색 판)은 고를 색 자체라 색 변수가 아님
 // 사진 크게 보기 바탕은 사진 뷰어처럼 검정, 시스템 창 딤은 운영체제 값, 구역 바탕은 캔버스 정리용
 const rawColor = (n) => {
   if (n.type === 'SECTION' || /^(견본\/|테마 견본|S3-a · .*사진|system-)/.test(n.name)) return true;
@@ -80,7 +80,7 @@ for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended
     if (!n.textStyleId && key !== '22/28/SemiBold') report('글자 스타일 없음', n, key);
   }
   if ('layoutMode' in n && n.layoutMode !== 'NONE') {
-    // 40 넘는 값은 상단바·홈 표시줄·닫기 버튼 자리를 비우는 위치값이라 간격 단계로 보지 않음
+    // 40 넘는 값은 상단바·홈 표시줄·닫기 버튼 자리를 비우는 값이라 간격 단계로 보지 않음
     for (const v of [n.paddingLeft, n.paddingRight, n.paddingTop, n.paddingBottom]) if (v <= 40 && !spacing.has(v)) report('안쪽 여백', n, v);
   }
   if (n.type === 'FRAME' && n.cornerRadius !== figma.mixed && !radii.has(n.cornerRadius) && n.cornerRadius < Math.min(n.width, n.height) / 2) {

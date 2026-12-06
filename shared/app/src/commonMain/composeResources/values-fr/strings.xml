@@ -20,7 +20,7 @@
     <string name="reward_close">Fermer</string>
     <string name="reward_failed_title">Impossible d’obtenir la journée sans pub</string>
     <string name="reward_failed_body">La pub ne s’est pas chargée ou n’a pas été regardée jusqu’au bout. Réessayez dans un moment.</string>
-    <string name="reward_not_saved">Le stockage de votre appareil est presque plein. Des pubs peuvent réapparaître quand vous rouvrirez l’app.</string>
+    <string name="reward_not_saved">Impossible d’enregistrer la journée sans pub sur cet appareil. Des pubs peuvent réapparaître quand vous rouvrirez l’app.</string>
     <string name="ad_close">Retirer les pubs</string>
     <string name="ad_notice_title">Pub plein écran une fois par jour</string>
     <string name="ad_notice_body">Elle s’affiche brièvement, seulement après l’enregistrement d’une entrée.</string>

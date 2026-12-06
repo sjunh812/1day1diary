@@ -24,7 +24,7 @@
     <string name="settings_rate">撰寫評論</string>
     <string name="settings_version">App 版本</string>
     <string name="settings_version_update">更新</string>
-    <string name="settings_version_downloading">正在下載 %1$d%</string>
+    <string name="settings_version_downloading">正在下載%1$d%</string>
     <string name="settings_version_downloading_unknown">正在下載</string>
     <string name="settings_version_restart">重新啟動</string>
     <string name="settings_plus_badge">Plus 使用中</string>
@@ -182,7 +182,7 @@
     <string name="mood_theme_clay">黏土臉</string>
     <string name="mood_theme_sticker">貼紙效果</string>
     <string name="mood_theme_clay_custom">自訂</string>
-    <string name="mood_theme_clay_tag">自訂髮型・膚色・眼鏡</string>
+    <string name="mood_theme_clay_tag">自訂髮型、膚色、眼鏡</string>
     <string name="clay_preview_note">15種心情都會用這張臉呈現，髮色會隨心情改變。</string>
     <string name="clay_hair_title">髮型</string>
     <string name="clay_skin_title">膚色</string>
@@ -216,7 +216,7 @@
     <string name="auto_location_off">這部裝置的定位服務已關閉</string>
     <string name="auto_open_settings">開啟設定</string>
     <string name="licenses_group_data">資料</string>
-    <string name="licenses_weather_source">天氣資料提供: MET Norway</string>
+    <string name="licenses_weather_source">天氣資料提供：MET Norway</string>
     <string name="licenses_weather_license">CC BY 4.0</string>
     <!-- 연속 알림 문구(스펙 016 FR-008). 숫자만, 일기 내용 없음 -->
     <plurals name="streak_notify_title">

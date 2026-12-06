@@ -24,7 +24,7 @@
     <string name="settings_rate">写评论</string>
     <string name="settings_version">App 版本</string>
     <string name="settings_version_update">更新</string>
-    <string name="settings_version_downloading">正在下载 %1$d%</string>
+    <string name="settings_version_downloading">正在下载%1$d%</string>
     <string name="settings_version_downloading_unknown">正在下载</string>
     <string name="settings_version_restart">重新启动</string>
     <string name="settings_plus_badge">Plus 使用中</string>
@@ -182,7 +182,7 @@
     <string name="mood_theme_clay">黏土脸</string>
     <string name="mood_theme_sticker">贴纸效果</string>
     <string name="mood_theme_clay_custom">自定义</string>
-    <string name="mood_theme_clay_tag">自定义发型・肤色・眼镜</string>
+    <string name="mood_theme_clay_tag">自定义发型、肤色、眼镜</string>
     <string name="clay_preview_note">15种心情都会用这张脸呈现，发色会随心情改变。</string>
     <string name="clay_hair_title">发型</string>
     <string name="clay_skin_title">肤色</string>

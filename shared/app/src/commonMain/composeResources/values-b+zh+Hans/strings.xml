@@ -20,7 +20,7 @@
     <string name="reward_close">关闭</string>
     <string name="reward_failed_title">无法获取一天无广告</string>
     <string name="reward_failed_body">广告没有加载，或没有看到最后。请稍后再试一次。</string>
-    <string name="reward_not_saved">设备存储空间不足，重新打开 App 时可能会再次显示广告。</string>
+    <string name="reward_not_saved">无法将一天无广告保存到设备上。重新打开 App 时可能会再次显示广告。</string>
     <string name="ad_close">移除广告</string>
     <string name="ad_notice_title">全屏广告一天只出现一次</string>
     <string name="ad_notice_body">只会在你保存日记后短暂显示。</string>

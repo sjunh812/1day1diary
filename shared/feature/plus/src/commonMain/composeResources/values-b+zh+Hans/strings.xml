@@ -52,17 +52,17 @@
     <string name="plus_mood_theme_body">可以使用各种个性十足的心情主题。</string>
     <string name="plus_subtitle">免广告，还能使用更多功能。</string>
     <string name="plus_check_ads">在任何地方都没有广告</string>
-    <string name="plus_check_photos">每篇日记最多可放 30 张照片</string>
+    <string name="plus_check_photos">每篇日记最多可放30张照片</string>
     <string name="plus_check_stats">按星期、天气、地点查看心情</string>
     <string name="plus_check_theme">用喜欢的颜色当主题色</string>
-    <string name="plus_plan_yearly">1 年</string>
-    <string name="plus_plan_monthly">1 个月</string>
+    <string name="plus_plan_yearly">1年</string>
+    <string name="plus_plan_monthly">1个月</string>
     <string name="plus_plan_per_month">每月约 %1$s</string>
-    <string name="plus_save">省 %1$d%</string>
+    <string name="plus_save">省%1$d%</string>
     <string name="plus_start_price_monthly">以每月%1$s开始</string>
     <string name="plus_notice_monthly">每月自动续订，可随时在商店取消。</string>
     <string name="plus_price_monthly">每月%1$s</string>
-    <string name="plus_upgrade">改成 1 年订阅可省 %1$d%。</string>
-    <string name="plus_upgrade_action">改成 1 年</string>
-    <string name="plus_upgrade_plain">可以改成 1 年订阅。</string>
+    <string name="plus_upgrade">改成1年订阅可省%1$d%。</string>
+    <string name="plus_upgrade_action">改成1年</string>
+    <string name="plus_upgrade_plain">可以改成1年订阅。</string>
 </resources>

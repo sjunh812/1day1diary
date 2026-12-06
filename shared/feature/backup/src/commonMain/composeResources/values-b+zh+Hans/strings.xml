@@ -88,7 +88,7 @@
     <string name="restore_value_updated">更新为较新版本的日记</string>
     <string name="restore_value_both">保留两个版本的日记</string>
     <string name="restore_value_photos">要下载的照片</string>
-    <string name="restore_settings_note">字体、日记文字大小、外观、列表显示和提醒设置，也会改成备份中的设置。</string>
+    <string name="restore_settings_note">字体、日记文字大小、外观、主题颜色、心情主题、列表显示和提醒设置，也会改成备份中的设置。</string>
     <string name="restore_no_space">照片还需要%1$s的空间，请释放这台设备的空间后再试一次。</string>
     <string name="restore_merge">合并</string>
     <string name="restore_size_gb">%1$s GB</string>
@@ -256,12 +256,12 @@
     <string name="restore_see_result">查看</string>
     <string name="restore_notice_title">恢复完成</string>
     <string name="restore_notice_body">所有日记和照片都回来了。</string>
-    <string name="restore_notice_stopped_title">部分照片仍在下载中</string>
+    <string name="restore_notice_stopped_title">部分照片尚未下载</string>
     <string name="restore_notice_some">部分照片无法恢复，请打开 App 查看。</string>
     <string name="restore_notice_left">请打开 App 获取剩下的照片。</string>
     <string name="backup_failed_offline">没有连接网络。连接后请点“立即备份”。</string>
-    <string name="backup_failed_drive">Google 云端硬盘没有响应。请稍候再点“立即备份”。</string>
-    <string name="backup_failed_local">无法读写这台设备上的文件。请检查存储空间后再点“立即备份”。</string>
+    <string name="backup_failed_drive">Google 云端硬盘没有响应。请稍后再点“立即备份”。</string>
+    <string name="backup_failed_local">无法读写这台设备上的文件。请稍后再点“立即备份”。</string>
     <string name="backup_line_failed">备份未完成</string>
     <string name="backup_status_failed">无法加载备份状态</string>
     <string name="backup_skip_empty">还没有可备份的日记</string>

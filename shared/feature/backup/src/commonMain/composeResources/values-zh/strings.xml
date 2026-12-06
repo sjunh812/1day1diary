@@ -88,7 +88,7 @@
     <string name="restore_value_updated">更新為較新版本的日記</string>
     <string name="restore_value_both">保留兩個版本的日記</string>
     <string name="restore_value_photos">要下載的照片</string>
-    <string name="restore_settings_note">字型、日記文字大小、外觀、列表顯示和提醒設定，也會改成備份中的設定。</string>
+    <string name="restore_settings_note">字型、日記文字大小、外觀、主題顏色、心情主題、列表顯示和提醒設定，也會改成備份中的設定。</string>
     <string name="restore_no_space">照片還需要%1$s的空間，請釋放這部裝置的空間後再試一次。</string>
     <string name="restore_merge">合併</string>
     <string name="restore_size_gb">%1$s GB</string>
@@ -256,12 +256,12 @@
     <string name="restore_see_result">查看</string>
     <string name="restore_notice_title">還原完成</string>
     <string name="restore_notice_body">所有日記和照片都回來了。</string>
-    <string name="restore_notice_stopped_title">部分照片仍在下載中</string>
+    <string name="restore_notice_stopped_title">部分照片尚未下載</string>
     <string name="restore_notice_some">部分照片無法還原，請開啟 App 查看。</string>
     <string name="restore_notice_left">請開啟 App 取得剩下的照片。</string>
     <string name="backup_failed_offline">沒有連上網路。連線後請點「立即備份」。</string>
-    <string name="backup_failed_drive">Google 雲端硬碟沒有回應。請稍候再點「立即備份」。</string>
-    <string name="backup_failed_local">無法讀寫這部裝置上的檔案。請檢查儲存空間後再點「立即備份」。</string>
+    <string name="backup_failed_drive">Google 雲端硬碟沒有回應。請稍後再點「立即備份」。</string>
+    <string name="backup_failed_local">無法讀寫這部裝置上的檔案。請稍後再點「立即備份」。</string>
     <string name="backup_line_failed">備份未完成</string>
     <string name="backup_status_failed">無法載入備份狀態</string>
     <string name="backup_skip_empty">還沒有可備份的日記</string>

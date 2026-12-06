@@ -10,7 +10,7 @@
     <string name="onboarding_backup_title">Your photos are backed up too</string>
     <string name="onboarding_backup_body">With automatic backup on, entries go to your Google Drive once a day.\nChange devices and your diary and photos are still there.</string>
     <string name="onboarding_write_title">One line a day is enough</string>
-    <string name="onboarding_write_body">Pick a mood and jot down a few lines.</string>
+    <string name="onboarding_write_body">Pick a mood and write just one line.</string>
     <string name="onboarding_own_title">Only on your device and your Drive</string>
     <string name="onboarding_own_body">No sign-up. Back up to your own Google Drive,\nphotos included.</string>
     <string name="onboarding_next">Next</string>
@@ -25,7 +25,7 @@
     <string name="onboarding_trash_title">Deleted by mistake? No problem</string>
     <string name="onboarding_trash_body">You can restore entries from Trash for 30 days.</string>
     <string name="letter_to">To everyone who uses 1 Day 1 Diary</string>
-    <string name="letter_feedback_invite">If there is a feature you would like, let us know.</string>
+    <string name="letter_feedback_invite">If there is a feature you would like, let me know.</string>
     <string name="letter_feedback">Send feedback</string>
     <string name="onboarding_find_title">Easier search and stats</string>
     <string name="onboarding_find_body">Find entries by mood, weather, or date range,\nand see your moods by week, month, or year.</string>

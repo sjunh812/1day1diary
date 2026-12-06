@@ -89,7 +89,7 @@
     <string name="restore_value_updated">Entrées mises à jour vers la version récente</string>
     <string name="restore_value_both">Entrées gardées en deux versions</string>
     <string name="restore_value_photos">Photos à télécharger</string>
-    <string name="restore_settings_note">Votre police, la taille du texte, l’apparence, l’affichage de la liste et le rappel prennent aussi les réglages de la sauvegarde.</string>
+    <string name="restore_settings_note">Votre police, la taille du texte, l’apparence, la couleur du thème, le thème d’humeur, l’affichage de la liste et le rappel prennent aussi les réglages de la sauvegarde.</string>
     <string name="restore_no_space">Il vous faut %1$s de plus pour les photos. Libérez de l’espace sur cet appareil et réessayez.</string>
     <string name="restore_merge">Fusionner</string>
     <string name="restore_size_gb">%1$s Go</string>
@@ -257,12 +257,12 @@
     <string name="restore_see_result">Voir</string>
     <string name="restore_notice_title">Restauration terminée</string>
     <string name="restore_notice_body">Toutes vos entrées et vos photos sont revenues.</string>
-    <string name="restore_notice_stopped_title">Des photos sont encore en téléchargement</string>
+    <string name="restore_notice_stopped_title">Certaines photos n’ont pas été téléchargées</string>
     <string name="restore_notice_some">Certaines photos n’ont pas pu être restaurées. Ouvrez l’app pour vérifier.</string>
     <string name="restore_notice_left">Ouvrez l’app pour récupérer les photos restantes.</string>
     <string name="backup_failed_offline">Vous n’êtes pas connecté à Internet. Connectez-vous, puis touchez « Sauvegarder ».</string>
     <string name="backup_failed_drive">Google Drive ne répond pas. Patientez un moment, puis touchez « Sauvegarder ».</string>
-    <string name="backup_failed_local">Impossible de lire ou d’écrire des fichiers sur cet appareil. Vérifiez le stockage, puis touchez « Sauvegarder ».</string>
+    <string name="backup_failed_local">Impossible de lire ou d’écrire des fichiers sur cet appareil. Patientez un moment, puis touchez « Sauvegarder ».</string>
     <string name="backup_line_failed">Sauvegarde inachevée</string>
     <string name="backup_status_failed">État de la sauvegarde indisponible</string>
     <string name="backup_skip_empty">Aucune entrée à sauvegarder</string>

@@ -39,7 +39,7 @@
     <string name="load_failed_title">No se pudieron cargar tus entradas</string>
     <string name="load_failed_body">Vuelve a intentarlo en un momento.</string>
     <string name="load_failed_retry">Reintentar</string>
-    <string name="link_no_browser">No se encontró ninguna app de navegador.</string>
+    <string name="link_no_browser">No se encontró ninguna app de navegador. Instala un navegador y toca de nuevo.</string>
     <string name="mood_group_good">Me sentí bien</string>
     <string name="mood_group_mind">Me pesó el ánimo</string>
     <string name="mood_group_body">Me pesó el cuerpo</string>

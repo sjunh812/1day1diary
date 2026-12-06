@@ -20,7 +20,7 @@
     <string name="reward_close">Schließen</string>
     <string name="reward_failed_title">Werbefreier Tag nicht erhalten</string>
     <string name="reward_failed_body">Die Anzeige wurde nicht geladen oder nicht bis zum Ende angesehen. Versuch es bitte später noch einmal.</string>
-    <string name="reward_not_saved">Dein Gerät hat zu wenig Speicher. Beim nächsten Öffnen der App kann wieder Werbung erscheinen.</string>
+    <string name="reward_not_saved">Dein werbefreier Tag konnte nicht auf dem Gerät gespeichert werden. Beim nächsten Öffnen der App kann wieder Werbung erscheinen.</string>
     <string name="ad_close">Werbung entfernen</string>
     <string name="ad_notice_title">Vollbildwerbung einmal am Tag</string>
     <string name="ad_notice_body">Sie erscheint kurz und nur, nachdem du einen Eintrag gespeichert hast.</string>

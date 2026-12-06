@@ -161,7 +161,7 @@
     <string name="theme_color_maple">Arce</string>
     <string name="theme_color_forest">Bosque</string>
     <string name="theme_color_sea">Océano</string>
-    <string name="theme_color_black">Mono</string>
+    <string name="theme_color_black">Monocromo</string>
     <string name="theme_custom">Personalizado</string>
     <string name="theme_custom_value">Color personalizado</string>
     <string name="theme_row_value">%1$s · %2$s</string>

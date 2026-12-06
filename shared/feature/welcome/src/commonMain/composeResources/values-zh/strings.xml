@@ -10,7 +10,7 @@
     <string name="onboarding_backup_title">照片也能一起備份</string>
     <string name="onboarding_backup_body">開啟自動備份後，每天會將日記備份到你的 Google 雲端硬碟一次。\n換了裝置，日記和照片也都還在。</string>
     <string name="onboarding_write_title">一天一行就夠了</string>
-    <string name="onboarding_write_body">選個心情，隨手寫幾行。</string>
+    <string name="onboarding_write_body">選個心情，寫一行就好。</string>
     <string name="onboarding_own_title">只存在你的裝置和雲端硬碟</string>
     <string name="onboarding_own_body">不用註冊。連同照片\n備份到你自己的 Google 雲端硬碟。</string>
     <string name="onboarding_next">下一步</string>
@@ -25,7 +25,7 @@
     <string name="onboarding_trash_title">不小心刪除了？沒關係</string>
     <string name="onboarding_trash_body">30天內都能從垃圾桶還原日記。</string>
     <string name="letter_to">致所有使用1日1日記的您</string>
-    <string name="letter_feedback_invite">如果有想要的功能，歡迎告訴我們。</string>
+    <string name="letter_feedback_invite">如果有想要的功能，歡迎告訴我。</string>
     <string name="letter_feedback">提供意見</string>
     <string name="onboarding_find_title">搜尋和統計更方便</string>
     <string name="onboarding_find_body">依心情、天氣或日期範圍找日記，\n還能看每週、每月或每年的心情。</string>
@@ -36,8 +36,8 @@
     <!-- 새 기능 안내 시트 -->
     <string name="intro_mood_title">心情主題登場了</string>
     <string name="intro_mood_body">可以把心情表情換成喜歡的主題。</string>
-    <string name="intro_mood_point_moods">心情增加到 15 種</string>
-    <string name="intro_mood_point_themes">有 5 種免費主題、4 種 Plus 主題</string>
+    <string name="intro_mood_point_moods">心情增加到15種</string>
+    <string name="intro_mood_point_themes">有5種免費主題、4種 Plus 主題</string>
     <string name="intro_close">關閉</string>
     <string name="intro_mood_open">查看心情主題</string>
 </resources>

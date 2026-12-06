@@ -39,7 +39,7 @@
     <string name="load_failed_title">无法加载日记</string>
     <string name="load_failed_body">请稍后再试一次。</string>
     <string name="load_failed_retry">再试一次</string>
-    <string name="link_no_browser">找不到浏览器 App。</string>
+    <string name="link_no_browser">找不到浏览器 App。请安装浏览器后再点一次。</string>
     <string name="mood_group_good">心情不错</string>
     <string name="mood_group_mind">心里难受</string>
     <string name="mood_group_body">身体不舒服</string>

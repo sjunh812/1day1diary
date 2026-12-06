@@ -10,7 +10,7 @@
     <string name="onboarding_backup_title">Tus fotos también van en la copia</string>
     <string name="onboarding_backup_body">Con la copia de seguridad automática, tus entradas se guardan en tu Google Drive una vez al día.\nSi cambias de dispositivo, tu diario y tus fotos siguen ahí.</string>
     <string name="onboarding_write_title">Basta con una línea al día</string>
-    <string name="onboarding_write_body">Elige un ánimo y escribe unas líneas.</string>
+    <string name="onboarding_write_body">Elige un ánimo y escribe solo una línea.</string>
     <string name="onboarding_own_title">Solo en tu dispositivo y tu Drive</string>
     <string name="onboarding_own_body">Sin registro. Haz copia de seguridad en tu propio Google Drive,\nfotos incluidas.</string>
     <string name="onboarding_next">Siguiente</string>
@@ -25,7 +25,7 @@
     <string name="onboarding_trash_title">¿Lo eliminaste sin querer? No pasa nada</string>
     <string name="onboarding_trash_body">Puedes restaurar entradas de la papelera durante 30 días.</string>
     <string name="letter_to">A todas las personas que usan 1 Day 1 Diary</string>
-    <string name="letter_feedback_invite">Si hay alguna función que le gustaría tener, háganoslo saber.</string>
+    <string name="letter_feedback_invite">Si hay alguna función que le gustaría tener, hágamelo saber.</string>
     <string name="letter_feedback">Enviar comentarios</string>
     <string name="onboarding_find_title">Búsqueda y estadísticas más fáciles</string>
     <string name="onboarding_find_body">Busca entradas por ánimo, clima o fechas,\ny mira tus ánimos por semana, mes o año.</string>

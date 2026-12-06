@@ -89,7 +89,7 @@
     <string name="restore_value_updated">Entradas que pasan a la versión más reciente</string>
     <string name="restore_value_both">Entradas que conservan ambas versiones</string>
     <string name="restore_value_photos">Fotos que se descargarán</string>
-    <string name="restore_settings_note">La fuente, el tamaño del texto del diario, la apariencia, la vista de lista y el recordatorio también cambian a los de la copia.</string>
+    <string name="restore_settings_note">La fuente, el tamaño del texto del diario, la apariencia, el color del tema, el tema de ánimo, la vista de lista y el recordatorio también cambian a los de la copia.</string>
     <string name="restore_no_space">Necesitas %1$s más de espacio para las fotos. Libera espacio en este dispositivo y vuelve a intentarlo.</string>
     <string name="restore_merge">Combinar</string>
     <string name="restore_size_gb">%1$s GB</string>
@@ -257,12 +257,12 @@
     <string name="restore_see_result">Ver</string>
     <string name="restore_notice_title">Restauración terminada</string>
     <string name="restore_notice_body">Todas tus entradas y fotos volvieron.</string>
-    <string name="restore_notice_stopped_title">Algunas fotos aún se están descargando</string>
+    <string name="restore_notice_stopped_title">Algunas fotos no se descargaron</string>
     <string name="restore_notice_some">No se pudieron restaurar algunas fotos. Abre la app para revisarlo.</string>
     <string name="restore_notice_left">Abre la app para obtener las fotos que faltan.</string>
     <string name="backup_failed_offline">No tienes conexión a internet. Conéctate y toca Hacer copia ahora.</string>
     <string name="backup_failed_drive">Google Drive no responde. Espera un momento y toca Hacer copia ahora.</string>
-    <string name="backup_failed_local">No se pudieron leer ni escribir archivos en este dispositivo. Revisa el almacenamiento y toca Hacer copia ahora.</string>
+    <string name="backup_failed_local">No se pudieron leer ni escribir archivos en este dispositivo. Espera un momento y toca Hacer copia ahora.</string>
     <string name="backup_line_failed">La copia no terminó</string>
     <string name="backup_status_failed">No se pudo cargar el estado de la copia</string>
     <string name="backup_skip_empty">Aún no hay entradas para copiar</string>

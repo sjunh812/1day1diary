@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -17,6 +18,7 @@ import org.sjhstudio.diary.core.model.Anniversary
 import org.sjhstudio.diary.core.model.DayMood
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.StreakArt
+import org.sjhstudio.diary.core.model.YearWritten
 import org.sjhstudio.diary.core.model.streakArt
 import org.sjhstudio.diary.core.model.writtenArt
 import org.sjhstudio.diary.core.ui.streak.AnniversaryCardContent
@@ -45,15 +47,17 @@ private val yearsStart = LocalDate(2018, 8, 15)
 private val years = Anniversary.StreakDays(3000, yearsStart)
 private val written = Anniversary.WrittenDays(1000)
 private val writtenSample = writtenArt(run(LocalDate(2022, 3, 1), 1720).filterKeys { it.dayOfYear % 3 != 0 })
+private val manyYears = StreakArt.Written((1999..2026).map { YearWritten(it, days = 120, length = 365) })
 
 @Composable
-private fun Card(anniversary: Anniversary, art: StreakArt?, dark: Boolean = false) = DiaryTheme(darkTheme = dark) {
-    Box(Modifier.background(DiaryTheme.colors.scrim).padding(24.dp)) {
-        Box(Modifier.width(342.dp).background(DiaryTheme.colors.surface)) {
-            AnniversaryCardContent(anniversary, art, onShare = {}, onConfirm = {})
+private fun Card(anniversary: Anniversary, art: StreakArt?, dark: Boolean = false, maxHeight: Dp = Dp.Infinity) =
+    DiaryTheme(darkTheme = dark) {
+        Box(Modifier.background(DiaryTheme.colors.scrim).padding(24.dp)) {
+            Box(Modifier.width(342.dp).background(DiaryTheme.colors.surface)) {
+                AnniversaryCardContent(anniversary, art, onShare = {}, onConfirm = {}, maxHeight = maxHeight)
+            }
         }
     }
-}
 
 private fun artOf(anniversary: Anniversary.StreakDays) =
     streakArt(anniversary.start, anniversary.days, run(anniversary.start, anniversary.days))
@@ -85,6 +89,14 @@ private fun Years() = Card(years, artOf(years), dark = true)
 @Preview(name = "기념일 카드 · 지금까지 쓴 날 1,000일", locale = "ko")
 @Composable
 private fun Written() = Card(written, writtenSample)
+
+@Preview(name = "기념일 카드 · 지금까지 쓴 날 · 28년 줄인 그림", locale = "ko", heightDp = 900)
+@Composable
+private fun WrittenManyYears() = Card(written, manyYears, maxHeight = 800.dp)
+
+@Preview(name = "기념일 카드 · 지금까지 쓴 날 · 28년 줄인 그림 · 다크", locale = "ko", heightDp = 900)
+@Composable
+private fun WrittenManyYearsDark() = Card(written, manyYears, dark = true, maxHeight = 800.dp)
 
 @Preview(name = "기념일 카드 · 그림 못 읽음", locale = "ko")
 @Composable

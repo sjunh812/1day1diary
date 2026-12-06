@@ -3,6 +3,7 @@ package org.sjhstudio.diary.core.ui.streak
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,9 +13,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.isFinite
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearsUntil
 import org.jetbrains.compose.resources.pluralStringResource
@@ -52,42 +58,69 @@ import org.sjhstudio.diary.core.ui.resources.anniversary_years_line
  */
 @Composable
 fun AnniversaryCard(anniversary: Anniversary, art: StreakArt?, onShare: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    DiaryDialogFrame(onDismiss, modifier, width = DiaryStreakSize.card) {
-        AnniversaryCardContent(anniversary, art, onShare, onDismiss)
+    DiaryDialogFrame(onDismiss, modifier, width = DiaryStreakSize.card) { maxHeight ->
+        AnniversaryCardContent(anniversary, art, onShare, onDismiss, maxHeight = maxHeight)
     }
 }
 
-/** 카드 안. 시험과 미리보기는 대화상자 없이 이것만 그림 */
+/**
+ * 카드 안. 시험과 미리보기는 대화상자 없이 이것만 그림
+ * [maxHeight]는 카드가 보일 수 있는 높이. 그림이 길면 줄여 카드가 스크롤되지 않게
+ */
 @Composable
 fun AnniversaryCardContent(
     anniversary: Anniversary,
     art: StreakArt?,
     onShare: () -> Unit,
     onConfirm: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    maxHeight: Dp = Dp.Infinity
 ) {
     val colors = DiaryTheme.colors
-    val type = DiaryTheme.typography
     val reduceMotion = rememberReduceMotion()
     // 동작 줄이기면 다 찬 그림부터
     val fill = remember(anniversary) { Animatable(if (reduceMotion) 1f else 0f) }
     LaunchedEffect(anniversary) { fill.animateTo(1f, tween(FILL_MILLIS, easing = DiaryMotion.decelerate)) }
-    Column(modifier.fillMaxWidth().padding(DiarySpacing.x6), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (art != null) {
-            StreakArtDrawing(
-                art,
-                StreakArtColors.app(),
-                Modifier
-                    .fillMaxWidth()
-                    .clip(DiaryShapes.r20)
-                    .background(colors.surfaceCard)
-                    .padding(art.boxPadding()),
-                progress = { fill.value }
-            )
+    val padding = DiarySpacing.x6
+    // 그림 글자가 1배 크기의 절반보다 작아질 만큼은 줄이지 않음. 그래도 넘치면 틀이 스크롤
+    val minScale = (HALF_TEXT / LocalDensity.current.fontScale).coerceAtMost(1f)
+    ArtAboveWords(
+        available = maxHeight - padding * 2,
+        modifier = modifier.fillMaxWidth().padding(padding),
+        art = { left ->
+            if (art != null) {
+                val box = art.boxPadding()
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(DiaryShapes.r20)
+                        .background(colors.surfaceCard)
+                        .padding(box)
+                ) {
+                    // 해가 많은 그림은 비율 그대로 줄여 한 화면에(공유 이미지 1:1과 같음)
+                    ScaleToFit(
+                        maxHeight = left - box.calculateTopPadding() - box.calculateBottomPadding(),
+                        minScale = minScale
+                    ) {
+                        StreakArtDrawing(art, StreakArtColors.app(), progress = { fill.value })
+                    }
+                }
+            }
         }
+    ) {
+        AnniversaryWords(anniversary, hasArt = art != null, onShare, onConfirm)
+    }
+}
+
+/** 제목, 한 줄, [공유하기]·[확인] */
+@Composable
+private fun AnniversaryWords(anniversary: Anniversary, hasArt: Boolean, onShare: () -> Unit, onConfirm: () -> Unit) {
+    val colors = DiaryTheme.colors
+    val type = DiaryTheme.typography
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         PhraseText(
             anniversaryTitle(anniversary),
-            modifier = Modifier.then(if (art != null) Modifier.padding(top = DiarySpacing.x6) else Modifier).semantics { heading() },
+            modifier = Modifier.then(if (hasArt) Modifier.padding(top = DiarySpacing.x6) else Modifier).semantics { heading() },
             style = type.title1.copy(color = colors.textPrimary, textAlign = TextAlign.Center)
         )
         PhraseText(
@@ -102,6 +135,34 @@ fun AnniversaryCardContent(
             onPrimary = onConfirm,
             modifier = Modifier.padding(top = DiaryStreakSize.artPadding)
         )
+    }
+}
+
+/**
+ * 글·버튼이 먼저 자리를 잡고, 그림은 [available]에서 남는 높이를 받아 그 안에 맞춤
+ * 그림이 정한 만큼보다 작게 줄지 않아 넘치면 틀이 스크롤
+ */
+@Composable
+private fun ArtAboveWords(
+    available: Dp,
+    art: @Composable (left: Dp) -> Unit,
+    modifier: Modifier = Modifier,
+    words: @Composable () -> Unit
+) {
+    SubcomposeLayout(modifier) { constraints ->
+        val width = Constraints.fixedWidth(constraints.maxWidth)
+        val placedWords = subcompose(CardSlot.Words, words).map { it.measure(width) }
+        val wordsHeight = placedWords.sumOf { it.height }
+        val left = if (available.isFinite) (available.roundToPx() - wordsHeight).coerceAtLeast(0).toDp() else Dp.Infinity
+        val placedArt = subcompose(CardSlot.Art) { art(left) }.map { it.measure(width) }
+        val artTotal = placedArt.sumOf { it.height }
+        layout(constraints.maxWidth, artTotal + wordsHeight) {
+            var y = 0
+            (placedArt + placedWords).forEach { part ->
+                part.place(0, y)
+                y += part.height
+            }
+        }
     }
 }
 
@@ -139,7 +200,12 @@ fun anniversaryLine(anniversary: Anniversary): String {
 private fun firstDay(start: LocalDate, today: LocalDate, monthDay: (LocalDate) -> String, full: (LocalDate) -> String): String =
     if (start.year == today.year) monthDay(start) else full(start)
 
+private enum class CardSlot { Art, Words }
+
 private const val WEEK = 7
+
+// 그림 글자를 1배 크기의 절반까지만 줄임
+private const val HALF_TEXT = 0.5f
 
 // 카드가 뜬 뒤 그림이 다 차는 시간
 private const val FILL_MILLIS = 900

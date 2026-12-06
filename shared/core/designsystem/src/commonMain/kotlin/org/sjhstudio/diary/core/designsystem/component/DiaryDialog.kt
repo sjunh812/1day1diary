@@ -2,10 +2,13 @@ package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,6 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -74,20 +78,33 @@ fun DiaryDialog(
  * 내용을 직접 채우는 대화상자 틀. 모서리 28 · 바탕 `surface`
  * [width]를 주면 그 폭까지 채우고(기념일 카드 342), 없으면 내용 폭(280~560)
  * 안쪽 여백과 버튼은 내용이 정함. 넘치면 스크롤
+ * [content]는 틀이 보일 수 있는 높이를 받음. 기념일 카드가 그림을 줄여 한 화면에 맞출 때 씀
+ * 그 높이는 위아래 시스템 막대 안쪽에서 24씩 비운 값(MDC 대화상자 좌우 여백 24)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DiaryDialogFrame(onDismiss: () -> Unit, modifier: Modifier = Modifier, width: Dp? = null, content: @Composable ColumnScope.() -> Unit) {
+fun DiaryDialogFrame(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    width: Dp? = null,
+    content: @Composable ColumnScope.(maxHeight: Dp) -> Unit
+) {
     DismissBehindKeyboard()
     BasicAlertDialog(onDismissRequest = onDismiss, modifier = modifier) {
-        Column(
+        BoxWithConstraints(
             modifier =
                 Modifier
                     .then(if (width != null) Modifier.widthIn(max = width).fillMaxWidth() else Modifier.widthIn(min = 280.dp, max = 560.dp))
                     .clip(DiaryShapes.r28)
-                    .background(DiaryTheme.colors.surface)
-                    .verticalScroll(rememberScrollState()),
-            content = content
-        )
+                    .background(DiaryTheme.colors.surface),
+            propagateMinConstraints = true
+        ) {
+            // 여백은 틀 밖에 두어 카드 밖을 누르면 닫힘
+            val bars = WindowInsets.safeDrawing
+            val density = LocalDensity.current
+            val edges = with(density) { (bars.getTop(this) + bars.getBottom(this)).toDp() }
+            val visible = maxHeight - edges - DiarySpacing.x6 * 2
+            Column(Modifier.verticalScroll(rememberScrollState())) { content(visible) }
+        }
     }
 }

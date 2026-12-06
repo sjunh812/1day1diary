@@ -1,18 +1,34 @@
 package org.sjhstudio.diary.core.ui.streak
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.theme.DiaryStreakSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.Anniversary
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.StreakArt
+import org.sjhstudio.diary.core.model.YearWritten
 import org.sjhstudio.diary.core.ui.resources.Res
 import org.sjhstudio.diary.core.ui.resources.anniversary_confirm
 import org.sjhstudio.diary.core.ui.resources.anniversary_share
@@ -68,5 +84,54 @@ class AnniversaryCardUiTest {
         }
         onNode(hasText(title)).assertExists()
         onNode(hasText(line)).assertExists()
+    }
+
+    /** 해가 많은 그림도 카드가 주어진 높이 안에 다 들어감. 그림만 줄어듦 */
+    @Test
+    fun long_art_shrinks_so_the_card_fits() = runComposeUiTest {
+        var confirm = ""
+        var limit by mutableStateOf(Dp.Infinity)
+        setContent {
+            confirm = stringResource(Res.string.anniversary_confirm)
+            LongCard(limit)
+        }
+        val natural = onNodeWithTag(CARD).getBoundsInRoot().height
+        assertTrue(natural > 640.dp, "줄이기 전 $natural")
+
+        limit = 640.dp
+        waitForIdle()
+        val card = onNodeWithTag(CARD).getBoundsInRoot().height
+        assertTrue(card <= 640.dp, "카드 $card")
+        onNode(hasText(confirm)).assertIsDisplayed()
+    }
+
+    /** 낮은 화면에서는 그림을 절반까지만 줄이고 남는 만큼은 틀이 스크롤 */
+    @Test
+    fun art_stops_at_half_size_on_a_short_screen() = runComposeUiTest {
+        var limit by mutableStateOf(Dp.Infinity)
+        setContent { LongCard(limit) }
+        val natural = onNodeWithTag(CARD).getBoundsInRoot().height
+
+        limit = 120.dp
+        waitForIdle()
+        val card = onNodeWithTag(CARD).getBoundsInRoot().height
+        assertTrue(card in natural / 2..natural, "줄이기 전 $natural, 카드 $card")
+        assertTrue(card > 120.dp, "카드 $card")
+    }
+
+    @Composable
+    private fun LongCard(maxHeight: Dp) = DiaryTheme(darkTheme = false) {
+        AnniversaryCardContent(
+            Anniversary.WrittenDays(10_000),
+            StreakArt.Written((1999..2018).map { YearWritten(it, days = 300, length = 365) }),
+            onShare = {},
+            onConfirm = {},
+            modifier = Modifier.width(DiaryStreakSize.card).testTag(CARD),
+            maxHeight = maxHeight
+        )
+    }
+
+    private companion object {
+        const val CARD = "card"
     }
 }

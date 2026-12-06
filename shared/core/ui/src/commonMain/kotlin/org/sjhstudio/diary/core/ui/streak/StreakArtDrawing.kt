@@ -32,7 +32,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.isFinite
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.pluralStringResource
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryStreakSize
@@ -241,16 +243,17 @@ private inline fun DrawScope.clipRound(
 /**
  * 자리보다 크면 위 가운데를 기준으로 줄여 넣음
  * 공유 이미지 1:1처럼 높이가 모자랄 때 그림 전체가 보이게
+ * [maxHeight]는 자리 밖에서 정한 높이(기념일 카드). [minScale]보다 작게는 줄이지 않고 넘침
  */
 @Composable
-fun ScaleToFit(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun ScaleToFit(modifier: Modifier = Modifier, maxHeight: Dp = Dp.Infinity, minScale: Float = 0f, content: @Composable () -> Unit) {
     Layout(content, modifier) { measurables, constraints ->
         val width = constraints.maxWidth
         val placeables = measurables.map { it.measure(Constraints(minWidth = width, maxWidth = width)) }
         val natural = placeables.maxOfOrNull { it.height } ?: 0
-        val fits = !constraints.hasBoundedHeight || natural <= constraints.maxHeight
-        val scale = if (fits || natural == 0) 1f else constraints.maxHeight / natural.toFloat()
-        val height = if (fits) natural.coerceAtLeast(constraints.minHeight) else constraints.maxHeight
+        val limit = if (maxHeight.isFinite) minOf(constraints.maxHeight, maxHeight.roundToPx()) else constraints.maxHeight
+        val scale = if (natural <= limit || natural == 0) 1f else maxOf(minScale, limit / natural.toFloat())
+        val height = (natural * scale).roundToInt().coerceIn(constraints.minHeight, constraints.maxHeight)
         layout(width, height) {
             placeables.forEach { placeable ->
                 placeable.placeWithLayer(0, 0) {

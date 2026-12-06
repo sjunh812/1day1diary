@@ -52,7 +52,7 @@ import org.sjhstudio.diary.core.ui.resources.share_image_written_title
 /**
  * 공유 이미지(Figma "S1-e · 공유 화면", 스펙 016 FR-007)
  * 그림, 숫자, 제목, 앱 아이콘과 이름만. 일기 내용·사진·장소는 넣지 않음(헌법 II)
- * 글꼴은 앱에서 고른 글꼴. [DiaryStreakSize.shareFrame] 폭 기준으로 배치
+ * 글꼴은 앱에서 고른 글꼴. [ShareRatio.frame] 폭 기준으로 배치
  */
 @Composable
 fun StreakShareImage(
@@ -64,21 +64,25 @@ fun StreakShareImage(
 ) {
     val type = DiaryTheme.typography
     val (number, title) = shareWords(anniversary)
-    val frame = DiaryStreakSize.shareFrame
-    val vertical = if (ratio == ShareRatio.Story) DiarySpacing.x6 else DiarySpacing.x4
+    val frame = ratio.frame
     Column(
         modifier
             .size(frame, frame * ratio.heightPerWidth)
             .background(background.background)
-            .padding(horizontal = DiarySpacing.x4, vertical = vertical),
+            .padding(horizontal = ratio.side, vertical = DiarySpacing.x6),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // 그림이 커도 앱 이름이 제목에 붙지 않게 사이를 늘 둠
         Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = DiarySpacing.x6), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (art != null) {
-                    // 자리에 맞춰 열을 나누고 줄여 넣음
-                    StreakArtFit(art, StreakArtColors.share(background), Modifier.weight(1f, fill = false))
+                    // 그림은 두 비율 모두 스토리 기준 폭의 크기로. 1:1은 글자만 작아짐
+                    val density = LocalDensity.current
+                    val artDensity = Density(density.density * frame.value / DiaryStreakSize.shareFrame.value, density.fontScale)
+                    CompositionLocalProvider(LocalDensity provides artDensity) {
+                        // 자리에 맞춰 열을 나누고 줄여 넣음
+                        StreakArtFit(art, StreakArtColors.share(background), Modifier.weight(1f, fill = false))
+                    }
                     Spacer(Modifier.height(DiarySpacing.x4))
                 }
                 BasicText(number, style = type.title1.copy(color = background.text, textAlign = TextAlign.Center), maxLines = 1)
@@ -124,7 +128,7 @@ fun StreakShareCanvas(
     ) {
         val pixels = DiaryStreakSize.SHARE_PIXELS.toFloat()
         val preview = constraints.maxWidth / pixels
-        CompositionLocalProvider(LocalDensity provides Density(pixels / DiaryStreakSize.shareFrame.value, fontScale = 1f)) {
+        CompositionLocalProvider(LocalDensity provides Density(pixels / ratio.frame.value, fontScale = 1f)) {
             StreakShareImage(
                 anniversary,
                 art,

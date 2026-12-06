@@ -146,9 +146,8 @@ fun StreakArt.boxPadding(): PaddingValues = when (this) {
             PaddingValues(DiaryStreakSize.artPadding)
         }
 
-    is StreakArt.Months -> PaddingValues(horizontal = DiarySpacing.x4, vertical = DiarySpacing.x3)
-
-    is StreakArt.Written -> PaddingValues(horizontal = DiarySpacing.x4, vertical = DiarySpacing.x6)
+    // 달 칸·막대는 칸 모서리 20보다 넓게
+    is StreakArt.Months, is StreakArt.Written -> PaddingValues(DiarySpacing.x6)
 }
 
 /** [index]번째 칸이 나타난 정도 */

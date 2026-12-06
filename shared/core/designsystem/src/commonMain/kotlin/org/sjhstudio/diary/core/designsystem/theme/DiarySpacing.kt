@@ -321,8 +321,11 @@ object DiaryStreakSize {
     /** 달 칸·막대 모서리(자료 그림 막대 끝 4) */
     val artCellRadius: Dp = DiarySpacing.x1
 
-    /** 공유 이미지를 그리는 기준 폭. 미리보기와 저장 그림이 같은 배치를 이만큼 줄이거나 늘림 */
+    /** 공유 이미지(스토리)를 그리는 기준 폭. 미리보기와 저장 그림이 같은 배치를 이만큼 줄이거나 늘림 */
     val shareFrame: Dp = 216.dp
+
+    /** 1:1 기준 폭. 넓이가 스토리의 0.5625배라 글자·아이콘을 그 제곱근 0.75배로 */
+    val shareFrameSquare: Dp = 288.dp
 
     /** 공유 이미지 저장 폭(px). 인스타그램 스토리 1080×1920 */
     const val SHARE_PIXELS: Int = 1080

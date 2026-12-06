@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.dp
 /**
  * 간격 단계(`docs/design.md` 간격, SEED dimension 이름)
  * 화면 배치에는 이 단계만 씀
- * 10·14·28 같은 컴포넌트 안 값은 그 컴포넌트 코드 안에만 둠
+ * 28 같은 컴포넌트 안 값은 그 컴포넌트 코드 안에만 둠
  */
 object DiarySpacing {
     /** 2. 아이콘과 글자 사이 같은 좁은 틈에만 */

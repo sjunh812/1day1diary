@@ -85,6 +85,9 @@
     <string name="write_auto_offline">No tienes conexión a internet</string>
     <string name="write_auto_location_off">La ubicación está desactivada en este dispositivo</string>
     <string name="write_auto_permission_off">El acceso a la ubicación está desactivado</string>
+    <string name="write_auto_permission_needed">Se necesita acceso a la ubicación</string>
+    <string name="write_auto_allow">Permitir</string>
+    <string name="tip_location_needed">Se necesita acceso a la ubicación.</string>
     <string name="write_auto_retry">Reintentar</string>
     <string name="write_auto_finding">Obteniendo</string>
     <string name="tip_auto_fill">El clima y el lugar se pueden agregar automáticamente.</string>

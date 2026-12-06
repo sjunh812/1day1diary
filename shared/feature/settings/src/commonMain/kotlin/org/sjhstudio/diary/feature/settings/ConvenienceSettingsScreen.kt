@@ -26,12 +26,15 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+import org.sjhstudio.diary.core.ui.LocationAnswer
 import org.sjhstudio.diary.core.ui.rememberLocationAccess
 import org.sjhstudio.diary.feature.settings.resources.Res
+import org.sjhstudio.diary.feature.settings.resources.auto_allow
 import org.sjhstudio.diary.feature.settings.resources.auto_cannot_ask
 import org.sjhstudio.diary.feature.settings.resources.auto_denied
 import org.sjhstudio.diary.feature.settings.resources.auto_location_off
 import org.sjhstudio.diary.feature.settings.resources.auto_open_settings
+import org.sjhstudio.diary.feature.settings.resources.auto_permission_needed
 import org.sjhstudio.diary.feature.settings.resources.auto_permission_off
 import org.sjhstudio.diary.feature.settings.resources.auto_place
 import org.sjhstudio.diary.feature.settings.resources.auto_place_body
@@ -48,6 +51,8 @@ import org.sjhstudio.diary.feature.settings.resources.settings_convenience
 fun ConvenienceSettingsScreen(
     state: ConvenienceUiState,
     onToggle: (AutoField, Boolean) -> Unit,
+    canAskLocation: Boolean,
+    onAllowLocation: () -> Unit,
     onOpenSettings: (locationOff: Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -62,8 +67,9 @@ fun ConvenienceSettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(top = DiarySpacing.x2)
         ) {
-            AutoRow(AutoField.WEATHER, Res.string.auto_weather, Res.string.auto_weather_body, state, onToggle, onOpenSettings)
-            AutoRow(AutoField.PLACE, Res.string.auto_place, Res.string.auto_place_body, state, onToggle, onOpenSettings)
+            val notice = NoticeActions(canAskLocation, onAllowLocation, onOpenSettings)
+            AutoRow(AutoField.WEATHER, Res.string.auto_weather, Res.string.auto_weather_body, state, onToggle, notice)
+            AutoRow(AutoField.PLACE, Res.string.auto_place, Res.string.auto_place_body, state, onToggle, notice)
         }
     }
 }
@@ -75,7 +81,7 @@ private fun AutoRow(
     body: StringResource,
     state: ConvenienceUiState,
     onToggle: (AutoField, Boolean) -> Unit,
-    onOpenSettings: (locationOff: Boolean) -> Unit
+    actions: NoticeActions
 ) {
     DiarySettingsSwitchRow(
         stringResource(title),
@@ -84,14 +90,23 @@ private fun AutoRow(
         description = stringResource(body)
     )
     val notice = state.notice?.takeIf { it.first == field }?.second ?: return
+    // "이번만 허용"이 끝난 권한은 꺼진 게 아니라 다시 물을 수 있어 앱 안에서 바로 허용
+    val allow = notice == AutoNotice.PERMISSION_OFF && actions.canAskLocation
     // 켠 줄 바로 아래, 줄 글과 같은 시작선
     DiaryNoteLine(
-        stringResource(notice.text()),
+        stringResource(if (allow) Res.string.auto_permission_needed else notice.text()),
         Modifier.fillMaxWidth().padding(start = LocalScreenGutter.current, end = LocalScreenGutter.current, bottom = DiarySpacing.x2),
-        action = stringResource(Res.string.auto_open_settings),
-        onAction = { onOpenSettings(notice == AutoNotice.LOCATION_OFF) }
+        action = stringResource(if (allow) Res.string.auto_allow else Res.string.auto_open_settings),
+        onAction = { if (allow) actions.onAllowLocation() else actions.onOpenSettings(notice == AutoNotice.LOCATION_OFF) }
     )
 }
+
+/** 줄 아래 안내의 버튼. 권한을 다시 물을 수 있으면 [허용하기], 아니면 [설정 열기] */
+private class NoticeActions(
+    val canAskLocation: Boolean,
+    val onAllowLocation: () -> Unit,
+    val onOpenSettings: (locationOff: Boolean) -> Unit
+)
 
 private fun AutoNotice.text(): StringResource = when (this) {
     AutoNotice.DENIED -> Res.string.auto_denied
@@ -108,7 +123,7 @@ private fun AutoNotice.text(): StringResource = when (this) {
 fun ConvenienceSettingsRoute(onBack: () -> Unit) {
     val viewModel = koinViewModel<ConvenienceViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val access = rememberLocationAccess()
+    val access = rememberLocationAccess { viewModel.locationAnswered(blocked = it == LocationAnswer.BLOCKED) }
     // 시스템 설정에서 허용하고 돌아오면 안내가 사라짐
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshLocation()
@@ -120,14 +135,16 @@ fun ConvenienceSettingsRoute(onBack: () -> Unit) {
             when {
                 !enabled || state.location?.granted == true -> viewModel.setEnabled(field, enabled)
 
-                access.cannotAsk(state.autoFill.locationAsked) -> viewModel.blocked(field, AutoNotice.CANNOT_ASK)
+                access.cannotAsk() -> viewModel.blocked(field, AutoNotice.CANNOT_ASK)
 
                 else -> {
                     viewModel.askingLocation(field)
-                    access.request { viewModel.refreshLocation() }
+                    access.request()
                 }
             }
         },
+        canAskLocation = !access.cannotAsk(),
+        onAllowLocation = { access.request(openSettingsIfBlocked = true) },
         onOpenSettings = access::openSettings,
         onBack = onBack
     )

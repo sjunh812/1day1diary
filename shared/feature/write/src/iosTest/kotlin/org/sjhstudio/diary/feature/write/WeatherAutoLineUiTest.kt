@@ -15,7 +15,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.data.autofill.AutoFillFailure
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.feature.write.resources.Res
+import org.sjhstudio.diary.feature.write.resources.write_auto_allow
 import org.sjhstudio.diary.feature.write.resources.write_auto_offline
+import org.sjhstudio.diary.feature.write.resources.write_auto_permission_needed
 import org.sjhstudio.diary.feature.write.resources.write_auto_permission_off
 import org.sjhstudio.diary.feature.write.resources.write_auto_retry
 import org.sjhstudio.diary.feature.write.resources.write_place_settings
@@ -29,7 +31,9 @@ class WeatherAutoLineUiTest {
     fun line_follows_slot_and_actions_do_what_they_say() = runComposeUiTest {
         var slot by mutableStateOf<AutoSlot>(AutoSlot.Finding)
         var auto by mutableStateOf(false)
+        var canAsk by mutableStateOf(true)
         var retried = 0
+        var allowed = 0
         var opened: Boolean? = null
         val text = mutableMapOf<String, String>()
         setContent {
@@ -37,10 +41,13 @@ class WeatherAutoLineUiTest {
                 text["fetching"] = stringResource(Res.string.write_weather_fetching)
                 text["auto"] = stringResource(Res.string.write_weather_auto)
                 text["offline"] = stringResource(Res.string.write_auto_offline)
+                text["needed"] = stringResource(Res.string.write_auto_permission_needed)
+                text["allow"] = stringResource(Res.string.write_auto_allow)
                 text["permission"] = stringResource(Res.string.write_auto_permission_off)
                 text["retry"] = stringResource(Res.string.write_auto_retry)
                 text["settings"] = stringResource(Res.string.write_place_settings)
-                Column { WeatherAutoLine(slot, auto, onRetry = { retried++ }, onOpenSettings = { opened = it }) }
+                val location = LocationFix(canAsk, allow = { allowed++ }, openSettings = { opened = it })
+                Column { WeatherAutoLine(slot, auto, onRetry = { retried++ }, location = location) }
             }
         }
         onNodeWithText(text.getValue("fetching")).assertIsDisplayed()
@@ -50,7 +57,14 @@ class WeatherAutoLineUiTest {
         onNodeWithText(text.getValue("retry")).performClick()
         assertEquals(1, retried)
 
+        // "이번만 허용"이 끝나 다시 물을 수 있으면 꺼졌다고 하지 않고 앱 안에서 허용
         slot = AutoSlot.Failed(AutoFillFailure.PERMISSION)
+        onNodeWithText(text.getValue("needed")).assertIsDisplayed()
+        onNodeWithText(text.getValue("allow")).performClick()
+        assertEquals(1, allowed)
+        assertEquals(null, opened)
+
+        canAsk = false
         onNodeWithText(text.getValue("permission")).assertIsDisplayed()
         onNodeWithText(text.getValue("settings")).performClick()
         assertEquals(false, opened)

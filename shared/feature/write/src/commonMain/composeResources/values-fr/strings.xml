@@ -85,6 +85,9 @@
     <string name="write_auto_offline">Vous n’êtes pas connecté à Internet</string>
     <string name="write_auto_location_off">La localisation est désactivée sur cet appareil</string>
     <string name="write_auto_permission_off">L’accès à la position est désactivé</string>
+    <string name="write_auto_permission_needed">L’accès à la position est nécessaire</string>
+    <string name="write_auto_allow">Autoriser</string>
+    <string name="tip_location_needed">L’accès à la position est nécessaire.</string>
     <string name="write_auto_retry">Réessayer</string>
     <string name="write_auto_finding">Récupération</string>
     <string name="tip_auto_fill">La météo et le lieu peuvent être ajoutés automatiquement.</string>

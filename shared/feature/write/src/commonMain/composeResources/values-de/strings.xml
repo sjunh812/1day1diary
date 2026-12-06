@@ -85,6 +85,9 @@
     <string name="write_auto_offline">Keine Internetverbindung</string>
     <string name="write_auto_location_off">Die Standortermittlung ist auf diesem Gerät aus</string>
     <string name="write_auto_permission_off">Der Standortzugriff ist aus</string>
+    <string name="write_auto_permission_needed">Standortzugriff wird benötigt</string>
+    <string name="write_auto_allow">Erlauben</string>
+    <string name="tip_location_needed">Standortzugriff wird benötigt.</string>
     <string name="write_auto_retry">Erneut versuchen</string>
     <string name="write_auto_finding">Wird abgerufen</string>
     <string name="tip_auto_fill">Wetter und Ort lassen sich automatisch eintragen.</string>

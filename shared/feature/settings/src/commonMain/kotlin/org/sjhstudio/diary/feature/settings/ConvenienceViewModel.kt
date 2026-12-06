@@ -90,11 +90,18 @@ class ConvenienceViewModel(
         }
     }
 
-    /** 위치 권한 창을 띄우기 전에 부름. 창이 닫히면 [refreshLocation]이 결과에 따라 켜거나 안내함 */
+    /** 위치 권한 창을 띄우기 전에 부름. 창이 닫히면 [locationAnswered]가 결과에 따라 켜거나 안내함 */
     fun askingLocation(field: AutoField) {
         awaiting = field
-        // Android에서 다시 묻지 못하는 상태를 가르는 데 씀
-        viewModelScope.launchWrite { preferences.update { it.copy(locationAsked = true) } }
+    }
+
+    /** 권한 창의 답. [blocked]면 창을 띄우지 못해 설정에서만 풀 수 있음 */
+    fun locationAnswered(blocked: Boolean) {
+        if (blocked) {
+            awaiting?.let { this.blocked.value = it to AutoNotice.CANNOT_ASK }
+            awaiting = null
+        }
+        refreshLocation()
     }
 
     fun setEnabled(field: AutoField, enabled: Boolean) {

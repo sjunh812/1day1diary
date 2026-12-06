@@ -223,6 +223,8 @@
     <string name="auto_denied">Der Standortzugriff ist aus, daher konnte es nicht eingeschaltet werden</string>
     <string name="auto_cannot_ask">Erlaube den Standortzugriff, um das einzuschalten</string>
     <string name="auto_permission_off">Der Standortzugriff ist aus</string>
+    <string name="auto_permission_needed">Standortzugriff wird benötigt</string>
+    <string name="auto_allow">Erlauben</string>
     <string name="auto_location_off">Die Standortermittlung ist auf diesem Gerät aus</string>
     <string name="auto_open_settings">Einstellungen öffnen</string>
     <string name="licenses_group_data">Daten</string>

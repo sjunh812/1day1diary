@@ -222,6 +222,8 @@
     <string name="auto_denied">位置情報が許可されていないため、オンにできませんでした</string>
     <string name="auto_cannot_ask">オンにするには位置情報の許可が必要です</string>
     <string name="auto_permission_off">位置情報が許可されていません</string>
+    <string name="auto_permission_needed">位置情報の許可が必要です</string>
+    <string name="auto_allow">許可する</string>
     <string name="auto_location_off">デバイスの位置情報がオフになっています</string>
     <string name="auto_open_settings">設定を開く</string>
     <string name="licenses_group_data">データ</string>

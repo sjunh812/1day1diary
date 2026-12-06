@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.ui
 
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -8,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
@@ -15,32 +18,44 @@ import org.sjhstudio.diary.core.platform.LOCATION_PERMISSIONS
 import org.sjhstudio.diary.core.platform.locationGranted
 
 @Composable
-actual fun rememberLocationAccess(): LocationAccess {
+actual fun rememberLocationAccess(onResult: (LocationAnswer) -> Unit): LocationAccess {
     val context = LocalContext.current
-    var pending by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
+    val answer by rememberUpdatedState(onResult)
+    // 창이 떠 있는 동안 화면을 돌려도 답을 가를 수 있게 저장
+    var rationaleBefore by rememberSaveable { mutableStateOf(false) }
+    var settingsIfBlocked by rememberSaveable { mutableStateOf(false) }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
             // 대략 위치만 허용해도 씀
-            pending?.invoke(results.values.any { it } || context.locationGranted())
-            pending = null
+            val granted = results.values.any { it } || context.locationGranted()
+            locationAnswer(results, granted, rationaleBefore, context.locationRationale())?.let { result ->
+                if (result == LocationAnswer.BLOCKED && settingsIfBlocked) context.openAppInfo()
+                answer(result)
+            }
         }
     return remember(context, launcher) {
         object : LocationAccess {
-            override fun request(onResult: (Boolean) -> Unit) {
-                pending = onResult
+            override fun request(openSettingsIfBlocked: Boolean) {
+                if (context.locationGranted()) {
+                    answer(LocationAnswer.GRANTED)
+                    return
+                }
+                rationaleBefore = context.locationRationale()
+                settingsIfBlocked = openSettingsIfBlocked
                 // 정확한 위치만 물으면 안드로이드 12 일부 버전이 무시해 둘을 함께 물음
                 launcher.launch(LOCATION_PERMISSIONS.toTypedArray())
             }
 
-            override fun cannotAsk(askedBefore: Boolean): Boolean {
-                val activity = context.findActivity()
-                return askedBefore && !context.locationGranted() && activity != null &&
-                    LOCATION_PERMISSIONS.none { ActivityCompat.shouldShowRequestPermissionRationale(activity, it) }
-            }
+            override fun cannotAsk(): Boolean = false
 
             override fun openSettings(locationOff: Boolean) {
                 if (locationOff) context.openSystemSettings(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) else context.openAppInfo()
             }
         }
     }
+}
+
+private fun Context.locationRationale(): Boolean {
+    val activity = findActivity() ?: return false
+    return LOCATION_PERMISSIONS.any { ActivityCompat.shouldShowRequestPermissionRationale(activity, it) }
 }

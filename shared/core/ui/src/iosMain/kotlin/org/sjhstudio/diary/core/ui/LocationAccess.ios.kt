@@ -1,7 +1,9 @@
 package org.sjhstudio.diary.core.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import org.sjhstudio.diary.core.platform.SystemPrompt
 import org.sjhstudio.diary.core.platform.locationGranted
 import platform.CoreLocation.CLLocationManager
@@ -15,23 +17,25 @@ import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.darwin.NSObject
 
 @Composable
-actual fun rememberLocationAccess(): LocationAccess = remember { IosLocationAccess() }
+actual fun rememberLocationAccess(onResult: (LocationAnswer) -> Unit): LocationAccess {
+    val answer by rememberUpdatedState(onResult)
+    return remember { IosLocationAccess { answer(it) } }
+}
 
-private class IosLocationAccess : LocationAccess {
+private class IosLocationAccess(private val onResult: (LocationAnswer) -> Unit) : LocationAccess {
     private val manager = CLLocationManager()
 
     // 관리자는 대리자를 약하게 잡아 여기서 들고 있음
     private var waiter: AuthorizationWaiter? = null
 
-    // 창이 뜨기 전에 다시 누르면 같은 창의 답을 함께 받음. 창 열림 수가 어긋나면 잠금 가림막이 안 뜸
-    private val pending = mutableListOf<(Boolean) -> Unit>()
-
-    override fun request(onResult: (Boolean) -> Unit) {
+    override fun request(openSettingsIfBlocked: Boolean) {
         if (manager.authorizationStatus != kCLAuthorizationStatusNotDetermined) {
-            onResult(manager.locationGranted())
+            val granted = manager.locationGranted()
+            if (!granted && openSettingsIfBlocked) openSettings(false)
+            onResult(if (granted) LocationAnswer.GRANTED else LocationAnswer.BLOCKED)
             return
         }
-        pending += onResult
+        // 창이 뜨기 전에 다시 누르면 같은 창의 답 하나만 받음. 창 열림 수가 어긋나면 잠금 가림막이 안 뜸
         if (waiter != null) return
         SystemPrompt.started()
         waiter =
@@ -39,16 +43,14 @@ private class IosLocationAccess : LocationAccess {
                 waiter = null
                 manager.delegate = null
                 SystemPrompt.ended()
-                val granted = manager.locationGranted()
-                val callbacks = pending.toList()
-                pending.clear()
-                callbacks.forEach { it(granted) }
+                onResult(if (manager.locationGranted()) LocationAnswer.GRANTED else LocationAnswer.DENIED)
             }
         manager.delegate = waiter
         manager.requestWhenInUseAuthorization()
     }
 
-    override fun cannotAsk(askedBefore: Boolean): Boolean =
+    // "한 번 허용"이 끝나면 아직 묻지 않음으로 돌아가 다시 물을 수 있음
+    override fun cannotAsk(): Boolean =
         manager.authorizationStatus == kCLAuthorizationStatusDenied || manager.authorizationStatus == kCLAuthorizationStatusRestricted
 
     override fun openSettings(locationOff: Boolean) {

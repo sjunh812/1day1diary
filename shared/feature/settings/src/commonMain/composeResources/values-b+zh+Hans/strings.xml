@@ -213,6 +213,8 @@
     <string name="auto_denied">位置权限已关闭，所以无法开启</string>
     <string name="auto_cannot_ask">需要允许位置权限才能开启</string>
     <string name="auto_permission_off">位置权限已关闭</string>
+    <string name="auto_permission_needed">需要位置权限</string>
+    <string name="auto_allow">允许</string>
     <string name="auto_location_off">这台设备的定位服务已关闭</string>
     <string name="auto_open_settings">打开设置</string>
     <string name="licenses_group_data">数据</string>

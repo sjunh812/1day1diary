@@ -3,6 +3,7 @@ package org.sjhstudio.diary.feature.write
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -10,6 +11,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import kotlinx.coroutines.flow.Flow
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.data.autofill.AutoField
 import org.sjhstudio.diary.core.data.autofill.AutoFillFailure
@@ -20,14 +22,18 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.ContextTip
 import org.sjhstudio.diary.core.ui.ContextTipBar
+import org.sjhstudio.diary.core.ui.LocationAccess
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.write.resources.Res
 import org.sjhstudio.diary.feature.write.resources.tip_auto_fill
 import org.sjhstudio.diary.feature.write.resources.tip_auto_fill_on
+import org.sjhstudio.diary.feature.write.resources.tip_location_needed
 import org.sjhstudio.diary.feature.write.resources.tip_location_off
+import org.sjhstudio.diary.feature.write.resources.write_auto_allow
 import org.sjhstudio.diary.feature.write.resources.write_auto_finding
 import org.sjhstudio.diary.feature.write.resources.write_auto_location_off
 import org.sjhstudio.diary.feature.write.resources.write_auto_offline
+import org.sjhstudio.diary.feature.write.resources.write_auto_permission_needed
 import org.sjhstudio.diary.feature.write.resources.write_auto_permission_off
 import org.sjhstudio.diary.feature.write.resources.write_auto_retry
 import org.sjhstudio.diary.feature.write.resources.write_close
@@ -76,13 +82,7 @@ internal fun Modifier.popScale(scale: Animatable<Float, AnimationVector1D>): Mod
  * 처음 알리기는 앱의 맥락 팁 규칙(한 번, 하루 하나)을 따르고, 권한 꺼짐은 고칠 때까지 하루 한 번 먼저 띄움
  */
 @Composable
-internal fun AutoTipRow(
-    tip: AutoTip?,
-    onTurnOn: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onClose: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+internal fun AutoTipRow(tip: AutoTip?, location: LocationFix, onTurnOn: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
     when (tip) {
         AutoTip.INTRO ->
             ContextTipBar(
@@ -95,14 +95,14 @@ internal fun AutoTipRow(
 
         AutoTip.PERMISSION_OFF ->
             DiaryTip(
-                stringResource(Res.string.tip_location_off),
+                stringResource(if (location.canAsk) Res.string.tip_location_needed else Res.string.tip_location_off),
                 stringResource(Res.string.write_close),
                 onClose = onClose,
                 modifier = modifier,
-                action = stringResource(Res.string.write_place_settings),
+                action = stringResource(if (location.canAsk) Res.string.write_auto_allow else Res.string.write_place_settings),
                 onAction = {
                     onClose()
-                    onOpenSettings()
+                    if (location.canAsk) location.allow() else location.openSettings(false)
                 }
             )
 
@@ -119,7 +119,7 @@ internal fun WeatherAutoLine(
     slot: AutoSlot,
     weatherAuto: Boolean,
     onRetry: () -> Unit,
-    onOpenSettings: (locationOff: Boolean) -> Unit,
+    location: LocationFix,
     modifier: Modifier = Modifier
 ) {
     when (slot) {
@@ -127,21 +127,51 @@ internal fun WeatherAutoLine(
             DiaryNoteLine(stringResource(Res.string.write_weather_fetching), modifier, loading = true, animated = !rememberReduceMotion())
 
         is AutoSlot.Failed -> {
-            val (text, settings) =
+            val fix =
                 when (slot.reason) {
-                    AutoFillFailure.OFFLINE -> Res.string.write_auto_offline to null
-                    AutoFillFailure.LOCATION_OFF -> Res.string.write_auto_location_off to true
-                    AutoFillFailure.PERMISSION -> Res.string.write_auto_permission_off to false
-                    AutoFillFailure.NOT_FOUND, AutoFillFailure.FAILED -> Res.string.write_weather_failed to null
+                    AutoFillFailure.OFFLINE -> FailureFix(Res.string.write_auto_offline, Res.string.write_auto_retry, onRetry)
+
+                    AutoFillFailure.LOCATION_OFF -> FailureFix(Res.string.write_auto_location_off, Res.string.write_place_settings) {
+                        location.openSettings(true)
+                    }
+
+                    AutoFillFailure.PERMISSION -> location.permissionFix()
+
+                    AutoFillFailure.NOT_FOUND, AutoFillFailure.FAILED -> FailureFix(
+                        Res.string.write_weather_failed,
+                        Res.string.write_auto_retry,
+                        onRetry
+                    )
                 }
-            DiaryNoteLine(
-                stringResource(text),
-                modifier,
-                action = stringResource(if (settings == null) Res.string.write_auto_retry else Res.string.write_place_settings),
-                onAction = { if (settings == null) onRetry() else onOpenSettings(settings) }
-            )
+            DiaryNoteLine(stringResource(fix.text), modifier, action = stringResource(fix.action), onAction = fix.onAction)
         }
 
         AutoSlot.Idle -> if (weatherAuto) DiaryNoteLine(stringResource(Res.string.write_weather_auto), modifier)
     }
 }
+
+/**
+ * 위치 권한이 없을 때 고치는 길
+ * "이번만 허용"·"한 번 허용"이 끝난 권한은 꺼진 게 아니라 다시 물을 수 있어 앱 안에서 바로 허용함
+ * 다시 물을 수 없으면 설정을 엶
+ */
+@Immutable
+internal class LocationFix(val canAsk: Boolean, val allow: () -> Unit, val openSettings: (locationOff: Boolean) -> Unit) {
+    fun permissionFix(): FailureFix = if (canAsk) {
+        FailureFix(Res.string.write_auto_permission_needed, Res.string.write_auto_allow, allow)
+    } else {
+        FailureFix(Res.string.write_auto_permission_off, Res.string.write_place_settings) { openSettings(false) }
+    }
+}
+
+/** [LocationFix]를 만듦. 창을 띄울 수 없으면 설정을 엶 */
+@Composable
+internal fun rememberLocationFix(access: LocationAccess): LocationFix {
+    val canAsk = !access.cannotAsk()
+    return remember(access, canAsk) {
+        LocationFix(canAsk, allow = { access.request(openSettingsIfBlocked = true) }, openSettings = access::openSettings)
+    }
+}
+
+/** 못 가져온 까닭 한 줄과 그 뒤 버튼 */
+internal class FailureFix(val text: StringResource, val action: StringResource, val onAction: () -> Unit)

@@ -85,6 +85,9 @@
     <string name="write_auto_offline">Você não está conectado à internet</string>
     <string name="write_auto_location_off">A localização está desativada neste dispositivo</string>
     <string name="write_auto_permission_off">O acesso à localização está desativado</string>
+    <string name="write_auto_permission_needed">É preciso acesso à localização</string>
+    <string name="write_auto_allow">Permitir</string>
+    <string name="tip_location_needed">É preciso acesso à localização.</string>
     <string name="write_auto_retry">Tentar de novo</string>
     <string name="write_auto_finding">Obtendo</string>
     <string name="tip_auto_fill">O clima e o local podem ser adicionados automaticamente.</string>

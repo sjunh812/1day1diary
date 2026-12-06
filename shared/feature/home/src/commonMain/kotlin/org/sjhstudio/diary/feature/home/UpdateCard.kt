@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.intl.Locale
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.data.percent
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
@@ -13,6 +12,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryStatusBox
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
+import org.sjhstudio.diary.core.designsystem.theme.diaryLanguage
 import org.sjhstudio.diary.core.model.UpdateNotice
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.home.resources.Res
@@ -53,7 +53,8 @@ fun UpdateCard(notice: UpdateNotice, onUpdate: () -> Unit, onLater: () -> Unit, 
                 if (notice.failed) {
                     stringResource(Res.string.update_card_failed)
                 } else {
-                    notice.note?.textFor(Locale.current.language) ?: stringResource(Res.string.update_card_default)
+                    // 기기 언어("zh")가 아니라 화면 언어("zh-Hant")로 골라야 요약 키와 맞음
+                    notice.note?.textFor(diaryLanguage()) ?: stringResource(Res.string.update_card_default)
                 }
             DiaryStatusBox(
                 DiaryIcons.Download,

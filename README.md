@@ -9,7 +9,7 @@ No sign-up. Your entries and photos are backed up only to your own Google Drive.
 
 2.0 rewrote the 1.7.x Java/Kotlin View app in Compose Multiplatform.
 Android and iOS share one codebase and have the same features.
-The app is in Korean, English, Japanese, Traditional Chinese, Spanish, Portuguese, German, and French.
+The app is in Korean, English, Japanese, Traditional Chinese, Simplified Chinese, Spanish, Portuguese, German, and French.
 
 <p>
   <img src="docs/store/screens/en/phone-1.png" width="19%" alt="Diary list" />

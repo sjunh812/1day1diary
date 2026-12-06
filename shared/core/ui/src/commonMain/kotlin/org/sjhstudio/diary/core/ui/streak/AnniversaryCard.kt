@@ -6,7 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -28,6 +31,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialogFrame
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -74,6 +78,7 @@ fun AnniversaryCard(
 /**
  * 카드 안. 시험과 미리보기는 대화상자 없이 이것만 그림
  * [maxHeight]는 카드가 보일 수 있는 높이. 그림이 길면 줄여 카드가 스크롤되지 않게
+ * 줄여도 넘치는 낮은 화면은 그림 칸만 스크롤해 제목과 버튼이 늘 보임
  */
 @Composable
 fun AnniversaryCardContent(
@@ -91,7 +96,7 @@ fun AnniversaryCardContent(
     val fill = remember(anniversary) { Animatable(if (reduceMotion) 1f else 0f) }
     LaunchedEffect(anniversary) { fill.animateTo(1f, tween(FILL_MILLIS, easing = DiaryMotion.decelerate)) }
     val padding = DiarySpacing.x6
-    // 그림 글자가 1배 크기의 절반보다 작아질 만큼은 줄이지 않음. 그래도 넘치면 틀이 스크롤
+    // 그림 글자가 1배 크기의 절반보다 작아질 만큼은 줄이지 않음
     val minScale = (HALF_TEXT / LocalDensity.current.fontScale).coerceAtMost(1f)
     ArtAboveWords(
         available = maxHeight - padding * 2,
@@ -99,16 +104,23 @@ fun AnniversaryCardContent(
         art = { left ->
             if (art != null) {
                 val box = art.boxPadding()
+                // 가장 작은 그림 칸보다 낮아지지 않음. 글과 버튼이 화면을 다 쓰면 틀이 스크롤
+                val window = maxOf(left, DiaryStreakSize.artWindowMin)
+                val scroll = rememberScrollState()
                 Box(
                     Modifier
                         .fillMaxWidth()
+                        .heightIn(max = window)
                         .clip(DiaryShapes.r20)
                         .background(colors.surfaceCard)
+                        // 줄여도 넘치면 그림 칸만 스크롤. 아래가 더 있으면 끝을 흐림
+                        .diaryScrollFade(scroll, colors.surfaceCard)
+                        .verticalScroll(scroll)
                         .padding(box)
                 ) {
                     // 해가 많은 그림은 비율 그대로 줄여 한 화면에(공유 이미지 1:1과 같음)
                     ScaleToFit(
-                        maxHeight = left - box.calculateTopPadding() - box.calculateBottomPadding(),
+                        maxHeight = window - box.calculateTopPadding() - box.calculateBottomPadding(),
                         minScale = minScale
                     ) {
                         StreakArtDrawing(art, StreakArtColors.app(), progress = { fill.value })
@@ -147,10 +159,7 @@ private fun AnniversaryWords(anniversary: Anniversary, hasArt: Boolean, hardDay:
     }
 }
 
-/**
- * 글·버튼이 먼저 자리를 잡고, 그림은 [available]에서 남는 높이를 받아 그 안에 맞춤
- * 그림이 정한 만큼보다 작게 줄지 않아 넘치면 틀이 스크롤
- */
+/** 글·버튼이 먼저 자리를 잡고, 그림은 [available]에서 남는 높이를 받아 그 안에 맞춤 */
 @Composable
 private fun ArtAboveWords(
     available: Dp,
@@ -163,7 +172,9 @@ private fun ArtAboveWords(
         val placedWords = subcompose(CardSlot.Words, words).map { it.measure(width) }
         val wordsHeight = placedWords.sumOf { it.height }
         val left = if (available.isFinite) (available.roundToPx() - wordsHeight).coerceAtLeast(0).toDp() else Dp.Infinity
-        val placedArt = subcompose(CardSlot.Art) { art(left) }.map { it.measure(width) }
+        // 그림 칸 스크롤은 높이 끝이 있어야 함. 높이를 받지 못한 시험·미리보기는 놓인 자리 높이까지
+        val artSpace = width.copy(maxHeight = constraints.maxHeight)
+        val placedArt = subcompose(CardSlot.Art) { art(left) }.map { it.measure(artSpace) }
         val artTotal = placedArt.sumOf { it.height }
         layout(constraints.maxWidth, artTotal + wordsHeight) {
             var y = 0

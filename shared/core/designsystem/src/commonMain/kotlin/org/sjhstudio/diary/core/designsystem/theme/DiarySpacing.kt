@@ -280,6 +280,9 @@ object DiaryStreakSize {
     /** 그림 칸 안쪽. 얼굴 칸·점 그림 */
     val artPadding: Dp = 28.dp
 
+    /** 기념일 카드 그림 칸 최소 높이. 가장 작은 7일 얼굴 칸(얼굴 32, 위아래 32)과 같음 */
+    val artWindowMin: Dp = 96.dp
+
     /** 7일까지 큰 얼굴 */
     val artFace: Dp = 32.dp
     val artFaceGap: Dp = DiarySpacing.x1

@@ -7,9 +7,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -123,18 +125,35 @@ class AnniversaryCardUiTest {
         onNode(hasText(confirm)).assertIsDisplayed()
     }
 
-    /** 낮은 화면에서는 그림을 절반까지만 줄이고 남는 만큼은 틀이 스크롤 */
+    /** 낮은 화면은 그림을 절반까지만 줄이고 그림 칸만 스크롤. 카드는 주어진 높이 안이고 버튼이 보임 */
     @Test
-    fun art_stops_at_half_size_on_a_short_screen() = runComposeUiTest {
+    fun art_scrolls_in_its_box_on_a_short_screen() = runComposeUiTest {
+        var confirm = ""
+        var limit by mutableStateOf(Dp.Infinity)
+        setContent {
+            confirm = stringResource(Res.string.anniversary_confirm)
+            LongCard(limit)
+        }
+
+        limit = 360.dp
+        waitForIdle()
+        val card = onNodeWithTag(CARD).getBoundsInRoot().height
+        assertTrue(card <= 360.dp, "카드 $card")
+        onNode(hasText(confirm)).assertIsDisplayed()
+        val range = onNode(hasScrollAction()).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        assertTrue(range.maxValue() > 0f, "그림 칸 스크롤 ${range.maxValue()}")
+    }
+
+    /** 글과 버튼이 화면을 다 써도 그림 칸은 가장 작은 그림 칸 높이를 지킴 */
+    @Test
+    fun art_box_keeps_its_least_height_when_words_fill_the_screen() = runComposeUiTest {
         var limit by mutableStateOf(Dp.Infinity)
         setContent { LongCard(limit) }
-        val natural = onNodeWithTag(CARD).getBoundsInRoot().height
 
         limit = 120.dp
         waitForIdle()
-        val card = onNodeWithTag(CARD).getBoundsInRoot().height
-        assertTrue(card in natural / 2..natural, "줄이기 전 $natural, 카드 $card")
-        assertTrue(card > 120.dp, "카드 $card")
+        val window = onNode(hasScrollAction()).getBoundsInRoot().height
+        assertTrue(window >= DiaryStreakSize.artWindowMin - 1.dp, "그림 칸 $window")
     }
 
     @Composable

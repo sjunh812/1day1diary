@@ -66,7 +66,7 @@ internal class MediaJanitor(private val drive: DriveApi, private val cache: Mani
 }
 
 /**
- * 백업이 다시 쓰는 사진의 시각을 목록 파일을 올리기 전에 지움
+ * 목록 파일이 가리킬 사진의 시각을 목록 파일을 올리기 전에 지움
  * 그 사이 다른 기기의 정리가 시각만 보고 휴지통에 넣지 않게 함. 그새 없어진 사진의 해시를 돌려줌
  */
 internal suspend fun DriveApi.reclaim(photos: Collection<DriveFile>): Set<String> {

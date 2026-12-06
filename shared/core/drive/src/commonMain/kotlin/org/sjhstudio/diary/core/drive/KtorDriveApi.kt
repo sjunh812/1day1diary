@@ -139,16 +139,9 @@ class KtorDriveApi(
         chunkResult(response)
     }
 
-    // 드라이브는 휴지통의 파일도 돌려줌. 목록처럼 없는 파일로 봄
     override suspend fun get(fileId: String): DriveFile = call { token ->
-        val json =
-            parse(
-                client.get("$API/files/${fileId.encodeURLParameter()}?fields=${"$FIELDS,trashed".encodeURLParameter()}") {
-                    bearer(token)
-                }
-            )
-        if (json.text("trashed") == "true") throw DriveNotFound()
-        json.asFile()
+        parse(client.get("$API/files/${fileId.encodeURLParameter()}?fields=${LIVE_FIELDS.encodeURLParameter()}") { bearer(token) })
+            .asLiveFile()
     }
 
     override suspend fun download(fileId: String, to: Path): Long = call { token ->
@@ -175,11 +168,11 @@ class KtorDriveApi(
     override suspend fun setProperties(fileId: String, props: Map<String, String?>): DriveFile = call { token ->
         val body = buildJsonObject { putJsonObject("appProperties") { props.forEach { (key, value) -> put(key, value) } } }
         parse(
-            client.patch("$API/files/${fileId.encodeURLParameter()}?fields=${FIELDS.encodeURLParameter()}") {
+            client.patch("$API/files/${fileId.encodeURLParameter()}?fields=${LIVE_FIELDS.encodeURLParameter()}") {
                 bearer(token)
                 setBody(TextContent(body.toString(), ContentType.Application.Json))
             }
-        ).asFile()
+        ).asLiveFile()
     }
 
     override suspend fun trash(fileId: String) {
@@ -345,6 +338,12 @@ class KtorDriveApi(
 
     private fun JsonObject.text(key: String): String? = (this[key] as JsonElement?)?.jsonPrimitive?.contentOrNull
 
+    // 드라이브는 휴지통의 파일도 돌려주고 수정함. 목록처럼 없는 파일로 봄
+    private fun JsonObject.asLiveFile(): DriveFile {
+        if (text("trashed") == "true") throw DriveNotFound()
+        return asFile()
+    }
+
     private fun JsonObject.asFile() = DriveFile(
         id = getValue("id").jsonPrimitive.content,
         name = text("name").orEmpty(),
@@ -361,6 +360,7 @@ class KtorDriveApi(
         private const val API = "https://www.googleapis.com/drive/v3"
         private const val UPLOAD = "https://www.googleapis.com/upload/drive/v3"
         private const val FIELDS = "id,name,size,parents,sha256Checksum,md5Checksum,appProperties,createdTime"
+        private const val LIVE_FIELDS = "$FIELDS,trashed"
         private const val RETRIES = 5
         private const val BUFFER = 64 * 1024
     }

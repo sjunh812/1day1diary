@@ -18,9 +18,12 @@ class GetFileTest {
             HttpClient(MockEngine) {
                 expectSuccess = false
                 engine {
-                    addHandler {
+                    // 드라이브처럼 `fields`에 적은 칸만 돌려줌
+                    addHandler { request ->
+                        val asked = request.url.parameters["fields"].orEmpty().split(',')
+                        val trash = if ("trashed" in asked) ""","trashed":$trashed""" else ""
                         respond(
-                            """{"id":"f1","name":"a.jpg","appProperties":{"diary.kind":"photo"},"trashed":$trashed,""" +
+                            """{"id":"f1","name":"a.jpg","appProperties":{"diary.kind":"photo"}$trash,""" +
                                 """"createdTime":"2026-11-01T00:00:00Z"}""",
                             HttpStatusCode.OK
                         )

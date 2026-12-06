@@ -326,6 +326,8 @@ class BackupRunner(
     /** 사진을 올린 결과 */
     private class PhotoRound(
         val local: List<LocalPhotoRow>,
+        /** 복원한 뒤 아직 받지 못한 사진. 목록 파일이 [local]과 함께 가리킴 */
+        val pending: List<LocalPhotoRow>,
         val inBackup: Set<String>,
         val uploaded: Set<String>,
         val unusable: Set<String>,
@@ -358,7 +360,8 @@ class BackupRunner(
         )
 
         val local = dao.localPhotos()
-        val present = driveHashes - drive.reclaim(local.mapNotNullTo(HashSet()) { driveHashes[it.sha256] })
+        val pending = dao.pendingFiles()
+        val present = driveHashes - drive.reclaim((local + pending).mapNotNullTo(HashSet()) { driveHashes[it.sha256] })
         val missing = local.filter { it.sha256 !in present && it.fileName != null }
         val allowed = cellularOnce || mayUploadPhotos(store.current().photosOnCellular)
         val quotaLimit = drive.about().free
@@ -379,6 +382,7 @@ class BackupRunner(
         val short = if (allowed) missing.filter { it.sha256 !in uploaded && it.sha256 !in unusable }.sumOf { it.byteSize ?: 0 } else 0
         return PhotoRound(
             local,
+            pending,
             inBackup,
             uploaded,
             unusable,
@@ -420,7 +424,6 @@ class BackupRunner(
         now: Instant
     ): SentManifest {
         step(BackupStep.UploadingManifest)
-        val pending = db.backupDao().pendingFiles()
         val format = Manifest.driveFormat(snapshot.newMoods)
         val manifest =
             manifestOf(
@@ -433,7 +436,7 @@ class BackupRunner(
                 deviceName.current(),
                 snapshot,
                 photos.local,
-                pending,
+                photos.pending,
                 photos.inBackup,
                 settings()
             )

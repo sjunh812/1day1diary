@@ -58,9 +58,9 @@ interface DriveApi {
     suspend fun uploadSmall(meta: NewFile, body: FileRef): DriveFile       // 5MB 이하: multipart 한 번
     suspend fun startResumable(meta: NewFile, size: Long): UploadSession   // 그보다 크면
     suspend fun uploadChunk(session: UploadSession, from: Long, body: FileRef): ChunkResult
-    suspend fun get(fileId: String): DriveFile
+    suspend fun get(fileId: String): DriveFile                            // 휴지통의 파일이면 DriveNotFound
     suspend fun download(fileId: String, to: FileRef): Long                // 늘 처음부터 받아 새로 씀
-    suspend fun setProperties(fileId: String, props: Map<String, String?>): DriveFile  // PATCH. 보낸 키만 바꾸고 null이면 지움
+    suspend fun setProperties(fileId: String, props: Map<String, String?>): DriveFile  // PATCH. 보낸 키만 바꾸고 null이면 지움. 휴지통의 파일이면 DriveNotFound
     suspend fun trash(fileId: String)
 }
 

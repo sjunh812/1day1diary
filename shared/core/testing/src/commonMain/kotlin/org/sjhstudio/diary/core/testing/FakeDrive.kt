@@ -152,7 +152,7 @@ class FakeDrive(
 
     override suspend fun setProperties(fileId: String, props: Map<String, String?>): DriveFile = lock.withLock {
         gate()
-        val file = files[fileId] ?: throw DriveNotFound()
+        val file = files[fileId]?.takeUnless { it.trashed } ?: throw DriveNotFound()
         val merged = file.meta.props.toMutableMap()
         props.forEach { (key, value) -> if (value == null) merged.remove(key) else merged[key] = value }
         file.meta = file.meta.copy(props = merged)

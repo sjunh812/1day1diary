@@ -185,6 +185,39 @@ class MediaJanitorTest {
         assertTrue(fs.exists(other.media / "$hash.jpg"))
     }
 
+    /** 복원한 기기의 백업은 아직 받지 못한 사진의 시각도 목록 파일보다 먼저 지움 */
+    @Test
+    fun a_photo_a_restored_device_is_still_fetching_stays_while_its_backup_is_still_going() = runTest {
+        phone.write(KEEP)
+        phone.write("e1")
+        val hash = phone.photo("e1", 0, "받는 중인 사진")
+        phone.backUp()
+        val latest = other.catalog().list().first { it.entry.state == BackupEntryState.Ready }
+        other.applier().apply(other.planner().prepare(latest).plan, "drive")
+        phone.db.entryDao().deletePermanently("e1")
+        phone.pushOutOlderBackups()
+        assertNotNull(markOf(hash))
+        serverNow += 30.days
+        var raced = false
+        val slow =
+            object : DriveApi by drive {
+                override suspend fun uploadSmall(meta: NewFile, body: Path): DriveFile {
+                    if (!raced && meta.name.endsWith(".json")) {
+                        raced = true
+                        phone.backUp()
+                    }
+                    return drive.uploadSmall(meta, body)
+                }
+            }
+
+        other.backUp(slow)
+
+        assertTrue(raced)
+        assertTrue(onDrive(hash))
+        other.fetcher().fetch()
+        assertTrue(fs.exists(other.media / "$hash.jpg"))
+    }
+
     /** 백업에 없다고 적힌 사진도 나중에 드라이브에 오르면 복원한 기기가 받아 감 */
     @Test
     fun a_photo_listed_as_not_in_the_backup_stays() = runTest {
@@ -385,6 +418,32 @@ class MediaJanitorTest {
         phone.backUp(stale)
 
         assertTrue(raced)
+        assertTrue(onDrive(hash))
+    }
+
+    /** 사진 목록을 읽은 뒤 다른 기기가 휴지통에 넣은 사진은 같은 회차에 다시 올림 */
+    @Test
+    fun a_photo_trashed_after_the_list_was_read_is_uploaded_again() = runTest {
+        val hash = phone.unreferencedPhoto("gone", "다시 쓰는 사진")
+        serverNow += 30.days
+        other.write("again")
+        other.photo("again", 0, "다시 쓰는 사진")
+        var raced = false
+        val late =
+            object : DriveApi by drive {
+                override suspend fun setProperties(fileId: String, props: Map<String, String?>): DriveFile {
+                    if (!raced && props == mapOf(DriveLayout.KEY_UNREF_SINCE to null)) {
+                        raced = true
+                        phone.backUp()
+                    }
+                    return drive.setProperties(fileId, props)
+                }
+            }
+
+        assertEquals(1, other.backUp(late).photosUploaded)
+
+        assertTrue(raced)
+        assertTrue(inTrash(hash))
         assertTrue(onDrive(hash))
     }
 

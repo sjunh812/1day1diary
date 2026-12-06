@@ -37,7 +37,8 @@ def main():
         sys.exit(1 if empty else 0)
     if not empty:
         return
-    for table in font["cmap"].tables:
+    # Mac 표 번호는 유니코드가 아니라 다른 글자를 지울 수 있음
+    for table in (t for t in font["cmap"].tables if t.isUnicode()):
         for code in empty & table.cmap.keys():
             del table.cmap[code]
     font.save(path)

@@ -12,7 +12,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +61,7 @@ import org.sjhstudio.diary.core.ui.resources.anniversary_years_line
  * 기념일 카드(Figma "연속 기록 · 기념일 카드 (S1-e)", 스펙 016 US3)
  * 홈 위 가운데 대화상자. 그림이 차오르고 제목, 한 줄, [공유하기]·[확인]
  * [art]를 못 읽었으면 그림 칸 없이 글만, [hardDay]면 한 줄을 차분하게
+ * [filled]면 다 찬 그림부터. 그림이 다 차면 [onFillEnd]
  * 바깥을 누르거나 뒤로 가면 [onDismiss]
  */
 @Composable
@@ -68,10 +71,21 @@ fun AnniversaryCard(
     onShare: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    hardDay: Boolean = false
+    hardDay: Boolean = false,
+    filled: Boolean = false,
+    onFillEnd: () -> Unit = {}
 ) {
     DiaryDialogFrame(onDismiss, modifier, width = DiaryStreakSize.card) { maxHeight ->
-        AnniversaryCardContent(anniversary, art, onShare, onDismiss, maxHeight = maxHeight, hardDay = hardDay)
+        AnniversaryCardContent(
+            anniversary,
+            art,
+            onShare,
+            onDismiss,
+            maxHeight = maxHeight,
+            hardDay = hardDay,
+            filled = filled,
+            onFillEnd = onFillEnd
+        )
     }
 }
 
@@ -88,13 +102,19 @@ fun AnniversaryCardContent(
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
     maxHeight: Dp = Dp.Infinity,
-    hardDay: Boolean = false
+    hardDay: Boolean = false,
+    filled: Boolean = false,
+    onFillEnd: () -> Unit = {}
 ) {
     val colors = DiaryTheme.colors
     val reduceMotion = rememberReduceMotion()
     // 동작 줄이기면 다 찬 그림부터
-    val fill = remember(anniversary) { Animatable(if (reduceMotion) 1f else 0f) }
-    LaunchedEffect(anniversary) { fill.animateTo(1f, tween(FILL_MILLIS, easing = DiaryMotion.decelerate)) }
+    val fill = remember(anniversary) { Animatable(if (reduceMotion || filled) 1f else 0f) }
+    val fillEnd by rememberUpdatedState(onFillEnd)
+    LaunchedEffect(anniversary) {
+        fill.animateTo(1f, tween(FILL_MILLIS, easing = DiaryMotion.decelerate))
+        fillEnd()
+    }
     val padding = DiarySpacing.x6
     // 그림 글자가 1배 크기의 절반보다 작아질 만큼은 줄이지 않음
     val minScale = (HALF_TEXT / LocalDensity.current.fontScale).coerceAtMost(1f)

@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -254,13 +255,17 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     if (streakSheet && !sharing) {
         StreakSheetRoute(onShare = { days -> nav.push(StreakShareKey(days)) }, onDismiss = shell.streakNews::sheetClosed)
     }
+    // 공유 화면에서 돌아오거나 화면을 돌려도 그림이 다시 차오르지 않게 카드 밖에 둠
+    var cardFilled by rememberSaveable(card?.anniversary) { mutableStateOf(false) }
     card?.takeUnless { sharing }?.let { shown ->
         AnniversaryCard(
             shown.anniversary,
             shown.art,
             hardDay = shown.hardDay,
             onShare = { nav.push(StreakShareKey.of(shown.anniversary)) },
-            onDismiss = shell.streakNews::cardClosed
+            onDismiss = shell.streakNews::cardClosed,
+            filled = cardFilled,
+            onFillEnd = { cardFilled = true }
         )
     }
     val adNotice by shell.adNotice.collectAsStateWithLifecycle()

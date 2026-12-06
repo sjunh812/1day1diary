@@ -96,12 +96,30 @@ internal object DateSkeleton {
  * 형식에 쓸 언어 태그
  * 기기 언어가 화면 언어와 같으면 기기 지역까지 따르고(영국 영어의 날짜 순서), 다르면 화면 언어만 씀
  * 이탈리아어 기기에서 영어 화면이 보이면 날짜도 영어
- * 언어 태그가 "zh-Hant"처럼 문자 체계를 달고 있어 앞 부분끼리 견줌
+ * 문자 체계는 화면 언어를 따르고 지역만 기기에서 가져옴. 번체 화면에 간체 요일(周二)이 섞이지 않게
  */
 internal fun formatLocaleTag(language: String, deviceTag: String): String {
     val device = languageTag(deviceTag)
-    return if (device.substringBefore('-').equals(language.substringBefore('-'), ignoreCase = true)) device else language
+    val deviceParts = device.split('-')
+    val screenParts = language.split('-')
+    val script = screenParts.getOrNull(1)?.takeIf { it.length == SCRIPT_LENGTH }
+    // 확장(-u-ca-chinese) 앞까지에서 지역을 찾음
+    val region = deviceParts.drop(1).takeWhile { it.length > 1 }.firstOrNull(::isRegion)
+    return when {
+        !deviceParts.first().equals(screenParts.first(), ignoreCase = true) -> language
+        script == null -> device
+        else -> listOfNotNull(screenParts.first(), script, region).joinToString("-")
+    }
 }
+
+/** 지역 하위 태그: 두 글자(TW)나 세 자리 숫자(419) */
+private fun isRegion(part: String): Boolean =
+    (part.length == REGION_LETTERS && part.all(Char::isLetter)) || (part.length == REGION_DIGITS && part.all(Char::isDigit))
+
+/** 언어 태그의 문자 체계 길이(Hant, Hans) */
+private const val SCRIPT_LENGTH = 4
+private const val REGION_LETTERS = 2
+private const val REGION_DIGITS = 3
 
 /**
  * 날짜·시각 안에서 줄이 바뀌지 않게 띄어쓰기를 줄바꿈 없는 공백으로 바꿈

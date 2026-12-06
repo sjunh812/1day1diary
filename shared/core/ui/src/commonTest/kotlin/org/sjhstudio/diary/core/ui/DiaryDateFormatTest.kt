@@ -15,13 +15,26 @@ class DiaryDateFormatTest {
         assertEquals("es-MX", formatLocaleTag("es", "es_MX"))
         // 화면 언어 태그에 문자 체계가 붙어도 홍콩 지역을 따름
         assertEquals("zh-Hant-HK", formatLocaleTag("zh-Hant", "zh-Hant-HK"))
+        assertEquals("zh-Hans-CN", formatLocaleTag("zh-Hans", "zh-Hans-CN"))
+        assertEquals("zh-Hant-TW", formatLocaleTag("zh-Hant", "zh-Hant_TW"))
+    }
+
+    // 문자 체계는 화면을 따름. 기기 태그에 문자 체계가 없거나 달라도 지역만 가져옴
+    @Test
+    fun scriptFollowsTheScreenLanguage() {
+        assertEquals("zh-Hant-CN", formatLocaleTag("zh-Hant", "zh-CN"))
+        assertEquals("zh-Hant-HK", formatLocaleTag("zh-Hant", "zh-HK"))
+        assertEquals("zh-Hans-SG", formatLocaleTag("zh-Hans", "zh-SG"))
+        assertEquals("zh-Hant-TW", formatLocaleTag("zh-Hant", "zh-Hans-TW-u-ca-chinese"))
+        assertEquals("zh-Hant", formatLocaleTag("zh-Hant", "zh"))
+        assertEquals("zh-Hant", formatLocaleTag("zh-Hant", "zh-u-ca-chinese"))
     }
 
     @Test
     fun screenLanguageWinsWhenDeviceLanguageIsNotSupported() {
         // 이탈리아어 기기는 영어 화면이 보이고 날짜도 영어
         assertEquals("en", formatLocaleTag("en", "it-IT"))
-        assertEquals("en", formatLocaleTag("en", "zh-Hans-CN"))
+        assertEquals("en", formatLocaleTag("en", "ru-RU"))
     }
 
     // 문장 안에서 "11월 / 12일"처럼 끊기지 않게 함

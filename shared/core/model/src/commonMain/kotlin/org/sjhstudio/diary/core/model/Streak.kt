@@ -22,6 +22,9 @@ data class Streak(
     /** 지금 연속 밖에도 쓴 날이 있음 */
     val brokenBefore: Boolean
 ) {
+    /** 지금 연속의 마지막 날. 오늘 썼으면 오늘, 아직이면 어제. 연속이 없으면 null */
+    val end: LocalDate? get() = start?.plus(DatePeriod(days = current - 1))
+
     companion object {
         val NONE = Streak(0, writtenToday = false, start = null, longest = 0, daysWritten = 0, brokenBefore = false)
 

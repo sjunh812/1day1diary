@@ -18,8 +18,11 @@ sealed interface SaveNews {
     /** "저장했어요". 연속 토스트도 기념일 카드도 없는 저장 */
     data object Saved : SaveNews
 
-    /** "🔥 N일째 일기를 썼어요". 저장 토스트를 대신함 */
-    data class Streak(val days: Int) : SaveNews
+    /**
+     * "🔥 N일째 일기를 썼어요". 저장 토스트를 대신함
+     * [hardDay]면 3일째에도 작심삼일 농담 없이 기본 문구
+     */
+    data class Streak(val days: Int, val hardDay: Boolean = false) : SaveNews
 
     /** 연속 토스트·카드·기록 시트가 닫힌 뒤 알림 허용을 한 번 물음(스펙 016 US4.4) */
     data object AskNotification : SaveNews
@@ -28,8 +31,11 @@ sealed interface SaveNews {
 /** 띄운 소식. 같은 소식이 이어져도 앱 틀이 새 소식으로 보고 [id]로 닫음 */
 data class ShownNews(val id: Long, val news: SaveNews)
 
-/** 띄운 기념일 카드. 그림을 못 읽었으면 [art]가 null */
-data class AnniversaryCardState(val anniversary: Anniversary, val art: StreakArt?)
+/**
+ * 띄운 기념일 카드. 그림을 못 읽었으면 [art]가 null
+ * [hardDay]는 그날 힘든 기분. 한 줄을 차분한 문구로
+ */
+data class AnniversaryCardState(val anniversary: Anniversary, val art: StreakArt?, val hardDay: Boolean = false)
 
 /** 앱 틀이 띄우고 닫는 저장 뒤 소식, 기념일 카드, 기록 시트 */
 interface StreakNews {
@@ -104,7 +110,7 @@ internal class StreakNewsTurn(
         val card = anniversary()
         if (!card) {
             if (grown == null) return false
-            show(SaveNews.Streak(grown))
+            show(SaveNews.Streak(grown, streaks.lastDayHard()))
         }
         askNotification()
         return true
@@ -144,7 +150,7 @@ internal class StreakNewsTurn(
                 if (_card.value != null) return@withLock false
                 val anniversary = streaks.anniversary() ?: return@withLock false
                 // 그림을 읽고 띄운 뒤에 본 것으로 적음. 읽는 사이 거두면 다음에 다시 뜸
-                _card.value = AnniversaryCardState(anniversary, streaks.art(anniversary))
+                _card.value = AnniversaryCardState(anniversary, streaks.art(anniversary), streaks.lastDayHard())
                 // 띄운 카드는 차례를 거둬도 본 것으로 남김
                 withContext(NonCancellable) { streaks.markShown(anniversary) }
                 true

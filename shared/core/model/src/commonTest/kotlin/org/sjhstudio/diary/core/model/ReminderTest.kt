@@ -33,6 +33,16 @@ class ReminderTest {
         assertEquals(StreakReminderCopy(8, StreakReminderBody.KeepGoing), StreakReminderCopy.of(7))
     }
 
+    /** 어제가 힘든 기분이면 재촉하는 말 대신 오늘 하루를 청함. 첫날과 기념일 전날은 그대로 */
+    @Test
+    fun hard_day_softens_pushing_bodies_only() {
+        assertEquals(StreakReminderCopy(2, StreakReminderBody.FirstDay), StreakReminderCopy.of(1, hardDay = true))
+        assertEquals(StreakReminderCopy(3, StreakReminderBody.Gentle), StreakReminderCopy.of(2, hardDay = true))
+        assertEquals(StreakReminderCopy(4, StreakReminderBody.Gentle), StreakReminderCopy.of(3, hardDay = true))
+        assertEquals(StreakReminderCopy(7, StreakReminderBody.BeforeMilestone(7)), StreakReminderCopy.of(6, hardDay = true))
+        assertEquals(StreakReminderCopy.of(4, hardDay = true), dueStreakReminder(streak(current = 4, writtenToday = false), hardDay = true))
+    }
+
     @Test
     fun only_seven_is_called_a_week() {
         assertTrue(StreakReminderBody.BeforeMilestone(7).isWeek)

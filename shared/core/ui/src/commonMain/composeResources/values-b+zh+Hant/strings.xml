@@ -49,6 +49,7 @@
         <item quantity="other">連續寫日記第%1$s天</item>
     </plurals>
     <string name="anniversary_week_line">整整一週，一天都沒有漏掉。</string>
+    <string name="anniversary_week_line_hard">就算是難熬的日子，也沒有漏掉。</string>
     <string name="anniversary_since_line">從%1$s起一天都沒有漏掉。</string>
     <plurals name="anniversary_years_line">
         <item quantity="other">已經每天寫了%1$s年多。第一天是%2$s。</item>

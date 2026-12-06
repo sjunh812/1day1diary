@@ -49,6 +49,7 @@
         <item quantity="other">%1$s일째 일기를 썼어요</item>
     </plurals>
     <string name="anniversary_week_line">일주일 동안 하루도 빠지지 않았어요.</string>
+    <string name="anniversary_week_line_hard">힘든 날에도 빠뜨리지 않고 적어뒀어요.</string>
     <string name="anniversary_since_line">%1$s부터 하루도 빠지지 않았어요.</string>
     <plurals name="anniversary_years_line">
         <item quantity="other">%1$s년 넘게 매일 썼어요. 첫날은 %2$s이에요.</item>

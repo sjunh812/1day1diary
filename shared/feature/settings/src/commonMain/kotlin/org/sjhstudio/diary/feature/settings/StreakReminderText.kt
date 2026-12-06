@@ -8,6 +8,7 @@ import org.sjhstudio.diary.core.model.StreakReminderCopy
 import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.feature.settings.resources.Res
 import org.sjhstudio.diary.feature.settings.resources.streak_notify_first
+import org.sjhstudio.diary.feature.settings.resources.streak_notify_gentle
 import org.sjhstudio.diary.feature.settings.resources.streak_notify_hurdle
 import org.sjhstudio.diary.feature.settings.resources.streak_notify_keep
 import org.sjhstudio.diary.feature.settings.resources.streak_notify_milestone
@@ -31,6 +32,8 @@ suspend fun streakReminderText(copy: StreakReminderCopy): ReminderText {
                 }
 
             StreakReminderBody.KeepGoing -> getString(Res.string.streak_notify_keep)
+
+            StreakReminderBody.Gentle -> getString(Res.string.streak_notify_gentle)
         }
     return ReminderText(title, body)
 }

@@ -42,7 +42,7 @@ class StreakReminderRepository(
         if (!dataReady()) return
         val plan =
             if (preferences.enabled.first()) {
-                streakReminderPlan(streaks.streak.first(), streaks.reminderHour(), clock.now(), timeZone())
+                streakReminderPlan(streaks.streak.first(), streaks.reminderHour(), clock.now(), timeZone(), streaks.lastDayHard())
             } else {
                 null
             }
@@ -55,7 +55,7 @@ class StreakReminderRepository(
      */
     suspend fun due(): ReminderText? {
         if (!preferences.enabled.first() || !dataReady()) return null
-        return dueStreakReminder(streaks.streak.first())?.let { text(it) }
+        return dueStreakReminder(streaks.streak.first(), streaks.lastDayHard())?.let { text(it) }
     }
 
     /** 저장 뒤 알림 권한을 물을지. 연속 알림이 켜져 있고, 허용 전이고, 앞서 묻지 않았을 때 한 번 */

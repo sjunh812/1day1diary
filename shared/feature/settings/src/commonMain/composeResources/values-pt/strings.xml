@@ -235,4 +235,5 @@
         <item quantity="other">Falta um dia para chegar a %1$s dias.</item>
     </plurals>
     <string name="streak_notify_keep">Seria uma pena parar agora.</string>
+    <string name="streak_notify_gentle">Você escreveu todos os dias até ontem. Conte como foi hoje também.</string>
 </resources>

@@ -50,11 +50,13 @@ class StreakNewsHostUiTest {
         var two = ""
         var three = ""
         var five = ""
+        var plainThree = ""
         var action = ""
         setContent {
             two = stringResource(Res.string.streak_toast_two)
             three = stringResource(Res.string.streak_toast_three)
             five = pluralStringResource(Res.plurals.streak_toast, 5, "5")
+            plainThree = pluralStringResource(Res.plurals.streak_toast, 3, "3")
             action = stringResource(Res.string.streak_toast_action)
             DiaryTheme(darkTheme = false) {
                 StreakNewsHost(news, toast)
@@ -75,6 +77,11 @@ class StreakNewsHostUiTest {
         waitUntil(timeoutMillis = 2_000) { onAllNodes(hasText(five)).fetchSemanticsNodes().isNotEmpty() }
         waitUntil(timeoutMillis = 10_000) { news.closed.size == 3 }
 
-        assertEquals(listOf(0L to true, 1L to false, 2L to false), news.closed)
+        // 힘든 기분인 날 3일째는 농담 없이 기본 문구
+        news.shown.value = ShownNews(3, SaveNews.Streak(3, hardDay = true))
+        waitUntil(timeoutMillis = 2_000) { onAllNodes(hasText(plainThree)).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 10_000) { news.closed.size == 4 }
+
+        assertEquals(listOf(0L to true, 1L to false, 2L to false, 3L to false), news.closed)
     }
 }

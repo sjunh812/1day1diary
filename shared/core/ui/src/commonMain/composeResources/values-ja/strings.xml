@@ -49,6 +49,7 @@
         <item quantity="other">日記を書いて%1$s日目です</item>
     </plurals>
     <string name="anniversary_week_line">1週間、1日も欠かさず書きました。</string>
+    <string name="anniversary_week_line_hard">しんどい日も、欠かさず書き残しました。</string>
     <string name="anniversary_since_line">%1$sから1日も欠かさず書いています。</string>
     <plurals name="anniversary_years_line">
         <item quantity="other">%1$s年以上、毎日書いています。初日は%2$sです。</item>

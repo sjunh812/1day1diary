@@ -55,19 +55,26 @@ sealed interface StreakReminderBody {
     }
 
     data object KeepGoing : StreakReminderBody
+
+    /** 어제까지 2일 이상이고 어제 힘든 기분. 재촉하지 않고 오늘 하루를 청함 */
+    data object Gentle : StreakReminderBody
 }
 
 /** 연속 알림 문구. [days]는 오늘 쓰면 되는 연속 날수 */
 data class StreakReminderCopy(val days: Int, val body: StreakReminderBody) {
     companion object {
-        /** [throughYesterday]는 어제까지 이은 날수(1 이상) */
-        fun of(throughYesterday: Int): StreakReminderCopy {
+        /**
+         * [throughYesterday]는 어제까지 이은 날수(1 이상)
+         * [hardDay]는 연속의 마지막 날이 힘든 기분. 기념일 전날은 날수만 말해 그대로
+         */
+        fun of(throughYesterday: Int, hardDay: Boolean = false): StreakReminderCopy {
             val days = throughYesterday + 1
             val body =
                 when {
                     throughYesterday == 1 -> StreakReminderBody.FirstDay
-                    throughYesterday == 2 -> StreakReminderBody.Hurdle
                     MilestoneLadder.STREAK.isMilestone(days) -> StreakReminderBody.BeforeMilestone(days)
+                    hardDay -> StreakReminderBody.Gentle
+                    throughYesterday == 2 -> StreakReminderBody.Hurdle
                     else -> StreakReminderBody.KeepGoing
                 }
             return StreakReminderCopy(days, body)
@@ -82,17 +89,17 @@ data class StreakReminderPlan(val at: Instant, val copy: StreakReminderCopy)
  * 연속 알림을 걸 때와 문구. 걸 것이 없으면 null
  * 오늘 썼으면 내일 [hour]시, 어제까지 이었고 오늘 아직이면 오늘 [hour]시(지났으면 없음), 연속이 없으면 없음
  */
-fun streakReminderPlan(streak: Streak, hour: Int, now: Instant, zone: TimeZone): StreakReminderPlan? {
+fun streakReminderPlan(streak: Streak, hour: Int, now: Instant, zone: TimeZone, hardDay: Boolean = false): StreakReminderPlan? {
     if (streak.current <= 0) return null
     val today = now.toLocalDateTime(zone).date
     val day = if (streak.writtenToday) today.plus(ONE_DAY) else today
     val at = LocalDateTime(day, LocalTime(hour, 0)).toInstant(zone)
-    return if (at > now) StreakReminderPlan(at, StreakReminderCopy.of(streak.current)) else null
+    return if (at > now) StreakReminderPlan(at, StreakReminderCopy.of(streak.current, hardDay)) else null
 }
 
 /** 지금 보낼 연속 알림 문구. 오늘 이미 썼거나 연속이 없으면 null */
-fun dueStreakReminder(streak: Streak): StreakReminderCopy? =
-    StreakReminderCopy.of(streak.current).takeIf { streak.current > 0 && !streak.writtenToday }
+fun dueStreakReminder(streak: Streak, hardDay: Boolean = false): StreakReminderCopy? =
+    StreakReminderCopy.of(streak.current, hardDay).takeIf { streak.current > 0 && !streak.writtenToday }
 
 private const val WEEK_DAYS = 7
 private const val DAILY_REMINDER_DAYS = 14

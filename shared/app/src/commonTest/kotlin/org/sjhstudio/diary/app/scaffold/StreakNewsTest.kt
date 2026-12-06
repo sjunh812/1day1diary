@@ -106,6 +106,24 @@ class StreakNewsTest {
         assertEquals(0, fixture.reviews)
     }
 
+    /** 그날 힘든 기분이면 토스트와 카드가 그 사실을 들고 감 */
+    @Test
+    fun hard_day_is_carried_to_the_toast_and_the_card() = runTest(dispatcher) {
+        fixture.streaks.hardDay = true
+        val shell = growingShell(3, FakeAds(due = false))
+        val news = newsOf(shell)
+        shell.saved("e1")
+        advanceUntilIdle()
+        assertEquals(listOf<SaveNews>(SaveNews.Streak(3, hardDay = true)), news)
+
+        val card = Anniversary.StreakDays(7, LocalDate(2026, 12, 1))
+        fixture.streaks.nextAnniversary = card
+        fixture.streaks.streak.value = streakOf(7)
+        shell.saved("e2")
+        advanceUntilIdle()
+        assertEquals(AnniversaryCardState(card, art = null, hardDay = true), shell.streakNews.card.value)
+    }
+
     /** 광고가 떠 있는 동안은 소식을 띄우지 않고 닫힌 뒤에 띄움 */
     @Test
     fun toast_waits_until_the_ad_closes() = runTest(dispatcher) {

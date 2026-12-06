@@ -256,6 +256,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
         AnniversaryCard(
             shown.anniversary,
             shown.art,
+            hardDay = shown.hardDay,
             onShare = { nav.push(StreakShareKey.of(shown.anniversary)) },
             onDismiss = shell.streakNews::cardClosed
         )

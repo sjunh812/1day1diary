@@ -54,6 +54,17 @@ class StreakReminderRepositoryTest {
         assertEquals(Instant.parse("2026-12-05T13:00:00Z") to ReminderText("3", copy.body.toString()), scheduler.last)
     }
 
+    /** 어제 힘든 기분이면 걸어 둘 때도, 울릴 때도 차분한 문구 */
+    @Test
+    fun hard_last_day_uses_the_gentle_body() = runTest {
+        streaks.hardDay = true
+        streaks.streak.value = streak(current = 3, writtenToday = false)
+        repository.refresh()
+        val gentle = StreakReminderCopy.of(3, hardDay = true).body.toString()
+        assertEquals(gentle, scheduler.last?.second?.body)
+        assertEquals(gentle, repository.due()?.body)
+    }
+
     /** 오늘 저장하면 오늘 것을 바꿔 내일 하나만 */
     @Test
     fun saving_today_moves_it_to_tomorrow() = runTest {

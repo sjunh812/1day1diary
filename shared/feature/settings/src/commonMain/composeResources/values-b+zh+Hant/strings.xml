@@ -229,4 +229,5 @@
         <item quantity="other">距離%1$s天只剩一天。</item>
     </plurals>
     <string name="streak_notify_keep">在這裡停下太可惜了。</string>
+    <string name="streak_notify_gentle">到昨天為止每天都有寫。今天過得怎麼樣，也說給我們聽吧。</string>
 </resources>

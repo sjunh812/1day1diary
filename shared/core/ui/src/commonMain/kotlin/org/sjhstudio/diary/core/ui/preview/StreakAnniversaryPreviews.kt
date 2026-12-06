@@ -50,11 +50,11 @@ private val writtenSample = writtenArt(run(LocalDate(2022, 3, 1), 1720).filterKe
 private val manyYears = StreakArt.Written((1999..2026).map { YearWritten(it, days = 120, length = 365) })
 
 @Composable
-private fun Card(anniversary: Anniversary, art: StreakArt?, dark: Boolean = false, maxHeight: Dp = Dp.Infinity) =
+private fun Card(anniversary: Anniversary, art: StreakArt?, dark: Boolean = false, maxHeight: Dp = Dp.Infinity, hardDay: Boolean = false) =
     DiaryTheme(darkTheme = dark) {
         Box(Modifier.background(DiaryTheme.colors.scrim).padding(24.dp)) {
             Box(Modifier.width(342.dp).background(DiaryTheme.colors.surface)) {
-                AnniversaryCardContent(anniversary, art, onShare = {}, onConfirm = {}, maxHeight = maxHeight)
+                AnniversaryCardContent(anniversary, art, onShare = {}, onConfirm = {}, maxHeight = maxHeight, hardDay = hardDay)
             }
         }
     }
@@ -69,6 +69,14 @@ private fun WeekLight() = Card(week, weekArt)
 @Preview(name = "기념일 카드 · 7일 · 다크", locale = "ko")
 @Composable
 private fun WeekDark() = Card(week, weekArt, dark = true)
+
+@Preview(name = "기념일 카드 · 7일 · 힘든 기분인 날", locale = "ko")
+@Composable
+private fun WeekHardDay() = Card(week, weekArt, hardDay = true)
+
+@Preview(name = "기념일 카드 · 7일 · 힘든 기분인 날 · 다크", locale = "ko")
+@Composable
+private fun WeekHardDayDark() = Card(week, weekArt, dark = true, hardDay = true)
 
 @Preview(name = "기념일 카드 · 50일 · 작은 얼굴", locale = "ko")
 @Composable

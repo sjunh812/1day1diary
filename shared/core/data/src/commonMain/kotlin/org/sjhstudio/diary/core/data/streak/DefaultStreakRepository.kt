@@ -20,6 +20,7 @@ import org.sjhstudio.diary.core.data.diary.toDayMoods
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.datastore.StreakStore
 import org.sjhstudio.diary.core.model.Anniversary
+import org.sjhstudio.diary.core.model.MoodTone
 import org.sjhstudio.diary.core.model.RecentDay
 import org.sjhstudio.diary.core.model.Streak
 import org.sjhstudio.diary.core.model.StreakArt
@@ -34,6 +35,7 @@ import org.sjhstudio.diary.core.model.recentDaysRange
 import org.sjhstudio.diary.core.model.streakArt
 import org.sjhstudio.diary.core.model.streakRange
 import org.sjhstudio.diary.core.model.streakReminderHour
+import org.sjhstudio.diary.core.model.tone
 import org.sjhstudio.diary.core.model.usualHour
 import org.sjhstudio.diary.core.model.withPassed
 import org.sjhstudio.diary.core.model.writtenArt
@@ -132,6 +134,16 @@ class DefaultStreakRepository(
                 }
             }
         return streakReminderHour(usualHour(latest, timeZone()))
+    }
+
+    /** 그날 기분은 달력과 같이 마지막으로 고른 기분 */
+    override suspend fun lastDayHard(): Boolean = orElseOnFailure(false) {
+        withContext(compute) {
+            val day = today.read()
+            val end = Streak.of(entries.writtenDates(day.toString()).first().toDates(), day).end ?: return@withContext false
+            val moods = toDayMoods(entries.dayMoods(end.toString(), end.toString()).first())
+            moods[end]?.mood?.tone == MoodTone.HARD
+        }
     }
 
     /** 쓰기 알림을 줄일지 볼 마지막으로 쓴 날 */

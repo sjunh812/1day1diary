@@ -16,7 +16,8 @@ class FakeStreakRepository(
     var nextAnniversary: Anniversary? = null,
     var hour: Int = DEFAULT_HOUR,
     var last: LocalDate? = null,
-    var art: StreakArt? = null
+    var art: StreakArt? = null,
+    var hardDay: Boolean = false
 ) : StreakRepository {
     override val streak = MutableStateFlow(streak)
     override val recentDays = MutableStateFlow(recent)
@@ -45,6 +46,8 @@ class FakeStreakRepository(
     }
 
     override suspend fun reminderHour(): Int = hour
+
+    override suspend fun lastDayHard(): Boolean = hardDay
 
     override suspend fun lastWritten(): LocalDate? = last
 

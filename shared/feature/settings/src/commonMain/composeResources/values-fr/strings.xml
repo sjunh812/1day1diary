@@ -235,4 +235,5 @@
         <item quantity="other">Plus qu’un jour avant %1$s jours.</item>
     </plurals>
     <string name="streak_notify_keep">Ce serait dommage de s’arrêter maintenant.</string>
+    <string name="streak_notify_gentle">Vous avez écrit chaque jour jusqu’à hier. Racontez-nous aussi votre journée.</string>
 </resources>

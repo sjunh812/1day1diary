@@ -36,9 +36,9 @@ internal fun StreakNewsHost(streakNews: StreakNews, toast: DiaryToastState) {
 
                 is SaveNews.Streak -> {
                     val text =
-                        when (news.days) {
-                            2 -> getString(Res.string.streak_toast_two)
-                            3 -> getString(Res.string.streak_toast_three)
+                        when {
+                            news.days == 2 -> getString(Res.string.streak_toast_two)
+                            news.days == 3 && !news.hardDay -> getString(Res.string.streak_toast_three)
                             else -> getPluralString(Res.plurals.streak_toast, news.days, news.days.grouped())
                         }
                     toast.show(text, getString(Res.string.streak_toast_action)) == DiaryToastResult.ActionPerformed

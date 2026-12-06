@@ -46,6 +46,7 @@ import org.sjhstudio.diary.core.ui.resources.anniversary_share
 import org.sjhstudio.diary.core.ui.resources.anniversary_since_line
 import org.sjhstudio.diary.core.ui.resources.anniversary_streak_title
 import org.sjhstudio.diary.core.ui.resources.anniversary_week_line
+import org.sjhstudio.diary.core.ui.resources.anniversary_week_line_hard
 import org.sjhstudio.diary.core.ui.resources.anniversary_written_line
 import org.sjhstudio.diary.core.ui.resources.anniversary_written_title
 import org.sjhstudio.diary.core.ui.resources.anniversary_years_line
@@ -53,13 +54,20 @@ import org.sjhstudio.diary.core.ui.resources.anniversary_years_line
 /**
  * 기념일 카드(Figma "연속 기록 · 기념일 카드 (S1-e)", 스펙 016 US3)
  * 홈 위 가운데 대화상자. 그림이 차오르고 제목, 한 줄, [공유하기]·[확인]
- * [art]를 못 읽었으면 그림 칸 없이 글만
+ * [art]를 못 읽었으면 그림 칸 없이 글만, [hardDay]면 한 줄을 차분하게
  * 바깥을 누르거나 뒤로 가면 [onDismiss]
  */
 @Composable
-fun AnniversaryCard(anniversary: Anniversary, art: StreakArt?, onShare: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+fun AnniversaryCard(
+    anniversary: Anniversary,
+    art: StreakArt?,
+    onShare: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    hardDay: Boolean = false
+) {
     DiaryDialogFrame(onDismiss, modifier, width = DiaryStreakSize.card) { maxHeight ->
-        AnniversaryCardContent(anniversary, art, onShare, onDismiss, maxHeight = maxHeight)
+        AnniversaryCardContent(anniversary, art, onShare, onDismiss, maxHeight = maxHeight, hardDay = hardDay)
     }
 }
 
@@ -74,7 +82,8 @@ fun AnniversaryCardContent(
     onShare: () -> Unit,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
-    maxHeight: Dp = Dp.Infinity
+    maxHeight: Dp = Dp.Infinity,
+    hardDay: Boolean = false
 ) {
     val colors = DiaryTheme.colors
     val reduceMotion = rememberReduceMotion()
@@ -108,13 +117,13 @@ fun AnniversaryCardContent(
             }
         }
     ) {
-        AnniversaryWords(anniversary, hasArt = art != null, onShare, onConfirm)
+        AnniversaryWords(anniversary, hasArt = art != null, hardDay, onShare, onConfirm)
     }
 }
 
 /** 제목, 한 줄, [공유하기]·[확인] */
 @Composable
-private fun AnniversaryWords(anniversary: Anniversary, hasArt: Boolean, onShare: () -> Unit, onConfirm: () -> Unit) {
+private fun AnniversaryWords(anniversary: Anniversary, hasArt: Boolean, hardDay: Boolean, onShare: () -> Unit, onConfirm: () -> Unit) {
     val colors = DiaryTheme.colors
     val type = DiaryTheme.typography
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -124,7 +133,7 @@ private fun AnniversaryWords(anniversary: Anniversary, hasArt: Boolean, onShare:
             style = type.title1.copy(color = colors.textPrimary, textAlign = TextAlign.Center)
         )
         PhraseText(
-            anniversaryLine(anniversary),
+            anniversaryLine(anniversary, hardDay),
             modifier = Modifier.padding(top = DiarySpacing.x2),
             style = type.body.copy(color = colors.textSecondary, textAlign = TextAlign.Center)
         )
@@ -176,9 +185,10 @@ fun anniversaryTitle(anniversary: Anniversary): String = when (anniversary) {
 /**
  * 카드 한 줄
  * 7일은 일주일, 1년까지는 첫날(해가 다르면 연도까지), 1년 넘으면 햇수와 첫날
+ * 7일에 그날 힘든 기분([hardDay])이면 축하 대신 적어둔 것을 알아봄. 날짜만 말하는 줄은 그대로
  */
 @Composable
-fun anniversaryLine(anniversary: Anniversary): String {
+fun anniversaryLine(anniversary: Anniversary, hardDay: Boolean = false): String {
     val dates = rememberDiaryDateFormat()
     val today = rememberToday()
     return when (anniversary) {
@@ -189,6 +199,7 @@ fun anniversaryLine(anniversary: Anniversary): String {
             val end = streakRange(start, anniversary.days).end
             val years = start.yearsUntil(end)
             when {
+                anniversary.days == WEEK && hardDay -> stringResource(Res.string.anniversary_week_line_hard)
                 anniversary.days == WEEK -> stringResource(Res.string.anniversary_week_line)
                 years >= 1 -> pluralStringResource(Res.plurals.anniversary_years_line, years, years.grouped(), dates.fullDate(start))
                 else -> stringResource(Res.string.anniversary_since_line, firstDay(start, today, dates::monthDay, dates::fullDate))

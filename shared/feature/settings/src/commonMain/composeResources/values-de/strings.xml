@@ -241,4 +241,5 @@
         <item quantity="other">Noch ein Tag bis zu %1$s Tagen.</item>
     </plurals>
     <string name="streak_notify_keep">Zu schade, um jetzt aufzuhören.</string>
+    <string name="streak_notify_gentle">Du hast bis gestern jeden Tag geschrieben. Erzähl auch von heute.</string>
 </resources>

@@ -34,6 +34,7 @@ import org.sjhstudio.diary.core.ui.resources.anniversary_confirm
 import org.sjhstudio.diary.core.ui.resources.anniversary_share
 import org.sjhstudio.diary.core.ui.resources.anniversary_streak_title
 import org.sjhstudio.diary.core.ui.resources.anniversary_week_line
+import org.sjhstudio.diary.core.ui.resources.anniversary_week_line_hard
 import org.sjhstudio.diary.core.ui.resources.anniversary_written_line
 import org.sjhstudio.diary.core.ui.resources.anniversary_written_title
 
@@ -68,6 +69,23 @@ class AnniversaryCardUiTest {
         onNode(hasText(confirm)).performClick()
         assertEquals(1, shares)
         assertEquals(1, confirms)
+    }
+
+    /** 그날 힘든 기분이면 7일 한 줄만 차분한 문구 */
+    @Test
+    fun hard_day_week_card_uses_the_gentle_line() = runComposeUiTest {
+        var hard = ""
+        var week = ""
+        setContent {
+            hard = stringResource(Res.string.anniversary_week_line_hard)
+            week = stringResource(Res.string.anniversary_week_line)
+            DiaryTheme(darkTheme = false) {
+                AnniversaryCardContent(Anniversary.StreakDays(7, LocalDate(2026, 11, 29)), art = null, onShare = {
+                }, onConfirm = {}, hardDay = true)
+            }
+        }
+        onNode(hasText(hard)).assertExists()
+        onNode(hasText(week)).assertDoesNotExist()
     }
 
     /** 그림을 못 읽어도 글과 버튼은 그대로 */

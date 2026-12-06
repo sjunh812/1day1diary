@@ -29,6 +29,12 @@ interface StreakRepository {
     /** 연속 알림 시(0~23) */
     suspend fun reminderHour(): Int
 
+    /**
+     * 지금 연속의 마지막 날(오늘 썼으면 오늘, 아직이면 어제)에 고른 기분이 힘든 기분인지
+     * 카드·토스트·연속 알림 문구를 차분하게 고름. 연속이 없거나 읽지 못하면 거짓
+     */
+    suspend fun lastDayHard(): Boolean
+
     /** 오늘까지 마지막으로 쓴 날. 쓴 적이 없거나 읽지 못하면 null */
     suspend fun lastWritten(): LocalDate?
 

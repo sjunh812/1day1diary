@@ -238,4 +238,5 @@
         <item quantity="other">%1$s日まであと1日です。</item>
     </plurals>
     <string name="streak_notify_keep">ここでやめるのはもったいないです。</string>
+    <string name="streak_notify_gentle">昨日まで毎日書いてきました。今日の一日も聞かせてください。</string>
 </resources>

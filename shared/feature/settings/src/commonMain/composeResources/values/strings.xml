@@ -246,4 +246,5 @@
         <item quantity="other">One day left until %1$s days.</item>
     </plurals>
     <string name="streak_notify_keep">Too good a streak to stop now.</string>
+    <string name="streak_notify_gentle">You've written every day through yesterday. Tell us about today, too.</string>
 </resources>

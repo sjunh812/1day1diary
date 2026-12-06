@@ -240,6 +240,22 @@ class StreakRepositoryTest {
         assertTrue(repo.wasNotificationAsked())
     }
 
+    /** 연속의 마지막 날(오늘 아직이면 어제) 마지막 기분으로 봄. 끊겼거나 기분이 없으면 거짓 */
+    @Test
+    fun last_day_hard_reads_the_last_mood_of_the_run_end() = runTest {
+        val repo = repo()
+        assertFalse(repo.lastDayHard())
+        write(2, mood = Mood.GOOD)
+        write(1, mood = Mood.TIRED)
+        assertTrue(repo.lastDayHard())
+        db.seed(entry("later", date = day(1).toString(), time = "23:00", mood = Mood.CALM))
+        assertFalse(repo.lastDayHard())
+        write(0, mood = Mood.SAD)
+        assertTrue(repo.lastDayHard())
+        write(0)
+        assertTrue(repo.lastDayHard())
+    }
+
     /** 연속 그림은 그 연속의 날만, 그날 마지막 기분으로. 휴지통 일기는 뺌 */
     @Test
     fun streak_art_reads_moods_of_the_run() = runTest {

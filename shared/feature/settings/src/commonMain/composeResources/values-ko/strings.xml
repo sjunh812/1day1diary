@@ -238,4 +238,5 @@
         <item quantity="other">%1$s일까지 하루 남았어요.</item>
     </plurals>
     <string name="streak_notify_keep">여기서 멈추기엔 아까워요.</string>
+    <string name="streak_notify_gentle">어제까지 매일 써왔어요. 오늘 하루도 들려주세요.</string>
 </resources>

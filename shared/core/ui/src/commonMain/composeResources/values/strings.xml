@@ -50,6 +50,7 @@
         <item quantity="other">Day %1$s of writing every day</item>
     </plurals>
     <string name="anniversary_week_line">You haven't missed a single day all week.</string>
+    <string name="anniversary_week_line_hard">Even on a hard day, you still wrote it down.</string>
     <string name="anniversary_since_line">You haven't missed a day since %1$s.</string>
     <plurals name="anniversary_years_line">
         <item quantity="one">Over %1$s year of writing every day. Day one was %2$s.</item>

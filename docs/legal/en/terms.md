@@ -32,7 +32,7 @@ All rights to the entries, photos, and other content you create belong to you. T
 
 ## 4. Backup and responsibility
 
-Your entries are stored only on your device and in the Google Drive you choose, and the developer doesn't keep copies. So if you lose your device or delete the app without a backup, we can't restore your entries. Please manage your Google Drive storage and account yourself.
+Your entries are stored only on your device and in the backups you choose (Google Drive and iCloud Backup), and the developer doesn't keep copies. So if you lose your device or delete the app without a backup, we can't restore your entries. Please manage your Google Drive storage and account yourself.
 
 To the extent permitted by law, the developer isn't responsible for data loss without the developer's intent or gross negligence, or for failures of your device, the stores, or Google Drive.
 

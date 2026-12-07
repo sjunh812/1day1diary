@@ -20,6 +20,7 @@
 | 5. 일본 Zenn·Qiita | 올리지 않음 |
 | 6. AlternativeTo | **제출**(2026-12-07, https://alternativeto.net/software/1-day-1-diary/). 무료 검토 대기열(유료 우선 검토 $25·$35는 하지 않음). 만든 사람 seojunyang, 대안 Day One·Journey·Daylio·Diarium·Diaro. 승인 전에는 링크를 퍼뜨리지 말라는 안내가 있다 |
 | 7. 일본 Appliv(アプリブ) | 하지 않음. 무료 리뷰 의뢰 페이지(`app-liv.jp/contact/review_request/`)가 없어졌고 일반 문의와 유료 광고만 남음(2026-12-07 확인) |
+| 8. 일본 틱톡(@seojunyang.dev) | 프로필만 만듦(2026-12-07). 일본어 자기소개, 고양이 프로필 사진. 이름은 12-14부터 바꿀 수 있음. 올릴 영상은 일본어 소개 쇼츠와 2.5.0 연속 기록 쇼츠(둘 다 사용자 Downloads). 자기소개 링크는 팔로워 조건이 있어 못 넣음 |
 
 아래 초안 가운데 올리지 않은 글의 기분 수·언어 수는 2.3.0 기준(기분 15가지, 여덟 언어)으로 맞췄다.
 

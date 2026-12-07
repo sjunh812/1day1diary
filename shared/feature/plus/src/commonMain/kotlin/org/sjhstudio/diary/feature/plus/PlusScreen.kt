@@ -373,17 +373,17 @@ private fun PaywallArt() {
 }
 
 private val PAYWALL_ART_TOP = DiarySpacing.x3
-private val PAYWALL_ART_BOTTOM = DiarySpacing.x5
+private val PAYWALL_ART_BOTTOM = DiarySpacing.x4
 
-// 체크 줄 사이 16보다 넓어 목록의 다섯째 줄로 읽히지 않음
-private val SEE_ALL_TOP = DiarySpacing.x4 + DiarySpacing.x0_5
+// 체크 줄 사이 12보다 넓어 목록의 다섯째 줄로 읽히지 않음
+private val SEE_ALL_TOP = DiarySpacing.x4
 
 @Composable
 private fun PaywallTopText(adFreeOwned: Boolean, from: PlusBenefit?, newBenefits: Set<PlusBenefit>, onSeeAll: () -> Unit) {
     val colors = DiaryTheme.colors
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         PlusHeading(stringResource(Res.string.plus_title), listOf(stringResource(Res.string.plus_subtitle)))
-        Spacer(Modifier.height(DiarySpacing.x8))
+        Spacer(Modifier.height(DiarySpacing.x6))
         PlusChecklist(from, newBenefits)
         Spacer(Modifier.height(SEE_ALL_TOP))
         DiaryButton(stringResource(Res.string.plus_see_all), onSeeAll, kind = DiaryButtonKind.Text, size = DiaryButtonSize.Header)
@@ -394,7 +394,7 @@ private fun PaywallTopText(adFreeOwned: Boolean, from: PlusBenefit?, newBenefits
                 style = DiaryTheme.typography.caption.copy(color = colors.textSecondary, textAlign = TextAlign.Center)
             )
         }
-        Spacer(Modifier.height(DiarySpacing.x4))
+        Spacer(Modifier.height(DiarySpacing.x2))
     }
 }
 
@@ -528,7 +528,7 @@ private const val HALF_TURN = 180f
 private fun PlusChecklist(from: PlusBenefit? = null, newBenefits: Set<PlusBenefit> = emptySet()) {
     val colors = DiaryTheme.colors
     val style = DiaryTheme.typography.body.copy(color = colors.textPrimary)
-    Column(Modifier.width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
+    Column(Modifier.width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
         coreBenefits.forEach { CheckLine { PhraseText(stringResource(it.check), style = style) } }
         enteredOther(from)?.let { other ->
             CheckLine { BenefitName(other, style, new = other in newBenefits) }
@@ -888,7 +888,7 @@ internal fun PlusManageScreen(
                     stringResource(Res.string.plus_manage_title),
                     listOf(stringResource(Res.string.plus_manage_thanks), stringResource(Res.string.plus_coming))
                 )
-                Spacer(Modifier.height(DiarySpacing.x8))
+                Spacer(Modifier.height(DiarySpacing.x6))
                 PlusChecklist()
                 Spacer(Modifier.height(SEE_ALL_TOP))
                 DiaryButton(stringResource(Res.string.plus_see_all), onSeeAll, kind = DiaryButtonKind.Text, size = DiaryButtonSize.Header)

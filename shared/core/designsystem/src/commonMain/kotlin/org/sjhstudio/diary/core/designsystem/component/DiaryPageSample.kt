@@ -22,6 +22,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +56,10 @@ data class DiaryPageSampleEntry(val heading: String?, val details: String?, val 
 
 @Immutable
 sealed interface DiaryPageBlock {
-    data class Paragraph(val text: String) : DiaryPageBlock
+    /** 꾸민 견본은 [text]의 형광펜·밑줄까지 그림 */
+    data class Paragraph(val text: AnnotatedString) : DiaryPageBlock {
+        constructor(text: String) : this(AnnotatedString(text))
+    }
 
     /** 목록·체크리스트 줄. 줄 사이를 띄우지 않음 */
     data class Lines(val lines: List<String>) : DiaryPageBlock
@@ -62,6 +67,9 @@ sealed interface DiaryPageBlock {
     /** 두 장 나란히. [tall]은 한 편 견본의 큰 사진 */
     data class Photos(val tall: Boolean = false) : DiaryPageBlock
 }
+
+/** 종이 위 형광펜 노랑. 쓰기 화면의 노랑(`MarkColor.YELLOW`)과 같은 값이고 테마와 상관없음 */
+val DiaryPaperMark: Color = Color(0xFFFEF08A)
 
 /**
  * 2편 이상이면 뒷장을 겹쳐 여러 쪽임을 보임
@@ -90,6 +98,52 @@ fun DiaryPageSheet(modifier: Modifier = Modifier, content: @Composable () -> Uni
             .background(Color.White, PAGE_SHAPE)
     ) {
         CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1f)) { content() }
+    }
+}
+
+/**
+ * 꾸민 PDF는 표지를 앞에, 첫 쪽을 뒤에 비스듬히 겹쳐 책처럼 보임(Figma "책처럼 꾸미기 켬")
+ * 쪽 겹침과 같은 높이라 꾸미기를 켜고 꺼도 아래 줄이 움직이지 않음
+ */
+@Composable
+fun DiaryBookStack(cover: @Composable () -> Unit, page: @Composable () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.size(BOOK_WIDTH, PAGE_HEIGHT + STACK_Y).clearAndSetSemantics {}) {
+        DiaryPageSheet(Modifier.align(Alignment.TopEnd).rotate(PAGE_TILT), content = page)
+        DiaryPageSheet(Modifier.align(Alignment.TopStart).rotate(COVER_TILT), content = cover)
+    }
+}
+
+/**
+ * 꾸민 PDF 첫 쪽. 머리말, 기분 얼굴과 테마 색 날짜, 쓴 서식, 쪽 번호
+ * [face]는 [DiaryPageSample.entries] 차례의 기분 얼굴
+ */
+@Composable
+fun DiaryDecoratedPage(
+    sample: DiaryPageSample,
+    header: String,
+    accent: Color,
+    family: FontFamily,
+    modifier: Modifier = Modifier,
+    face: @Composable (index: Int) -> Unit
+) {
+    Box(modifier.size(PAGE_WIDTH, PAGE_HEIGHT)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = SIDE).padding(top = HEADER_TOP)) {
+            BasicText(header, style = style(family, DETAILS_SIZE, DETAILS_LINE, FontWeight.Normal, INK_SECONDARY), maxLines = 1)
+            Spacer(Modifier.height(GAP_4))
+            Box(Modifier.fillMaxWidth().height(RULE).background(INK_RULE))
+            Spacer(Modifier.height(AFTER_RULE))
+            sample.entries.forEachIndexed { index, entry ->
+                if (index > 0) Spacer(Modifier.height(ENTRY_GAP))
+                Entry(entry, family, accent) { face(index) }
+            }
+        }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            BasicText(
+                "1",
+                Modifier.padding(bottom = FOOTER_BOTTOM),
+                style = style(family, FOOTER_SIZE, FOOTER_LINE, FontWeight.Normal, INK_FOOTER, TextAlign.Center)
+            )
+        }
     }
 }
 
@@ -131,9 +185,15 @@ fun DiaryTextPage(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Entry(entry: DiaryPageSampleEntry, family: FontFamily) = Column {
+private fun Entry(entry: DiaryPageSampleEntry, family: FontFamily, accent: Color = INK, face: (@Composable () -> Unit)? = null) = Column {
     entry.heading?.let {
-        BasicText(it, style = style(family, HEADING_SIZE, HEADING_LINE, FontWeight.SemiBold, INK), maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            face?.let {
+                Box(Modifier.size(FACE)) { it() }
+                Spacer(Modifier.width(FACE_GAP))
+            }
+            BasicText(it, style = style(family, HEADING_SIZE, HEADING_LINE, FontWeight.SemiBold, accent), maxLines = 1)
+        }
         Spacer(Modifier.height(GAP_1))
     }
     entry.details?.let {
@@ -190,6 +250,12 @@ private fun style(family: FontFamily, size: Float, line: Float, weight: FontWeig
 private val PAGE_WIDTH = 120.dp
 private val PAGE_HEIGHT = 170.dp
 private val PAGE_SHAPE = RoundedCornerShape(2.dp)
+private val BOOK_WIDTH = 228.dp
+private const val COVER_TILT = -2f
+private const val PAGE_TILT = 3f
+private val HEADER_TOP = 9.dp
+private val FACE = 6.dp
+private val FACE_GAP = 2.dp
 private val SHADOW = 4.dp
 private val SHADOW_COLOR = Color(0x1A1A1A26)
 private val STACK_X = 12.dp

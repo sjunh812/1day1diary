@@ -24,6 +24,7 @@ kotlin {
             // 앱 저장소 파일만 읽음(네트워크 없음)
             implementation(libs.coil.compose)
             implementation(libs.okio)
+            implementation(libs.kotlinx.io.core)
             // 맥락 팁 상태는 앱 틀이 Koin에 둠
             // 미리보기와 시험에는 없어도 됨
             implementation(project.dependencies.platform(libs.koin.bom))

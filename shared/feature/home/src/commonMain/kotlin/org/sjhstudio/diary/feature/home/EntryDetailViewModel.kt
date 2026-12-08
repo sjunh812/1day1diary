@@ -96,7 +96,7 @@ class EntryDetailViewModel(
 
     fun moveToTrash() {
         leaving.value = true
-        viewModelScope.launchWrite {
+        viewModelScope.launchWrite(onFailure = { leaving.value = false }) {
             entries.moveToTrash(entryId)
             _trashed.send(Unit)
         }

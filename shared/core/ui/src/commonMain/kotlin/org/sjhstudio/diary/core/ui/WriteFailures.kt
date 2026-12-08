@@ -26,6 +26,12 @@ object WriteFailures {
  * 저장 공간이 찬 기기에서는 쓰기가 예외를 던짐
  * 잡지 않으면 앱이 꺼지고 다시 눌러도 또 꺼짐
  * 사용자가 누른 쓰기라 실패하면 한 줄로 알림. 읽기와 곁일은 [launchSafely]
+ * [onFailure]는 쓰기 전에 바꿔 둔 화면 상태를 되돌림
  */
-fun CoroutineScope.launchWrite(block: suspend CoroutineScope.() -> Unit): Job =
-    launchSafely(onFailure = { WriteFailures.report() }, block = block)
+fun CoroutineScope.launchWrite(onFailure: (Exception) -> Unit = {}, block: suspend CoroutineScope.() -> Unit): Job = launchSafely(
+    onFailure = {
+        onFailure(it)
+        WriteFailures.report()
+    },
+    block = block
+)

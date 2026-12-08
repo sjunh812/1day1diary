@@ -53,11 +53,12 @@ class HomeViewModel(
     /** 일기 줄 길게 누르기 메뉴(달력과 같음) */
     val menu = EntryMenuWork(viewModelScope, entries)
 
-    val style: StateFlow<ListStyle> =
+    /** 고른 목록 꼴. 설정을 읽기 전에는 null */
+    val style: StateFlow<ListStyle?> =
         settings.settings
             .map { it.list.listStyle }
             .distinctUntilChanged()
-            .stateInSafely(viewModelScope, SharingStarted.Eagerly, ListStyle.FEED)
+            .stateInSafely(viewModelScope, SharingStarted.Eagerly, null)
 
     // 앱을 다시 열면 풀림. 켠 채로 남으면 쓴 일기가 사라진 것처럼 보임
     private val favorites = MutableStateFlow(false)

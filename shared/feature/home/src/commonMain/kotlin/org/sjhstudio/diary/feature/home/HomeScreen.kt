@@ -281,7 +281,7 @@ internal fun HomeScreen(
     rows: LazyPagingItems<HomeItem>,
     list: LazyListState,
     grid: LazyGridState,
-    style: ListStyle,
+    style: ListStyle?,
     favoritesOnly: Boolean,
     selectedId: String?,
     today: LocalDate,
@@ -357,6 +357,8 @@ internal fun HomeScreen(
                                 )
 
                             ListStyle.PHOTO_GRID -> PhotoGrid(rows, grid, selectedId, today, dates, onOpen, onMenu, listTop)
+
+                            null -> Unit
                         }
                     }
 
@@ -377,8 +379,13 @@ internal fun HomeScreen(
                             Box(Modifier.testTag(HOME_SKELETON_TAG)) {
                                 when (style) {
                                     ListStyle.FEED -> SkeletonEntryRows(Modifier.padding(top = DiarySpacing.x4), delayed = false)
+
                                     ListStyle.CARD -> SkeletonEntryCards(Modifier.padding(top = DiarySpacing.x4), delayed = false)
+
                                     ListStyle.PHOTO_GRID -> SkeletonPhotoGrid(delayed = false)
+
+                                    // 고른 꼴을 읽기 전에는 다른 꼴의 뼈대를 비치지 않음
+                                    null -> Unit
                                 }
                             }
                         }

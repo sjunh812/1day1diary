@@ -57,7 +57,18 @@ const rawColor = (n) => {
   for (let p = n; p && p.type !== 'PAGE'; p = p.parent) if (/^(피부톤|색 판|색상 띠)$/.test(p.name)) return true;
   return false;
 };
-for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended.test(x.name) && !art(x))) {
+// 내보내기 쪽·표지 견본은 인쇄 쪽을 줄여 그린 그림이라 글자·모서리·종이색이 화면 규격 밖
+const samples = new Set();
+for (const i of page.findAll((x) => x.type === 'INSTANCE' && !x.id.startsWith('I'))) {
+  const main = await i.getMainComponentAsync();
+  const owner = main && main.parent && main.parent.type === 'COMPONENT_SET' ? main.parent.name : main ? main.name : '';
+  if (/^(쪽 견본|표지 견본)/.test(owner)) samples.add(i.id);
+}
+const inSample = (n) => {
+  for (let p = n; p && p.type !== 'PAGE'; p = p.parent) if (samples.has(p.id)) return true;
+  return false;
+};
+for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended.test(x.name) && !art(x) && !inSample(x))) {
   if (n.type === 'INSTANCE') {
     const main = await n.getMainComponentAsync();
     const set = main && main.parent && main.parent.type === 'COMPONENT_SET' ? main.parent.name : '';

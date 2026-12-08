@@ -12,6 +12,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -111,20 +112,54 @@ class DiaryDatabaseTest {
         assertFalse("TEMP B-TREE" in plan, plan)
     }
 
-    private fun entry(id: String, legacyId: Int? = null) = Entry(
-        id = id,
-        date = LocalDate(2026, 11, 1),
-        time = LocalTime(21, 30),
-        bodyHtml = "<p>오늘</p>",
-        plainText = "오늘",
-        mood = null,
-        weather = null,
-        placeName = null,
-        isFavorite = false,
-        createdAt = Instant.fromEpochMilliseconds(1_000),
-        updatedAt = Instant.fromEpochMilliseconds(2_000),
-        legacyId = legacyId
-    )
+    @Test
+    fun export_span_is_first_and_last_visible_date() = runTest {
+        val dao = db.entryDao()
+        assertEquals(DateSpanRow(null, null), dao.spanBetween("2026-01-01", "2026-12-31"))
+        dao.insertAll(
+            listOf(
+                entry("a", date = LocalDate(2026, 3, 1)).asEntity(),
+                entry("b", date = LocalDate(2026, 5, 9)).asEntity(),
+                entry("c", date = LocalDate(2026, 12, 1)).asEntity().copy(deletedAt = 3_000)
+            )
+        )
+        assertEquals(DateSpanRow("2026-03-01", "2026-05-09"), dao.spanBetween("2026-01-01", "2026-12-31"))
+    }
+
+    @Test
+    fun export_range_reads_visible_entries_oldest_first_in_pages() = runTest {
+        val entries = listOf(
+            entry("late", date = LocalDate(2026, 11, 30), time = LocalTime(9, 0)),
+            entry("early", date = LocalDate(2026, 11, 1), time = LocalTime(22, 0)),
+            entry("morning", date = LocalDate(2026, 11, 1), time = LocalTime(8, 0)),
+            entry("trashed", date = LocalDate(2026, 11, 15)).copy(deletedAt = Instant.fromEpochMilliseconds(3_000)),
+            entry("outside", date = LocalDate(2026, 12, 1))
+        )
+        db.entryDao().insertAll(entries.map { it.asEntity() })
+        val dao = db.entryDao()
+
+        assertEquals(3, dao.countBetween("2026-11-01", "2026-11-30").first())
+        val first = dao.entriesAfter("2026-11-01", "2026-11-30", "", "", Long.MIN_VALUE, "", limit = 2)
+        val last = first.last()
+        val second = dao.entriesAfter("2026-11-01", "2026-11-30", last.date, last.time, last.createdAt, last.id, limit = 2)
+        assertEquals(listOf(listOf("morning", "early"), listOf("late")), listOf(first, second).map { page -> page.map { it.id } })
+    }
+
+    private fun entry(id: String, legacyId: Int? = null, date: LocalDate = LocalDate(2026, 11, 1), time: LocalTime = LocalTime(21, 30)) =
+        Entry(
+            id = id,
+            date = date,
+            time = time,
+            bodyHtml = "<p>오늘</p>",
+            plainText = "오늘",
+            mood = null,
+            weather = null,
+            placeName = null,
+            isFavorite = false,
+            createdAt = Instant.fromEpochMilliseconds(1_000),
+            updatedAt = Instant.fromEpochMilliseconds(2_000),
+            legacyId = legacyId
+        )
 
     private fun media(id: String, entryId: String, sortOrder: Int) = Media(
         id = id,

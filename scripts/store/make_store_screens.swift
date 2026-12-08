@@ -12,7 +12,7 @@ let W = CGFloat(Double(args[4])!), H = CGFloat(Double(args[5])!), prefix = args[
 let landscape = args.count > 7 && args[7] == "landscape"
 let tablet = landscape || (args.count > 7 && args[7] == "tablet")
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-let fontFile = root.appendingPathComponent("shared/core/designsystem/src/commonMain/composeResources/font/changwon_round_regular.otf")
+let fontFile = root.appendingPathComponent("shared/core/designsystem/src/commonMain/composeResources/font/changwon_round_regular.ttf")
 CTFontManagerRegisterFontsForURL(fontFile as CFURL, .process, nil)
 
 // 폭 1206 기준 값을 캔버스 폭에 맞춤. 태블릿은 제목을 폰보다 덜 키움

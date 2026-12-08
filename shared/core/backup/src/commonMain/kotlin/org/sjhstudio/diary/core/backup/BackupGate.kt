@@ -2,6 +2,7 @@ package org.sjhstudio.diary.core.backup
 
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.sync.Mutex
+import org.sjhstudio.diary.core.platform.LongWork
 
 /**
  * 백업과 복원이 같은 일기를 동시에 건드리지 않게 막는 잠금 하나

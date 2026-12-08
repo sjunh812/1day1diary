@@ -38,7 +38,6 @@ import org.sjhstudio.diary.core.backup.BundleExporter
 import org.sjhstudio.diary.core.backup.ConnectedAccountAuthorizer
 import org.sjhstudio.diary.core.backup.LegacyBackupImporter
 import org.sjhstudio.diary.core.backup.LegacyPhotoCopier
-import org.sjhstudio.diary.core.backup.LongWork
 import org.sjhstudio.diary.core.backup.ManifestSettings
 import org.sjhstudio.diary.core.backup.MergeApplier
 import org.sjhstudio.diary.core.backup.PhotoFetcher
@@ -112,6 +111,7 @@ import org.sjhstudio.diary.core.platform.DriveAuthorizer
 import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.ImageDecoder
+import org.sjhstudio.diary.core.platform.LongWork
 import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.platform.devicePinKeyStore
 import org.sjhstudio.diary.core.ui.FontWarmup

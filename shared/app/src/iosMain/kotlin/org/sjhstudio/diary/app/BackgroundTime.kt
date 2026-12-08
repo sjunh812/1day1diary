@@ -3,7 +3,7 @@ package org.sjhstudio.diary.app
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import org.sjhstudio.diary.core.backup.LongWork
+import org.sjhstudio.diary.core.platform.LongWork
 import platform.UIKit.UIApplication
 import platform.UIKit.UIBackgroundTaskIdentifier
 import platform.UIKit.UIBackgroundTaskInvalid

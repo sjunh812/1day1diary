@@ -1,4 +1,4 @@
-package org.sjhstudio.diary.core.backup
+package org.sjhstudio.diary.core.platform
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /**
- * 앱을 나가도 끝까지 이어야 하는 일(백업, 복원, 파일 만들기·가져오기)
+ * 앱을 나가도 끝까지 이어야 하는 일(백업, 복원, 파일 만들기·가져오기, 일기 내보내기)
  * 도는 동안 플랫폼이 시스템에 시간을 받아 둠
  */
 class LongWork {
@@ -25,7 +25,8 @@ class LongWork {
         }
     }
 
-    internal fun begin() = count.update { it + 1 }
+    /** [holding]으로 감쌀 수 없는 곳(잠금과 함께 쥐는 백업 관문)이 짝으로 부름 */
+    fun begin() = count.update { it + 1 }
 
-    internal fun end() = count.update { it - 1 }
+    fun end() = count.update { it - 1 }
 }

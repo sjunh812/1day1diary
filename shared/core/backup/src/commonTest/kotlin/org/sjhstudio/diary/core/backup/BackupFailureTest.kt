@@ -1,5 +1,8 @@
 package org.sjhstudio.diary.core.backup
 
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -769,16 +772,21 @@ class BackupFailureTest {
         assertEquals(1, done().photosUploaded)
     }
 
-    /** 큰 사진을 올리기 시작하면 공간이 찼다고 답하는 드라이브. 답하기 전에 다른 작업자가 돌 틈을 줌 */
+    /**
+     * 큰 사진을 올리기 시작하면 공간이 찼다고 답하는 드라이브. 답하기 전에 다른 작업자가 돌 틈을 줌
+     * 작업자가 동시에 불러 원자 값으로 셈
+     */
+    @OptIn(ExperimentalAtomicApi::class)
     private class FullForLargePhotos(private val real: DriveApi) : DriveApi by real {
-        var photoStarts = 0
-            private set
+        private val starts = AtomicInt(0)
+        val photoStarts: Int
+            get() = starts.load()
 
         override suspend fun about() = real.about().copy(limit = null)
 
         override suspend fun startResumable(meta: NewFile, size: Long): UploadSession {
             if (meta.props[DriveLayout.KEY_KIND] != DriveLayout.KIND_PHOTO) return real.startResumable(meta, size)
-            photoStarts++
+            starts.incrementAndFetch()
             yield()
             throw DriveErrorMapper.map(403, "storageQuotaExceeded")
         }

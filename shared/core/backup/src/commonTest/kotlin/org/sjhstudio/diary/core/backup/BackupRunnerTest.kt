@@ -2,6 +2,9 @@ package org.sjhstudio.diary.core.backup
 
 import androidx.room3.Room
 import androidx.sqlite.SQLiteException
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.random.Random
 import kotlin.test.AfterTest
@@ -555,19 +558,22 @@ class BackupRunnerTest {
     /**
      * 이어 올리기 세션이 끝나지 않는 드라이브
      * 끝없이 돌면 시험이 멈추지 않아 상한을 둠
+     * 작업자가 동시에 불러 원자 값으로 셈
      */
+    @OptIn(ExperimentalAtomicApi::class)
     private class EndlessUpload(private val real: DriveApi, private val answer: ChunkResult) : DriveApi by real {
-        var starts = 0
-            private set
-        private var chunks = 0
+        private val sessions = AtomicInt(0)
+        private val chunks = AtomicInt(0)
+        val starts: Int
+            get() = sessions.load()
 
         override suspend fun startResumable(meta: NewFile, size: Long): UploadSession {
-            starts++
+            sessions.incrementAndFetch()
             return real.startResumable(meta, size)
         }
 
         override suspend fun uploadChunk(session: UploadSession, from: Long, body: Path): ChunkResult {
-            if (++chunks > TOO_MANY_CHUNKS) throw AssertionError("이어 올리기가 끝나지 않는다")
+            if (chunks.incrementAndFetch() > TOO_MANY_CHUNKS) throw AssertionError("이어 올리기가 끝나지 않는다")
             return answer
         }
     }

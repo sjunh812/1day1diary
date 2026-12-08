@@ -73,7 +73,7 @@ internal actual val platformModule: Module =
         single<RemoteValues> { IosUpdate.remote }
         single<StoreUpdates> { IosStoreUpdates(IosUpdate.bridge, get<BackupAppInfo>().versionName) }
         // 재설치 뒤 구매를 바로 가져오게 앱 시작 때 만듦
-        single { iosBilling(appCoroutineScope(Dispatchers.Main.immediate)) }
+        single { iosBilling(appCoroutineScope(Dispatchers.Main.immediate, get<Telemetry>()::caught)) }
         single<StartupWork> { StartupWork { get<IosBilling>() } }
         single<PlanRepository> { get<IosBilling>().plans }
         single<PurchaseRepository> { get<IosBilling>().purchases }
@@ -85,7 +85,7 @@ internal actual val platformModule: Module =
         single<PlaceFinder> { IosPlaceFinder(get()) }
         single<LocationState> { IosLocationState() }
         single<FontInstaller> { IosFontInstaller(get()) }
-        single { DatabaseFactory(get()) }
+        single { DatabaseFactory(get(), get<Telemetry>()::caught) }
         single<DriveAuthorizer> { IosDriveAuthorizer(get<Telemetry>()) { IosDrive.bridge } }
         // 시작 때 감시를 켬. 백업·복원이 처음 읽을 때는 실제 연결 값이 들어와 있게
         single<NetworkState>(createdAtStart = true) { IosNetworkState() }

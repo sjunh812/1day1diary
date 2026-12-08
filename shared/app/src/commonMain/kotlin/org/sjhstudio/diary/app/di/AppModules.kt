@@ -145,13 +145,10 @@ internal val APP_SCOPE = named("appScope")
 
 /**
  * 앱 범위의 일 하나가 실패해도 앱이 꺼지지 않음
- * 예외 메시지에는 일기 내용이 섞일 수 있어 [report]에는 종류만 넘김
+ * 실패는 [report]로 비정상 종료 보고에 남김. 보고는 메시지 없이 종류와 위치만 보냄
  */
-internal fun appCoroutineScope(
-    context: CoroutineContext = Dispatchers.IO,
-    report: (kind: String) -> Unit = { println("앱 범위 작업 실패: $it") }
-): CoroutineScope {
-    val handler = CoroutineExceptionHandler { _, error -> report(error::class.simpleName.orEmpty()) }
+internal fun appCoroutineScope(context: CoroutineContext, report: (Throwable) -> Unit): CoroutineScope {
+    val handler = CoroutineExceptionHandler { _, error -> report(error) }
     return CoroutineScope(SupervisorJob() + context + handler)
 }
 
@@ -189,7 +186,7 @@ private val autoFillModule = module {
 
 /** 시작, 설정, 잠금, 알림, 통계, 광고 */
 private fun coreModule(isDebug: Boolean) = module {
-    single(APP_SCOPE) { appCoroutineScope() }
+    single(APP_SCOPE) { appCoroutineScope(Dispatchers.IO, get<Telemetry>()::caught) }
     single { get<AppFiles>().let { DataStoreFactory(it.dataStoreDirectory, get(APP_SCOPE), it.deviceDataStoreDirectory) } }
     single { SettingsStore(get<DataStoreFactory>().settings()) }
     single { LockStore(get<DataStoreFactory>().lock()) }

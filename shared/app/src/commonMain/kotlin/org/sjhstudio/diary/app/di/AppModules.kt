@@ -352,10 +352,11 @@ private val exportModule =
                 renderer = get(),
                 saver = get(),
                 photos = ThumbnailExportPhotos(files.mediaDirectory),
-                assets = ResourcePdfAssets((files.shareDirectory.toPath() / "assets").toString(), FileSystem.SYSTEM),
+                assets = ResourcePdfAssets(FileSystem.SYSTEM, get()),
                 longWork = get(),
                 freeSpace = get(),
                 shareDirectory = files.shareDirectory,
+                scope = get(APP_SCOPE),
                 io = Dispatchers.IO,
                 fileSystem = FileSystem.SYSTEM
             )

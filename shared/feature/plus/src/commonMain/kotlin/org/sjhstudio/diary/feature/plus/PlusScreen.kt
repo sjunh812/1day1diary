@@ -132,6 +132,8 @@ import org.sjhstudio.diary.feature.plus.resources.plus_new_tag
 import org.sjhstudio.diary.feature.plus.resources.plus_no_store
 import org.sjhstudio.diary.feature.plus.resources.plus_notice
 import org.sjhstudio.diary.feature.plus.resources.plus_notice_monthly
+import org.sjhstudio.diary.feature.plus.resources.plus_pdf_body
+import org.sjhstudio.diary.feature.plus.resources.plus_pdf_title
 import org.sjhstudio.diary.feature.plus.resources.plus_pending
 import org.sjhstudio.diary.feature.plus.resources.plus_photos_body
 import org.sjhstudio.diary.feature.plus.resources.plus_photos_title
@@ -1047,6 +1049,7 @@ private val PlusBenefit.icon: ImageVector
         PlusBenefit.CHECKLIST -> DiaryIcons.Checklist
         PlusBenefit.LIST_FORMATTING -> DiaryIcons.TextColor
         PlusBenefit.MOOD_THEME -> DiaryIcons.Smile
+        PlusBenefit.PDF -> DiaryIcons.BookOpen
     }
 
 private val PlusBenefit.title: StringResource
@@ -1058,6 +1061,7 @@ private val PlusBenefit.title: StringResource
         PlusBenefit.CHECKLIST -> Res.string.plus_checklist_title
         PlusBenefit.LIST_FORMATTING -> Res.string.plus_format_title
         PlusBenefit.MOOD_THEME -> Res.string.plus_mood_theme_title
+        PlusBenefit.PDF -> Res.string.plus_pdf_title
     }
 
 private val PlusBenefit.body: StringResource
@@ -1069,4 +1073,5 @@ private val PlusBenefit.body: StringResource
         PlusBenefit.CHECKLIST -> Res.string.plus_checklist_body
         PlusBenefit.LIST_FORMATTING -> Res.string.plus_format_body
         PlusBenefit.MOOD_THEME -> Res.string.plus_mood_theme_body
+        PlusBenefit.PDF -> Res.string.plus_pdf_body
     }

@@ -1,5 +1,8 @@
 package org.sjhstudio.diary.feature.export
 
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -9,9 +12,13 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,8 +35,10 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import okio.Sink
+import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.export.ExportFormat
 import org.sjhstudio.diary.core.export.ExportPeriod
 import org.sjhstudio.diary.core.export.ExportPlace
@@ -38,14 +47,20 @@ import org.sjhstudio.diary.core.export.ExportRange
 import org.sjhstudio.diary.core.export.ExportRepository
 import org.sjhstudio.diary.core.export.ExportRequest
 import org.sjhstudio.diary.core.export.ExportSaveResult
+import org.sjhstudio.diary.core.export.ExportSummary
 import org.sjhstudio.diary.core.export.ExportText
 import org.sjhstudio.diary.core.export.PageSize
+import org.sjhstudio.diary.core.export.period
+import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.model.Entry
+import org.sjhstudio.diary.core.model.Plan
+import org.sjhstudio.diary.core.testing.FakePlanRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExportViewModelTest {
     private val main = StandardTestDispatcher()
     private val repository = FakeExportRepository()
+    private val plans = FakePlanRepository()
     private val store = ViewModelStore()
 
     @BeforeTest
@@ -58,7 +73,7 @@ class ExportViewModelTest {
     }
 
     private fun viewModel(): ExportViewModel {
-        val factory = viewModelFactory { initializer { ExportViewModel(repository, { TODAY }, { PageSize.A4 }) } }
+        val factory = viewModelFactory { initializer { ExportViewModel(repository, plans, { FONT }, { TODAY }, { PageSize.A4 }) } }
         return ViewModelProvider.create(store, factory)[ExportViewModel::class]
     }
 
@@ -74,7 +89,7 @@ class ExportViewModelTest {
         assertTrue(viewModel.busy.value)
         advanceUntilIdle()
 
-        assertEquals(ExportStage.Done(PDF, 2), viewModel.stage.value)
+        assertEquals(ExportStage.Done(PDF), viewModel.stage.value)
         assertTrue(shown.none { it is ExportStage.Working })
         assertFalse(viewModel.busy.value)
     }
@@ -93,7 +108,23 @@ class ExportViewModelTest {
         advanceTimeBy(400)
         assertEquals(ExportStage.Working(1, 2), viewModel.stage.value)
         advanceTimeBy(200)
-        assertEquals(ExportStage.Done(PDF, 2), viewModel.stage.value)
+        assertEquals(ExportStage.Done(PDF), viewModel.stage.value)
+    }
+
+    @Test
+    fun finishing_fills_the_count_and_says_so() = runTest {
+        repository.progress = flow {
+            emit(ExportProgress.Working(1, 2))
+            emit(ExportProgress.Finishing)
+            delay(1_000)
+            emit(PDF)
+        }
+        val viewModel = viewModel()
+
+        viewModel.export(FakeText)
+        advanceTimeBy(501)
+
+        assertEquals(ExportStage.Working(2, 2, finishing = true), viewModel.stage.value)
     }
 
     @Test
@@ -112,6 +143,59 @@ class ExportViewModelTest {
         assertFalse(viewModel.busy.value)
     }
 
+    // 마무리는 멈출 수 없어도 누르면 바로 고르기로 돌아가고, 끝날 때까지 다시 만들기만 막음
+    @Test
+    fun cancel_while_finishing_goes_back_at_once() = runTest {
+        val merged = CompletableDeferred<Unit>()
+        repository.progress = flow {
+            emit(ExportProgress.Working(1, 1))
+            emit(ExportProgress.Finishing)
+            withContext(NonCancellable) { merged.await() }
+        }
+        val viewModel = viewModel()
+
+        viewModel.export(FakeText)
+        advanceTimeBy(600)
+        viewModel.cancel()
+        runCurrent()
+
+        assertEquals(ExportStage.Choosing, viewModel.stage.value)
+        assertTrue(viewModel.busy.value)
+        merged.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(ExportStage.Choosing, viewModel.stage.value)
+        assertFalse(viewModel.busy.value)
+    }
+
+    // 다 만든 뒤 진행 화면을 0.5초 채우는 사이에 취소
+    @Test
+    fun cancel_after_file_is_made_discards_it() = runTest {
+        repository.progress = steps(600, PDF)
+        val viewModel = viewModel()
+
+        viewModel.export(FakeText)
+        advanceTimeBy(700)
+        viewModel.cancel()
+        advanceUntilIdle()
+
+        assertEquals(ExportStage.Choosing, viewModel.stage.value)
+        assertEquals(listOf(PDF), repository.discarded)
+    }
+
+    // 저장 창이 떠 있는 사이 앱이 종료되어 돌아오면 넘길 파일이 없음
+    @Test
+    fun picked_place_without_file_removes_it_and_tells() = runTest {
+        val viewModel = viewModel()
+        val events = collectEvents(viewModel)
+        var removed = false
+
+        viewModel.saveTo({ error("쓰지 않음") }, { removed = true })
+        advanceUntilIdle()
+
+        assertTrue(removed)
+        assertEquals(listOf<ExportEvent>(ExportEvent.Failed(ExportProgress.Reason.Other)), events)
+    }
+
     @Test
     fun save_puts_file_on_device_once() = runTest {
         val viewModel = done()
@@ -122,7 +206,7 @@ class ExportViewModelTest {
         viewModel.save("1일1일기")
         advanceUntilIdle()
 
-        assertEquals(ExportStage.Done(PDF, 2, ExportPlace.Downloads), viewModel.stage.value)
+        assertEquals(ExportStage.Done(PDF, ExportPlace.Downloads), viewModel.stage.value)
         assertEquals(listOf("1일1일기"), repository.saved)
     }
 
@@ -136,7 +220,7 @@ class ExportViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf<ExportEvent>(ExportEvent.Pick("a", "pdf")), events)
-        assertEquals(ExportStage.Done(PDF, 2), viewModel.stage.value)
+        assertEquals(ExportStage.Done(PDF), viewModel.stage.value)
     }
 
     @Test
@@ -149,7 +233,7 @@ class ExportViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf<ExportEvent>(ExportEvent.Failed(ExportProgress.Reason.NoSpace)), events)
-        assertEquals(ExportStage.Done(PDF, 2), viewModel.stage.value)
+        assertEquals(ExportStage.Done(PDF), viewModel.stage.value)
         assertFalse(viewModel.busy.value)
     }
 
@@ -165,6 +249,28 @@ class ExportViewModelTest {
     }
 
     @Test
+    fun unexpected_save_error_is_told() = runTest {
+        repository.saveCrash = IllegalStateException("insert")
+        val viewModel = done()
+        val events = collectEvents(viewModel)
+
+        viewModel.save("1일1일기")
+        advanceUntilIdle()
+
+        assertEquals(listOf<ExportEvent>(ExportEvent.Failed(ExportProgress.Reason.Other)), events)
+        assertFalse(viewModel.busy.value)
+    }
+
+    @Test
+    fun leaving_done_screen_lets_go_of_the_copy() = runTest {
+        val viewModel = done()
+
+        store.clear()
+
+        assertEquals(listOf(PDF), repository.discarded)
+    }
+
+    @Test
     fun shared_file_is_kept_for_the_receiving_app() = runTest {
         val viewModel = done()
         val events = collectEvents(viewModel)
@@ -175,6 +281,7 @@ class ExportViewModelTest {
 
         assertEquals(listOf<ExportEvent>(ExportEvent.Share("/share/a.pdf", "application/pdf")), events)
         assertTrue(repository.discarded.isEmpty())
+        assertEquals(listOf(PDF), repository.released)
     }
 
     @Test
@@ -192,7 +299,7 @@ class ExportViewModelTest {
 
     @Test
     fun export_uses_chosen_format_and_range() = runTest {
-        repository.progress = steps(10, ExportProgress.Done("/share/a.txt", "a.txt", ExportFormat.TEXT))
+        repository.progress = steps(10, ExportProgress.Done("/share/a.txt", "a.txt", ExportFormat.TEXT, 2))
         val viewModel = viewModel()
         val custom = ExportRange.Custom(LocalDate(2026, 10, 1), LocalDate(2026, 10, 9))
         viewModel.selectFormat(ExportFormat.TEXT)
@@ -207,12 +314,97 @@ class ExportViewModelTest {
     @Test
     fun count_follows_chosen_range() = runTest {
         val viewModel = viewModel()
-        backgroundScope.launch { viewModel.count.collect {} }
+        backgroundScope.launch { viewModel.summary.collect {} }
         runCurrent()
-        assertEquals(1, viewModel.count.value)
+        assertEquals(1, viewModel.summary.value?.count)
         viewModel.selectRange(ExportRange.All)
         runCurrent()
-        assertEquals(30, viewModel.count.value)
+        assertEquals(30, viewModel.summary.value?.count)
+    }
+
+    // 재설치 직후처럼 요금제를 모를 때 Plus 사용자에게 결제 화면이 스치지 않음
+    @Test
+    fun plus_user_not_yet_known_gets_book_style_without_plus_screen() = runTest {
+        plans.plan.value = Plan.PLUS
+        plans.known.value = false
+        val viewModel = viewModel()
+        val events = collectEvents(viewModel)
+
+        viewModel.setDecorated(true)
+        viewModel.export(FakeText, Look)
+        runCurrent()
+        plans.known.value = true
+        advanceUntilIdle()
+
+        assertTrue(events.isEmpty())
+        assertNotNull(repository.requested?.decoration)
+    }
+
+    @Test
+    fun free_user_turning_on_book_style_opens_plus_and_stays_off() = runTest {
+        val viewModel = viewModel()
+        val events = collectEvents(viewModel)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.plus.collect {} }
+
+        viewModel.setDecorated(true)
+        advanceUntilIdle()
+
+        assertEquals(listOf<ExportEvent>(ExportEvent.OpenPlus), events)
+        assertFalse(viewModel.plus.value)
+        viewModel.export(FakeText, Look)
+        advanceUntilIdle()
+        assertNull(repository.requested?.decoration)
+    }
+
+    @Test
+    fun book_style_turns_on_by_itself_after_buying_plus() = runTest {
+        val viewModel = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.plus.collect {} }
+        viewModel.setDecorated(true)
+        viewModel.editCover(CoverEdit.Title("바다 보러 간 겨울"))
+
+        plans.plan.value = Plan.PLUS
+        advanceUntilIdle()
+        viewModel.export(FakeText, Look)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.plus.value)
+        val decoration = assertNotNull(repository.requested?.decoration)
+        assertEquals("바다 보러 간 겨울", decoration.title)
+        assertEquals(FONT, decoration.font)
+        assertEquals(Look.accent, decoration.accent)
+    }
+
+    @Test
+    fun plus_user_without_book_style_or_with_text_gets_plain_file() = runTest {
+        plans.plan.value = Plan.PLUS
+        val viewModel = viewModel()
+        viewModel.export(FakeText, Look)
+        advanceUntilIdle()
+        assertNull(repository.requested?.decoration)
+
+        viewModel.close()
+        viewModel.setDecorated(true)
+        viewModel.selectFormat(ExportFormat.TEXT)
+        viewModel.export(FakeText, Look)
+        advanceUntilIdle()
+        assertNull(repository.requested?.decoration)
+    }
+
+    @Test
+    fun picked_cover_photo_replaces_scene_and_failure_is_told() = runTest {
+        val viewModel = viewModel()
+        val events = collectEvents(viewModel)
+
+        viewModel.editCover(CoverEdit.Photo { FakeImage })
+        advanceUntilIdle()
+        assertEquals(FakeImage, (viewModel.choice.value.cover.art as? CoverArt.Photo)?.image)
+
+        viewModel.editCover(CoverEdit.Scene(DiaryCoverScene.SNOW))
+        viewModel.editCover(CoverEdit.Photo { throw IllegalStateException() })
+        advanceUntilIdle()
+        assertEquals(CoverArt.Scene(DiaryCoverScene.SNOW), viewModel.choice.value.cover.art)
+        assertEquals(listOf<ExportEvent>(ExportEvent.PhotoFailed), events)
     }
 
     private fun TestScope.done(): ExportViewModel {
@@ -242,7 +434,8 @@ class ExportViewModelTest {
         var requested: ExportRequest? = null
         private val counts = MutableStateFlow(mapOf<ExportRange, Int>(ExportRange.ThisMonth to 1, ExportRange.All to 30))
 
-        override fun count(range: ExportRange, today: LocalDate): Flow<Int> = counts.map { it[range] ?: 0 }
+        override fun summary(range: ExportRange, today: LocalDate): Flow<ExportSummary> =
+            counts.map { ExportSummary(it[range] ?: 0, range.period(today)) }
 
         override fun export(request: ExportRequest, today: LocalDate, text: ExportText): Flow<ExportProgress> {
             requested = request
@@ -252,16 +445,20 @@ class ExportViewModelTest {
         var saveResult: ExportSaveResult = ExportSaveResult.Saved(ExportPlace.Downloads)
         val saved = mutableListOf<String>()
         val discarded = mutableListOf<ExportProgress.Done>()
+        val released = mutableListOf<ExportProgress.Done>()
+
+        var saveCrash: Throwable? = null
 
         override suspend fun save(file: ExportProgress.Done, folder: String): ExportSaveResult {
+            saveCrash?.let { throw it }
             saved += folder
             return saveResult
         }
 
-        override suspend fun copy(file: ExportProgress.Done, open: () -> Sink): ExportSaveResult = saveResult
+        override suspend fun copy(file: ExportProgress.Done, open: () -> Sink, discard: suspend () -> Unit): ExportSaveResult = saveResult
 
-        override suspend fun discard(file: ExportProgress.Done) {
-            discarded += file
+        override fun close(file: ExportProgress.Done, shared: Boolean) {
+            if (shared) released += file else discarded += file
         }
     }
 
@@ -280,8 +477,24 @@ class ExportViewModelTest {
         override val footer = ""
     }
 
+    /** 그릴 일 없는 사진 자리 */
+    private object FakeImage : ImageBitmap {
+        override val width = 1
+        override val height = 1
+        override val colorSpace = ColorSpaces.Srgb
+        override val hasAlpha = false
+        override val config = ImageBitmapConfig.Argb8888
+
+        override fun prepareToDraw() = Unit
+
+        override fun readPixels(buffer: IntArray, startX: Int, startY: Int, width: Int, height: Int, bufferOffset: Int, stride: Int) = Unit
+    }
+
     private companion object {
+        val FONT = DiaryFont.GOWUN_BATANG
+        val Look = ExportLook(0xFF6550B9, { byteArrayOf(0) }, emptyMap())
+
         val TODAY = LocalDate(2026, 11, 30)
-        val PDF = ExportProgress.Done("/share/a.pdf", "a.pdf", ExportFormat.PDF)
+        val PDF = ExportProgress.Done("/share/a.pdf", "a.pdf", ExportFormat.PDF, 2)
     }
 }

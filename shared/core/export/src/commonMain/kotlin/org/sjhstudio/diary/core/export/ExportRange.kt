@@ -39,7 +39,7 @@ fun ExportRange.period(today: LocalDate): ExportPeriod = when (this) {
 }
 
 /**
- * 파일 이름 `<앞머리>_<기간>.<확장자>`(조사 R6)
+ * 파일 이름 `<앞머리>_<기간>.<확장자>`
  * 날짜를 ISO 숫자로 두어 파일 앱에서 차례로 놓임
  * 전체는 실제로 담은 첫 일기와 마지막 일기 날짜를 씀
  */

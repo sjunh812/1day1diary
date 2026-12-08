@@ -17,8 +17,9 @@
     <string name="export_making_pdf">正在製作 PDF</string>
     <string name="export_making_text">正在製作文字檔</string>
     <string name="export_progress_label">日記</string>
+    <string name="export_finishing">正在完成</string>
     <string name="export_cancel">取消</string>
-    <string name="export_no_space">儲存空間不足。</string>
+    <string name="export_no_space">儲存空間不足。請釋放一些空間後再試一次。</string>
     <string name="export_failed">無法製作檔案，請稍後再試。</string>
     <string name="export_file_prefix">1日1日記</string>
     <string name="export_sample_place">河濱公園</string>
@@ -30,6 +31,8 @@
     <plurals name="export_action"><item quantity="other">匯出%1$s篇</item></plurals>
     <plurals name="export_caption"><item quantity="other">%1$s · %2$s篇</item></plurals>
     <plurals name="export_count"><item quantity="other">%1$s篇日記</item></plurals>
+    <plurals name="export_skipped_photos"><item quantity="other">無法讀取的照片%1$s張</item></plurals>
+    <string name="export_skipped_photos_body">未放入PDF。</string>
     <plurals name="export_progress_value"><item quantity="other">%1$s / %2$s篇</item></plurals>
     <string name="export_action_one">匯出</string>
     <string name="export_done_pdf">已建立 PDF</string>
@@ -40,4 +43,20 @@
     <string name="export_saved_downloads">已儲存到「下載 › %1$s」</string>
     <string name="export_saved_files">已儲存到「檔案 › %1$s」</string>
     <string name="export_saved_picked">已儲存到所選資料夾</string>
+    <string name="export_decorate">做成書本樣式</string>
+    <string name="export_decorate_body">會加入封面、格式與心情表情。</string>
+    <string name="export_plus">Plus</string>
+    <string name="export_cover">封面</string>
+    <string name="export_cover_value">%1$s · %2$s</string>
+    <string name="export_cover_title">標題</string>
+    <string name="export_cover_art">圖片</string>
+    <string name="export_cover_pick">選擇照片</string>
+    <string name="export_cover_sunset">晚霞</string>
+    <string name="export_cover_hills">山丘</string>
+    <string name="export_cover_night">夜空</string>
+    <string name="export_cover_flowers">野花</string>
+    <string name="export_cover_snow">雪</string>
+    <string name="export_cover_photo">我的照片</string>
+    <string name="export_cover_done">完成</string>
+    <string name="export_cover_photo_failed">無法載入照片。</string>
 </resources>

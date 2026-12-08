@@ -3,12 +3,17 @@ package org.sjhstudio.diary.feature.export.preview
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.datetime.LocalDate
+import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.export.ExportFormat
 import org.sjhstudio.diary.core.export.ExportPlace
 import org.sjhstudio.diary.core.export.ExportProgress
 import org.sjhstudio.diary.core.export.ExportRange
+import org.sjhstudio.diary.feature.export.CoverArt
 import org.sjhstudio.diary.feature.export.ExportChoice
+import org.sjhstudio.diary.feature.export.ExportCover
+import org.sjhstudio.diary.feature.export.ExportCoverActions
+import org.sjhstudio.diary.feature.export.ExportCoverSheet
 import org.sjhstudio.diary.feature.export.ExportDoneScreen
 import org.sjhstudio.diary.feature.export.ExportScreen
 import org.sjhstudio.diary.feature.export.ExportStage
@@ -17,9 +22,45 @@ import org.sjhstudio.diary.feature.export.rememberExportText
 
 private val Today = LocalDate(2026, 11, 30)
 
+private val NoCover = ExportCoverActions({}, {}, {})
+
+@Composable
+private fun Screen(choice: ExportChoice, count: Int?, plus: Boolean = false) = ExportScreen(
+    choice = choice,
+    count = count,
+    busy = false,
+    text = rememberExportText(),
+    today = Today,
+    plus = plus,
+    onFormat = {},
+    onRange = {},
+    onDecorate = {},
+    cover = NoCover,
+    onExport = {},
+    onBack = {}
+)
+
 @Composable
 private fun Export(dark: Boolean, count: Int?, format: ExportFormat = ExportFormat.PDF) = DiaryTheme(darkTheme = dark) {
-    ExportScreen(ExportChoice(format = format), count, false, rememberExportText(), Today, {}, {}, {}, {})
+    Screen(ExportChoice(format = format), count)
+}
+
+@Composable
+private fun Decorated(dark: Boolean) = DiaryTheme(darkTheme = dark) {
+    Screen(ExportChoice(decorated = true, cover = ExportCover("바다 보러 간 겨울")), 12, plus = true)
+}
+
+@Composable
+private fun CoverSheet(dark: Boolean) = DiaryTheme(darkTheme = dark) {
+    ExportCoverSheet(
+        cover = ExportCover("바다 보러 간 겨울", CoverArt.Scene(DiaryCoverScene.HILLS)),
+        period = "2026년 11월",
+        accent = DiaryTheme.brand.light.accent,
+        onTitle = {},
+        onScene = {},
+        onPickPhoto = {},
+        onDismiss = {}
+    )
 }
 
 @Composable
@@ -27,13 +68,13 @@ private fun Working(dark: Boolean) = DiaryTheme(darkTheme = dark) { ExportWorkin
 
 @Composable
 private fun Single(dark: Boolean) = DiaryTheme(darkTheme = dark) {
-    ExportScreen(ExportChoice(range = ExportRange.Single("a", Today)), 1, false, rememberExportText(), Today, {}, {}, {}, {})
+    Screen(ExportChoice(range = ExportRange.Single("a", Today)), 1)
 }
 
 @Composable
-private fun Done(dark: Boolean, saved: ExportPlace?) = DiaryTheme(darkTheme = dark) {
-    val file = ExportProgress.Done("", "1일1일기_2026-11.pdf", ExportFormat.PDF)
-    ExportDoneScreen(ExportStage.Done(file, 12, saved), busy = false, onSave = {}, onShare = {}, onBack = {})
+private fun Done(dark: Boolean, saved: ExportPlace?, skippedPhotos: Int = 0) = DiaryTheme(darkTheme = dark) {
+    val file = ExportProgress.Done("", "1일1일기_2026-11.pdf", ExportFormat.PDF, 12, skippedPhotos)
+    ExportDoneScreen(ExportStage.Done(file, saved), busy = false, onSave = {}, onShare = {}, onBack = {})
 }
 
 @Preview(locale = "ko")
@@ -43,6 +84,22 @@ private fun ExportLight() = Export(false, 12)
 @Preview(locale = "ko")
 @Composable
 private fun ExportDark() = Export(true, 12)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportDecoratedLight() = Decorated(false)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportDecoratedDark() = Decorated(true)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportCoverSheetLight() = CoverSheet(false)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportCoverSheetDark() = CoverSheet(true)
 
 @Preview(locale = "ko")
 @Composable
@@ -91,3 +148,11 @@ private fun ExportSavedLight() = Done(false, ExportPlace.Downloads)
 @Preview(locale = "ko")
 @Composable
 private fun ExportSavedDark() = Done(true, ExportPlace.Downloads)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportDoneSkippedLight() = Done(false, null, skippedPhotos = 3)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportDoneSkippedDark() = Done(true, null, skippedPhotos = 3)

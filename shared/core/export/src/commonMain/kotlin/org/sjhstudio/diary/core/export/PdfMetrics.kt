@@ -48,6 +48,20 @@ object PdfMetrics {
     const val INK_SECONDARY = 0xFF5F6670
     const val INK_RULE = 0xFFD9DCE0
 
+    // 꾸민 PDF. 머리말은 위 여백 안, 쪽 번호는 앱 이름 자리
+    const val HEADER_TOP = 22f
+    const val HEADER_SIZE = 8f
+    const val HEADER_LINE = 12f
+    const val HEADER_RULE = 40f
+    const val DECORATED_TOP = 60f
+
+    /** 날짜 왼쪽 기분 얼굴과 사이 */
+    const val FACE = 18f
+    const val FACE_GAP = 6f
+
+    /** 꾸민 PDF 서식 굵게. iOS는 글자 테두리로 굵게 그림(글자 크기의 %) */
+    const val FAUX_BOLD = -3.0
+
     /** 사진 줄이기: 쪽 너비 반쯤에 2배 밀도 */
     const val PHOTO_MAX_SIDE = 1000
 }

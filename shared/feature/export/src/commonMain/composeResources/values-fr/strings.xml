@@ -17,27 +17,46 @@
     <string name="export_making_pdf">Création du PDF</string>
     <string name="export_making_text">Création du fichier texte</string>
     <string name="export_progress_label">Entrées</string>
+    <string name="export_finishing">Finalisation</string>
     <string name="export_cancel">Annuler</string>
-    <string name="export_no_space">Espace de stockage insuffisant.</string>
+    <string name="export_no_space">Espace de stockage insuffisant. Libérez de l’espace et réessayez.</string>
     <string name="export_failed">Impossible de créer le fichier. Réessayez plus tard.</string>
     <string name="export_file_prefix">1Day1Diary</string>
     <string name="export_sample_place">Parc au bord du fleuve</string>
-    <string name="export_sample_body1">Après le dîner, j'ai marché jusqu'au fleuve. Le vent était un peu froid, mais ça faisait du bien.\nLe coucher de soleil était si beau que je suis resté longtemps sur un banc.</string>
+    <string name="export_sample_body1">Après le dîner, j’ai marché jusqu’au fleuve. Le vent était un peu froid, mais ça faisait du bien.\nLe coucher de soleil était si beau que je suis resté longtemps sur un banc.</string>
     <string name="export_sample_check1">Finir le rapport</string>
     <string name="export_sample_check2">Faire les courses</string>
     <string name="export_sample_check3">Aller à la salle</string>
-    <string name="export_sample_body2">Demain, salle de sport sans faute !</string>
+    <string name="export_sample_body2">Demain, salle de sport sans faute !</string>
     <plurals name="export_action"><item quantity="one">Exporter %1$s entrée</item><item quantity="other">Exporter %1$s entrées</item></plurals>
     <plurals name="export_caption"><item quantity="one">%1$s · %2$s entrée</item><item quantity="other">%1$s · %2$s entrées</item></plurals>
     <plurals name="export_count"><item quantity="one">%1$s entrée</item><item quantity="other">%1$s entrées</item></plurals>
+    <plurals name="export_skipped_photos"><item quantity="one">%1$s photo illisible</item><item quantity="other">%1$s photos illisibles</item></plurals>
+    <string name="export_skipped_photos_body">Non incluses dans le PDF.</string>
     <plurals name="export_progress_value"><item quantity="one">%1$s / %2$s entrée</item><item quantity="other">%1$s / %2$s entrées</item></plurals>
     <string name="export_action_one">Exporter</string>
     <string name="export_done_pdf">Votre PDF est prêt</string>
     <string name="export_done_text">Votre fichier texte est prêt</string>
-    <string name="export_save">Enregistrer sur l'appareil</string>
+    <string name="export_save">Enregistrer sur l’appareil</string>
     <string name="export_saved">Enregistré</string>
     <string name="export_share">Partager</string>
     <string name="export_saved_downloads">Enregistré dans Téléchargements › %1$s</string>
     <string name="export_saved_files">Enregistré dans Fichiers › %1$s</string>
     <string name="export_saved_picked">Enregistré dans le dossier choisi</string>
+    <string name="export_decorate">Mettre en page comme un livre</string>
+    <string name="export_decorate_body">Ajoute une couverture, la mise en forme et les visages d’humeur.</string>
+    <string name="export_plus">Plus</string>
+    <string name="export_cover">Couverture</string>
+    <string name="export_cover_value">%1$s · %2$s</string>
+    <string name="export_cover_title">Titre</string>
+    <string name="export_cover_art">Image</string>
+    <string name="export_cover_pick">Choisir une photo</string>
+    <string name="export_cover_sunset">Coucher de soleil</string>
+    <string name="export_cover_hills">Collines</string>
+    <string name="export_cover_night">Ciel nocturne</string>
+    <string name="export_cover_flowers">Fleurs des champs</string>
+    <string name="export_cover_snow">Neige</string>
+    <string name="export_cover_photo">Ma photo</string>
+    <string name="export_cover_done">OK</string>
+    <string name="export_cover_photo_failed">Impossible de charger la photo.</string>
 </resources>

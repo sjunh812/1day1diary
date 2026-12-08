@@ -199,7 +199,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     entry<BackupOptionsKey>(metadata = SettingsDetailPane) { BackupOptionsRoute(onBack = pop) }
     entry<RestoreListKey>(metadata = SettingsDetailPane) { RestoreListRoute(onBack = pop, onPick = { push(RestorePreviewKey(it)) }) }
     entry<FileBackupKey>(metadata = SettingsDetailPane) { FileBackupRoute(onBack = pop) }
-    entry<ExportKey>(metadata = SettingsDetailPane) { ExportRoute(onBack = pop) }
+    entry<ExportKey>(metadata = SettingsDetailPane) { ExportRoute(onBack = pop, onPlus = { push(PlusKey(PlusBenefit.PDF)) }) }
     entry<RestorePreviewKey>(metadata = SettingsDetailPane) { key ->
         RestorePreviewRoute(key.snapshotName, onBack = pop, onMerged = {
             pop()

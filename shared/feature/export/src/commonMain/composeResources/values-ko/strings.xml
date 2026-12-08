@@ -17,8 +17,9 @@
     <string name="export_making_pdf">PDF를 만들고 있어요</string>
     <string name="export_making_text">텍스트 파일을 만들고 있어요</string>
     <string name="export_progress_label">일기</string>
+    <string name="export_finishing">마무리하는 중</string>
     <string name="export_cancel">취소</string>
-    <string name="export_no_space">저장 공간이 부족해요.</string>
+    <string name="export_no_space">기기 저장 공간이 부족해요. 공간을 비운 뒤 다시 시도해 주세요.</string>
     <string name="export_failed">파일을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.</string>
     <string name="export_file_prefix">1일1일기</string>
     <string name="export_sample_place">망원 한강공원</string>
@@ -30,6 +31,8 @@
     <plurals name="export_action"><item quantity="other">%1$s편 내보내기</item></plurals>
     <plurals name="export_caption"><item quantity="other">%1$s · %2$s편</item></plurals>
     <plurals name="export_count"><item quantity="other">일기 %1$s편</item></plurals>
+    <plurals name="export_skipped_photos"><item quantity="other">읽을 수 없는 사진 %1$s장</item></plurals>
+    <string name="export_skipped_photos_body">PDF에는 넣지 않았어요.</string>
     <plurals name="export_progress_value"><item quantity="other">%1$s / %2$s편</item></plurals>
     <string name="export_action_one">내보내기</string>
     <string name="export_done_pdf">PDF를 만들었어요</string>
@@ -40,4 +43,20 @@
     <string name="export_saved_downloads">다운로드 › %1$s에 저장했어요</string>
     <string name="export_saved_files">파일 앱 › %1$s에 저장했어요</string>
     <string name="export_saved_picked">고른 폴더에 저장했어요</string>
+    <string name="export_decorate">책처럼 꾸미기</string>
+    <string name="export_decorate_body">표지와 서식, 기분 얼굴이 들어가요.</string>
+    <string name="export_plus">Plus</string>
+    <string name="export_cover">표지</string>
+    <string name="export_cover_value">%1$s · %2$s</string>
+    <string name="export_cover_title">제목</string>
+    <string name="export_cover_art">그림</string>
+    <string name="export_cover_pick">사진 고르기</string>
+    <string name="export_cover_sunset">노을</string>
+    <string name="export_cover_hills">언덕</string>
+    <string name="export_cover_night">밤하늘</string>
+    <string name="export_cover_flowers">들꽃</string>
+    <string name="export_cover_snow">눈</string>
+    <string name="export_cover_photo">내 사진</string>
+    <string name="export_cover_done">완료</string>
+    <string name="export_cover_photo_failed">사진을 불러오지 못했어요.</string>
 </resources>

@@ -17,8 +17,9 @@
     <string name="export_making_pdf">PDFを作成しています</string>
     <string name="export_making_text">テキストファイルを作成しています</string>
     <string name="export_progress_label">日記</string>
+    <string name="export_finishing">仕上げ中</string>
     <string name="export_cancel">キャンセル</string>
-    <string name="export_no_space">ストレージの空き容量が足りません。</string>
+    <string name="export_no_space">空き容量が足りません。空き容量を増やしてからもう一度お試しください。</string>
     <string name="export_failed">ファイルを作成できませんでした。しばらくしてからもう一度お試しください。</string>
     <string name="export_file_prefix">1日1日記</string>
     <string name="export_sample_place">川沿いの公園</string>
@@ -30,14 +31,32 @@
     <plurals name="export_action"><item quantity="other">%1$s件をエクスポート</item></plurals>
     <plurals name="export_caption"><item quantity="other">%1$s · %2$s件</item></plurals>
     <plurals name="export_count"><item quantity="other">日記%1$s件</item></plurals>
+    <plurals name="export_skipped_photos"><item quantity="other">読み込めない写真%1$s枚</item></plurals>
+    <string name="export_skipped_photos_body">PDFには入れていません。</string>
     <plurals name="export_progress_value"><item quantity="other">%1$s / %2$s件</item></plurals>
     <string name="export_action_one">エクスポート</string>
     <string name="export_done_pdf">PDFを作成しました</string>
     <string name="export_done_text">テキストファイルを作成しました</string>
-    <string name="export_save">端末に保存</string>
+    <string name="export_save">デバイスに保存</string>
     <string name="export_saved">保存しました</string>
     <string name="export_share">共有</string>
     <string name="export_saved_downloads">ダウンロード › %1$sに保存しました</string>
     <string name="export_saved_files">ファイル › %1$sに保存しました</string>
     <string name="export_saved_picked">選んだフォルダに保存しました</string>
+    <string name="export_decorate">本のように飾る</string>
+    <string name="export_decorate_body">表紙や書式、気分の顔が入ります。</string>
+    <string name="export_plus">Plus</string>
+    <string name="export_cover">表紙</string>
+    <string name="export_cover_value">%1$s · %2$s</string>
+    <string name="export_cover_title">タイトル</string>
+    <string name="export_cover_art">絵</string>
+    <string name="export_cover_pick">写真を選ぶ</string>
+    <string name="export_cover_sunset">夕焼け</string>
+    <string name="export_cover_hills">丘</string>
+    <string name="export_cover_night">夜空</string>
+    <string name="export_cover_flowers">野の花</string>
+    <string name="export_cover_snow">雪</string>
+    <string name="export_cover_photo">自分の写真</string>
+    <string name="export_cover_done">完了</string>
+    <string name="export_cover_photo_failed">写真を読み込めませんでした。</string>
 </resources>

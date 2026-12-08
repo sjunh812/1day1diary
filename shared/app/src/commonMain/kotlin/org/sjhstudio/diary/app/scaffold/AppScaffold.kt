@@ -189,6 +189,7 @@ import org.sjhstudio.diary.feature.home.StreakSheetRoute
 import org.sjhstudio.diary.feature.insight.AdvancedStatsRoute
 import org.sjhstudio.diary.feature.insight.InsightRoute
 import org.sjhstudio.diary.feature.plus.AdFreeSheet
+import org.sjhstudio.diary.feature.plus.PlusBenefit
 import org.sjhstudio.diary.feature.search.SearchRoute
 import org.sjhstudio.diary.feature.settings.FontReplacedNotice
 import org.sjhstudio.diary.feature.welcome.FeatureIntroSheet
@@ -681,7 +682,11 @@ private fun Content(
                 }
                 // 내보내기에는 광고가 없어 넓은 화면에서도 옆 목록(광고 자리)과 함께 두지 않음
                 entry<EntryExportKey>(clazzContentKey = { it.entryId }, metadata = FullScreenEntry) { key ->
-                    ExportRoute(onBack = pop, initial = ExportRange.Single(key.entryId, LocalDate.parse(key.date)))
+                    ExportRoute(
+                        onBack = pop,
+                        onPlus = { nav.push(PlusKey(PlusBenefit.PDF)) },
+                        initial = ExportRange.Single(key.entryId, LocalDate.parse(key.date))
+                    )
                 }
                 entry<PhotoViewerKey>(clazzContentKey = { "${it.entryId}/${it.index}" }, metadata = FullScreenEntry) { key ->
                     PhotoViewerRoute(key.entryId, key.index, onClose = pop)

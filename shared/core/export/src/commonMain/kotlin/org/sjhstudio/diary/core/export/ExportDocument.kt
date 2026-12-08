@@ -20,7 +20,9 @@ class ExportEntry(
     val details: String,
     val body: RichText,
     /** 쪽 너비에 맞게 줄인 사진 파일 */
-    val photos: List<String>
+    val photos: List<String>,
+    /** 날짜 왼쪽 기분 얼굴(PNG). 꾸민 PDF만 */
+    val face: String? = null
 ) {
     override fun toString(): String = "ExportEntry"
 }
@@ -42,7 +44,22 @@ data class PdfStyle(
     val page: PageSize,
     val assets: PdfAssets,
     /** 쪽 아래 가운데 앱 이름 */
-    val footer: String
+    val footer: String,
+    /** 꾸민 PDF(Plus). null이면 기본 PDF */
+    val decorated: PdfDecorated? = null
+)
+
+/**
+ * 꾸민 PDF 쪽 모양
+ * 첫 쪽은 [cover] 한 장, 다음 쪽부터 머리말·테마 색 날짜·쓴 서식·쪽 번호
+ */
+data class PdfDecorated(
+    /** 날짜 머리 색(0xAARRGGBB) */
+    val accent: Long,
+    /** 쪽 전체를 채우는 표지(PNG) */
+    val cover: String?,
+    /** 고른 글꼴 파일. 없으면 기본 PDF 글꼴 */
+    val font: String?
 )
 
 /** 쪽에 쓰는 파일. 준비하지 못한 것은 null이고 글꼴은 시스템 글꼴, 아이콘은 빼고 그림 */
@@ -51,7 +68,9 @@ data class PdfAssets(
     val semiBoldFont: String? = null,
     val boldFont: String? = null,
     /** 쪽 꼬리 앱 아이콘(PNG) */
-    val icon: String? = null
+    val icon: String? = null,
+    /** 꾸민 PDF의 고른 글꼴. 시스템·Pretendard거나 꺼내지 못하면 null */
+    val chosenFont: String? = null
 )
 
 /**
@@ -85,19 +104,19 @@ interface PdfWriter {
 
     fun entry(entry: ExportEntry)
 
-    /** 다 쓰고 닫음 */
+    /** 다 쓰고 닫음. 실패해도 자원은 스스로 풂 */
     fun finish()
 
-    /** 쓰다 멈춤. 파일은 부르는 쪽이 지움 */
+    /** [finish] 전에 쓰다 멈춤. 파일은 부르는 쪽이 지움 */
     fun abort()
 }
 
-/** 플랫폼 글자 엔진으로 PDF를 그림(조사 R1) */
+/** 플랫폼 글자 엔진으로 PDF를 그림 */
 fun interface PdfRenderer {
     fun open(path: String, style: PdfStyle): PdfWriter
 }
 
-/** 기기 지역의 용지. Letter를 쓰는 지역이 아니면 A4(조사 R2) */
+/** 기기 지역의 용지. Letter를 쓰는 지역이 아니면 A4 */
 fun devicePageSize(): PageSize = pageSizeFor(deviceRegion())
 
 internal fun pageSizeFor(region: String?): PageSize = if (region?.uppercase() in LETTER_REGIONS) PageSize.LETTER else PageSize.A4

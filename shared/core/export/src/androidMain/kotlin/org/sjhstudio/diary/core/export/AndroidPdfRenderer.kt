@@ -1,55 +1,77 @@
 package org.sjhstudio.diary.core.export
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.text.Layout
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.text.TextUtils
+import android.text.style.BackgroundColorSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.text.style.UnderlineSpan
 import java.io.File
-import java.io.FileOutputStream
 import org.sjhstudio.diary.core.export.PdfMetrics as M
+import org.sjhstudio.diary.core.model.RichStyle
+import org.sjhstudio.diary.core.model.RichText
 
-/** `PdfDocument`와 `StaticLayout`으로 그림. 쪽을 닫을 때마다 스트림에 써 메모리가 일정(조사 R4) */
+/** `PdfDocument`와 `StaticLayout`으로 그림. 쪽은 묶음마다 파일로 써 메모리가 일정([PdfParts]) */
 class AndroidPdfRenderer : PdfRenderer {
     override fun open(path: String, style: PdfStyle): PdfWriter = AndroidPdfWriter(File(path), style)
 }
 
-private class AndroidPdfWriter(private val file: File, private val style: PdfStyle) : PdfWriter {
-    private val document = PdfDocument()
+private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWriter {
+    private val parts = PdfParts(file)
     private val width = style.page.width
     private val height = style.page.height
     private val contentWidth = width - 2 * M.MARGIN
     private val bottom = height - M.MARGIN_BOTTOM
 
-    private val regular = style.assets.regularFont?.let(::typeface) ?: Typeface.DEFAULT
-    private val semiBold = style.assets.semiBoldFont?.let(::typeface) ?: Typeface.DEFAULT_BOLD
+    private val decorated = style.decorated
+
+    // 꾸민 PDF는 고른 글꼴 한 벌로 날짜·본문을 그림
+    private val chosen = decorated?.font?.let(::typeface)
+    private val regular = chosen ?: style.assets.regularFont?.let(::typeface) ?: Typeface.DEFAULT
+    private val semiBold = chosen ?: style.assets.semiBoldFont?.let(::typeface) ?: Typeface.DEFAULT_BOLD
     private val bold = style.assets.boldFont?.let(::typeface) ?: Typeface.DEFAULT_BOLD
-    private val icon = style.assets.icon?.let(BitmapFactory::decodeFile)
+    private val bitmaps = PdfBitmaps(style.assets.icon)
 
     private val titlePaint = paint(bold, M.TITLE_SIZE, M.INK)
-    private val headingPaint = paint(semiBold, M.HEADING_SIZE, M.INK)
+    private val headingPaint = paint(semiBold, M.HEADING_SIZE, decorated?.accent ?: M.INK).apply { isFakeBoldText = chosen != null }
+    private val headerPaint = paint(regular, M.HEADER_SIZE, M.INK_SECONDARY)
     private val detailsPaint = paint(regular, M.DETAILS_SIZE, M.INK_SECONDARY)
     private val bodyPaint = paint(regular, M.BODY_SIZE, M.INK)
     private val footerPaint = paint(regular, M.FOOTER_SIZE, M.INK_SECONDARY)
     private val rulePaint = Paint().apply { color = M.INK_RULE.toInt() }
     private val photoPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
-    private var page: PdfDocument.Page? = null
     private var pageNumber = 0
+
+    /** 꾸민 PDF 쪽 머리말. 표지 다음 쪽부터 */
+    private var header: String? = null
     private var y = 0f
     private var firstOnPage = true
 
-    private val canvas: Canvas get() = (page ?: newPage()).canvas
+    private val canvas: Canvas get() = (parts.page ?: newPage()).canvas
 
     override fun title(title: String, count: String) {
-        drawBlock(layout(title, titlePaint, M.TITLE_LINE))
+        if (decorated != null) {
+            drawCover()
+            header = title
+            return
+        }
+        drawBlock(layout(title, titlePaint, M.TITLE_LINE, contentWidth))
         y += M.COUNT_GAP
-        drawBlock(layout(count, detailsPaint, M.DETAILS_LINE))
+        drawBlock(layout(count, detailsPaint, M.DETAILS_LINE, contentWidth))
         y += M.AFTER_DETAILS
         canvas.drawRect(M.MARGIN, y, width - M.MARGIN, y + M.RULE, rulePaint)
         y += M.RULE + M.AFTER_RULE
@@ -57,14 +79,17 @@ private class AndroidPdfWriter(private val file: File, private val style: PdfSty
     }
 
     override fun entry(entry: ExportEntry) {
-        val heading = layout(entry.heading, headingPaint, M.HEADING_LINE)
-        val details = entry.details.takeIf { it.isNotEmpty() }?.let { layout(it, detailsPaint, M.DETAILS_LINE) }
-        val body = entry.body.text.takeIf { it.isNotEmpty() }?.let { layout(it, bodyPaint, M.BODY_LINE) }
+        val face = entry.face?.let(bitmaps::face)
+        val indent = if (face != null) M.FACE + M.FACE_GAP else 0f
+        val heading = layout(entry.heading, headingPaint, M.HEADING_LINE, contentWidth - indent)
+        val details = entry.details.takeIf { it.isNotEmpty() }?.let { layout(it, detailsPaint, M.DETAILS_LINE, contentWidth) }
+        val body = entry.body.text.takeIf { it.isNotEmpty() }?.let { layout(spanned(entry.body), bodyPaint, M.BODY_LINE, contentWidth) }
         if (!firstOnPage) y += M.ENTRY_GAP
         val head = heading.height + M.AFTER_HEADING + (details?.let { it.height + M.AFTER_DETAILS } ?: 0f)
         val kept = body?.let { it.linesHeight(minOf(M.KEEP_WITH_HEADING, it.lineCount)) } ?: 0f
         if (!firstOnPage && y + head + kept > bottom) newPage()
-        drawBlock(heading)
+        face?.let(::drawFace)
+        drawBlock(heading, M.MARGIN + indent)
         y += M.AFTER_HEADING
         details?.let {
             drawBlock(it)
@@ -75,65 +100,99 @@ private class AndroidPdfWriter(private val file: File, private val style: PdfSty
         firstOnPage = false
     }
 
+    private fun drawFace(face: Bitmap) {
+        // 쪽을 먼저 열어야 y가 그 쪽 위치
+        val target = canvas
+        // 날짜 첫 줄 가운데에 맞춤
+        val top = y + (M.HEADING_LINE - M.FACE) / 2
+        target.drawBitmap(face, null, RectF(M.MARGIN, top, M.MARGIN + M.FACE, top + M.FACE), photoPaint)
+    }
+
     override fun finish() {
-        page?.let(::closePage)
+        parts.page?.let(::closePage)
         try {
-            FileOutputStream(file).use { document.writeTo(it) }
+            parts.finish()
         } finally {
-            close()
+            bitmaps.recycle()
         }
     }
 
     override fun abort() {
-        page?.let(document::finishPage)
-        close()
-    }
-
-    private fun close() {
-        document.close()
-        icon?.recycle()
-    }
-
-    private fun newPage(): PdfDocument.Page {
-        page?.let(::closePage)
-        pageNumber++
-        val info = PdfDocument.PageInfo.Builder(width.toInt(), height.toInt(), pageNumber).create()
-        return document.startPage(info).also {
-            page = it
-            y = M.MARGIN
-            firstOnPage = true
+        try {
+            parts.close()
+        } finally {
+            bitmaps.recycle()
         }
     }
 
-    /** 아이콘과 앱 이름을 한 묶음으로 아래 가운데에 */
+    /** 표지 한 쪽. 머리말·쪽 번호 없이 그림만 쪽 가득 */
+    private fun drawCover() {
+        parts.page?.let(::closePage)
+        pageNumber++
+        val info = PdfDocument.PageInfo.Builder(width.toInt(), height.toInt(), pageNumber).create()
+        val open = parts.startPage(info)
+        // 표지는 한 번만 그려 첫 묶음과 함께 풀어 줌
+        decorated?.cover?.let(BitmapFactory::decodeFile)?.let {
+            open.canvas.drawBitmap(it, null, RectF(0f, 0f, width, height), photoPaint)
+            parts.take(it)
+        }
+        parts.finishPage()
+    }
+
+    private fun newPage(): PdfDocument.Page {
+        parts.page?.let(::closePage)
+        pageNumber++
+        val info = PdfDocument.PageInfo.Builder(width.toInt(), height.toInt(), pageNumber).create()
+        return parts.startPage(info).also {
+            y = if (decorated != null) M.DECORATED_TOP else M.MARGIN
+            firstOnPage = true
+            header?.let { text -> drawHeader(it.canvas, text) }
+        }
+    }
+
+    /** 쪽 머리말과 아래 선 */
+    private fun drawHeader(canvas: Canvas, text: String) {
+        val clipped = TextUtils.ellipsize(text, headerPaint, contentWidth, TextUtils.TruncateAt.END)
+        val baseline = M.HEADER_TOP - headerPaint.fontMetrics.ascent
+        canvas.drawText(clipped, 0, clipped.length, M.MARGIN, baseline, headerPaint)
+        canvas.drawRect(M.MARGIN, M.HEADER_RULE, width - M.MARGIN, M.HEADER_RULE + M.RULE, rulePaint)
+    }
+
+    /** 기본 PDF는 아이콘과 앱 이름, 꾸민 PDF는 표지를 뺀 쪽 번호를 아래 가운데에 */
     private fun closePage(open: PdfDocument.Page) {
+        if (decorated != null) {
+            val number = (pageNumber - 1).toString()
+            val baseline = height - M.FOOTER_BOTTOM - footerPaint.fontMetrics.descent
+            open.canvas.drawText(number, (width - footerPaint.measureText(number)) / 2, baseline, footerPaint)
+            parts.finishPage()
+            return
+        }
         val metrics = footerPaint.fontMetrics
         val baseline = height - M.FOOTER_BOTTOM - metrics.descent
         val textWidth = footerPaint.measureText(style.footer)
-        val iconWidth = if (icon != null) M.FOOTER_ICON + M.FOOTER_ICON_GAP else 0f
+        val iconWidth = if (bitmaps.icon != null) M.FOOTER_ICON + M.FOOTER_ICON_GAP else 0f
         val left = (width - iconWidth - textWidth) / 2
-        icon?.let {
+        bitmaps.icon?.let {
             val top = baseline + (metrics.ascent + metrics.descent) / 2 - M.FOOTER_ICON / 2
             open.canvas.drawBitmap(it, null, RectF(left, top, left + M.FOOTER_ICON, top + M.FOOTER_ICON), photoPaint)
         }
         open.canvas.drawText(style.footer, left + iconWidth, baseline, footerPaint)
-        document.finishPage(open)
-        page = null
+        parts.finishPage()
     }
 
     /** 쪽 끝에 닿으면 줄 단위로 나눠 다음 쪽에 이어 그림 */
-    private fun drawBlock(layout: StaticLayout) {
+    private fun drawBlock(layout: StaticLayout, left: Float = M.MARGIN) {
         var line = 0
         while (line < layout.lineCount) {
             // 빈 쪽에도 들어가지 않는 줄은 그대로 그림
-            if (page == null || (!firstOnPage && y + layout.lineHeightAt(line) > bottom)) newPage()
+            if (parts.page == null || (!firstOnPage && y + layout.lineHeightAt(line) > bottom)) newPage()
             var last = line
             while (last + 1 < layout.lineCount && y + (layout.getLineBottom(last + 1) - layout.getLineTop(line)) <= bottom) last++
             val top = layout.getLineTop(line).toFloat()
             val end = layout.getLineBottom(last).toFloat()
             canvas.save()
-            canvas.translate(M.MARGIN, y - top)
-            canvas.clipRect(0f, top, contentWidth, end)
+            canvas.translate(left, y - top)
+            canvas.clipRect(0f, top, layout.width.toFloat(), end)
             layout.draw(canvas)
             canvas.restore()
             y += end - top
@@ -162,24 +221,40 @@ private class AndroidPdfWriter(private val file: File, private val style: PdfSty
                     ),
                     photoPaint
                 )
-                bitmap.recycle()
+                parts.take(bitmap)
             }
             y += cellHeight
             firstOnPage = false
         }
     }
 
-    private fun layout(text: CharSequence, paint: TextPaint, lineHeight: Float): StaticLayout {
-        val natural = paint.fontMetrics.let { it.descent - it.ascent }
-        return StaticLayout.Builder.obtain(text, 0, text.length, paint, contentWidth.toInt())
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setLineSpacing(0f, lineHeight / natural)
-            .setIncludePad(false)
-            .build()
-    }
-
     private companion object {
+        fun layout(text: CharSequence, paint: TextPaint, lineHeight: Float, width: Float): StaticLayout {
+            val natural = paint.fontMetrics.let { it.descent - it.ascent }
+            return StaticLayout.Builder.obtain(text, 0, text.length, paint, width.toInt())
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                .setLineSpacing(0f, lineHeight / natural)
+                .setIncludePad(false)
+                .build()
+        }
+
         fun typeface(path: String): Typeface? = runCatching { Typeface.createFromFile(path) }.getOrNull()
+
+        /** 쓴 서식을 글자 꾸밈으로. 기본 PDF는 서식이 비어 있어 글 그대로 */
+        fun spanned(body: RichText): CharSequence {
+            if (body.spans.isEmpty()) return body.text
+            return SpannableString(body.text).apply {
+                body.spans.forEach { span ->
+                    val what = when (val style = span.style) {
+                        RichStyle.Bold -> StyleSpan(Typeface.BOLD)
+                        RichStyle.Underline -> UnderlineSpan()
+                        is RichStyle.Ink -> ForegroundColorSpan(Color.parseColor(style.color.hex))
+                        is RichStyle.Mark -> BackgroundColorSpan(Color.parseColor(style.color.hex))
+                    }
+                    setSpan(what, span.start, span.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+        }
 
         fun paint(typeface: Typeface, size: Float, color: Long) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             this.typeface = typeface
@@ -198,8 +273,19 @@ private class AndroidPdfWriter(private val file: File, private val style: PdfSty
     }
 }
 
+/** 쓰는 동안 여러 쪽에 같이 그리는 그림. 기분 얼굴은 열다섯 장뿐이라 처음 쓸 때 한 번 읽음 */
+private class PdfBitmaps(icon: String?) {
+    val icon: Bitmap? = icon?.let(BitmapFactory::decodeFile)
+    private val faces = mutableMapOf<String, Bitmap?>()
+
+    fun face(path: String): Bitmap? = faces.getOrPut(path) { BitmapFactory.decodeFile(path) }
+
+    fun recycle() {
+        icon?.recycle()
+        faces.values.forEach { it?.recycle() }
+    }
+}
+
 private fun StaticLayout.lineHeightAt(line: Int) = (getLineBottom(line) - getLineTop(line)).toFloat()
 
 private fun StaticLayout.linesHeight(lines: Int) = if (lines == 0) 0f else getLineBottom(lines - 1).toFloat()
-
-private val StaticLayout.height: Float get() = getLineBottom(lineCount - 1).toFloat()

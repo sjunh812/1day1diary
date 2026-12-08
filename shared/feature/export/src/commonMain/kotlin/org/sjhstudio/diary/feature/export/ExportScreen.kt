@@ -24,6 +24,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,24 +33,37 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.vinceglb.filekit.FileKit
+import io.github.vinceglb.filekit.ImageFormat
 import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.compressImage
+import io.github.vinceglb.filekit.delete
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
 import io.github.vinceglb.filekit.sink
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.sjhstudio.diary.core.designsystem.component.DiaryBasicPage
+import org.sjhstudio.diary.core.designsystem.component.DiaryBookStack
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryChip
+import org.sjhstudio.diary.core.designsystem.component.DiaryDecoratedPage
 import org.sjhstudio.diary.core.designsystem.component.DiaryNote
 import org.sjhstudio.diary.core.designsystem.component.DiaryNoteBox
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageStack
@@ -56,6 +71,8 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryProgressBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryResultHeader
 import org.sjhstudio.diary.core.designsystem.component.DiarySelectCard
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsHeader
+import org.sjhstudio.diary.core.designsystem.component.DiarySettingsRow
+import org.sjhstudio.diary.core.designsystem.component.DiarySettingsSwitchRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryTextPage
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
@@ -63,12 +80,17 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryValueRow
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
+import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
+import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
+import org.sjhstudio.diary.core.designsystem.theme.DiaryPaperColors
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+import org.sjhstudio.diary.core.designsystem.theme.pretendardFamily
 import org.sjhstudio.diary.core.export.ExportFormat
+import org.sjhstudio.diary.core.export.ExportPeriod
 import org.sjhstudio.diary.core.export.ExportPlace
 import org.sjhstudio.diary.core.export.ExportProgress
 import org.sjhstudio.diary.core.export.ExportRange
@@ -77,10 +99,12 @@ import org.sjhstudio.diary.core.export.period
 import org.sjhstudio.diary.core.model.DateRange
 import org.sjhstudio.diary.core.ui.DiaryRangeSheet
 import org.sjhstudio.diary.core.ui.KeepScreenOn
+import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.OkioSink
 import org.sjhstudio.diary.core.ui.export.exportFooterIcon
 import org.sjhstudio.diary.core.ui.export.exportFooterName
 import org.sjhstudio.diary.core.ui.grouped
+import org.sjhstudio.diary.core.ui.launchSafely
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.core.ui.rememberShareFile
 import org.sjhstudio.diary.core.ui.rememberToday
@@ -91,11 +115,18 @@ import org.sjhstudio.diary.feature.export.resources.export_all
 import org.sjhstudio.diary.feature.export.resources.export_cancel
 import org.sjhstudio.diary.feature.export.resources.export_caption
 import org.sjhstudio.diary.feature.export.resources.export_count
+import org.sjhstudio.diary.feature.export.resources.export_cover
+import org.sjhstudio.diary.feature.export.resources.export_cover_photo_failed
+import org.sjhstudio.diary.feature.export.resources.export_cover_value
 import org.sjhstudio.diary.feature.export.resources.export_custom
+import org.sjhstudio.diary.feature.export.resources.export_decorate
+import org.sjhstudio.diary.feature.export.resources.export_decorate_body
 import org.sjhstudio.diary.feature.export.resources.export_done_pdf
 import org.sjhstudio.diary.feature.export.resources.export_done_text
 import org.sjhstudio.diary.feature.export.resources.export_empty
 import org.sjhstudio.diary.feature.export.resources.export_failed
+import org.sjhstudio.diary.feature.export.resources.export_file_prefix
+import org.sjhstudio.diary.feature.export.resources.export_finishing
 import org.sjhstudio.diary.feature.export.resources.export_format
 import org.sjhstudio.diary.feature.export.resources.export_last_month
 import org.sjhstudio.diary.feature.export.resources.export_making_pdf
@@ -104,6 +135,7 @@ import org.sjhstudio.diary.feature.export.resources.export_no_space
 import org.sjhstudio.diary.feature.export.resources.export_pdf
 import org.sjhstudio.diary.feature.export.resources.export_pdf_body
 import org.sjhstudio.diary.feature.export.resources.export_period
+import org.sjhstudio.diary.feature.export.resources.export_plus
 import org.sjhstudio.diary.feature.export.resources.export_progress_label
 import org.sjhstudio.diary.feature.export.resources.export_progress_value
 import org.sjhstudio.diary.feature.export.resources.export_sample
@@ -113,6 +145,8 @@ import org.sjhstudio.diary.feature.export.resources.export_saved_downloads
 import org.sjhstudio.diary.feature.export.resources.export_saved_files
 import org.sjhstudio.diary.feature.export.resources.export_saved_picked
 import org.sjhstudio.diary.feature.export.resources.export_share
+import org.sjhstudio.diary.feature.export.resources.export_skipped_photos
+import org.sjhstudio.diary.feature.export.resources.export_skipped_photos_body
 import org.sjhstudio.diary.feature.export.resources.export_text
 import org.sjhstudio.diary.feature.export.resources.export_text_body
 import org.sjhstudio.diary.feature.export.resources.export_this_month
@@ -126,28 +160,59 @@ import org.sjhstudio.diary.feature.export.resources.export_top
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun ExportRoute(onBack: () -> Unit, modifier: Modifier = Modifier, initial: ExportRange = ExportRange.ThisMonth) {
+fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Modifier, initial: ExportRange = ExportRange.ThisMonth) {
     // 설정과 상세의 내보내기가 같은 저장소를 쓰는 넓은 화면에서 서로 섞이지 않게
     val key = (initial as? ExportRange.Single)?.let { "export-${it.entryId}" } ?: "export"
     val viewModel = koinViewModel<ExportViewModel>(key = key) { parametersOf(initial) }
     val choice by viewModel.choice.collectAsStateWithLifecycle()
-    val count by viewModel.count.collectAsStateWithLifecycle()
+    val summary by viewModel.summary.collectAsStateWithLifecycle()
+    val count = summary?.count
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val stage by viewModel.stage.collectAsStateWithLifecycle()
+    val plus by viewModel.plus.collectAsStateWithLifecycle()
     val text = rememberExportText()
+    val today = rememberToday()
+    val period = exportTitle(choice.range, text, today, summary?.period)
+    // PDF는 종이라 다크에서도 라이트 테마 색
+    val accent = DiaryTheme.brand.light.accent
+    val decorated = choice.decorated && plus && choice.format == ExportFormat.PDF
+    val layers = rememberExportArtLayers()
+    val scope = rememberCoroutineScope()
     val share = rememberShareFile()
     val toast = remember { DiaryToastState() }
     // 묻지 않고 둘 수 없는 기기(Android 9 이하)만 저장 창으로 고름
     val picker =
         rememberFileSaverLauncher(FileKitDialogSettings.createDefault()) { file: PlatformFile? ->
-            file?.let { target -> viewModel.saveTo { OkioSink(target.sink()) } }
+            file?.let { target -> viewModel.saveTo({ OkioSink(target.sink()) }, { target.delete(mustExist = false) }) }
         }
+    val photoPicker =
+        rememberFilePickerLauncher(FileKitType.Image) { file: PlatformFile? ->
+            file?.let { picked ->
+                viewModel.editCover(
+                    CoverEdit.Photo {
+                        val bytes = FileKit.compressImage(picked, ImageFormat.JPEG, COVER_QUALITY, COVER_SIDE, COVER_SIDE)
+                        withContext(Dispatchers.Default) { bytes.decodeToImageBitmap() }
+                    }
+                )
+            }
+        }
+    val coverActions =
+        remember(viewModel, photoPicker) {
+            ExportCoverActions(
+                onTitle = { viewModel.editCover(CoverEdit.Title(it)) },
+                onScene = { viewModel.editCover(CoverEdit.Scene(it)) },
+                onPickPhoto = photoPicker::launch
+            )
+        }
+    val openPlus by rememberUpdatedState(onPlus)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is ExportEvent.Share -> share(event.path, event.mimeType)
                 is ExportEvent.Pick -> picker.launch(suggestedName = event.name, defaultExtension = event.extension)
                 is ExportEvent.Failed -> toast.show(getString(failedText(event.reason)))
+                ExportEvent.OpenPlus -> openPlus()
+                ExportEvent.PhotoFailed -> toast.show(getString(Res.string.export_cover_photo_failed))
             }
         }
     }
@@ -167,18 +232,37 @@ fun ExportRoute(onBack: () -> Unit, modifier: Modifier = Modifier, initial: Expo
                     onBack = viewModel::close
                 )
 
-            ExportStage.Choosing ->
+            ExportStage.Choosing -> {
+                if (decorated) {
+                    ExportArtRecorder(layers, viewModel.pageSize) {
+                        ExportCoverArt(choice.cover, period, accent, spine = false, Modifier.fillMaxSize())
+                    }
+                }
                 ExportScreen(
                     choice = choice,
                     count = count,
+                    titlePeriod = summary?.period,
                     busy = busy,
                     text = text,
-                    today = rememberToday(),
+                    today = today,
+                    plus = plus,
                     onFormat = viewModel::selectFormat,
                     onRange = viewModel::selectRange,
-                    onExport = { viewModel.export(text) },
+                    onDecorate = viewModel::setDecorated,
+                    cover = coverActions,
+                    onExport = {
+                        if (decorated) {
+                            // 그림을 찍지 못해도 눌린 버튼이 말없이 끝나지 않게
+                            scope.launchSafely(onFailure = {
+                                scope.launchSafely { toast.show(getString(failedText(ExportProgress.Reason.Other))) }
+                            }) { viewModel.export(text, layers.capture(accent.toArgb().toLong() and ARGB)) }
+                        } else {
+                            viewModel.export(text)
+                        }
+                    },
                     onBack = onBack
                 )
+            }
         }
         DiaryToastHost(
             toast,
@@ -186,6 +270,17 @@ fun ExportRoute(onBack: () -> Unit, modifier: Modifier = Modifier, initial: Expo
             reduceMotion = rememberReduceMotion()
         )
     }
+}
+
+/** 표지 시트에서 고르는 일 */
+class ExportCoverActions(val onTitle: (String) -> Unit, val onScene: (DiaryCoverScene) -> Unit, val onPickPhoto: () -> Unit)
+
+/** 쪽 머리·표지에 쓰는 기간 이름. 전체는 실제 쓴 기간, 읽기 전에는 "전체" */
+@Composable
+private fun exportTitle(range: ExportRange, text: ExportText, today: LocalDate, period: ExportPeriod?): String = when {
+    period != null -> text.title(range, period)
+    range == ExportRange.All -> stringResource(Res.string.export_all)
+    else -> text.title(range, range.period(today))
 }
 
 private fun failedText(reason: ExportProgress.Reason) = when (reason) {
@@ -200,14 +295,22 @@ fun ExportScreen(
     busy: Boolean,
     text: ExportText,
     today: LocalDate,
+    plus: Boolean,
     onFormat: (ExportFormat) -> Unit,
     onRange: (ExportRange) -> Unit,
+    onDecorate: (Boolean) -> Unit,
+    cover: ExportCoverActions,
     onExport: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    titlePeriod: ExportPeriod? = null
 ) {
     val colors = DiaryTheme.colors
     var picking by rememberSaveable { mutableStateOf(false) }
+    var editingCover by rememberSaveable { mutableStateOf(false) }
+    val decorated = choice.decorated && plus && choice.format == ExportFormat.PDF
+    val period = exportTitle(choice.range, text, today, titlePeriod)
+    val accent = DiaryTheme.brand.light.accent
     Column(modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         DiaryTopBar(stringResource(Res.string.export_top), onBack = onBack)
         Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().weight(1f)) {
@@ -215,8 +318,10 @@ fun ExportScreen(
                 Preview(
                     choice,
                     count,
+                    period,
                     text,
                     today,
+                    accent.takeIf { decorated },
                     Modifier.padding(start = LocalScreenGutter.current, end = LocalScreenGutter.current, top = DiarySpacing.x4)
                 )
                 DiarySettingsHeader(stringResource(Res.string.export_format), gapAbove = true)
@@ -242,6 +347,26 @@ fun ExportScreen(
                 if (choice.range !is ExportRange.Single) {
                     DiarySettingsHeader(stringResource(Res.string.export_period), gapAbove = true)
                     RangeChips(choice.range, onRange, onCustom = { picking = true })
+                }
+                if (choice.format == ExportFormat.PDF) {
+                    Spacer(Modifier.height(DiarySpacing.x4))
+                    DiarySettingsSwitchRow(
+                        stringResource(Res.string.export_decorate),
+                        checked = decorated,
+                        onCheckedChange = onDecorate,
+                        description = stringResource(Res.string.export_decorate_body),
+                        badge = if (plus) null else stringResource(Res.string.export_plus)
+                    )
+                    if (decorated) {
+                        DiarySettingsRow(
+                            stringResource(Res.string.export_cover),
+                            onClick = { editingCover = true },
+                            // 제목을 비우면 기간이 표지에 들어가 위 견본이 보여 줌
+                            value = choice.cover.title.takeIf { it.isNotBlank() }?.let {
+                                stringResource(Res.string.export_cover_value, it, coverArtName(choice.cover.art))
+                            } ?: coverArtName(choice.cover.art)
+                        )
+                    }
                 }
                 // 버튼 쪽에 두면 화면 높이가 바뀌어 방금 누른 칩이 가려짐
                 if (count == 0) {
@@ -269,6 +394,17 @@ fun ExportScreen(
             )
         }
     }
+    if (editingCover && decorated) {
+        ExportCoverSheet(
+            cover = choice.cover,
+            period = period,
+            accent = accent,
+            onTitle = cover.onTitle,
+            onScene = cover.onScene,
+            onPickPhoto = cover.onPickPhoto,
+            onDismiss = { editingCover = false }
+        )
+    }
     if (picking) {
         val custom = choice.range as? ExportRange.Custom
         DiaryRangeSheet(
@@ -284,12 +420,19 @@ fun ExportScreen(
     }
 }
 
-/** 고정 견본과 실제 기간·편 수 */
+/** 고정 견본과 실제 기간·편 수. 테마 색 [accent]가 있으면 표지와 꾸민 첫 쪽 */
 @Composable
-private fun Preview(choice: ExportChoice, count: Int?, text: ExportText, today: LocalDate, modifier: Modifier = Modifier) {
+private fun Preview(
+    choice: ExportChoice,
+    count: Int?,
+    title: String,
+    text: ExportText,
+    today: LocalDate,
+    accent: Color?,
+    modifier: Modifier = Modifier
+) {
     val colors = DiaryTheme.colors
     val period = choice.range.period(today)
-    val title = if (choice.range == ExportRange.All) stringResource(Res.string.export_all) else text.title(choice.range, period)
     val shown = count ?: 0
     // 전체는 첫 날이 1년이라 견본 날짜는 이번 달로
     val first = if (choice.range == ExportRange.All) LocalDate(today.year, today.month, 1) else period.from
@@ -307,10 +450,22 @@ private fun Preview(choice: ExportChoice, count: Int?, text: ExportText, today: 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
         ) {
-            DiaryPageStack(stacked = shown > 1) {
-                when (choice.format) {
-                    ExportFormat.PDF -> DiaryBasicPage(sample.basic, exportFooterName(), exportFooterIcon())
-                    ExportFormat.TEXT -> DiaryTextPage(sample.text)
+            if (accent != null) {
+                val family = DiaryTheme.typography.body.fontFamily ?: pretendardFamily()
+                DiaryBookStack(
+                    cover = { ExportCoverArt(choice.cover, title, accent, spine = true, Modifier.fillMaxSize()) },
+                    page = {
+                        DiaryDecoratedPage(sample.decorated, choice.cover.title.ifBlank { title }, accent, family) { index ->
+                            sample.moods.getOrNull(index)?.let { DiaryPaperColors { MoodFace(it, DiaryIconSize.i12) } }
+                        }
+                    }
+                )
+            } else {
+                DiaryPageStack(stacked = shown > 1) {
+                    when (choice.format) {
+                        ExportFormat.PDF -> DiaryBasicPage(sample.basic, exportFooterName(), exportFooterIcon())
+                        ExportFormat.TEXT -> DiaryTextPage(sample.text)
+                    }
                 }
             }
             PhraseText(
@@ -381,12 +536,16 @@ fun ExportWorkingScreen(working: ExportStage.Working, format: ExportFormat, onCa
                 CompositionLocalProvider(LocalScreenGutter provides Dp.Hairline) {
                     DiaryValueRow(
                         stringResource(Res.string.export_progress_label),
-                        pluralStringResource(
-                            Res.plurals.export_progress_value,
-                            working.total,
-                            working.done.grouped(),
-                            working.total.grouped()
-                        )
+                        if (working.finishing) {
+                            stringResource(Res.string.export_finishing)
+                        } else {
+                            pluralStringResource(
+                                Res.plurals.export_progress_value,
+                                working.total,
+                                working.done.grouped(),
+                                working.total.grouped()
+                            )
+                        }
                     )
                 }
             }
@@ -430,7 +589,16 @@ fun ExportDoneScreen(
                 stringResource(if (file.format == ExportFormat.PDF) Res.string.export_done_pdf else Res.string.export_done_text)
             )
             DiaryNoteBox(
-                listOf(DiaryNote(DiaryIcons.Download, file.name, savedText(done))),
+                listOfNotNull(
+                    DiaryNote(DiaryIcons.Download, file.name, savedText(done)),
+                    file.skippedPhotos.takeIf { it > 0 }?.let {
+                        DiaryNote(
+                            DiaryIcons.ImageOff,
+                            pluralStringResource(Res.plurals.export_skipped_photos, it, it.grouped()),
+                            stringResource(Res.string.export_skipped_photos_body)
+                        )
+                    }
+                ),
                 Modifier.padding(horizontal = LocalScreenGutter.current)
             )
         }
@@ -463,8 +631,13 @@ fun ExportDoneScreen(
 /** 저장 전에는 편 수, 저장 뒤에는 둔 곳 */
 @Composable
 private fun savedText(done: ExportStage.Done): String = when (done.saved) {
-    null -> pluralStringResource(Res.plurals.export_count, done.entries, done.entries.grouped())
-    ExportPlace.Downloads -> stringResource(Res.string.export_saved_downloads, rememberExportText().filePrefix)
+    null -> pluralStringResource(Res.plurals.export_count, done.file.entries, done.file.entries.grouped())
+    ExportPlace.Downloads -> stringResource(Res.string.export_saved_downloads, stringResource(Res.string.export_file_prefix))
     ExportPlace.AppFolder -> stringResource(Res.string.export_saved_files, exportFooterName())
     ExportPlace.Picked -> stringResource(Res.string.export_saved_picked)
 }
+
+// 표지 사진은 쪽 너비(595pt)의 두 배 남짓이면 인쇄에도 충분
+private const val COVER_SIDE = 1600
+private const val COVER_QUALITY = 85
+private const val ARGB = 0xFFFFFFFFL

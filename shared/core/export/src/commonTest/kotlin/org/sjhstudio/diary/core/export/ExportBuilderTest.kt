@@ -34,15 +34,15 @@ class ExportBuilderTest {
     }
 
     @Test
-    fun photos_skip_missing_and_not_downloaded_in_order() {
+    fun photos_skip_not_normal_in_order() {
         val media = listOf(
             media("c", 2),
             media("a", 0),
             media("b", 1, MediaStatus.entries.first { it != MediaStatus.NORMAL }),
             media("d", 3)
         )
-        val sources = ExportBuilder.photoSources(media, "/m") { it != "/m/d.jpg" }
-        assertEquals(listOf("/m/a.jpg", "/m/c.jpg"), sources)
+        val sources = ExportBuilder.photoSources(media, "/m")
+        assertEquals(listOf("/m/a.jpg", "/m/c.jpg", "/m/d.jpg"), sources)
     }
 
     private fun entry(html: String, plain: String = "") = Entry(

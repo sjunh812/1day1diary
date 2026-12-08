@@ -40,8 +40,8 @@ actual fun rememberShareImage(): suspend (ImageBitmap) -> Boolean {
     }
 }
 
-// 캐시의 share 폴더만 공유 창에 넘김(res/xml/support_paths.xml)
-private fun shareDirectory(context: Context) = File(context.cacheDir, "share")
+// 캐시의 share 폴더만 공유 창에 넘김(res/xml/support_paths.xml). 내보내기 폴더와 섞이지 않게 따로 둠
+private fun shareDirectory(context: Context) = File(File(context.cacheDir, "share"), "image")
 
 private const val FILE_NAME = "streak.png"
 private const val PNG = "image/png"

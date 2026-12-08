@@ -26,19 +26,25 @@ class DownloadsExportSaver(private val context: Context) : ExportSaver {
                 put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$folder")
                 put(MediaStore.Downloads.IS_PENDING, 1)
             }
-        val uri =
-            resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: throw IOException("MediaStore insert")
-        // 다 쓰기 전에는 다른 앱에 보이지 않고, 실패하면 반쯤 쓴 파일을 지움
+        // 다 쓰기 전에는 다른 앱에 보이지 않고, 어느 단계든 실패하면 만든 줄을 지움
+        var uri: Uri? = null
         @Suppress("TooGenericExceptionCaught")
         try {
-            resolver.write(uri, source)
-            resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+            val created = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IOException("MediaStore insert")
+            uri = created
+            resolver.write(created, source)
+            resolver.publish(created)
         } catch (e: Exception) {
-            resolver.delete(uri, null, null)
+            uri?.let { resolver.delete(it, null, null) }
             throw e as? IOException ?: IOException(e.javaClass.simpleName)
         }
         return ExportPlace.Downloads
+    }
+
+    // 숨긴 채 남으면 시스템이 나중에 지움
+    private fun ContentResolver.publish(uri: Uri) {
+        val published = update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+        if (published == 0) throw IOException("MediaStore publish")
     }
 
     private fun ContentResolver.write(uri: Uri, source: String) {

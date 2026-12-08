@@ -6,27 +6,41 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import okio.Buffer
 import okio.IOException
+import okio.Path
 import okio.Path.Companion.toPath
+import okio.Sink
+import okio.Timeout
 import okio.fakefilesystem.FakeFileSystem
 import org.sjhstudio.diary.core.database.DiaryDatabaseConstructor
 import org.sjhstudio.diary.core.database.asEntity
 import org.sjhstudio.diary.core.database.configured
+import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.Media
 import org.sjhstudio.diary.core.model.MediaStatus
+import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.platform.LongWork
 
 class ExportControllerTest {
@@ -41,16 +55,17 @@ class ExportControllerTest {
     @AfterTest
     fun close() = database.close()
 
-    private fun repository(dispatcher: CoroutineDispatcher) = ExportController(
+    private fun TestScope.repository(dispatcher: CoroutineDispatcher) = ExportController(
         entries = database.entryDao(),
         media = database.mediaDao(),
         renderer = renderer,
         photos = FakePhotos(),
-        assets = { PdfAssets() },
+        assets = { directory, chosen -> PdfAssets(chosenFont = chosen?.let { copyFont(directory, it) }) },
         longWork = longWork,
         saver = saver,
         freeSpace = { freeBytes },
         shareDirectory = SHARE,
+        scope = backgroundScope,
         io = dispatcher,
         fileSystem = fileSystem
     )
@@ -63,7 +78,7 @@ class ExportControllerTest {
         assertIs<ExportProgress.Done>(done)
         assertEquals("diary_2026-11.txt", done.name)
         assertEquals("글 a\n\n\n글 b\n", fileSystem.read(done.path.toPath()) { readUtf8() })
-        assertEquals(listOf(done.name), fileSystem.list(SHARE.toPath()).map { it.name })
+        assertEquals(listOf(done.name), fileSystem.list(done.work).map { it.name })
     }
 
     @Test
@@ -107,19 +122,154 @@ class ExportControllerTest {
         val target = "/picked/a.txt".toPath()
         fileSystem.createDirectories(target.parent!!)
 
-        val result = repository(UnconfinedTestDispatcher(testScheduler)).copy(file) { fileSystem.sink(target) }
+        val result = repository(UnconfinedTestDispatcher(testScheduler)).copy(file, { fileSystem.sink(target) }, {})
 
         assertEquals(ExportSaveResult.Saved(ExportPlace.Picked), result)
         assertEquals(fileSystem.read(file.path.toPath()) { readUtf8() }, fileSystem.read(target) { readUtf8() })
     }
 
     @Test
-    fun discard_removes_app_copy() = runTest {
+    fun failed_copy_removes_the_half_written_file() = runTest {
+        val file = file()
+        val target = "/picked/a.txt".toPath()
+        fileSystem.createDirectories(target.parent!!)
+        // 고른 곳에 빈 파일을 만든 뒤 쓰다가 실패
+        val broken =
+            object : Sink {
+                override fun write(source: Buffer, byteCount: Long) = throw IOException("full")
+
+                override fun flush() = Unit
+
+                override fun timeout() = Timeout.NONE
+
+                override fun close() = Unit
+            }
+
+        val result = repository(UnconfinedTestDispatcher(testScheduler)).copy(file, {
+            fileSystem.write(target) {}
+            broken
+        }, { fileSystem.delete(target) })
+
+        assertEquals(ExportSaveResult.Failed(ExportProgress.Reason.Other), result)
+        assertFalse(fileSystem.exists(target))
+    }
+
+    @Test
+    fun closing_unshared_copy_removes_it() = runTest {
         val file = file()
 
-        repository(UnconfinedTestDispatcher(testScheduler)).discard(file)
+        repository(UnconfinedTestDispatcher(testScheduler)).close(file, shared = false)
 
-        assertFalse(fileSystem.exists(file.path.toPath()))
+        assertFalse(fileSystem.exists(file.work))
+    }
+
+    @Test
+    fun closing_while_copying_removes_after_copy_ends() = runTest {
+        val file = file()
+        val target = "/picked/a.txt".toPath()
+        fileSystem.createDirectories(target.parent!!)
+        val repository = repository(StandardTestDispatcher(testScheduler))
+
+        val copied = async { repository.copy(file, { fileSystem.sink(target) }, {}) }
+        repository.close(file, shared = false)
+        // 지우기는 저장소 범위(배경)에서 돌아 runCurrent로 돌림
+        runCurrent()
+
+        assertEquals(ExportSaveResult.Saved(ExportPlace.Picked), copied.await())
+        assertTrue(fileSystem.read(target) { readUtf8() }.isNotEmpty())
+        assertFalse(fileSystem.exists(file.work))
+    }
+
+    @Test
+    fun next_export_keeps_held_file_and_clears_released_one() = runTest {
+        seed(entry("a", "2026-11-01"))
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+        val request = ExportRequest(ExportRange.ThisMonth, ExportFormat.TEXT, PageSize.A4)
+        val first = assertIs<ExportProgress.Done>(repository.export(request, today, FakeText).last())
+
+        // 태블릿 두 칸에서 다른 완료 화면이 아직 떠 있음
+        val second = assertIs<ExportProgress.Done>(repository.export(request, today, FakeText).last())
+        assertTrue(fileSystem.exists(first.path.toPath()))
+
+        // 공유하고 닫은 사본은 다음 내보내기 때 지움
+        repository.close(first, shared = true)
+        repository.export(request, today, FakeText).last()
+        assertFalse(fileSystem.exists(first.work))
+        assertTrue(fileSystem.exists(second.path.toPath()))
+    }
+
+    @Test
+    fun entry_removed_while_exporting_does_not_skip_later_ones() = runTest {
+        // 한 번에 읽는 묶음(200편)보다 하나 많게
+        val ids = (0..200).map { "e" + it.toString().padStart(3, '0') }
+        seed(*ids.map { entry(it, "2026-11-01") }.toTypedArray())
+        var removed = false
+        val done = repository(UnconfinedTestDispatcher(testScheduler))
+            .export(ExportRequest(ExportRange.ThisMonth, ExportFormat.TEXT, PageSize.A4), today, FakeText)
+            .onEach {
+                // 첫 묶음을 쓰는 중에 이미 쓴 일기를 지움
+                if (it is ExportProgress.Working && it.done > 0 && !removed) {
+                    database.entryDao().deletePermanently(ids.first())
+                    removed = true
+                }
+            }
+            .last()
+        assertIs<ExportProgress.Done>(done)
+        assertEquals(ids.joinToString("\n\n\n") { "글 $it" } + "\n", fileSystem.read(done.path.toPath()) { readUtf8() })
+    }
+
+    @Test
+    fun done_counts_only_entries_written() = runTest {
+        // 날짜를 읽을 수 없는 줄은 기간 안으로 세지만 쓰지 않음
+        seed(entry("a", "2026-11-01"))
+        database.entryDao().insertAll(listOf(entry("b", "2026-11-02").asEntity().copy(date = "2026-11-1")))
+        val done = repository(UnconfinedTestDispatcher(testScheduler))
+            .export(ExportRequest(ExportRange.ThisMonth, ExportFormat.TEXT, PageSize.A4), today, FakeText).last()
+
+        assertEquals(1, assertIs<ExportProgress.Done>(done).entries)
+    }
+
+    @Test
+    fun finishing_is_told_before_done() = runTest {
+        seed(entry("a", "2026-11-01"))
+        val steps = repository(UnconfinedTestDispatcher(testScheduler))
+            .export(ExportRequest(ExportRange.ThisMonth, ExportFormat.PDF, PageSize.A4), today, FakeText).toList()
+
+        assertEquals(ExportProgress.Finishing, steps[steps.size - 2])
+        assertIs<ExportProgress.Done>(steps.last())
+    }
+
+    // 묶음 합치기는 멈출 수 없어 그사이 취소해도 끝난 뒤 지움
+    @Test
+    fun cancel_while_finishing_removes_the_folder() = runTest {
+        seed(entry("a", "2026-11-01"))
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+        var work: Path? = null
+        lateinit var job: Job
+        renderer.onFinish = {
+            work = fileSystem.list(SHARE.toPath() / "export").single()
+            job.cancel()
+        }
+        job = launch(start = CoroutineStart.LAZY) {
+            repository.export(ExportRequest(ExportRange.ThisMonth, ExportFormat.PDF, PageSize.A4), today, FakeText).collect {}
+        }
+        job.join()
+
+        assertFalse(fileSystem.exists(assertNotNull(work)))
+    }
+
+    // 닫기가 스스로 정리하므로 실패해도 멈춤으로 한 번 더 풀지 않음
+    @Test
+    fun failed_finish_does_not_abort_again() = runTest {
+        seed(entry("a", "2026-11-01"))
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+        renderer.onFinish = { throw IOException("full") }
+
+        val result = repository.export(ExportRequest(ExportRange.ThisMonth, ExportFormat.PDF, PageSize.A4), today, FakeText).last()
+
+        assertTrue(result is ExportProgress.Failed)
+        assertFalse(renderer.aborted)
+        assertTrue(leftovers().isEmpty())
     }
 
     @Test
@@ -135,7 +285,7 @@ class ExportControllerTest {
         seed(entry("a", "2026-11-01"), entry("b", "2026-11-01"))
         val range = ExportRange.Single("b", LocalDate(2026, 11, 1))
         val repository = repository(UnconfinedTestDispatcher(testScheduler))
-        assertEquals(1, repository.count(range, today).first())
+        assertEquals(1, repository.summary(range, today).first().count)
         val done = repository.export(ExportRequest(range, ExportFormat.TEXT, PageSize.A4), today, FakeText).last()
         assertIs<ExportProgress.Done>(done)
         assertEquals("diary_2026-11-01.txt", done.name)
@@ -143,11 +293,19 @@ class ExportControllerTest {
     }
 
     @Test
+    fun all_titles_with_first_and_last_written_dates() = runTest {
+        seed(entry("a", "2019-03-04"), entry("b", "2024-10-31"), entry("c", "2025-01-01", deleted = true))
+        val summary = repository(UnconfinedTestDispatcher(testScheduler)).summary(ExportRange.All, today).first()
+        assertEquals(2, summary.count)
+        assertEquals(ExportPeriod(LocalDate(2019, 3, 4), LocalDate(2024, 10, 31)), summary.period)
+    }
+
+    @Test
     fun single_in_trash_has_nothing_to_export() = runTest {
         seed(entry("a", "2026-11-01", deleted = true))
         val range = ExportRange.Single("a", LocalDate(2026, 11, 1))
         val repository = repository(UnconfinedTestDispatcher(testScheduler))
-        assertEquals(0, repository.count(range, today).first())
+        assertEquals(0, repository.summary(range, today).first().count)
         val done = repository.export(ExportRequest(range, ExportFormat.TEXT, PageSize.A4), today, FakeText).last()
         assertEquals(ExportProgress.Failed(ExportProgress.Reason.NoEntries), done)
     }
@@ -168,7 +326,7 @@ class ExportControllerTest {
         val result = repository(UnconfinedTestDispatcher(testScheduler))
             .export(ExportRequest(ExportRange.ThisMonth, ExportFormat.PDF, PageSize.A4), today, FakeText).last()
         assertEquals(ExportProgress.Failed(ExportProgress.Reason.NoEntries), result)
-        assertTrue(fileSystem.list(SHARE.toPath()).isEmpty())
+        assertTrue(leftovers().isEmpty())
     }
 
     @Test
@@ -194,7 +352,7 @@ class ExportControllerTest {
         job.join()
         assertEquals(1, renderer.headings.size)
         assertTrue(renderer.aborted)
-        assertTrue(fileSystem.list(SHARE.toPath()).isEmpty())
+        assertTrue(leftovers().isEmpty())
         assertFalse(longWork.running.first())
     }
 
@@ -207,7 +365,7 @@ class ExportControllerTest {
         assertEquals(ExportProgress.Failed(ExportProgress.Reason.Other), repository.export(request, today, FakeText).last())
         freeBytes = 1024
         assertEquals(ExportProgress.Failed(ExportProgress.Reason.NoSpace), repository.export(request, today, FakeText).last())
-        assertTrue(fileSystem.list(SHARE.toPath()).isEmpty())
+        assertTrue(leftovers().isEmpty())
     }
 
     @Test
@@ -219,9 +377,56 @@ class ExportControllerTest {
         val done = repository(UnconfinedTestDispatcher(testScheduler))
             .export(ExportRequest(ExportRange.ThisMonth, ExportFormat.PDF, PageSize.A4), today, FakeText).last()
         assertIs<ExportProgress.Done>(done)
-        assertEquals(listOf(listOf("$SHARE/photo-0.jpg")), renderer.photos)
-        assertEquals(listOf(done.name), fileSystem.list(SHARE.toPath()).map { it.name })
+        assertEquals(listOf(listOf("${done.work}/photo-0.jpg")), renderer.photos)
+        assertEquals(listOf(done.name), fileSystem.list(done.work).map { it.name })
         assertTrue(fileSystem.exists("$MEDIA/p1.jpg".toPath()))
+    }
+
+    // 파일이 없거나 깨졌거나 찾을 수 없거나 아직 받지 않은 사진은 빼고 만들고 그 수를 알림
+    @Test
+    fun pdf_counts_photos_it_could_not_read() = runTest {
+        seed(entry("a", "2026-11-01"))
+        fileSystem.createDirectories(MEDIA.toPath())
+        fileSystem.write("$MEDIA/p1.jpg".toPath()) { writeUtf8("1") }
+        fileSystem.write("$MEDIA/bad.jpg".toPath()) { writeUtf8(BROKEN) }
+        val missing = photo("old", 3).copy(status = MediaStatus.MISSING, fileName = null, sha256 = null)
+        val pending = photo("later", 4).copy(status = MediaStatus.PENDING)
+        database.mediaDao().insertAll(listOf(photo("p1", 0), photo("gone", 1), photo("bad", 2), missing, pending).map { it.asEntity() })
+        val done = repository(UnconfinedTestDispatcher(testScheduler))
+            .export(ExportRequest(ExportRange.ThisMonth, ExportFormat.PDF, PageSize.A4), today, FakeText).last()
+
+        assertIs<ExportProgress.Done>(done)
+        assertEquals(4, done.skippedPhotos)
+        assertEquals(1, renderer.photos.single().size)
+    }
+
+    @Test
+    fun book_style_pdf_gets_cover_and_faces_and_they_are_removed_after() = runTest {
+        seed(entry("a", "2026-11-01", mood = Mood.GOOD), entry("b", "2026-11-02", mood = Mood.GOOD), entry("c", "2026-11-03"))
+        val decoration = PdfDecoration(
+            title = "바다 보러 간 겨울",
+            accent = 0xFF6550B9,
+            cover = { byteArrayOf(1) },
+            faces = mapOf(Mood.GOOD to ExportImage { byteArrayOf(2) }),
+            font = DiaryFont.NANUM_CHEER
+        )
+        val done = repository(UnconfinedTestDispatcher(testScheduler))
+            .export(ExportRequest(ExportRange.ThisMonth, ExportFormat.PDF, PageSize.A4, decoration), today, FakeText).last()
+
+        assertIs<ExportProgress.Done>(done)
+        val work = done.work
+        assertEquals(PdfDecorated(0xFF6550B9, "$work/cover.png", "$work/assets/nanum_cheer.ttf"), renderer.style?.decorated)
+        assertEquals("바다 보러 간 겨울", renderer.title)
+        assertEquals(listOf("$work/mood-GOOD.png", "$work/mood-GOOD.png", null), renderer.faces)
+    }
+
+    @Test
+    fun plain_pdf_has_no_decoration() = runTest {
+        seed(entry("a", "2026-11-01", mood = Mood.GOOD))
+        repository(UnconfinedTestDispatcher(testScheduler))
+            .export(ExportRequest(ExportRange.ThisMonth, ExportFormat.PDF, PageSize.A4), today, FakeText).last()
+        assertNull(renderer.style?.decorated)
+        assertEquals(listOf<String?>(null), renderer.faces)
     }
 
     @Test
@@ -241,15 +446,27 @@ class ExportControllerTest {
         assertFalse(longWork.running.first())
     }
 
+    private val ExportProgress.Done.work get() = path.toPath().parent!!
+
+    // 내보내기 폴더에 남은 것
+    private fun leftovers() = "$SHARE/export".toPath().let { if (fileSystem.exists(it)) fileSystem.list(it) else emptyList() }
+
+    private fun copyFont(directory: String, font: DiaryFont): String {
+        val file = directory.toPath() / "${font.id}.ttf"
+        fileSystem.createDirectories(file.parent!!)
+        fileSystem.write(file) { writeUtf8(font.id) }
+        return file.toString()
+    }
+
     private suspend fun seed(vararg entries: Entry) = database.entryDao().insertAll(entries.map { it.asEntity() })
 
-    private fun entry(id: String, date: String, deleted: Boolean = false) = Entry(
+    private fun entry(id: String, date: String, deleted: Boolean = false, mood: Mood? = null) = Entry(
         id = id,
         date = LocalDate.parse(date),
         time = LocalTime(21, 0),
         bodyHtml = "",
         plainText = "글 $id",
-        mood = null,
+        mood = mood,
         weather = null,
         placeName = null,
         isFavorite = false,
@@ -275,7 +492,8 @@ class ExportControllerTest {
     private inner class FakePhotos : ExportPhotos {
         override val mediaDirectory = MEDIA
 
-        override fun shrink(source: String, target: String): String {
+        override fun shrink(source: String, target: String): String? {
+            if (fileSystem.read(source.toPath()) { readUtf8() } == BROKEN) return null
             fileSystem.copy(source.toPath(), target.toPath())
             return target
         }
@@ -288,9 +506,19 @@ class ExportControllerTest {
         var aborted = false
         var failure: IOException? = null
         var onEntry: () -> Unit = {}
+        var onFinish: () -> Unit = {}
+        val faces = mutableListOf<String?>()
         var title = ""
+        var style: PdfStyle? = null
 
         override fun open(path: String, style: PdfStyle): PdfWriter = object : PdfWriter {
+            init {
+                this@FakeRenderer.style = style
+                style.decorated?.cover?.let { check(fileSystem.exists(it.toPath())) }
+                // 공유 폴더를 비운 뒤 준비해야 글꼴 파일이 남아 있음
+                style.decorated?.font?.let { check(fileSystem.exists(it.toPath())) }
+            }
+
             override fun title(title: String, count: String) {
                 this@FakeRenderer.title = title
             }
@@ -299,10 +527,12 @@ class ExportControllerTest {
                 failure?.let { throw it }
                 headings += entry.heading
                 photos += entry.photos.onEach { check(fileSystem.exists(it.toPath())) }
+                faces += entry.face?.also { check(fileSystem.exists(it.toPath())) }
                 onEntry()
             }
 
             override fun finish() {
+                onFinish()
                 fileSystem.write(path.toPath()) { writeUtf8("%PDF") }
             }
 
@@ -337,6 +567,7 @@ class ExportControllerTest {
     private companion object {
         const val SHARE = "/cache/share"
         const val MEDIA = "/files/media"
+        const val BROKEN = "broken"
         val T0 = Instant.parse("2026-11-01T00:00:00Z")
     }
 }

@@ -17,8 +17,9 @@
     <string name="export_making_pdf">PDF wird erstellt</string>
     <string name="export_making_text">Textdatei wird erstellt</string>
     <string name="export_progress_label">Einträge</string>
+    <string name="export_finishing">Wird abgeschlossen</string>
     <string name="export_cancel">Abbrechen</string>
-    <string name="export_no_space">Nicht genug Speicherplatz.</string>
+    <string name="export_no_space">Nicht genug Speicherplatz. Gib etwas Speicher frei und versuch es erneut.</string>
     <string name="export_failed">Die Datei konnte nicht erstellt werden. Versuche es später noch einmal.</string>
     <string name="export_file_prefix">1Day1Diary</string>
     <string name="export_sample_place">Park am Fluss</string>
@@ -30,7 +31,9 @@
     <plurals name="export_action"><item quantity="one">%1$s Eintrag exportieren</item><item quantity="other">%1$s Einträge exportieren</item></plurals>
     <plurals name="export_caption"><item quantity="one">%1$s · %2$s Eintrag</item><item quantity="other">%1$s · %2$s Einträge</item></plurals>
     <plurals name="export_count"><item quantity="one">%1$s Eintrag</item><item quantity="other">%1$s Einträge</item></plurals>
-    <plurals name="export_progress_value"><item quantity="one">%1$s / %2$s Eintrag</item><item quantity="other">%1$s / %2$s Einträgen</item></plurals>
+    <plurals name="export_skipped_photos"><item quantity="one">%1$s Foto konnte nicht gelesen werden</item><item quantity="other">%1$s Fotos konnten nicht gelesen werden</item></plurals>
+    <string name="export_skipped_photos_body">Nicht im PDF enthalten.</string>
+    <plurals name="export_progress_value"><item quantity="one">%1$s / %2$s Eintrag</item><item quantity="other">%1$s / %2$s Einträge</item></plurals>
     <string name="export_action_one">Exportieren</string>
     <string name="export_done_pdf">Dein PDF ist fertig</string>
     <string name="export_done_text">Deine Textdatei ist fertig</string>
@@ -40,4 +43,20 @@
     <string name="export_saved_downloads">In Downloads › %1$s gespeichert</string>
     <string name="export_saved_files">In Dateien › %1$s gespeichert</string>
     <string name="export_saved_picked">Im gewählten Ordner gespeichert</string>
+    <string name="export_decorate">Wie ein Buch gestalten</string>
+    <string name="export_decorate_body">Mit Cover, Formatierung und Stimmungsgesichtern.</string>
+    <string name="export_plus">Plus</string>
+    <string name="export_cover">Cover</string>
+    <string name="export_cover_value">%1$s · %2$s</string>
+    <string name="export_cover_title">Titel</string>
+    <string name="export_cover_art">Bild</string>
+    <string name="export_cover_pick">Foto wählen</string>
+    <string name="export_cover_sunset">Sonnenuntergang</string>
+    <string name="export_cover_hills">Hügel</string>
+    <string name="export_cover_night">Nachthimmel</string>
+    <string name="export_cover_flowers">Wildblumen</string>
+    <string name="export_cover_snow">Schnee</string>
+    <string name="export_cover_photo">Mein Foto</string>
+    <string name="export_cover_done">Fertig</string>
+    <string name="export_cover_photo_failed">Das Foto konnte nicht geladen werden.</string>
 </resources>

@@ -17,8 +17,9 @@
     <string name="export_making_pdf">Criando o PDF</string>
     <string name="export_making_text">Criando o arquivo de texto</string>
     <string name="export_progress_label">Entradas</string>
+    <string name="export_finishing">Finalizando</string>
     <string name="export_cancel">Cancelar</string>
-    <string name="export_no_space">Espaço de armazenamento insuficiente.</string>
+    <string name="export_no_space">Espaço de armazenamento insuficiente. Libere espaço e tente de novo.</string>
     <string name="export_failed">Não foi possível criar o arquivo. Tente novamente mais tarde.</string>
     <string name="export_file_prefix">1Day1Diary</string>
     <string name="export_sample_place">Parque à beira do rio</string>
@@ -30,6 +31,8 @@
     <plurals name="export_action"><item quantity="one">Exportar %1$s entrada</item><item quantity="other">Exportar %1$s entradas</item></plurals>
     <plurals name="export_caption"><item quantity="one">%1$s · %2$s entrada</item><item quantity="other">%1$s · %2$s entradas</item></plurals>
     <plurals name="export_count"><item quantity="one">%1$s entrada</item><item quantity="other">%1$s entradas</item></plurals>
+    <plurals name="export_skipped_photos"><item quantity="one">%1$s foto não pôde ser lida</item><item quantity="other">%1$s fotos não puderam ser lidas</item></plurals>
+    <string name="export_skipped_photos_body">Não incluídas no PDF.</string>
     <plurals name="export_progress_value"><item quantity="one">%1$s / %2$s entrada</item><item quantity="other">%1$s / %2$s entradas</item></plurals>
     <string name="export_action_one">Exportar</string>
     <string name="export_done_pdf">Seu PDF está pronto</string>
@@ -40,4 +43,20 @@
     <string name="export_saved_downloads">Salvo em Downloads › %1$s</string>
     <string name="export_saved_files">Salvo em Arquivos › %1$s</string>
     <string name="export_saved_picked">Salvo na pasta escolhida</string>
+    <string name="export_decorate">Montar como livro</string>
+    <string name="export_decorate_body">Adiciona capa, formatação e carinhas de humor.</string>
+    <string name="export_plus">Plus</string>
+    <string name="export_cover">Capa</string>
+    <string name="export_cover_value">%1$s · %2$s</string>
+    <string name="export_cover_title">Título</string>
+    <string name="export_cover_art">Imagem</string>
+    <string name="export_cover_pick">Escolher foto</string>
+    <string name="export_cover_sunset">Pôr do sol</string>
+    <string name="export_cover_hills">Colinas</string>
+    <string name="export_cover_night">Céu noturno</string>
+    <string name="export_cover_flowers">Flores do campo</string>
+    <string name="export_cover_snow">Neve</string>
+    <string name="export_cover_photo">Minha foto</string>
+    <string name="export_cover_done">Concluído</string>
+    <string name="export_cover_photo_failed">Não foi possível carregar a foto.</string>
 </resources>

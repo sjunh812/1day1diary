@@ -158,15 +158,6 @@ class RestoreRoundTripTest {
         assertEquals(entry("one").copy(updatedAt = restored.updatedAt), restored)
     }
 
-    private inner class CountingDrive : DriveApi by drive {
-        var downloads = 0
-
-        override suspend fun download(fileId: String, to: okio.Path): Long {
-            downloads++
-            return drive.download(fileId, to)
-        }
-    }
-
     // 올리다 끊겨 다시 보내 목록 파일이 둘이어도 백업은 한 줄. 같은 줄이 둘이면 목록 화면이 꺼짐
     @Test
     fun a_manifest_uploaded_twice_is_one_backup() = runTest {
@@ -198,7 +189,7 @@ class RestoreRoundTripTest {
     @Test
     fun the_list_is_not_downloaded_again_after_reopening() = runTest {
         backUp()
-        val counting = CountingDrive()
+        val counting = CountingDrive(drive)
         val work = dir / "b" / "backup"
 
         val first = RestoreCatalog(counting, fs, work).list()
@@ -214,7 +205,7 @@ class RestoreRoundTripTest {
     @Test
     fun the_saved_list_needs_no_drive() = runTest {
         backUp()
-        val counting = CountingDrive()
+        val counting = CountingDrive(drive)
         val work = dir / "b" / "backup"
         val first = RestoreCatalog(counting, fs, work).list()
         val downloads = counting.downloads
@@ -253,7 +244,7 @@ class RestoreRoundTripTest {
     @Test
     fun a_damaged_saved_list_is_downloaded_again() = runTest {
         backUp()
-        val counting = CountingDrive()
+        val counting = CountingDrive(drive)
         val work = dir / "b" / "backup"
         val list = RestoreCatalog(counting, fs, work).list()
         val kept = fs.list(work / "manifests").single()

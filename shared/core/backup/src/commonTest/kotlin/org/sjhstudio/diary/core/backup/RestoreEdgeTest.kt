@@ -932,18 +932,6 @@ class RestoreEdgeTest {
     private fun fileOf(hash: String) = drive.visible.first { it.name.startsWith(hash) }
 }
 
-/** 받은 사진 수 계산 */
-private class CountingDrive(private val real: DriveApi) : DriveApi by real {
-    private val lock = Mutex()
-    var downloads = 0
-        private set
-
-    override suspend fun download(fileId: String, to: Path): Long {
-        lock.withLock { downloads++ }
-        return real.download(fileId, to)
-    }
-}
-
 /** 받은 스냅샷 수 계산 */
 private class CountingSnapshots(private val real: DriveApi) : DriveApi by real {
     var downloads = 0

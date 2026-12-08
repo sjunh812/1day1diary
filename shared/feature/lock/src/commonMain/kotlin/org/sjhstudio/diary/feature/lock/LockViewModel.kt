@@ -147,16 +147,9 @@ class LockViewModel(
         clearDigits()
         if (pin == null) return
         _state.update { it.copy(checking = true) }
-        viewModelScope.launchSafely {
-            // 확인 중 실패하면 열지 않고 키를 쓸 수 없을 때의 길로 보냄
-            val result =
-                try {
-                    if (check == PinCheck.Disable) repository.disable(pin, clock.now()) else repository.verify(pin, clock.now())
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    VerifyResult.KeyMissing
-                }
+        // 확인 중 실패하면 열지 않고 키를 쓸 수 없을 때의 길로 보냄
+        viewModelScope.launchSafely(onFailure = { keyMissing() }) {
+            val result = if (check == PinCheck.Disable) repository.disable(pin, clock.now()) else repository.verify(pin, clock.now())
             lockResult(result)?.let { telemetry.log(AnalyticsEvents.LOCK_RESULT, mapOf("result" to it)) }
             when (result) {
                 VerifyResult.Ok -> {
@@ -173,21 +166,16 @@ class LockViewModel(
 
                 is VerifyResult.Waiting -> waitUntil(result.until)
 
-                VerifyResult.KeyMissing -> {
-                    _state.value = _state.value.freshEntry(LockMessage.KeyUnavailable)
-                    _events.send(LockEvent.KeyMissing)
-                }
+                VerifyResult.KeyMissing -> keyMissing()
 
                 VerifyResult.NotSaved -> _state.value = _state.value.freshEntry(LockMessage.NotSaved)
             }
         }
     }
 
-    private fun lockResult(result: VerifyResult): String? = when (result) {
-        VerifyResult.Ok -> "ok"
-        is VerifyResult.Wrong -> "wrong"
-        is VerifyResult.Waiting -> "waiting"
-        VerifyResult.KeyMissing, VerifyResult.NotSaved -> null
+    private fun keyMissing() {
+        _state.value = _state.value.freshEntry(LockMessage.KeyUnavailable)
+        _events.trySend(LockEvent.KeyMissing)
     }
 
     /**
@@ -235,3 +223,11 @@ internal fun waitLeft(until: Instant, now: Instant): Duration = (until - now).co
  */
 private fun LockUiState.freshEntry(message: LockMessage = LockMessage.None) =
     LockUiState(message = message, biometricLocked = biometricLocked)
+
+/** 통계에 남길 잠금 결과 이름. 키를 못 쓰거나 저장하지 못한 것은 남기지 않음 */
+private fun lockResult(result: VerifyResult): String? = when (result) {
+    VerifyResult.Ok -> "ok"
+    is VerifyResult.Wrong -> "wrong"
+    is VerifyResult.Waiting -> "waiting"
+    VerifyResult.KeyMissing, VerifyResult.NotSaved -> null
+}

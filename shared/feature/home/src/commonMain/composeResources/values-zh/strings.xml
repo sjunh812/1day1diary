@@ -89,4 +89,5 @@
     <string name="streak_share_reward_cancel">取消</string>
     <string name="streak_share_reward_watch">觀看廣告</string>
     <string name="streak_share_remove_ads">移除廣告</string>
+    <string name="detail_export">匯出成檔案</string>
 </resources>

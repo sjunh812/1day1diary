@@ -99,6 +99,8 @@ import org.sjhstudio.diary.core.datastore.StreakStore
 import org.sjhstudio.diary.core.datastore.WelcomeStore
 import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.drive.createDriveApi
+import org.sjhstudio.diary.core.export.ExportRepository
+import org.sjhstudio.diary.core.export.ThumbnailExportPhotos
 import org.sjhstudio.diary.core.migration.LegacyListPreview
 import org.sjhstudio.diary.core.migration.LegacyLockBootstrap
 import org.sjhstudio.diary.core.migration.LegacyMigration
@@ -116,6 +118,7 @@ import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.platform.devicePinKeyStore
 import org.sjhstudio.diary.core.ui.FontWarmup
 import org.sjhstudio.diary.core.ui.SafetyNet
+import org.sjhstudio.diary.core.ui.export.ResourcePdfAssets
 import org.sjhstudio.diary.core.weather.WeatherSource
 import org.sjhstudio.diary.core.weather.createWeatherSource
 import org.sjhstudio.diary.feature.backup.backupAlertText
@@ -172,6 +175,7 @@ internal fun appModules(isDebug: Boolean): List<Module> = listOf(
     appShellModule,
     coreModule(isDebug),
     diaryDataModule,
+    exportModule,
     streakModule,
     backupModule,
     autoFillModule
@@ -334,6 +338,27 @@ private val diaryDataModule =
     }
 
 /** 백업·복원. 드라이브와 일기 DB는 처음 쓸 때 열림 */
+// 일기 내보내기. 기기 안에서만 파일을 만들어 공유 창에 넘김(스펙 017)
+private val exportModule =
+    module {
+        single {
+            val files = get<AppFiles>()
+            val database = get<DiaryDatabase>()
+            ExportRepository(
+                entries = database.entryDao(),
+                media = database.mediaDao(),
+                renderer = get(),
+                photos = ThumbnailExportPhotos(files.mediaDirectory),
+                assets = ResourcePdfAssets((files.shareDirectory.toPath() / "assets").toString(), FileSystem.SYSTEM),
+                longWork = get(),
+                freeSpace = get(),
+                shareDirectory = files.shareDirectory,
+                io = Dispatchers.IO,
+                fileSystem = FileSystem.SYSTEM
+            )
+        }
+    }
+
 private val backupModule =
     module {
         // 백업에 담는 설정과 복원할 때 적용할 설정(contracts/merge-rules.md "설정")

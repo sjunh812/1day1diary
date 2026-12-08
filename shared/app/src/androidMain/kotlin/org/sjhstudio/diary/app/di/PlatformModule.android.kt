@@ -41,6 +41,8 @@ import org.sjhstudio.diary.core.data.photo.ThumbnailEncoder
 import org.sjhstudio.diary.core.data.photo.ThumbnailRepository
 import org.sjhstudio.diary.core.database.DatabaseFactory
 import org.sjhstudio.diary.core.database.asEntity
+import org.sjhstudio.diary.core.export.AndroidPdfRenderer
+import org.sjhstudio.diary.core.export.PdfRenderer
 import org.sjhstudio.diary.core.migration.AndroidImageSizeReader
 import org.sjhstudio.diary.core.migration.LegacyArchive
 import org.sjhstudio.diary.core.migration.LegacyListPreview
@@ -123,6 +125,7 @@ internal actual val platformModule: Module =
         single<DeviceName> { AndroidDeviceName(androidContext()) }
         single<BackupScheduler> { AndroidBackupScheduler(androidContext()) }
         single<BackupNotifier> { AndroidBackupNotifier(androidContext()) }
+        single<PdfRenderer> { AndroidPdfRenderer() }
         single<FreeSpace> { AndroidFreeSpace(androidContext()) }
         single {
             val importer =

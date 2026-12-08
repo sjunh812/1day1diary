@@ -4,14 +4,14 @@
 
 ## R1 PDF를 그리는 법
 
-- **정함**: 공통 쪽 문서 모델 + 플랫폼 글자 엔진. Android `android.graphics.pdf.PdfDocument`에 `StaticLayout`(Spannable 서식), iOS `UIGraphicsPDFRenderer`에 Core Text `CTFramesetter`(NSAttributedString).
+- **정함**: 공통 쪽 문서 모델 + 플랫폼 글자 엔진. Android `android.graphics.pdf.PdfDocument`에 `StaticLayout`(Spannable 서식), iOS `CGPDFContextCreateWithURL`에 Core Text `CTFramesetter`(CFAttributedString). `UIGraphicsPDFRenderer`는 UIGraphics 문맥 묶음이 스레드에 묶여, 코루틴이 쉬었다 다른 스레드에서 잇는 흐름과 맞지 않아 쓰지 않는다(개발 2026-12-08).
 - **까닭**: 둘 다 OS에 들어 있어 새 의존성과 비용이 없고, 글자가 벡터로 들어가 찾기·복사가 된다. 글꼴은 쓴 글자만 넣는다(두 엔진 기본). 시스템 글꼴 대체가 자동이라 한중일·다른 글자가 빠지지 않는다(FR-004).
 - **견준 것**:
   - Skiko(Compose 그리기 엔진)의 PDF: Skia에 `SkPDF`가 있지만 skiko 0.150.2 klib에 Kotlin API가 없다(패키지 목록 확인). 쓰려면 직접 바인딩해야 해 뺌.
   - Compose 화면을 그림으로 찍어 PDF에 붙이기: 글자가 그림이 되어 찾기·복사가 안 되고 파일이 크다. 1만 편에서 메모리도 위험해 뺌.
   - HTML → `WebView`/`WKWebView` 인쇄: 쪽 나눔을 제어하기 어렵고 화면 스레드가 필요해 1만 편에서 멈출 위험. 뺌.
   - 유료 라이브러리(iText 등): AGPL이나 상용 라이선스라 뺌.
-- **근거**: [PdfDocument](https://developer.android.com/reference/android/graphics/pdf/PdfDocument), [StaticLayout.Builder](https://developer.android.com/reference/android/text/StaticLayout.Builder), [UIGraphicsPDFRenderer](https://developer.apple.com/documentation/uikit/uigraphicspdfrenderer), [CTFramesetter](https://developer.apple.com/documentation/coretext/ctframesetter).
+- **근거**: [PdfDocument](https://developer.android.com/reference/android/graphics/pdf/PdfDocument), [StaticLayout.Builder](https://developer.android.com/reference/android/text/StaticLayout.Builder), [CGPDFContext](https://developer.apple.com/documentation/coregraphics/cgpdfcontext), [CTFramesetter](https://developer.apple.com/documentation/coretext/ctframesetter).
 
 ## R2 쪽 크기
 
@@ -26,7 +26,7 @@
 ## R4 많은 일기
 
 - **정함**: 200편씩 끊어 읽고, 한 편을 블록으로 바꿔 바로 그린 뒤 버린다. 사진은 쪽 너비(최대 1,000px 긴 변)로 줄여 읽는다(`ThumbnailRepository`와 같은 줄이기). 쪽 수는 미리 세지 않고 편 단위 진행률(n/전체)을 보인다.
-- **까닭**: `PdfDocument`는 쪽을 닫을 때마다 스트림에 쓰고, `UIGraphicsPDFRenderer.writePDF`도 쪽 단위로 쓴다. 블록을 다 모아 두지 않으면 메모리가 편수와 상관없이 일정하다.
+- **까닭**: `PdfDocument`는 쪽을 닫을 때마다 스트림에 쓰고, `CGPDFContext`도 쪽을 닫을 때마다 쓴다. 블록을 다 모아 두지 않으면 메모리가 편수와 상관없이 일정하다.
 
 ## R5 임시 파일과 공유
 

@@ -27,6 +27,8 @@ import org.sjhstudio.diary.core.data.RemoteValues
 import org.sjhstudio.diary.core.data.StoreReview
 import org.sjhstudio.diary.core.data.StoreUpdates
 import org.sjhstudio.diary.core.database.DatabaseFactory
+import org.sjhstudio.diary.core.export.IosPdfRenderer
+import org.sjhstudio.diary.core.export.PdfRenderer
 import org.sjhstudio.diary.core.migration.EmptyLegacyArchive
 import org.sjhstudio.diary.core.migration.LegacyArchive
 import org.sjhstudio.diary.core.migration.LegacyMigration
@@ -92,6 +94,7 @@ internal actual val platformModule: Module =
         single<DeviceName> { IosDeviceName() }
         single<BackupScheduler> { NoBackupScheduler }
         single<BackupNotifier> { IosBackupNotifier() }
+        single<PdfRenderer> { IosPdfRenderer() }
         single<FreeSpace> { IosFreeSpace() }
         // iOS에는 레거시 사진 경로가 없어 예전 백업의 사진은 찾을 수 없는 사진으로 남음
         single { LegacyPhotoCopier { _, _, _ -> null } }

@@ -16,6 +16,8 @@ kotlin {
             implementation(projects.shared.core.data)
             // 본문 글꼴이 받은 글꼴 파일을 따라감(bodyLookIn)
             implementation(projects.shared.core.platform)
+            // PDF 내보내기 글꼴·아이콘 파일(ResourcePdfAssets)
+            api(projects.shared.core.export)
             // 날짜 형식(DiaryDateFormat) 공개 API가 날짜 형을 씀
             api(libs.kotlinx.datetime)
             // 일기 사진 칸

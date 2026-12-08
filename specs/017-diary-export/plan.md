@@ -4,7 +4,7 @@
 
 ## 요약
 
-기간이나 한 편을 골라 기기 안에서 PDF·글 파일을 만들고 시스템 공유 창으로 넘긴다. 일기를 공통 "쪽 문서" 모델로 바꾼 뒤, Android는 `PdfDocument`, iOS는 `UIGraphicsPDFRenderer`로 그린다. 저장 형식은 바꾸지 않는다. 기본 PDF·글은 무료, 꾸민 PDF는 Plus다.
+기간이나 한 편을 골라 기기 안에서 PDF·글 파일을 만들고 시스템 공유 창으로 넘긴다. 일기를 공통 "쪽 문서" 모델로 바꾼 뒤, Android는 `PdfDocument`, iOS는 `CGPDFContext`와 Core Text로 그린다. 저장 형식은 바꾸지 않는다. 기본 PDF·글은 무료, 꾸민 PDF는 Plus다.
 
 ## 기술 맥락
 
@@ -19,7 +19,7 @@ CLAUDE.md 아키텍처 그대로(Compose Multiplatform, Room 3, Koin, Navigation
 | 자리 | 무엇 |
 | --- | --- |
 | `shared/core/database/.../EntryDao.kt` | `countBetween(from, to)`, `entriesBetween(from, to, limit, offset)`(휴지통 뺌, 날짜·시각 순) |
-| 새 `shared/core/export/` | 공통: `ExportDocument`(쪽 문서 모델), `ExportBuilder`(일기 → 블록), `PdfRenderer` expect, `TextExport`(글 파일), `ExportRepository`(기간 읽기·진행률·취소·임시 파일). `androidMain` `AndroidPdfRenderer`(`PdfDocument`+`StaticLayout`), `iosMain` `IosPdfRenderer`(`UIGraphicsPDFRenderer`+Core Text) |
+| 새 `shared/core/export/` | 공통: `ExportDocument`(쪽 문서 모델), `ExportBuilder`(일기 → 블록), `PdfRenderer` expect, `TextExport`(글 파일), `ExportRepository`(기간 읽기·진행률·취소·임시 파일). `androidMain` `AndroidPdfRenderer`(`PdfDocument`+`StaticLayout`), `iosMain` `IosPdfRenderer`(`CGPDFContext`+Core Text) |
 | `shared/core/model/.../RichText.kt` | 그대로 씀. 서식 구간을 플랫폼 글자 서식으로 옮김 |
 | `shared/core/ui/ShareImage.kt` → `ShareFile.kt` | 파일 경로·MIME을 받는 공유. 연속 기록 공유 이미지도 이걸 씀 |
 | `shared/core/ui/EntryShare.kt` | 글 공유 문구(`entryShareText`)를 글 파일에도 씀. 기분·날씨 이름이 이 모듈 리소스에 있어 화면이 이 함수를 `export`에 넘김 |

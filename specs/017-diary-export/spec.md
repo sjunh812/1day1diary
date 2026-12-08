@@ -124,5 +124,5 @@
 
 ## 가정
 
-- Android는 `PdfDocument`, iOS는 `UIGraphicsPDFRenderer`로 기기에서 만든다(계획 단계에서 정함).
+- Android는 `PdfDocument`, iOS는 Core Graphics PDF(`CGPDFContext`)로 기기에서 만든다(계획 단계에서 정함).
 - 이번 주 업데이트(2.5.0 다음)에 낸다.

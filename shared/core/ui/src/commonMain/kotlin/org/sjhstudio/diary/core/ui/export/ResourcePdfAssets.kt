@@ -18,9 +18,9 @@ class ResourcePdfAssets(private val directory: String, private val fileSystem: F
         val target = directory.toPath()
         fileSystem.createDirectories(target)
         return PdfAssets(
-            regularFont = copy(DsRes::readBytes, "font/pretendard_regular.otf", target),
-            semiBoldFont = copy(DsRes::readBytes, "font/pretendard_semibold.otf", target),
-            boldFont = copy(DsRes::readBytes, "font/pretendard_bold.otf", target),
+            regularFont = copy(DsRes::readBytes, "font/pretendard_regular.ttf", target),
+            semiBoldFont = copy(DsRes::readBytes, "font/pretendard_semibold.ttf", target),
+            boldFont = copy(DsRes::readBytes, "font/pretendard_bold.ttf", target),
             icon = copy(Res::readBytes, "drawable/share_app_icon.png", target)
         )
     }

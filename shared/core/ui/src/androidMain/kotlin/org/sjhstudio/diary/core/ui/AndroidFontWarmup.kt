@@ -43,10 +43,10 @@ class AndroidFontWarmup(context: Context, private val installedPath: (DiaryFont)
 
     // pretendardFamily()와 같은 파일, 같은 굵기
     private fun pretendard() = FontFamily(
-        Font(asset("pretendard_regular.otf"), app.assets, FontWeight.Normal),
-        Font(asset("pretendard_medium.otf"), app.assets, FontWeight.Medium),
-        Font(asset("pretendard_semibold.otf"), app.assets, FontWeight.SemiBold),
-        Font(asset("pretendard_bold.otf"), app.assets, FontWeight.Bold)
+        Font(asset("pretendard_regular.ttf"), app.assets, FontWeight.Normal),
+        Font(asset("pretendard_medium.ttf"), app.assets, FontWeight.Medium),
+        Font(asset("pretendard_semibold.ttf"), app.assets, FontWeight.SemiBold),
+        Font(asset("pretendard_bold.ttf"), app.assets, FontWeight.Bold)
     )
 
     // Compose 리소스의 Font()가 쓰는 자산 경로와 같음

@@ -97,7 +97,7 @@ func R(_ x: CGFloat, _ top: CGFloat, _ w: CGFloat, _ h: CGFloat) -> NSRect { NSR
 
 // 창원단감둥근체에 가나·한자·악센트 글자가 없어 일본어·중국어는 시스템 글꼴, 유럽 언어는 앱 기본 글꼴(Pretendard)
 let usesSystemFont = ["ja", "zh-Hant", "es", "pt", "de", "fr"].contains(lang)
-for file in ["pretendard_regular.otf", "pretendard_semibold.otf"] {
+for file in ["pretendard_regular.ttf", "pretendard_semibold.ttf"] {
     CTFontManagerRegisterFontsForURL(root.appendingPathComponent("shared/core/designsystem/src/commonMain/composeResources/font/\(file)") as CFURL, .process, nil)
 }
 func systemFont(bold: Bool, size: CGFloat) -> NSFont {

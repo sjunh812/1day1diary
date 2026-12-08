@@ -13,7 +13,7 @@ _ = NSApplication.shared
 let caps = args[1], out = args[2], lang = args[3]
 let W = CGFloat(Double(args[4])!), H = CGFloat(Double(args[5])!), prefix = args[6]
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().path + "/shared/core/designsystem/src/commonMain/composeResources/font/"
-for f in ["changwon_round_regular.otf", "pretendard_regular.otf", "pretendard_semibold.otf"] {
+for f in ["changwon_round_regular.otf", "pretendard_regular.ttf", "pretendard_semibold.ttf"] {
     CTFontManagerRegisterFontsForURL(URL(fileURLWithPath: root + f) as CFURL, .process, nil)
 }
 let tablet = ProcessInfo.processInfo.environment["TABLET"] ?? ""

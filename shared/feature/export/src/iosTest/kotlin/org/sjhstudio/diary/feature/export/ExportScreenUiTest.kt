@@ -1,0 +1,95 @@
+package org.sjhstudio.diary.feature.export
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.export.ExportFormat
+import org.sjhstudio.diary.core.export.ExportRange
+import org.sjhstudio.diary.feature.export.resources.Res
+import org.sjhstudio.diary.feature.export.resources.export_action
+import org.sjhstudio.diary.feature.export.resources.export_cancel
+import org.sjhstudio.diary.feature.export.resources.export_empty
+import org.sjhstudio.diary.feature.export.resources.export_last_month
+import org.sjhstudio.diary.feature.export.resources.export_progress_value
+import org.sjhstudio.diary.feature.export.resources.export_text
+
+/** 고른 기간의 실제 편 수를 말하고, 없으면 막는지 확인 */
+@OptIn(ExperimentalTestApi::class)
+class ExportScreenUiTest {
+    @Composable
+    private fun Screen(count: Int?, onFormat: (ExportFormat) -> Unit = {}, onRange: (ExportRange) -> Unit = {}, onExport: () -> Unit = {}) =
+        DiaryTheme(darkTheme = false) {
+            ExportScreen(ExportChoice(), count, false, rememberExportText(), LocalDate(2026, 11, 30), onFormat, onRange, onExport, {})
+        }
+
+    @Test
+    fun button_names_the_count_and_exports() = runComposeUiTest {
+        var action = ""
+        var exported = 0
+        setContent {
+            action = pluralStringResource(Res.plurals.export_action, 12, "12")
+            Screen(12, onExport = { exported++ })
+        }
+
+        onNodeWithText(action).assertIsEnabled().performClick()
+        assertEquals(1, exported)
+    }
+
+    @Test
+    fun empty_period_says_so_and_blocks_export() = runComposeUiTest {
+        var action = ""
+        var empty = ""
+        setContent {
+            action = pluralStringResource(Res.plurals.export_action, 0, "0")
+            empty = stringResource(Res.string.export_empty)
+            Screen(0)
+        }
+
+        onNodeWithText(empty).assertExists()
+        onNodeWithText(action).assertIsNotEnabled()
+    }
+
+    @Test
+    fun format_and_period_choices_reach_the_screen_model() = runComposeUiTest {
+        var text = ""
+        var lastMonth = ""
+        var format: ExportFormat? = null
+        var range: ExportRange? = null
+        setContent {
+            text = stringResource(Res.string.export_text)
+            lastMonth = stringResource(Res.string.export_last_month)
+            Screen(3, onFormat = { format = it }, onRange = { range = it })
+        }
+
+        onNodeWithText(text).performClick()
+        onNodeWithText(lastMonth).performClick()
+        assertEquals(ExportFormat.TEXT, format)
+        assertEquals(ExportRange.LastMonth, range)
+    }
+
+    @Test
+    fun progress_shows_entries_done_and_cancels() = runComposeUiTest {
+        var value = ""
+        var cancel = ""
+        var cancelled = false
+        setContent {
+            value = pluralStringResource(Res.plurals.export_progress_value, 12, "5", "12")
+            cancel = stringResource(Res.string.export_cancel)
+            DiaryTheme(darkTheme = false) { ExportWorkingScreen(ExportWorking(5, 12), ExportFormat.PDF, { cancelled = true }) }
+        }
+
+        onNodeWithText(value).assertExists()
+        onNodeWithText(cancel).performClick()
+        assertEquals(true, cancelled)
+    }
+}

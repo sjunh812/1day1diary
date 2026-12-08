@@ -56,6 +56,7 @@ kotlin {
             implementation(projects.shared.feature.insight)
             implementation(projects.shared.feature.trash)
             implementation(projects.shared.feature.backup)
+            implementation(projects.shared.feature.export)
             implementation(projects.shared.feature.welcome)
             implementation(projects.shared.feature.plus)
 

@@ -156,6 +156,9 @@ data object RestoreProgressKey : Screen
 @Serializable
 data object FileBackupKey : Screen
 
+@Serializable
+data object ExportKey : Screen
+
 /** [from]은 결제 화면에서 맨 위에 둘 다른 혜택 */
 @Serializable
 data class PlusKey(val from: PlusBenefit? = null) : Screen {

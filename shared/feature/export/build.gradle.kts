@@ -1,0 +1,17 @@
+// 일기 내보내기 화면(스펙 017)
+plugins {
+    alias(libs.plugins.diary.kmp.feature)
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation(projects.shared.core.export)
+            implementation(libs.kotlinx.datetime)
+            implementation(libs.compose.ui.backhandler)
+        }
+        commonTest.dependencies {
+            implementation(projects.shared.core.testing)
+        }
+    }
+}

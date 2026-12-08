@@ -125,6 +125,7 @@
     <string name="migration_deferred_running">Wird übertragen</string>
     <string name="settings_backup">Backup und Wiederherstellung</string>
     <string name="settings_group_diary">Tagebuch</string>
+    <string name="settings_export">Exportieren</string>
     <string name="settings_trash">Papierkorb</string>
     <plurals name="settings_trash_count">
         <item quantity="one">%1$s Eintrag</item>

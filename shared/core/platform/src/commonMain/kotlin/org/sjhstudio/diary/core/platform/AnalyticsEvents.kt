@@ -66,6 +66,7 @@ object AnalyticsEvents {
             "RestorePreviewKey",
             "RestoreProgressKey",
             "FileBackupKey",
+            "ExportKey",
             "PlusKey",
             "AdvancedStatsKey",
             "LetterKey",

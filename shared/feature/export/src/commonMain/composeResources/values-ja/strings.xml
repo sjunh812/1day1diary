@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="export_top">エクスポート</string>
+    <string name="export_sample">例</string>
+    <string name="export_format">形式</string>
+    <string name="export_pdf">PDF</string>
+    <string name="export_pdf_body">写真もそのまま</string>
+    <string name="export_text">テキスト</string>
+    <string name="export_text_body">文字だけ軽く</string>
+    <string name="export_period">期間</string>
+    <string name="export_this_month">今月</string>
+    <string name="export_last_month">先月</string>
+    <string name="export_this_year">今年</string>
+    <string name="export_all">すべて</string>
+    <string name="export_custom">期間を指定</string>
+    <string name="export_empty">この期間の日記はありません</string>
+    <string name="export_making_pdf">PDFを作成しています</string>
+    <string name="export_making_text">テキストファイルを作成しています</string>
+    <string name="export_progress_label">日記</string>
+    <string name="export_cancel">キャンセル</string>
+    <string name="export_no_space">ストレージの空き容量が足りません。</string>
+    <string name="export_failed">ファイルを作成できませんでした。しばらくしてからもう一度お試しください。</string>
+    <string name="export_file_prefix">1日1日記</string>
+    <string name="export_sample_place">川沿いの公園</string>
+    <string name="export_sample_body1">夕飯のあと、川まで歩いた。風は少し冷たかったけど、かえって気持ちよかった。\n夕焼けがきれいで、ベンチにしばらく座っていた。</string>
+    <string name="export_sample_check1">レポートを仕上げる</string>
+    <string name="export_sample_check2">買い物</string>
+    <string name="export_sample_check3">ジムに行く</string>
+    <string name="export_sample_body2">明日こそジムに行こう！</string>
+    <plurals name="export_action"><item quantity="other">%1$s件をエクスポート</item></plurals>
+    <plurals name="export_caption"><item quantity="other">%1$s · %2$s件</item></plurals>
+    <plurals name="export_count"><item quantity="other">日記%1$s件</item></plurals>
+    <plurals name="export_progress_value"><item quantity="other">%1$s / %2$s件</item></plurals>
+</resources>

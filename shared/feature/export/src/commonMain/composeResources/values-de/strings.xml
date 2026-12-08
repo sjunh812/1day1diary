@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="export_top">Exportieren</string>
+    <string name="export_sample">Beispiel</string>
+    <string name="export_format">Format</string>
+    <string name="export_pdf">PDF</string>
+    <string name="export_pdf_body">Mit Fotos</string>
+    <string name="export_text">Text</string>
+    <string name="export_text_body">Nur der Text</string>
+    <string name="export_period">Zeitraum</string>
+    <string name="export_this_month">Diesen Monat</string>
+    <string name="export_last_month">Letzten Monat</string>
+    <string name="export_this_year">Dieses Jahr</string>
+    <string name="export_all">Alle</string>
+    <string name="export_custom">Selbst wählen</string>
+    <string name="export_empty">In diesem Zeitraum gibt es keine Einträge</string>
+    <string name="export_making_pdf">PDF wird erstellt</string>
+    <string name="export_making_text">Textdatei wird erstellt</string>
+    <string name="export_progress_label">Einträge</string>
+    <string name="export_cancel">Abbrechen</string>
+    <string name="export_no_space">Nicht genug Speicherplatz.</string>
+    <string name="export_failed">Die Datei konnte nicht erstellt werden. Versuche es später noch einmal.</string>
+    <string name="export_file_prefix">1Day1Diary</string>
+    <string name="export_sample_place">Park am Fluss</string>
+    <string name="export_sample_body1">Nach dem Abendessen bin ich zum Fluss gelaufen. Der Wind war etwas kalt, aber das tat gut.\nDer Sonnenuntergang war so schön, dass ich lange auf einer Bank saß.</string>
+    <string name="export_sample_check1">Bericht fertig machen</string>
+    <string name="export_sample_check2">Einkaufen</string>
+    <string name="export_sample_check3">Ins Fitnessstudio</string>
+    <string name="export_sample_body2">Morgen geht es wirklich ins Studio!</string>
+    <plurals name="export_action"><item quantity="one">%1$s Eintrag exportieren</item><item quantity="other">%1$s Einträge exportieren</item></plurals>
+    <plurals name="export_caption"><item quantity="one">%1$s · %2$s Eintrag</item><item quantity="other">%1$s · %2$s Einträge</item></plurals>
+    <plurals name="export_count"><item quantity="one">%1$s Eintrag</item><item quantity="other">%1$s Einträge</item></plurals>
+    <plurals name="export_progress_value"><item quantity="one">%1$s / %2$s Eintrag</item><item quantity="other">%1$s / %2$s Einträgen</item></plurals>
+</resources>

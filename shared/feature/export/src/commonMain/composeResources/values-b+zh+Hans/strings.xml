@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="export_top">导出</string>
+    <string name="export_sample">示例</string>
+    <string name="export_format">格式</string>
+    <string name="export_pdf">PDF</string>
+    <string name="export_pdf_body">连同照片</string>
+    <string name="export_text">文本</string>
+    <string name="export_text_body">只有文字</string>
+    <string name="export_period">时间段</string>
+    <string name="export_this_month">本月</string>
+    <string name="export_last_month">上个月</string>
+    <string name="export_this_year">今年</string>
+    <string name="export_all">全部</string>
+    <string name="export_custom">自定义</string>
+    <string name="export_empty">这段时间没有日记</string>
+    <string name="export_making_pdf">正在生成 PDF</string>
+    <string name="export_making_text">正在生成文本文件</string>
+    <string name="export_progress_label">日记</string>
+    <string name="export_cancel">取消</string>
+    <string name="export_no_space">存储空间不足。</string>
+    <string name="export_failed">无法生成文件，请稍后再试。</string>
+    <string name="export_file_prefix">1日1日记</string>
+    <string name="export_sample_place">河边公园</string>
+    <string name="export_sample_body1">晚饭后散步到河边。风有点凉，反而很舒服。\n夕阳太美了，在长椅上坐了好久。</string>
+    <string name="export_sample_check1">完成报告</string>
+    <string name="export_sample_check2">买菜</string>
+    <string name="export_sample_check3">去运动</string>
+    <string name="export_sample_body2">明天一定要去运动！</string>
+    <plurals name="export_action"><item quantity="other">导出%1$s篇</item></plurals>
+    <plurals name="export_caption"><item quantity="other">%1$s · %2$s篇</item></plurals>
+    <plurals name="export_count"><item quantity="other">%1$s篇日记</item></plurals>
+    <plurals name="export_progress_value"><item quantity="other">%1$s / %2$s篇</item></plurals>
+</resources>

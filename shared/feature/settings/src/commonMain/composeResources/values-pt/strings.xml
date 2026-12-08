@@ -119,6 +119,7 @@
     <string name="migration_deferred_running">Transferindo</string>
     <string name="settings_backup">Backup e restauração</string>
     <string name="settings_group_diary">Diário</string>
+    <string name="settings_export">Exportar</string>
     <string name="settings_trash">Lixeira</string>
     <plurals name="settings_trash_count">
         <item quantity="one">%1$s entrada</item>

@@ -99,6 +99,7 @@ import org.sjhstudio.diary.core.datastore.StreakStore
 import org.sjhstudio.diary.core.datastore.WelcomeStore
 import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.drive.createDriveApi
+import org.sjhstudio.diary.core.export.ExportController
 import org.sjhstudio.diary.core.export.ExportRepository
 import org.sjhstudio.diary.core.export.ThumbnailExportPhotos
 import org.sjhstudio.diary.core.migration.LegacyListPreview
@@ -126,6 +127,7 @@ import org.sjhstudio.diary.feature.backup.backupFeatureModule
 import org.sjhstudio.diary.feature.backup.backupFolderText
 import org.sjhstudio.diary.feature.backup.backupReadme
 import org.sjhstudio.diary.feature.calendar.calendarFeatureModule
+import org.sjhstudio.diary.feature.export.exportFeatureModule
 import org.sjhstudio.diary.feature.home.HomeMonths
 import org.sjhstudio.diary.feature.home.homeFeatureModule
 import org.sjhstudio.diary.feature.insight.insightFeatureModule
@@ -170,6 +172,7 @@ internal fun appModules(isDebug: Boolean): List<Module> = listOf(
     insightFeatureModule,
     trashFeatureModule,
     backupFeatureModule,
+    exportFeatureModule,
     welcomeFeatureModule,
     plusFeatureModule,
     appShellModule,
@@ -337,14 +340,13 @@ private val diaryDataModule =
         single { MigrationFollowUp(get(), get(APP_SCOPE)) { get<DiaryDatabase>() } }
     }
 
-/** 백업·복원. 드라이브와 일기 DB는 처음 쓸 때 열림 */
 // 일기 내보내기. 기기 안에서만 파일을 만들어 공유 창에 넘김(스펙 017)
 private val exportModule =
     module {
-        single {
+        single<ExportRepository> {
             val files = get<AppFiles>()
             val database = get<DiaryDatabase>()
-            ExportRepository(
+            ExportController(
                 entries = database.entryDao(),
                 media = database.mediaDao(),
                 renderer = get(),
@@ -359,6 +361,7 @@ private val exportModule =
         }
     }
 
+/** 백업·복원. 드라이브와 일기 DB는 처음 쓸 때 열림 */
 private val backupModule =
     module {
         // 백업에 담는 설정과 복원할 때 적용할 설정(contracts/merge-rules.md "설정")

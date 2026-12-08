@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="export_top">Exportar</string>
+    <string name="export_sample">Exemplo</string>
+    <string name="export_format">Formato</string>
+    <string name="export_pdf">PDF</string>
+    <string name="export_pdf_body">Com fotos</string>
+    <string name="export_text">Texto</string>
+    <string name="export_text_body">Só o texto</string>
+    <string name="export_period">Período</string>
+    <string name="export_this_month">Este mês</string>
+    <string name="export_last_month">Mês passado</string>
+    <string name="export_this_year">Este ano</string>
+    <string name="export_all">Tudo</string>
+    <string name="export_custom">Personalizado</string>
+    <string name="export_empty">Não há entradas neste período</string>
+    <string name="export_making_pdf">Criando o PDF</string>
+    <string name="export_making_text">Criando o arquivo de texto</string>
+    <string name="export_progress_label">Entradas</string>
+    <string name="export_cancel">Cancelar</string>
+    <string name="export_no_space">Espaço de armazenamento insuficiente.</string>
+    <string name="export_failed">Não foi possível criar o arquivo. Tente novamente mais tarde.</string>
+    <string name="export_file_prefix">1Day1Diary</string>
+    <string name="export_sample_place">Parque à beira do rio</string>
+    <string name="export_sample_body1">Depois do jantar, caminhei até o rio. O vento estava um pouco frio, mas foi bom.\nO pôr do sol estava tão bonito que fiquei um tempão sentado no banco.</string>
+    <string name="export_sample_check1">Terminar o relatório</string>
+    <string name="export_sample_check2">Fazer compras</string>
+    <string name="export_sample_check3">Ir à academia</string>
+    <string name="export_sample_body2">Amanhã eu vou à academia!</string>
+    <plurals name="export_action"><item quantity="one">Exportar %1$s entrada</item><item quantity="other">Exportar %1$s entradas</item></plurals>
+    <plurals name="export_caption"><item quantity="one">%1$s · %2$s entrada</item><item quantity="other">%1$s · %2$s entradas</item></plurals>
+    <plurals name="export_count"><item quantity="one">%1$s entrada</item><item quantity="other">%1$s entradas</item></plurals>
+    <plurals name="export_progress_value"><item quantity="one">%1$s / %2$s entrada</item><item quantity="other">%1$s / %2$s entradas</item></plurals>
+</resources>

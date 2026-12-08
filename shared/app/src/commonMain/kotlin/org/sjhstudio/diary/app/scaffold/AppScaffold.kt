@@ -611,21 +611,14 @@ private fun Content(
             entryProvider {
                 entry<HomeKey>(metadata = ListPane + tabRoot(HomeKey)) {
                     val top by koinInject<HomeTopState>().top.collectAsStateWithLifecycle()
+                    // 홈에서 여는 설정 화면은 홈 위에 밀어 엶. 탭을 바꾸면 밀기 없이 바뀌고 뒤로 가기가 홈으로 오지 않음
                     HomeRoute(
                         onStreakChip = shell.onStreak,
                         backupLine = {
-                            BackupStatusLine(onOpen = {
-                                nav.openTab(SettingsKey)
-                                nav.push(BackupSettingsKey)
-                            })
+                            BackupStatusLine(onOpen = { nav.push(BackupSettingsKey) })
                             BackupFoundPrompt(onRestoreEntry = { nav.push(RestorePreviewKey(it)) })
                         },
-                        backupAlert = {
-                            BackupAlertButton(onOpen = {
-                                nav.openTab(SettingsKey)
-                                nav.push(BackupSettingsKey)
-                            })
-                        },
+                        backupAlert = { BackupAlertButton(onOpen = { nav.push(BackupSettingsKey) }) },
                         // 맨 위 카드는 한 장. 어느 카드인지는 [HomeTopState]가 정함
                         listTop = { listRead ->
                             // 백업 안내는 숫자가 바뀌어도 같은 카드. 목록을 읽는 동안 처음 정해진 카드는 바로 보임
@@ -640,10 +633,7 @@ private fun Content(
                             }
                         },
                         // 카드가 없고 새 기능 시트가 없을 때만 목록 팁이 그 자리를 씀
-                        onListStyle = {
-                            nav.openTab(SettingsKey)
-                            nav.push(ListStyleSettingsKey)
-                        }.takeIf { top == HomeTop.Empty && !introPending },
+                        onListStyle = { nav.push(ListStyleSettingsKey) }.takeIf { top == HomeTop.Empty && !introPending },
                         onOpen = nav::openEntry,
                         onWrite = onWrite,
                         onSearch = { nav.push(SearchKey()) },

@@ -110,10 +110,22 @@ class TabNavigationTest {
         nav.push(TrashKey)
         nav.selectTab(HomeKey)
 
-        nav.openTab(SettingsKey)
-        nav.push(BackupSettingsKey)
+        nav.openInTab(SettingsKey, BackupSettingsKey)
 
         assertEquals(listOf<NavKey>(SettingsKey, BackupSettingsKey), nav.current)
+    }
+
+    /** 홈 백업 줄처럼 홈에서 연 설정 화면은 홈 위에 쌓여 뒤로 가면 홈으로 돌아옴 */
+    @Test
+    fun a_settings_screen_opened_from_home_returns_to_home() {
+        val nav = navigation()
+
+        nav.push(BackupSettingsKey)
+        assertEquals(HomeKey, nav.tab)
+        assertEquals(listOf<NavKey>(SettingsKey), nav.stacks.getValue(SettingsKey))
+
+        nav.back()
+        assertEquals(listOf<NavKey>(HomeKey), nav.current)
     }
 
     /** 복원이 끝나면 다른 탭에 쌓인 복원 화면과 상세가 남지 않음 */

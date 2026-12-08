@@ -20,8 +20,8 @@
 
 ## R3 글꼴
 
-- **정함**: 사용자가 고른 일기 글꼴로 본문을 그린다. 받은 글꼴은 `FontInstaller.installedPath`의 `.ttf`, 앱에 든 기본 글꼴은 Compose 리소스 바이트를 `AppFiles` 캐시의 `export-fonts/`에 한 번 써 둔다. Android `Typeface.createFromFile`, iOS `CTFontManagerCreateFontDescriptorFromData`.
-- **까닭**: 글꼴은 무료 기능이라 기본 PDF에도 넣는다(스펙 US1). 받지 않은 글꼴이면 시스템 글꼴로 그리고 막지 않는다.
+- **정함**: 기본 PDF는 앱에 든 Pretendard, 꾸민 PDF는 사용자가 고른 일기 글꼴로 본문을 그린다. 받은 글꼴은 `FontInstaller.installedPath`의 `.ttf`, 앱에 든 글꼴은 Compose 리소스 바이트를 캐시 `export-fonts/`에 한 번 써 둔다. Android `Typeface.createFromFile`, iOS `CTFontManagerCreateFontDescriptorFromData`.
+- **까닭**: 고른 글꼴은 꾸민 PDF(Plus)의 몫이다(FR-010, 2026-12-08 사용자 결정). 고른 글꼴을 받지 않았으면 Pretendard로 그리고 막지 않는다. 쓴 글자가 글꼴에 없으면 두 엔진이 시스템 글꼴로 채운다.
 
 ## R4 많은 일기
 

@@ -18,9 +18,6 @@
     <string name="search_clear_filter">清除</string>
     <string name="search_done">完成</string>
     <string name="search_pick_many">可以選擇多個。</string>
-    <string name="search_range_start">開始</string>
-    <string name="search_range_end">結束</string>
-    <string name="search_range_pick">選擇日期</string>
     <string name="search_empty_title">沒有符合的日記</string>
     <string name="search_empty_body">試試其他關鍵字，或變更篩選條件。</string>
     <plurals name="search_result_count">

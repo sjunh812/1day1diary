@@ -1,7 +1,5 @@
 package org.sjhstudio.diary.feature.search
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,28 +7,18 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
-import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
-import org.sjhstudio.diary.core.designsystem.component.DiaryDateSlot
-import org.sjhstudio.diary.core.designsystem.component.DiaryDateSlots
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetChoiceRow
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetChoices
-import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.model.DateRange
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
-import org.sjhstudio.diary.core.ui.DiaryMonthDays
-import org.sjhstudio.diary.core.ui.DiaryMonthPicker
 import org.sjhstudio.diary.core.ui.DiaryMoodGrid
 import org.sjhstudio.diary.core.ui.DiaryWeatherGrid
-import org.sjhstudio.diary.core.ui.MonthSaver
-import org.sjhstudio.diary.core.ui.OptionalDaySaver
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.feature.search.resources.Res
 import org.sjhstudio.diary.feature.search.resources.search_chip_mood
@@ -44,9 +32,6 @@ import org.sjhstudio.diary.feature.search.resources.search_period_range
 import org.sjhstudio.diary.feature.search.resources.search_period_week
 import org.sjhstudio.diary.feature.search.resources.search_period_year
 import org.sjhstudio.diary.feature.search.resources.search_pick_many
-import org.sjhstudio.diary.feature.search.resources.search_range_end
-import org.sjhstudio.diary.feature.search.resources.search_range_pick
-import org.sjhstudio.diary.feature.search.resources.search_range_start
 
 @Composable
 internal fun periodLabel(period: SearchPeriod): String = stringResource(
@@ -146,70 +131,5 @@ internal fun PeriodSheet(
                 }, description = description)
             }
         }
-    }
-}
-
-/**
- * 시작일과 종료일을 차례로 누름. 달력 위 두 칸이 다음에 누를 날을 알려 줌
- * 종료일을 시작일보다 앞에 누르면 둘을 바꿈. 둘 다 고른 뒤 다른 날을 누르면 그날로 새로 시작
- * 시작일만 고르고 [완료]를 누르면 그날 하루로 찾음
- */
-@Composable
-internal fun RangeSheet(initial: DateRange?, today: LocalDate, onDone: (DateRange) -> Unit, onDismiss: () -> Unit) {
-    // 회전·다크 전환 뒤에도 고르던 날짜가 남게
-    var month by rememberSaveable(stateSaver = MonthSaver) { mutableStateOf((initial?.end ?: today).yearMonth) }
-    var start by rememberSaveable(stateSaver = OptionalDaySaver) { mutableStateOf(initial?.start) }
-    var end by rememberSaveable(stateSaver = OptionalDaySaver) { mutableStateOf(initial?.end) }
-    var active by rememberSaveable { mutableStateOf<DiaryDateSlot?>(if (initial == null) DiaryDateSlot.Start else null) }
-    val dates = rememberDiaryDateFormat()
-    val label: (LocalDate) -> String = { if (it.year == today.year) dates.monthDay(it) else dates.fullDate(it) }
-    DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(Res.string.search_period_custom)) {
-        DiaryDateSlots(
-            startLabel = stringResource(Res.string.search_range_start),
-            start = start?.let(label),
-            endLabel = stringResource(Res.string.search_range_end),
-            end = end?.let(label),
-            placeholder = stringResource(Res.string.search_range_pick),
-            active = active,
-            onStart = { active = DiaryDateSlot.Start },
-            onEnd = { active = DiaryDateSlot.End }.takeIf { start != null }
-        )
-        DiaryMonthPicker(month, onChange = { month = it }) { shown ->
-            DiaryMonthDays(
-                month = shown,
-                isPicked = { it == start || it == end },
-                inRange = { day -> start?.let { from -> end?.let { to -> day in from..to } } ?: false },
-                onPick = { day ->
-                    val first = start
-                    when {
-                        // 시작일을 고르는 중이거나, 둘 다 고른 뒤 다시 누르면 그날로 새로 시작
-                        first == null || active != DiaryDateSlot.End -> {
-                            start = day
-                            end = end?.takeIf { active == DiaryDateSlot.Start && it >= day }
-                            active = if (end == null) DiaryDateSlot.End else null
-                        }
-
-                        day < first -> {
-                            start = day
-                            end = first
-                            active = null
-                        }
-
-                        else -> {
-                            end = day
-                            active = null
-                        }
-                    }
-                }
-            )
-        }
-        val from = start
-        DiaryButton(
-            stringResource(Res.string.search_done),
-            { if (from != null) onDone(DateRange(from, end ?: from)) },
-            Modifier.fillMaxWidth().padding(top = DiarySpacing.x3),
-            size = DiaryButtonSize.XLarge,
-            enabled = from != null
-        )
     }
 }

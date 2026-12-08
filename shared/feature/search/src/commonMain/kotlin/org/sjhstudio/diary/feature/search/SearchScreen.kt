@@ -78,6 +78,7 @@ import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.SearchFilter
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.ui.DiaryEntryLine
+import org.sjhstudio.diary.core.ui.DiaryRangeSheet
 import org.sjhstudio.diary.core.ui.LoadFailed
 import org.sjhstudio.diary.core.ui.SkeletonEntryRows
 import org.sjhstudio.diary.core.ui.diaryPreviewTextStyle
@@ -105,6 +106,7 @@ import org.sjhstudio.diary.feature.search.resources.search_empty_body
 import org.sjhstudio.diary.feature.search.resources.search_empty_title
 import org.sjhstudio.diary.feature.search.resources.search_hint
 import org.sjhstudio.diary.feature.search.resources.search_idle
+import org.sjhstudio.diary.feature.search.resources.search_period_custom
 import org.sjhstudio.diary.feature.search.resources.search_result_count
 
 /** 어느 칩의 시트가 열렸는지 */
@@ -181,7 +183,8 @@ fun SearchRoute(initial: SearchFilter, selectedId: String?, onBack: () -> Unit, 
             )
 
         Sheet.Range.name ->
-            RangeSheet(
+            DiaryRangeSheet(
+                title = stringResource(Res.string.search_period_custom),
                 initial = filter.period,
                 today = today,
                 onDone = {

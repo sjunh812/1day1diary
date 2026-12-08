@@ -72,4 +72,8 @@
     </plurals>
     <string name="share_image_written_title">これまで日記を書きました</string>
     <string name="share_app_name">1日1日記</string>
+    <string name="range_start">開始日</string>
+    <string name="range_end">終了日</string>
+    <string name="range_pick">日付を選択</string>
+    <string name="range_done">完了</string>
 </resources>

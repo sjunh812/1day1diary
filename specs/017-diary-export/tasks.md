@@ -10,7 +10,7 @@
 
 ## 바탕
 
-- [x] T010 `EntryDao.countBetween`·`entriesBetween`, 시험
+- [x] T010 `EntryDao.countBetween`·`entriesAfter`, 시험
 - [x] T011 새 모듈 `shared/core/export`(convention plugin, Koin), `ExportRange`·`ExportFormat`·`ExportBlock`·`ExportProgress`, 기간 계산·파일 이름 시험
 - [x] T012 `ShareImage.kt` → `rememberShareFile`(Android `FileProvider`, iOS 공유 창), 연속 기록 공유가 새 함수를 쓰게
 

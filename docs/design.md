@@ -305,7 +305,7 @@ Figma 부품은 같은 `종류`마다 `테마=라이트`·`테마=다크` 변형
 - **문자열**: 모듈마다 `composeResources/values`(영어), `values-ko`, `values-ja`, `values-zh`(번체), `values-b+zh+Hans`(간체), `values-es`, `values-pt`, `values-de`, `values-fr`에 같은 이름으로 둔다.
   Android 앱 껍데기(`composeApp/src/main/res`, 번체는 `values-b+zh+Hant`)와 iOS 앱 이름(`iosApp/iosApp/*.lproj/InfoPlist.strings`, 중국어는 `zh-Hant.lproj`·`zh-Hans.lproj`)도 같다. 빌드의 `stringResourceCheck`가 빠진 이름, 남는 이름, `%1$s` 자리가 다른 것을 잡는다.
 - **중국어 두 벌**: 간체 기기(`zh-Hans-*`)는 간체, 대만·홍콩·마카오와 문자 체계가 없는 중국어 기기(iOS 홍콩 `zh-HK`)는 번체다. Compose 리소스는 문자 체계 없는 기기 언어를 문자 체계 달린 폴더로 잇지 않고, 두 폴더가 다 문자 체계를 달면 그런 기기에서 두 폴더가 함께 걸려 앱이 꺼진다. 그래서 번체는 `values-zh`(문자 체계 없음), 간체는 `values-b+zh+Hans`에 둔다. Android 앱 껍데기와 iOS는 운영체제가 문자 체계를 채워 `b+zh+Hant`·`b+zh+Hans`, `zh-Hant.lproj`·`zh-Hans.lproj`로 둔다. 중국 본토에는 내지 않는다(`docs/release.md` 출시 국가).
-- **개수 문구**는 `plurals`로 둔다. 영어·스페인어·포르투갈어·독일어·프랑스어는 `one`·`other`, 한국어·일본어·중국어는 `other` 하나다. 없는 꼴(프랑스어 `many` 등)은 `other`를 쓴다. 숫자 둘이 든 문장은 앞 숫자로 꼴을 고른다.
+- **개수 문구**는 `plurals`로 둔다. 영어·스페인어·포르투갈어·독일어·프랑스어는 `one`·`other`, 한국어·일본어·중국어는 `other` 하나다. 없는 꼴(프랑스어 `many` 등)은 `other`를 쓴다. 숫자 둘이 든 문장은 앞 숫자로 꼴을 고른다. 다만 "N / M편"처럼 진행을 세는 문구는 낱말이 전체에 붙으므로 전체 수(M)로 고른다.
 - **말투와 표기**
   - 한국어: 위 "화면 배치 원칙"의 문구 줄.
   - 영어: 첫 글자만 대문자(sentence case), 사용자는 you, 짧은 문장, 줄임꼴(can't, couldn't)을 쓴다. 주어 없이 "Couldn't move your entries"처럼

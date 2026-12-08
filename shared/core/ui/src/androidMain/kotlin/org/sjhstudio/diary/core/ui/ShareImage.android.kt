@@ -1,15 +1,12 @@
 package org.sjhstudio.diary.core.ui
 
-import android.content.ClipData
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.FileProvider
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +17,7 @@ actual fun rememberShareImage(): suspend (ImageBitmap) -> Boolean {
     val context = LocalContext.current
     return remember(context) {
         { image ->
-            val uri =
+            val file =
                 withContext(Dispatchers.IO) {
                     try {
                         // 받는 앱이 다 읽었는지 알 수 없어 화면을 떠나도 두고 다음 공유 때 지움
@@ -28,26 +25,17 @@ actual fun rememberShareImage(): suspend (ImageBitmap) -> Boolean {
                             deleteRecursively()
                             mkdirs()
                         }
-                        val file = File(directory, FILE_NAME)
-                        file.outputStream().use { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, FULL_QUALITY, it) }
-                        FileProvider.getUriForFile(context, "${context.packageName}.support", file)
+                        File(directory, FILE_NAME).apply {
+                            outputStream().use { image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, FULL_QUALITY, it) }
+                        }
                     } catch (e: IOException) {
                         // 공간 부족 등. 화면이 실패를 알림
                         SafetyNet.report(e)
                         null
                     }
                 }
-            if (uri != null) {
-                val send =
-                    Intent(Intent.ACTION_SEND).apply {
-                        type = PNG
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                        clipData = ClipData.newRawUri(null, uri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                context.startActivity(Intent.createChooser(send, null))
-            }
-            uri != null
+            file?.let { sendFile(context, it, PNG) }
+            file != null
         }
     }
 }

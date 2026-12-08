@@ -23,7 +23,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
-import org.sjhstudio.diary.app.navigation.EntryDetailKey
 import org.sjhstudio.diary.app.navigation.HomeKey
 import org.sjhstudio.diary.core.data.AfterSaveTurn
 import org.sjhstudio.diary.core.model.Anniversary
@@ -94,7 +93,7 @@ class StreakNewsTest {
         assertNull(shell.streakNews.news.value)
     }
 
-    /** 광고가 닫힌 뒤 토스트. 광고 차례였으니 리뷰는 묻지 않음 */
+    /** 광고가 닫힌 뒤 토스트 */
     @Test
     fun streak_toast_comes_after_the_ad() = runTest(dispatcher) {
         val ads = FakeAds(due = true)
@@ -104,7 +103,6 @@ class StreakNewsTest {
         advanceUntilIdle()
         assertEquals(1, ads.shown)
         assertEquals(listOf<SaveNews>(SaveNews.Streak(3)), news)
-        assertEquals(0, fixture.reviews)
     }
 
     /** 그날 힘든 기분이면 토스트와 카드가 그 사실을 들고 감 */
@@ -151,21 +149,19 @@ class StreakNewsTest {
         assertEquals(listOf<SaveNews>(SaveNews.Streak(3)), news)
     }
 
-    /** 기념일이면 토스트 대신 카드, 리뷰 창은 다음으로 */
+    /** 기념일이면 토스트 대신 카드 */
     @Test
-    fun anniversary_card_replaces_the_toast_and_defers_the_review() = runTest(dispatcher) {
+    fun anniversary_card_replaces_the_toast() = runTest(dispatcher) {
         fixture.streaks.streak.value = streakOf(7)
         val card = Anniversary.StreakDays(7, LocalDate(2026, 12, 1))
         fixture.streaks.nextAnniversary = card
         val shell = fixture.shell(ads = FakeAds(due = false))
         val news = newsOf(shell)
         shell.saved("e1")
-        shell.screenShown(EntryDetailKey("e1"))
         advanceUntilIdle()
         assertEquals(AnniversaryCardState(card, art = null), shell.streakNews.card.value)
         assertTrue(news.isEmpty())
         assertEquals(listOf<Anniversary>(card), fixture.streaks.shown)
-        assertEquals(0, fixture.reviews)
     }
 
     /** 카드를 닫은 뒤에 알림 허용을 물음 */
@@ -234,17 +230,15 @@ class StreakNewsTest {
         assertEquals(listOf<SaveNews>(SaveNews.Saved), news)
     }
 
-    /** 1일째와 끊긴 뒤에는 연속 토스트 대신 저장 토스트. 리뷰 차례 그대로 */
+    /** 1일째와 끊긴 뒤에는 연속 토스트 대신 저장 토스트 */
     @Test
     fun no_streak_toast_on_the_first_day() = runTest(dispatcher) {
         fixture.streaks.streak.value = streakOf(1)
         val shell = fixture.shell(ads = FakeAds(due = false))
         val news = newsOf(shell)
         shell.saved("e1")
-        shell.screenShown(EntryDetailKey("e1"))
         advanceUntilIdle()
         assertEquals(listOf<SaveNews>(SaveNews.Saved), news)
-        assertEquals(1, fixture.reviews)
     }
 
     /** 앱을 열 때와 연속 기록이 바뀔 때마다 알림을 다시 맞춤. 같은 값이면 다시 하지 않음 */
@@ -276,7 +270,7 @@ class StreakNewsTest {
         assertEquals(listOf(SaveNews.Streak(3), SaveNews.AskNotification, SaveNews.Streak(4)), news)
     }
 
-    /** 일수가 늘지 않는 저장(지난 일기 고치기, 같은 날 두 번째 일기)은 저장 토스트와 리뷰 차례 */
+    /** 일수가 늘지 않는 저장(지난 일기 고치기, 같은 날 두 번째 일기)은 저장 토스트 */
     @Test
     fun saving_without_growth_shows_the_saved_toast() = runTest(dispatcher) {
         val shell = growingShell(3, FakeAds(due = false))
@@ -284,10 +278,8 @@ class StreakNewsTest {
         shell.saved("e1")
         advanceUntilIdle()
         shell.saved("e1")
-        shell.screenShown(EntryDetailKey("e1"))
         advanceUntilIdle()
         assertEquals(listOf(SaveNews.Streak(3), SaveNews.Saved), news)
-        assertEquals(1, fixture.reviews)
     }
 
     /** 카드로 알린 일수도 알린 것으로 봄. 고쳐 저장하면 저장 토스트 */

@@ -73,6 +73,8 @@ class FirstAdFlowTest {
     private val player = Player()
     private val ads = AdRepository(plans, store, player, clock = clock, timeZone = { TimeZone.UTC })
 
+    private var reviewDue = false
+
     // 시험 디스패처를 건 뒤에 만들어야 화면 모델의 작업이 시험 시계를 따름
     private val shell by lazy {
         AppShellViewModel(
@@ -90,7 +92,7 @@ class FirstAdFlowTest {
             removal = removal,
             locked = flowOf(false),
             streaks = FakeStreakRepository(),
-            askReview = {}
+            askReview = { reviewDue.also { reviewDue = false } }
         ) {}
     }
 
@@ -114,6 +116,24 @@ class FirstAdFlowTest {
         now += 1.days
         save()
         assertEquals(AdNotice.None, shell.adNotice.value)
+        assertEquals(2, player.shown)
+    }
+
+    /** 리뷰 창을 띄운 저장은 광고를 건너뛰고, 그날 광고는 다음 저장에 뜸 */
+    @Test
+    fun a_review_save_leaves_the_day_s_ad_for_the_next_save() = runTest(dispatcher) {
+        save()
+        shell.confirmAdNotice()
+        advanceUntilIdle()
+        assertEquals(1, player.shown)
+
+        now += 1.days
+        reviewDue = true
+        save()
+        assertEquals(1, player.shown)
+        save()
+        assertEquals(2, player.shown)
+        save()
         assertEquals(2, player.shown)
     }
 

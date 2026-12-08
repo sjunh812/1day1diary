@@ -37,6 +37,11 @@ internal class ShellFixture {
     val streaks = FakeStreakRepository()
     val locked = MutableStateFlow(false)
     val removal = FakeAdRemoval()
+
+    /** 리뷰 차례인지. 띄우면 저장소처럼 차례가 끝남 */
+    var reviewDue = false
+
+    /** 띄운 리뷰 창 수 */
     var reviews = 0
     var refreshed = 0
     var askDue = false
@@ -52,7 +57,12 @@ internal class ShellFixture {
         removal,
         locked,
         streaks = streaks,
-        askReview = { reviews++ },
+        askReview = {
+            reviewDue.also {
+                if (it) reviews++
+                reviewDue = false
+            }
+        },
         refreshReminders = { refreshed++ },
         notificationAskDue = { askDue },
         notificationAsked = { askDue = false }

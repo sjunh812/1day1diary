@@ -16,17 +16,24 @@ import org.sjhstudio.diary.core.ui.launchSafely
 /**
  * 비밀번호 정하기(L2) 상태
  * [again]이면 두 번째 입력
- * [wrongCount]는 두 번 입력이 다를 때마다 늘어남(점이 흔들리는 신호)
+ * 서로 다를 때 진동은 상태가 아니라 [PinSetupEvent.Mismatch]
  */
 data class PinSetupUiState(
     val entered: Int = 0,
     val again: Boolean = false,
     val mismatch: Boolean = false,
     val saving: Boolean = false,
-    val wrongCount: Int = 0,
     /** 기기 키를 만들지 못했거나 저장하지 못함. 처음부터 다시 받음 */
     val saveFailed: Boolean = false
 )
+
+sealed interface PinSetupEvent {
+    /** 비밀번호를 정했음 */
+    data object Saved : PinSetupEvent
+
+    /** 두 번 입력이 다름. 점을 흔들고 진동 */
+    data object Mismatch : PinSetupEvent
+}
 
 /**
  * 새 비밀번호를 두 번 받아 같으면 정함(contracts/lock.md)
@@ -40,10 +47,8 @@ class PinSetupViewModel(private val repository: LockRepository) : ViewModel() {
     private val _state = MutableStateFlow(PinSetupUiState())
     val state: StateFlow<PinSetupUiState> = _state.asStateFlow()
 
-    private val _done = Channel<Unit>(Channel.BUFFERED)
-
-    /** 비밀번호를 정했음 */
-    val done: Flow<Unit> = _done.receiveAsFlow()
+    private val _events = Channel<PinSetupEvent>(Channel.BUFFERED)
+    val events: Flow<PinSetupEvent> = _events.receiveAsFlow()
 
     fun onDigit(digit: Char) {
         val current = _state.value
@@ -53,13 +58,14 @@ class PinSetupViewModel(private val repository: LockRepository) : ViewModel() {
         if (count < Pin.LENGTH) return
         count = 0
         when {
-            !current.again -> _state.value = PinSetupUiState(again = true, wrongCount = current.wrongCount)
+            !current.again -> _state.value = PinSetupUiState(again = true)
 
             first.contentEquals(second) -> save()
 
             else -> {
                 clear()
-                _state.value = PinSetupUiState(mismatch = true, wrongCount = current.wrongCount + 1)
+                _state.value = PinSetupUiState(mismatch = true)
+                _events.trySend(PinSetupEvent.Mismatch)
             }
         }
     }
@@ -103,7 +109,7 @@ class PinSetupViewModel(private val repository: LockRepository) : ViewModel() {
                 _state.value = PinSetupUiState(saveFailed = true)
                 return@launchSafely
             }
-            _done.send(Unit)
+            _events.send(PinSetupEvent.Saved)
         }
     }
 

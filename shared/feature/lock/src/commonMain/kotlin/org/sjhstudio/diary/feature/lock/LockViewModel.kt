@@ -27,14 +27,12 @@ import org.sjhstudio.diary.core.ui.launchSafely
 /**
  * 잠금 화면(L1) 상태
  * 입력한 숫자는 담지 않고 몇 칸 찼는지만 둠
- * [wrongCount]는 틀릴 때마다 늘어남
- * 점이 흔들리는 신호라 같은 수로 두 번 틀려도 다시 흔들림
+ * 틀림 진동은 상태가 아니라 [LockEvent.Wrong]
  */
 data class LockUiState(
     val entered: Int = 0,
     val message: LockMessage = LockMessage.None,
     val checking: Boolean = false,
-    val wrongCount: Int = 0,
     /** 여러 번 틀려 생체 인증이 잠김. 비밀번호로 열 때까지 버튼을 숨기고 알림 */
     val biometricLocked: Boolean = false
 )
@@ -62,6 +60,9 @@ enum class PinCheck { Verify, Disable }
 sealed interface LockEvent {
     /** 비밀번호가 맞았음([PinCheck.Disable]이면 잠금도 껐음) */
     data object Unlocked : LockEvent
+
+    /** 틀렸음. 점을 흔들고 진동 */
+    data object Wrong : LockEvent
 
     /**
      * 비밀번호를 대어 볼 수 없음
@@ -165,8 +166,10 @@ class LockViewModel(
 
                 // 점은 흔들린 뒤 바로 비어 다시 누르면 됨
                 // 남은 횟수 안내는 다음 숫자를 누를 때까지 남음
-                is VerifyResult.Wrong ->
-                    _state.update { it.freshEntry(LockMessage.Wrong(result.remainingBeforeWait), wrongCount = it.wrongCount + 1) }
+                is VerifyResult.Wrong -> {
+                    _state.value = _state.value.freshEntry(LockMessage.Wrong(result.remainingBeforeWait))
+                    _events.send(LockEvent.Wrong)
+                }
 
                 is VerifyResult.Waiting -> waitUntil(result.until)
 
@@ -230,5 +233,5 @@ internal fun waitLeft(until: Instant, now: Instant): Duration = (until - now).co
  * 비밀번호 입력을 새로 시작한 상태
  * 생체 인증 잠김은 입력이 아니라 기기 상태라 비밀번호로 열 때까지 남음
  */
-private fun LockUiState.freshEntry(message: LockMessage = LockMessage.None, wrongCount: Int = 0) =
-    LockUiState(message = message, wrongCount = wrongCount, biometricLocked = biometricLocked)
+private fun LockUiState.freshEntry(message: LockMessage = LockMessage.None) =
+    LockUiState(message = message, biometricLocked = biometricLocked)

@@ -63,15 +63,18 @@ class LockViewModelTest {
 
         vm.type("1111")
         advanceUntilIdle()
-        // 틀리면 점은 바로 비고 흔들림 신호(wrongCount)가 늘어남
-        assertEquals(LockUiState(message = LockMessage.Wrong(4), wrongCount = 1), vm.state.value)
+        // 틀리면 점은 바로 비고 흔들림을 한 번 알림
+        assertEquals(LockUiState(message = LockMessage.Wrong(4)), vm.state.value)
+        assertEquals(listOf<LockEvent>(LockEvent.Wrong), events)
 
-        // 새로 누르면 안내 지움
+        // 새로 누르면 안내만 지우고 다시 흔들지 않음
         vm.onDigit('0')
-        assertEquals(LockUiState(entered = 1, wrongCount = 1), vm.state.value)
+        advanceUntilIdle()
+        assertEquals(LockUiState(entered = 1), vm.state.value)
+        assertEquals(listOf<LockEvent>(LockEvent.Wrong), events)
         vm.type("427")
         advanceUntilIdle()
-        assertEquals(listOf<LockEvent>(LockEvent.Unlocked), events)
+        assertEquals(listOf(LockEvent.Wrong, LockEvent.Unlocked), events)
         assertEquals(LockUiState(), vm.state.value)
     }
 
@@ -148,19 +151,22 @@ class LockViewModelTest {
     @Test
     fun setup_needs_the_same_pin_twice() = runTest(dispatcher) {
         val vm = PinSetupViewModel(repository)
-        var done = 0
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.done.collect { done++ } }
+        val events = mutableListOf<PinSetupEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.toList(events) }
 
         "1234".forEach(vm::onDigit)
         assertEquals(PinSetupUiState(again = true), vm.state.value)
         "1235".forEach(vm::onDigit)
-        assertEquals(PinSetupUiState(mismatch = true, wrongCount = 1), vm.state.value)
+        assertEquals(PinSetupUiState(mismatch = true), vm.state.value)
+        assertEquals(listOf<PinSetupEvent>(PinSetupEvent.Mismatch), events)
         assertFalse(repository.settings.first().enabled)
 
+        // 다시 누르면 안내만 지우고 다시 흔들지 않음
         "2580".forEach(vm::onDigit)
+        assertEquals(listOf<PinSetupEvent>(PinSetupEvent.Mismatch), events)
         "2580".forEach(vm::onDigit)
         advanceUntilIdle()
-        assertEquals(1, done)
+        assertEquals(listOf(PinSetupEvent.Mismatch, PinSetupEvent.Saved), events)
         val lock = LockViewModel(repository, clock(), TestTelemetry)
         lock.type("2580")
         advanceUntilIdle()
@@ -182,7 +188,7 @@ class LockViewModelTest {
     fun a_pin_that_cannot_be_saved_says_so_and_starts_over() = runTest(dispatcher) {
         val vm = PinSetupViewModel(repository)
         var done = 0
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.done.collect { done++ } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.collect { if (it == PinSetupEvent.Saved) done++ } }
         keys.failMaking = true
 
         "2580".forEach(vm::onDigit)
@@ -201,7 +207,7 @@ class LockViewModelTest {
     fun a_full_disk_while_saving_the_pin_does_not_open_the_app() = runTest(dispatcher) {
         val vm = PinSetupViewModel(repository)
         var done = 0
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.done.collect { done++ } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.collect { if (it == PinSetupEvent.Saved) done++ } }
         dataStore.failWrites = true
 
         "2580".forEach(vm::onDigit)

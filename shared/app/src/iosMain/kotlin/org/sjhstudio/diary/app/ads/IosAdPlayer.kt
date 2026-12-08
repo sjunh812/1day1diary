@@ -38,7 +38,7 @@ interface IosAdBridge : IosConsentBridge {
     /** 띄웠다 닫히면 true, 받아 둔 광고가 없거나 못 띄우면 false */
     fun showInterstitial(onImpression: () -> Unit, onDone: (Boolean) -> Unit)
 
-    /** 보상 광고를 받음. 받았으면 true. 받는 동안 [cancelRewarded]를 부르면 false로 끝나고 받은 광고는 버림 */
+    /** 보상 광고를 받음. 받았으면 true. 받는 동안 [cancelRewarded]나 다시 받기를 부르면 앞 요청은 false로 끝나고 받은 광고는 버림 */
     fun loadRewarded(onLoaded: (Boolean) -> Unit)
 
     fun cancelRewarded()

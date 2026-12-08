@@ -267,43 +267,54 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
         }
     }
 
-    /// 받는 중인 보상 광고 요청. 취소하면 바뀌어 늦게 온 광고를 버림
+    /// 받는 중인 보상 광고 요청. 취소하거나 새로 받으면 바뀌어 늦게 온 광고를 버림
     private var rewardedRequest = 0
     private var rewarded: RewardedAd?
+    /// 아직 답하지 않은 요청의 콜백. 다음 요청이 오면 앞 요청은 false로 끝냄
+    private var rewardedReply: ((KotlinBoolean) -> Void)?
 
     func loadRewarded(onLoaded: @escaping (KotlinBoolean) -> Void) {
         onMain { [self] in
+            rewardedRequest += 1
+            let request = rewardedRequest
+            reply(false)
             guard !rewardedUnit.isEmpty else {
                 onLoaded(false)
                 return
             }
-            rewardedRequest += 1
-            let request = rewardedRequest
+            rewardedReply = onLoaded
             // 동의 창은 Kotlin이 먼저 물음
             whenConsented { [self] allowed in
                 guard request == rewardedRequest else { return }
-                guard allowed else { return onLoaded(false) }
+                guard allowed else { return reply(false) }
                 askTrackingOnce { [self] in
                     guard request == rewardedRequest else { return }
-                    loadRewardedAd(request: request, onLoaded: onLoaded)
+                    loadRewardedAd(request: request)
                 }
             }
         }
     }
 
-    private func loadRewardedAd(request: Int, onLoaded: @escaping (KotlinBoolean) -> Void) {
+    private func loadRewardedAd(request: Int) {
         RewardedAd.load(with: rewardedUnit, request: Request()) { [weak self] ad, _ in
             // 받는 사이 시트를 닫았으면 버림. 다른 화면 위에 뜨지 않게
             guard let self, request == rewardedRequest else { return }
             rewarded = ad
-            onLoaded(KotlinBoolean(bool: ad != nil))
+            reply(ad != nil)
         }
+    }
+
+    private func reply(_ loaded: Bool) {
+        let pending = rewardedReply
+        rewardedReply = nil
+        pending?(KotlinBoolean(bool: loaded))
     }
 
     func cancelRewarded() {
         onMain { [self] in
             rewardedRequest += 1
             rewarded = nil
+            reply(false)
         }
     }
 

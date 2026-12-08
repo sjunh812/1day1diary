@@ -47,6 +47,21 @@
 
 확인하지 못한 것: Day One PDF의 사진 크기와 정렬, Journey 쪽 순서 값, Apple 저널의 종이 크기, TDS의 칩·선택 카드(문서에 없음). 한국 출판 기준 문서는 찾지 못했다.
 
+## 완료 화면 (2026-12-08 덧붙임)
+
+다 만들면 공유 창 대신 완료 화면을 띄우기로 바뀌어(사용자 지적, `docs/DECISIONS.md`) 새로 견줬다.
+
+| 항목 | 지금 값 | 레퍼런스 | 판단 |
+| --- | --- | --- | --- |
+| 흐름 | 완료 화면 → [기기에 저장] 주 버튼, [공유하기] 둘째 버튼 | Day One Android(기기에 저장·공유 두 버튼, "Day One" 폴더), 삼성 노트(파일로 저장 + 폴더 고르기), Daylio(공유만) | 고침. 저장이 앞, 공유가 뒤 |
+| 머리 | `DiaryResultHeader`(체크 배지, `title2`) | 백업·복원 완료 화면과 같은 부품, SEED Result Section | 그대로 |
+| 파일 안내 | `DiaryNoteBox` 한 줄(파일 이름 · "N편", 저장하면 저장한 곳) | 백업 완료의 안내 상자 | 그대로. 저장 알림은 토스트 없이 이 줄만 바꿈(두 번 알리지 않음) |
+| 버튼 | XL 두 개 세로, 사이 8(`x2`), 저장하면 주 버튼이 "저장했어요"로 막힘 | TDS BottomCTA Double, HIG 버튼(한 화면 주 버튼 하나) | 그대로 |
+| 저장 자리 | Android 다운로드 › 1일1일기(권한 없음), iOS 파일 앱 › 나의 iPhone › 1일 1일기 | Android MediaStore Downloads, Apple `UIFileSharingEnabled` | 정함 |
+
+- Android MediaStore: https://developer.android.com/training/data-storage/shared/media
+- iOS 문서 폴더 공개: https://developer.apple.com/documentation/bundleresources/information-property-list/uifilesharingenabled
+
 ## 출처
 
 - Day One 내보내기: https://dayoneapp.com/guides/tips-and-tutorials/exporting-entries/

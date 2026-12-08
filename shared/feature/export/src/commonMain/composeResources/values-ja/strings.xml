@@ -31,4 +31,13 @@
     <plurals name="export_caption"><item quantity="other">%1$s · %2$s件</item></plurals>
     <plurals name="export_count"><item quantity="other">日記%1$s件</item></plurals>
     <plurals name="export_progress_value"><item quantity="other">%1$s / %2$s件</item></plurals>
+    <string name="export_action_one">エクスポート</string>
+    <string name="export_done_pdf">PDFを作成しました</string>
+    <string name="export_done_text">テキストファイルを作成しました</string>
+    <string name="export_save">端末に保存</string>
+    <string name="export_saved">保存しました</string>
+    <string name="export_share">共有</string>
+    <string name="export_saved_downloads">ダウンロード › %1$sに保存しました</string>
+    <string name="export_saved_files">ファイル › %1$sに保存しました</string>
+    <string name="export_saved_picked">選んだフォルダに保存しました</string>
 </resources>

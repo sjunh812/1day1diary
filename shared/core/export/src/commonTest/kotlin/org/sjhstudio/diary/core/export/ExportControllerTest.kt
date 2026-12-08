@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -35,6 +36,7 @@ class ExportControllerTest {
     private val longWork = LongWork()
     private var freeBytes = Long.MAX_VALUE
     private val today = LocalDate(2026, 11, 30)
+    private var saver = ExportSaver { _, _, _, _ -> ExportPlace.Downloads }
 
     @AfterTest
     fun close() = database.close()
@@ -46,6 +48,7 @@ class ExportControllerTest {
         photos = FakePhotos(),
         assets = { PdfAssets() },
         longWork = longWork,
+        saver = saver,
         freeSpace = { freeBytes },
         shareDirectory = SHARE,
         io = dispatcher,
@@ -61,6 +64,92 @@ class ExportControllerTest {
         assertEquals("diary_2026-11.txt", done.name)
         assertEquals("글 a\n\n\n글 b\n", fileSystem.read(done.path.toPath()) { readUtf8() })
         assertEquals(listOf(done.name), fileSystem.list(SHARE.toPath()).map { it.name })
+    }
+
+    @Test
+    fun save_hands_file_to_device_folder() = runTest {
+        val saved = mutableListOf<String>()
+        saver = ExportSaver { source, name, mimeType, folder ->
+            saved += listOf(source, name, mimeType, folder)
+            ExportPlace.Downloads
+        }
+        val file = file()
+
+        val result = repository(UnconfinedTestDispatcher(testScheduler)).save(file, "1일1일기")
+
+        assertEquals(ExportSaveResult.Saved(ExportPlace.Downloads), result)
+        assertEquals(listOf(file.path, file.name, "text/plain", "1일1일기"), saved)
+    }
+
+    @Test
+    fun device_without_direct_save_needs_picker() = runTest {
+        saver = ExportSaver { _, _, _, _ -> null }
+
+        val result = repository(UnconfinedTestDispatcher(testScheduler)).save(file(), "1일1일기")
+
+        assertEquals(ExportSaveResult.NeedsPicker, result)
+    }
+
+    @Test
+    fun save_failure_tells_only_known_cause() = runTest {
+        saver = ExportSaver { _, _, _, _ -> throw IOException("full") }
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+        val file = file()
+
+        assertEquals(ExportSaveResult.Failed(ExportProgress.Reason.Other), repository.save(file, "f"))
+        freeBytes = 0
+        assertEquals(ExportSaveResult.Failed(ExportProgress.Reason.NoSpace), repository.save(file, "f"))
+    }
+
+    @Test
+    fun copy_writes_same_bytes_to_picked_place() = runTest {
+        val file = file()
+        val target = "/picked/a.txt".toPath()
+        fileSystem.createDirectories(target.parent!!)
+
+        val result = repository(UnconfinedTestDispatcher(testScheduler)).copy(file) { fileSystem.sink(target) }
+
+        assertEquals(ExportSaveResult.Saved(ExportPlace.Picked), result)
+        assertEquals(fileSystem.read(file.path.toPath()) { readUtf8() }, fileSystem.read(target) { readUtf8() })
+    }
+
+    @Test
+    fun discard_removes_app_copy() = runTest {
+        val file = file()
+
+        repository(UnconfinedTestDispatcher(testScheduler)).discard(file)
+
+        assertFalse(fileSystem.exists(file.path.toPath()))
+    }
+
+    @Test
+    fun free_name_numbers_taken_names() {
+        val taken = setOf("a.pdf", "a (2).pdf")
+        assertEquals("b.pdf", freeName("b.pdf") { it in taken })
+        assertEquals("a (3).pdf", freeName("a.pdf") { it in taken })
+        assertEquals("notes (2)", freeName("notes") { it == "notes" })
+    }
+
+    @Test
+    fun single_holds_only_that_entry_on_a_shared_date() = runTest {
+        seed(entry("a", "2026-11-01"), entry("b", "2026-11-01"))
+        val range = ExportRange.Single("b", LocalDate(2026, 11, 1))
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+        assertEquals(1, repository.count(range, today).first())
+        val done = repository.export(ExportRequest(range, ExportFormat.TEXT, PageSize.A4), today, FakeText).last()
+        assertIs<ExportProgress.Done>(done)
+        assertEquals("diary_2026-11-01.txt", done.name)
+        assertEquals("글 b\n", fileSystem.read(done.path.toPath()) { readUtf8() })
+    }
+
+    @Test
+    fun single_in_trash_has_nothing_to_export() = runTest {
+        seed(entry("a", "2026-11-01", deleted = true))
+        val range = ExportRange.Single("a", LocalDate(2026, 11, 1))
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+        assertEquals(0, repository.count(range, today).first())
+        val done = repository.export(ExportRequest(range, ExportFormat.TEXT, PageSize.A4), today, FakeText).last()
+        assertEquals(ExportProgress.Failed(ExportProgress.Reason.NoEntries), done)
     }
 
     @Test
@@ -236,6 +325,13 @@ class ExportControllerTest {
 
         override val filePrefix = "diary"
         override val footer = "1일 1일기"
+    }
+
+    private suspend fun TestScope.file(): ExportProgress.Done {
+        seed(entry("a", "2026-11-01"))
+        val done = repository(UnconfinedTestDispatcher(testScheduler))
+            .export(ExportRequest(ExportRange.ThisMonth, ExportFormat.TEXT, PageSize.A4), today, FakeText).last()
+        return assertIs<ExportProgress.Done>(done)
     }
 
     private companion object {

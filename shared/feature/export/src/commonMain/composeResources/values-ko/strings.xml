@@ -31,4 +31,13 @@
     <plurals name="export_caption"><item quantity="other">%1$s · %2$s편</item></plurals>
     <plurals name="export_count"><item quantity="other">일기 %1$s편</item></plurals>
     <plurals name="export_progress_value"><item quantity="other">%1$s / %2$s편</item></plurals>
+    <string name="export_action_one">내보내기</string>
+    <string name="export_done_pdf">PDF를 만들었어요</string>
+    <string name="export_done_text">텍스트 파일을 만들었어요</string>
+    <string name="export_save">기기에 저장</string>
+    <string name="export_saved">저장했어요</string>
+    <string name="export_share">공유하기</string>
+    <string name="export_saved_downloads">다운로드 › %1$s에 저장했어요</string>
+    <string name="export_saved_files">파일 앱 › %1$s에 저장했어요</string>
+    <string name="export_saved_picked">고른 폴더에 저장했어요</string>
 </resources>

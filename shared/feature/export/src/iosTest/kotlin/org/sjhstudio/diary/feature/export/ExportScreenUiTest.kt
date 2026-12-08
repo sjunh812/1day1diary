@@ -1,6 +1,9 @@
 package org.sjhstudio.diary.feature.export
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -14,6 +17,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.export.ExportFormat
+import org.sjhstudio.diary.core.export.ExportPlace
+import org.sjhstudio.diary.core.export.ExportProgress
 import org.sjhstudio.diary.core.export.ExportRange
 import org.sjhstudio.diary.feature.export.resources.Res
 import org.sjhstudio.diary.feature.export.resources.export_action
@@ -21,6 +26,9 @@ import org.sjhstudio.diary.feature.export.resources.export_cancel
 import org.sjhstudio.diary.feature.export.resources.export_empty
 import org.sjhstudio.diary.feature.export.resources.export_last_month
 import org.sjhstudio.diary.feature.export.resources.export_progress_value
+import org.sjhstudio.diary.feature.export.resources.export_save
+import org.sjhstudio.diary.feature.export.resources.export_saved
+import org.sjhstudio.diary.feature.export.resources.export_share
 import org.sjhstudio.diary.feature.export.resources.export_text
 
 /** 고른 기간의 실제 편 수를 말하고, 없으면 막는지 확인 */
@@ -85,11 +93,37 @@ class ExportScreenUiTest {
         setContent {
             value = pluralStringResource(Res.plurals.export_progress_value, 12, "5", "12")
             cancel = stringResource(Res.string.export_cancel)
-            DiaryTheme(darkTheme = false) { ExportWorkingScreen(ExportWorking(5, 12), ExportFormat.PDF, { cancelled = true }) }
+            DiaryTheme(darkTheme = false) { ExportWorkingScreen(ExportStage.Working(5, 12), ExportFormat.PDF, { cancelled = true }) }
         }
 
         onNodeWithText(value).assertExists()
         onNodeWithText(cancel).performClick()
         assertEquals(true, cancelled)
+    }
+
+    @Test
+    fun done_saves_once_then_shares() = runComposeUiTest {
+        var save = ""
+        var saved = ""
+        var share = ""
+        var stage by mutableStateOf(ExportStage.Done(ExportProgress.Done("/s/a.pdf", "a.pdf", ExportFormat.PDF), 3))
+        var saves = 0
+        var shares = 0
+        setContent {
+            save = stringResource(Res.string.export_save)
+            saved = stringResource(Res.string.export_saved)
+            share = stringResource(Res.string.export_share)
+            DiaryTheme(darkTheme = false) {
+                ExportDoneScreen(stage, busy = false, onSave = { saves++ }, onShare = { shares++ }, onBack = {})
+            }
+        }
+
+        onNodeWithText("a.pdf").assertExists()
+        onNodeWithText(save).performClick()
+        assertEquals(1, saves)
+        stage = stage.copy(saved = ExportPlace.Picked)
+        onNodeWithText(saved).assertIsNotEnabled()
+        onNodeWithText(share).performClick()
+        assertEquals(1, shares)
     }
 }

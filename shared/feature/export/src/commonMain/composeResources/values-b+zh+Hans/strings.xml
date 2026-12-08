@@ -31,4 +31,13 @@
     <plurals name="export_caption"><item quantity="other">%1$s · %2$s篇</item></plurals>
     <plurals name="export_count"><item quantity="other">%1$s篇日记</item></plurals>
     <plurals name="export_progress_value"><item quantity="other">%1$s / %2$s篇</item></plurals>
+    <string name="export_action_one">导出</string>
+    <string name="export_done_pdf">已创建 PDF</string>
+    <string name="export_done_text">已创建文本文件</string>
+    <string name="export_save">保存到设备</string>
+    <string name="export_saved">已保存</string>
+    <string name="export_share">分享</string>
+    <string name="export_saved_downloads">已保存到“下载 › %1$s”</string>
+    <string name="export_saved_files">已保存到“文件 › %1$s”</string>
+    <string name="export_saved_picked">已保存到所选文件夹</string>
 </resources>

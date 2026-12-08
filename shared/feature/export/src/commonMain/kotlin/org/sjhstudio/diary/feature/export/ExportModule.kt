@@ -7,5 +7,5 @@ import org.sjhstudio.diary.core.model.currentDate
 
 val exportFeatureModule =
     module {
-        viewModel { ExportViewModel(get(), ::currentDate, ::devicePageSize) }
+        viewModel { params -> ExportViewModel(get(), ::currentDate, ::devicePageSize, params.get()) }
     }

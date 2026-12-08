@@ -9,7 +9,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,6 +20,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -28,12 +29,15 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
+import okio.Sink
 import org.sjhstudio.diary.core.export.ExportFormat
 import org.sjhstudio.diary.core.export.ExportPeriod
+import org.sjhstudio.diary.core.export.ExportPlace
 import org.sjhstudio.diary.core.export.ExportProgress
 import org.sjhstudio.diary.core.export.ExportRange
 import org.sjhstudio.diary.core.export.ExportRepository
 import org.sjhstudio.diary.core.export.ExportRequest
+import org.sjhstudio.diary.core.export.ExportSaveResult
 import org.sjhstudio.diary.core.export.ExportText
 import org.sjhstudio.diary.core.export.PageSize
 import org.sjhstudio.diary.core.model.Entry
@@ -59,46 +63,42 @@ class ExportViewModelTest {
     }
 
     @Test
-    fun quick_file_goes_straight_to_share_without_progress_screen() = runTest {
-        repository.progress = steps(100, ExportProgress.Done("/share/a.pdf", "a.pdf", ExportFormat.PDF))
+    fun quick_file_goes_straight_to_done_without_progress_screen() = runTest {
+        repository.progress = steps(100, PDF)
         val viewModel = viewModel()
-        val events = collectEvents(viewModel)
-        val shown = mutableListOf<ExportWorking?>()
-        backgroundScope.launch { viewModel.working.collect { shown += it } }
+        val shown = mutableListOf<ExportStage>()
+        backgroundScope.launch { viewModel.stage.collect { shown += it } }
 
         viewModel.export(FakeText)
         runCurrent()
         assertTrue(viewModel.busy.value)
         advanceUntilIdle()
 
-        assertEquals(listOf<ExportEvent>(ExportEvent.Share("/share/a.pdf", "application/pdf")), events)
-        assertTrue(shown.all { it == null })
+        assertEquals(ExportStage.Done(PDF, 2), viewModel.stage.value)
+        assertTrue(shown.none { it is ExportStage.Working })
         assertFalse(viewModel.busy.value)
     }
 
     @Test
     fun slow_file_shows_progress_and_keeps_it_for_half_a_second() = runTest {
-        repository.progress = steps(600, ExportProgress.Done("/share/a.pdf", "a.pdf", ExportFormat.PDF))
+        repository.progress = steps(600, PDF)
         val viewModel = viewModel()
-        val events = collectEvents(viewModel)
 
         viewModel.export(FakeText)
         advanceTimeBy(499)
-        assertNull(viewModel.working.value)
+        assertEquals(ExportStage.Choosing, viewModel.stage.value)
         advanceTimeBy(2)
-        assertEquals(ExportWorking(1, 2), viewModel.working.value)
+        assertEquals(ExportStage.Working(1, 2), viewModel.stage.value)
         // 600에 다 만들어도 띄운 지 0.5초(1000)까지는 진행 화면
         advanceTimeBy(400)
-        assertTrue(events.isEmpty())
-        assertEquals(ExportWorking(1, 2), viewModel.working.value)
+        assertEquals(ExportStage.Working(1, 2), viewModel.stage.value)
         advanceTimeBy(200)
-        assertEquals(1, events.size)
-        assertNull(viewModel.working.value)
+        assertEquals(ExportStage.Done(PDF, 2), viewModel.stage.value)
     }
 
     @Test
-    fun cancel_closes_progress_without_events() = runTest {
-        repository.progress = steps(5_000, ExportProgress.Done("/share/a.pdf", "a.pdf", ExportFormat.PDF))
+    fun cancel_goes_back_to_choosing_without_events() = runTest {
+        repository.progress = steps(5_000, PDF)
         val viewModel = viewModel()
         val events = collectEvents(viewModel)
 
@@ -108,8 +108,73 @@ class ExportViewModelTest {
         advanceUntilIdle()
 
         assertTrue(events.isEmpty())
-        assertNull(viewModel.working.value)
+        assertEquals(ExportStage.Choosing, viewModel.stage.value)
         assertFalse(viewModel.busy.value)
+    }
+
+    @Test
+    fun save_puts_file_on_device_once() = runTest {
+        val viewModel = done()
+
+        viewModel.save("1일1일기")
+        viewModel.save("1일1일기")
+        advanceUntilIdle()
+        viewModel.save("1일1일기")
+        advanceUntilIdle()
+
+        assertEquals(ExportStage.Done(PDF, 2, ExportPlace.Downloads), viewModel.stage.value)
+        assertEquals(listOf("1일1일기"), repository.saved)
+    }
+
+    @Test
+    fun device_without_direct_save_asks_for_a_folder() = runTest {
+        repository.saveResult = ExportSaveResult.NeedsPicker
+        val viewModel = done()
+        val events = collectEvents(viewModel)
+
+        viewModel.save("1일1일기")
+        advanceUntilIdle()
+
+        assertEquals(listOf<ExportEvent>(ExportEvent.Pick("a", "pdf")), events)
+        assertEquals(ExportStage.Done(PDF, 2), viewModel.stage.value)
+    }
+
+    @Test
+    fun failed_save_is_told_and_can_retry() = runTest {
+        repository.saveResult = ExportSaveResult.Failed(ExportProgress.Reason.NoSpace)
+        val viewModel = done()
+        val events = collectEvents(viewModel)
+
+        viewModel.save("1일1일기")
+        advanceUntilIdle()
+
+        assertEquals(listOf<ExportEvent>(ExportEvent.Failed(ExportProgress.Reason.NoSpace)), events)
+        assertEquals(ExportStage.Done(PDF, 2), viewModel.stage.value)
+        assertFalse(viewModel.busy.value)
+    }
+
+    @Test
+    fun closing_without_share_discards_the_file() = runTest {
+        val viewModel = done()
+
+        viewModel.close()
+        advanceUntilIdle()
+
+        assertEquals(ExportStage.Choosing, viewModel.stage.value)
+        assertEquals(listOf(PDF), repository.discarded)
+    }
+
+    @Test
+    fun shared_file_is_kept_for_the_receiving_app() = runTest {
+        val viewModel = done()
+        val events = collectEvents(viewModel)
+
+        viewModel.share()
+        viewModel.close()
+        advanceUntilIdle()
+
+        assertEquals(listOf<ExportEvent>(ExportEvent.Share("/share/a.pdf", "application/pdf")), events)
+        assertTrue(repository.discarded.isEmpty())
     }
 
     @Test
@@ -150,9 +215,17 @@ class ExportViewModelTest {
         assertEquals(30, viewModel.count.value)
     }
 
-    private fun kotlinx.coroutines.test.TestScope.collectEvents(viewModel: ExportViewModel): List<ExportEvent> {
+    private fun TestScope.done(): ExportViewModel {
+        repository.progress = steps(10, PDF)
+        return viewModel().also {
+            it.export(FakeText)
+            advanceUntilIdle()
+        }
+    }
+
+    private fun TestScope.collectEvents(viewModel: ExportViewModel): List<ExportEvent> {
         val events = mutableListOf<ExportEvent>()
-        backgroundScope.launch { viewModel.events.collect { events += it } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.collect { events += it } }
         return events
     }
 
@@ -175,6 +248,21 @@ class ExportViewModelTest {
             requested = request
             return progress
         }
+
+        var saveResult: ExportSaveResult = ExportSaveResult.Saved(ExportPlace.Downloads)
+        val saved = mutableListOf<String>()
+        val discarded = mutableListOf<ExportProgress.Done>()
+
+        override suspend fun save(file: ExportProgress.Done, folder: String): ExportSaveResult {
+            saved += folder
+            return saveResult
+        }
+
+        override suspend fun copy(file: ExportProgress.Done, open: () -> Sink): ExportSaveResult = saveResult
+
+        override suspend fun discard(file: ExportProgress.Done) {
+            discarded += file
+        }
     }
 
     private object FakeText : ExportText {
@@ -194,5 +282,6 @@ class ExportViewModelTest {
 
     private companion object {
         val TODAY = LocalDate(2026, 11, 30)
+        val PDF = ExportProgress.Done("/share/a.pdf", "a.pdf", ExportFormat.PDF)
     }
 }

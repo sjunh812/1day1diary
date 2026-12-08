@@ -350,6 +350,7 @@ private val exportModule =
                 entries = database.entryDao(),
                 media = database.mediaDao(),
                 renderer = get(),
+                saver = get(),
                 photos = ThumbnailExportPhotos(files.mediaDirectory),
                 assets = ResourcePdfAssets((files.shareDirectory.toPath() / "assets").toString(), FileSystem.SYSTEM),
                 longWork = get(),

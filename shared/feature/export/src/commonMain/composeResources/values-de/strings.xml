@@ -31,4 +31,13 @@
     <plurals name="export_caption"><item quantity="one">%1$s · %2$s Eintrag</item><item quantity="other">%1$s · %2$s Einträge</item></plurals>
     <plurals name="export_count"><item quantity="one">%1$s Eintrag</item><item quantity="other">%1$s Einträge</item></plurals>
     <plurals name="export_progress_value"><item quantity="one">%1$s / %2$s Eintrag</item><item quantity="other">%1$s / %2$s Einträgen</item></plurals>
+    <string name="export_action_one">Exportieren</string>
+    <string name="export_done_pdf">Dein PDF ist fertig</string>
+    <string name="export_done_text">Deine Textdatei ist fertig</string>
+    <string name="export_save">Auf Gerät speichern</string>
+    <string name="export_saved">Gespeichert</string>
+    <string name="export_share">Teilen</string>
+    <string name="export_saved_downloads">In Downloads › %1$s gespeichert</string>
+    <string name="export_saved_files">In Dateien › %1$s gespeichert</string>
+    <string name="export_saved_picked">Im gewählten Ordner gespeichert</string>
 </resources>

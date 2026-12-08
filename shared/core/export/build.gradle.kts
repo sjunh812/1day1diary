@@ -12,7 +12,7 @@ kotlin {
             api(libs.kotlinx.datetime)
             implementation(projects.shared.core.database)
             implementation(projects.shared.core.platform)
-            implementation(libs.okio)
+            api(libs.okio)
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)

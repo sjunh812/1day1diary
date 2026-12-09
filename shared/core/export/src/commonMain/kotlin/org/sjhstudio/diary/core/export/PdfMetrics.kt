@@ -31,7 +31,8 @@ object PdfMetrics {
     const val PHOTO_RATIO = 0.75f
     const val PHOTOS_PER_ROW = 2
 
-    const val ENTRY_GAP = 30f
+    /** 일기 사이. 본문 두 줄 남짓이라 날짜 머리가 앞 일기와 붙어 보이지 않음 */
+    const val ENTRY_GAP = 36f
 
     const val FOOTER_SIZE = 8f
     const val FOOTER_ICON = 9.6f

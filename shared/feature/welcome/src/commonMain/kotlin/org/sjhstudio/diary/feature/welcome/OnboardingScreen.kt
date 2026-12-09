@@ -94,9 +94,9 @@ fun OnboardingScreen(updated: Boolean, onFinish: () -> Unit, modifier: Modifier 
     val scope = rememberCoroutineScope()
     val last = pager.currentPage == pages.lastIndex
     val next: () -> Unit = {
-        if (last) onFinish() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+        if (last) onFinish() else scope.launch { pager.animateScrollToPage(pager.targetPage + 1) }
     }
-    BackHandler(enabled = pager.currentPage > 0) { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }
+    BackHandler(enabled = pager.currentPage > 0) { scope.launch { pager.animateScrollToPage(pager.targetPage - 1) } }
     val colors = DiaryTheme.colors
     Column(modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         // 마지막 장은 아래 버튼이 곧 끝이라 건너뛸 것이 없음

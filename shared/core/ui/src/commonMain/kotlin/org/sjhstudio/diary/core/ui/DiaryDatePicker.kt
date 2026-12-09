@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -73,8 +75,14 @@ fun DiaryMonthPicker(
 ) {
     val dates = rememberDiaryDateFormat()
     var wheel by rememberSaveable { mutableStateOf(false) }
-    val hasPrevious = month > first
-    val hasNext = month < last
+    // 보이는 달의 주인은 넘기는 칸 하나. 밖의 [month]는 처음 달, 바뀐 달은 멈춘 뒤 [onChange]로 알림
+    val pager = rememberPagerState(initialPage = first.monthsUntil(month)) { first.monthsUntil(last) + 1 }
+    val scope = rememberCoroutineScope()
+    // 넘어가는 중인 달 기준이라 화살표를 연타하면 그만큼 쌓임
+    val shown = first.shifted(pager.targetPage)
+    val change by rememberUpdatedState(onChange)
+    LaunchedEffect(pager, first) { snapshotFlow { pager.settledPage }.collect { change(first.shifted(it)) } }
+    val step: (Int) -> Unit = { by -> scope.launch { pager.animateScrollToPage(pager.targetPage + by) } }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // 휠을 여는 동안 화살표는 쓸 일 없음
@@ -82,56 +90,34 @@ fun DiaryMonthPicker(
             if (wheel) {
                 Spacer(Modifier.size(DiarySpacing.minTouchTarget))
             } else {
-                MonthArrow(DiaryIcons.ChevronLeft, stringResource(Res.string.ui_previous_month), hasPrevious) {
-                    onChange(month.shifted(-1))
-                }
+                MonthArrow(DiaryIcons.ChevronLeft, stringResource(Res.string.ui_previous_month), shown > first) { step(-1) }
             }
-            MonthTitle(dates.yearMonth(month.onDay(1)), wheel, Modifier.weight(1f)) { wheel = !wheel }
+            MonthTitle(dates.yearMonth(shown.onDay(1)), wheel, Modifier.weight(1f)) { wheel = !wheel }
             if (wheel) {
                 Spacer(Modifier.size(DiarySpacing.minTouchTarget))
             } else {
-                MonthArrow(DiaryIcons.ChevronRight, stringResource(Res.string.ui_next_month), hasNext) {
-                    onChange(month.shifted(1))
-                }
+                MonthArrow(DiaryIcons.ChevronRight, stringResource(Res.string.ui_next_month), shown < last) { step(1) }
             }
         }
         if (wheel) {
             DiaryMonthWheel(
-                year = month.year,
-                month = month.month.number,
+                year = shown.year,
+                month = shown.month.number,
                 years = first.year..last.year,
                 yearLabel = { dates.year(LocalDate(it, 1, 1)) },
                 monthLabel = { dates.month(LocalDate(2026, it, 1)) },
-                onChange = { year, number -> onChange(YearMonth(year, number).coerceIn(first, last)) }
+                onChange = { year, number ->
+                    val picked = YearMonth(year, number).coerceIn(first, last)
+                    // 휠을 여는 동안 날짜 칸이 없어 멈춤 알림이 오지 않으므로 바로 알림
+                    pager.requestScrollToPage(first.monthsUntil(picked))
+                    change(picked)
+                }
             )
         } else {
-            MonthPages(month, first, last, onChange, days)
+            // 6주인 달과 5주인 달이 섞여도 위에 맞춰 날짜 칸 첫 줄이 흔들리지 않게
+            HorizontalPager(pager, Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) { page -> days(first.shifted(page)) }
         }
     }
-}
-
-/**
- * 날짜 칸을 좌우로 넘기는 칸(달력 탭과 같은 넘기기)
- * 화살표·휠로 바뀐 달은 그 쪽으로 넘기고, 손으로 넘겨 멈춘 달은 [onChange]로 알림
- */
-@Composable
-private fun MonthPages(
-    month: YearMonth,
-    first: YearMonth,
-    last: YearMonth,
-    onChange: (YearMonth) -> Unit,
-    days: @Composable (YearMonth) -> Unit
-) {
-    val pager = rememberPagerState(initialPage = first.monthsUntil(month)) { first.monthsUntil(last) + 1 }
-    val target = first.monthsUntil(month)
-    LaunchedEffect(target) { if (pager.currentPage != target) pager.animateScrollToPage(target) }
-    val shown by rememberUpdatedState(month)
-    val change by rememberUpdatedState(onChange)
-    LaunchedEffect(pager, first) {
-        snapshotFlow { pager.settledPage }.collect { page -> first.shifted(page).takeIf { it != shown }?.let(change) }
-    }
-    // 6주인 달과 5주인 달이 섞여도 위에 맞춰 날짜 칸 첫 줄이 흔들리지 않게
-    HorizontalPager(pager, Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) { page -> days(first.shifted(page)) }
 }
 
 private fun YearMonth.monthsUntil(other: YearMonth): Int = (other.year - year) * MONTHS + (other.month.number - month.number)

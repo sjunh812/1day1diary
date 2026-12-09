@@ -291,7 +291,7 @@ class ExportViewModel(
     fun share() {
         val done = _stage.value as? ExportStage.Done ?: return
         _stage.value = done.copy(shared = true)
-        viewModelScope.launchSafely { _events.send(ExportEvent.Share(done.file.path, done.file.format.mimeType)) }
+        viewModelScope.launchSafely { _events.send(ExportEvent.Share(done.file.path, done.file.format.shareType)) }
     }
 
     private fun saveWith(write: suspend (ExportProgress.Done) -> ExportSaveResult) {

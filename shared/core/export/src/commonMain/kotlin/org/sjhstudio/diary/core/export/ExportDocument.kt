@@ -3,10 +3,13 @@ package org.sjhstudio.diary.core.export
 import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.RichText
 
-/** 내보낼 파일 꼴 */
-enum class ExportFormat(val extension: String, val mimeType: String) {
+/**
+ * 내보낼 파일 꼴. [shareType]은 공유할 때 넘기는 꼴
+ * 카카오톡 등은 text/plain을 메시지 글로 받아 파일이 가지 않아 텍스트는 일반 파일로 넘김
+ */
+enum class ExportFormat(val extension: String, val mimeType: String, val shareType: String = mimeType) {
     PDF("pdf", "application/pdf"),
-    TEXT("txt", "text/plain")
+    TEXT("txt", "text/plain", "application/octet-stream")
 }
 
 /**

@@ -288,6 +288,18 @@ class ExportViewModelTest {
         assertEquals(listOf(PDF), repository.released)
     }
 
+    // 카카오톡이 text/plain은 메시지 글로 받아 파일이 가지 않음
+    @Test
+    fun text_file_is_shared_as_a_file() = runTest {
+        val viewModel = done(ExportProgress.Done("/share/a.txt", "a.txt", ExportFormat.TEXT, 2))
+        val events = collectEvents(viewModel)
+
+        viewModel.share()
+        advanceUntilIdle()
+
+        assertEquals(listOf<ExportEvent>(ExportEvent.Share("/share/a.txt", "application/octet-stream")), events)
+    }
+
     @Test
     fun failure_is_told_once() = runTest {
         repository.progress = steps(50, ExportProgress.Failed(ExportProgress.Reason.NoSpace))
@@ -440,8 +452,8 @@ class ExportViewModelTest {
         assertEquals(listOf<ExportEvent>(ExportEvent.PhotoFailed), events)
     }
 
-    private fun TestScope.done(): ExportViewModel {
-        repository.progress = steps(10, PDF)
+    private fun TestScope.done(end: ExportProgress.Done = PDF): ExportViewModel {
+        repository.progress = steps(10, end)
         return viewModel().also {
             it.export(FakeText)
             advanceUntilIdle()

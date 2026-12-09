@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +33,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.data.AppUpdateRepository
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryActionScroll
 import org.sjhstudio.diary.core.designsystem.component.DiaryBadgeTone
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
@@ -186,7 +185,36 @@ fun RestoreProgressScreen(
 @Composable
 internal fun ColumnScope.Running(photos: RestoreState.FetchingPhotos?, onSeeEntries: () -> Unit, body: StringResource) {
     val colors = DiaryTheme.colors
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+    // 화면이 꺼지면 iOS에서는 받기가 멈춤
+    KeepScreenOn()
+    DiaryActionScroll(
+        bottom = {
+            PhraseText(
+                stringResource(
+                    when {
+                        !workContinuesInBackground -> Res.string.restore_running_note_open
+                        notificationsAllowed() -> Res.string.restore_running_note
+                        else -> Res.string.restore_running_note_quiet
+                    }
+                ),
+                style = DiaryTheme.typography.caption.copy(
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    lineBreak = CenteredLineBreak
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (photos != null) {
+                DiaryButton(
+                    stringResource(Res.string.restore_see_entries),
+                    onSeeEntries,
+                    Modifier.fillMaxWidth(),
+                    size = DiaryButtonSize.XLarge,
+                    kind = DiaryButtonKind.Secondary
+                )
+            }
+        }
+    ) {
         Spacer(Modifier.height(DiarySpacing.x10))
         Hero(
             DiaryIcons.Restore,
@@ -216,64 +244,37 @@ internal fun ColumnScope.Running(photos: RestoreState.FetchingPhotos?, onSeeEntr
             }
         }
     }
-    // 화면이 꺼지면 iOS에서는 받기가 멈춤
-    KeepScreenOn()
-    Bottom {
-        PhraseText(
-            stringResource(
-                when {
-                    !workContinuesInBackground -> Res.string.restore_running_note_open
-                    notificationsAllowed() -> Res.string.restore_running_note
-                    else -> Res.string.restore_running_note_quiet
-                }
-            ),
-            style = DiaryTheme.typography.caption.copy(
-                color = colors.textSecondary,
-                textAlign = TextAlign.Center,
-                lineBreak = CenteredLineBreak
-            ),
-            modifier = Modifier.fillMaxWidth()
-        )
-        if (photos != null) {
-            DiaryButton(
-                stringResource(Res.string.restore_see_entries),
-                onSeeEntries,
-                Modifier.fillMaxWidth(),
-                size = DiaryButtonSize.XLarge,
-                kind = DiaryButtonKind.Secondary
-            )
-        }
-    }
 }
 
 @Composable
 internal fun ColumnScope.Result(result: RestoreResult, onLock: () -> Unit, onStart: () -> Unit) {
     val notes = resultNotes(result)
     // 덧붙일 안내가 없으면 다른 완료 화면처럼 가운데에
+    val start: @Composable ColumnScope.() -> Unit = {
+        DiaryButton(stringResource(Res.string.restore_start), onStart, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
+    }
     if (notes.isEmpty() && !result.lockWasOn) {
         Hero(DiaryIcons.CircleCheck, resultTitle(result), resultBody(result))
+        DiaryActionBar(content = start)
     } else {
-        ResultWithNotes(result, notes, onLock)
+        DiaryActionScroll(bottom = start) { ResultNotes(result, notes, onLock) }
     }
-    Bottom { DiaryButton(stringResource(Res.string.restore_start), onStart, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge) }
 }
 
 @Composable
-private fun ColumnScope.ResultWithNotes(result: RestoreResult, notes: List<DiaryNote>, onLock: () -> Unit) {
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-        Spacer(Modifier.height(DiarySpacing.x10))
-        Hero(DiaryIcons.CircleCheck, resultTitle(result), resultBody(result), fill = false)
-        Column(Modifier.padding(horizontal = LocalScreenGutter.current), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
-            DiaryNoteBox(notes)
-            if (result.lockWasOn) {
-                DiaryStatusBox(
-                    DiaryIcons.Lock,
-                    stringResource(Res.string.restore_lock_title),
-                    stringResource(Res.string.restore_lock_body),
-                    actionLabel = stringResource(Res.string.restore_lock_action),
-                    onAction = onLock
-                )
-            }
+private fun ColumnScope.ResultNotes(result: RestoreResult, notes: List<DiaryNote>, onLock: () -> Unit) {
+    Spacer(Modifier.height(DiarySpacing.x10))
+    Hero(DiaryIcons.CircleCheck, resultTitle(result), resultBody(result), fill = false)
+    Column(Modifier.padding(horizontal = LocalScreenGutter.current), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
+        DiaryNoteBox(notes)
+        if (result.lockWasOn) {
+            DiaryStatusBox(
+                DiaryIcons.Lock,
+                stringResource(Res.string.restore_lock_title),
+                stringResource(Res.string.restore_lock_body),
+                actionLabel = stringResource(Res.string.restore_lock_action),
+                onAction = onLock
+            )
         }
     }
 }

@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -21,7 +23,9 @@ import org.sjhstudio.diary.core.designsystem.catalog.CatalogSpacing
 import org.sjhstudio.diary.core.designsystem.catalog.CatalogTimeWheel
 import org.sjhstudio.diary.core.designsystem.catalog.CatalogTypography
 import org.sjhstudio.diary.core.designsystem.catalog.DesignCatalogScreen
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionScroll
 import org.sjhstudio.diary.core.designsystem.component.DiaryBadgeTone
+import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryColorPicker
@@ -350,3 +354,20 @@ private fun StreakChipLight() = PreviewCanvas(dark = false) { StreakChipRows() }
 @Preview(name = "연속 기록 칩 · 다크", locale = "ko", widthDp = 390)
 @Composable
 private fun StreakChipDark() = PreviewCanvas(dark = true) { StreakChipRows() }
+
+@Composable
+private fun ActionScrollSample() = Column(Modifier.height(320.dp)) {
+    DiaryActionScroll(
+        bottom = { DiaryButton("12편 내보내기", {}, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge) }
+    ) {
+        repeat(8) { DiarySettingsSwitchRow("책처럼 꾸미기 $it", checked = it % 2 == 0, onCheckedChange = {}) }
+    }
+}
+
+@Preview(name = "아래 고정 버튼 · 내용이 비침 · 라이트", locale = "ko", widthDp = 390)
+@Composable
+private fun ActionScrollLight() = PreviewCanvas(dark = false) { ActionScrollSample() }
+
+@Preview(name = "아래 고정 버튼 · 내용이 비침 · 다크", locale = "ko", widthDp = 390)
+@Composable
+private fun ActionScrollDark() = PreviewCanvas(dark = true) { ActionScrollSample() }

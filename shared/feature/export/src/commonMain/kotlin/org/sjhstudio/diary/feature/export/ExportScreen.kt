@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -527,52 +525,53 @@ private fun RangeChips(range: ExportRange, onRange: (ExportRange) -> Unit, onCus
 fun ExportWorkingScreen(working: ExportStage.Working, format: ExportFormat, onCancel: () -> Unit, modifier: Modifier = Modifier) {
     KeepScreenOn()
     Column(
-        modifier.fillMaxSize().background(DiaryTheme.colors.canvas).systemBarsPadding(),
+        modifier.fillMaxSize().background(DiaryTheme.colors.canvas).statusBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            Modifier.weight(1f).widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
+        DiaryActionScroll(
+            bottom = {
+                DiaryButton(
+                    stringResource(Res.string.export_cancel),
+                    onCancel,
+                    Modifier.fillMaxWidth(),
+                    // 파일을 닫는 동안은 멈출 수 없음
+                    enabled = !working.finishing,
+                    kind = DiaryButtonKind.Secondary,
+                    size = DiaryButtonSize.XLarge
+                )
+            },
+            modifier = Modifier.widthIn(max = DiaryWriteSize.settingsMax)
         ) {
-            // 다른 진행 화면과 같은 자리. 머리가 위아래 24를 스스로 둠
-            Spacer(Modifier.height(DiarySpacing.x14 + DiarySpacing.x14 - DiarySpacing.x6))
-            DiaryResultHeader(
-                DiaryIcons.Download,
-                stringResource(if (format == ExportFormat.PDF) Res.string.export_making_pdf else Res.string.export_making_text)
-            )
-            Spacer(Modifier.height(DiarySpacing.x8 - DiarySpacing.x6))
-            Column(Modifier.fillMaxWidth().padding(horizontal = LocalScreenGutter.current)) {
-                DiaryProgressBar(working.done.toFloat() / working.total.coerceAtLeast(1))
-                Spacer(Modifier.height(DiarySpacing.x4))
-                // 값 줄이 스스로 화면 여백을 두는데 이 칸은 이미 여백 안임
-                CompositionLocalProvider(LocalScreenGutter provides Dp.Hairline) {
-                    DiaryValueRow(
-                        stringResource(Res.string.export_progress_label),
-                        if (working.finishing) {
-                            stringResource(Res.string.export_finishing)
-                        } else {
-                            pluralStringResource(
-                                Res.plurals.export_progress_value,
-                                working.total,
-                                working.done.grouped(),
-                                working.total.grouped()
-                            )
-                        }
-                    )
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                // 다른 진행 화면과 같은 자리. 머리가 위아래 24를 스스로 둠
+                Spacer(Modifier.height(DiarySpacing.x14 + DiarySpacing.x14 - DiarySpacing.x6))
+                DiaryResultHeader(
+                    DiaryIcons.Download,
+                    stringResource(if (format == ExportFormat.PDF) Res.string.export_making_pdf else Res.string.export_making_text)
+                )
+                Spacer(Modifier.height(DiarySpacing.x8 - DiarySpacing.x6))
+                Column(Modifier.fillMaxWidth().padding(horizontal = LocalScreenGutter.current)) {
+                    DiaryProgressBar(working.done.toFloat() / working.total.coerceAtLeast(1))
+                    Spacer(Modifier.height(DiarySpacing.x4))
+                    // 값 줄이 스스로 화면 여백을 두는데 이 칸은 이미 여백 안임
+                    CompositionLocalProvider(LocalScreenGutter provides Dp.Hairline) {
+                        DiaryValueRow(
+                            stringResource(Res.string.export_progress_label),
+                            if (working.finishing) {
+                                stringResource(Res.string.export_finishing)
+                            } else {
+                                pluralStringResource(
+                                    Res.plurals.export_progress_value,
+                                    working.total,
+                                    working.done.grouped(),
+                                    working.total.grouped()
+                                )
+                            }
+                        )
+                    }
                 }
             }
         }
-        DiaryButton(
-            stringResource(Res.string.export_cancel),
-            onCancel,
-            Modifier.widthIn(
-                max = DiaryWriteSize.settingsMax
-            ).fillMaxWidth().padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x3),
-            // 파일을 닫는 동안은 멈출 수 없음
-            enabled = !working.finishing,
-            kind = DiaryButtonKind.Secondary,
-            size = DiaryButtonSize.XLarge
-        )
     }
 }
 

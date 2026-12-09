@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -37,6 +36,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.sjhstudio.diary.core.data.AppUpdateRepository
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryActionScroll
 import org.sjhstudio.diary.core.designsystem.component.DiaryBadgeTone
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
@@ -143,7 +143,7 @@ fun RestoreListScreen(
                         else -> Res.string.backup_connect_failed_other
                     }
                 Hero(DiaryIcons.CircleAlert, stringResource(Res.string.restore_list_failed), stringResource(body))
-                Bottom {
+                DiaryActionBar {
                     // 연결이 끊기면 다시 시도해도 같아서 [다시 연결]이 있는 백업 화면으로
                     if (state.kind == BackupFailure.AUTH) {
                         DiaryButton(
@@ -532,7 +532,7 @@ private fun ColumnScope.LoadingPreview() {
             }
         }
     }
-    Bottom { DiarySkeleton { SkeletonBlock(Modifier.fillMaxWidth().height(DiarySpacing.x14), DiaryShapes.r16) } }
+    DiaryActionBar { DiarySkeleton { SkeletonBlock(Modifier.fillMaxWidth().height(DiarySpacing.x14), DiaryShapes.r16) } }
 }
 
 /**
@@ -547,15 +547,6 @@ internal fun ColumnScope.Hero(
     tone: DiaryBadgeTone = DiaryBadgeTone.Accent,
     fill: Boolean = true
 ) = DiaryResultHeader(icon, title, if (fill) Modifier.weight(1f) else Modifier, body, tone)
-
-@Composable
-internal fun Bottom(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x3),
-        verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3),
-        content = content
-    )
-}
 
 /** 휴대폰마다 먼저 보이는 최근 백업 수 */
 private const val RECENT_PER_DEVICE = 2

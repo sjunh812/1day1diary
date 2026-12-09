@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
@@ -35,22 +36,20 @@ fun ColumnScope.DiaryActionScroll(
     scroll: ScrollState = rememberScrollState(),
     surface: Color = DiaryTheme.colors.canvas,
     gap: Dp = DiarySpacing.x3,
+    bottomAlignment: Alignment.Horizontal = Alignment.Start,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val gutter = LocalScreenGutter.current
     SubcomposeLayout(modifier.weight(1f).fillMaxWidth()) { constraints ->
         val loose = constraints.copy(minHeight = 0)
         val bar = subcompose(ActionSlot.Bar) {
-            Column(
+            DiaryActionBar(
                 Modifier
-                    .fillMaxWidth()
                     .drawBehind {
                         // 흐림 아래는 바탕색 그대로(Clamp)라 버튼 뒤는 비치지 않음
                         drawRect(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface), endY = FADE.toPx()))
-                    }.padding(top = FADE - DiarySpacing.x3)
-                    .navigationBarsPadding()
-                    .padding(horizontal = gutter, vertical = DiarySpacing.x3),
-                verticalArrangement = Arrangement.spacedBy(gap),
+                    }.padding(top = FADE - DiarySpacing.x3),
+                gap = gap,
+                horizontalAlignment = bottomAlignment,
                 content = bottom
             )
         }.map { it.measure(loose) }
@@ -66,6 +65,25 @@ fun ColumnScope.DiaryActionScroll(
             bar.forEach { it.place(0, constraints.maxHeight - it.height) }
         }
     }
+}
+
+/**
+ * 화면 아래 버튼 묶음. 화면 여백, 위아래 12, 내비게이션 막대 위
+ * 스크롤 내용 위에 띄울 때는 [DiaryActionScroll]
+ */
+@Composable
+fun DiaryActionBar(
+    modifier: Modifier = Modifier,
+    gap: Dp = DiarySpacing.x3,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x3),
+        verticalArrangement = Arrangement.spacedBy(gap),
+        horizontalAlignment = horizontalAlignment,
+        content = content
+    )
 }
 
 private enum class ActionSlot { Body, Bar }

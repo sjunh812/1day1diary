@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -26,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionScroll
 import org.sjhstudio.diary.core.designsystem.component.DiaryBadgeTone
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
@@ -299,54 +298,46 @@ private fun Frame(
 ) {
     val colors = DiaryTheme.colors
     Column(
-        modifier = Modifier.fillMaxSize().systemBarsPadding(),
+        modifier = Modifier.fillMaxSize().statusBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .widthIn(max = DiaryWriteSize.settingsMax)
-                    .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // 머리가 위아래 24를 스스로 두어 그만큼 빼고, 배지와 내용 자리는 그대로
-            Spacer(Modifier.height(DiarySpacing.x14 + DiarySpacing.x14 - DiarySpacing.x6))
-            DiaryResultHeader(icon, title, description = body, tone = tone)
-            Spacer(Modifier.height(DiarySpacing.x8 - DiarySpacing.x6))
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = if (fullWidthContent) DiarySpacing.x0_5 * 0 else LocalScreenGutter.current)
-            ) {
-                content()
-            }
-        }
-        Column(
-            modifier = Modifier.widthIn(max = DiaryWriteSize.settingsMax).padding(horizontal = LocalScreenGutter.current),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            if (footnote != null) {
-                PhraseText(
-                    footnote,
-                    style = DiaryTheme.typography.caption.copy(
-                        color = colors.textSecondary,
-                        textAlign = TextAlign.Center,
-                        lineBreak = CenteredLineBreak
+        DiaryActionScroll(
+            bottom = {
+                if (footnote != null) {
+                    PhraseText(
+                        footnote,
+                        style = DiaryTheme.typography.caption.copy(
+                            color = colors.textSecondary,
+                            textAlign = TextAlign.Center,
+                            lineBreak = CenteredLineBreak
+                        )
                     )
-                )
-                Spacer(Modifier.height(DiarySpacing.x3))
-            }
-            if (secondaryActions.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
-                    for ((label, action) in secondaryActions) {
-                        DiaryButton(label, action, size = DiaryButtonSize.Medium, kind = DiaryButtonKind.Text)
+                }
+                if (secondaryActions.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
+                        for ((label, action) in secondaryActions) {
+                            DiaryButton(label, action, size = DiaryButtonSize.Medium, kind = DiaryButtonKind.Text)
+                        }
                     }
                 }
-                Spacer(Modifier.height(DiarySpacing.x2))
+                if (primary != null) {
+                    DiaryButton(primary.first, primary.second, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
+                }
+            },
+            modifier = Modifier.widthIn(max = DiaryWriteSize.settingsMax),
+            bottomAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                // 머리가 위아래 24를 스스로 두어 그만큼 빼고, 배지와 내용 자리는 그대로
+                Spacer(Modifier.height(DiarySpacing.x14 + DiarySpacing.x14 - DiarySpacing.x6))
+                DiaryResultHeader(icon, title, description = body, tone = tone)
+                Spacer(Modifier.height(DiarySpacing.x8 - DiarySpacing.x6))
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = if (fullWidthContent) DiarySpacing.x0_5 * 0 else LocalScreenGutter.current)
+                ) {
+                    content()
+                }
             }
-            if (primary != null) {
-                DiaryButton(primary.first, primary.second, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
-            }
-            Spacer(Modifier.height(DiarySpacing.x5))
         }
     }
 }

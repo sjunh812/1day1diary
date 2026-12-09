@@ -97,28 +97,31 @@ private fun DrawScope.snow(p: List<Color>) {
     SNOWFLAKES.forEach { drawCircle(Color.White, w * 0.005f, Offset(w * it.x, h * it.y)) }
 }
 
-/** 책등 음영. 왼쪽 끝이 접힌 것처럼 */
+/** 책등 음영. 그림자 한 띠 안에 밝은 접힘선 하나(Figma "책등 음영") */
 internal fun DrawScope.drawCoverSpine() {
-    val w = size.width
-    drawRect(
-        Brush.horizontalGradient(listOf(SPINE_SHADE, Color.Transparent), endX = w * SPINE_WIDTH),
-        size = Size(w * SPINE_WIDTH, size.height)
-    )
-    drawLine(SPINE_LIGHT, Offset(w * SPINE_LINE, 0f), Offset(w * SPINE_LINE, size.height), w * 0.006f)
-    drawLine(SPINE_SHADE, Offset(w * SPINE_WIDTH, 0f), Offset(w * SPINE_WIDTH, size.height), w * 0.004f)
+    val end = size.width * SPINE_WIDTH
+    drawRect(Brush.horizontalGradient(*SPINE_STOPS, endX = end), size = Size(end, size.height))
 }
 
 private const val STAR_ALPHA = 0.85f
 private const val PETAL_COUNT = 5
-private const val SPINE_WIDTH = 0.055f
-private const val SPINE_LINE = 0.022f
+private const val SPINE_WIDTH = 0.1f
 
 // 테마 색과 상관없는 고정색
 private val FLOWER_CENTER = Color(0xFFF7D774)
 private val PETALS = listOf(Color.White, Color(0xFFF4B6C8), Color(0xFFF7D774))
 private val SNOW_GROUND = Color(0xFFF9F9FD)
-private val SPINE_SHADE = Color(0x1F1A1A26)
-private val SPINE_LIGHT = Color(0x80FFFFFF)
+private val SPINE_STOPS =
+    arrayOf(
+        0f to Color(0x1A000000),
+        0.09f to Color(0x0D000000),
+        0.45f to Color(0x0A000000),
+        0.53f to Color(0x47FFFFFF),
+        0.61f to Color(0x0FFFFFFF),
+        0.68f to Color(0x0F000000),
+        0.82f to Color(0x05000000),
+        1f to Color.Transparent
+    )
 
 private val STARS =
     listOf(

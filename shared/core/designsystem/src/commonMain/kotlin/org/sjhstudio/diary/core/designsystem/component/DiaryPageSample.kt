@@ -106,14 +106,15 @@ fun DiaryPageSheet(modifier: Modifier = Modifier, content: @Composable () -> Uni
 }
 
 /**
- * 꾸민 PDF는 표지를 앞에, 첫 쪽을 뒤에 비스듬히 겹쳐 책처럼 보임(Figma "책처럼 꾸미기 켬")
+ * 꾸민 PDF는 표지 위에 첫 쪽을 비스듬히 겹쳐 책처럼 보임(Figma "책처럼 꾸미기 켬")
+ * 쪽을 위에 두어 표지가 쪽 글을 가리지 않음
  * 쪽 겹침과 같은 높이라 꾸미기를 켜고 꺼도 아래 줄이 움직이지 않음
  */
 @Composable
 fun DiaryBookStack(cover: @Composable () -> Unit, page: @Composable () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.size(BOOK_WIDTH, PAGE_HEIGHT + STACK_Y).clearAndSetSemantics {}) {
-        DiaryPageSheet(Modifier.align(Alignment.TopEnd).rotate(PAGE_TILT), content = page)
         DiaryPageSheet(Modifier.align(Alignment.TopStart).rotate(COVER_TILT), content = cover)
+        DiaryPageSheet(Modifier.align(Alignment.TopEnd).rotate(PAGE_TILT), content = page)
     }
 }
 

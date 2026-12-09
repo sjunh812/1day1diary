@@ -44,7 +44,7 @@ Play는 목록 태그를 받지 않아 줄머리표(•)로 쓰고 묶음 제목
 ### 한국어
 
 ```text
-바쁜 날에도 한 줄이면 오늘 일기를 쓸 수 있어요.
+바쁜 날에도 한 줄이면 일기를 쓸 수 있어요.
 그날 기분을 고르면 감정 일기가 되고, 사진을 넣으면 사진 일기가 돼요.
 꼭 필요한 것만 담은 일기장으로 매일 쓰는 습관을 만들어보세요.
 
@@ -59,10 +59,11 @@ Play는 목록 태그를 받지 않아 줄머리표(•)로 쓰고 묶음 제목
 • 검색과 즐겨찾기로 원하는 일기를 바로 찾아요.
 • 어떤 기분이 많았는지 주별·월별·연별로 돌아봐요.
 • 실수로 삭제한 일기도 30일 동안 휴지통에서 복원할 수 있어요.
+• 일기를 PDF나 텍스트 파일로 내보내 간직해요.
 
 <b>백업과 잠금</b>
 • 일기와 사진을 내 구글 드라이브에 백업해요. 드라이브 없이 파일 하나로 보관할 수도 있어요.
-• 비밀번호나 생체인증으로 잠그면 나만 보는 비밀 일기가 돼요.
+• 비밀번호나 생체인증으로 잠그면 나만 보는 비밀 일기장이 돼요.
 
 <b>테마와 화면</b>
 • 기분 테마 9가지 중에서 마음에 드는 그림을 골라요. 4가지는 Plus 전용이에요.
@@ -101,6 +102,7 @@ A simple diary with just the essentials, to help you write every day.
 • Find any entry quickly with search and favorites.
 • See which moods came up most by week, month, and year.
 • Deleted an entry by mistake? Restore it from Trash within 30 days.
+• Export your diary as a PDF or text file to keep it.
 
 <b>Backup and lock</b>
 • Back up entries and photos to your own Google Drive, or keep them in a single file without Drive.
@@ -143,6 +145,7 @@ Contact: sjunh812@naver.com
 • 検索とお気に入りで、読みたい日記をすぐに探せます。
 • 週・月・年ごとに、どんな気分が多かったかをふりかえれます。
 • 間違えて削除した日記も、30日間はゴミ箱から復元できます。
+• 日記をPDFやテキストファイルに書き出して残せます。
 
 <b>バックアップとロック</b>
 • 日記と写真を自分のGoogleドライブにバックアップできます。ドライブを使わずに1つのファイルで保管することもできます。
@@ -215,6 +218,7 @@ Play 자세한 설명에서 `<b>`를 빼 묶음 제목을 그대로 두고, "태
 • 검색과 즐겨찾기로 원하는 일기를 바로 찾아요.
 • 어떤 기분이 많았는지 주별·월별·연별로 돌아봐요.
 • 실수로 삭제한 일기도 30일 동안 휴지통에서 복원할 수 있어요.
+• 일기를 PDF나 텍스트 파일로 내보내 간직해요.
 
 백업과 잠금
 • 일기와 사진을 내 구글 드라이브에 백업해요. 드라이브 없이 파일 하나로 보관할 수도 있어요.
@@ -263,6 +267,7 @@ Look back
 • Find any entry quickly with search and favorites.
 • See which moods came up most by week, month, and year.
 • Deleted an entry by mistake? Restore it from Trash within 30 days.
+• Export your diary as a PDF or text file to keep it.
 
 Backup and lock
 • Back up entries and photos to your own Google Drive, or keep them in a single file without Drive.
@@ -311,6 +316,7 @@ Privacy Policy: https://sjunh812.pages.dev/en/1day1diary/privacy/
 • 検索とお気に入りで、読みたい日記をすぐに探せます。
 • 週・月・年ごとに、どんな気分が多かったかをふりかえれます。
 • 間違えて削除した日記も、30日間はゴミ箱から復元できます。
+• 日記をPDFやテキストファイルに書き出して残せます。
 
 バックアップとロック
 • 日記と写真を自分のGoogleドライブにバックアップできます。ドライブを使わずに1つのファイルで保管することもできます。
@@ -1171,7 +1177,7 @@ App Store 홍보 문구 (67자)
 日記和照片只會存在你的裝置和你自己的 Google 雲端硬碟。
 ```
 
-Play 자세한 설명 (572자)
+Play 자세한 설명 (593자)
 
 ```text
 忙碌的日子，一行也能寫完今天的日記。
@@ -1189,6 +1195,7 @@ Play 자세한 설명 (572자)
 • 用搜尋和收藏，快速找到想看的日記。
 • 看看每週、每月、每年哪種心情最多。
 • 不小心刪除了日記？30天內都能從垃圾桶還原。
+• 可將日記匯出成 PDF 或文字檔保存。
 
 <b>備份與鎖定</b>
 • 把日記和照片備份到你自己的 Google 雲端硬碟，也可以不用雲端硬碟，存成一個檔案。
@@ -1213,7 +1220,7 @@ Play 자세한 설명 (572자)
 聯絡我們：sjunh812@naver.com
 ```
 
-App Store 설명 (722자)
+App Store 설명 (743자)
 
 ```text
 一本只放必要功能的日記，忙碌的日子也能輕鬆寫。
@@ -1230,6 +1237,7 @@ App Store 설명 (722자)
 • 用搜尋和收藏，快速找到想看的日記。
 • 看看每週、每月、每年哪種心情最多。
 • 不小心刪除了日記？30天內都能從垃圾桶還原。
+• 可將日記匯出成 PDF 或文字檔保存。
 
 備份與鎖定
 • 把日記和照片備份到你自己的 Google 雲端硬碟，也可以不用雲端硬碟，存成一個檔案。
@@ -1283,7 +1291,7 @@ App Store 홍보 문구 (67자)
 日记和照片只会存在你的设备和你自己的 Google 云端硬盘。
 ```
 
-Play 자세한 설명 (572자)
+Play 자세한 설명 (594자)
 
 ```text
 忙碌的日子，一行也能写完今天的日记。
@@ -1301,6 +1309,7 @@ Play 자세한 설명 (572자)
 • 用搜索和收藏，快速找到想看的日记。
 • 看看每周、每月、每年哪种心情最多。
 • 不小心删除了日记？30天内都能从回收站恢复。
+• 可将日记导出为 PDF 或文本文件保存。
 
 <b>备份与锁定</b>
 • 把日记和照片备份到你自己的 Google 云端硬盘，也可以不用云端硬盘，存成一个文件。
@@ -1325,7 +1334,7 @@ Play 자세한 설명 (572자)
 联系我们：sjunh812@naver.com
 ```
 
-App Store 설명 (722자)
+App Store 설명 (744자)
 
 ```text
 一本只放必要功能的日记，忙碌的日子也能轻松写。
@@ -1342,6 +1351,7 @@ App Store 설명 (722자)
 • 用搜索和收藏，快速找到想看的日记。
 • 看看每周、每月、每年哪种心情最多。
 • 不小心删除了日记？30天内都能从回收站恢复。
+• 可将日记导出为 PDF 或文本文件保存。
 
 备份与锁定
 • 把日记和照片备份到你自己的 Google 云端硬盘，也可以不用云端硬盘，存成一个文件。
@@ -1396,7 +1406,7 @@ Quédate en una línea o agrega fotos y el clima.
 Tu diario y tus fotos se guardan solo en tu dispositivo y en tu Google Drive.
 ```
 
-Play 자세한 설명 (1625자)
+Play 자세한 설명 (1686자)
 
 ```text
 Incluso en días ocupados, una línea basta para tu diario de hoy.
@@ -1414,6 +1424,7 @@ Un diario personal con lo esencial para crear el hábito de escribir cada día.
 • Encuentra cualquier entrada rápido con la búsqueda y los favoritos.
 • Descubre qué estados de ánimo predominaron cada semana, mes y año.
 • ¿Borraste una entrada por error? Restáurala desde la papelera en un plazo de 30 días.
+• Exporta tu diario en PDF o archivo de texto para guardarlo.
 
 <b>Copia de seguridad y bloqueo</b>
 • Haz una copia de seguridad de tus entradas y fotos en tu propio Google Drive, o guárdalas en un solo archivo sin Drive.
@@ -1438,7 +1449,7 @@ Un diario personal con lo esencial para crear el hábito de escribir cada día.
 Contacto: sjunh812@naver.com
 ```
 
-App Store 설명 (1934자)
+App Store 설명 (1995자)
 
 ```text
 Un diario con solo lo que necesitas, para que escribir sea fácil incluso en los días ocupados.
@@ -1455,6 +1466,7 @@ Mira atrás
 • Encuentra cualquier entrada rápido con la búsqueda y los favoritos.
 • Descubre qué estados de ánimo predominaron cada semana, mes y año.
 • ¿Borraste una entrada por error? Restáurala desde la papelera en un plazo de 30 días.
+• Exporta tu diario en PDF o archivo de texto para guardarlo.
 
 Copia de seguridad y bloqueo
 • Haz una copia de seguridad de tus entradas y fotos en tu propio Google Drive, o guárdalas en un solo archivo sin Drive.
@@ -1506,7 +1518,7 @@ Fique em uma linha ou adicione fotos e o clima.
 Seu diário e suas fotos ficam só no seu aparelho e no seu Google Drive.
 ```
 
-Play 자세한 설명 (1512자)
+Play 자세한 설명 (1573자)
 
 ```text
 Mesmo nos dias corridos, uma linha basta para o diário de hoje.
@@ -1524,6 +1536,7 @@ Um diário pessoal só com o essencial para criar o hábito de escrever todo dia
 • Encontre qualquer entrada rápido com a busca e os favoritos.
 • Veja quais humores mais apareceram em cada semana, mês e ano.
 • Apagou uma entrada sem querer? Restaure da lixeira em até 30 dias.
+• Exporte seu diário em PDF ou arquivo de texto para guardar.
 
 <b>Backup e bloqueio</b>
 • Faça backup das entradas e fotos no seu próprio Google Drive, ou guarde tudo em um único arquivo, sem o Drive.
@@ -1548,7 +1561,7 @@ Um diário pessoal só com o essencial para criar o hábito de escrever todo dia
 Contato: sjunh812@naver.com
 ```
 
-App Store 설명 (1816자)
+App Store 설명 (1877자)
 
 ```text
 Um diário só com o que você precisa, para escrever com facilidade até nos dias corridos.
@@ -1565,6 +1578,7 @@ Relembre
 • Encontre qualquer entrada rápido com a busca e os favoritos.
 • Veja quais humores mais apareceram em cada semana, mês e ano.
 • Apagou uma entrada sem querer? Restaure da lixeira em até 30 dias.
+• Exporte seu diário em PDF ou arquivo de texto para guardar.
 
 Backup e bloqueio
 • Faça backup das entradas e fotos no seu próprio Google Drive, ou guarde tudo em um único arquivo, sem o Drive.
@@ -1616,7 +1630,7 @@ Eine Zeile reicht, gern auch mit Fotos und Wetter.
 Alles bleibt auf deinem Gerät und in deinem Google Drive.
 ```
 
-Play 자세한 설명 (1616자)
+Play 자세한 설명 (1666자)
 
 ```text
 Auch an vollen Tagen reicht eine Zeile für dein Tagebuch.
@@ -1634,6 +1648,7 @@ Ein Tagebuch mit dem Nötigsten, damit Schreiben zur täglichen Gewohnheit wird.
 • Finde jeden Eintrag schnell über die Suche und deine Favoriten.
 • Sieh, welche Stimmungen pro Woche, Monat und Jahr am häufigsten waren.
 • Aus Versehen gelöscht? Hol den Eintrag innerhalb von 30 Tagen aus dem Papierkorb zurück.
+• Exportiere dein Tagebuch als PDF oder Textdatei.
 
 <b>Backup und Sperre</b>
 • Sichere Einträge und Fotos in deinem eigenen Google Drive oder bewahre sie ohne Drive in einer einzigen Datei auf.
@@ -1658,7 +1673,7 @@ Ein Tagebuch mit dem Nötigsten, damit Schreiben zur täglichen Gewohnheit wird.
 Kontakt: sjunh812@naver.com
 ```
 
-App Store 설명 (1948자)
+App Store 설명 (1998자)
 
 ```text
 Ein Tagebuch mit genau dem, was du brauchst, damit das Schreiben auch an vollen Tagen leichtfällt.
@@ -1675,6 +1690,7 @@ Zurückblicken
 • Finde jeden Eintrag schnell über die Suche und deine Favoriten.
 • Sieh, welche Stimmungen pro Woche, Monat und Jahr am häufigsten waren.
 • Aus Versehen gelöscht? Hol den Eintrag innerhalb von 30 Tagen aus dem Papierkorb zurück.
+• Exportiere dein Tagebuch als PDF oder Textdatei.
 
 Backup und Sperre
 • Sichere Einträge und Fotos in deinem eigenen Google Drive oder bewahre sie ohne Drive in einer einzigen Datei auf.
@@ -1726,7 +1742,7 @@ Une ligne suffit, ou ajoutez photos et météo.
 Tout reste sur votre appareil et dans votre Google Drive.
 ```
 
-Play 자세한 설명 (1715자)
+Play 자세한 설명 (1782자)
 
 ```text
 Même les jours chargés, une ligne suffit pour le journal du jour.
@@ -1744,6 +1760,7 @@ Un journal intime avec l’essentiel, pour prendre l’habitude d’écrire chaq
 • Trouvez vite une entrée grâce à la recherche et aux favoris.
 • Voyez quelles humeurs reviennent le plus chaque semaine, mois et année.
 • Une entrée supprimée par erreur ? Restaurez-la depuis la corbeille pendant 30 jours.
+• Exportez votre journal en PDF ou en fichier texte pour le garder.
 
 <b>Sauvegarde et verrouillage</b>
 • Sauvegardez vos entrées et photos sur votre propre Google Drive, ou gardez-les dans un seul fichier, sans Drive.
@@ -1768,7 +1785,7 @@ Un journal intime avec l’essentiel, pour prendre l’habitude d’écrire chaq
 Contact : sjunh812@naver.com
 ```
 
-App Store 설명 (2049자)
+App Store 설명 (2116자)
 
 ```text
 Un journal avec l’essentiel, pour écrire facilement même les jours chargés.
@@ -1785,6 +1802,7 @@ Revoir
 • Trouvez vite une entrée grâce à la recherche et aux favoris.
 • Voyez quelles humeurs reviennent le plus chaque semaine, mois et année.
 • Une entrée supprimée par erreur ? Restaurez-la depuis la corbeille pendant 30 jours.
+• Exportez votre journal en PDF ou en fichier texte pour le garder.
 
 Sauvegarde et verrouillage
 • Sauvegardez vos entrées et photos sur votre propre Google Drive, ou gardez-les dans un seul fichier, sans Drive.

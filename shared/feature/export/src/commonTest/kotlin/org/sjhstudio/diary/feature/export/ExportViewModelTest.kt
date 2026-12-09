@@ -444,14 +444,14 @@ class ExportViewModelTest {
 
         viewModel.editCover(CoverEdit.Photo(picked))
         advanceUntilIdle()
-        assertEquals(FakeImage, (viewModel.coverDraft.value?.art as? CoverArt.Photo)?.image)
+        assertEquals(FakeImage, (viewModel.coverDraft.value?.cover?.art as? CoverArt.Photo)?.image)
 
         viewModel.editCover(CoverEdit.Scene(DiaryCoverScene.SNOW))
         // 읽을 수 없는 그림
         repository.cover = null
         viewModel.editCover(CoverEdit.Photo(picked))
         advanceUntilIdle()
-        assertEquals(CoverArt.Scene(DiaryCoverScene.SNOW), viewModel.coverDraft.value?.art)
+        assertEquals(CoverArt.Scene(DiaryCoverScene.SNOW), viewModel.coverDraft.value?.cover?.art)
         assertEquals(listOf<ExportEvent>(ExportEvent.PhotoFailed), events)
     }
 
@@ -472,7 +472,7 @@ class ExportViewModelTest {
 
         // 다시 열면 고르기 전 표지에서 시작
         viewModel.openCover()
-        assertEquals(before, viewModel.coverDraft.value)
+        assertEquals(before, viewModel.coverDraft.value?.cover)
         viewModel.editCover(CoverEdit.Title("바다 보러 간 겨울"))
         viewModel.commitCover()
         assertNull(viewModel.coverDraft.value)
@@ -489,6 +489,61 @@ class ExportViewModelTest {
 
         assertNull(viewModel.coverDraft.value)
         assertEquals(CoverArt.Scene(DiaryCoverScene.SUNSET), viewModel.choice.value.cover.art)
+    }
+
+    @Test
+    fun done_waits_while_picked_photo_is_read() = runTest {
+        val viewModel = viewModel()
+        val gate = CompletableDeferred<Unit>().also { repository.coverGate = it }
+        viewModel.openCover()
+        viewModel.editCover(CoverEdit.Photo(picked))
+        runCurrent()
+
+        viewModel.commitCover()
+        assertEquals(true, viewModel.coverDraft.value?.readingPhoto)
+        assertEquals(CoverArt.Scene(DiaryCoverScene.SUNSET), viewModel.choice.value.cover.art)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        viewModel.commitCover()
+        assertNull(viewModel.coverDraft.value)
+        assertEquals(FakeImage, (viewModel.choice.value.cover.art as? CoverArt.Photo)?.image)
+    }
+
+    @Test
+    fun scene_picked_while_photo_is_read_wins() = runTest {
+        val viewModel = viewModel()
+        val gate = CompletableDeferred<Unit>().also { repository.coverGate = it }
+        viewModel.openCover()
+        viewModel.editCover(CoverEdit.Photo(picked))
+        runCurrent()
+
+        viewModel.editCover(CoverEdit.Scene(DiaryCoverScene.SNOW))
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(CoverDraft(ExportCover(art = CoverArt.Scene(DiaryCoverScene.SNOW))), viewModel.coverDraft.value)
+    }
+
+    @Test
+    fun cover_is_captured_before_progress_screen_replaces_it() = runTest {
+        plans.plan.value = Plan.PLUS
+        repository.progress = steps(600, PDF)
+        val viewModel = viewModel()
+        viewModel.setDecorated(true)
+        var stageAtCapture: ExportStage? = null
+
+        viewModel.export(FakeText) {
+            // 표지 찍기가 0.5초를 넘김
+            delay(800)
+            stageAtCapture = viewModel.stage.value
+            Look
+        }
+        advanceUntilIdle()
+
+        assertEquals(ExportStage.Choosing, stageAtCapture)
+        assertNotNull(repository.requested?.decoration)
+        assertEquals(ExportStage.Done(PDF), viewModel.stage.value)
     }
 
     private fun TestScope.done(end: ExportProgress.Done = PDF): ExportViewModel {
@@ -518,7 +573,13 @@ class ExportViewModelTest {
         var requested: ExportRequest? = null
         var cover: ByteArray? = byteArrayOf(1)
 
-        override suspend fun coverPhoto(picked: PickedImage): ByteArray? = cover
+        /** 열기 전까지 사진 줄이기가 끝나지 않음 */
+        var coverGate: CompletableDeferred<Unit>? = null
+
+        override suspend fun coverPhoto(picked: PickedImage): ByteArray? {
+            coverGate?.await()
+            return cover
+        }
         private val counts = MutableStateFlow(mapOf<ExportRange, Int>(ExportRange.ThisMonth to 1, ExportRange.All to 30))
 
         override fun summary(range: ExportRange, today: LocalDate): Flow<ExportSummary> =

@@ -56,6 +56,9 @@ data class ExportChoice(
     val cover: ExportCover = ExportCover()
 )
 
+/** 표지 시트에서 고치는 표지. [readingPhoto]면 고른 사진을 줄이는 중이라 [완료]를 기다림 */
+data class CoverDraft(val cover: ExportCover, val readingPhoto: Boolean = false)
+
 /** 표지 제목과 그림. 제목을 비우면 기간 */
 data class ExportCover(val title: String = "", val art: CoverArt = CoverArt.Scene(DiaryCoverScene.SUNSET))
 
@@ -143,10 +146,13 @@ class ExportViewModel(
     /** 꾸민 PDF를 쓸 수 있음. 요금제를 모르는 동안은 거짓 */
     val plus: StateFlow<Boolean> = plans.confirmed.map { it == Plan.PLUS }.stateInSafely(viewModelScope, WhileUiSubscribed, false)
 
-    private val _coverDraft = MutableStateFlow<ExportCover?>(null)
+    private val _coverDraft = MutableStateFlow<CoverDraft?>(null)
 
-    /** 표지 시트에서 고치는 표지. [완료]를 눌러야 [choice]에 들어가고 그냥 닫으면 버림. 시트가 닫혀 있으면 null */
-    val coverDraft: StateFlow<ExportCover?> = _coverDraft.asStateFlow()
+    /** [완료]를 눌러야 [choice]에 들어가고 그냥 닫으면 버림. 시트가 닫혀 있으면 null */
+    val coverDraft: StateFlow<CoverDraft?> = _coverDraft.asStateFlow()
+
+    // 마지막에 고른 사진만 읽음
+    private var photoJob: Job? = null
 
     private val _busy = MutableStateFlow(false)
 
@@ -176,35 +182,51 @@ class ExportViewModel(
     }
 
     fun openCover() {
-        _coverDraft.value = _choice.value.cover
+        _coverDraft.value = CoverDraft(_choice.value.cover)
     }
 
     fun commitCover() {
-        _coverDraft.value?.let { draft -> _choice.update { it.copy(cover = draft) } }
+        val draft = _coverDraft.value ?: return
+        if (draft.readingPhoto) return
+        _choice.update { it.copy(cover = draft.cover) }
         _coverDraft.value = null
     }
 
     fun discardCover() {
+        photoJob?.cancel()
         _coverDraft.value = null
     }
 
-    /** 시트가 열려 있는 동안 고친 표지. 사진을 읽는 사이 시트를 닫았으면 버림 */
     fun editCover(edit: CoverEdit) {
         when (edit) {
-            is CoverEdit.Title -> _coverDraft.update { it?.copy(title = edit.title) }
+            is CoverEdit.Title -> _coverDraft.update { it?.copy(cover = it.cover.copy(title = edit.title)) }
 
-            is CoverEdit.Scene -> _coverDraft.update { it?.copy(art = CoverArt.Scene(edit.scene)) }
-
-            is CoverEdit.Photo -> viewModelScope.launchSafely(onFailure = { _events.trySend(ExportEvent.PhotoFailed) }) {
-                val jpeg = repository.coverPhoto(edit.picked)
-                if (jpeg == null) {
-                    _events.send(ExportEvent.PhotoFailed)
-                    return@launchSafely
-                }
-                val image = decode(jpeg)
-                _coverDraft.update { it?.copy(art = CoverArt.Photo(image)) }
+            is CoverEdit.Scene -> {
+                photoJob?.cancel()
+                _coverDraft.update { it?.copy(cover = it.cover.copy(art = CoverArt.Scene(edit.scene)), readingPhoto = false) }
             }
+
+            is CoverEdit.Photo -> readPhoto(edit.picked)
         }
+    }
+
+    private fun readPhoto(picked: PickedImage) {
+        photoJob?.cancel()
+        _coverDraft.update { it?.copy(readingPhoto = true) }
+        photoJob =
+            viewModelScope.launchSafely(onFailure = { failPhoto() }) {
+                val image = repository.coverPhoto(picked)?.let { decode(it) }
+                if (image == null) {
+                    failPhoto()
+                } else {
+                    _coverDraft.update { it?.copy(cover = it.cover.copy(art = CoverArt.Photo(image)), readingPhoto = false) }
+                }
+            }
+    }
+
+    private fun failPhoto() {
+        _coverDraft.update { it?.copy(readingPhoto = false) }
+        _events.trySend(ExportEvent.PhotoFailed)
     }
 
     /** [look]은 화면이 그려 둔 표지·기분 얼굴을 찍음. 꾸미기를 켠 Plus만 부르고, 찍는 동안에도 버튼은 막혀 있음 */
@@ -220,17 +242,19 @@ class ExportViewModel(
                 var made: ExportProgress.Done? = null
                 // 진행 화면이 떠 있어야 할 남은 시간
                 var shownFor: Job? = null
-                val reveal = launch {
-                    delay(SHOW_AFTER)
-                    _stage.value = latest
-                    shownFor = this@launchSafely.launch { delay(MIN_SHOWN) }
-                }
+                var reveal: Job? = null
                 try {
+                    // 표지·기분 얼굴은 고르기 화면에 그려 둔 것을 찍으므로 진행 화면으로 넘기기 전에 찍음
                     val decorate = look?.takeIf {
                         choice.format == ExportFormat.PDF && choice.decorated &&
                             plans.awaitConfirmed() == Plan.PLUS
                     }
                     val decoration = decorate?.invoke()?.let { PdfDecoration(choice.cover.title, it.accent, it.cover, it.faces, font()) }
+                    reveal = launch {
+                        delay(SHOW_AFTER)
+                        _stage.value = latest
+                        shownFor = this@launchSafely.launch { delay(MIN_SHOWN) }
+                    }
                     val request = ExportRequest(choice.range, choice.format, page(), decoration)
                     // 편마다 오는 진행은 화면이 받을 수 있는 만큼만
                     repository.export(request, today(), text).conflate().collect { progress ->
@@ -246,14 +270,14 @@ class ExportViewModel(
                             }
 
                             is ExportProgress.Done -> {
-                                reveal.cancel()
+                                reveal?.cancel()
                                 made = progress
                                 shownFor?.join()
                                 _stage.value = ExportStage.Done(progress)
                             }
 
                             is ExportProgress.Failed -> {
-                                reveal.cancel()
+                                reveal?.cancel()
                                 shownFor?.join()
                                 _stage.value = ExportStage.Choosing
                                 _events.send(ExportEvent.Failed(progress.reason))
@@ -261,7 +285,7 @@ class ExportViewModel(
                         }
                     }
                 } finally {
-                    reveal.cancel()
+                    reveal?.cancel()
                     if (_stage.value is ExportStage.Working) _stage.value = ExportStage.Choosing
                     // 넘기기 전에 취소되면 아무도 지우지 않으니 여기서 지움
                     made?.takeIf { (_stage.value as? ExportStage.Done)?.file != it }?.let { repository.close(it, shared = false) }

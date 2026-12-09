@@ -308,7 +308,7 @@ fun ExportScreen(
     modifier: Modifier = Modifier,
     titlePeriod: ExportPeriod? = null,
     preview: List<ExportPreviewEntry>? = emptyList(),
-    coverDraft: ExportCover? = null
+    coverDraft: CoverDraft? = null
 ) {
     val colors = DiaryTheme.colors
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -404,7 +404,8 @@ fun ExportScreen(
     }
     if (coverDraft != null && decorated) {
         ExportCoverSheet(
-            cover = coverDraft,
+            cover = coverDraft.cover,
+            readingPhoto = coverDraft.readingPhoto,
             period = period,
             accent = accent,
             onTitle = cover.onTitle,

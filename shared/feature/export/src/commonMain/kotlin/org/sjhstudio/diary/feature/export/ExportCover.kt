@@ -83,6 +83,7 @@ internal fun coverArtName(art: CoverArt): String = stringResource(
 @Composable
 internal fun ExportCoverSheet(
     cover: ExportCover,
+    readingPhoto: Boolean,
     period: String,
     accent: Color,
     onTitle: (String) -> Unit,
@@ -121,7 +122,8 @@ internal fun ExportCoverSheet(
             stringResource(Res.string.export_cover_done),
             onDone,
             Modifier.fillMaxWidth().padding(top = DiarySpacing.x3),
-            size = DiaryButtonSize.XLarge
+            size = DiaryButtonSize.XLarge,
+            loading = readingPhoto
         )
     }
 }

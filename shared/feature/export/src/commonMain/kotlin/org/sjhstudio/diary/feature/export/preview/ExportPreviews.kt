@@ -54,6 +54,7 @@ private fun Decorated(dark: Boolean) = DiaryTheme(darkTheme = dark) {
 private fun CoverSheet(dark: Boolean) = DiaryTheme(darkTheme = dark) {
     ExportCoverSheet(
         cover = ExportCover("바다 보러 간 겨울", CoverArt.Scene(DiaryCoverScene.HILLS)),
+        readingPhoto = false,
         period = "2026년 11월",
         accent = DiaryTheme.brand.light.accent,
         onTitle = {},

@@ -34,6 +34,7 @@ import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.pretendardFamily
 import org.sjhstudio.diary.core.ui.export.exportFooterIcon
 import org.sjhstudio.diary.core.ui.export.exportFooterName
 import org.sjhstudio.diary.feature.export.resources.Res
@@ -49,7 +50,7 @@ import org.sjhstudio.diary.feature.export.resources.export_cover_snow
 import org.sjhstudio.diary.feature.export.resources.export_cover_sunset
 import org.sjhstudio.diary.feature.export.resources.export_cover_title
 
-/** 고른 표지. 제목을 비우면 [period]가 제목이고 그 아래 기간 줄은 뺌 */
+/** 고른 표지. 제목을 비우면 [period]가 제목이고 그 아래 기간 줄은 뺌. 글자는 고른 글꼴 */
 @Composable
 internal fun ExportCoverArt(cover: ExportCover, period: String, accent: Color, spine: Boolean, modifier: Modifier = Modifier) {
     DiaryCover(
@@ -57,6 +58,7 @@ internal fun ExportCoverArt(cover: ExportCover, period: String, accent: Color, s
         period = period.takeIf { cover.title.isNotBlank() },
         scene = (cover.art as? CoverArt.Scene)?.scene ?: DiaryCoverScene.SUNSET,
         accent = accent,
+        family = DiaryTheme.typography.body.fontFamily ?: pretendardFamily(),
         footer = exportFooterName(),
         icon = exportFooterIcon(),
         modifier = modifier,

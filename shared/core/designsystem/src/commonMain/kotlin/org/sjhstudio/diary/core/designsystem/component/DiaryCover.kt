@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -50,13 +51,12 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.coverPalette
-import org.sjhstudio.diary.core.designsystem.theme.pretendardFamily
 
 /**
  * 꾸민 PDF 표지(Figma "표지 견본")
  * 모든 값을 폭에 비례해 그려 작은 견본과 PDF 한 쪽이 같은 그림. 글자 크기 설정을 따라가지 않음
  * [photo]가 있으면 그림 대신 아래쪽에 사진. [spine]은 책등 음영이고 화면 견본에만 씀(인쇄하면 줄로 찍힘)
- * 제목은 낱말 단위로 줄을 바꿈
+ * 제목은 낱말 단위로 줄을 바꿈. 글자는 [family](고른 글꼴)
  */
 @Composable
 fun DiaryCover(
@@ -64,6 +64,7 @@ fun DiaryCover(
     period: String?,
     scene: DiaryCoverScene,
     accent: Color,
+    family: FontFamily,
     footer: String,
     icon: Painter?,
     modifier: Modifier = Modifier,
@@ -89,15 +90,14 @@ fun DiaryCover(
             )
         }
         CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1f)) {
-            Heading(title, period, ink, w)
-            Footer(footer, icon, footerInk, w, Modifier.align(Alignment.BottomCenter))
+            Heading(title, period, family, ink, w)
+            Footer(footer, icon, family, footerInk, w, Modifier.align(Alignment.BottomCenter))
         }
     }
 }
 
 @Composable
-private fun Heading(title: String, period: String?, ink: Color, w: Dp) {
-    val family = pretendardFamily()
+private fun Heading(title: String, period: String?, family: FontFamily, ink: Color, w: Dp) {
     val size = with(LocalDensity.current) { (w * TITLE_SIZE).toSp() }
     val small = with(LocalDensity.current) { (w * PERIOD_SIZE).toSp() }
     Column(
@@ -135,14 +135,14 @@ private fun Heading(title: String, period: String?, ink: Color, w: Dp) {
 }
 
 @Composable
-private fun Footer(text: String, icon: Painter?, ink: Color, w: Dp, modifier: Modifier = Modifier) {
+private fun Footer(text: String, icon: Painter?, family: FontFamily, ink: Color, w: Dp, modifier: Modifier = Modifier) {
     val size = with(LocalDensity.current) { (w * FOOTER_SIZE).toSp() }
     Row(modifier.padding(bottom = w * FOOTER_BOTTOM), verticalAlignment = Alignment.CenterVertically) {
         icon?.let {
             Image(it, contentDescription = null, Modifier.size(w * FOOTER_ICON).clip(RoundedCornerShape(w * FOOTER_ICON_RADIUS)))
             Spacer(Modifier.width(w * FOOTER_ICON_GAP))
         }
-        BasicText(text, style = TextStyle(fontFamily = pretendardFamily(), fontSize = size, fontWeight = FontWeight.SemiBold, color = ink))
+        BasicText(text, style = TextStyle(fontFamily = family, fontSize = size, fontWeight = FontWeight.SemiBold, color = ink))
     }
 }
 

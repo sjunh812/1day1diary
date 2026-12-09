@@ -116,6 +116,7 @@
     <string name="migration_deferred_running">正在轉移</string>
     <string name="settings_backup">備份與還原</string>
     <string name="settings_group_diary">日記</string>
+    <string name="settings_export">匯出</string>
     <string name="settings_trash">垃圾桶</string>
     <plurals name="settings_trash_count">
         <item quantity="other">%1$s篇</item>

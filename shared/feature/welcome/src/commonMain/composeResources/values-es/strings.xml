@@ -40,4 +40,11 @@
     <string name="intro_mood_point_themes">Hay 5 temas gratis y 4 temas Plus</string>
     <string name="intro_close">Cerrar</string>
     <string name="intro_mood_open">Ver temas de ánimo</string>
+    <string name="intro_export_title">Puedes exportar tu diario a un archivo</string>
+    <string name="intro_export_body">Guárdalo y compártelo en PDF o texto.</string>
+    <string name="intro_export_point_range">Puedes exportar de una vez el periodo que quieras</string>
+    <string name="intro_export_point_book">Con Plus, el PDF se diseña como un libro</string>
+    <string name="intro_export_open">Exportar diario</string>
+    <string name="intro_export_file_pdf">PDF</string>
+    <string name="intro_export_file_text">TXT</string>
 </resources>

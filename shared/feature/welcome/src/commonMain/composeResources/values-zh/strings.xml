@@ -40,4 +40,11 @@
     <string name="intro_mood_point_themes">有5種免費主題、4種 Plus 主題</string>
     <string name="intro_close">關閉</string>
     <string name="intro_mood_open">查看心情主題</string>
+    <string name="intro_export_title">可以把日記匯出成檔案了</string>
+    <string name="intro_export_body">可存成 PDF 或文字檔並分享。</string>
+    <string name="intro_export_point_range">一次匯出想要期間的日記</string>
+    <string name="intro_export_point_book">Plus 可做成書本樣式的 PDF</string>
+    <string name="intro_export_open">匯出日記</string>
+    <string name="intro_export_file_pdf">PDF</string>
+    <string name="intro_export_file_text">TXT</string>
 </resources>

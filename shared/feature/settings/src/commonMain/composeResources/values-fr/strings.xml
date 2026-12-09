@@ -119,6 +119,7 @@
     <string name="migration_deferred_running">Transfert en cours</string>
     <string name="settings_backup">Sauvegarde et restauration</string>
     <string name="settings_group_diary">Journal</string>
+    <string name="settings_export">Exporter</string>
     <string name="settings_trash">Corbeille</string>
     <plurals name="settings_trash_count">
         <item quantity="one">%1$s entrée</item>

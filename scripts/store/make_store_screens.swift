@@ -12,7 +12,7 @@ let W = CGFloat(Double(args[4])!), H = CGFloat(Double(args[5])!), prefix = args[
 let landscape = args.count > 7 && args[7] == "landscape"
 let tablet = landscape || (args.count > 7 && args[7] == "tablet")
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-let fontFile = root.appendingPathComponent("shared/core/designsystem/src/commonMain/composeResources/font/changwon_round_regular.otf")
+let fontFile = root.appendingPathComponent("shared/core/designsystem/src/commonMain/composeResources/font/changwon_round_regular.ttf")
 CTFontManagerRegisterFontsForURL(fontFile as CFURL, .process, nil)
 
 // 폭 1206 기준 값을 캔버스 폭에 맞춤. 태블릿은 제목을 폰보다 덜 키움
@@ -97,7 +97,7 @@ func R(_ x: CGFloat, _ top: CGFloat, _ w: CGFloat, _ h: CGFloat) -> NSRect { NSR
 
 // 창원단감둥근체에 가나·한자·악센트 글자가 없어 일본어·중국어는 시스템 글꼴, 유럽 언어는 앱 기본 글꼴(Pretendard)
 let usesSystemFont = ["ja", "zh-Hant", "es", "pt", "de", "fr"].contains(lang)
-for file in ["pretendard_regular.otf", "pretendard_semibold.otf"] {
+for file in ["pretendard_regular.ttf", "pretendard_semibold.ttf"] {
     CTFontManagerRegisterFontsForURL(root.appendingPathComponent("shared/core/designsystem/src/commonMain/composeResources/font/\(file)") as CFURL, .process, nil)
 }
 func systemFont(bold: Bool, size: CGFloat) -> NSFont {

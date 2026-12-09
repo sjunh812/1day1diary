@@ -2,7 +2,7 @@
 // figma_execute에 그대로 넣어 실행(읽기 전용)
 // 화면을 고친 뒤 실행해 나온 곳 수정
 // 눈으로 하는 점검을 대신하지 않음
-// 잡는 것: 칩 좌우 안쪽, 손으로 찍은 부품, 규격에 없는 글자·모서리·안쪽 여백, 변수를 안 쓴 색, 라이트·다크가 뒤바뀐 부품.
+// 잡는 것: 칩 좌우 안쪽, 손으로 찍은 부품, 규격에 없는 글자·모서리·안쪽 여백, 변수를 안 쓴 색, 라이트·다크가 뒤바뀐 부품, 디자인 시스템의 테마 짝.
 if (figma.root.name !== '1일 1일기') throw new Error('wrong file');
 await figma.loadAllPagesAsync();
 figma.skipInvisibleInstanceChildren = true;
@@ -57,7 +57,18 @@ const rawColor = (n) => {
   for (let p = n; p && p.type !== 'PAGE'; p = p.parent) if (/^(피부톤|색 판|색상 띠)$/.test(p.name)) return true;
   return false;
 };
-for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended.test(x.name) && !art(x))) {
+// 내보내기 쪽·표지 견본은 인쇄 쪽을 줄여 그린 그림이라 글자·모서리·종이색이 화면 규격 밖
+const samples = new Set();
+for (const i of page.findAll((x) => x.type === 'INSTANCE' && !x.id.startsWith('I'))) {
+  const main = await i.getMainComponentAsync();
+  const owner = main && main.parent && main.parent.type === 'COMPONENT_SET' ? main.parent.name : main ? main.name : '';
+  if (/^(쪽 견본|표지 견본)/.test(owner)) samples.add(i.id);
+}
+const inSample = (n) => {
+  for (let p = n; p && p.type !== 'PAGE'; p = p.parent) if (samples.has(p.id)) return true;
+  return false;
+};
+for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended.test(x.name) && !art(x) && !inSample(x))) {
   if (n.type === 'INSTANCE') {
     const main = await n.getMainComponentAsync();
     const set = main && main.parent && main.parent.type === 'COMPONENT_SET' ? main.parent.name : '';
@@ -68,9 +79,7 @@ for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended
       const right = shown.some((c) => c.type === 'TEXT') ? 12 : 10;
       if (n.paddingLeft !== left || n.paddingRight !== right || Math.round(n.height) !== 32) report('칩 규격', n, `${n.paddingLeft}/${n.paddingRight}`);
     }
-    // 뒤로·닫기·아이콘 버튼·상자는 라이트 변형뿐이라 다크 화면에서는 색 변수를 덮어씀
-    const oneTheme = /종류=(nav·back|icon-button|닫기|상자)/.test(main ? main.name : '');
-    if (main && !oneTheme && main.name.includes('테마=') && main.name.includes('다크') !== dark(n)) report('테마가 다른 부품', n, main.name);
+    if (main && main.name.includes('테마=') && main.name.includes('다크') !== dark(n)) report('테마가 다른 부품', n, main.name);
   }
   if (n.type === 'FRAME' && !n.id.startsWith('I') && /^(chip|button\/|btn|toggle|toast)/i.test(n.name)) report('손으로 찍은 부품', n, n.name);
   if (n.type === 'TEXT' && n.fontName !== figma.mixed && n.fontSize !== figma.mixed) {
@@ -88,6 +97,22 @@ for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended
   }
   if ('fills' in n && Array.isArray(n.fills) && !n.id.startsWith('I') && !rawColor(n)) {
     for (const f of n.fills) if (f.type === 'SOLID' && f.visible !== false && !f.boundVariables?.color) report('변수 없는 색', n, n.type);
+  }
+}
+// 디자인 시스템: 같은 종류의 라이트·다크 변형이 둘 다 있고 구조가 같아야 테마만 바꿔도 같은 모양
+const system = figma.root.children.find((p) => p.name === '디자인 시스템');
+for (const set of system.findAll((x) => x.type === 'COMPONENT_SET')) {
+  const pairs = {};
+  for (const v of set.children) {
+    const props = v.variantProperties || {};
+    if (!props['테마']) continue;
+    const key = Object.entries(props).filter(([k]) => k !== '테마').map(([k, x]) => `${k}=${x}`).join(',');
+    pairs[key] = pairs[key] || {};
+    pairs[key][props['테마']] = v.children.map((c) => c.name).join(',');
+  }
+  for (const [key, t] of Object.entries(pairs)) {
+    if (!t['라이트'] || !t['다크']) report('테마 짝 없음', set, key);
+    else if (t['라이트'] !== t['다크']) report('테마 짝 구조 다름', set, key);
   }
 }
 return found;

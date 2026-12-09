@@ -23,6 +23,7 @@ import okio.Path
 import okio.SYSTEM
 import okio.blackholeSink
 import org.sjhstudio.diary.core.model.RestorePreparation
+import org.sjhstudio.diary.core.platform.LongWork
 import org.sjhstudio.diary.core.testing.FakeDrive
 
 /** iOS가 시스템 시간을 받아 두는 기준. 백업·복원·파일 일이 도는 동안만 true */

@@ -67,6 +67,8 @@
 	<array>
 		<string>mailto</string>
 	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>The camera is used only to add a photo you take to your diary.</string>
 	<key>NSFaceIDUsageDescription</key>
@@ -286,6 +288,8 @@
 	<array>
 		<string>processing</string>
 	</array>
+	<key>UIFileSharingEnabled</key>
+	<true/>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

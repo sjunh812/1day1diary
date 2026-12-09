@@ -40,4 +40,11 @@
     <string name="intro_mood_point_themes">Il y a 5 thèmes gratuits et 4 thèmes Plus</string>
     <string name="intro_close">Fermer</string>
     <string name="intro_mood_open">Voir les thèmes d’humeur</string>
+    <string name="intro_export_title">Vous pouvez exporter votre journal en fichier</string>
+    <string name="intro_export_body">Enregistrez-le et partagez-le en PDF ou en texte.</string>
+    <string name="intro_export_point_range">Vous pouvez exporter d’un coup la période de votre choix</string>
+    <string name="intro_export_point_book">Avec Plus, le PDF est mis en page comme un livre</string>
+    <string name="intro_export_open">Exporter le journal</string>
+    <string name="intro_export_file_pdf">PDF</string>
+    <string name="intro_export_file_text">TXT</string>
 </resources>

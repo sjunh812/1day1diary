@@ -18,9 +18,6 @@
     <string name="search_clear_filter">清除</string>
     <string name="search_done">完成</string>
     <string name="search_pick_many">可以选择多个。</string>
-    <string name="search_range_start">开始</string>
-    <string name="search_range_end">结束</string>
-    <string name="search_range_pick">选择日期</string>
     <string name="search_empty_title">没有符合的日记</string>
     <string name="search_empty_body">试试其他关键词，或更改筛选条件。</string>
     <plurals name="search_result_count">

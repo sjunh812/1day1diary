@@ -58,6 +58,9 @@ data class StatsRow(
  */
 data class MoodCountRow(val mood: String?, val count: Int)
 
+/** 내보내기 기간의 첫·마지막 일기 날짜. 일기가 없으면 둘 다 null */
+data class DateSpanRow(@ColumnInfo(name = "first_date") val first: String?, @ColumnInfo(name = "last_date") val last: String?)
+
 /** 달(`yyyy-MM`)별 일기 수 */
 data class MonthCountRow(val month: String, val count: Int)
 
@@ -147,6 +150,33 @@ interface EntryDao {
             "ORDER BY date, time, created_at"
     )
     fun dayMoods(from: String, to: String): Flow<List<DayMoodRow>>
+
+    /** 내보내기: [from]~[to] 휴지통이 아닌 일기 수 */
+    @Query("SELECT COUNT(*) FROM entry WHERE deleted_at IS NULL AND date BETWEEN :from AND :to")
+    fun countBetween(from: String, to: String): Flow<Int>
+
+    /** 내보내기: [from]~[to] 첫·마지막 일기 날짜. 전체 기간의 쪽 머리에 씀 */
+    @Query("SELECT MIN(date) AS first_date, MAX(date) AS last_date FROM entry WHERE deleted_at IS NULL AND date BETWEEN :from AND :to")
+    suspend fun spanBetween(from: String, to: String): DateSpanRow
+
+    /**
+     * 내보내기: [from]~[to] 일기를 오래된 순으로, 앞서 읽은 마지막 일기([afterDate]…[afterId]) 다음부터 [limit]편
+     * 만드는 중에 일기가 늘거나 줄어도 빠지거나 겹치지 않게 자리 대신 마지막 일기로 이어 읽음
+     */
+    @Query(
+        "SELECT * FROM entry WHERE deleted_at IS NULL AND date BETWEEN :from AND :to " +
+            "AND (date, time, created_at, id) > (:afterDate, :afterTime, :afterCreatedAt, :afterId) " +
+            "ORDER BY date, time, created_at, id LIMIT :limit"
+    )
+    suspend fun entriesAfter(
+        from: String,
+        to: String,
+        afterDate: String,
+        afterTime: String,
+        afterCreatedAt: Long,
+        afterId: String,
+        limit: Int
+    ): List<EntryEntity>
 
     /** 연속 기록: [today]까지 일기를 쓴 날. 앞날짜 일기는 그날이 와야 셈 */
     @Query("SELECT DISTINCT date FROM entry WHERE deleted_at IS NULL AND date <= :today ORDER BY date")

@@ -38,7 +38,6 @@ import org.sjhstudio.diary.core.backup.BundleExporter
 import org.sjhstudio.diary.core.backup.ConnectedAccountAuthorizer
 import org.sjhstudio.diary.core.backup.LegacyBackupImporter
 import org.sjhstudio.diary.core.backup.LegacyPhotoCopier
-import org.sjhstudio.diary.core.backup.LongWork
 import org.sjhstudio.diary.core.backup.ManifestSettings
 import org.sjhstudio.diary.core.backup.MergeApplier
 import org.sjhstudio.diary.core.backup.PhotoFetcher
@@ -100,6 +99,9 @@ import org.sjhstudio.diary.core.datastore.StreakStore
 import org.sjhstudio.diary.core.datastore.WelcomeStore
 import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.drive.createDriveApi
+import org.sjhstudio.diary.core.export.ExportController
+import org.sjhstudio.diary.core.export.ExportRepository
+import org.sjhstudio.diary.core.export.ThumbnailExportPhotos
 import org.sjhstudio.diary.core.migration.LegacyListPreview
 import org.sjhstudio.diary.core.migration.LegacyLockBootstrap
 import org.sjhstudio.diary.core.migration.LegacyMigration
@@ -112,10 +114,12 @@ import org.sjhstudio.diary.core.platform.DriveAuthorizer
 import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.ImageDecoder
+import org.sjhstudio.diary.core.platform.LongWork
 import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.platform.devicePinKeyStore
 import org.sjhstudio.diary.core.ui.FontWarmup
 import org.sjhstudio.diary.core.ui.SafetyNet
+import org.sjhstudio.diary.core.ui.export.ResourcePdfAssets
 import org.sjhstudio.diary.core.weather.WeatherSource
 import org.sjhstudio.diary.core.weather.createWeatherSource
 import org.sjhstudio.diary.feature.backup.backupAlertText
@@ -123,6 +127,7 @@ import org.sjhstudio.diary.feature.backup.backupFeatureModule
 import org.sjhstudio.diary.feature.backup.backupFolderText
 import org.sjhstudio.diary.feature.backup.backupReadme
 import org.sjhstudio.diary.feature.calendar.calendarFeatureModule
+import org.sjhstudio.diary.feature.export.exportFeatureModule
 import org.sjhstudio.diary.feature.home.HomeMonths
 import org.sjhstudio.diary.feature.home.homeFeatureModule
 import org.sjhstudio.diary.feature.insight.insightFeatureModule
@@ -167,11 +172,13 @@ internal fun appModules(isDebug: Boolean): List<Module> = listOf(
     insightFeatureModule,
     trashFeatureModule,
     backupFeatureModule,
+    exportFeatureModule,
     welcomeFeatureModule,
     plusFeatureModule,
     appShellModule,
     coreModule(isDebug),
     diaryDataModule,
+    exportModule,
     streakModule,
     backupModule,
     autoFillModule
@@ -331,6 +338,29 @@ private val diaryDataModule =
         // 이전이 끝난 기기의 후속 작업
         // 일기 DB는 이전이 끝난 뒤에만 꺼냄
         single { MigrationFollowUp(get(), get(APP_SCOPE)) { get<DiaryDatabase>() } }
+    }
+
+// 일기 내보내기. 기기 안에서만 파일을 만들어 공유 창에 넘김(스펙 017)
+private val exportModule =
+    module {
+        single<ExportRepository> {
+            val files = get<AppFiles>()
+            val database = get<DiaryDatabase>()
+            ExportController(
+                entries = database.entryDao(),
+                media = database.mediaDao(),
+                renderer = get(),
+                saver = get(),
+                photos = ThumbnailExportPhotos(files.mediaDirectory),
+                assets = ResourcePdfAssets(FileSystem.SYSTEM, get()),
+                longWork = get(),
+                freeSpace = get(),
+                shareDirectory = files.shareDirectory,
+                scope = get(APP_SCOPE),
+                io = Dispatchers.IO,
+                fileSystem = FileSystem.SYSTEM
+            )
+        }
     }
 
 /** 백업·복원. 드라이브와 일기 DB는 처음 쓸 때 열림 */

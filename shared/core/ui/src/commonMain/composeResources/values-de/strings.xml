@@ -78,4 +78,8 @@
     </plurals>
     <string name="share_image_written_title">bisher geschrieben</string>
     <string name="share_app_name">1 Day 1 Diary</string>
+    <string name="range_start">Von</string>
+    <string name="range_end">Bis</string>
+    <string name="range_pick">Datum wählen</string>
+    <string name="range_done">Fertig</string>
 </resources>

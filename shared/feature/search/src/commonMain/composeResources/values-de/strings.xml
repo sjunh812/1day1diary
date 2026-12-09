@@ -18,9 +18,6 @@
     <string name="search_clear_filter">Löschen</string>
     <string name="search_done">Fertig</string>
     <string name="search_pick_many">Du kannst mehrere auswählen.</string>
-    <string name="search_range_start">Von</string>
-    <string name="search_range_end">Bis</string>
-    <string name="search_range_pick">Datum wählen</string>
     <string name="search_empty_title">Keine passenden Einträge</string>
     <string name="search_empty_body">Versuch ein anderes Suchwort oder ändere die Filter.</string>
     <plurals name="search_result_count">

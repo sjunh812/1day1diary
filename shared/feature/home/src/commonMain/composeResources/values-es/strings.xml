@@ -93,4 +93,5 @@
     <string name="streak_share_reward_cancel">Cancelar</string>
     <string name="streak_share_reward_watch">Ver anuncio</string>
     <string name="streak_share_remove_ads">Quitar anuncios</string>
+    <string name="detail_export">Exportar como archivo</string>
 </resources>

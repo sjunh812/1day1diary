@@ -130,6 +130,7 @@
     <string name="migration_deferred_running">Transferring</string>
     <string name="settings_backup">Backup and restore</string>
     <string name="settings_group_diary">Diary</string>
+    <string name="settings_export">Export</string>
     <string name="settings_trash">Trash</string>
     <plurals name="settings_trash_count">
         <item quantity="one">%1$s entry</item>

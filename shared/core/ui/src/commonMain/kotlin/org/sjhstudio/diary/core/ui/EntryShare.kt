@@ -3,6 +3,7 @@ package org.sjhstudio.diary.core.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.model.Checklist
 import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
@@ -14,6 +15,7 @@ import org.sjhstudio.diary.core.ui.resources.share_when
  * 첫 줄은 날짜와 시각, 둘째 줄은 기분·날씨·장소, 빈 줄 뒤에 본문
  * 없는 값은 빼고, 셋 다 없으면 둘째 줄을 두지 않음
  * 사진은 넣지 않음. 사용자가 공유를 눌러 직접 보내는 글
+ * 체크 표시는 ✓/☐. `☑`이 iOS에서 그림 문자로 나와서
  */
 @Composable
 fun rememberEntryShareText(): (Entry) -> String {
@@ -42,6 +44,6 @@ internal fun entryShareText(
     return buildString {
         append(heading)
         if (details.isNotEmpty()) append('\n').append(details.joinToString(" · "))
-        if (entry.plainText.isNotBlank()) append("\n\n").append(entry.plainText.trim())
+        if (entry.plainText.isNotBlank()) append("\n\n").append(Checklist.forPreview(entry.plainText.trim()))
     }
 }

@@ -72,4 +72,8 @@
     </plurals>
     <string name="share_image_written_title">지금까지 일기를 썼어요</string>
     <string name="share_app_name">1일 1일기</string>
+    <string name="range_start">시작일</string>
+    <string name="range_end">종료일</string>
+    <string name="range_pick">날짜 선택</string>
+    <string name="range_done">완료</string>
 </resources>

@@ -1,0 +1,170 @@
+package org.sjhstudio.diary.feature.export
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
+import org.sjhstudio.diary.core.designsystem.component.DiaryButton
+import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
+import org.sjhstudio.diary.core.designsystem.component.DiaryCover
+import org.sjhstudio.diary.core.designsystem.component.DiaryCoverFrame
+import org.sjhstudio.diary.core.designsystem.component.DiaryCoverOption
+import org.sjhstudio.diary.core.designsystem.component.DiaryCoverPickMark
+import org.sjhstudio.diary.core.designsystem.component.DiaryCoverSceneThumb
+import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
+import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
+import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.ui.export.exportFooterIcon
+import org.sjhstudio.diary.core.ui.export.exportFooterName
+import org.sjhstudio.diary.feature.export.resources.Res
+import org.sjhstudio.diary.feature.export.resources.export_cover
+import org.sjhstudio.diary.feature.export.resources.export_cover_art
+import org.sjhstudio.diary.feature.export.resources.export_cover_done
+import org.sjhstudio.diary.feature.export.resources.export_cover_flowers
+import org.sjhstudio.diary.feature.export.resources.export_cover_hills
+import org.sjhstudio.diary.feature.export.resources.export_cover_night
+import org.sjhstudio.diary.feature.export.resources.export_cover_photo
+import org.sjhstudio.diary.feature.export.resources.export_cover_pick
+import org.sjhstudio.diary.feature.export.resources.export_cover_snow
+import org.sjhstudio.diary.feature.export.resources.export_cover_sunset
+import org.sjhstudio.diary.feature.export.resources.export_cover_title
+
+/** 고른 표지. 제목을 비우면 [period]가 제목이고 그 아래 기간 줄은 뺌 */
+@Composable
+internal fun ExportCoverArt(cover: ExportCover, period: String, accent: Color, spine: Boolean, modifier: Modifier = Modifier) {
+    DiaryCover(
+        title = cover.title.ifBlank { period },
+        period = period.takeIf { cover.title.isNotBlank() },
+        scene = (cover.art as? CoverArt.Scene)?.scene ?: DiaryCoverScene.SUNSET,
+        accent = accent,
+        footer = exportFooterName(),
+        icon = exportFooterIcon(),
+        modifier = modifier,
+        photo = (cover.art as? CoverArt.Photo)?.image,
+        spine = spine
+    )
+}
+
+/** 표지 이름 줄 값: "제목 · 그림" */
+@Composable
+internal fun coverArtName(art: CoverArt): String = stringResource(
+    when (art) {
+        is CoverArt.Photo -> Res.string.export_cover_photo
+        is CoverArt.Scene -> art.scene.label
+    }
+)
+
+/**
+ * 표지 시트(Figma "표지 시트")
+ * 견본, 제목 칸, 그림 줄([사진 고르기]와 기본 그림 다섯), [완료]
+ */
+@Composable
+internal fun ExportCoverSheet(
+    cover: ExportCover,
+    period: String,
+    accent: Color,
+    onTitle: (String) -> Unit,
+    onScene: (DiaryCoverScene) -> Unit,
+    onPickPhoto: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(Res.string.export_cover)) {
+        Box(Modifier.fillMaxWidth().padding(vertical = DiarySpacing.x2), contentAlignment = Alignment.Center) {
+            DiaryCoverFrame { ExportCoverArt(cover, period, accent, spine = true, Modifier.fillMaxSize()) }
+        }
+        Label(Res.string.export_cover_title)
+        TitleField(cover.title, period, onTitle)
+        Label(Res.string.export_cover_art)
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)
+        ) {
+            val pickLabel = stringResource(Res.string.export_cover_pick)
+            DiaryCoverOption(pickLabel, cover.art is CoverArt.Photo, onPickPhoto) {
+                val art = cover.art
+                if (art is CoverArt.Photo) {
+                    Image(art.image, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                } else {
+                    DiaryCoverPickMark(null)
+                }
+            }
+            DiaryCoverScene.entries.forEach { scene ->
+                DiaryCoverOption(stringResource(scene.label), (cover.art as? CoverArt.Scene)?.scene == scene, { onScene(scene) }) {
+                    DiaryCoverSceneThumb(scene, accent)
+                }
+            }
+        }
+        DiaryButton(
+            stringResource(Res.string.export_cover_done),
+            onDismiss,
+            Modifier.fillMaxWidth().padding(top = DiarySpacing.x3),
+            size = DiaryButtonSize.XLarge
+        )
+    }
+}
+
+@Composable
+private fun Label(text: StringResource) {
+    BasicText(
+        stringResource(text),
+        Modifier.padding(top = DiarySpacing.x2),
+        style = DiaryTheme.typography.caption.copy(color = DiaryTheme.colors.textSecondary)
+    )
+}
+
+/** 장소 칸과 같은 입력 칸(48, 모서리 12, `body`). 비우면 기간이 자리 글 */
+@Composable
+private fun TitleField(text: String, hint: String, onChange: (String) -> Unit) {
+    val colors = DiaryTheme.colors
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = DiarySpacing.minTouchTarget)
+            .clip(DiaryShapes.r12)
+            .background(colors.sunken)
+            .padding(horizontal = DiarySpacing.x4),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        if (text.isEmpty()) BasicText(hint, style = DiaryTheme.typography.body.copy(color = colors.placeholder), maxLines = 1)
+        BasicTextField(
+            value = text,
+            onValueChange = { onChange(it.take(TITLE_MAX)) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            textStyle = DiaryTheme.typography.body.copy(color = colors.textPrimary),
+            cursorBrush = SolidColor(colors.accentIcon)
+        )
+    }
+}
+
+private val DiaryCoverScene.label: StringResource
+    get() = when (this) {
+        DiaryCoverScene.SUNSET -> Res.string.export_cover_sunset
+        DiaryCoverScene.HILLS -> Res.string.export_cover_hills
+        DiaryCoverScene.NIGHT -> Res.string.export_cover_night
+        DiaryCoverScene.FLOWERS -> Res.string.export_cover_flowers
+        DiaryCoverScene.SNOW -> Res.string.export_cover_snow
+    }
+
+// 표지에서 세 줄 안에 드는 길이
+private const val TITLE_MAX = 30

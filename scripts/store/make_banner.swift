@@ -10,8 +10,8 @@ _ = NSApplication.shared
 let caps = args[1], output = args[2], lang = args[3], mode = args[4]
 let guide = args.count > 5 && args[5] == "guide"
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-CTFontManagerRegisterFontsForURL(root.appendingPathComponent("shared/core/designsystem/src/commonMain/composeResources/font/changwon_round_regular.otf") as CFURL, .process, nil)
-for file in ["pretendard_regular.otf", "pretendard_semibold.otf"] {
+CTFontManagerRegisterFontsForURL(root.appendingPathComponent("shared/core/designsystem/src/commonMain/composeResources/font/changwon_round_regular.ttf") as CFURL, .process, nil)
+for file in ["pretendard_regular.ttf", "pretendard_semibold.ttf"] {
     CTFontManagerRegisterFontsForURL(root.appendingPathComponent("shared/core/designsystem/src/commonMain/composeResources/font/\(file)") as CFURL, .process, nil)
 }
 

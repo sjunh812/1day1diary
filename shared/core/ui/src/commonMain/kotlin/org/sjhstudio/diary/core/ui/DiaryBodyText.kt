@@ -99,8 +99,8 @@ private val DiaryFont.metrics: DiaryFontMetrics?
 val BUNDLED_FONT_FILES: Map<DiaryFont, String> =
     mapOf(
         DiaryFont.NANUM_CHEER to "nanum_cheer_regular.ttf",
-        DiaryFont.CHANGWON_ROUND to "changwon_round_regular.otf",
-        DiaryFont.HAKGYOANSIM_BADASSEUGI to "hakgyoansim_badasseugi_light.otf",
+        DiaryFont.CHANGWON_ROUND to "changwon_round_regular.ttf",
+        DiaryFont.HAKGYOANSIM_BADASSEUGI to "hakgyoansim_badasseugi_light.ttf",
         DiaryFont.RIX_WATERMELON to "rix_watermelon_regular.otf"
     )
 

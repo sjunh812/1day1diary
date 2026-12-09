@@ -86,19 +86,23 @@ class EntryDetailViewModelTest {
         assertFalse(EntryDetailState.Missing in seen)
     }
 
-    /** 휴지통으로 옮기지 못하면 일기를 다시 보임. 불러오는 중에 멈추지 않게 */
+    /** 옮기다 실패했는데 일기가 사라졌으면 불러오는 중에 멈추지 않고 사실대로 보임 */
     @Test
-    fun failed_trash_shows_the_entry_again() = runTest(UnconfinedTestDispatcher()) {
+    fun failed_trash_after_entry_is_gone_shows_missing() = runTest(UnconfinedTestDispatcher()) {
+        val shown = MutableStateFlow<EntryDetail?>(detail)
         val entries =
-            object : EntryRepository by Entries(MutableStateFlow(detail)) {
-                override suspend fun moveToTrash(id: String) = throw IllegalStateException("disk full")
+            object : EntryRepository by Entries(shown) {
+                override suspend fun moveToTrash(id: String) {
+                    shown.value = null
+                    throw IllegalStateException("disk full")
+                }
             }
         val vm = viewModel(entries)
         backgroundScope.launch { vm.state.collect {} }
 
         vm.moveToTrash()
 
-        assertEquals(EntryDetailState.Ready(detail), vm.state.value)
+        assertEquals(EntryDetailState.Missing, vm.state.value)
     }
 
     /** 읽기 실패 시 불러오는 중으로 두지 않고, 다시 시도하면 다시 읽음 */

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="export_top">Export</string>
+    <string name="export_sample">Sample</string>
+    <string name="export_format">Format</string>
+    <string name="export_pdf">PDF</string>
+    <string name="export_pdf_body">Photos included</string>
+    <string name="export_text">Text</string>
+    <string name="export_text_body">Just the words</string>
+    <string name="export_period">Period</string>
+    <string name="export_this_month">This month</string>
+    <string name="export_last_month">Last month</string>
+    <string name="export_this_year">This year</string>
+    <string name="export_all">All</string>
+    <string name="export_custom">Custom</string>
+    <string name="export_empty">No entries in this period</string>
+    <string name="export_making_pdf">Creating your PDF</string>
+    <string name="export_making_text">Creating your text file</string>
+    <string name="export_progress_label">Entries</string>
+    <string name="export_finishing">Finishing up</string>
+    <string name="export_cancel">Cancel</string>
+    <string name="export_no_space">Not enough storage. Free up some space and try again.</string>
+    <string name="export_failed">Couldn't create the file. Please try again later.</string>
+    <string name="export_file_prefix">1Day1Diary</string>
+    <string name="export_sample_place">Riverside park</string>
+    <string name="export_sample_body1">Walked to the river after dinner. The wind was a little cold, but it felt nice.\nThe sunset was so pretty that I sat on a bench for a long time.</string>
+    <string name="export_sample_check1">Finish the report</string>
+    <string name="export_sample_check2">Groceries</string>
+    <string name="export_sample_check3">Go to the gym</string>
+    <string name="export_sample_body2">Gym tomorrow, for sure!</string>
+    <plurals name="export_action"><item quantity="one">Export %1$s entry</item><item quantity="other">Export %1$s entries</item></plurals>
+    <plurals name="export_caption"><item quantity="one">%1$s · %2$s entry</item><item quantity="other">%1$s · %2$s entries</item></plurals>
+    <plurals name="export_count"><item quantity="one">%1$s entry</item><item quantity="other">%1$s entries</item></plurals>
+    <plurals name="export_skipped_photos"><item quantity="one">%1$s photo couldn't be read</item><item quantity="other">%1$s photos couldn't be read</item></plurals>
+    <string name="export_skipped_photos_body">Left out of the PDF.</string>
+    <plurals name="export_progress_value"><item quantity="one">%1$s / %2$s entry</item><item quantity="other">%1$s / %2$s entries</item></plurals>
+    <string name="export_action_one">Export</string>
+    <string name="export_done_pdf">Your PDF is ready</string>
+    <string name="export_done_text">Your text file is ready</string>
+    <string name="export_save">Save to device</string>
+    <string name="export_saved">Saved</string>
+    <string name="export_share">Share</string>
+    <string name="export_saved_downloads">Saved to Downloads › %1$s</string>
+    <string name="export_saved_files">Saved to Files › %1$s</string>
+    <string name="export_saved_picked">Saved to the folder you chose</string>
+    <string name="export_decorate">Make it a book</string>
+    <string name="export_decorate_body">Adds a cover, formatting, and mood faces.</string>
+    <string name="export_plus">Plus</string>
+    <string name="export_cover">Cover</string>
+    <string name="export_cover_value">%1$s · %2$s</string>
+    <string name="export_cover_title">Title</string>
+    <string name="export_cover_art">Picture</string>
+    <string name="export_cover_pick">Choose photo</string>
+    <string name="export_cover_sunset">Sunset</string>
+    <string name="export_cover_hills">Hills</string>
+    <string name="export_cover_night">Night sky</string>
+    <string name="export_cover_flowers">Wildflowers</string>
+    <string name="export_cover_snow">Snow</string>
+    <string name="export_cover_photo">My photo</string>
+    <string name="export_cover_done">Done</string>
+    <string name="export_cover_photo_failed">Couldn't load the photo.</string>
+</resources>

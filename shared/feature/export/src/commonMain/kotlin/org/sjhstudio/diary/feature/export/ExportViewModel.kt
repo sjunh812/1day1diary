@@ -1,0 +1,302 @@
+package org.sjhstudio.diary.feature.export
+
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import okio.Sink
+import org.sjhstudio.diary.core.data.PlanRepository
+import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
+import org.sjhstudio.diary.core.export.ExportFormat
+import org.sjhstudio.diary.core.export.ExportPlace
+import org.sjhstudio.diary.core.export.ExportProgress
+import org.sjhstudio.diary.core.export.ExportRange
+import org.sjhstudio.diary.core.export.ExportRepository
+import org.sjhstudio.diary.core.export.ExportRequest
+import org.sjhstudio.diary.core.export.ExportSaveResult
+import org.sjhstudio.diary.core.export.ExportSummary
+import org.sjhstudio.diary.core.export.ExportText
+import org.sjhstudio.diary.core.export.PageSize
+import org.sjhstudio.diary.core.export.PdfDecoration
+import org.sjhstudio.diary.core.model.DiaryFont
+import org.sjhstudio.diary.core.model.Plan
+import org.sjhstudio.diary.core.ui.WhileUiSubscribed
+import org.sjhstudio.diary.core.ui.launchSafely
+import org.sjhstudio.diary.core.ui.stateInSafely
+
+/**
+ * 고른 꼴과 기간
+ * [decorated]는 책처럼 꾸미기를 켜려는 뜻. Plus일 때만 켜져 보이고, 무료면 결제를 마친 뒤 저절로 켜짐
+ */
+data class ExportChoice(
+    val format: ExportFormat = ExportFormat.PDF,
+    val range: ExportRange = ExportRange.ThisMonth,
+    val decorated: Boolean = false,
+    val cover: ExportCover = ExportCover()
+)
+
+/** 표지 제목과 그림. 제목을 비우면 기간 */
+data class ExportCover(val title: String = "", val art: CoverArt = CoverArt.Scene(DiaryCoverScene.SUNSET))
+
+sealed interface CoverArt {
+    data class Scene(val scene: DiaryCoverScene) : CoverArt
+
+    /** 고른 사진을 줄인 JPEG */
+    class Photo(val image: ImageBitmap) : CoverArt
+}
+
+/** 화면 단계. 고르기 → (0.5초 넘으면) 만드는 중 → 완료 */
+sealed interface ExportStage {
+    data object Choosing : ExportStage
+
+    /** [finishing]은 마지막 편까지 쓰고 파일을 닫는 중 */
+    data class Working(val done: Int, val total: Int, val finishing: Boolean = false) : ExportStage
+
+    /**
+     * 다 만든 파일. 여기서 기기에 저장하거나 공유함
+     * [saved]는 기기에 둔 곳이고 아직 두지 않았으면 null
+     * [shared]면 받는 앱이 아직 읽을 수 있어 닫아도 사본을 두고 다음 내보내기 때 지움
+     */
+    data class Done(val file: ExportProgress.Done, val saved: ExportPlace? = null, val shared: Boolean = false) : ExportStage
+}
+
+/** 표지 고르기 */
+sealed interface CoverEdit {
+    data class Title(val title: String) : CoverEdit
+
+    data class Scene(val scene: DiaryCoverScene) : CoverEdit
+
+    /** [read]는 고른 사진을 줄여 읽음 */
+    class Photo(val read: suspend () -> ImageBitmap) : CoverEdit
+}
+
+/** 한 번만 일어날 일 */
+sealed interface ExportEvent {
+    data class Share(val path: String, val mimeType: String) : ExportEvent
+
+    /** 이 기기는 묻지 않고 둘 수 없어 저장 창으로 고름 */
+    data class Pick(val name: String, val extension: String) : ExportEvent
+
+    data class Failed(val reason: ExportProgress.Reason) : ExportEvent
+
+    /** 무료 사용자가 책처럼 꾸미기를 누름 */
+    data object OpenPlus : ExportEvent
+
+    data object PhotoFailed : ExportEvent
+}
+
+/**
+ * 일기 내보내기
+ * 누르면 바로 만들기 시작하고 버튼만 막음. 0.5초 안에 끝나면 진행 화면 없이 완료 화면
+ * 넘으면 진행 화면을 띄우고, 떴으면 0.5초는 보임(깜빡이지 않게)
+ * 완료 화면에서 [기기에 저장]·[공유하기]를 고름
+ */
+@Suppress("TooManyFunctions") // 내보내기 화면의 사용자 동작마다 하나
+class ExportViewModel(
+    private val repository: ExportRepository,
+    private val plans: PlanRepository,
+    /** 설정에서 고른 글꼴. 꾸민 PDF에만 씀 */
+    private val font: suspend () -> DiaryFont,
+    private val today: () -> LocalDate,
+    private val page: () -> PageSize,
+    initial: ExportRange = ExportRange.ThisMonth
+) : ViewModel() {
+    private val _choice = MutableStateFlow(ExportChoice(range = initial))
+    val choice: StateFlow<ExportChoice> = _choice.asStateFlow()
+
+    /** 고른 기간의 일기 수와 제목 기간. 읽기 전에는 null */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val summary: StateFlow<ExportSummary?> =
+        _choice
+            .map { it.range }
+            .distinctUntilChanged()
+            .flatMapLatest { repository.summary(it, today()) }
+            .stateInSafely(viewModelScope, WhileUiSubscribed, null)
+
+    /** 꾸민 PDF를 쓸 수 있음. 요금제를 모르는 동안은 거짓 */
+    val plus: StateFlow<Boolean> = plans.confirmed.map { it == Plan.PLUS }.stateInSafely(viewModelScope, WhileUiSubscribed, false)
+
+    private val _busy = MutableStateFlow(false)
+
+    /** 만드는 동안 참. 버튼을 막음 */
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    private val _stage = MutableStateFlow<ExportStage>(ExportStage.Choosing)
+    val stage: StateFlow<ExportStage> = _stage.asStateFlow()
+
+    private val _events = Channel<ExportEvent>(Channel.BUFFERED)
+    val events: Flow<ExportEvent> = _events.receiveAsFlow()
+
+    private var job: Job? = null
+
+    /** 이 기기 용지. 꾸민 PDF 표지를 이 크기로 그림 */
+    val pageSize: PageSize get() = page()
+
+    fun selectFormat(format: ExportFormat) = _choice.update { it.copy(format = format) }
+
+    fun selectRange(range: ExportRange) = _choice.update { it.copy(range = range) }
+
+    /** 무료면 켜려는 뜻만 남기고 결제 화면으로 */
+    fun setDecorated(on: Boolean) {
+        _choice.update { it.copy(decorated = on) }
+        // 요금제를 아직 모르면 확정을 기다려 산 사람에게 권유가 스치지 않게
+        if (on) viewModelScope.launchSafely { if (plans.awaitConfirmed() != Plan.PLUS) _events.send(ExportEvent.OpenPlus) }
+    }
+
+    fun editCover(edit: CoverEdit) {
+        when (edit) {
+            is CoverEdit.Title -> _choice.update { it.copy(cover = it.cover.copy(title = edit.title)) }
+
+            is CoverEdit.Scene -> _choice.update { it.copy(cover = it.cover.copy(art = CoverArt.Scene(edit.scene))) }
+
+            is CoverEdit.Photo -> viewModelScope.launchSafely(onFailure = { _events.trySend(ExportEvent.PhotoFailed) }) {
+                val image = edit.read()
+                _choice.update { it.copy(cover = it.cover.copy(art = CoverArt.Photo(image))) }
+            }
+        }
+    }
+
+    /** [look]은 화면이 그린 표지·기분 얼굴. 꾸미기를 켠 Plus만 씀 */
+    fun export(text: ExportText, look: ExportLook? = null) {
+        if (_busy.value) return
+        _busy.value = true
+        val choice = _choice.value
+        job =
+            // 저장소가 결과로 바꾸지 못한 실패도 알림
+            viewModelScope.launchSafely(onFailure = { _events.trySend(ExportEvent.Failed(ExportProgress.Reason.Other)) }) {
+                val decorate = look?.takeIf { choice.format == ExportFormat.PDF && choice.decorated && plans.awaitConfirmed() == Plan.PLUS }
+                val decoration = decorate?.let { PdfDecoration(choice.cover.title, it.accent, it.cover, it.faces, font()) }
+                val request = ExportRequest(choice.range, choice.format, page(), decoration)
+                var latest = ExportStage.Working(0, 0)
+                // 완료 화면에 넘기기 전까지 이 작업이 파일 주인
+                var made: ExportProgress.Done? = null
+                // 진행 화면이 떠 있어야 할 남은 시간
+                var shownFor: Job? = null
+                val reveal = launch {
+                    delay(SHOW_AFTER)
+                    _stage.value = latest
+                    shownFor = this@launchSafely.launch { delay(MIN_SHOWN) }
+                }
+                try {
+                    // 편마다 오는 진행은 화면이 받을 수 있는 만큼만
+                    repository.export(request, today(), text).conflate().collect { progress ->
+                        when (progress) {
+                            is ExportProgress.Working -> {
+                                latest = ExportStage.Working(progress.done, progress.total)
+                                if (_stage.value is ExportStage.Working) _stage.value = latest
+                            }
+
+                            ExportProgress.Finishing -> {
+                                latest = latest.copy(done = latest.total, finishing = true)
+                                if (_stage.value is ExportStage.Working) _stage.value = latest
+                            }
+
+                            is ExportProgress.Done -> {
+                                reveal.cancel()
+                                made = progress
+                                shownFor?.join()
+                                _stage.value = ExportStage.Done(progress)
+                            }
+
+                            is ExportProgress.Failed -> {
+                                reveal.cancel()
+                                shownFor?.join()
+                                _stage.value = ExportStage.Choosing
+                                _events.send(ExportEvent.Failed(progress.reason))
+                            }
+                        }
+                    }
+                } finally {
+                    reveal.cancel()
+                    if (_stage.value is ExportStage.Working) _stage.value = ExportStage.Choosing
+                    // 넘기기 전에 취소되면 아무도 지우지 않으니 여기서 지움
+                    made?.takeIf { (_stage.value as? ExportStage.Done)?.file != it }?.let { repository.close(it, shared = false) }
+                    _busy.value = false
+                }
+            }
+    }
+
+    /** 만들던 파일을 지우고 고르기로. 마무리는 멈출 수 없어 화면부터 돌리고 지우기는 끝난 뒤 */
+    fun cancel() {
+        job?.cancel()
+        if (_stage.value is ExportStage.Working) _stage.value = ExportStage.Choosing
+    }
+
+    /** 완료 화면에서 고르기로 */
+    fun close() {
+        val done = _stage.value as? ExportStage.Done ?: return
+        _stage.value = ExportStage.Choosing
+        repository.close(done.file, done.shared)
+    }
+
+    // 완료 화면째 떠나도 사본을 놓음
+    override fun onCleared() {
+        (_stage.value as? ExportStage.Done)?.let { repository.close(it.file, it.shared) }
+    }
+
+    /** 묻지 않고 기기에 둠. [folder]는 다운로드 안의 폴더 이름 */
+    fun save(folder: String) = saveWith { repository.save(it, folder) }
+
+    /**
+     * 저장 창에서 고른 곳에 복사. [discard]는 그 파일을 지움
+     * 창이 떠 있는 사이 앱이 종료되면 넘길 파일이 없어 창이 만든 빈 파일을 지우고 알림
+     */
+    fun saveTo(open: () -> Sink, discard: suspend () -> Unit) {
+        if (_stage.value is ExportStage.Done) {
+            saveWith { repository.copy(it, open, discard) }
+        } else {
+            viewModelScope.launchSafely {
+                discard()
+                _events.send(ExportEvent.Failed(ExportProgress.Reason.Other))
+            }
+        }
+    }
+
+    fun share() {
+        val done = _stage.value as? ExportStage.Done ?: return
+        _stage.value = done.copy(shared = true)
+        viewModelScope.launchSafely { _events.send(ExportEvent.Share(done.file.path, done.file.format.mimeType)) }
+    }
+
+    private fun saveWith(write: suspend (ExportProgress.Done) -> ExportSaveResult) {
+        val done = _stage.value as? ExportStage.Done ?: return
+        if (_busy.value || done.saved != null) return
+        _busy.value = true
+        viewModelScope.launchSafely(onFailure = { _events.trySend(ExportEvent.Failed(ExportProgress.Reason.Other)) }) {
+            try {
+                when (val result = write(done.file)) {
+                    is ExportSaveResult.Saved -> _stage.update { (it as? ExportStage.Done)?.copy(saved = result.place) ?: it }
+
+                    ExportSaveResult.NeedsPicker -> _events.send(
+                        ExportEvent.Pick(done.file.name.substringBeforeLast('.'), done.file.format.extension)
+                    )
+
+                    is ExportSaveResult.Failed -> _events.send(ExportEvent.Failed(result.reason))
+                }
+            } finally {
+                _busy.value = false
+            }
+        }
+    }
+
+    private companion object {
+        val SHOW_AFTER = 500.milliseconds
+        val MIN_SHOWN = 500.milliseconds
+    }
+}

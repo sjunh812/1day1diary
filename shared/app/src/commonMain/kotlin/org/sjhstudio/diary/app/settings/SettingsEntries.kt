@@ -28,6 +28,7 @@ import org.sjhstudio.diary.app.navigation.BackupOptionsKey
 import org.sjhstudio.diary.app.navigation.BackupSettingsKey
 import org.sjhstudio.diary.app.navigation.ClayLookSettingsKey
 import org.sjhstudio.diary.app.navigation.ConvenienceSettingsKey
+import org.sjhstudio.diary.app.navigation.ExportKey
 import org.sjhstudio.diary.app.navigation.FileBackupKey
 import org.sjhstudio.diary.app.navigation.FontLicenseKey
 import org.sjhstudio.diary.app.navigation.FontSettingsKey
@@ -79,6 +80,7 @@ import org.sjhstudio.diary.feature.backup.RestorePreviewRoute
 import org.sjhstudio.diary.feature.backup.RestoreProgressRoute
 import org.sjhstudio.diary.feature.backup.RestoreStatusBar
 import org.sjhstudio.diary.feature.backup.settingsBackupValue
+import org.sjhstudio.diary.feature.export.ExportRoute
 import org.sjhstudio.diary.feature.lock.LockSettingsRoute
 import org.sjhstudio.diary.feature.migration.MigrationMessage
 import org.sjhstudio.diary.feature.migration.SupportAttachSheet
@@ -165,6 +167,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
                 onListStyle = { open(ListStyleSettingsKey) },
                 onTrash = { open(TrashKey) },
                 onBackup = { open(BackupSettingsKey) },
+                onExport = { open(ExportKey) },
                 backupValue = state.backup?.let { settingsBackupValue(it.connected, it.lastSuccessAt) },
                 onLetter = { push(LetterKey) },
                 onTerms = { openWeb(LegalLinks.terms(language)) },
@@ -196,6 +199,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     entry<BackupOptionsKey>(metadata = SettingsDetailPane) { BackupOptionsRoute(onBack = pop) }
     entry<RestoreListKey>(metadata = SettingsDetailPane) { RestoreListRoute(onBack = pop, onPick = { push(RestorePreviewKey(it)) }) }
     entry<FileBackupKey>(metadata = SettingsDetailPane) { FileBackupRoute(onBack = pop) }
+    entry<ExportKey>(metadata = SettingsDetailPane) { ExportRoute(onBack = pop, onPlus = { push(PlusKey(PlusBenefit.PDF)) }) }
     entry<RestorePreviewKey>(metadata = SettingsDetailPane) { key ->
         RestorePreviewRoute(key.snapshotName, onBack = pop, onMerged = {
             pop()
@@ -381,6 +385,7 @@ private fun MigrationReportPage(onBack: () -> Unit) {
 /** 오른쪽에 열린 화면이 어느 설정 줄에서 왔는지 */
 private fun settingsPane(key: NavKey): SettingsPane? = when (key) {
     BackupSettingsKey -> SettingsPane.BACKUP
+    ExportKey -> SettingsPane.EXPORT
     TrashKey -> SettingsPane.TRASH
     FontSettingsKey -> SettingsPane.FONT
     TextSizeSettingsKey -> SettingsPane.TEXT_SIZE

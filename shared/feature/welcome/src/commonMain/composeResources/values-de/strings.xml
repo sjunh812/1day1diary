@@ -40,4 +40,11 @@
     <string name="intro_mood_point_themes">Es gibt 5 kostenlose Themen und 4 Plus-Themen</string>
     <string name="intro_close">Schließen</string>
     <string name="intro_mood_open">Stimmungsthemen ansehen</string>
+    <string name="intro_export_title">Du kannst dein Tagebuch als Datei exportieren</string>
+    <string name="intro_export_body">Speichere und teile es als PDF oder Textdatei.</string>
+    <string name="intro_export_point_range">Du kannst einen beliebigen Zeitraum auf einmal exportieren</string>
+    <string name="intro_export_point_book">Mit Plus wird das PDF wie ein Buch gestaltet</string>
+    <string name="intro_export_open">Tagebuch exportieren</string>
+    <string name="intro_export_file_pdf">PDF</string>
+    <string name="intro_export_file_text">TXT</string>
 </resources>

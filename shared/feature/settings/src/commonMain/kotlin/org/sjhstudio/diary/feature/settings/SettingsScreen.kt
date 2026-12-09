@@ -58,6 +58,7 @@ import org.sjhstudio.diary.feature.settings.resources.settings_ad_privacy
 import org.sjhstudio.diary.feature.settings.resources.settings_backup
 import org.sjhstudio.diary.feature.settings.resources.settings_convenience
 import org.sjhstudio.diary.feature.settings.resources.settings_dev_mode
+import org.sjhstudio.diary.feature.settings.resources.settings_export
 import org.sjhstudio.diary.feature.settings.resources.settings_feedback
 import org.sjhstudio.diary.feature.settings.resources.settings_font
 import org.sjhstudio.diary.feature.settings.resources.settings_group_diary
@@ -112,6 +113,7 @@ fun SettingsScreen(
     onMoodTheme: () -> Unit = {},
     onConvenience: () -> Unit = {},
     onBackup: () -> Unit = {},
+    onExport: () -> Unit = {},
     onLetter: () -> Unit = {},
     onTerms: () -> Unit = {},
     onPrivacy: () -> Unit = {},
@@ -197,6 +199,11 @@ fun SettingsScreen(
                 value = backupValue,
                 selected =
                     selected == SettingsPane.BACKUP
+            )
+            DiarySettingsRow(
+                stringResource(Res.string.settings_export),
+                onClick = onExport,
+                selected = selected == SettingsPane.EXPORT
             )
             DiarySettingsRow(
                 stringResource(Res.string.settings_trash),

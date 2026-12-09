@@ -91,13 +91,13 @@ fun DiaryPageStack(stacked: Boolean, modifier: Modifier = Modifier, front: @Comp
 
 /** 흰 종이 한 장(A판 비율) */
 @Composable
-fun DiaryPageSheet(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun DiaryPageSheet(modifier: Modifier = Modifier, paper: Color = Color.White, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     Box(
         modifier
             .size(PAGE_WIDTH, PAGE_HEIGHT)
             .shadow(SHADOW, PAGE_SHAPE, ambientColor = SHADOW_COLOR, spotColor = SHADOW_COLOR)
-            .background(Color.White, PAGE_SHAPE)
+            .background(paper, PAGE_SHAPE)
             // 실제 일기는 길어 종이 밖으로 넘칠 수 있음
             .clip(PAGE_SHAPE)
     ) {
@@ -113,7 +113,8 @@ fun DiaryPageSheet(modifier: Modifier = Modifier, content: @Composable () -> Uni
 @Composable
 fun DiaryBookStack(cover: @Composable () -> Unit, page: @Composable () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.size(BOOK_WIDTH, PAGE_HEIGHT + STACK_Y).clearAndSetSemantics {}) {
-        DiaryPageSheet(Modifier.align(Alignment.TopStart).rotate(COVER_TILT), content = cover)
+        // 표지 그림이 종이를 덮어 흰 바탕을 깔면 기울인 가장자리에 흰 테가 비침
+        DiaryPageSheet(Modifier.align(Alignment.TopStart).rotate(COVER_TILT), paper = Color.Transparent, content = cover)
         DiaryPageSheet(Modifier.align(Alignment.TopEnd).rotate(PAGE_TILT), content = page)
     }
 }

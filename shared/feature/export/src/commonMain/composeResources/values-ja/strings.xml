@@ -21,6 +21,7 @@
     <string name="export_cancel">キャンセル</string>
     <string name="export_no_space">空き容量が足りません。空き容量を増やしてからもう一度お試しください。</string>
     <string name="export_failed">ファイルを作成できませんでした。しばらくしてからもう一度お試しください。</string>
+    <string name="export_save_failed">ファイルを保存できませんでした。しばらくしてからもう一度お試しください。</string>
     <string name="export_file_prefix">1日1日記</string>
     <string name="export_sample_place">川沿いの公園</string>
     <string name="export_sample_body1">夕飯のあと、川まで歩いた。風は少し冷たかったけど、かえって気持ちよかった。\n夕焼けがきれいで、ベンチにしばらく座っていた。</string>

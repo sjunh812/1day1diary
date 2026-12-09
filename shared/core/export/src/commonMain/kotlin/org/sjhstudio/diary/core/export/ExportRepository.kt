@@ -34,6 +34,7 @@ import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.Media
 import org.sjhstudio.diary.core.model.Mood
+import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.LongWork
 
@@ -75,8 +76,8 @@ fun interface ExportImage {
 interface ExportPhotos {
     val mediaDirectory: String
 
-    /** [source]를 줄여 [target]에 씀. 읽을 수 없는 그림이면 null */
-    fun shrink(source: String, target: String): String?
+    /** [source]를 긴 변 [maxSide]로 줄여 [target]에 씀. 읽을 수 없는 그림이면 null */
+    fun shrink(source: String, target: String, maxSide: Int = PdfMetrics.PHOTO_MAX_SIDE): String?
 }
 
 /** 기본 PDF 글꼴(Pretendard)과 앱 아이콘, 꾸민 PDF면 고른 글꼴을 [directory]에 파일로 준비 */
@@ -91,6 +92,9 @@ data class ExportSummary(val count: Int, val period: ExportPeriod)
 interface ExportRepository {
     /** 고른 범위의 일기 수와 표지·쪽 머리에 쓸 기간. 기간 칩을 바꿀 때마다 바로 보임 */
     fun summary(range: ExportRange, today: LocalDate): Flow<ExportSummary>
+
+    /** 고른 사진을 표지 크기로 줄인 JPEG. 원본을 통째로 풀지 않음. 읽을 수 없는 그림이면 null */
+    suspend fun coverPhoto(picked: PickedImage): ByteArray?
 
     /** 파일을 만들며 편 단위 진행을 냄. 받는 쪽이 모으기를 그만두면 멈추고 만들던 파일을 지움 */
     fun export(request: ExportRequest, today: LocalDate, text: ExportText): Flow<ExportProgress>
@@ -122,7 +126,7 @@ sealed interface ExportSaveResult {
  * 읽기만 하고 원본은 건드리지 않음
  * 내보내기마다 공유 폴더 안에 자기 폴더를 두고 임시 파일에 쓴 뒤 이름을 바꿈. 취소·실패면 그 폴더를 바로 지움
  * 완료 화면이 둘 떠 있어도(태블릿 두 칸) 서로의 파일을 지우지 않음
- * 앱을 나가도 시스템 시간을 받아 이어 만듦(파일로 백업하기와 같음)
+ * iOS는 앱을 나가도 시스템 시간을 받아 이어 만듦(파일로 백업하기와 같음, [LongWork])
  */
 @Suppress("TooManyFunctions") // 저장소 약속 여섯과 쓰기 단계가 같은 요청·폴더를 함께 봄
 class ExportController(
@@ -189,6 +193,19 @@ class ExportController(
         }
         emit(result)
     }.flowOn(io)
+
+    override suspend fun coverPhoto(picked: PickedImage): ByteArray? = withContext(io) {
+        val work = folders.open()
+        try {
+            val source = work / PICKED_NAME
+            fileSystem.sink(source).buffer().use { sink -> picked.copy { bytes, count -> sink.write(bytes, 0, count) } }
+            photos.shrink(source.toString(), (work / COVER_PHOTO_NAME).toString(), COVER_PHOTO_SIDE)?.let {
+                fileSystem.read(it.toPath()) { readByteArray() }
+            }
+        } finally {
+            folders.delete(work)
+        }
+    }
 
     override suspend fun save(file: ExportProgress.Done, folder: String): ExportSaveResult = copying.withLock {
         withContext(io) { place(file, folder) }
@@ -436,6 +453,11 @@ class ExportController(
         const val ASSETS_FOLDER = "assets"
         const val TEMP_NAME = "export.tmp"
         const val COVER_NAME = "cover.png"
+        const val PICKED_NAME = "picked"
+        const val COVER_PHOTO_NAME = "cover.jpg"
+
+        // 표지 쪽을 그리기에 넉넉한 긴 변
+        const val COVER_PHOTO_SIDE = 1600
         const val ENTRY_GAP = "\n\n\n"
 
         // 복원 준비와 같은 여유(RestoreController)

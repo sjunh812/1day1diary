@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.update
 
 /**
  * 앱을 나가도 끝까지 이어야 하는 일(백업, 복원, 파일 만들기·가져오기, 일기 내보내기)
- * 도는 동안 플랫폼이 시스템에 시간을 받아 둠
+ * 도는 동안 iOS가 시스템에 시간을 받아 둠(BackgroundTime). Android는 프로세스가 살아 있는 동안 이어짐
  */
 class LongWork {
     private val count = MutableStateFlow(0)

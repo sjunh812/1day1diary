@@ -19,7 +19,7 @@
 - [x] T020 `ExportBuilder`(일기 → 블록, `parseRichText` 서식, 체크리스트, 찾을 수 없는 사진 건너뜀), 시험
 - [x] T021 `AndroidPdfRenderer`(`PdfDocument`+`StaticLayout`, 쪽 나눔, 사진 줄이기, 기본 PDF는 Pretendard. 고른 글꼴은 T050)
 - [x] T022 `IosPdfRenderer`(`CGPDFContext`+Core Text, 같은 쪽 모양. UIGraphics 문맥은 스레드에 묶여 코루틴과 맞지 않아 쓰지 않음)
-- [x] T023 `ExportRepository`(200편씩, 진행률, 취소·실패 때 임시 파일 지움, 공간 부족 구분, 파일로 백업하기처럼 `LongWork`로 앱을 나가도 시스템 시간을 받아 이어 만듦. 이어짐을 보장하지 못해 "앱을 나가도" 안내는 두지 않음), 시험
+- [x] T023 `ExportRepository`(200편씩, 진행률, 취소·실패 때 임시 파일 지움, 공간 부족 구분, 파일로 백업하기처럼 `LongWork`로 iOS는 앱을 나가도 시스템 시간을 받아 이어 만듦. Android는 프로세스가 살아 있는 동안 이어짐. 이어짐을 보장하지 못해 "앱을 나가도" 안내는 두지 않음), 시험
 - [x] T024 새 모듈 `shared/feature/export` 화면·화면 모델(형식 두 칸, 기간 칩, 편 수, [N편 내보내기], 0.5초 넘으면 진행·[취소], 일기 없음, 실패 알림, 고정 견본 미리보기 1편 한 장·2편 이상 두 장, 왼쪽 위 "예시" 표시), 설정 "내보내기" 줄·길·두 칸, 아홉 언어, 프리뷰, iOS 화면 시험
 
 ## US3 한 편 내보내기 (P1, 무료)

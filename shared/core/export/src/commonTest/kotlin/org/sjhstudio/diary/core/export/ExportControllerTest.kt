@@ -41,12 +41,14 @@ import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.Media
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.Mood
+import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.platform.LongWork
 
 class ExportControllerTest {
     private val database = Room.inMemoryDatabaseBuilder(DiaryDatabaseConstructor::initialize).configured().build()
     private val fileSystem = FakeFileSystem()
     private val renderer = FakeRenderer()
+    private val photos = FakePhotos()
     private val longWork = LongWork()
     private var freeBytes = Long.MAX_VALUE
     private val today = LocalDate(2026, 11, 30)
@@ -59,7 +61,7 @@ class ExportControllerTest {
         entries = database.entryDao(),
         media = database.mediaDao(),
         renderer = renderer,
-        photos = FakePhotos(),
+        photos = photos,
         assets = { directory, chosen -> PdfAssets(chosenFont = chosen?.let { copyFont(directory, it) }) },
         longWork = longWork,
         saver = saver,
@@ -446,6 +448,18 @@ class ExportControllerTest {
         assertFalse(longWork.running.first())
     }
 
+    @Test
+    fun cover_photo_is_shrunk_to_cover_size_and_leaves_nothing() = runTest {
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+        val jpeg = repository.coverPhoto(picked("jpeg"))
+        assertEquals("jpeg", jpeg?.decodeToString())
+        assertEquals(listOf(1600), photos.sides)
+        assertNull(repository.coverPhoto(picked(BROKEN)))
+        assertEquals(emptyList(), leftovers())
+    }
+
+    private fun picked(content: String) = PickedImage { write -> content.encodeToByteArray().let { write(it, it.size) } }
+
     private val ExportProgress.Done.work get() = path.toPath().parent!!
 
     // 내보내기 폴더에 남은 것
@@ -492,7 +506,10 @@ class ExportControllerTest {
     private inner class FakePhotos : ExportPhotos {
         override val mediaDirectory = MEDIA
 
-        override fun shrink(source: String, target: String): String? {
+        val sides = mutableListOf<Int>()
+
+        override fun shrink(source: String, target: String, maxSide: Int): String? {
+            sides += maxSide
             if (fileSystem.read(source.toPath()) { readUtf8() } == BROKEN) return null
             fileSystem.copy(source.toPath(), target.toPath())
             return target

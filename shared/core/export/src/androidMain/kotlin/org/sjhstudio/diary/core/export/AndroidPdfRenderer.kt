@@ -20,6 +20,7 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
 import java.io.File
+import java.io.IOException
 import org.sjhstudio.diary.core.export.PdfMetrics as M
 import org.sjhstudio.diary.core.model.RichStyle
 import org.sjhstudio.diary.core.model.RichText
@@ -109,8 +110,14 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
     }
 
     override fun finish() {
-        parts.page?.let(::closePage)
         try {
+            // 마지막 쪽을 쓰다 실패해도(공간 부족) 열린 문서를 닫음. 합치기는 실패해도 스스로 닫음
+            try {
+                parts.page?.let(::closePage)
+            } catch (e: IOException) {
+                parts.close()
+                throw e
+            }
             parts.finish()
         } finally {
             bitmaps.recycle()
@@ -132,7 +139,7 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
         val info = PdfDocument.PageInfo.Builder(width.toInt(), height.toInt(), pageNumber).create()
         val open = parts.startPage(info)
         // 표지는 한 번만 그려 첫 묶음과 함께 풀어 줌
-        decorated?.cover?.let(BitmapFactory::decodeFile)?.let {
+        decorated?.cover?.let(::decode)?.let {
             open.canvas.drawBitmap(it, null, RectF(0f, 0f, width, height), photoPaint)
             parts.take(it)
         }
@@ -208,7 +215,7 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
             y += M.PHOTO_GAP
             if (y + cellHeight > bottom) newPage()
             row.forEachIndexed { index, path ->
-                val bitmap = BitmapFactory.decodeFile(path) ?: return@forEachIndexed
+                val bitmap = decode(path) ?: return@forEachIndexed
                 val left = M.MARGIN + index * (cell + M.PHOTO_GAP)
                 canvas.drawBitmap(
                     bitmap,
@@ -284,6 +291,13 @@ private class PdfBitmaps(icon: String?) {
         icon?.recycle()
         faces.values.forEach { it?.recycle() }
     }
+}
+
+// 메모리가 모자라면 이 파일을 만들 수 없어 쓰기 실패로 알림. Error라 바깥 안전망이 못 잡음
+private fun decode(path: String): Bitmap? = try {
+    BitmapFactory.decodeFile(path)
+} catch (_: OutOfMemoryError) {
+    throw IOException("그림을 풀 메모리가 모자람")
 }
 
 private fun StaticLayout.lineHeightAt(line: Int) = (getLineBottom(line) - getLineTop(line)).toFloat()

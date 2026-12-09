@@ -18,7 +18,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +34,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import okio.Sink
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
@@ -53,6 +51,7 @@ import org.sjhstudio.diary.core.export.PageSize
 import org.sjhstudio.diary.core.export.period
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.model.Entry
+import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.testing.FakePlanRepository
 
@@ -73,7 +72,10 @@ class ExportViewModelTest {
     }
 
     private fun viewModel(): ExportViewModel {
-        val factory = viewModelFactory { initializer { ExportViewModel(repository, plans, { FONT }, { TODAY }, { PageSize.A4 }) } }
+        val factory =
+            viewModelFactory {
+                initializer { ExportViewModel(repository, plans, { FONT }, { TODAY }, { PageSize.A4 }, decode = { FakeImage }) }
+            }
         return ViewModelProvider.create(store, factory)[ExportViewModel::class]
     }
 
@@ -143,14 +145,15 @@ class ExportViewModelTest {
         assertFalse(viewModel.busy.value)
     }
 
-    // 마무리는 멈출 수 없어도 누르면 바로 고르기로 돌아가고, 끝날 때까지 다시 만들기만 막음
+    // 마무리는 멈출 수 없어 취소를 받지 않고 끝까지 감
     @Test
-    fun cancel_while_finishing_goes_back_at_once() = runTest {
+    fun cancel_while_finishing_is_ignored() = runTest {
         val merged = CompletableDeferred<Unit>()
         repository.progress = flow {
             emit(ExportProgress.Working(1, 1))
             emit(ExportProgress.Finishing)
-            withContext(NonCancellable) { merged.await() }
+            merged.await()
+            emit(PDF)
         }
         val viewModel = viewModel()
 
@@ -159,11 +162,10 @@ class ExportViewModelTest {
         viewModel.cancel()
         runCurrent()
 
-        assertEquals(ExportStage.Choosing, viewModel.stage.value)
-        assertTrue(viewModel.busy.value)
+        assertEquals(ExportStage.Working(1, 1, finishing = true), viewModel.stage.value)
         merged.complete(Unit)
         advanceUntilIdle()
-        assertEquals(ExportStage.Choosing, viewModel.stage.value)
+        assertEquals(ExportStage.Done(PDF), viewModel.stage.value)
         assertFalse(viewModel.busy.value)
     }
 
@@ -193,7 +195,7 @@ class ExportViewModelTest {
         advanceUntilIdle()
 
         assertTrue(removed)
-        assertEquals(listOf<ExportEvent>(ExportEvent.Failed(ExportProgress.Reason.Other)), events)
+        assertEquals(listOf<ExportEvent>(ExportEvent.SaveFailed(ExportProgress.Reason.Other)), events)
     }
 
     @Test
@@ -232,7 +234,7 @@ class ExportViewModelTest {
         viewModel.save("1일1일기")
         advanceUntilIdle()
 
-        assertEquals(listOf<ExportEvent>(ExportEvent.Failed(ExportProgress.Reason.NoSpace)), events)
+        assertEquals(listOf<ExportEvent>(ExportEvent.SaveFailed(ExportProgress.Reason.NoSpace)), events)
         assertEquals(ExportStage.Done(PDF), viewModel.stage.value)
         assertFalse(viewModel.busy.value)
     }
@@ -257,7 +259,7 @@ class ExportViewModelTest {
         viewModel.save("1일1일기")
         advanceUntilIdle()
 
-        assertEquals(listOf<ExportEvent>(ExportEvent.Failed(ExportProgress.Reason.Other)), events)
+        assertEquals(listOf<ExportEvent>(ExportEvent.SaveFailed(ExportProgress.Reason.Other)), events)
         assertFalse(viewModel.busy.value)
     }
 
@@ -331,13 +333,40 @@ class ExportViewModelTest {
         val events = collectEvents(viewModel)
 
         viewModel.setDecorated(true)
-        viewModel.export(FakeText, Look)
+        viewModel.export(FakeText) { Look }
         runCurrent()
         plans.known.value = true
         advanceUntilIdle()
 
         assertTrue(events.isEmpty())
         assertNotNull(repository.requested?.decoration)
+    }
+
+    // 그림을 찍는 동안 다시 눌러도 한 번만 찍음. 찍지 못하면 알림
+    @Test
+    fun capturing_the_book_look_blocks_a_second_press_and_failure_is_told() = runTest {
+        plans.plan.value = Plan.PLUS
+        val viewModel = viewModel()
+        val events = collectEvents(viewModel)
+        viewModel.setDecorated(true)
+        val gate = CompletableDeferred<Unit>()
+        var captures = 0
+        val look: suspend () -> ExportLook = {
+            captures++
+            gate.await()
+            throw IllegalStateException()
+        }
+
+        viewModel.export(FakeText, look)
+        runCurrent()
+        assertTrue(viewModel.busy.value)
+        viewModel.export(FakeText, look)
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(1, captures)
+        assertFalse(viewModel.busy.value)
+        assertEquals(listOf<ExportEvent>(ExportEvent.Failed(ExportProgress.Reason.Other)), events)
     }
 
     @Test
@@ -351,7 +380,7 @@ class ExportViewModelTest {
 
         assertEquals(listOf<ExportEvent>(ExportEvent.OpenPlus), events)
         assertFalse(viewModel.plus.value)
-        viewModel.export(FakeText, Look)
+        viewModel.export(FakeText) { Look }
         advanceUntilIdle()
         assertNull(repository.requested?.decoration)
     }
@@ -365,7 +394,7 @@ class ExportViewModelTest {
 
         plans.plan.value = Plan.PLUS
         advanceUntilIdle()
-        viewModel.export(FakeText, Look)
+        viewModel.export(FakeText) { Look }
         advanceUntilIdle()
 
         assertTrue(viewModel.plus.value)
@@ -379,14 +408,14 @@ class ExportViewModelTest {
     fun plus_user_without_book_style_or_with_text_gets_plain_file() = runTest {
         plans.plan.value = Plan.PLUS
         val viewModel = viewModel()
-        viewModel.export(FakeText, Look)
+        viewModel.export(FakeText) { Look }
         advanceUntilIdle()
         assertNull(repository.requested?.decoration)
 
         viewModel.close()
         viewModel.setDecorated(true)
         viewModel.selectFormat(ExportFormat.TEXT)
-        viewModel.export(FakeText, Look)
+        viewModel.export(FakeText) { Look }
         advanceUntilIdle()
         assertNull(repository.requested?.decoration)
     }
@@ -396,12 +425,14 @@ class ExportViewModelTest {
         val viewModel = viewModel()
         val events = collectEvents(viewModel)
 
-        viewModel.editCover(CoverEdit.Photo { FakeImage })
+        viewModel.editCover(CoverEdit.Photo(picked))
         advanceUntilIdle()
         assertEquals(FakeImage, (viewModel.choice.value.cover.art as? CoverArt.Photo)?.image)
 
         viewModel.editCover(CoverEdit.Scene(DiaryCoverScene.SNOW))
-        viewModel.editCover(CoverEdit.Photo { throw IllegalStateException() })
+        // 읽을 수 없는 그림
+        repository.cover = null
+        viewModel.editCover(CoverEdit.Photo(picked))
         advanceUntilIdle()
         assertEquals(CoverArt.Scene(DiaryCoverScene.SNOW), viewModel.choice.value.cover.art)
         assertEquals(listOf<ExportEvent>(ExportEvent.PhotoFailed), events)
@@ -432,6 +463,9 @@ class ExportViewModelTest {
     private class FakeExportRepository : ExportRepository {
         var progress: Flow<ExportProgress> = emptyFlow()
         var requested: ExportRequest? = null
+        var cover: ByteArray? = byteArrayOf(1)
+
+        override suspend fun coverPhoto(picked: PickedImage): ByteArray? = cover
         private val counts = MutableStateFlow(mapOf<ExportRange, Int>(ExportRange.ThisMonth to 1, ExportRange.All to 30))
 
         override fun summary(range: ExportRange, today: LocalDate): Flow<ExportSummary> =
@@ -478,6 +512,8 @@ class ExportViewModelTest {
     }
 
     /** 그릴 일 없는 사진 자리 */
+    private val picked = PickedImage { }
+
     private object FakeImage : ImageBitmap {
         override val width = 1
         override val height = 1

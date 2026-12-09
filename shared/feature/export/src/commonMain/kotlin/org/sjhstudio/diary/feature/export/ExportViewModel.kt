@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -19,8 +20,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import okio.Sink
+import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.sjhstudio.diary.core.data.PlanRepository
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.export.ExportFormat
@@ -35,6 +38,7 @@ import org.sjhstudio.diary.core.export.ExportText
 import org.sjhstudio.diary.core.export.PageSize
 import org.sjhstudio.diary.core.export.PdfDecoration
 import org.sjhstudio.diary.core.model.DiaryFont
+import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.ui.WhileUiSubscribed
 import org.sjhstudio.diary.core.ui.launchSafely
@@ -82,8 +86,7 @@ sealed interface CoverEdit {
 
     data class Scene(val scene: DiaryCoverScene) : CoverEdit
 
-    /** [read]는 고른 사진을 줄여 읽음 */
-    class Photo(val read: suspend () -> ImageBitmap) : CoverEdit
+    class Photo(val picked: PickedImage) : CoverEdit
 }
 
 /** 한 번만 일어날 일 */
@@ -94,6 +97,9 @@ sealed interface ExportEvent {
     data class Pick(val name: String, val extension: String) : ExportEvent
 
     data class Failed(val reason: ExportProgress.Reason) : ExportEvent
+
+    /** 다 만든 파일을 기기에 두지 못함. 파일은 완료 화면에 그대로 */
+    data class SaveFailed(val reason: ExportProgress.Reason) : ExportEvent
 
     /** 무료 사용자가 책처럼 꾸미기를 누름 */
     data object OpenPlus : ExportEvent
@@ -115,7 +121,8 @@ class ExportViewModel(
     private val font: suspend () -> DiaryFont,
     private val today: () -> LocalDate,
     private val page: () -> PageSize,
-    initial: ExportRange = ExportRange.ThisMonth
+    initial: ExportRange = ExportRange.ThisMonth,
+    private val decode: suspend (ByteArray) -> ImageBitmap = { withContext(Dispatchers.Default) { it.decodeToImageBitmap() } }
 ) : ViewModel() {
     private val _choice = MutableStateFlow(ExportChoice(range = initial))
     val choice: StateFlow<ExportChoice> = _choice.asStateFlow()
@@ -166,23 +173,25 @@ class ExportViewModel(
             is CoverEdit.Scene -> _choice.update { it.copy(cover = it.cover.copy(art = CoverArt.Scene(edit.scene))) }
 
             is CoverEdit.Photo -> viewModelScope.launchSafely(onFailure = { _events.trySend(ExportEvent.PhotoFailed) }) {
-                val image = edit.read()
+                val jpeg = repository.coverPhoto(edit.picked)
+                if (jpeg == null) {
+                    _events.send(ExportEvent.PhotoFailed)
+                    return@launchSafely
+                }
+                val image = decode(jpeg)
                 _choice.update { it.copy(cover = it.cover.copy(art = CoverArt.Photo(image))) }
             }
         }
     }
 
-    /** [look]은 화면이 그린 표지·기분 얼굴. 꾸미기를 켠 Plus만 씀 */
-    fun export(text: ExportText, look: ExportLook? = null) {
+    /** [look]은 화면이 그려 둔 표지·기분 얼굴을 찍음. 꾸미기를 켠 Plus만 부르고, 찍는 동안에도 버튼은 막혀 있음 */
+    fun export(text: ExportText, look: (suspend () -> ExportLook)? = null) {
         if (_busy.value) return
         _busy.value = true
         val choice = _choice.value
         job =
             // 저장소가 결과로 바꾸지 못한 실패도 알림
             viewModelScope.launchSafely(onFailure = { _events.trySend(ExportEvent.Failed(ExportProgress.Reason.Other)) }) {
-                val decorate = look?.takeIf { choice.format == ExportFormat.PDF && choice.decorated && plans.awaitConfirmed() == Plan.PLUS }
-                val decoration = decorate?.let { PdfDecoration(choice.cover.title, it.accent, it.cover, it.faces, font()) }
-                val request = ExportRequest(choice.range, choice.format, page(), decoration)
                 var latest = ExportStage.Working(0, 0)
                 // 완료 화면에 넘기기 전까지 이 작업이 파일 주인
                 var made: ExportProgress.Done? = null
@@ -194,6 +203,12 @@ class ExportViewModel(
                     shownFor = this@launchSafely.launch { delay(MIN_SHOWN) }
                 }
                 try {
+                    val decorate = look?.takeIf {
+                        choice.format == ExportFormat.PDF && choice.decorated &&
+                            plans.awaitConfirmed() == Plan.PLUS
+                    }
+                    val decoration = decorate?.invoke()?.let { PdfDecoration(choice.cover.title, it.accent, it.cover, it.faces, font()) }
+                    val request = ExportRequest(choice.range, choice.format, page(), decoration)
                     // 편마다 오는 진행은 화면이 받을 수 있는 만큼만
                     repository.export(request, today(), text).conflate().collect { progress ->
                         when (progress) {
@@ -232,8 +247,9 @@ class ExportViewModel(
             }
     }
 
-    /** 만들던 파일을 지우고 고르기로. 마무리는 멈출 수 없어 화면부터 돌리고 지우기는 끝난 뒤 */
+    /** 만들던 파일을 지우고 고르기로. 마무리(파일 닫기)는 멈출 수 없어 받지 않음 */
     fun cancel() {
+        if ((_stage.value as? ExportStage.Working)?.finishing == true) return
         job?.cancel()
         if (_stage.value is ExportStage.Working) _stage.value = ExportStage.Choosing
     }
@@ -263,7 +279,7 @@ class ExportViewModel(
         } else {
             viewModelScope.launchSafely {
                 discard()
-                _events.send(ExportEvent.Failed(ExportProgress.Reason.Other))
+                _events.send(ExportEvent.SaveFailed(ExportProgress.Reason.Other))
             }
         }
     }
@@ -278,7 +294,7 @@ class ExportViewModel(
         val done = _stage.value as? ExportStage.Done ?: return
         if (_busy.value || done.saved != null) return
         _busy.value = true
-        viewModelScope.launchSafely(onFailure = { _events.trySend(ExportEvent.Failed(ExportProgress.Reason.Other)) }) {
+        viewModelScope.launchSafely(onFailure = { _events.trySend(ExportEvent.SaveFailed(ExportProgress.Reason.Other)) }) {
             try {
                 when (val result = write(done.file)) {
                     is ExportSaveResult.Saved -> _stage.update { (it as? ExportStage.Done)?.copy(saved = result.place) ?: it }
@@ -287,7 +303,7 @@ class ExportViewModel(
                         ExportEvent.Pick(done.file.name.substringBeforeLast('.'), done.file.format.extension)
                     )
 
-                    is ExportSaveResult.Failed -> _events.send(ExportEvent.Failed(result.reason))
+                    is ExportSaveResult.Failed -> _events.send(ExportEvent.SaveFailed(result.reason))
                 }
             } finally {
                 _busy.value = false

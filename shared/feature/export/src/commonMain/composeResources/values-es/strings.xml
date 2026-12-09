@@ -21,6 +21,7 @@
     <string name="export_cancel">Cancelar</string>
     <string name="export_no_space">No hay suficiente espacio. Libera algo de espacio y vuelve a intentarlo.</string>
     <string name="export_failed">No se pudo crear el archivo. Inténtalo de nuevo más tarde.</string>
+    <string name="export_save_failed">No se pudo guardar el archivo. Inténtalo de nuevo más tarde.</string>
     <string name="export_file_prefix">1Day1Diary</string>
     <string name="export_sample_place">Parque junto al río</string>
     <string name="export_sample_body1">Después de cenar caminé hasta el río. El viento estaba algo frío, pero se sentía bien.\nEl atardecer era tan bonito que me quedé un buen rato en un banco.</string>

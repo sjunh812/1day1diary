@@ -24,7 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -38,20 +37,16 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.vinceglb.filekit.FileKit
-import io.github.vinceglb.filekit.ImageFormat
 import io.github.vinceglb.filekit.PlatformFile
-import io.github.vinceglb.filekit.compressImage
 import io.github.vinceglb.filekit.delete
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
 import io.github.vinceglb.filekit.sink
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import io.github.vinceglb.filekit.source
 import kotlinx.datetime.LocalDate
-import org.jetbrains.compose.resources.decodeToImageBitmap
+import kotlinx.io.buffered
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -97,6 +92,7 @@ import org.sjhstudio.diary.core.export.ExportRange
 import org.sjhstudio.diary.core.export.ExportText
 import org.sjhstudio.diary.core.export.period
 import org.sjhstudio.diary.core.model.DateRange
+import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.ui.DiaryRangeSheet
 import org.sjhstudio.diary.core.ui.KeepScreenOn
 import org.sjhstudio.diary.core.ui.MoodFace
@@ -104,7 +100,6 @@ import org.sjhstudio.diary.core.ui.OkioSink
 import org.sjhstudio.diary.core.ui.export.exportFooterIcon
 import org.sjhstudio.diary.core.ui.export.exportFooterName
 import org.sjhstudio.diary.core.ui.grouped
-import org.sjhstudio.diary.core.ui.launchSafely
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.core.ui.rememberShareFile
 import org.sjhstudio.diary.core.ui.rememberToday
@@ -140,6 +135,7 @@ import org.sjhstudio.diary.feature.export.resources.export_progress_label
 import org.sjhstudio.diary.feature.export.resources.export_progress_value
 import org.sjhstudio.diary.feature.export.resources.export_sample
 import org.sjhstudio.diary.feature.export.resources.export_save
+import org.sjhstudio.diary.feature.export.resources.export_save_failed
 import org.sjhstudio.diary.feature.export.resources.export_saved
 import org.sjhstudio.diary.feature.export.resources.export_saved_downloads
 import org.sjhstudio.diary.feature.export.resources.export_saved_files
@@ -177,7 +173,6 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
     val accent = DiaryTheme.brand.light.accent
     val decorated = choice.decorated && plus && choice.format == ExportFormat.PDF
     val layers = rememberExportArtLayers()
-    val scope = rememberCoroutineScope()
     val share = rememberShareFile()
     val toast = remember { DiaryToastState() }
     // 묻지 않고 둘 수 없는 기기(Android 9 이하)만 저장 창으로 고름
@@ -187,14 +182,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
         }
     val photoPicker =
         rememberFilePickerLauncher(FileKitType.Image) { file: PlatformFile? ->
-            file?.let { picked ->
-                viewModel.editCover(
-                    CoverEdit.Photo {
-                        val bytes = FileKit.compressImage(picked, ImageFormat.JPEG, COVER_QUALITY, COVER_SIDE, COVER_SIDE)
-                        withContext(Dispatchers.Default) { bytes.decodeToImageBitmap() }
-                    }
-                )
-            }
+            file?.let { viewModel.editCover(CoverEdit.Photo(it.picked())) }
         }
     val coverActions =
         remember(viewModel, photoPicker) {
@@ -211,6 +199,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
                 is ExportEvent.Share -> share(event.path, event.mimeType)
                 is ExportEvent.Pick -> picker.launch(suggestedName = event.name, defaultExtension = event.extension)
                 is ExportEvent.Failed -> toast.show(getString(failedText(event.reason)))
+                is ExportEvent.SaveFailed -> toast.show(getString(saveFailedText(event.reason)))
                 ExportEvent.OpenPlus -> openPlus()
                 ExportEvent.PhotoFailed -> toast.show(getString(Res.string.export_cover_photo_failed))
             }
@@ -251,14 +240,8 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
                     onDecorate = viewModel::setDecorated,
                     cover = coverActions,
                     onExport = {
-                        if (decorated) {
-                            // 그림을 찍지 못해도 눌린 버튼이 말없이 끝나지 않게
-                            scope.launchSafely(onFailure = {
-                                scope.launchSafely { toast.show(getString(failedText(ExportProgress.Reason.Other))) }
-                            }) { viewModel.export(text, layers.capture(accent.toArgb().toLong() and ARGB)) }
-                        } else {
-                            viewModel.export(text)
-                        }
+                        val argb = accent.toArgb().toLong() and ARGB
+                        viewModel.export(text, look = if (decorated) ({ layers.capture(argb) }) else null)
                     },
                     onBack = onBack
                 )
@@ -286,6 +269,11 @@ private fun exportTitle(range: ExportRange, text: ExportText, today: LocalDate, 
 private fun failedText(reason: ExportProgress.Reason) = when (reason) {
     ExportProgress.Reason.NoSpace -> Res.string.export_no_space
     else -> Res.string.export_failed
+}
+
+private fun saveFailedText(reason: ExportProgress.Reason) = when (reason) {
+    ExportProgress.Reason.NoSpace -> Res.string.export_no_space
+    else -> Res.string.export_save_failed
 }
 
 @Composable
@@ -556,6 +544,8 @@ fun ExportWorkingScreen(working: ExportStage.Working, format: ExportFormat, onCa
             Modifier.widthIn(
                 max = DiaryWriteSize.settingsMax
             ).fillMaxWidth().padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x3),
+            // 파일을 닫는 동안은 멈출 수 없음
+            enabled = !working.finishing,
             kind = DiaryButtonKind.Secondary,
             size = DiaryButtonSize.XLarge
         )
@@ -638,6 +628,19 @@ private fun savedText(done: ExportStage.Done): String = when (done.saved) {
 }
 
 // 표지 사진은 쪽 너비(595pt)의 두 배 남짓이면 인쇄에도 충분
-private const val COVER_SIDE = 1600
-private const val COVER_QUALITY = 85
+
+/** 한 번에 읽는 조각 크기 */
+private const val PICK_CHUNK = 64 * 1024
+
+// 원본을 통째로 메모리에 올리지 않고 조각으로 넘김(쓰기 화면과 같음)
+private fun PlatformFile.picked() = PickedImage { write ->
+    source().buffered().use { source ->
+        val chunk = ByteArray(PICK_CHUNK)
+        while (true) {
+            val read = source.readAtMostTo(chunk)
+            if (read < 0) break
+            write(chunk, read)
+        }
+    }
+}
 private const val ARGB = 0xFFFFFFFFL

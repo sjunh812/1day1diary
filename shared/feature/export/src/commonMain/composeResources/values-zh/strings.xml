@@ -21,6 +21,7 @@
     <string name="export_cancel">取消</string>
     <string name="export_no_space">儲存空間不足。請釋放一些空間後再試一次。</string>
     <string name="export_failed">無法製作檔案，請稍後再試。</string>
+    <string name="export_save_failed">無法儲存檔案，請稍後再試。</string>
     <string name="export_file_prefix">1日1日記</string>
     <string name="export_sample_place">河濱公園</string>
     <string name="export_sample_body1">晚餐後散步到河邊。風有點涼，反而很舒服。\n夕陽太美了，在長椅上坐了好久。</string>

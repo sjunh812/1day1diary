@@ -43,9 +43,10 @@ internal class PdfParts(private val target: File) {
         if (heldBytes >= partBytes || pages >= PART_PAGES) writePart()
     }
 
+    /** 실패해도 스스로 닫음 */
     fun finish() {
-        if (pages > 0 || parts.isEmpty()) writePart()
         try {
+            if (pages > 0 || parts.isEmpty()) writePart()
             if (parts.size == 1) {
                 if (!parts.single().renameTo(target)) throw IOException("rename failed")
             } else {

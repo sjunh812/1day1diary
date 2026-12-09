@@ -71,7 +71,16 @@ private fun ArtBoard(layers: ExportArtLayers, page: PageSize, cover: @Composable
 
 private fun Modifier.recordInto(layer: GraphicsLayer) = drawWithContent { layer.record { this@drawWithContent.drawContent() } }
 
-private fun ImageBitmap.asExportImage() = ExportImage { encodePng() }
+private fun ImageBitmap.asExportImage(): ExportImage = OnceImage(this)
+
+/** 파일로 한 번 바꾼 뒤 그림을 놓음. 표지는 수십 MB라 만드는 내내 쥐지 않게 */
+private class OnceImage(private var bitmap: ImageBitmap?) : ExportImage {
+    override fun png(): ByteArray? {
+        val image = bitmap ?: return null
+        bitmap = null
+        return image.encodePng()
+    }
+}
 
 /** PNG로. 바꾸지 못하면 null */
 internal expect fun ImageBitmap.encodePng(): ByteArray?

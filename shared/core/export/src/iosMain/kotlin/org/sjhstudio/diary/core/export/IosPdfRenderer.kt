@@ -164,7 +164,6 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
     private val footer = TextStyle(font(regularFont, M.FOOTER_SIZE, bold = false), M.FOOTER_SIZE, inkSecondary)
     private val headerStyle = TextStyle(font(regularFont, M.HEADER_SIZE, bold = false), M.HEADER_LINE, inkSecondary)
     private val icon = style.assets.icon?.let(::image)
-    private val cover = decorated?.cover?.let(::image)
 
     // 기분 얼굴은 열다섯 장뿐이라 처음 쓸 때 한 번 읽음
     private val faces = mutableMapOf<String, CGImageRef?>()
@@ -239,7 +238,7 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
         listOf(title, heading, details, body, footer, headerStyle).forEach(TextStyle::release)
         listOfNotNull(regularFont, semiBoldFont, boldFont).distinct().forEach(::CGFontRelease)
         (listOf(ink, inkSecondary, inkRule, accent) + markColors.values).forEach(::CGColorRelease)
-        (listOf(icon, cover) + faces.values).filterNotNull().forEach(::CGImageRelease)
+        (listOf(icon) + faces.values).filterNotNull().forEach(::CGImageRelease)
     }
 
     /** Core Graphics는 쓰기 실패(공간 부족 등)를 알리지 않아 다시 열어 쪽 수를 셈 */
@@ -256,7 +255,11 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
     private fun drawCover() {
         if (pageOpen) closePage()
         CGPDFContextBeginPage(context, null)
-        cover?.let { CGContextDrawImage(context, CGRectMake(0.0, 0.0, width, height), it) }
+        // 표지는 한 번만 그려 바로 놓음
+        decorated?.cover?.let(::image)?.let {
+            CGContextDrawImage(context, CGRectMake(0.0, 0.0, width, height), it)
+            CGImageRelease(it)
+        }
         CGPDFContextEndPage(context)
         pageNumber++
     }

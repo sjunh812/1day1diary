@@ -162,6 +162,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
     val key = (initial as? ExportRange.Single)?.let { "export-${it.entryId}" } ?: "export"
     val viewModel = koinViewModel<ExportViewModel>(key = key) { parametersOf(initial) }
     val choice by viewModel.choice.collectAsStateWithLifecycle()
+    val coverDraft by viewModel.coverDraft.collectAsStateWithLifecycle()
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val preview by viewModel.preview.collectAsStateWithLifecycle()
     val count = summary?.count
@@ -189,9 +190,12 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
     val coverActions =
         remember(viewModel, photoPicker) {
             ExportCoverActions(
+                onOpen = viewModel::openCover,
                 onTitle = { viewModel.editCover(CoverEdit.Title(it)) },
                 onScene = { viewModel.editCover(CoverEdit.Scene(it)) },
-                onPickPhoto = photoPicker::launch
+                onPickPhoto = photoPicker::launch,
+                onDone = viewModel::commitCover,
+                onDismiss = viewModel::discardCover
             )
         }
     val openPlus by rememberUpdatedState(onPlus)
@@ -242,6 +246,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
                     onRange = viewModel::selectRange,
                     onDecorate = viewModel::setDecorated,
                     cover = coverActions,
+                    coverDraft = coverDraft,
                     onExport = {
                         val argb = accent.toArgb().toLong() and ARGB
                         viewModel.export(text, look = if (decorated) ({ layers.capture(argb) }) else null)
@@ -259,7 +264,14 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
 }
 
 /** 표지 시트에서 고르는 일 */
-class ExportCoverActions(val onTitle: (String) -> Unit, val onScene: (DiaryCoverScene) -> Unit, val onPickPhoto: () -> Unit)
+class ExportCoverActions(
+    val onOpen: () -> Unit,
+    val onTitle: (String) -> Unit,
+    val onScene: (DiaryCoverScene) -> Unit,
+    val onPickPhoto: () -> Unit,
+    val onDone: () -> Unit,
+    val onDismiss: () -> Unit
+)
 
 /** 쪽 머리·표지에 쓰는 기간 이름. 전체는 실제 쓴 기간, 읽기 전에는 "전체" */
 @Composable
@@ -295,11 +307,11 @@ fun ExportScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     titlePeriod: ExportPeriod? = null,
-    preview: List<ExportPreviewEntry>? = emptyList()
+    preview: List<ExportPreviewEntry>? = emptyList(),
+    coverDraft: ExportCover? = null
 ) {
     val colors = DiaryTheme.colors
     var picking by rememberSaveable { mutableStateOf(false) }
-    var editingCover by rememberSaveable { mutableStateOf(false) }
     val decorated = choice.decorated && plus && choice.format == ExportFormat.PDF
     val period = exportTitle(choice.range, text, today, titlePeriod)
     val accent = DiaryTheme.brand.light.accent
@@ -367,7 +379,7 @@ fun ExportScreen(
                     if (decorated) {
                         DiarySettingsRow(
                             stringResource(Res.string.export_cover),
-                            onClick = { editingCover = true },
+                            onClick = cover.onOpen,
                             // 제목을 비우면 기간이 표지에 들어가 위 견본이 보여 줌
                             value = choice.cover.title.takeIf { it.isNotBlank() }?.let {
                                 stringResource(Res.string.export_cover_value, it, coverArtName(choice.cover.art))
@@ -390,15 +402,16 @@ fun ExportScreen(
             }
         }
     }
-    if (editingCover && decorated) {
+    if (coverDraft != null && decorated) {
         ExportCoverSheet(
-            cover = choice.cover,
+            cover = coverDraft,
             period = period,
             accent = accent,
             onTitle = cover.onTitle,
             onScene = cover.onScene,
             onPickPhoto = cover.onPickPhoto,
-            onDismiss = { editingCover = false }
+            onDone = cover.onDone,
+            onDismiss = cover.onDismiss
         )
     }
     if (picking) {

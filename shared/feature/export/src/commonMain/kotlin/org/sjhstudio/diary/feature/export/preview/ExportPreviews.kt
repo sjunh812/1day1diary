@@ -22,7 +22,7 @@ import org.sjhstudio.diary.feature.export.rememberExportText
 
 private val Today = LocalDate(2026, 11, 30)
 
-private val NoCover = ExportCoverActions({}, {}, {})
+private val NoCover = ExportCoverActions({}, {}, {}, {}, {}, {})
 
 @Composable
 private fun Screen(choice: ExportChoice, count: Int?, plus: Boolean = false) = ExportScreen(
@@ -59,6 +59,7 @@ private fun CoverSheet(dark: Boolean) = DiaryTheme(darkTheme = dark) {
         onTitle = {},
         onScene = {},
         onPickPhoto = {},
+        onDone = {},
         onDismiss = {}
     )
 }

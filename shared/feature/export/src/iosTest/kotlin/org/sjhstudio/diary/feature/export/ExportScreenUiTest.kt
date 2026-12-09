@@ -57,7 +57,7 @@ class ExportScreenUiTest {
             onFormat = onFormat,
             onRange = onRange,
             onDecorate = onDecorate,
-            cover = ExportCoverActions({}, {}, {}),
+            cover = ExportCoverActions({}, {}, {}, {}, {}, {}),
             onExport = onExport,
             onBack = {}
         )

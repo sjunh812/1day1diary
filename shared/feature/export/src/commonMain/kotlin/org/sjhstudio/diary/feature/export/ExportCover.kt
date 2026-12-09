@@ -88,6 +88,7 @@ internal fun ExportCoverSheet(
     onTitle: (String) -> Unit,
     onScene: (DiaryCoverScene) -> Unit,
     onPickPhoto: () -> Unit,
+    onDone: () -> Unit,
     onDismiss: () -> Unit
 ) {
     DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(Res.string.export_cover)) {
@@ -118,7 +119,7 @@ internal fun ExportCoverSheet(
         }
         DiaryButton(
             stringResource(Res.string.export_cover_done),
-            onDismiss,
+            onDone,
             Modifier.fillMaxWidth().padding(top = DiarySpacing.x3),
             size = DiaryButtonSize.XLarge
         )

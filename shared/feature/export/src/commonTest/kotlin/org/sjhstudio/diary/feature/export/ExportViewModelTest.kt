@@ -404,7 +404,9 @@ class ExportViewModelTest {
         val viewModel = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.plus.collect {} }
         viewModel.setDecorated(true)
+        viewModel.openCover()
         viewModel.editCover(CoverEdit.Title("바다 보러 간 겨울"))
+        viewModel.commitCover()
 
         plans.plan.value = Plan.PLUS
         advanceUntilIdle()
@@ -438,18 +440,55 @@ class ExportViewModelTest {
     fun picked_cover_photo_replaces_scene_and_failure_is_told() = runTest {
         val viewModel = viewModel()
         val events = collectEvents(viewModel)
+        viewModel.openCover()
 
         viewModel.editCover(CoverEdit.Photo(picked))
         advanceUntilIdle()
-        assertEquals(FakeImage, (viewModel.choice.value.cover.art as? CoverArt.Photo)?.image)
+        assertEquals(FakeImage, (viewModel.coverDraft.value?.art as? CoverArt.Photo)?.image)
 
         viewModel.editCover(CoverEdit.Scene(DiaryCoverScene.SNOW))
         // 읽을 수 없는 그림
         repository.cover = null
         viewModel.editCover(CoverEdit.Photo(picked))
         advanceUntilIdle()
-        assertEquals(CoverArt.Scene(DiaryCoverScene.SNOW), viewModel.choice.value.cover.art)
+        assertEquals(CoverArt.Scene(DiaryCoverScene.SNOW), viewModel.coverDraft.value?.art)
         assertEquals(listOf<ExportEvent>(ExportEvent.PhotoFailed), events)
+    }
+
+    @Test
+    fun cover_changes_apply_only_on_done() = runTest {
+        val viewModel = viewModel()
+        val before = viewModel.choice.value.cover
+
+        viewModel.openCover()
+        viewModel.editCover(CoverEdit.Title("바다 보러 간 겨울"))
+        viewModel.editCover(CoverEdit.Scene(DiaryCoverScene.SNOW))
+        // 시트 뒤 미리보기와 파일은 그대로
+        assertEquals(before, viewModel.choice.value.cover)
+
+        viewModel.discardCover()
+        assertNull(viewModel.coverDraft.value)
+        assertEquals(before, viewModel.choice.value.cover)
+
+        // 다시 열면 고르기 전 표지에서 시작
+        viewModel.openCover()
+        assertEquals(before, viewModel.coverDraft.value)
+        viewModel.editCover(CoverEdit.Title("바다 보러 간 겨울"))
+        viewModel.commitCover()
+        assertNull(viewModel.coverDraft.value)
+        assertEquals("바다 보러 간 겨울", viewModel.choice.value.cover.title)
+    }
+
+    @Test
+    fun photo_read_after_sheet_closed_is_dropped() = runTest {
+        val viewModel = viewModel()
+        viewModel.openCover()
+        viewModel.editCover(CoverEdit.Photo(picked))
+        viewModel.discardCover()
+        advanceUntilIdle()
+
+        assertNull(viewModel.coverDraft.value)
+        assertEquals(CoverArt.Scene(DiaryCoverScene.SUNSET), viewModel.choice.value.cover.art)
     }
 
     private fun TestScope.done(end: ExportProgress.Done = PDF): ExportViewModel {

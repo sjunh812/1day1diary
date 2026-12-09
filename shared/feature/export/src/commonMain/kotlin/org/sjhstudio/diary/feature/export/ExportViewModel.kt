@@ -143,6 +143,11 @@ class ExportViewModel(
     /** 꾸민 PDF를 쓸 수 있음. 요금제를 모르는 동안은 거짓 */
     val plus: StateFlow<Boolean> = plans.confirmed.map { it == Plan.PLUS }.stateInSafely(viewModelScope, WhileUiSubscribed, false)
 
+    private val _coverDraft = MutableStateFlow<ExportCover?>(null)
+
+    /** 표지 시트에서 고치는 표지. [완료]를 눌러야 [choice]에 들어가고 그냥 닫으면 버림. 시트가 닫혀 있으면 null */
+    val coverDraft: StateFlow<ExportCover?> = _coverDraft.asStateFlow()
+
     private val _busy = MutableStateFlow(false)
 
     /** 만드는 동안 참. 버튼을 막음 */
@@ -170,11 +175,25 @@ class ExportViewModel(
         if (on) viewModelScope.launchSafely { if (plans.awaitConfirmed() != Plan.PLUS) _events.send(ExportEvent.OpenPlus) }
     }
 
+    fun openCover() {
+        _coverDraft.value = _choice.value.cover
+    }
+
+    fun commitCover() {
+        _coverDraft.value?.let { draft -> _choice.update { it.copy(cover = draft) } }
+        _coverDraft.value = null
+    }
+
+    fun discardCover() {
+        _coverDraft.value = null
+    }
+
+    /** 시트가 열려 있는 동안 고친 표지. 사진을 읽는 사이 시트를 닫았으면 버림 */
     fun editCover(edit: CoverEdit) {
         when (edit) {
-            is CoverEdit.Title -> _choice.update { it.copy(cover = it.cover.copy(title = edit.title)) }
+            is CoverEdit.Title -> _coverDraft.update { it?.copy(title = edit.title) }
 
-            is CoverEdit.Scene -> _choice.update { it.copy(cover = it.cover.copy(art = CoverArt.Scene(edit.scene))) }
+            is CoverEdit.Scene -> _coverDraft.update { it?.copy(art = CoverArt.Scene(edit.scene)) }
 
             is CoverEdit.Photo -> viewModelScope.launchSafely(onFailure = { _events.trySend(ExportEvent.PhotoFailed) }) {
                 val jpeg = repository.coverPhoto(edit.picked)
@@ -183,7 +202,7 @@ class ExportViewModel(
                     return@launchSafely
                 }
                 val image = decode(jpeg)
-                _choice.update { it.copy(cover = it.cover.copy(art = CoverArt.Photo(image))) }
+                _coverDraft.update { it?.copy(art = CoverArt.Photo(image)) }
             }
         }
     }

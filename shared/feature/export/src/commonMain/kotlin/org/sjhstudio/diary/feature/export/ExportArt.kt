@@ -31,8 +31,8 @@ internal class ExportArtLayers(val cover: GraphicsLayer, val faces: Map<Mood, Gr
     /** 그려 둔 판을 그림으로. 화면 스레드에서 부름 */
     suspend fun capture(accent: Long): ExportLook = ExportLook(
         accent = accent,
-        cover = cover.toImageBitmap().asExportImage(),
-        faces = faces.mapValues { (_, layer) -> layer.toImageBitmap().asExportImage() }
+        cover = cover.snapshot().asExportImage(),
+        faces = faces.mapValues { (_, layer) -> layer.snapshot().asExportImage() }
     )
 }
 
@@ -81,6 +81,9 @@ private class OnceImage(private var bitmap: ImageBitmap?) : ExportImage {
         return image.encodePng()
     }
 }
+
+/** 판을 그림으로. 메모리가 모자라면 IOException */
+internal expect suspend fun GraphicsLayer.snapshot(): ImageBitmap
 
 /** PNG로. 바꾸지 못하면 null */
 internal expect fun ImageBitmap.encodePng(): ByteArray?

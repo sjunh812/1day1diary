@@ -813,47 +813,47 @@ App Store 줄인 설명(구독 55자, 비소모품 45자 안): Plus는 zh 無廣
 ```text
 <ko-KR>
 [버전 2.6.0]
-• 이제 일기를 PDF나 텍스트 파일로 내보낼 수 있어요.
+• 일기를 PDF나 텍스트 파일로 내보낼 수 있어요.
 • 앱 안정성을 개선했어요.
 </ko-KR>
 <en-US>
 [Version 2.6.0]
-• You can now export your diary as a PDF or text file.
+• You can export your diary as a PDF or text file.
 • Improved app stability.
 </en-US>
 <ja-JP>
 [バージョン 2.6.0]
-• 日記をPDFやテキストファイルにエクスポートできるようになりました。
+• 日記をPDFやテキストファイルにエクスポートできます。
 • アプリの安定性を改善しました。
 </ja-JP>
 <zh-TW>
 [版本 2.6.0]
-• 現在可以把日記匯出成 PDF 或文字檔。
+• 可以把日記匯出成 PDF 或文字檔。
 • 提升了 App 的穩定性。
 </zh-TW>
 <zh-CN>
 [版本 2.6.0]
-• 现在可以把日记导出为 PDF 或文本文件。
+• 可以把日记导出为 PDF 或文本文件。
 • 提升了应用的稳定性。
 </zh-CN>
 <es-419>
 [Versión 2.6.0]
-• Ahora puedes exportar tu diario a un archivo PDF o de texto.
+• Puedes exportar tu diario a un archivo PDF o de texto.
 • Mejoramos la estabilidad de la app.
 </es-419>
 <pt-BR>
 [Versão 2.6.0]
-• Agora você pode exportar seu diário em arquivo PDF ou de texto.
+• Você pode exportar seu diário em arquivo PDF ou de texto.
 • Melhoramos a estabilidade do app.
 </pt-BR>
 <de-DE>
 [Version 2.6.0]
-• Du kannst dein Tagebuch jetzt als PDF- oder Textdatei exportieren.
+• Du kannst dein Tagebuch als PDF- oder Textdatei exportieren.
 • Die App läuft jetzt stabiler.
 </de-DE>
 <fr-FR>
 [Version 2.6.0]
-• Vous pouvez maintenant exporter votre journal en fichier PDF ou texte.
+• Vous pouvez exporter votre journal en fichier PDF ou texte.
 • Stabilité de l’app améliorée.
 </fr-FR>
 ```
@@ -1038,15 +1038,15 @@ Play 프로덕션(8개 언어)과 App Store 9개 현지화(영국 영어는 미�
 | 키 | 값 |
 | --- | --- |
 | `update_note_version` | 2.6.0 |
-| `update_note_ko` | • 이제 일기를 PDF나 텍스트 파일로 내보낼 수 있어요. ⏎ • 앱 안정성을 개선했어요. |
-| `update_note_en` | • You can now export your diary as a PDF or text file. ⏎ • Improved app stability. |
-| `update_note_ja` | • 日記をPDFやテキストファイルにエクスポートできるようになりました。 ⏎ • アプリの安定性を改善しました。 |
-| `update_note_zh_Hant` | • 現在可以把日記匯出成 PDF 或文字檔。 ⏎ • 提升了 App 的穩定性。 |
-| `update_note_zh_Hans` | • 现在可以把日记导出为 PDF 或文本文件。 ⏎ • 提升了应用的稳定性。 |
-| `update_note_es` | • Ahora puedes exportar tu diario a un archivo PDF o de texto. ⏎ • Mejoramos la estabilidad de la app. |
-| `update_note_pt` | • Agora você pode exportar seu diário em arquivo PDF ou de texto. ⏎ • Melhoramos a estabilidade do app. |
-| `update_note_de` | • Du kannst dein Tagebuch jetzt als PDF- oder Textdatei exportieren. ⏎ • Die App läuft jetzt stabiler. |
-| `update_note_fr` | • Vous pouvez maintenant exporter votre journal en fichier PDF ou texte. ⏎ • Stabilité de l’app améliorée. |
+| `update_note_ko` | • 일기를 PDF나 텍스트 파일로 내보낼 수 있어요. ⏎ • 앱 안정성을 개선했어요. |
+| `update_note_en` | • You can export your diary as a PDF or text file. ⏎ • Improved app stability. |
+| `update_note_ja` | • 日記をPDFやテキストファイルにエクスポートできます。 ⏎ • アプリの安定性を改善しました。 |
+| `update_note_zh_Hant` | • 可以把日記匯出成 PDF 或文字檔。 ⏎ • 提升了 App 的穩定性。 |
+| `update_note_zh_Hans` | • 可以把日记导出为 PDF 或文本文件。 ⏎ • 提升了应用的稳定性。 |
+| `update_note_es` | • Puedes exportar tu diario a un archivo PDF o de texto. ⏎ • Mejoramos la estabilidad de la app. |
+| `update_note_pt` | • Você pode exportar seu diário em arquivo PDF ou de texto. ⏎ • Melhoramos a estabilidade do app. |
+| `update_note_de` | • Du kannst dein Tagebuch als PDF- oder Textdatei exportieren. ⏎ • Die App läuft jetzt stabiler. |
+| `update_note_fr` | • Vous pouvez exporter votre journal en fichier PDF ou texte. ⏎ • Stabilité de l’app améliorée. |
 
 ## 스크린샷
 

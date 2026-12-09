@@ -480,6 +480,19 @@ class ExportControllerTest {
         assertEquals(emptyList(), leftovers())
     }
 
+    @Test
+    fun cover_photo_keeps_shared_copy_until_next_export() = runTest {
+        seed(entry("a", "2026-11-01"))
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+        val request = ExportRequest(ExportRange.ThisMonth, ExportFormat.TEXT, PageSize.A4)
+        val shared = assertIs<ExportProgress.Done>(repository.export(request, today, FakeText).last())
+        repository.close(shared, shared = true)
+
+        // 받는 앱이 아직 읽는 중일 수 있음
+        repository.coverPhoto(picked("jpeg"))
+        assertTrue(fileSystem.exists(shared.path.toPath()))
+    }
+
     private fun picked(content: String) = PickedImage { write -> content.encodeToByteArray().let { write(it, it.size) } }
 
     private val ExportProgress.Done.work get() = path.toPath().parent!!

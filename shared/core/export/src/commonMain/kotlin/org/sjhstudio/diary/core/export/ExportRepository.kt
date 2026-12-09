@@ -233,7 +233,7 @@ class ExportController(
     }.flowOn(io)
 
     override suspend fun coverPhoto(picked: PickedImage): ByteArray? = withContext(io) {
-        val work = folders.open()
+        val work = folders.scratch()
         try {
             val source = work / PICKED_NAME
             fileSystem.sink(source).buffer().use { sink -> picked.copy { bytes, count -> sink.write(bytes, 0, count) } }

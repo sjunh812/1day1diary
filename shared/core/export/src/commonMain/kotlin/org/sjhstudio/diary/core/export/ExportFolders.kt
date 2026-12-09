@@ -16,12 +16,18 @@ internal class ExportFolders(shareDirectory: String, private val fileSystem: Fil
     private val root = shareDirectory.toPath() / FOLDER
     private val held = MutableStateFlow(emptySet<Path>())
 
-    /** 새 폴더. 아무도 쥐지 않은 지난 폴더는 받는 앱이 이미 읽었을 때라 이번에 지움 */
-    @OptIn(ExperimentalUuidApi::class)
+    /** 새 내보내기 폴더. 아무도 쥐지 않은 지난 폴더는 받는 앱이 이미 읽었을 때라 이번에 지움 */
     fun open(): Path {
+        val work = scratch()
+        fileSystem.list(root).filterNot(held.value::contains).forEach(fileSystem::deleteRecursively)
+        return work
+    }
+
+    /** 잠깐 쓸 새 폴더. 공유한 사본은 다음 내보내기까지 두어야 해 지난 폴더를 지우지 않음 */
+    @OptIn(ExperimentalUuidApi::class)
+    fun scratch(): Path {
         val work = root / Uuid.random().toString()
         held.update { it + work }
-        if (fileSystem.exists(root)) fileSystem.list(root).filterNot(held.value::contains).forEach(fileSystem::deleteRecursively)
         fileSystem.createDirectories(work)
         return work
     }

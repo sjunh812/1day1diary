@@ -37,5 +37,8 @@ enum class ContextTip(val id: String, val byEvent: Boolean = false) {
  */
 enum class FeatureIntro(val id: String) {
     /** 2.3.0 기분 15종과 기분 테마 */
-    MOOD_THEMES("mood_themes")
+    MOOD_THEMES("mood_themes"),
+
+    /** 일기를 PDF·텍스트 파일로 내보내기 */
+    EXPORT("export")
 }

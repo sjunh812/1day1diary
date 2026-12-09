@@ -40,4 +40,11 @@
     <string name="intro_mood_point_themes">無料テーマ5種類、Plusテーマ4種類があります</string>
     <string name="intro_close">閉じる</string>
     <string name="intro_mood_open">気分テーマを見る</string>
+    <string name="intro_export_title">日記をファイルにエクスポートできます</string>
+    <string name="intro_export_body">PDFやテキストファイルで保存・共有できます。</string>
+    <string name="intro_export_point_range">好きな期間の日記をまとめてエクスポートできます</string>
+    <string name="intro_export_point_book">Plusなら本のように飾ったPDFになります</string>
+    <string name="intro_export_open">日記をエクスポート</string>
+    <string name="intro_export_file_pdf">PDF</string>
+    <string name="intro_export_file_text">TXT</string>
 </resources>

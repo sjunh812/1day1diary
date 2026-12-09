@@ -21,3 +21,19 @@ private fun MoodThemesLargeText() = DiaryTheme(darkTheme = false) { FeatureIntro
 @Preview(name = "새 기능 안내 · 태블릿", locale = "ko", widthDp = 1194, heightDp = 834)
 @Composable
 private fun MoodThemesTablet() = DiaryTheme(darkTheme = false) { FeatureIntroSheet(FeatureIntro.MOOD_THEMES, {}, {}) }
+
+@Preview(name = "새 기능 안내 · 내보내기", locale = "ko")
+@Composable
+private fun ExportLight() = DiaryTheme(darkTheme = false) { FeatureIntroSheet(FeatureIntro.EXPORT, {}, {}) }
+
+@Preview(name = "새 기능 안내 · 내보내기 · 다크", locale = "ko")
+@Composable
+private fun ExportDark() = DiaryTheme(darkTheme = true) { FeatureIntroSheet(FeatureIntro.EXPORT, {}, {}) }
+
+@Preview(name = "새 기능 안내 · 내보내기 · 큰 글자", locale = "ko", fontScale = 2f)
+@Composable
+private fun ExportLargeText() = DiaryTheme(darkTheme = false) { FeatureIntroSheet(FeatureIntro.EXPORT, {}, {}) }
+
+@Preview(name = "새 기능 안내 · 내보내기 · 태블릿", locale = "ko", widthDp = 1194, heightDp = 834)
+@Composable
+private fun ExportTablet() = DiaryTheme(darkTheme = false) { FeatureIntroSheet(FeatureIntro.EXPORT, {}, {}) }

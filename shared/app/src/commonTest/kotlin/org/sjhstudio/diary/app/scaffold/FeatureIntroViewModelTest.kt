@@ -54,21 +54,23 @@ class FeatureIntroViewModelTest {
     fun showing_records_it_once_even_if_asked_again() = runTest(dispatcher) {
         existingUser()
         val model = model()
-        assertEquals(IntroState.Due(FeatureIntro.MOOD_THEMES), model.state.value)
+        assertEquals(IntroState.Due(FeatureIntro.EXPORT), model.state.value)
 
         model.show()
         model.show()
         advanceUntilIdle()
 
-        assertEquals(IntroState.Showing(FeatureIntro.MOOD_THEMES), model.state.value)
-        assertEquals(setOf("mood_themes"), store.current().introsSeen)
-        assertEquals(listOf("feature_intro" to mapOf("intro" to "mood_themes", "action" to "shown")), logged)
+        assertEquals(IntroState.Showing(FeatureIntro.EXPORT), model.state.value)
+        assertEquals(setOf("mood_themes", "export"), store.current().introsSeen)
+        assertEquals(listOf("feature_intro" to mapOf("intro" to "export", "action" to "shown")), logged)
     }
 
     /** 안내를 고른 뒤 홈에 오기 전에 설정에서 테마를 바꿈 */
     @Test
     fun someone_who_starts_using_the_feature_before_it_shows_never_sees_it() = runTest(dispatcher) {
         existingUser()
+        // 내보내기는 이미 봄. 남은 기분 테마 안내로 확인
+        store.introsSeen(setOf(FeatureIntro.EXPORT.id))
         val model = model()
         settings.value = AppSettings(moodLook = MoodLook(themeId = MoodTheme.CLAY.id))
         advanceUntilIdle()
@@ -90,7 +92,7 @@ class FeatureIntroViewModelTest {
         model.opened()
 
         assertNull(model.state.value)
-        assertEquals(mapOf("intro" to "mood_themes", "action" to "open"), logged.last().second)
+        assertEquals(mapOf("intro" to "export", "action" to "open"), logged.last().second)
     }
 
     @Test
@@ -100,7 +102,7 @@ class FeatureIntroViewModelTest {
 
         model.dismissed()
 
-        assertEquals(IntroState.Due(FeatureIntro.MOOD_THEMES), model.state.value)
+        assertEquals(IntroState.Due(FeatureIntro.EXPORT), model.state.value)
         assertEquals(emptyList(), logged)
     }
 
@@ -113,11 +115,11 @@ class FeatureIntroViewModelTest {
         advanceUntilIdle()
 
         model.hide()
-        assertEquals(IntroState.Due(FeatureIntro.MOOD_THEMES, counted = true), model.state.value)
+        assertEquals(IntroState.Due(FeatureIntro.EXPORT, counted = true), model.state.value)
         model.show()
         advanceUntilIdle()
 
-        assertEquals(IntroState.Showing(FeatureIntro.MOOD_THEMES), model.state.value)
+        assertEquals(IntroState.Showing(FeatureIntro.EXPORT), model.state.value)
         assertEquals(1, logged.count { it.second["action"] == "shown" })
         assertEquals(0, logged.count { it.second["action"] == "dismiss" })
     }

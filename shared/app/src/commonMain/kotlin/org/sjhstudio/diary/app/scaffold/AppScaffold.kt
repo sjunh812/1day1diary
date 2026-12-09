@@ -84,6 +84,7 @@ import org.sjhstudio.diary.app.navigation.CalendarKey
 import org.sjhstudio.diary.app.navigation.DetailPane
 import org.sjhstudio.diary.app.navigation.EntryDetailKey
 import org.sjhstudio.diary.app.navigation.EntryExportKey
+import org.sjhstudio.diary.app.navigation.ExportKey
 import org.sjhstudio.diary.app.navigation.FULL_SCREEN
 import org.sjhstudio.diary.app.navigation.FileBackupKey
 import org.sjhstudio.diary.app.navigation.FontSettingsKey
@@ -296,6 +297,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     ) { intro ->
         when (intro) {
             FeatureIntro.MOOD_THEMES -> nav.openInTab(SettingsKey, MoodThemeSettingsKey)
+            FeatureIntro.EXPORT -> nav.openInTab(SettingsKey, ExportKey)
         }
     }
     // 광고를 볼 사람이 홈에 처음 오면 앱 추적 허용(iOS)을 물음. 새 기능 시트·광고 안내가 떠 있지 않을 때만

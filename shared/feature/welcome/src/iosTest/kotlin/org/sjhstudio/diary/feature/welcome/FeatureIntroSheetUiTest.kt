@@ -3,6 +3,7 @@ package org.sjhstudio.diary.feature.welcome
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
@@ -16,6 +17,8 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.FeatureIntro
 import org.sjhstudio.diary.feature.welcome.resources.Res
 import org.sjhstudio.diary.feature.welcome.resources.intro_close
+import org.sjhstudio.diary.feature.welcome.resources.intro_export_file_pdf
+import org.sjhstudio.diary.feature.welcome.resources.intro_export_open
 import org.sjhstudio.diary.feature.welcome.resources.intro_mood_open
 import org.sjhstudio.diary.feature.welcome.resources.intro_mood_point_themes
 
@@ -40,6 +43,25 @@ class FeatureIntroSheetUiTest {
 
         assertEquals(1, opened)
         assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun the_export_intro_opens_export_and_hides_its_art_from_screen_readers() = runComposeUiTest {
+        var open = ""
+        var pdf = ""
+        var opened = 0
+        setContent {
+            open = stringResource(Res.string.intro_export_open)
+            pdf = stringResource(Res.string.intro_export_file_pdf)
+            DiaryTheme(darkTheme = false) { FeatureIntroSheet(FeatureIntro.EXPORT, { opened++ }, {}) }
+        }
+
+        onNode(hasText(open)).performScrollTo().performClick()
+        waitForIdle()
+
+        assertEquals(1, opened)
+        // 그림 속 확장자는 꾸밈이라 읽어 주지 않음
+        onAllNodes(hasText(pdf)).assertCountEquals(0)
     }
 
     @Test

@@ -806,6 +806,58 @@ App Store 줄인 설명(구독 55자, 비소모품 45자 안): Plus는 zh 無廣
 - Play 출시 노트 칸에는 언어 태그째 붙여 넣는다. `<b>`는 글자로 보일 수 있어 쓰지 않는다.
 - 간체(Play `zh-CN`, App Store 중국어(간체))는 간체 화면이 든 판부터 쓴다.
 
+### 2.6.0 (58)
+
+사용자 확정(2026-12-09). 꾸민 PDF 줄은 빼고 내보내기와 안정성 두 줄만 쓴다. 빌드 번호 58은 출시 준비 때 확정한다.
+
+```text
+<ko-KR>
+[버전 2.6.0]
+• 이제 일기를 PDF나 텍스트 파일로 내보낼 수 있어요.
+• 앱 안정성을 개선했어요.
+</ko-KR>
+<en-US>
+[Version 2.6.0]
+• You can now export your diary as a PDF or text file.
+• Improved app stability.
+</en-US>
+<ja-JP>
+[バージョン 2.6.0]
+• 日記をPDFやテキストファイルにエクスポートできるようになりました。
+• アプリの安定性を改善しました。
+</ja-JP>
+<zh-TW>
+[版本 2.6.0]
+• 現在可以把日記匯出成 PDF 或文字檔。
+• 提升了 App 的穩定性。
+</zh-TW>
+<zh-CN>
+[版本 2.6.0]
+• 现在可以把日记导出为 PDF 或文本文件。
+• 提升了应用的稳定性。
+</zh-CN>
+<es-419>
+[Versión 2.6.0]
+• Ahora puedes exportar tu diario a un archivo PDF o de texto.
+• Mejoramos la estabilidad de la app.
+</es-419>
+<pt-BR>
+[Versão 2.6.0]
+• Agora você pode exportar seu diário em arquivo PDF ou de texto.
+• Melhoramos a estabilidade do app.
+</pt-BR>
+<de-DE>
+[Version 2.6.0]
+• Du kannst dein Tagebuch jetzt als PDF- oder Textdatei exportieren.
+• Die App läuft jetzt stabiler.
+</de-DE>
+<fr-FR>
+[Version 2.6.0]
+• Vous pouvez maintenant exporter votre journal en fichier PDF ou texte.
+• Stabilité de l’app améliorée.
+</fr-FR>
+```
+
 ### 2.5.0 (57)
 
 사용자 확정(2026-12-06). 첫 줄은 기능 이름 대신 무엇을 할 수 있는지로 쓰고, 지운 사진 정리 줄은 "앱 안정성을 개선했어요."로 바꿨다. App Store 13칸에 넣었다(스페인어(스페인)·포르투갈어(포르투갈)·프랑스어(캐나다)는 짝 언어, 영국 영어는 미국 영어). 간체는 간체 화면이 이 판부터라 그 줄을 맨 앞에 둔다. Play에는 AAB를 올릴 때 이 글을 그대로 붙인다. 56을 올렸다가 위치 권한 고침을 넣은 57로 바꿔 냈다(2026-12-07). Remote Config에도 같은 날 넣었다.
@@ -979,22 +1031,22 @@ Play 프로덕션(8개 언어)과 App Store 9개 현지화(영국 영어는 미�
 
 ### Remote Config 업데이트 요약
 
-홈 카드 "새 버전이 나왔어요" 아래 줄이다. 줄마다 "•"로 한 가지씩 쓴다. 2.4.0 값을 게시했다(config v6, 2026-12-04). 간체 키는 빈 값으로 더했다(config v7, 2026-12-06). 아래 2.5.0 값은 두 스토어에 2.5.0이 열린 뒤 게시한다.
+홈 카드 "새 버전이 나왔어요" 아래 줄이다. 줄마다 "•"로 한 가지씩 쓴다. 2.4.0 값을 게시했다(config v6, 2026-12-04). 간체 키는 빈 값으로 더했다(config v7, 2026-12-06). 2.5.0 값을 게시했다(config v8, 2026-12-07). 아래 2.6.0 값은 두 스토어에 2.6.0이 열린 뒤 게시한다(사용자 확정 2026-12-09).
 
 이 값은 이미 설치된 옛 앱도 읽으므로, 콘솔 값에 **실제 줄바꿈**을 넣는다. `\n`을 글자로 적으면 옛 앱에 "\n"이 그대로 보인다. 아래 표의 ⏎ 자리가 줄바꿈이다.
 
 | 키 | 값 |
 | --- | --- |
-| `update_note_version` | 2.5.0 |
-| `update_note_ko` | • 일기를 연속으로 며칠째 쓰고 있는지 보고 공유할 수 있는 기능이 생겼어요. ⏎ • 글꼴마다 달랐던 글자 크기를 고르게 맞췄어요. ⏎ • 앱 안정성을 개선했어요. |
-| `update_note_en` | • You can now see and share how many days in a row you've been writing. ⏎ • Text size is now consistent across fonts. ⏎ • Improved app stability. |
-| `update_note_ja` | • 何日連続で日記を書いているかを確認して、共有できるようになりました。 ⏎ • フォントごとに違っていた文字の大きさをそろえました。 ⏎ • アプリの安定性を改善しました。 |
-| `update_note_zh_Hant` | • 新增功能，可以查看並分享自己已經連續寫了幾天日記。 ⏎ • 統一了各字型的文字大小。 ⏎ • 提升了 App 的穩定性。 |
-| `update_note_zh_Hans` | • 新增功能，可以查看并分享自己已经连续写了几天日记。 ⏎ • 统一了各字体的文字大小。 ⏎ • 提升了应用的稳定性。 |
-| `update_note_es` | • Ahora puedes ver y compartir cuántos días seguidos llevas escribiendo. ⏎ • El tamaño del texto ahora es parejo en todas las fuentes. ⏎ • Mejoramos la estabilidad de la app. |
-| `update_note_pt` | • Agora você pode ver e compartilhar há quantos dias seguidos está escrevendo. ⏎ • O tamanho do texto agora é uniforme em todas as fontes. ⏎ • Melhoramos a estabilidade do app. |
-| `update_note_de` | • Du kannst jetzt sehen und teilen, wie viele Tage du schon hintereinander schreibst. ⏎ • Die Textgröße ist jetzt in allen Schriften einheitlich. ⏎ • Die App läuft jetzt stabiler. |
-| `update_note_fr` | • Vous pouvez maintenant voir et partager depuis combien de jours vous écrivez d’affilée. ⏎ • La taille du texte est désormais homogène d’une police à l’autre. ⏎ • Stabilité de l’app améliorée. |
+| `update_note_version` | 2.6.0 |
+| `update_note_ko` | • 이제 일기를 PDF나 텍스트 파일로 내보낼 수 있어요. ⏎ • 앱 안정성을 개선했어요. |
+| `update_note_en` | • You can now export your diary as a PDF or text file. ⏎ • Improved app stability. |
+| `update_note_ja` | • 日記をPDFやテキストファイルにエクスポートできるようになりました。 ⏎ • アプリの安定性を改善しました。 |
+| `update_note_zh_Hant` | • 現在可以把日記匯出成 PDF 或文字檔。 ⏎ • 提升了 App 的穩定性。 |
+| `update_note_zh_Hans` | • 现在可以把日记导出为 PDF 或文本文件。 ⏎ • 提升了应用的稳定性。 |
+| `update_note_es` | • Ahora puedes exportar tu diario a un archivo PDF o de texto. ⏎ • Mejoramos la estabilidad de la app. |
+| `update_note_pt` | • Agora você pode exportar seu diário em arquivo PDF ou de texto. ⏎ • Melhoramos a estabilidade do app. |
+| `update_note_de` | • Du kannst dein Tagebuch jetzt als PDF- oder Textdatei exportieren. ⏎ • Die App läuft jetzt stabiler. |
+| `update_note_fr` | • Vous pouvez maintenant exporter votre journal en fichier PDF ou texte. ⏎ • Stabilité de l’app améliorée. |
 
 ## 스크린샷
 

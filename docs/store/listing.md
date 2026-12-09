@@ -462,52 +462,52 @@ Play에는 키워드 칸이 없다. 제목, 간단한 설명, 자세한 설명�
 
 키워드(100자, 이름·부제 낱말은 되도록 뺐다):
 
-한국어 (99자). "일기"와 "일기장"은 사용자 결정으로 넣는다. 이름의 "1일기"가 "일기"로 잡히지 않아 키워드 칸에 둔다.
+한국어 (97자). "일기"와 "일기장"은 사용자 결정으로 넣는다. 이름의 "1일기"가 "일기"로 잡히지 않아 키워드 칸에 둔다. 2.6.0에서 감사 일기 기능이 없는 "감사일기·감사"(200위 밖)를 빼고 "다이어리앱"을 넣는다(2026-12-09 사용자 결정).
 
 ```text
-일기,일기장,일기앱,일기어플,한줄일기,감정일기,기분일기,사진일기,비밀일기,비밀일기장,사진일기장,하루일기,감사일기,일기쓰기,감정기록,기록,사진,비밀,감사,무드트래커,하루,한줄,습관
+일기,일기장,일기앱,일기어플,다이어리앱,한줄일기,감정일기,기분일기,사진일기,비밀일기,비밀일기장,사진일기장,하루일기,일기쓰기,감정기록,기록,사진,비밀,무드트래커,하루,한줄,습관
 ```
 
-영어(미국)·영어(영국) (99자):
+영어(미국)·영어(영국) (93자):
 
 ```text
-private,secret,photo,password,gratitude,feelings,emotions,notes,memories,log,reflect,writing,simple
+private,secret,photo,password,app,feelings,emotions,notes,memories,log,reflect,writing,simple
 ```
 
-일본어 (88자):
+일본어 (90자):
 
 ```text
-ダイアリー,日記アプリ,一行日記,気分日記,写真日記,鍵付き日記,シンプル日記,日記カレンダー,感謝日記,写真,記録,メモ,ロック,パスワード,振り返り,習慣,手帳,ジャーナル
+ダイアリー,日記アプリ,一行日記,気分日記,写真日記,鍵付き日記,シンプル日記,日記カレンダー,日記帳アプリ,写真,記録,メモ,ロック,パスワード,振り返り,習慣,手帳,ジャーナル
 ```
 
-중국어(번체) (69자):
+중국어(번체) (65자):
 
 ```text
-寫日記,情緒日記,照片日記,密碼日記,感恩日記,一行日記,每日日記,日誌,手帳,記事本,情緒,紀錄,密碼,上鎖,感恩,回顧,生活紀錄,習慣
+寫日記,情緒日記,照片日記,密碼日記,日記本,一行日記,每日日記,日誌,手帳,記事本,情緒,紀錄,密碼,上鎖,回顧,生活紀錄,習慣
 ```
 
-스페인어(멕시코) (96자):
+스페인어(멕시코) (91자):
 
 ```text
-journal,ánimo,íntimo,secreto,contraseña,privado,notas,gratitud,recuerdos,candado,escribir,hábito
+journal,ánimo,íntimo,secreto,contraseña,privado,notas,app,recuerdos,candado,escribir,hábito
 ```
 
-포르투갈어(브라질) (94자):
+포르투갈어(브라질) (89자):
 
 ```text
-journal,humor,secreto,senha,privado,notas,gratidão,memórias,rotina,cadeado,escrever,hábito,meu
+journal,humor,secreto,senha,privado,notas,app,memórias,rotina,cadeado,escrever,hábito,meu
 ```
 
-독일어 (92자):
+독일어 (84자):
 
 ```text
-journal,stimmung,gefühle,geheimes,passwort,notizen,fototagebuch,privat,dankbarkeit,schreiben
+journal,stimmung,gefühle,geheimes,passwort,notizen,fototagebuch,privat,app,schreiben
 ```
 
-프랑스어 (86자):
+프랑스어 (80자):
 
 ```text
-secret,code,carnet,émotions,notes,privé,verrou,gratitude,souvenirs,mot de passe,écrire
+secret,code,carnet,émotions,notes,privé,verrou,app,souvenirs,mot de passe,écrire
 ```
 
 - Apple은 이름·부제·카테고리에 있는 낱말을 키워드에 되풀이하지 말라고 한다([Apple 검색 안내](https://developer.apple.com/app-store/search/) "Don't repeat any words … included in your app name, subtitle, or category"). 글자를 아끼라는 뜻이다. 되풀이한 낱말을 어떻게 세는지는 Apple이 밝히지 않았다.
@@ -528,15 +528,15 @@ secret,code,carnet,émotions,notes,privé,verrou,gratitude,souvenirs,mot de pass
 
 | 현지화 | 이름 | 부제 | 키워드 |
 | --- | --- | --- | --- |
-| 스페인어(스페인) | 1Day1Diary - Diario personal (28자) | Diario de emociones con fotos (29자) | 스페인어(멕시코)와 같음 (96자) |
-| 포르투갈어(포르투갈) | 1Day1Diary - Diário pessoal (27자) | Diário de emoções com fotos (27자) | 아래 (98자) |
-| 프랑스어(캐나다) | 1Day1Diary - Journal intime (27자) | Journal d’humeur avec photos (28자) | 프랑스어(프랑스)와 같음 (86자) |
-| 중국어(간체) | 1日1日记 - 心情日记・私密日记本 (18자) | 选个心情，一行写完的照片日记 (14자) | 아래 "간체 중국어" (69자) |
+| 스페인어(스페인) | 1Day1Diary - Diario personal (28자) | Diario de emociones con fotos (29자) | 스페인어(멕시코)와 같음 (91자) |
+| 포르투갈어(포르투갈) | 1Day1Diary - Diário pessoal (27자) | Diário de emoções com fotos (27자) | 아래 (93자) |
+| 프랑스어(캐나다) | 1Day1Diary - Journal intime (27자) | Journal d’humeur avec photos (28자) | 프랑스어(프랑스)와 같음 (80자) |
+| 중국어(간체) | 1日1日记 - 心情日记・私密日记本 (18자) | 选个心情，一行写完的照片日记 (14자) | 아래 "간체 중국어" (65자) |
 
 포르투갈어(포르투갈) 키워드. 브라질 말 "senha" 대신 포르투갈에서 쓰는 "palavra-passe"를 넣고 "meu"를 뺐다:
 
 ```text
-journal,humor,secreto,palavra-passe,privado,notas,gratidão,memórias,rotina,cadeado,escrever,hábito
+journal,humor,secreto,palavra-passe,privado,notas,app,memórias,rotina,cadeado,escrever,hábito
 ```
 
 - 이름은 우리 현지화끼리 달라야 해서 쌍점 대신 줄표를 쓴다.
@@ -1269,10 +1269,10 @@ Plus（年或月訂閱）
 - Play 간단한 설명: 一行就写完今天的日记。选择当天的心情写成心情日记，养成每天写的习惯吧。 (35자)
 - App Store 이름: 1日1日记 - 心情日记・私密日记本 (18자). 번체 이름과 글자가 달라 따로 잡힌다.
 - App Store 부제: 选个心情，一行写完的照片日记 (14자)
-- App Store 키워드 (69자):
+- App Store 키워드 (65자):
 
 ```text
-写日记,情绪日记,照片日记,密码日记,感恩日记,一行日记,每日日记,日志,手帐,记事本,情绪,记录,密码,上锁,感恩,回顾,生活记录,习惯
+写日记,情绪日记,照片日记,密码日记,日记本,一行日记,每日日记,日志,手帐,记事本,情绪,记录,密码,上锁,回顾,生活记录,习惯
 ```
 
 App Store 홍보 문구 (67자)

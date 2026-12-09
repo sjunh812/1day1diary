@@ -397,6 +397,7 @@ App Store 순위(iTunes 검색 API, limit=200, 2026-12-03):
 Play(웹 검색 결과 앞 30개, 2026-12-03): 여덟 언어 대표 검색어 모두 30위 안에 없다. "1일 1일기"만 1위다.
 
 - API 순서는 받는 개수에 따라 달라 실제 화면과 같지 않다. 큰 흐름만 본다.
+- 매일 순위는 `python3 -I scripts/store/keyword_rank.py`로 뽑아 `~/Documents/diary-rank/`에 쌓는다(밤 10시 예약 작업, 2026-12-09부터).
 - 한국 "일기"는 키워드 칸에 있는데도 200위 밖이다. 이름의 "1일기"는 한 덩어리라 "일기"로 잡히지 않는다.
 - 상위 앱은 이름에 그 나라 대표 낱말을 한 낱말로 둔다: 꼬박일기 - 일기, 일기장, 기분일기장, 다이어리 / Daily Journal: Diary with Lock / シンプル日記 - 写真を貼れる日記帳ダイアリー / Diario Personal con Contraseña / Meu Diário com Senha / Tagebuch und Stimmungstagebuch / Journal Intime - Carnet Secret.
 - 순위는 이름·키워드가 검색어와 맞는지와 다운로드·평가를 함께 본다([Apple 검색 안내](https://developer.apple.com/app-store/search/)). 우리 평가는 한국 7개라 이름을 고쳐도 평가와 다운로드가 쌓여야 오른다.

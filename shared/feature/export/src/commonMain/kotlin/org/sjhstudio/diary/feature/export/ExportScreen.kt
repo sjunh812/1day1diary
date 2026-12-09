@@ -432,9 +432,19 @@ private fun Preview(
             first,
             stacked = shown > 1
         )
-    Box(modifier.fillMaxWidth().clip(DiaryShapes.r16).background(colors.sunken)) {
+    // 예시는 책 위 한 줄. 좁은 폭·긴 언어·큰 글자에서도 책에 겹치지 않게
+    Column(
+        modifier.fillMaxWidth().clip(DiaryShapes.r16).background(colors.sunken)
+            .padding(top = DiarySpacing.x5, bottom = DiarySpacing.x4 + DiarySpacing.x0_5)
+    ) {
+        BasicText(
+            stringResource(Res.string.export_sample),
+            Modifier.padding(horizontal = DiarySpacing.x5),
+            style = DiaryTheme.typography.captionStrong.copy(color = colors.textSecondary)
+        )
+        Spacer(Modifier.height(DiarySpacing.x3))
         Column(
-            Modifier.fillMaxWidth().padding(top = DiarySpacing.x5, bottom = DiarySpacing.x4 + DiarySpacing.x0_5),
+            Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
         ) {
@@ -472,11 +482,6 @@ private fun Preview(
                 modifier = Modifier.padding(horizontal = DiarySpacing.x5)
             )
         }
-        BasicText(
-            stringResource(Res.string.export_sample),
-            Modifier.padding(DiarySpacing.x5),
-            style = DiaryTheme.typography.captionStrong.copy(color = colors.textSecondary)
-        )
     }
 }
 

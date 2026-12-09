@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		057F91AF0D6B23C90CFCE8CA /* nanum_jeomggol.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D73DD4236E06B1074A030147 /* nanum_jeomggol.ttf */; settings = {ASSET_TAGS = (nanum_jeomggol, ); }; };
 		07116D6032514A5FC4CDB3DB /* Local.xcconfig.example in Resources */ = {isa = PBXBuildFile; fileRef = 38A2317CA7F32917D748F615 /* Local.xcconfig.example */; };
 		08511472D23A90B696221D80 /* FirebaseReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7497B00B5F8A0AE75FFEA1E1 /* FirebaseReporter.swift */; };
 		09FED4B446BD58DF150C455A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C6D2DD7FE2E0BF5DB2A96B4B /* PrivacyInfo.xcprivacy */; };
@@ -14,39 +15,36 @@
 		22EA1CB33A17DCC6FC82406D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F543015C899423D4B01CEB2E /* Assets.xcassets */; };
 		23CEA18C5D402BAD832FD636 /* DailyBackupTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61482D56A37EB21A053921AF /* DailyBackupTask.swift */; };
 		24323778ABA0C668C758086B /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = 7059D9422CBC82550AA6093F /* GoogleUserMessagingPlatform */; };
-		265EC162917524123DDF4ABE /* gowun_batang.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 03A3F9F17C057FF0DC3C667C /* gowun_batang.ttf */; settings = {ASSET_TAGS = (gowun_batang, ); }; };
+		27E3C4DE2C34C9B06F5F8B99 /* ownglyph_wiseelist.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 38E0EE43E64F24CADB99A802 /* ownglyph_wiseelist.ttf */; settings = {ASSET_TAGS = (ownglyph_wiseelist, ); }; };
 		307C2654CD5972A25FB7FD87 /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 668CECA83ACC03A83C85A623 /* iOSApp.swift */; };
 		379D4C6DBBA934A8EF44CDDE /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = A1BE688F1F56E46F4CAF1BC4 /* FirebaseRemoteConfig */; };
 		445C052442747365B7CB2124 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 1359B5E3E79A6103CB63C864 /* FirebaseAnalytics */; };
-		44E8D0A68E8C5F95E3BD22AB /* sejong_geulggot.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 137B938D71DFED47C53350E7 /* sejong_geulggot.ttf */; settings = {ASSET_TAGS = (sejong_geulggot, ); }; };
 		4A5DBA83376222DB0B0119CC /* StoreReviewBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC073EB68EA1A383E339E31B /* StoreReviewBridge.swift */; };
 		56B0305B5D3847FC6B326502 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE8509E5A49E4A5CAAEB3ADB /* ContentView.swift */; };
+		667DB6CE6544574405CA92AE /* sejong_geulggot.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 111E1D765E62C52298AAB5D6 /* sejong_geulggot.ttf */; settings = {ASSET_TAGS = (sejong_geulggot, ); }; };
 		6B2031D9196667F65FD358E5 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 37A6BA4C5AAF06904D9C889E /* InfoPlist.strings */; };
-		849BFB77B509889D7FD773B3 /* busan_dandi_myeongjo.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A5576D6BE78681C8B273727 /* busan_dandi_myeongjo.ttf */; settings = {ASSET_TAGS = (busan_dandi_myeongjo, ); }; };
 		86A6000310FA931D64BB4C68 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A7F3482AB68B54C1CB27AB9D /* Localizable.strings */; };
-		9E8F2987AE7E273504885FFB /* ownglyph_wiseelist.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB184EBCADCC80611D859A96 /* ownglyph_wiseelist.ttf */; settings = {ASSET_TAGS = (ownglyph_wiseelist, ); }; };
+		987EC5C1D909075ABE9A00BB /* kyobo_2019.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E48F115042AE90C12F558C72 /* kyobo_2019.ttf */; settings = {ASSET_TAGS = (kyobo_2019, ); }; };
 		9FE7668650337D06261A28C9 /* PrivacyCover.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6111777718F5751E749AACD /* PrivacyCover.swift */; };
 		A825AC5F0531A8569219D47A /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = D653C9A304F35EF27606B403 /* GoogleMobileAds */; };
 		ADFCDFCE784C8BDCCA73FA93 /* GoogleAdsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC8763BE2505E1BB74D35DF8 /* GoogleAdsBridge.swift */; };
-		B15ECEB6640A7A646BE1DDD7 /* kyobo_2019.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1ECF50572D8AEC75CF4F89D0 /* kyobo_2019.ttf */; settings = {ASSET_TAGS = (kyobo_2019, ); }; };
 		B7C4F6137AC8345E71E92063 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 108F0D6F9A31550A5E7E3D81 /* FirebaseCrashlytics */; };
+		BBFAD3974828D688C85D7208 /* busan_dandi_myeongjo.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6A981EF3DB4F0F41338B8208 /* busan_dandi_myeongjo.ttf */; settings = {ASSET_TAGS = (busan_dandi_myeongjo, ); }; };
 		C116126A0D40FD6BA0083649 /* KeychainLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D4F6CC1D1C60ECBAE99BCA1 /* KeychainLock.swift */; };
-		C90FB1286B4498E49CD4DC6A /* nanum_jeomggol.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 96DB88A7D157D64DDACA39ED /* nanum_jeomggol.ttf */; settings = {ASSET_TAGS = (nanum_jeomggol, ); }; };
+		C7E390909978250D61057DF4 /* gowun_batang.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EE857498E4E8F881695F5197 /* gowun_batang.ttf */; settings = {ASSET_TAGS = (gowun_batang, ); }; };
 		CC7CE2C7B9CA1C818E3742AB /* UIApplication+TopScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 708A56FC2F92B589BFABE6C3 /* UIApplication+TopScreen.swift */; };
 		D82707C64548212945C31A4D /* AppUpdateBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4620BDB64EC58C3B9B63C34 /* AppUpdateBridge.swift */; };
 		F8CD82E2961BDCC4877BF60B /* GoogleDriveBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF08BA0251C94AD4CD0B4B56 /* GoogleDriveBridge.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		03A3F9F17C057FF0DC3C667C /* gowun_batang.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = gowun_batang.ttf; sourceTree = "<group>"; };
-		137B938D71DFED47C53350E7 /* sejong_geulggot.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = sejong_geulggot.ttf; sourceTree = "<group>"; };
+		111E1D765E62C52298AAB5D6 /* sejong_geulggot.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = sejong_geulggot.ttf; sourceTree = "<group>"; };
 		177718108E14CE47562714EB /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt; path = pt.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		1A5576D6BE78681C8B273727 /* busan_dandi_myeongjo.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = busan_dandi_myeongjo.ttf; sourceTree = "<group>"; };
-		1ECF50572D8AEC75CF4F89D0 /* kyobo_2019.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = kyobo_2019.ttf; sourceTree = "<group>"; };
 		1F368840F5CE48EA3B21B976 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		343488E477CB7C977BDDC8FF /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		355C3984DF061165CB1DA131 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		38A2317CA7F32917D748F615 /* Local.xcconfig.example */ = {isa = PBXFileReference; path = Local.xcconfig.example; sourceTree = "<group>"; };
+		38E0EE43E64F24CADB99A802 /* ownglyph_wiseelist.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = ownglyph_wiseelist.ttf; sourceTree = "<group>"; };
 		402A520F4E5B4CEA624B49E9 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		424A11BA3CA8492ED2631CE4 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		511C6387634BCC10003BAE4A /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -54,6 +52,7 @@
 		61482D56A37EB21A053921AF /* DailyBackupTask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyBackupTask.swift; sourceTree = "<group>"; };
 		666FD0ED86975D8A9669D68F /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		668CECA83ACC03A83C85A623 /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
+		6A981EF3DB4F0F41338B8208 /* busan_dandi_myeongjo.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = busan_dandi_myeongjo.ttf; sourceTree = "<group>"; };
 		7009FFABBC02111FC2C6BBEA /* Local.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Local.xcconfig; sourceTree = "<group>"; };
 		708A56FC2F92B589BFABE6C3 /* UIApplication+TopScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIApplication+TopScreen.swift"; sourceTree = "<group>"; };
 		7497B00B5F8A0AE75FFEA1E1 /* FirebaseReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseReporter.swift; sourceTree = "<group>"; };
@@ -61,12 +60,10 @@
 		80A8EE26B4C077F759E5A47C /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		81DA1760586FB12685017578 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		86038AE1032E284E79B32AD6 /* iosApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		96DB88A7D157D64DDACA39ED /* nanum_jeomggol.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = nanum_jeomggol.ttf; sourceTree = "<group>"; };
 		A200F24526F2E89B50E53BA7 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		A4620BDB64EC58C3B9B63C34 /* AppUpdateBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateBridge.swift; sourceTree = "<group>"; };
 		AC8763BE2505E1BB74D35DF8 /* GoogleAdsBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleAdsBridge.swift; sourceTree = "<group>"; };
 		AF08BA0251C94AD4CD0B4B56 /* GoogleDriveBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleDriveBridge.swift; sourceTree = "<group>"; };
-		BB184EBCADCC80611D859A96 /* ownglyph_wiseelist.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = ownglyph_wiseelist.ttf; sourceTree = "<group>"; };
 		BC073EB68EA1A383E339E31B /* StoreReviewBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreReviewBridge.swift; sourceTree = "<group>"; };
 		BF68F0D2D331075C281CB679 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		C117AD187833E2513BD2F553 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -76,8 +73,11 @@
 		CE8509E5A49E4A5CAAEB3ADB /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		D6111777718F5751E749AACD /* PrivacyCover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyCover.swift; sourceTree = "<group>"; };
 		D6D1427F2389C800AB521062 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		D73DD4236E06B1074A030147 /* nanum_jeomggol.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = nanum_jeomggol.ttf; sourceTree = "<group>"; };
 		D954C834685089816B3F17C5 /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt; path = pt.lproj/Localizable.strings; sourceTree = "<group>"; };
 		DC2EF9DA978F927746BF4AED /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		E48F115042AE90C12F558C72 /* kyobo_2019.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = kyobo_2019.ttf; sourceTree = "<group>"; };
+		EE857498E4E8F881695F5197 /* gowun_batang.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = gowun_batang.ttf; sourceTree = "<group>"; };
 		F543015C899423D4B01CEB2E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FA0F3A778E3FD20C9033683F /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -99,52 +99,36 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		14ABB37A0A4B1007804B2E55 /* gowun_batang */ = {
+		0301D2B1DFCB83065E7DD800 /* fonts */ = {
 			isa = PBXGroup;
 			children = (
-				18A675F5E7709C60344E5909 /* src */,
+				EE857498E4E8F881695F5197 /* gowun_batang.ttf */,
+			);
+			path = fonts;
+			sourceTree = "<group>";
+		};
+		0B04CC7A3D3A037227D672B9 /* fonts */ = {
+			isa = PBXGroup;
+			children = (
+				6A981EF3DB4F0F41338B8208 /* busan_dandi_myeongjo.ttf */,
+			);
+			path = fonts;
+			sourceTree = "<group>";
+		};
+		0DE3350D757ED70BC61C873D /* gowun_batang */ = {
+			isa = PBXGroup;
+			children = (
+				21A1ADB2880E99EE9AF145DC /* src */,
 			);
 			path = gowun_batang;
 			sourceTree = "<group>";
 		};
-		161614829A5EBD0A2BF2D2C0 /* main */ = {
+		137C81826FE2B0FCA53F7872 /* assets */ = {
 			isa = PBXGroup;
 			children = (
-				69F4047F0B4C401396C11CD6 /* assets */,
+				0B04CC7A3D3A037227D672B9 /* fonts */,
 			);
-			path = main;
-			sourceTree = "<group>";
-		};
-		185970B3064A81AC3F2637CD /* ownglyph_wiseelist */ = {
-			isa = PBXGroup;
-			children = (
-				B4F3BBE33C6DE7FE0CD0F8BD /* src */,
-			);
-			path = ownglyph_wiseelist;
-			sourceTree = "<group>";
-		};
-		18A675F5E7709C60344E5909 /* src */ = {
-			isa = PBXGroup;
-			children = (
-				38C3A5F0306010B77D215A97 /* main */,
-			);
-			path = src;
-			sourceTree = "<group>";
-		};
-		1A375BB87938C34745226A27 /* nanum_jeomggol */ = {
-			isa = PBXGroup;
-			children = (
-				4E2CF0BF194C79E805388868 /* src */,
-			);
-			path = nanum_jeomggol;
-			sourceTree = "<group>";
-		};
-		1A39EB54A36069492A03EFA5 /* kyobo_2019 */ = {
-			isa = PBXGroup;
-			children = (
-				9D828AB36127E82036643472 /* src */,
-			);
-			path = kyobo_2019;
+			path = assets;
 			sourceTree = "<group>";
 		};
 		1DB4B685CAEE8BEFEBBAEF94 /* iosApp */ = {
@@ -171,12 +155,44 @@
 			path = iosApp;
 			sourceTree = "<group>";
 		};
-		1E0C6F9DDF8B3452AD064963 /* assets */ = {
+		21A1ADB2880E99EE9AF145DC /* src */ = {
 			isa = PBXGroup;
 			children = (
-				AB073BF50451C553BDF668CB /* fonts */,
+				C475CA164EC1E6E0BD836764 /* main */,
 			);
-			path = assets;
+			path = src;
+			sourceTree = "<group>";
+		};
+		21AE5A957638A7EAABAE4773 /* src */ = {
+			isa = PBXGroup;
+			children = (
+				55625707B02BE0C55EEEF486 /* main */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
+		22CC227612A4F5A7CE4E5B9E /* fonts */ = {
+			isa = PBXGroup;
+			children = (
+				E48F115042AE90C12F558C72 /* kyobo_2019.ttf */,
+			);
+			path = fonts;
+			sourceTree = "<group>";
+		};
+		274844EFD336B889E4E033B0 /* busan_dandi_myeongjo */ = {
+			isa = PBXGroup;
+			children = (
+				21AE5A957638A7EAABAE4773 /* src */,
+			);
+			path = busan_dandi_myeongjo;
+			sourceTree = "<group>";
+		};
+		27B2FA53A671C201646CAE45 /* ownglyph_wiseelist */ = {
+			isa = PBXGroup;
+			children = (
+				EB8F1C3C5F52AC0A76B5561C /* src */,
+			);
+			path = ownglyph_wiseelist;
 			sourceTree = "<group>";
 		};
 		2987522560EBD04F5F94FA64 /* Backup */ = {
@@ -192,128 +208,75 @@
 		38B69C3F79CD97858CF7B609 = {
 			isa = PBXGroup;
 			children = (
-				679B5B6AA2090F60227CB915 /* diary-export */,
 				1DB4B685CAEE8BEFEBBAEF94 /* iosApp */,
+				646BB54C3BEC78A84180FBAB /* rc */,
 				94C98B8B3A2BFC1966447269 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		38C3A5F0306010B77D215A97 /* main */ = {
+		55625707B02BE0C55EEEF486 /* main */ = {
 			isa = PBXGroup;
 			children = (
-				A469E5608A6E4D518B341410 /* assets */,
+				137C81826FE2B0FCA53F7872 /* assets */,
 			);
 			path = main;
 			sourceTree = "<group>";
 		};
-		3B1F04AAD102A158C44B210C /* fonts */ = {
+		5FC731ACE0FB1190FF97E50B /* assets */ = {
 			isa = PBXGroup;
 			children = (
-				137B938D71DFED47C53350E7 /* sejong_geulggot.ttf */,
+				86349575AD9373411104DF4A /* fonts */,
 			);
-			path = fonts;
+			path = assets;
 			sourceTree = "<group>";
 		};
-		4E2CF0BF194C79E805388868 /* src */ = {
+		613F05B1F8C7BD02E8C8F4CC /* assets */ = {
 			isa = PBXGroup;
 			children = (
-				F77721EF776B3B83E2FF4BBC /* main */,
+				F1043711201814E97D6466D5 /* fonts */,
 			);
-			path = src;
+			path = assets;
 			sourceTree = "<group>";
 		};
-		50DD8A3707FA0581DFFE3F92 /* src */ = {
+		646BB54C3BEC78A84180FBAB /* rc */ = {
 			isa = PBXGroup;
 			children = (
-				FE961B5BAAD97136318C7F01 /* main */,
+				B081145A4163A4C85D33B03E /* fonts */,
 			);
-			path = src;
-			sourceTree = "<group>";
-		};
-		56B3978AA91A97FDC87FA54C /* sejong_geulggot */ = {
-			isa = PBXGroup;
-			children = (
-				50DD8A3707FA0581DFFE3F92 /* src */,
-			);
-			path = sejong_geulggot;
-			sourceTree = "<group>";
-		};
-		679B5B6AA2090F60227CB915 /* diary-export */ = {
-			isa = PBXGroup;
-			children = (
-				6DCB34CA4F780156C18A8ED4 /* fonts */,
-			);
-			name = "diary-export";
+			name = rc;
 			path = ..;
 			sourceTree = "<group>";
 		};
-		69F4047F0B4C401396C11CD6 /* assets */ = {
+		75962D288E39A0344A067E9B /* fonts */ = {
 			isa = PBXGroup;
 			children = (
-				83ECC377324FFC9257A088ED /* fonts */,
-			);
-			path = assets;
-			sourceTree = "<group>";
-		};
-		6DCB34CA4F780156C18A8ED4 /* fonts */ = {
-			isa = PBXGroup;
-			children = (
-				D8FC6E9D888982E14FB3E73F /* busan_dandi_myeongjo */,
-				14ABB37A0A4B1007804B2E55 /* gowun_batang */,
-				1A39EB54A36069492A03EFA5 /* kyobo_2019 */,
-				1A375BB87938C34745226A27 /* nanum_jeomggol */,
-				185970B3064A81AC3F2637CD /* ownglyph_wiseelist */,
-				56B3978AA91A97FDC87FA54C /* sejong_geulggot */,
+				111E1D765E62C52298AAB5D6 /* sejong_geulggot.ttf */,
 			);
 			path = fonts;
 			sourceTree = "<group>";
 		};
-		6FC2E4E5B42E98772F189DC7 /* main */ = {
+		7C81E82E26156DF1EFC9E76B /* src */ = {
 			isa = PBXGroup;
 			children = (
-				1E0C6F9DDF8B3452AD064963 /* assets */,
-			);
-			path = main;
-			sourceTree = "<group>";
-		};
-		734C51765FC1C960EB0EDEB6 /* fonts */ = {
-			isa = PBXGroup;
-			children = (
-				96DB88A7D157D64DDACA39ED /* nanum_jeomggol.ttf */,
-			);
-			path = fonts;
-			sourceTree = "<group>";
-		};
-		7E7079652F956C4BB4FDA203 /* assets */ = {
-			isa = PBXGroup;
-			children = (
-				3B1F04AAD102A158C44B210C /* fonts */,
-			);
-			path = assets;
-			sourceTree = "<group>";
-		};
-		83ECC377324FFC9257A088ED /* fonts */ = {
-			isa = PBXGroup;
-			children = (
-				BB184EBCADCC80611D859A96 /* ownglyph_wiseelist.ttf */,
-			);
-			path = fonts;
-			sourceTree = "<group>";
-		};
-		8BF07315F2C9BBEAE4394D25 /* src */ = {
-			isa = PBXGroup;
-			children = (
-				6FC2E4E5B42E98772F189DC7 /* main */,
+				8A140787538BAEAF58A75262 /* main */,
 			);
 			path = src;
 			sourceTree = "<group>";
 		};
-		942D717B6D1DA2F805DB1774 /* fonts */ = {
+		86349575AD9373411104DF4A /* fonts */ = {
 			isa = PBXGroup;
 			children = (
-				03A3F9F17C057FF0DC3C667C /* gowun_batang.ttf */,
+				38E0EE43E64F24CADB99A802 /* ownglyph_wiseelist.ttf */,
 			);
 			path = fonts;
+			sourceTree = "<group>";
+		};
+		8A140787538BAEAF58A75262 /* main */ = {
+			isa = PBXGroup;
+			children = (
+				613F05B1F8C7BD02E8C8F4CC /* assets */,
+			);
+			path = main;
 			sourceTree = "<group>";
 		};
 		94C98B8B3A2BFC1966447269 /* Products */ = {
@@ -324,92 +287,129 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		9D828AB36127E82036643472 /* src */ = {
+		9856FC4124A49C4CEE65BBF3 /* src */ = {
 			isa = PBXGroup;
 			children = (
-				A206503526F79A348B84E533 /* main */,
+				CFD982F230C2BE3323BEE4B7 /* main */,
 			);
 			path = src;
 			sourceTree = "<group>";
 		};
-		A206503526F79A348B84E533 /* main */ = {
+		9B13771D954238E77688186A /* nanum_jeomggol */ = {
 			isa = PBXGroup;
 			children = (
-				DD81B2627604CF236427D219 /* assets */,
+				7C81E82E26156DF1EFC9E76B /* src */,
 			);
-			path = main;
+			path = nanum_jeomggol;
 			sourceTree = "<group>";
 		};
-		A469E5608A6E4D518B341410 /* assets */ = {
+		9C122184CC4B3B33C64BF85A /* src */ = {
 			isa = PBXGroup;
 			children = (
-				942D717B6D1DA2F805DB1774 /* fonts */,
-			);
-			path = assets;
-			sourceTree = "<group>";
-		};
-		AB073BF50451C553BDF668CB /* fonts */ = {
-			isa = PBXGroup;
-			children = (
-				1A5576D6BE78681C8B273727 /* busan_dandi_myeongjo.ttf */,
-			);
-			path = fonts;
-			sourceTree = "<group>";
-		};
-		B4F3BBE33C6DE7FE0CD0F8BD /* src */ = {
-			isa = PBXGroup;
-			children = (
-				161614829A5EBD0A2BF2D2C0 /* main */,
+				AD46A608D8B30F31BA8A2616 /* main */,
 			);
 			path = src;
 			sourceTree = "<group>";
 		};
-		B4FD529F45987F585012BC6F /* fonts */ = {
+		AD46A608D8B30F31BA8A2616 /* main */ = {
 			isa = PBXGroup;
 			children = (
-				1ECF50572D8AEC75CF4F89D0 /* kyobo_2019.ttf */,
+				DF76B38C89CB2D775FACF11E /* assets */,
+			);
+			path = main;
+			sourceTree = "<group>";
+		};
+		B081145A4163A4C85D33B03E /* fonts */ = {
+			isa = PBXGroup;
+			children = (
+				274844EFD336B889E4E033B0 /* busan_dandi_myeongjo */,
+				0DE3350D757ED70BC61C873D /* gowun_batang */,
+				CF6EEC5A2FEBA23BC54A7AB4 /* kyobo_2019 */,
+				9B13771D954238E77688186A /* nanum_jeomggol */,
+				27B2FA53A671C201646CAE45 /* ownglyph_wiseelist */,
+				FD4BD3DA55494BF4180A299F /* sejong_geulggot */,
 			);
 			path = fonts;
 			sourceTree = "<group>";
 		};
-		D8FC6E9D888982E14FB3E73F /* busan_dandi_myeongjo */ = {
+		B2A1909AC622B4578D2B583D /* assets */ = {
 			isa = PBXGroup;
 			children = (
-				8BF07315F2C9BBEAE4394D25 /* src */,
-			);
-			path = busan_dandi_myeongjo;
-			sourceTree = "<group>";
-		};
-		DD81B2627604CF236427D219 /* assets */ = {
-			isa = PBXGroup;
-			children = (
-				B4FD529F45987F585012BC6F /* fonts */,
+				75962D288E39A0344A067E9B /* fonts */,
 			);
 			path = assets;
 			sourceTree = "<group>";
 		};
-		E7BA27FE8562D544CDEC398F /* assets */ = {
+		BCA31C33BFF608D2E485B501 /* assets */ = {
 			isa = PBXGroup;
 			children = (
-				734C51765FC1C960EB0EDEB6 /* fonts */,
+				0301D2B1DFCB83065E7DD800 /* fonts */,
 			);
 			path = assets;
 			sourceTree = "<group>";
 		};
-		F77721EF776B3B83E2FF4BBC /* main */ = {
+		C475CA164EC1E6E0BD836764 /* main */ = {
 			isa = PBXGroup;
 			children = (
-				E7BA27FE8562D544CDEC398F /* assets */,
+				BCA31C33BFF608D2E485B501 /* assets */,
 			);
 			path = main;
 			sourceTree = "<group>";
 		};
-		FE961B5BAAD97136318C7F01 /* main */ = {
+		CB580F0B894A6C41DEF98D61 /* main */ = {
 			isa = PBXGroup;
 			children = (
-				7E7079652F956C4BB4FDA203 /* assets */,
+				5FC731ACE0FB1190FF97E50B /* assets */,
 			);
 			path = main;
+			sourceTree = "<group>";
+		};
+		CF6EEC5A2FEBA23BC54A7AB4 /* kyobo_2019 */ = {
+			isa = PBXGroup;
+			children = (
+				9C122184CC4B3B33C64BF85A /* src */,
+			);
+			path = kyobo_2019;
+			sourceTree = "<group>";
+		};
+		CFD982F230C2BE3323BEE4B7 /* main */ = {
+			isa = PBXGroup;
+			children = (
+				B2A1909AC622B4578D2B583D /* assets */,
+			);
+			path = main;
+			sourceTree = "<group>";
+		};
+		DF76B38C89CB2D775FACF11E /* assets */ = {
+			isa = PBXGroup;
+			children = (
+				22CC227612A4F5A7CE4E5B9E /* fonts */,
+			);
+			path = assets;
+			sourceTree = "<group>";
+		};
+		EB8F1C3C5F52AC0A76B5561C /* src */ = {
+			isa = PBXGroup;
+			children = (
+				CB580F0B894A6C41DEF98D61 /* main */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
+		F1043711201814E97D6466D5 /* fonts */ = {
+			isa = PBXGroup;
+			children = (
+				D73DD4236E06B1074A030147 /* nanum_jeomggol.ttf */,
+			);
+			path = fonts;
+			sourceTree = "<group>";
+		};
+		FD4BD3DA55494BF4180A299F /* sejong_geulggot */ = {
+			isa = PBXGroup;
+			children = (
+				9856FC4124A49C4CEE65BBF3 /* src */,
+			);
+			path = sejong_geulggot;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -510,12 +510,12 @@
 				07116D6032514A5FC4CDB3DB /* Local.xcconfig.example in Resources */,
 				86A6000310FA931D64BB4C68 /* Localizable.strings in Resources */,
 				09FED4B446BD58DF150C455A /* PrivacyInfo.xcprivacy in Resources */,
-				849BFB77B509889D7FD773B3 /* busan_dandi_myeongjo.ttf in Resources */,
-				265EC162917524123DDF4ABE /* gowun_batang.ttf in Resources */,
-				B15ECEB6640A7A646BE1DDD7 /* kyobo_2019.ttf in Resources */,
-				C90FB1286B4498E49CD4DC6A /* nanum_jeomggol.ttf in Resources */,
-				9E8F2987AE7E273504885FFB /* ownglyph_wiseelist.ttf in Resources */,
-				44E8D0A68E8C5F95E3BD22AB /* sejong_geulggot.ttf in Resources */,
+				BBFAD3974828D688C85D7208 /* busan_dandi_myeongjo.ttf in Resources */,
+				C7E390909978250D61057DF4 /* gowun_batang.ttf in Resources */,
+				987EC5C1D909075ABE9A00BB /* kyobo_2019.ttf in Resources */,
+				057F91AF0D6B23C90CFCE8CA /* nanum_jeomggol.ttf in Resources */,
+				27E3C4DE2C34C9B06F5F8B99 /* ownglyph_wiseelist.ttf in Resources */,
+				667DB6CE6544574405CA92AE /* sejong_geulggot.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -786,7 +786,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				DEVELOPMENT_TEAM = C5XA3NN9J6;
 				EMBED_ASSET_PACKS_IN_PRODUCT_BUNDLE = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -813,7 +813,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				DEVELOPMENT_TEAM = C5XA3NN9J6;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;

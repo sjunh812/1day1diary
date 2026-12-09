@@ -8,7 +8,7 @@
 
 ## 기술 맥락
 
-CLAUDE.md 아키텍처 그대로(Compose Multiplatform, Room 3, Koin, Navigation 3). 새 라이브러리는 Android에서 PDF 묶음을 합치는 pdfbox-android 하나다. 그리는 법은 [research.md](research.md) R1.
+CLAUDE.md 아키텍처 그대로(Compose Multiplatform, Room 3, Koin, Navigation 3). 새 라이브러리는 없다. Android PDF 묶음은 직접 이어 붙인다(research R1). 그리는 법은 [research.md](research.md) R1.
 
 - 읽기: `EntryDao`에 기간 질의 세 개(편수 `countBetween`, 전체의 첫·마지막 날짜 `spanBetween`, 마지막으로 읽은 일기 다음부터 200편씩 읽는 `entriesAfter`)를 더한다. 1만 편도 한 번에 메모리에 올리지 않는다.
 - 만들기: 화면 스레드 밖(IO)에서 한 편씩 그리고 `ensureActive()`로 취소를 본다. 임시 파일에 쓰고 다 쓰면 이름을 바꾼다. 취소·실패면 지운다.

@@ -3,11 +3,11 @@ package org.sjhstudio.diary.core.export
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfDocument
 import android.os.Build
-import com.tom_roush.pdfbox.io.MemoryUsageSetting
-import com.tom_roush.pdfbox.multipdf.PDFMergerUtility
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 
 /**
  * 쪽을 묶음마다 따로 써 두고 끝에 한 파일로 이어 붙임
@@ -81,17 +81,10 @@ internal class PdfParts(private val target: File) {
         drawn.clear()
     }
 
-    // 묶음을 하나씩 열어 쪽만 옮기고 닫음. 옮기는 내용은 임시 파일에 둬 메모리가 일정
-    private fun merge() {
-        PDFMergerUtility().apply {
-            setDocumentMergeMode(PDFMergerUtility.DocumentMergeMode.OPTIMIZE_RESOURCES_MODE)
-            setDestinationFileName(target.path)
-            parts.forEach(::addSource)
-        }.mergeDocuments(MemoryUsageSetting.setupTempFileOnly().setTempDir(target.parentFile))
-    }
+    private fun merge() = PdfConcat(FileSystem.SYSTEM).write(parts.map { it.toOkioPath() }, target.toOkioPath())
 
     private companion object {
-        // 1,000px 사진 약 40장. 묶음이 많으면 글꼴이 묶음마다 들어가 파일이 커짐
+        // 1,000px 사진 약 40장. 글꼴은 묶음마다 들어가 묶음이 많으면 파일이 커짐
         const val PART_BYTES = 128L * 1024 * 1024
         const val PART_PAGES = 200
 

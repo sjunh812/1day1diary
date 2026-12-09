@@ -75,7 +75,6 @@ composeRules = "0.6.8"
 ktor = "3.6.1"
 # 파일 읽기·SHA-256. DataStore가 함께 가져오는 것과 같은 축이고 스펙 003 R19 표와 같은 버전이다.
 okio = "3.18.2"
-pdfboxAndroid = "2.0.27.0"
 # FileKit이 쓰는 판과 맞춤
 kotlinx-io = "0.9.1"
 # 안드로이드 구글 권한 받기와 자동 백업(스펙 003 research R2, R14).
@@ -155,7 +154,6 @@ filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose
 
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
-pdfbox-android = { module = "com.tom-roush:pdfbox-android", version.ref = "pdfboxAndroid" }
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
 okio-fakefilesystem = { module = "com.squareup.okio:okio-fakefilesystem", version.ref = "okio" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }

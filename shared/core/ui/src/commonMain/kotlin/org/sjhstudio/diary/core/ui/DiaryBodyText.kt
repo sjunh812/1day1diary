@@ -87,7 +87,7 @@ private val DiaryFont.metrics: DiaryFontMetrics?
         DiaryFont.KYOBO_2019 -> DiaryFontMetrics(0.900f, 0.350f, 0.651f, -0.084f)
         DiaryFont.NANUM_JEOMGGOL -> DiaryFontMetrics(0.920f, 0.230f, 0.620f, -0.056f)
         DiaryFont.NANUM_CHEER -> DiaryFontMetrics(0.920f, 0.230f, 0.528f, -0.075f)
-        DiaryFont.RIX_WATERMELON -> DiaryFontMetrics(0.951f, 0.242f, 0.719f, -0.095f)
+        DiaryFont.RIX_WATERMELON -> DiaryFontMetrics(0.929f, 0.236f, 0.719f, -0.095f)
         DiaryFont.SEJONG_GEULGGOT -> DiaryFontMetrics(0.910f, 0.230f, 0.715f, -0.083f)
     }
 
@@ -101,7 +101,7 @@ val BUNDLED_FONT_FILES: Map<DiaryFont, String> =
         DiaryFont.NANUM_CHEER to "nanum_cheer_regular.ttf",
         DiaryFont.CHANGWON_ROUND to "changwon_round_regular.ttf",
         DiaryFont.HAKGYOANSIM_BADASSEUGI to "hakgyoansim_badasseugi_light.ttf",
-        DiaryFont.RIX_WATERMELON to "rix_watermelon_regular.otf"
+        DiaryFont.RIX_WATERMELON to "rix_watermelon_regular.ttf"
     )
 
 /**

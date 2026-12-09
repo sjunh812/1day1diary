@@ -35,6 +35,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.data.AppUpdateRepository
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionScroll
 import org.sjhstudio.diary.core.designsystem.component.DiaryBadgeTone
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
@@ -393,7 +394,20 @@ internal fun ColumnScope.Failure(reason: RestoreFailure, onRetry: () -> Unit, on
             RestoreFailure.BUSY -> Res.string.restore_failed_busy_title to Res.string.restore_failed_busy_body
             RestoreFailure.UNREADABLE, RestoreFailure.OTHER -> Res.string.restore_failed_other_title to Res.string.restore_failed_other_body
         }
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+    DiaryActionScroll(
+        bottom = {
+            if (reason == RestoreFailure.NEEDS_UPDATE) {
+                DiaryButton(
+                    stringResource(Res.string.restore_update_in_store),
+                    onUpdate,
+                    Modifier.fillMaxWidth(),
+                    size = DiaryButtonSize.XLarge
+                )
+            } else {
+                DiaryButton(stringResource(Res.string.restore_retry), onRetry, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
+            }
+        }
+    ) {
         Spacer(Modifier.height(DiarySpacing.x10))
         Hero(
             DiaryIcons.CircleAlert,
@@ -415,18 +429,6 @@ internal fun ColumnScope.Failure(reason: RestoreFailure, onRetry: () -> Unit, on
                 style = DiaryTheme.typography.caption.copy(color = DiaryTheme.colors.textSecondary),
                 modifier = Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x2)
             )
-        }
-    }
-    Bottom {
-        if (reason == RestoreFailure.NEEDS_UPDATE) {
-            DiaryButton(
-                stringResource(Res.string.restore_update_in_store),
-                onUpdate,
-                Modifier.fillMaxWidth(),
-                size = DiaryButtonSize.XLarge
-            )
-        } else {
-            DiaryButton(stringResource(Res.string.restore_retry), onRetry, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
         }
     }
 }

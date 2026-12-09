@@ -18,9 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -39,6 +37,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.sjhstudio.diary.core.data.AppUpdateRepository
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionScroll
 import org.sjhstudio.diary.core.designsystem.component.DiaryBadgeTone
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
@@ -319,7 +318,26 @@ fun RestorePreviewScreen(
 private fun ColumnScope.Preview(entry: BackupEntry, preview: RestorePreview, onMerge: () -> Unit, onReplace: () -> Unit) {
     val lacking = preview.bytesToDownload - preview.deviceBytesFree
     var asking by remember { mutableStateOf(false) }
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+    DiaryActionScroll(
+        bottom = {
+            if (preview.entriesHere > 0) {
+                DiaryButton(
+                    stringResource(Res.string.restore_replace_entry),
+                    { asking = true },
+                    Modifier.fillMaxWidth(),
+                    kind = DiaryButtonKind.Text,
+                    enabled = lacking <= 0
+                )
+            }
+            DiaryButton(
+                stringResource(Res.string.restore_merge),
+                onMerge,
+                Modifier.fillMaxWidth(),
+                size = DiaryButtonSize.XLarge,
+                enabled = lacking <= 0
+            )
+        }
+    ) {
         Hero(
             DiaryIcons.GitMerge,
             // 합칠 일기와 사진이 없으면 그렇다고 먼저 알림. 합치면 설정만 바뀜
@@ -364,24 +382,6 @@ private fun ColumnScope.Preview(entry: BackupEntry, preview: RestorePreview, onM
             DiaryNotice(stringResource(Res.string.restore_settings_note))
         }
     }
-    Bottom {
-        if (preview.entriesHere > 0) {
-            DiaryButton(
-                stringResource(Res.string.restore_replace_entry),
-                { asking = true },
-                Modifier.fillMaxWidth(),
-                kind = DiaryButtonKind.Text,
-                enabled = lacking <= 0
-            )
-        }
-        DiaryButton(
-            stringResource(Res.string.restore_merge),
-            onMerge,
-            Modifier.fillMaxWidth(),
-            size = DiaryButtonSize.XLarge,
-            enabled = lacking <= 0
-        )
-    }
     if (asking) {
         DiaryDialog(
             title = stringResource(Res.string.restore_replace_title),
@@ -403,7 +403,11 @@ private fun ColumnScope.Preview(entry: BackupEntry, preview: RestorePreview, onM
  */
 @Composable
 private fun ColumnScope.LegacyPreview(entry: BackupEntry, preview: RestorePreview, onImport: () -> Unit) {
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+    DiaryActionScroll(
+        bottom = {
+            DiaryButton(stringResource(Res.string.restore_legacy_action), onImport, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
+        }
+    ) {
         Hero(
             DiaryIcons.GitMerge,
             stringResource(Res.string.restore_legacy_title),
@@ -450,9 +454,6 @@ private fun ColumnScope.LegacyPreview(entry: BackupEntry, preview: RestorePrevie
                 )
             )
         }
-    }
-    Bottom {
-        DiaryButton(stringResource(Res.string.restore_legacy_action), onImport, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
     }
 }
 

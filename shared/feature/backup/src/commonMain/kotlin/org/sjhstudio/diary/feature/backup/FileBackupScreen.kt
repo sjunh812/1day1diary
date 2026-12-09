@@ -8,12 +8,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +34,7 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionScroll
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
@@ -171,7 +169,26 @@ fun FileBackupScreen(
 @Composable
 private fun ColumnScope.Start(estimate: BundleEstimate?, state: FileBackupUi, onMake: () -> Unit) {
     val busy = state is FileBackupUi.Writing || state == FileBackupUi.Reading
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+    DiaryActionScroll(
+        bottom = {
+            if (state is FileBackupUi.Writing) {
+                KeepScreenOn()
+                PhraseText(
+                    stringResource(Res.string.file_writing),
+                    style = DiaryTheme.typography.caption.copy(color = DiaryTheme.colors.textSecondary)
+                )
+                DiaryProgressBar(state.done.toFloat() / state.total.coerceAtLeast(1))
+            } else {
+                DiaryButton(
+                    stringResource(Res.string.file_action),
+                    onMake,
+                    Modifier.fillMaxWidth(),
+                    size = DiaryButtonSize.XLarge,
+                    enabled = !busy && estimate?.entries != 0
+                )
+            }
+        }
+    ) {
         DiaryResultHeader(DiaryIcons.Package, stringResource(Res.string.file_title), description = estimate?.let { bodyOf(it) }.orEmpty())
         Column(Modifier.padding(horizontal = LocalScreenGutter.current), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
             DiaryNoteBox(
@@ -200,32 +217,15 @@ private fun ColumnScope.Start(estimate: BundleEstimate?, state: FileBackupUi, on
             }
         }
     }
-    Column(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x3),
-        verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)
-    ) {
-        if (state is FileBackupUi.Writing) {
-            KeepScreenOn()
-            PhraseText(
-                stringResource(Res.string.file_writing),
-                style = DiaryTheme.typography.caption.copy(color = DiaryTheme.colors.textSecondary)
-            )
-            DiaryProgressBar(state.done.toFloat() / state.total.coerceAtLeast(1))
-        } else {
-            DiaryButton(
-                stringResource(Res.string.file_action),
-                onMake,
-                Modifier.fillMaxWidth(),
-                size = DiaryButtonSize.XLarge,
-                enabled = !busy && estimate?.entries != 0
-            )
-        }
-    }
 }
 
 @Composable
 private fun ColumnScope.Saved(saved: FileBackupUi.Saved, onDone: () -> Unit) {
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+    DiaryActionScroll(
+        bottom = {
+            DiaryButton(stringResource(Res.string.file_done), onDone, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
+        }
+    ) {
         Spacer(Modifier.height(DiarySpacing.x10))
         DiaryResultHeader(
             DiaryIcons.CircleCheck,
@@ -238,9 +238,6 @@ private fun ColumnScope.Saved(saved: FileBackupUi.Saved, onDone: () -> Unit) {
             listOf(DiaryNote(DiaryIcons.Download, saved.name, sizeText(saved.bytes))),
             Modifier.padding(horizontal = LocalScreenGutter.current)
         )
-    }
-    Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x3)) {
-        DiaryButton(stringResource(Res.string.file_done), onDone, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
     }
 }
 

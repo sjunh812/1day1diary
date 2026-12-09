@@ -496,7 +496,7 @@ class ExportControllerTest {
     @Test
     fun unreadable_cover_photo_is_a_result_not_a_crash() = runTest {
         val repository = repository(UnconfinedTestDispatcher(testScheduler))
-        val broken = PickedImage { _ -> throw IOException("gone") }
+        val broken = PickedImage { _ -> throw IllegalStateException("gone") }
 
         assertNull(repository.coverPhoto(broken))
         assertEquals(emptyList(), leftovers())

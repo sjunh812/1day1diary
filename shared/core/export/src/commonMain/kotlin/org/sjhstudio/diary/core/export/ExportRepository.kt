@@ -232,20 +232,24 @@ class ExportController(
         emit(result)
     }.flowOn(io)
 
-    // 읽거나 쓰지 못한 사진은 결과로 알림
-    @Suppress("SwallowedException")
+    // 읽거나 쓰지 못한 사진은 결과로 알림. 고른 사진은 플랫폼마다 다른 예외를 던져 모두 받음(PhotoStore와 같음)
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
     override suspend fun coverPhoto(picked: PickedImage): ByteArray? = withContext(io) {
-        val work = folders.scratch()
         try {
-            val source = work / PICKED_NAME
-            fileSystem.sink(source).buffer().use { sink -> picked.copy { bytes, count -> sink.write(bytes, 0, count) } }
-            photos.shrink(source.toString(), (work / COVER_PHOTO_NAME).toString(), COVER_PHOTO_SIDE)?.let {
-                fileSystem.read(it.toPath()) { readByteArray() }
+            val work = folders.scratch()
+            try {
+                val source = work / PICKED_NAME
+                fileSystem.sink(source).buffer().use { sink -> picked.copy { bytes, count -> sink.write(bytes, 0, count) } }
+                photos.shrink(source.toString(), (work / COVER_PHOTO_NAME).toString(), COVER_PHOTO_SIDE)?.let {
+                    fileSystem.read(it.toPath()) { readByteArray() }
+                }
+            } finally {
+                folders.delete(work)
             }
-        } catch (e: IOException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             null
-        } finally {
-            folders.delete(work)
         }
     }
 

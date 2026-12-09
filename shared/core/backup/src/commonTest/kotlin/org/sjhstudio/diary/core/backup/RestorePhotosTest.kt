@@ -326,7 +326,7 @@ class RestorePhotosTest {
     fun opening_the_app_on_mobile_data_says_it_waits_for_wifi_and_asks_the_system_to_wake_it() = runTest {
         cutDriveRestore(backgroundScope)
         b.network.isUnmetered = false
-        val counting = CountingDownloads(drive)
+        val counting = CountingDrive(drive)
         val controller = b.controller(backgroundScope, photos = counting)
 
         assertTrue(controller.resumePhotos(), "기다리는 작업이 다시 불려야 한다")
@@ -723,17 +723,6 @@ class RestorePhotosTest {
         controller.finished()
 
         assertEquals(MediaStatus.MISSING.id, b.photoStates()["mine-0"])
-    }
-}
-
-/** 받은 사진 수 계산 */
-private class CountingDownloads(private val real: DriveApi) : DriveApi by real {
-    var downloads = 0
-        private set
-
-    override suspend fun download(fileId: String, to: Path): Long {
-        downloads++
-        return real.download(fileId, to)
     }
 }
 

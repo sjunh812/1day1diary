@@ -23,7 +23,8 @@ style:
   # 화면 코드의 숫자는 designTokenCheck가 막는다.
   MagicNumber:
     ignoreAnnotated: ['Composable']
-    excludes: ['**/src/*Test/**', '**/src/debug/**', '**/preview/**', '**/*Preview*.kt']
+    # 그림 좌표는 이름 붙일 값이 아님
+    excludes: ['**/src/*Test/**', '**/src/debug/**', '**/preview/**', '**/*Preview*.kt', '**/designsystem/illustration/**']
   MaxLineLength:
     active: false
   NewLineAtEndOfFile:

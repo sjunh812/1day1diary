@@ -75,7 +75,7 @@ class TabNavigation(selected: MutableState<TabScreen>, val stacks: Map<TabScreen
     }
 
     /** 다른 곳에서 탭을 열 때는 그 탭 첫 화면에서 시작 */
-    fun openTab(target: TabScreen) {
+    private fun openTab(target: TabScreen) {
         tab = target
         current.keepFirst()
     }

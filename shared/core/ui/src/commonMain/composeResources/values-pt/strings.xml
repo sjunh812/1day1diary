@@ -78,4 +78,8 @@
     </plurals>
     <string name="share_image_written_title">escrevendo até agora</string>
     <string name="share_app_name">1 Day 1 Diary</string>
+    <string name="range_start">Início</string>
+    <string name="range_end">Fim</string>
+    <string name="range_pick">Escolha uma data</string>
+    <string name="range_done">Concluir</string>
 </resources>

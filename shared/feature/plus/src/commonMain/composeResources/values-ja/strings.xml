@@ -65,4 +65,6 @@
     <string name="plus_upgrade">1年プランに変更すると%1$d%お得です。</string>
     <string name="plus_upgrade_action">1年プランに変更</string>
     <string name="plus_upgrade_plain">1年プランに変更できます。</string>
+    <string name="plus_pdf_title">本のようなPDF</string>
+    <string name="plus_pdf_body">表紙と気分を入れた、本のようなPDFを作れます。</string>
 </resources>

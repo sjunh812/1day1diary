@@ -28,6 +28,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
+import org.sjhstudio.diary.core.designsystem.component.DiaryFileArt
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.theme.DiaryArtSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -42,6 +43,13 @@ import org.sjhstudio.diary.core.ui.ShownMoodLook
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.welcome.resources.Res
 import org.sjhstudio.diary.feature.welcome.resources.intro_close
+import org.sjhstudio.diary.feature.welcome.resources.intro_export_body
+import org.sjhstudio.diary.feature.welcome.resources.intro_export_file_pdf
+import org.sjhstudio.diary.feature.welcome.resources.intro_export_file_text
+import org.sjhstudio.diary.feature.welcome.resources.intro_export_open
+import org.sjhstudio.diary.feature.welcome.resources.intro_export_point_book
+import org.sjhstudio.diary.feature.welcome.resources.intro_export_point_range
+import org.sjhstudio.diary.feature.welcome.resources.intro_export_title
 import org.sjhstudio.diary.feature.welcome.resources.intro_mood_body
 import org.sjhstudio.diary.feature.welcome.resources.intro_mood_open
 import org.sjhstudio.diary.feature.welcome.resources.intro_mood_point_moods
@@ -54,7 +62,7 @@ private class IntroContent(
     val body: StringResource,
     val points: List<StringResource>,
     val open: StringResource,
-    val faces: List<Pair<MoodTheme, Mood>>
+    val art: @Composable () -> Unit
 )
 
 /** 안내 제목. 개발자 모드가 안내 목록을 그릴 때 씀 */
@@ -62,23 +70,34 @@ private class IntroContent(
 fun FeatureIntro.title(): String = stringResource(content().title)
 
 private fun FeatureIntro.content(): IntroContent = when (this) {
-    // 테마 다섯과 좋은 기분 다섯. 색이 겹치지 않게 고름
     FeatureIntro.MOOD_THEMES ->
         IntroContent(
             title = Res.string.intro_mood_title,
             body = Res.string.intro_mood_body,
             points = listOf(Res.string.intro_mood_point_moods, Res.string.intro_mood_point_themes),
             open = Res.string.intro_mood_open,
-            faces =
-                listOf(
-                    MoodTheme.DOODLE to Mood.EXCITED,
-                    MoodTheme.SHAPE to Mood.LAUGH,
-                    MoodTheme.VEGGIE to Mood.COOL,
-                    MoodTheme.GOUACHE to Mood.CALM,
-                    MoodTheme.BUBBLE to Mood.GOOD
-                )
+            art = { IntroFaces(MOOD_FACES) }
+        )
+
+    FeatureIntro.EXPORT ->
+        IntroContent(
+            title = Res.string.intro_export_title,
+            body = Res.string.intro_export_body,
+            points = listOf(Res.string.intro_export_point_range, Res.string.intro_export_point_book),
+            open = Res.string.intro_export_open,
+            art = { IntroFiles() }
         )
 }
+
+// 테마 다섯과 좋은 기분 다섯. 색이 겹치지 않게 고름
+private val MOOD_FACES =
+    listOf(
+        MoodTheme.DOODLE to Mood.EXCITED,
+        MoodTheme.SHAPE to Mood.LAUGH,
+        MoodTheme.VEGGIE to Mood.COOL,
+        MoodTheme.GOUACHE to Mood.CALM,
+        MoodTheme.BUBBLE to Mood.GOOD
+    )
 
 /**
  * 업데이트 뒤 한 번 띄우는 새 기능 안내 시트(Figma "새 기능 안내 (W6)")
@@ -94,11 +113,11 @@ fun FeatureIntroSheet(intro: FeatureIntro, onOpen: () -> Unit, onDismiss: () -> 
         modifier = modifier,
         title = stringResource(content.title),
         description = stringResource(content.body),
-        art = { IntroFaces(content.faces) }
+        art = content.art
     ) {
         val line = with(LocalDensity.current) { type.body.lineHeight.toDp() }
-        // 설명과 점 줄은 다른 묶음이라 기본 간격보다 조금 더 띄움
-        Column(Modifier.padding(top = DiarySpacing.x1), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
+        // 제목·설명과 점 줄은 다른 묶음이라 사이를 24로 넓히고, 점 줄끼리는 8로 붙임
+        Column(Modifier.padding(top = DiarySpacing.x3), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
             content.points.forEach { point ->
                 Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2_5)) {
                     Box(Modifier.height(line), contentAlignment = Alignment.Center) {
@@ -160,6 +179,23 @@ private fun IntroFaces(faces: List<Pair<MoodTheme, Mood>>) {
                 )
             }
         }
+    }
+}
+
+/** PDF와 텍스트 파일 두 장을 같은 격자로 나란히 */
+@Composable
+private fun IntroFiles() {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(DiaryArtSize.introHeight)
+            .clip(DiaryShapes.r20)
+            .background(DiaryTheme.colors.sunken),
+        horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x6, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        DiaryFileArt(label = stringResource(Res.string.intro_export_file_pdf), photo = true)
+        DiaryFileArt(label = stringResource(Res.string.intro_export_file_text), photo = false)
     }
 }
 

@@ -74,6 +74,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.EntryDetail
 import org.sjhstudio.diary.core.model.EntryPhoto
 import org.sjhstudio.diary.core.ui.DiaryRichText
@@ -90,6 +91,7 @@ import org.sjhstudio.diary.core.ui.weatherName
 import org.sjhstudio.diary.feature.home.resources.Res
 import org.sjhstudio.diary.feature.home.resources.detail_back
 import org.sjhstudio.diary.feature.home.resources.detail_edit
+import org.sjhstudio.diary.feature.home.resources.detail_export
 import org.sjhstudio.diary.feature.home.resources.detail_favorite
 import org.sjhstudio.diary.feature.home.resources.detail_kept_both_body
 import org.sjhstudio.diary.feature.home.resources.detail_kept_both_close
@@ -117,7 +119,8 @@ fun EntryDetailRoute(
     onTrashed: () -> Unit,
     onOtherVersion: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onTrashOther: (String) -> Unit = {}
+    onTrashOther: (String) -> Unit = {},
+    onExport: (Entry) -> Unit = {}
 ) {
     val viewModel = koinViewModel<EntryDetailViewModel>(key = entryId) { parametersOf(entryId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -187,6 +190,10 @@ fun EntryDetailRoute(
                 DiarySheetAction(DiaryIcons.Share, stringResource(Res.string.detail_share), colors.textPrimary) {
                     more = false
                     share(shareText(current.entry))
+                }
+                DiarySheetAction(DiaryIcons.Download, stringResource(Res.string.detail_export), colors.textPrimary) {
+                    more = false
+                    onExport(current.entry)
                 }
                 DiarySheetAction(DiaryIcons.Trash, stringResource(Res.string.detail_trash), colors.danger) {
                     more = false

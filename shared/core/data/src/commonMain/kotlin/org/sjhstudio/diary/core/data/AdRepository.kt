@@ -173,7 +173,7 @@ class AdRepository(
      * 첫 안내에 답한 뒤 띄우는 전면 광고. [turnAfterSave]와 안내의 두 버튼이 부름
      * 하루 한 번만 띄움
      * 시각이 뒤로 가면 덜 보이는 쪽으로 판단
-     * 전면 광고 차례였으면 참. 못 띄웠어도 차례였으면 참이라 그 순간에는 리뷰 창을 요청하지 않음
+     * 전면 광고 차례였으면 참. 못 띄웠어도 차례였으면 참
      */
     suspend fun showAfterSave(): Boolean = onceStarted(false) {
         if (!interstitialDue()) return@onceStarted false

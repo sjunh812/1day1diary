@@ -92,13 +92,13 @@ class PromptRepository(
     }
 
     /**
-     * 저장해 작성 화면이 닫혔는데 전면 광고 차례가 아니었을 때 부름
+     * 저장해 작성 화면이 닫힐 때 광고 차례보다 먼저 부름. 창을 띄웠으면 참(앱 틀이 그 저장의 광고를 건너뜀)
      * 보인 의견 카드가 남아 있지 않고, 카드가 보인 날이 아닐 때만
      * 기기 기록은 창을 띄운 뒤. 그사이 앱이 꺼져 한 번 더 물어도 스토어 횟수 한도가 거름(Apple 샘플·Play 지침)
      */
-    suspend fun askReviewIfDue() = orElseOnFailure(Unit) {
+    suspend fun askReviewIfDue(): Boolean = orElseOnFailure(false) {
         // 차례가 아니면 스토어에 정보를 묻지 않음
-        if (turn.withLock { reviewDueDay() } == null) return@orElseOnFailure
+        if (turn.withLock { reviewDueDay() } == null) return@orElseOnFailure false
         // 겹쳐 부른 다른 요청이 잡은 날을 풀지 않게, 이 요청이 잡은 날만 다룸
         var claimed: String? = null
         val shown =
@@ -111,7 +111,7 @@ class PromptRepository(
                     }
                 }
             })
-        val day = claimed ?: return@orElseOnFailure
+        val day = claimed ?: return@orElseOnFailure false
         if (shown) {
             // 띄운 뒤 화면을 옮겨 거둬져도 기록은 끝까지
             withContext(NonCancellable) { store.reviewAsked(day) }
@@ -119,6 +119,7 @@ class PromptRepository(
             // 판단 뒤 화면이 없어 못 띄움. 다음에 다시 물음
             askedDayInProcess.value = null
         }
+        shown
     }
 
     /** 요청할 차례면 그날. 잠금 안에서 부름 */

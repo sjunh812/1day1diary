@@ -62,4 +62,10 @@ class EntryShareTest {
         "2026년 11월 4일 수요일 오후 9:09\n${Mood.entries.first().name}",
         share(entry(Mood.entries.first(), text = "  "))
     )
+
+    @Test
+    fun checklist_marks_stay_plain_text() = assertEquals(
+        "2026년 11월 4일 수요일 오후 9:09\n\n✓ 장보기\n☐ 운동",
+        share(entry(text = "☑ 장보기\n☐ 운동"))
+    )
 }

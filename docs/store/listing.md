@@ -44,7 +44,7 @@ Play는 목록 태그를 받지 않아 줄머리표(•)로 쓰고 묶음 제목
 ### 한국어
 
 ```text
-바쁜 날에도 한 줄이면 오늘 일기를 쓸 수 있어요.
+바쁜 날에도 한 줄이면 일기를 쓸 수 있어요.
 그날 기분을 고르면 감정 일기가 되고, 사진을 넣으면 사진 일기가 돼요.
 꼭 필요한 것만 담은 일기장으로 매일 쓰는 습관을 만들어보세요.
 
@@ -59,10 +59,11 @@ Play는 목록 태그를 받지 않아 줄머리표(•)로 쓰고 묶음 제목
 • 검색과 즐겨찾기로 원하는 일기를 바로 찾아요.
 • 어떤 기분이 많았는지 주별·월별·연별로 돌아봐요.
 • 실수로 삭제한 일기도 30일 동안 휴지통에서 복원할 수 있어요.
+• 일기를 PDF나 텍스트 파일로 내보내 간직해요.
 
 <b>백업과 잠금</b>
 • 일기와 사진을 내 구글 드라이브에 백업해요. 드라이브 없이 파일 하나로 보관할 수도 있어요.
-• 비밀번호나 생체인증으로 잠그면 나만 보는 비밀 일기가 돼요.
+• 비밀번호나 생체인증으로 잠그면 나만 보는 비밀 일기장이 돼요.
 
 <b>테마와 화면</b>
 • 기분 테마 9가지 중에서 마음에 드는 그림을 골라요. 4가지는 Plus 전용이에요.
@@ -101,6 +102,7 @@ A simple diary with just the essentials, to help you write every day.
 • Find any entry quickly with search and favorites.
 • See which moods came up most by week, month, and year.
 • Deleted an entry by mistake? Restore it from Trash within 30 days.
+• Export your diary as a PDF or text file to keep it.
 
 <b>Backup and lock</b>
 • Back up entries and photos to your own Google Drive, or keep them in a single file without Drive.
@@ -143,6 +145,7 @@ Contact: sjunh812@naver.com
 • 検索とお気に入りで、読みたい日記をすぐに探せます。
 • 週・月・年ごとに、どんな気分が多かったかをふりかえれます。
 • 間違えて削除した日記も、30日間はゴミ箱から復元できます。
+• 日記をPDFやテキストファイルに書き出して残せます。
 
 <b>バックアップとロック</b>
 • 日記と写真を自分のGoogleドライブにバックアップできます。ドライブを使わずに1つのファイルで保管することもできます。
@@ -215,6 +218,7 @@ Play 자세한 설명에서 `<b>`를 빼 묶음 제목을 그대로 두고, "태
 • 검색과 즐겨찾기로 원하는 일기를 바로 찾아요.
 • 어떤 기분이 많았는지 주별·월별·연별로 돌아봐요.
 • 실수로 삭제한 일기도 30일 동안 휴지통에서 복원할 수 있어요.
+• 일기를 PDF나 텍스트 파일로 내보내 간직해요.
 
 백업과 잠금
 • 일기와 사진을 내 구글 드라이브에 백업해요. 드라이브 없이 파일 하나로 보관할 수도 있어요.
@@ -263,6 +267,7 @@ Look back
 • Find any entry quickly with search and favorites.
 • See which moods came up most by week, month, and year.
 • Deleted an entry by mistake? Restore it from Trash within 30 days.
+• Export your diary as a PDF or text file to keep it.
 
 Backup and lock
 • Back up entries and photos to your own Google Drive, or keep them in a single file without Drive.
@@ -311,6 +316,7 @@ Privacy Policy: https://sjunh812.pages.dev/en/1day1diary/privacy/
 • 検索とお気に入りで、読みたい日記をすぐに探せます。
 • 週・月・年ごとに、どんな気分が多かったかをふりかえれます。
 • 間違えて削除した日記も、30日間はゴミ箱から復元できます。
+• 日記をPDFやテキストファイルに書き出して残せます。
 
 バックアップとロック
 • 日記と写真を自分のGoogleドライブにバックアップできます。ドライブを使わずに1つのファイルで保管することもできます。
@@ -397,6 +403,7 @@ App Store 순위(iTunes 검색 API, limit=200, 2026-12-03):
 Play(웹 검색 결과 앞 30개, 2026-12-03): 여덟 언어 대표 검색어 모두 30위 안에 없다. "1일 1일기"만 1위다.
 
 - API 순서는 받는 개수에 따라 달라 실제 화면과 같지 않다. 큰 흐름만 본다.
+- 매일 순위는 `python3 -I scripts/store/keyword_rank.py`로 뽑아 `~/Documents/diary-rank/`에 쌓는다(밤 10시 예약 작업, 2026-12-09부터).
 - 한국 "일기"는 키워드 칸에 있는데도 200위 밖이다. 이름의 "1일기"는 한 덩어리라 "일기"로 잡히지 않는다.
 - 상위 앱은 이름에 그 나라 대표 낱말을 한 낱말로 둔다: 꼬박일기 - 일기, 일기장, 기분일기장, 다이어리 / Daily Journal: Diary with Lock / シンプル日記 - 写真を貼れる日記帳ダイアリー / Diario Personal con Contraseña / Meu Diário com Senha / Tagebuch und Stimmungstagebuch / Journal Intime - Carnet Secret.
 - 순위는 이름·키워드가 검색어와 맞는지와 다운로드·평가를 함께 본다([Apple 검색 안내](https://developer.apple.com/app-store/search/)). 우리 평가는 한국 7개라 이름을 고쳐도 평가와 다운로드가 쌓여야 오른다.
@@ -418,7 +425,7 @@ Play(웹 검색 결과 앞 30개, 2026-12-03): 여덟 언어 대표 검색어 �
 
 - 한국은 일기어플(이름에 쓴 앱 2개)·하루일기(2개)·일기쓰기(1개)·사진일기장(8개)처럼 찾는 사람에 비해 다투는 앱이 적은 말을 키워드에 넣었다.
 - 뜻이 다른 말로 이어지는 낱말은 뺐다: 잠금(잠금화면), 메모(메모장), 일상(일상카페), 저널(저널서클).
-- 카테고리는 라이프스타일(주)·생산성(부)을 그대로 둔다. 한국 "일기" 상위 20개 중 라이프스타일 14개, 생산성 3개다. 카테고리 낱말도 검색에 쓰인다.
+- 카테고리는 라이프스타일 하나만 둔다. 부 카테고리는 선택 칸이라 2.6.0 판을 낼 때 생산성을 뺀다(2026-12-09 사용자 결정). 그전에는 라이프스타일(주)·생산성(부)이었다. 한국 "일기" 상위 20개 중 라이프스타일 14개, 생산성 3개다. 카테고리 낱말도 검색에 쓰인다.
 
 ### Play (2026-12-03 검토 제출)
 
@@ -461,52 +468,52 @@ Play에는 키워드 칸이 없다. 제목, 간단한 설명, 자세한 설명�
 
 키워드(100자, 이름·부제 낱말은 되도록 뺐다):
 
-한국어 (99자). "일기"와 "일기장"은 사용자 결정으로 넣는다. 이름의 "1일기"가 "일기"로 잡히지 않아 키워드 칸에 둔다.
+한국어 (97자). "일기"와 "일기장"은 사용자 결정으로 넣는다. 이름의 "1일기"가 "일기"로 잡히지 않아 키워드 칸에 둔다. 2.6.0에서 감사 일기 기능이 없는 "감사일기·감사"(200위 밖)를 빼고 "다이어리앱"을 넣는다(2026-12-09 사용자 결정).
 
 ```text
-일기,일기장,일기앱,일기어플,한줄일기,감정일기,기분일기,사진일기,비밀일기,비밀일기장,사진일기장,하루일기,감사일기,일기쓰기,감정기록,기록,사진,비밀,감사,무드트래커,하루,한줄,습관
+일기,일기장,일기앱,일기어플,다이어리앱,한줄일기,감정일기,기분일기,사진일기,비밀일기,비밀일기장,사진일기장,하루일기,일기쓰기,감정기록,기록,사진,비밀,무드트래커,하루,한줄,습관
 ```
 
-영어(미국)·영어(영국) (99자):
+영어(미국)·영어(영국) (93자):
 
 ```text
-private,secret,photo,password,gratitude,feelings,emotions,notes,memories,log,reflect,writing,simple
+private,secret,photo,password,app,feelings,emotions,notes,memories,log,reflect,writing,simple
 ```
 
-일본어 (88자):
+일본어 (90자):
 
 ```text
-ダイアリー,日記アプリ,一行日記,気分日記,写真日記,鍵付き日記,シンプル日記,日記カレンダー,感謝日記,写真,記録,メモ,ロック,パスワード,振り返り,習慣,手帳,ジャーナル
+ダイアリー,日記アプリ,一行日記,気分日記,写真日記,鍵付き日記,シンプル日記,日記カレンダー,日記帳アプリ,写真,記録,メモ,ロック,パスワード,振り返り,習慣,手帳,ジャーナル
 ```
 
-중국어(번체) (69자):
+중국어(번체) (65자):
 
 ```text
-寫日記,情緒日記,照片日記,密碼日記,感恩日記,一行日記,每日日記,日誌,手帳,記事本,情緒,紀錄,密碼,上鎖,感恩,回顧,生活紀錄,習慣
+寫日記,情緒日記,照片日記,密碼日記,日記本,一行日記,每日日記,日誌,手帳,記事本,情緒,紀錄,密碼,上鎖,回顧,生活紀錄,習慣
 ```
 
-스페인어(멕시코) (96자):
+스페인어(멕시코) (91자):
 
 ```text
-journal,ánimo,íntimo,secreto,contraseña,privado,notas,gratitud,recuerdos,candado,escribir,hábito
+journal,ánimo,íntimo,secreto,contraseña,privado,notas,app,recuerdos,candado,escribir,hábito
 ```
 
-포르투갈어(브라질) (94자):
+포르투갈어(브라질) (89자):
 
 ```text
-journal,humor,secreto,senha,privado,notas,gratidão,memórias,rotina,cadeado,escrever,hábito,meu
+journal,humor,secreto,senha,privado,notas,app,memórias,rotina,cadeado,escrever,hábito,meu
 ```
 
-독일어 (92자):
+독일어 (84자):
 
 ```text
-journal,stimmung,gefühle,geheimes,passwort,notizen,fototagebuch,privat,dankbarkeit,schreiben
+journal,stimmung,gefühle,geheimes,passwort,notizen,fototagebuch,privat,app,schreiben
 ```
 
-프랑스어 (86자):
+프랑스어 (80자):
 
 ```text
-secret,code,carnet,émotions,notes,privé,verrou,gratitude,souvenirs,mot de passe,écrire
+secret,code,carnet,émotions,notes,privé,verrou,app,souvenirs,mot de passe,écrire
 ```
 
 - Apple은 이름·부제·카테고리에 있는 낱말을 키워드에 되풀이하지 말라고 한다([Apple 검색 안내](https://developer.apple.com/app-store/search/) "Don't repeat any words … included in your app name, subtitle, or category"). 글자를 아끼라는 뜻이다. 되풀이한 낱말을 어떻게 세는지는 Apple이 밝히지 않았다.
@@ -527,15 +534,15 @@ secret,code,carnet,émotions,notes,privé,verrou,gratitude,souvenirs,mot de pass
 
 | 현지화 | 이름 | 부제 | 키워드 |
 | --- | --- | --- | --- |
-| 스페인어(스페인) | 1Day1Diary - Diario personal (28자) | Diario de emociones con fotos (29자) | 스페인어(멕시코)와 같음 (96자) |
-| 포르투갈어(포르투갈) | 1Day1Diary - Diário pessoal (27자) | Diário de emoções com fotos (27자) | 아래 (98자) |
-| 프랑스어(캐나다) | 1Day1Diary - Journal intime (27자) | Journal d’humeur avec photos (28자) | 프랑스어(프랑스)와 같음 (86자) |
-| 중국어(간체) | 1日1日记 - 心情日记・私密日记本 (18자) | 选个心情，一行写完的照片日记 (14자) | 아래 "간체 중국어" (69자) |
+| 스페인어(스페인) | 1Day1Diary - Diario personal (28자) | Diario de emociones con fotos (29자) | 스페인어(멕시코)와 같음 (91자) |
+| 포르투갈어(포르투갈) | 1Day1Diary - Diário pessoal (27자) | Diário de emoções com fotos (27자) | 아래 (93자) |
+| 프랑스어(캐나다) | 1Day1Diary - Journal intime (27자) | Journal d’humeur avec photos (28자) | 프랑스어(프랑스)와 같음 (80자) |
+| 중국어(간체) | 1日1日记 - 心情日记・私密日记本 (18자) | 选个心情，一行写完的照片日记 (14자) | 아래 "간체 중국어" (65자) |
 
 포르투갈어(포르투갈) 키워드. 브라질 말 "senha" 대신 포르투갈에서 쓰는 "palavra-passe"를 넣고 "meu"를 뺐다:
 
 ```text
-journal,humor,secreto,palavra-passe,privado,notas,gratidão,memórias,rotina,cadeado,escrever,hábito
+journal,humor,secreto,palavra-passe,privado,notas,app,memórias,rotina,cadeado,escrever,hábito
 ```
 
 - 이름은 우리 현지화끼리 달라야 해서 쌍점 대신 줄표를 쓴다.
@@ -806,9 +813,61 @@ App Store 줄인 설명(구독 55자, 비소모품 45자 안): Plus는 zh 無廣
 - Play 출시 노트 칸에는 언어 태그째 붙여 넣는다. `<b>`는 글자로 보일 수 있어 쓰지 않는다.
 - 간체(Play `zh-CN`, App Store 중국어(간체))는 간체 화면이 든 판부터 쓴다.
 
-### 2.5.0 (56)
+### 2.6.0 (58)
 
-사용자 확정(2026-12-06). 첫 줄은 기능 이름 대신 무엇을 할 수 있는지로 쓰고, 지운 사진 정리 줄은 "앱 안정성을 개선했어요."로 바꿨다. App Store 13칸에 넣었다(스페인어(스페인)·포르투갈어(포르투갈)·프랑스어(캐나다)는 짝 언어, 영국 영어는 미국 영어). 간체는 간체 화면이 이 판부터라 그 줄을 맨 앞에 둔다. Play에는 AAB를 올릴 때 이 글을 그대로 붙인다.
+사용자 확정(2026-12-09). 꾸민 PDF 줄은 빼고 내보내기와 안정성 두 줄만 쓴다. 빌드 번호 58은 출시 준비 때 확정한다.
+
+```text
+<ko-KR>
+[버전 2.6.0]
+• 일기를 PDF나 텍스트 파일로 내보낼 수 있어요.
+• 앱 안정성을 개선했어요.
+</ko-KR>
+<en-US>
+[Version 2.6.0]
+• You can export your diary as a PDF or text file.
+• Improved app stability.
+</en-US>
+<ja-JP>
+[バージョン 2.6.0]
+• 日記をPDFやテキストファイルにエクスポートできます。
+• アプリの安定性を改善しました。
+</ja-JP>
+<zh-TW>
+[版本 2.6.0]
+• 可以把日記匯出成 PDF 或文字檔。
+• 提升了 App 的穩定性。
+</zh-TW>
+<zh-CN>
+[版本 2.6.0]
+• 可以把日记导出为 PDF 或文本文件。
+• 提升了应用的稳定性。
+</zh-CN>
+<es-419>
+[Versión 2.6.0]
+• Puedes exportar tu diario a un archivo PDF o de texto.
+• Mejoramos la estabilidad de la app.
+</es-419>
+<pt-BR>
+[Versão 2.6.0]
+• Você pode exportar seu diário em arquivo PDF ou de texto.
+• Melhoramos a estabilidade do app.
+</pt-BR>
+<de-DE>
+[Version 2.6.0]
+• Du kannst dein Tagebuch als PDF- oder Textdatei exportieren.
+• Die App läuft jetzt stabiler.
+</de-DE>
+<fr-FR>
+[Version 2.6.0]
+• Vous pouvez exporter votre journal en fichier PDF ou texte.
+• Stabilité de l’app améliorée.
+</fr-FR>
+```
+
+### 2.5.0 (57)
+
+사용자 확정(2026-12-06). 첫 줄은 기능 이름 대신 무엇을 할 수 있는지로 쓰고, 지운 사진 정리 줄은 "앱 안정성을 개선했어요."로 바꿨다. App Store 13칸에 넣었다(스페인어(스페인)·포르투갈어(포르투갈)·프랑스어(캐나다)는 짝 언어, 영국 영어는 미국 영어). 간체는 간체 화면이 이 판부터라 그 줄을 맨 앞에 둔다. Play에는 AAB를 올릴 때 이 글을 그대로 붙인다. 56을 올렸다가 위치 권한 고침을 넣은 57로 바꿔 냈다(2026-12-07). Remote Config에도 같은 날 넣었다.
 
 ```text
 <ko-KR>
@@ -979,22 +1038,22 @@ Play 프로덕션(8개 언어)과 App Store 9개 현지화(영국 영어는 미�
 
 ### Remote Config 업데이트 요약
 
-홈 카드 "새 버전이 나왔어요" 아래 줄이다. 줄마다 "•"로 한 가지씩 쓴다. 2.4.0 값을 게시했다(config v6, 2026-12-04). 간체 키는 빈 값으로 더했다(config v7, 2026-12-06). 아래 2.5.0 값은 두 스토어에 2.5.0이 열린 뒤 게시한다.
+홈 카드 "새 버전이 나왔어요" 아래 줄이다. 줄마다 "•"로 한 가지씩 쓴다. 2.4.0 값을 게시했다(config v6, 2026-12-04). 간체 키는 빈 값으로 더했다(config v7, 2026-12-06). 2.5.0 값을 게시했다(config v8, 2026-12-07). 아래 2.6.0 값은 두 스토어에 2.6.0이 열린 뒤 게시한다(사용자 확정 2026-12-09).
 
 이 값은 이미 설치된 옛 앱도 읽으므로, 콘솔 값에 **실제 줄바꿈**을 넣는다. `\n`을 글자로 적으면 옛 앱에 "\n"이 그대로 보인다. 아래 표의 ⏎ 자리가 줄바꿈이다.
 
 | 키 | 값 |
 | --- | --- |
-| `update_note_version` | 2.5.0 |
-| `update_note_ko` | • 일기를 연속으로 며칠째 쓰고 있는지 보고 공유할 수 있는 기능이 생겼어요. ⏎ • 글꼴마다 달랐던 글자 크기를 고르게 맞췄어요. ⏎ • 앱 안정성을 개선했어요. |
-| `update_note_en` | • You can now see and share how many days in a row you've been writing. ⏎ • Text size is now consistent across fonts. ⏎ • Improved app stability. |
-| `update_note_ja` | • 何日連続で日記を書いているかを確認して、共有できるようになりました。 ⏎ • フォントごとに違っていた文字の大きさをそろえました。 ⏎ • アプリの安定性を改善しました。 |
-| `update_note_zh_Hant` | • 新增功能，可以查看並分享自己已經連續寫了幾天日記。 ⏎ • 統一了各字型的文字大小。 ⏎ • 提升了 App 的穩定性。 |
-| `update_note_zh_Hans` | • 新增功能，可以查看并分享自己已经连续写了几天日记。 ⏎ • 统一了各字体的文字大小。 ⏎ • 提升了应用的稳定性。 |
-| `update_note_es` | • Ahora puedes ver y compartir cuántos días seguidos llevas escribiendo. ⏎ • El tamaño del texto ahora es parejo en todas las fuentes. ⏎ • Mejoramos la estabilidad de la app. |
-| `update_note_pt` | • Agora você pode ver e compartilhar há quantos dias seguidos está escrevendo. ⏎ • O tamanho do texto agora é uniforme em todas as fontes. ⏎ • Melhoramos a estabilidade do app. |
-| `update_note_de` | • Du kannst jetzt sehen und teilen, wie viele Tage du schon hintereinander schreibst. ⏎ • Die Textgröße ist jetzt in allen Schriften einheitlich. ⏎ • Die App läuft jetzt stabiler. |
-| `update_note_fr` | • Vous pouvez maintenant voir et partager depuis combien de jours vous écrivez d’affilée. ⏎ • La taille du texte est désormais homogène d’une police à l’autre. ⏎ • Stabilité de l’app améliorée. |
+| `update_note_version` | 2.6.0 |
+| `update_note_ko` | • 일기를 PDF나 텍스트 파일로 내보낼 수 있어요. ⏎ • 앱 안정성을 개선했어요. |
+| `update_note_en` | • You can export your diary as a PDF or text file. ⏎ • Improved app stability. |
+| `update_note_ja` | • 日記をPDFやテキストファイルにエクスポートできます。 ⏎ • アプリの安定性を改善しました。 |
+| `update_note_zh_Hant` | • 可以把日記匯出成 PDF 或文字檔。 ⏎ • 提升了 App 的穩定性。 |
+| `update_note_zh_Hans` | • 可以把日记导出为 PDF 或文本文件。 ⏎ • 提升了应用的稳定性。 |
+| `update_note_es` | • Puedes exportar tu diario a un archivo PDF o de texto. ⏎ • Mejoramos la estabilidad de la app. |
+| `update_note_pt` | • Você pode exportar seu diário em arquivo PDF ou de texto. ⏎ • Melhoramos a estabilidade do app. |
+| `update_note_de` | • Du kannst dein Tagebuch als PDF- oder Textdatei exportieren. ⏎ • Die App läuft jetzt stabiler. |
+| `update_note_fr` | • Vous pouvez exporter votre journal en fichier PDF ou texte. ⏎ • Stabilité de l’app améliorée. |
 
 ## 스크린샷
 
@@ -1118,7 +1177,7 @@ App Store 홍보 문구 (67자)
 日記和照片只會存在你的裝置和你自己的 Google 雲端硬碟。
 ```
 
-Play 자세한 설명 (572자)
+Play 자세한 설명 (593자)
 
 ```text
 忙碌的日子，一行也能寫完今天的日記。
@@ -1136,6 +1195,7 @@ Play 자세한 설명 (572자)
 • 用搜尋和收藏，快速找到想看的日記。
 • 看看每週、每月、每年哪種心情最多。
 • 不小心刪除了日記？30天內都能從垃圾桶還原。
+• 可將日記匯出成 PDF 或文字檔保存。
 
 <b>備份與鎖定</b>
 • 把日記和照片備份到你自己的 Google 雲端硬碟，也可以不用雲端硬碟，存成一個檔案。
@@ -1160,7 +1220,7 @@ Play 자세한 설명 (572자)
 聯絡我們：sjunh812@naver.com
 ```
 
-App Store 설명 (722자)
+App Store 설명 (743자)
 
 ```text
 一本只放必要功能的日記，忙碌的日子也能輕鬆寫。
@@ -1177,6 +1237,7 @@ App Store 설명 (722자)
 • 用搜尋和收藏，快速找到想看的日記。
 • 看看每週、每月、每年哪種心情最多。
 • 不小心刪除了日記？30天內都能從垃圾桶還原。
+• 可將日記匯出成 PDF 或文字檔保存。
 
 備份與鎖定
 • 把日記和照片備份到你自己的 Google 雲端硬碟，也可以不用雲端硬碟，存成一個檔案。
@@ -1216,10 +1277,10 @@ Plus（年或月訂閱）
 - Play 간단한 설명: 一行就写完今天的日记。选择当天的心情写成心情日记，养成每天写的习惯吧。 (35자)
 - App Store 이름: 1日1日记 - 心情日记・私密日记本 (18자). 번체 이름과 글자가 달라 따로 잡힌다.
 - App Store 부제: 选个心情，一行写完的照片日记 (14자)
-- App Store 키워드 (69자):
+- App Store 키워드 (65자):
 
 ```text
-写日记,情绪日记,照片日记,密码日记,感恩日记,一行日记,每日日记,日志,手帐,记事本,情绪,记录,密码,上锁,感恩,回顾,生活记录,习惯
+写日记,情绪日记,照片日记,密码日记,日记本,一行日记,每日日记,日志,手帐,记事本,情绪,记录,密码,上锁,回顾,生活记录,习惯
 ```
 
 App Store 홍보 문구 (67자)
@@ -1230,7 +1291,7 @@ App Store 홍보 문구 (67자)
 日记和照片只会存在你的设备和你自己的 Google 云端硬盘。
 ```
 
-Play 자세한 설명 (572자)
+Play 자세한 설명 (594자)
 
 ```text
 忙碌的日子，一行也能写完今天的日记。
@@ -1248,6 +1309,7 @@ Play 자세한 설명 (572자)
 • 用搜索和收藏，快速找到想看的日记。
 • 看看每周、每月、每年哪种心情最多。
 • 不小心删除了日记？30天内都能从回收站恢复。
+• 可将日记导出为 PDF 或文本文件保存。
 
 <b>备份与锁定</b>
 • 把日记和照片备份到你自己的 Google 云端硬盘，也可以不用云端硬盘，存成一个文件。
@@ -1272,7 +1334,7 @@ Play 자세한 설명 (572자)
 联系我们：sjunh812@naver.com
 ```
 
-App Store 설명 (722자)
+App Store 설명 (744자)
 
 ```text
 一本只放必要功能的日记，忙碌的日子也能轻松写。
@@ -1289,6 +1351,7 @@ App Store 설명 (722자)
 • 用搜索和收藏，快速找到想看的日记。
 • 看看每周、每月、每年哪种心情最多。
 • 不小心删除了日记？30天内都能从回收站恢复。
+• 可将日记导出为 PDF 或文本文件保存。
 
 备份与锁定
 • 把日记和照片备份到你自己的 Google 云端硬盘，也可以不用云端硬盘，存成一个文件。
@@ -1343,7 +1406,7 @@ Quédate en una línea o agrega fotos y el clima.
 Tu diario y tus fotos se guardan solo en tu dispositivo y en tu Google Drive.
 ```
 
-Play 자세한 설명 (1625자)
+Play 자세한 설명 (1686자)
 
 ```text
 Incluso en días ocupados, una línea basta para tu diario de hoy.
@@ -1361,6 +1424,7 @@ Un diario personal con lo esencial para crear el hábito de escribir cada día.
 • Encuentra cualquier entrada rápido con la búsqueda y los favoritos.
 • Descubre qué estados de ánimo predominaron cada semana, mes y año.
 • ¿Borraste una entrada por error? Restáurala desde la papelera en un plazo de 30 días.
+• Exporta tu diario en PDF o archivo de texto para guardarlo.
 
 <b>Copia de seguridad y bloqueo</b>
 • Haz una copia de seguridad de tus entradas y fotos en tu propio Google Drive, o guárdalas en un solo archivo sin Drive.
@@ -1385,7 +1449,7 @@ Un diario personal con lo esencial para crear el hábito de escribir cada día.
 Contacto: sjunh812@naver.com
 ```
 
-App Store 설명 (1934자)
+App Store 설명 (1995자)
 
 ```text
 Un diario con solo lo que necesitas, para que escribir sea fácil incluso en los días ocupados.
@@ -1402,6 +1466,7 @@ Mira atrás
 • Encuentra cualquier entrada rápido con la búsqueda y los favoritos.
 • Descubre qué estados de ánimo predominaron cada semana, mes y año.
 • ¿Borraste una entrada por error? Restáurala desde la papelera en un plazo de 30 días.
+• Exporta tu diario en PDF o archivo de texto para guardarlo.
 
 Copia de seguridad y bloqueo
 • Haz una copia de seguridad de tus entradas y fotos en tu propio Google Drive, o guárdalas en un solo archivo sin Drive.
@@ -1453,7 +1518,7 @@ Fique em uma linha ou adicione fotos e o clima.
 Seu diário e suas fotos ficam só no seu aparelho e no seu Google Drive.
 ```
 
-Play 자세한 설명 (1512자)
+Play 자세한 설명 (1573자)
 
 ```text
 Mesmo nos dias corridos, uma linha basta para o diário de hoje.
@@ -1471,6 +1536,7 @@ Um diário pessoal só com o essencial para criar o hábito de escrever todo dia
 • Encontre qualquer entrada rápido com a busca e os favoritos.
 • Veja quais humores mais apareceram em cada semana, mês e ano.
 • Apagou uma entrada sem querer? Restaure da lixeira em até 30 dias.
+• Exporte seu diário em PDF ou arquivo de texto para guardar.
 
 <b>Backup e bloqueio</b>
 • Faça backup das entradas e fotos no seu próprio Google Drive, ou guarde tudo em um único arquivo, sem o Drive.
@@ -1495,7 +1561,7 @@ Um diário pessoal só com o essencial para criar o hábito de escrever todo dia
 Contato: sjunh812@naver.com
 ```
 
-App Store 설명 (1816자)
+App Store 설명 (1877자)
 
 ```text
 Um diário só com o que você precisa, para escrever com facilidade até nos dias corridos.
@@ -1512,6 +1578,7 @@ Relembre
 • Encontre qualquer entrada rápido com a busca e os favoritos.
 • Veja quais humores mais apareceram em cada semana, mês e ano.
 • Apagou uma entrada sem querer? Restaure da lixeira em até 30 dias.
+• Exporte seu diário em PDF ou arquivo de texto para guardar.
 
 Backup e bloqueio
 • Faça backup das entradas e fotos no seu próprio Google Drive, ou guarde tudo em um único arquivo, sem o Drive.
@@ -1563,7 +1630,7 @@ Eine Zeile reicht, gern auch mit Fotos und Wetter.
 Alles bleibt auf deinem Gerät und in deinem Google Drive.
 ```
 
-Play 자세한 설명 (1616자)
+Play 자세한 설명 (1666자)
 
 ```text
 Auch an vollen Tagen reicht eine Zeile für dein Tagebuch.
@@ -1581,6 +1648,7 @@ Ein Tagebuch mit dem Nötigsten, damit Schreiben zur täglichen Gewohnheit wird.
 • Finde jeden Eintrag schnell über die Suche und deine Favoriten.
 • Sieh, welche Stimmungen pro Woche, Monat und Jahr am häufigsten waren.
 • Aus Versehen gelöscht? Hol den Eintrag innerhalb von 30 Tagen aus dem Papierkorb zurück.
+• Exportiere dein Tagebuch als PDF oder Textdatei.
 
 <b>Backup und Sperre</b>
 • Sichere Einträge und Fotos in deinem eigenen Google Drive oder bewahre sie ohne Drive in einer einzigen Datei auf.
@@ -1605,7 +1673,7 @@ Ein Tagebuch mit dem Nötigsten, damit Schreiben zur täglichen Gewohnheit wird.
 Kontakt: sjunh812@naver.com
 ```
 
-App Store 설명 (1948자)
+App Store 설명 (1998자)
 
 ```text
 Ein Tagebuch mit genau dem, was du brauchst, damit das Schreiben auch an vollen Tagen leichtfällt.
@@ -1622,6 +1690,7 @@ Zurückblicken
 • Finde jeden Eintrag schnell über die Suche und deine Favoriten.
 • Sieh, welche Stimmungen pro Woche, Monat und Jahr am häufigsten waren.
 • Aus Versehen gelöscht? Hol den Eintrag innerhalb von 30 Tagen aus dem Papierkorb zurück.
+• Exportiere dein Tagebuch als PDF oder Textdatei.
 
 Backup und Sperre
 • Sichere Einträge und Fotos in deinem eigenen Google Drive oder bewahre sie ohne Drive in einer einzigen Datei auf.
@@ -1673,7 +1742,7 @@ Une ligne suffit, ou ajoutez photos et météo.
 Tout reste sur votre appareil et dans votre Google Drive.
 ```
 
-Play 자세한 설명 (1715자)
+Play 자세한 설명 (1782자)
 
 ```text
 Même les jours chargés, une ligne suffit pour le journal du jour.
@@ -1691,6 +1760,7 @@ Un journal intime avec l’essentiel, pour prendre l’habitude d’écrire chaq
 • Trouvez vite une entrée grâce à la recherche et aux favoris.
 • Voyez quelles humeurs reviennent le plus chaque semaine, mois et année.
 • Une entrée supprimée par erreur ? Restaurez-la depuis la corbeille pendant 30 jours.
+• Exportez votre journal en PDF ou en fichier texte pour le garder.
 
 <b>Sauvegarde et verrouillage</b>
 • Sauvegardez vos entrées et photos sur votre propre Google Drive, ou gardez-les dans un seul fichier, sans Drive.
@@ -1715,7 +1785,7 @@ Un journal intime avec l’essentiel, pour prendre l’habitude d’écrire chaq
 Contact : sjunh812@naver.com
 ```
 
-App Store 설명 (2049자)
+App Store 설명 (2116자)
 
 ```text
 Un journal avec l’essentiel, pour écrire facilement même les jours chargés.
@@ -1732,6 +1802,7 @@ Revoir
 • Trouvez vite une entrée grâce à la recherche et aux favoris.
 • Voyez quelles humeurs reviennent le plus chaque semaine, mois et année.
 • Une entrée supprimée par erreur ? Restaurez-la depuis la corbeille pendant 30 jours.
+• Exportez votre journal en PDF ou en fichier texte pour le garder.
 
 Sauvegarde et verrouillage
 • Sauvegardez vos entrées et photos sur votre propre Google Drive, ou gardez-les dans un seul fichier, sans Drive.

@@ -1,6 +1,6 @@
 {
  "assets": "docs/store/promo/assets",
- "font": "shared/core/designsystem/src/commonMain/composeResources/font/changwon_round_regular.otf",
+ "font": "shared/core/designsystem/src/commonMain/composeResources/font/changwon_round_regular.ttf",
  "icon": "iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/app-icon-1024.png",
  "previewAt": [],
  "out": "docs/store/promo/promo-ko.mp4",

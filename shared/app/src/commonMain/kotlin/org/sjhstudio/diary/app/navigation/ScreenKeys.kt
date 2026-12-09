@@ -94,6 +94,12 @@ data class PhotoViewerKey(val entryId: String, val index: Int) : Screen {
     override fun toString(): String = "PhotoViewerKey"
 }
 
+/** 일기 한 편 내보내기. [date]는 `yyyy-MM-dd` */
+@Serializable
+data class EntryExportKey(val entryId: String, val date: String) : Screen {
+    override fun toString(): String = "EntryExportKey"
+}
+
 /**
  * 쓰기
  * [date]는 `yyyy-MM-dd`로, 달력 빈 날에서 오면 있음
@@ -155,6 +161,9 @@ data object RestoreProgressKey : Screen
 
 @Serializable
 data object FileBackupKey : Screen
+
+@Serializable
+data object ExportKey : Screen
 
 /** [from]은 결제 화면에서 맨 위에 둘 다른 혜택 */
 @Serializable

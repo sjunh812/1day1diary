@@ -41,6 +41,10 @@ import org.sjhstudio.diary.core.data.photo.ThumbnailEncoder
 import org.sjhstudio.diary.core.data.photo.ThumbnailRepository
 import org.sjhstudio.diary.core.database.DatabaseFactory
 import org.sjhstudio.diary.core.database.asEntity
+import org.sjhstudio.diary.core.export.AndroidPdfRenderer
+import org.sjhstudio.diary.core.export.DownloadsExportSaver
+import org.sjhstudio.diary.core.export.ExportSaver
+import org.sjhstudio.diary.core.export.PdfRenderer
 import org.sjhstudio.diary.core.migration.AndroidImageSizeReader
 import org.sjhstudio.diary.core.migration.LegacyArchive
 import org.sjhstudio.diary.core.migration.LegacyListPreview
@@ -104,7 +108,7 @@ internal actual val platformModule: Module =
         single<StoreUpdates> { PlayStoreUpdates(androidContext(), get(), get<BackupAppInfo>().versionCode.toString()) }
         single<StoreReview> { PlayStoreReview(androidContext(), get()) }
         // 재설치 뒤 구매를 바로 복원하게 앱 시작 때 만듦. 디스크를 읽어 화면 스레드가 아니라 시작 단계에서
-        single { billing(androidContext(), get()) }
+        single { billing(androidContext(), get(), get<Telemetry>()::caught) }
         single<StartupWork> { StartupWork { get<Billing>() } }
         single<PlanRepository> { get<Billing>().plans }
         single<PurchaseRepository> { get<Billing>().purchases }
@@ -116,13 +120,15 @@ internal actual val platformModule: Module =
         single<LocationState> { AndroidLocationState(androidContext()) }
         single<FontInstaller> { AndroidFontInstaller(androidContext(), get()) }
         single<FontWarmup> { AndroidFontWarmup(androidContext()) { font -> get<FontInstaller>().installedPath(font.id) } }
-        single { DatabaseFactory(androidContext(), get()) }
+        single { DatabaseFactory(androidContext(), get(), get<Telemetry>()::caught) }
         single { AndroidDriveAuthorizer(androidContext(), get<Telemetry>()) }
         single<DriveAuthorizer> { get<AndroidDriveAuthorizer>() }
         single<NetworkState> { AndroidNetworkState(androidContext()) }
         single<DeviceName> { AndroidDeviceName(androidContext()) }
         single<BackupScheduler> { AndroidBackupScheduler(androidContext()) }
         single<BackupNotifier> { AndroidBackupNotifier(androidContext()) }
+        single<PdfRenderer> { AndroidPdfRenderer() }
+        single<ExportSaver> { DownloadsExportSaver(androidContext()) }
         single<FreeSpace> { AndroidFreeSpace(androidContext()) }
         single {
             val importer =

@@ -37,6 +37,7 @@ object DiaryIcons {
     /** 원 22 안의 작은 체크 14(혜택 체크, 요금제 고름). 작게 그려도 Figma 선 굵기 2.25가 되게 굵힘 */
     val CheckSmall: ImageVector by lazy { lucide("check-small", "M20 6 9 17l-5-5", strokeWidth = SMALL_CHECK_STROKE) }
     val Close: ImageVector by lazy { lucide("x", "M18 6 6 18", "m6 6 12 12") }
+    val Plus: ImageVector by lazy { lucide("plus", "M5 12h14", "M12 5v14") }
     val CircleCheck: ImageVector by lazy { lucide("circle-check", CIRCLE, "m16 9-5.5 5.5L8 12") }
 
     /** 점은 키우고 줄기를 늘려 점에 붙임. 작은 크기에서 점과 줄기가 따로 놀았음 */

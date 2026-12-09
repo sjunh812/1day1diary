@@ -340,3 +340,14 @@ object DiaryStreakSize {
     /** 공유 화면 고른 견본 테두리 */
     val shareSwatchRing: Dp = 2.dp
 }
+
+object DiaryExportSize {
+    /** 꾸민 PDF 기분 얼굴을 그려 둘 크기. 날짜 옆 18pt를 인쇄에서도 또렷하게 */
+    val pdfFace: Dp = 48.dp
+
+    /** 얼굴을 찍는 밀도. 48dp × 4 = 192px, 날짜 옆 18pt에 약 770dpi */
+    const val PDF_FACE_DENSITY = 4f
+
+    /** 표지를 찍는 밀도. A4 595pt × 3 = 1,785px(216dpi), 기기와 상관없이 같은 그림 */
+    const val PDF_COVER_DENSITY = 3f
+}

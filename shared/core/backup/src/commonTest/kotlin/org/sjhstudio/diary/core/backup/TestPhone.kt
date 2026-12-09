@@ -2,6 +2,9 @@ package org.sjhstudio.diary.core.backup
 
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room3.Room
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +30,8 @@ import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.drive.DriveException
 import org.sjhstudio.diary.core.drive.DriveFile
+import org.sjhstudio.diary.core.drive.DrivePage
+import org.sjhstudio.diary.core.drive.DriveQuery
 import org.sjhstudio.diary.core.drive.NewFile
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.RestoreState
@@ -230,6 +235,38 @@ internal suspend fun TestPhone.dismiss(controller: RestoreController) {
 internal suspend fun until(check: suspend () -> Boolean) = withContext(Dispatchers.Default) {
     withTimeout(10_000) {
         while (!check()) kotlinx.coroutines.delay(10)
+    }
+}
+
+/**
+ * 드라이브에 보낸 요청 수
+ * 사진과 목록 파일은 여러 스레드에서 동시에 받아 원자 값으로 셈
+ */
+@OptIn(ExperimentalAtomicApi::class)
+internal class CountingDrive(private val real: DriveApi) : DriveApi by real {
+    private val listCalls = AtomicInt(0)
+    private val downloadCalls = AtomicInt(0)
+
+    val lists: Int
+        get() = listCalls.load()
+    val downloads: Int
+        get() = downloadCalls.load()
+    val requests: Int
+        get() = lists + downloads
+
+    override suspend fun list(query: DriveQuery, pageToken: String?): DrivePage {
+        listCalls.incrementAndFetch()
+        return real.list(query, pageToken)
+    }
+
+    override suspend fun get(fileId: String): DriveFile {
+        listCalls.incrementAndFetch()
+        return real.get(fileId)
+    }
+
+    override suspend fun download(fileId: String, to: Path): Long {
+        downloadCalls.incrementAndFetch()
+        return real.download(fileId, to)
     }
 }
 

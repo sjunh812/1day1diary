@@ -16,12 +16,15 @@ kotlin {
             implementation(projects.shared.core.data)
             // 본문 글꼴이 받은 글꼴 파일을 따라감(bodyLookIn)
             implementation(projects.shared.core.platform)
+            // PDF 내보내기 글꼴·아이콘 파일(ResourcePdfAssets)
+            api(projects.shared.core.export)
             // 날짜 형식(DiaryDateFormat) 공개 API가 날짜 형을 씀
             api(libs.kotlinx.datetime)
             // 일기 사진 칸
             // 앱 저장소 파일만 읽음(네트워크 없음)
             implementation(libs.coil.compose)
             implementation(libs.okio)
+            implementation(libs.kotlinx.io.core)
             // 맥락 팁 상태는 앱 틀이 Koin에 둠
             // 미리보기와 시험에는 없어도 됨
             implementation(project.dependencies.platform(libs.koin.bom))

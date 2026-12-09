@@ -35,9 +35,16 @@
     <string name="onboarding_look_back_body">Veja como seus humores mudam num relance,\ne encontre entradas por humor, clima ou período.</string>
     <!-- 새 기능 안내 시트 -->
     <string name="intro_mood_title">Chegaram os temas de humor</string>
-    <string name="intro_mood_body">Troque as carinhas de humor pelo tema que quiser.</string>
+    <string name="intro_mood_body">Troque os ícones de humor pelo tema que quiser.</string>
     <string name="intro_mood_point_moods">Agora são 15 humores</string>
     <string name="intro_mood_point_themes">São 5 temas grátis e 4 temas Plus</string>
     <string name="intro_close">Fechar</string>
     <string name="intro_mood_open">Ver temas de humor</string>
+    <string name="intro_export_title">Agora você pode exportar seu diário em arquivo</string>
+    <string name="intro_export_body">Salve e compartilhe em PDF ou texto.</string>
+    <string name="intro_export_point_range">Você pode exportar de uma vez o período que quiser</string>
+    <string name="intro_export_point_book">Com o Plus, o PDF fica montado como livro</string>
+    <string name="intro_export_open">Exportar diário</string>
+    <string name="intro_export_file_pdf">PDF</string>
+    <string name="intro_export_file_text">TXT</string>
 </resources>

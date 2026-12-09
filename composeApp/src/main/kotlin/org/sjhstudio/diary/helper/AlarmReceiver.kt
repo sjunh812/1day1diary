@@ -33,7 +33,7 @@ class AlarmReceiver :
         if (written) {
             ReminderText(context.getString(R.string.reminder_written_title), context.getString(R.string.reminder_written_body))
         } else {
-            ReminderText(context.getString(R.string.app_name), context.getString(R.string.reminder_body))
+            ReminderText(context.getString(R.string.reminder_title), context.getString(R.string.reminder_body))
         }
     }
 

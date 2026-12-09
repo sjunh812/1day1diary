@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="export_top">Exportar</string>
+    <string name="export_sample">Exemplo</string>
+    <string name="export_preview">Pré-visualização</string>
+    <string name="export_format">Formato</string>
+    <string name="export_pdf">PDF</string>
+    <string name="export_pdf_body">Com fotos</string>
+    <string name="export_text">Texto</string>
+    <string name="export_text_body">Só o texto</string>
+    <string name="export_period">Período</string>
+    <string name="export_this_month">Este mês</string>
+    <string name="export_last_month">Mês passado</string>
+    <string name="export_this_year">Este ano</string>
+    <string name="export_all">Tudo</string>
+    <string name="export_custom">Personalizado</string>
+    <string name="export_empty">Não há entradas neste período</string>
+    <string name="export_making_pdf">Criando o PDF</string>
+    <string name="export_making_text">Criando o arquivo de texto</string>
+    <string name="export_progress_label">Entradas</string>
+    <string name="export_finishing">Finalizando</string>
+    <string name="export_cancel">Cancelar</string>
+    <string name="export_no_space">Espaço de armazenamento insuficiente. Libere espaço e tente de novo.</string>
+    <string name="export_failed">Não foi possível criar o arquivo. Tente novamente mais tarde.</string>
+    <string name="export_save_failed">Não foi possível salvar o arquivo. Tente novamente mais tarde.</string>
+    <string name="export_file_prefix">1Day1Diary</string>
+    <string name="export_sample_place">Parque à beira do rio</string>
+    <string name="export_sample_body1">Depois do jantar, caminhei até o rio. O vento estava um pouco frio, mas foi bom.\nO pôr do sol estava tão bonito que fiquei um tempão sentado no banco.</string>
+    <string name="export_sample_check1">Terminar o relatório</string>
+    <string name="export_sample_check2">Fazer compras</string>
+    <string name="export_sample_check3">Ir à academia</string>
+    <string name="export_sample_body2">Amanhã eu vou à academia!</string>
+    <plurals name="export_action"><item quantity="one">Exportar %1$s entrada</item><item quantity="other">Exportar %1$s entradas</item></plurals>
+    <plurals name="export_caption"><item quantity="one">%1$s · %2$s entrada</item><item quantity="other">%1$s · %2$s entradas</item></plurals>
+    <plurals name="export_count"><item quantity="one">%1$s entrada</item><item quantity="other">%1$s entradas</item></plurals>
+    <plurals name="export_skipped_photos"><item quantity="one">%1$s foto não pôde ser lida</item><item quantity="other">%1$s fotos não puderam ser lidas</item></plurals>
+    <string name="export_skipped_photos_body">Não incluídas no PDF.</string>
+    <plurals name="export_progress_value"><item quantity="one">%1$s / %2$s entrada</item><item quantity="other">%1$s / %2$s entradas</item></plurals>
+    <string name="export_action_one">Exportar</string>
+    <string name="export_done_pdf">Seu PDF está pronto</string>
+    <string name="export_done_text">Seu arquivo de texto está pronto</string>
+    <string name="export_save">Salvar no dispositivo</string>
+    <string name="export_saved">Salvo</string>
+    <string name="export_share">Compartilhar</string>
+    <string name="export_saved_downloads">Salvo em Downloads › %1$s</string>
+    <string name="export_saved_files">Salvo em Arquivos › %1$s</string>
+    <string name="export_saved_picked">Salvo na pasta escolhida</string>
+    <string name="export_decorate">Montar como livro</string>
+    <string name="export_decorate_body">Adiciona capa e seus humores, como um livro.</string>
+    <string name="export_plus">Plus</string>
+    <string name="export_cover">Capa</string>
+    <string name="export_cover_value">%1$s · %2$s</string>
+    <string name="export_cover_title">Título</string>
+    <string name="export_cover_art">Imagem</string>
+    <string name="export_cover_pick">Escolher foto</string>
+    <string name="export_cover_sunset">Pôr do sol</string>
+    <string name="export_cover_hills">Colinas</string>
+    <string name="export_cover_night">Céu noturno</string>
+    <string name="export_cover_flowers">Flores do campo</string>
+    <string name="export_cover_snow">Neve</string>
+    <string name="export_cover_photo">Minha foto</string>
+    <string name="export_cover_done">Concluído</string>
+    <string name="export_cover_photo_failed">Não foi possível carregar a foto.</string>
+</resources>

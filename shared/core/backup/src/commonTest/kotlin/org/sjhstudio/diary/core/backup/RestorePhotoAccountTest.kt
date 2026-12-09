@@ -15,10 +15,6 @@ import kotlinx.coroutines.test.runTest
 import okio.FileSystem
 import okio.Path
 import okio.SYSTEM
-import org.sjhstudio.diary.core.drive.DriveApi
-import org.sjhstudio.diary.core.drive.DriveFile
-import org.sjhstudio.diary.core.drive.DrivePage
-import org.sjhstudio.diary.core.drive.DriveQuery
 import org.sjhstudio.diary.core.model.AccountChange
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.MediaStatus
@@ -119,7 +115,7 @@ class RestorePhotoAccountTest {
         cutRestore(backgroundScope)
         val waits = b.scheduler.photoWaits.size
         switchTo(second)
-        val secondDrive = RequestCountingDrive(FakeDrive(fs))
+        val secondDrive = CountingDrive(FakeDrive(fs))
         val controller = b.controller(backgroundScope, photos = secondDrive)
 
         assertFalse(controller.resumePhotos())
@@ -150,7 +146,7 @@ class RestorePhotoAccountTest {
 
         b.auth.account = second
         backup().connect()
-        val secondDrive = RequestCountingDrive(FakeDrive(fs))
+        val secondDrive = CountingDrive(FakeDrive(fs))
         val controller = b.controller(backgroundScope, photos = secondDrive)
         assertFalse(controller.resumePhotos())
 
@@ -166,7 +162,7 @@ class RestorePhotoAccountTest {
         b.auth.account = second
 
         backup().connect(hint = first.email)
-        val secondDrive = RequestCountingDrive(FakeDrive(fs))
+        val secondDrive = CountingDrive(FakeDrive(fs))
         val controller = b.controller(backgroundScope, photos = secondDrive)
         assertFalse(controller.resumePhotos())
 
@@ -178,7 +174,7 @@ class RestorePhotoAccountTest {
     fun going_back_to_the_first_account_receives_the_rest_and_forgets_it() = runTest {
         cutRestore(backgroundScope)
         switchTo(second)
-        b.controller(backgroundScope, photos = RequestCountingDrive(FakeDrive(fs))).resumePhotos()
+        b.controller(backgroundScope, photos = CountingDrive(FakeDrive(fs))).resumePhotos()
 
         switchTo(first)
         val controller = b.controller(backgroundScope)
@@ -198,7 +194,7 @@ class RestorePhotoAccountTest {
     @Test
     fun the_same_account_receives_with_the_same_requests_as_before() = runTest {
         cutRestore(backgroundScope)
-        val counting = RequestCountingDrive(firstDrive)
+        val counting = CountingDrive(firstDrive)
 
         assertFalse(b.controller(backgroundScope, photos = counting).resumePhotos())
 
@@ -257,30 +253,5 @@ class RestorePhotoAccountTest {
 
         assertNull(b.store.current().photoAccount)
         assertNull(b.store.current().photoAccountLabel)
-    }
-}
-
-/** 드라이브에 보낸 요청 수 */
-private class RequestCountingDrive(private val real: DriveApi) : DriveApi by real {
-    var lists = 0
-        private set
-    var downloads = 0
-        private set
-    val requests: Int
-        get() = lists + downloads
-
-    override suspend fun list(query: DriveQuery, pageToken: String?): DrivePage {
-        lists++
-        return real.list(query, pageToken)
-    }
-
-    override suspend fun get(fileId: String): DriveFile {
-        lists++
-        return real.get(fileId)
-    }
-
-    override suspend fun download(fileId: String, to: Path): Long {
-        downloads++
-        return real.download(fileId, to)
     }
 }

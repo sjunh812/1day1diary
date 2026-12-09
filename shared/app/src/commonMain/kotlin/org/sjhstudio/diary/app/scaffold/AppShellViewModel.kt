@@ -79,7 +79,8 @@ class AppShellViewModel(
     showAds: Flow<Boolean> = flowOf(false),
     private val streaks: StreakRepository,
     private val askTracking: () -> Unit = {},
-    private val askReview: suspend () -> Unit,
+    /** 리뷰 차례면 창을 띄우고 참 */
+    private val askReview: suspend () -> Boolean,
     /** 쓰기 알림·연속 알림 다시 맞추기 */
     private val refreshReminders: suspend () -> Unit = {},
     /** 알림 허용을 물을 차례면 참 */
@@ -131,7 +132,7 @@ class AppShellViewModel(
     /** 저장 뒤 차례(첫 광고 안내, 광고, 소식). 화면을 옮겨도 이어지고 잠기면 거둠 */
     private var turn: Job? = null
 
-    /** 광고 차례가 아니었을 때의 리뷰 요청. 저장한 일기 상세를 떠나거나 잠기면 거둠 */
+    /** 저장 뒤 리뷰 요청. 저장한 일기 상세를 떠나거나 잠기면 거둠 */
     private var review: Job? = null
 
     /** 방금 저장한 일기 상세. 그 화면을 떠나면 null */
@@ -154,34 +155,43 @@ class AppShellViewModel(
 
     /**
      * 일기를 저장해 작성 화면이 닫히고 [entryId] 상세가 열림. 새 일기와 수정 모두
-     * 오늘 차례면 전면 광고. 그 뒤 연속 기록 소식, 둘 다 없었으면 리뷰 창
+     * 리뷰 차례면 리뷰 창, 아니면 오늘 차례인 전면 광고. 그 뒤 연속 기록 소식
      */
     fun saved(entryId: String) {
         savedEntry = EntryDetailKey(entryId)
         // 차례는 하나. 앞 저장의 토스트·알림 묻기는 새 저장 소식이 대신함. 잠금이 거둘 차례도 하나로 남음
         turn?.cancel()
+        review?.cancel()
         turn =
             viewModelScope.launchSafely {
-                // 안내를 띄울지 읽는 동안 잠기면 띄우지 않음. 답하지 않았으니 다음 저장에 다시 뜸
-                // 안내가 뜨면 답한 뒤 광고와 그 뒤 차례를 이음(confirmAdNotice, removeAdsFirst)
-                // 띄우기 시작한 광고는 저장소가 끝까지 감(AdRepository.showAfterSave)
-                when (ads.turn()) {
-                    AfterSaveTurn.Notice -> _adNotice.value = AdNotice.Showing
-                    AfterSaveTurn.Ad -> afterAdTurn(hadAdTurn = true)
-                    AfterSaveTurn.None -> afterAdTurn(hadAdTurn = false)
+                var shown = false
+                val asking = viewModelScope.launchSafely { shown = askReview() }
+                review = asking
+                asking.join()
+                when {
+                    // 리뷰 창이 광고 자리를 씀. 기념일 카드는 겹치지 않게 홈에서(homeShown)
+                    shown -> afterAdTurn(card = false)
+
+                    // 묻는 사이 상세를 떠남. 떠난 화면에 광고를 띄우지 않음
+                    asking.isCancelled -> afterAdTurn()
+
+                    // 안내를 띄울지 읽는 동안 잠기면 띄우지 않음. 답하지 않았으니 다음 저장에 다시 뜸
+                    // 안내가 뜨면 답한 뒤 광고와 그 뒤 차례를 이음(confirmAdNotice, removeAdsFirst)
+                    // 띄우기 시작한 광고는 저장소가 끝까지 감(AdRepository.showAfterSave)
+                    else -> when (ads.turn()) {
+                        AfterSaveTurn.Notice -> _adNotice.value = AdNotice.Showing
+                        AfterSaveTurn.Ad, AfterSaveTurn.None -> afterAdTurn()
+                    }
                 }
             }
     }
 
     /**
-     * 광고 차례가 끝난 뒤(광고가 없었거나 닫힘). 기념일이면 카드, 늘었으면 2일째부터 연속 토스트, 둘 다 아니면 저장 토스트
-     * 카드나 연속 토스트를 띄웠으면 리뷰 창은 다음으로 미룸. 광고 차례였던 저장([hadAdTurn])도 리뷰를 묻지 않음
+     * 광고 자리가 끝난 뒤(리뷰 창이 썼거나, 광고가 없었거나 닫힘). 기념일이면 카드, 늘었으면 2일째부터 연속 토스트, 둘 다 아니면 저장 토스트
+     * 이 광고·리뷰 차례는 본 것으로 적지 않아 다음 저장에 다시 옴
      */
-    private suspend fun afterAdTurn(hadAdTurn: Boolean) {
-        if (streakTurn.afterSave()) return
-        // 잠기거나 저장한 일기를 떠나면 거둠
-        if (!hadAdTurn && savedEntry != null) review = viewModelScope.launchSafely { askReview() }
-        streakTurn.show(SaveNews.Saved)
+    private suspend fun afterAdTurn(card: Boolean = true) {
+        if (!streakTurn.afterSave(card)) streakTurn.show(SaveNews.Saved)
     }
 
     /** 홈이 앞에 있고 다른 시트가 없음. 미래 일기·복원으로 닿은 기념일이 있으면 카드 */
@@ -200,7 +210,7 @@ class AppShellViewModel(
         turn =
             viewModelScope.launchSafely {
                 ads.show()
-                afterAdTurn(hadAdTurn = true)
+                afterAdTurn()
             }
     }
 
@@ -216,7 +226,7 @@ class AppShellViewModel(
                 removal.state.first { it.idle }
                 _adNotice.value = AdNotice.None
                 ads.show()
-                afterAdTurn(hadAdTurn = true)
+                afterAdTurn()
             }
     }
 

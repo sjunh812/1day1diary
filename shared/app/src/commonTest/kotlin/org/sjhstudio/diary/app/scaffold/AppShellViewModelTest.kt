@@ -74,7 +74,7 @@ class AppShellViewModelTest {
                 fixture.locked,
                 showAds,
                 streaks = fixture.streaks,
-                askReview = {}
+                askReview = { false }
             ) {}
         advanceUntilIdle()
         assertTrue(shell.showAds.value)
@@ -107,16 +107,49 @@ class AppShellViewModelTest {
         shell.saved("e1")
         advanceUntilIdle()
         assertEquals(1, ads.shown)
+    }
+
+    /** 리뷰 창이 광고 자리를 씀. 광고는 본 것으로 적지 않아 다음 저장에 뜸 */
+    @Test
+    fun a_due_review_takes_the_ad_turn_and_the_ad_waits_for_the_next_save() = runTest(dispatcher) {
+        fixture.reviewDue = true
+        val ads = FakeAds(due = true)
+        val shell = savedWith(ads)
+        assertEquals(1, fixture.reviews)
+        assertEquals(0, ads.shown)
+
+        shell.saved("e2")
+        advanceUntilIdle()
+        assertEquals(1, fixture.reviews)
+        assertEquals(1, ads.shown)
+    }
+
+    @Test
+    fun a_due_review_is_asked_without_an_ad_turn_too() = runTest(dispatcher) {
+        fixture.reviewDue = true
+        savedWith(FakeAds(due = false))
         assertEquals(1, fixture.reviews)
     }
 
     @Test
-    fun review_is_asked_only_when_no_interstitial_was_due() = runTest(dispatcher) {
-        savedWith(FakeAds(due = true))
-        assertEquals(0, fixture.reviews)
+    fun the_review_keeps_the_save_news() = runTest(dispatcher) {
+        fixture.reviewDue = true
+        val shell = savedWith(FakeAds(due = true))
+        assertEquals(SaveNews.Saved, shell.streakNews.news.value?.news)
+    }
 
-        savedWith(FakeAds(due = false))
+    /** 리뷰 차례면 첫 광고 안내도 다음 저장으로 */
+    @Test
+    fun a_due_review_comes_before_the_first_ad_notice() = runTest(dispatcher) {
+        fixture.reviewDue = true
+        val ads = FakeAds(notice = true)
+        val shell = savedWith(ads)
         assertEquals(1, fixture.reviews)
+        assertEquals(AdNotice.None, shell.adNotice.value)
+
+        shell.saved("e2")
+        advanceUntilIdle()
+        assertEquals(AdNotice.Showing, shell.adNotice.value)
     }
 
     @Test
@@ -148,19 +181,19 @@ class AppShellViewModelTest {
     @Test
     fun leaving_the_saved_entry_withdraws_a_pending_review() = runTest(dispatcher) {
         val gate = CompletableDeferred<Unit>()
+        val ads = FakeAds(due = true)
         val shell =
             AppShellViewModel(
                 FakeEntryRepository(),
                 FakePlanRepository(),
-                FakeAds(
-                    due = false
-                ),
+                ads,
                 fixture.removal,
                 fixture.locked,
                 streaks = fixture.streaks,
                 askReview = {
                     gate.await()
                     fixture.reviews++
+                    true
                 }
             ) {}
         shell.saved("e1")
@@ -171,6 +204,8 @@ class AppShellViewModelTest {
         gate.complete(Unit)
         advanceUntilIdle()
         assertEquals(0, fixture.reviews)
+        // 떠난 화면(쓰기)에 광고를 띄우지 않음
+        assertEquals(0, ads.shown)
     }
 
     @Test
@@ -189,6 +224,7 @@ class AppShellViewModelTest {
                 askReview = {
                     gate.await()
                     fixture.reviews++
+                    true
                 }
             ) {}
         shell.saved("e1")
@@ -198,16 +234,38 @@ class AppShellViewModelTest {
         assertEquals(1, fixture.reviews)
     }
 
+    /** 잠기면 리뷰도 광고도 없이 차례가 끝남 */
     @Test
-    fun no_review_while_the_first_ad_notice_shows() = runTest(dispatcher) {
-        val shell = savedWith(FakeAds(notice = true, due = true))
-        shell.confirmAdNotice()
+    fun locking_while_the_review_is_checked_ends_the_turn() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val ads = FakeAds(due = true)
+        val shell =
+            AppShellViewModel(
+                FakeEntryRepository(),
+                FakePlanRepository(),
+                ads,
+                fixture.removal,
+                fixture.locked,
+                streaks = fixture.streaks,
+                askReview = {
+                    gate.await()
+                    fixture.reviews++
+                    true
+                }
+            ) {}
+        shell.saved("e1")
+        advanceUntilIdle()
+        fixture.locked.value = true
+        advanceUntilIdle()
+        gate.complete(Unit)
         advanceUntilIdle()
         assertEquals(0, fixture.reviews)
+        assertEquals(0, ads.shown)
     }
 
     @Test
     fun no_review_without_saving() = runTest(dispatcher) {
+        fixture.reviewDue = true
         val shell = fixture.shell(ads = FakeAds(due = false))
         shell.screenShown(HomeKey)
         advanceUntilIdle()
@@ -392,7 +450,7 @@ class AppShellViewModelTest {
                 fixture.locked,
                 streaks = fixture.streaks,
                 askTracking = { asked++ },
-                askReview = {}
+                askReview = { false }
             ) {}
 
         assertEquals(0, asked)

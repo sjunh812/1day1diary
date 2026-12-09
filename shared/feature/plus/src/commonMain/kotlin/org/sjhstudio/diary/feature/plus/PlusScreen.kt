@@ -132,6 +132,8 @@ import org.sjhstudio.diary.feature.plus.resources.plus_new_tag
 import org.sjhstudio.diary.feature.plus.resources.plus_no_store
 import org.sjhstudio.diary.feature.plus.resources.plus_notice
 import org.sjhstudio.diary.feature.plus.resources.plus_notice_monthly
+import org.sjhstudio.diary.feature.plus.resources.plus_pdf_body
+import org.sjhstudio.diary.feature.plus.resources.plus_pdf_title
 import org.sjhstudio.diary.feature.plus.resources.plus_pending
 import org.sjhstudio.diary.feature.plus.resources.plus_photos_body
 import org.sjhstudio.diary.feature.plus.resources.plus_photos_title
@@ -373,17 +375,17 @@ private fun PaywallArt() {
 }
 
 private val PAYWALL_ART_TOP = DiarySpacing.x3
-private val PAYWALL_ART_BOTTOM = DiarySpacing.x5
+private val PAYWALL_ART_BOTTOM = DiarySpacing.x4
 
-// 체크 줄 사이 16보다 넓어 목록의 다섯째 줄로 읽히지 않음
-private val SEE_ALL_TOP = DiarySpacing.x4 + DiarySpacing.x0_5
+// 체크 줄 사이 12보다 넓어 목록의 다섯째 줄로 읽히지 않음
+private val SEE_ALL_TOP = DiarySpacing.x4
 
 @Composable
 private fun PaywallTopText(adFreeOwned: Boolean, from: PlusBenefit?, newBenefits: Set<PlusBenefit>, onSeeAll: () -> Unit) {
     val colors = DiaryTheme.colors
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         PlusHeading(stringResource(Res.string.plus_title), listOf(stringResource(Res.string.plus_subtitle)))
-        Spacer(Modifier.height(DiarySpacing.x8))
+        Spacer(Modifier.height(DiarySpacing.x6))
         PlusChecklist(from, newBenefits)
         Spacer(Modifier.height(SEE_ALL_TOP))
         DiaryButton(stringResource(Res.string.plus_see_all), onSeeAll, kind = DiaryButtonKind.Text, size = DiaryButtonSize.Header)
@@ -394,7 +396,7 @@ private fun PaywallTopText(adFreeOwned: Boolean, from: PlusBenefit?, newBenefits
                 style = DiaryTheme.typography.caption.copy(color = colors.textSecondary, textAlign = TextAlign.Center)
             )
         }
-        Spacer(Modifier.height(DiarySpacing.x4))
+        Spacer(Modifier.height(DiarySpacing.x2))
     }
 }
 
@@ -528,7 +530,7 @@ private const val HALF_TURN = 180f
 private fun PlusChecklist(from: PlusBenefit? = null, newBenefits: Set<PlusBenefit> = emptySet()) {
     val colors = DiaryTheme.colors
     val style = DiaryTheme.typography.body.copy(color = colors.textPrimary)
-    Column(Modifier.width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
+    Column(Modifier.width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
         coreBenefits.forEach { CheckLine { PhraseText(stringResource(it.check), style = style) } }
         enteredOther(from)?.let { other ->
             CheckLine { BenefitName(other, style, new = other in newBenefits) }
@@ -888,7 +890,7 @@ internal fun PlusManageScreen(
                     stringResource(Res.string.plus_manage_title),
                     listOf(stringResource(Res.string.plus_manage_thanks), stringResource(Res.string.plus_coming))
                 )
-                Spacer(Modifier.height(DiarySpacing.x8))
+                Spacer(Modifier.height(DiarySpacing.x6))
                 PlusChecklist()
                 Spacer(Modifier.height(SEE_ALL_TOP))
                 DiaryButton(stringResource(Res.string.plus_see_all), onSeeAll, kind = DiaryButtonKind.Text, size = DiaryButtonSize.Header)
@@ -1047,6 +1049,7 @@ private val PlusBenefit.icon: ImageVector
         PlusBenefit.CHECKLIST -> DiaryIcons.Checklist
         PlusBenefit.LIST_FORMATTING -> DiaryIcons.TextColor
         PlusBenefit.MOOD_THEME -> DiaryIcons.Smile
+        PlusBenefit.PDF -> DiaryIcons.BookOpen
     }
 
 private val PlusBenefit.title: StringResource
@@ -1058,6 +1061,7 @@ private val PlusBenefit.title: StringResource
         PlusBenefit.CHECKLIST -> Res.string.plus_checklist_title
         PlusBenefit.LIST_FORMATTING -> Res.string.plus_format_title
         PlusBenefit.MOOD_THEME -> Res.string.plus_mood_theme_title
+        PlusBenefit.PDF -> Res.string.plus_pdf_title
     }
 
 private val PlusBenefit.body: StringResource
@@ -1069,4 +1073,5 @@ private val PlusBenefit.body: StringResource
         PlusBenefit.CHECKLIST -> Res.string.plus_checklist_body
         PlusBenefit.LIST_FORMATTING -> Res.string.plus_format_body
         PlusBenefit.MOOD_THEME -> Res.string.plus_mood_theme_body
+        PlusBenefit.PDF -> Res.string.plus_pdf_body
     }

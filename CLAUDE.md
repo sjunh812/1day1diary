@@ -1,7 +1,7 @@
 # 1일 1일기
 
 바쁜 사람을 위한 간편한 일기장(`org.sjhstudio.diary`). Java/Kotlin View 앱 1.7.4(35, `app/`)를 Compose Multiplatform으로 다시 만들어
-Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으로 냈다. 지금 버전은 Android 2.4.0(53), iOS 2.4.1(55)이다. 리뉴얼 기획은 `docs/PRD.md`에 있다.
+Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으로 냈다. 지금 버전은 Android·iOS 모두 2.5.0(57)이다. 리뉴얼 기획은 `docs/PRD.md`에 있다.
 
 ## 문서
 
@@ -69,7 +69,7 @@ Day One 등), 일기 기능은 국내외 일기 앱이다. 공식 문서, 스토
 - Compose Multiplatform, Android + iOS. 오발있 저장소와 같은 축(Kotlin 2.4, CMP 1.12, AGP 9.3, Koin 4, Navigation 3,
   `build-logic` convention plugin)을 써서 두 프로젝트의 지식을 나눠 쓴다.
 - 모듈: `composeApp`(안드로이드 앱), `iosApp`(Xcode 프로젝트), `shared/app`(화면 전환 뼈대),
-  `shared/core/{model,database,datastore,data,backup,drive,migration,weather,designsystem,ui,platform,testing}`, `shared/feature/*`, `benchmarks`.
+  `shared/core/{model,database,datastore,data,backup,drive,migration,weather,export,designsystem,ui,platform,testing}`, `shared/feature/*`, `benchmarks`.
   위젯(Glance, WidgetKit 확장)은 아직 없다(R2 예정)
   (스펙 001 plan.md, 구조 비교는 research.md).
 - 라이브러리(2026-10-31 조사, 버전은 스펙 001 research R2 표로 고정): DB는 Room 3 + `BundledSQLiteDriver`(FTS5, `VACUUM INTO`),

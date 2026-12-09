@@ -43,6 +43,7 @@ kotlin {
             implementation(projects.shared.core.migration)
             implementation(projects.shared.core.backup)
             implementation(projects.shared.core.drive)
+            implementation(projects.shared.core.export)
             implementation(libs.okio)
             implementation(libs.kotlinx.datetime)
             implementation(projects.shared.feature.lock)
@@ -55,6 +56,7 @@ kotlin {
             implementation(projects.shared.feature.insight)
             implementation(projects.shared.feature.trash)
             implementation(projects.shared.feature.backup)
+            implementation(projects.shared.feature.export)
             implementation(projects.shared.feature.welcome)
             implementation(projects.shared.feature.plus)
 

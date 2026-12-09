@@ -36,6 +36,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
 import org.sjhstudio.diary.core.designsystem.theme.CenteredLineBreak
 import org.sjhstudio.diary.core.designsystem.theme.DiaryArtSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -94,9 +95,9 @@ fun OnboardingScreen(updated: Boolean, onFinish: () -> Unit, modifier: Modifier 
     val scope = rememberCoroutineScope()
     val last = pager.currentPage == pages.lastIndex
     val next: () -> Unit = {
-        if (last) onFinish() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+        if (last) onFinish() else scope.launch { pager.animateScrollToPage(pager.targetPage + 1) }
     }
-    BackHandler(enabled = pager.currentPage > 0) { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }
+    BackHandler(enabled = pager.currentPage > 0) { scope.launch { pager.animateScrollToPage(pager.targetPage - 1) } }
     val colors = DiaryTheme.colors
     Column(modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         // 마지막 장은 아래 버튼이 곧 끝이라 건너뛸 것이 없음
@@ -146,10 +147,13 @@ private fun PageBody(page: Page, active: Boolean) {
 @Composable
 private fun PageColumn(content: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val scroll = rememberScrollState()
+        // 짧은 화면에서 점·버튼 위로 잘린 글이 더 있음을 보임
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .diaryScrollFade(scroll, DiaryTheme.colors.canvas)
+                .verticalScroll(scroll)
                 .heightIn(min = maxHeight)
                 .padding(horizontal = LocalScreenGutter.current),
             horizontalAlignment = Alignment.CenterHorizontally,

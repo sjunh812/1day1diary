@@ -124,14 +124,28 @@ class PromptRepositoryTest {
         repo.feedbackClosed()
         written.value = 5
         now = start + 6.days
-        repo.askReviewIfDue()
+        assertFalse(repo.askReviewIfDue())
         assertEquals(0, requests)
         now = start + 7.days
-        repo.askReviewIfDue()
+        assertTrue(repo.askReviewIfDue())
         assertEquals(1, requests)
         now = start + 200.days
-        repo.askReviewIfDue()
+        assertFalse(repo.askReviewIfDue())
         assertEquals(1, requests)
+    }
+
+    /** 띄우지 못하면 거짓. 앱 틀이 광고 차례를 그대로 이음 */
+    @Test
+    fun review_not_shown_answers_false() = runTest {
+        val repo = repo()
+        repo.start()
+        repo.feedbackClosed()
+        written.value = 5
+        now = start + 7.days
+        fetched = false
+        assertFalse(repo.askReviewIfDue())
+        fetched = true
+        assertTrue(repo.askReviewIfDue())
     }
 
     @Test
@@ -249,7 +263,7 @@ class PromptRepositoryTest {
         written.value = 10
         now = start + 30.days
         assertFalse(repo.feedbackCard.first())
-        repo.askReviewIfDue()
+        assertFalse(repo.askReviewIfDue())
         assertEquals(0, requests)
     }
 

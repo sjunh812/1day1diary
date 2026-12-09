@@ -35,9 +35,16 @@
     <string name="onboarding_look_back_body">See how your moods flow at a glance,\nand find entries by mood, weather, or date range.</string>
     <!-- 새 기능 안내 시트 -->
     <string name="intro_mood_title">Mood themes are here</string>
-    <string name="intro_mood_body">Change your mood faces to the theme you like.</string>
+    <string name="intro_mood_body">Change your mood icons to the theme you like.</string>
     <string name="intro_mood_point_moods">There are now 15 moods</string>
     <string name="intro_mood_point_themes">There are 5 free themes and 4 Plus themes</string>
     <string name="intro_close">Close</string>
     <string name="intro_mood_open">See mood themes</string>
+    <string name="intro_export_title">You can export your diary to a file</string>
+    <string name="intro_export_body">Save and share it as a PDF or text file.</string>
+    <string name="intro_export_point_range">You can export any period at once</string>
+    <string name="intro_export_point_book">Plus makes a PDF that looks like a book</string>
+    <string name="intro_export_open">Export diary</string>
+    <string name="intro_export_file_pdf">PDF</string>
+    <string name="intro_export_file_text">TXT</string>
 </resources>

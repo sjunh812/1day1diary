@@ -27,6 +27,10 @@ import org.sjhstudio.diary.core.data.RemoteValues
 import org.sjhstudio.diary.core.data.StoreReview
 import org.sjhstudio.diary.core.data.StoreUpdates
 import org.sjhstudio.diary.core.database.DatabaseFactory
+import org.sjhstudio.diary.core.export.DocumentsExportSaver
+import org.sjhstudio.diary.core.export.ExportSaver
+import org.sjhstudio.diary.core.export.IosPdfRenderer
+import org.sjhstudio.diary.core.export.PdfRenderer
 import org.sjhstudio.diary.core.migration.EmptyLegacyArchive
 import org.sjhstudio.diary.core.migration.LegacyArchive
 import org.sjhstudio.diary.core.migration.LegacyMigration
@@ -73,7 +77,7 @@ internal actual val platformModule: Module =
         single<RemoteValues> { IosUpdate.remote }
         single<StoreUpdates> { IosStoreUpdates(IosUpdate.bridge, get<BackupAppInfo>().versionName) }
         // 재설치 뒤 구매를 바로 가져오게 앱 시작 때 만듦
-        single { iosBilling(appCoroutineScope(Dispatchers.Main.immediate)) }
+        single { iosBilling(appCoroutineScope(Dispatchers.Main.immediate, get<Telemetry>()::caught)) }
         single<StartupWork> { StartupWork { get<IosBilling>() } }
         single<PlanRepository> { get<IosBilling>().plans }
         single<PurchaseRepository> { get<IosBilling>().purchases }
@@ -85,13 +89,15 @@ internal actual val platformModule: Module =
         single<PlaceFinder> { IosPlaceFinder(get()) }
         single<LocationState> { IosLocationState() }
         single<FontInstaller> { IosFontInstaller(get()) }
-        single { DatabaseFactory(get()) }
+        single { DatabaseFactory(get(), get<Telemetry>()::caught) }
         single<DriveAuthorizer> { IosDriveAuthorizer(get<Telemetry>()) { IosDrive.bridge } }
         // 시작 때 감시를 켬. 백업·복원이 처음 읽을 때는 실제 연결 값이 들어와 있게
         single<NetworkState>(createdAtStart = true) { IosNetworkState() }
         single<DeviceName> { IosDeviceName() }
         single<BackupScheduler> { NoBackupScheduler }
         single<BackupNotifier> { IosBackupNotifier() }
+        single<PdfRenderer> { IosPdfRenderer() }
+        single<ExportSaver> { DocumentsExportSaver() }
         single<FreeSpace> { IosFreeSpace() }
         // iOS에는 레거시 사진 경로가 없어 예전 백업의 사진은 찾을 수 없는 사진으로 남음
         single { LegacyPhotoCopier { _, _, _ -> null } }

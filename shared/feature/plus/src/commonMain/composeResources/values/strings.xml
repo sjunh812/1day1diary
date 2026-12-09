@@ -65,4 +65,6 @@
     <string name="plus_upgrade">Save %1$d% with a 1-year subscription.</string>
     <string name="plus_upgrade_action">Switch to 1 year</string>
     <string name="plus_upgrade_plain">You can switch to a 1-year subscription.</string>
+    <string name="plus_pdf_title">Book-style PDF</string>
+    <string name="plus_pdf_body">Make a book-style PDF with a cover and your moods.</string>
 </resources>

@@ -89,4 +89,5 @@
     <string name="streak_share_reward_cancel">취소</string>
     <string name="streak_share_reward_watch">광고 보기</string>
     <string name="streak_share_remove_ads">광고 없애기</string>
+    <string name="detail_export">파일로 내보내기</string>
 </resources>

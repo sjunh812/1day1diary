@@ -66,7 +66,7 @@ data class DiaryBrand(val light: BrandTokens, val dark: BrandTokens) {
         val Black =
             preset(
                 light = LightSet(0x2B2D33, 0xFFFFFF, 0x2B2D33, 0xDCDEE2, 0xF8F9F9, 0xB7BAC0, 0xC9CCD1),
-                dark = DarkSet(0xE6E8EB, CANVAS_DARK, 0xE6E8EB, 0x3A3D44, 0x404243, 0x37393C, 0xE6E8EB)
+                dark = DarkSet(0xE6E8EB, CANVAS_DARK, 0xE6E8EB, 0x555860, 0x404243, 0x37393C, 0xE6E8EB)
             )
 
         /** 사용자가 고른 색(0xRRGGBB)에서 계산. 고를 때 한 번만 부름 */
@@ -181,8 +181,12 @@ private fun darkTokens(s: Seed, accent: Int): BrandTokens {
         } else {
             searchLightness(s.chroma, s.hue, accent.toOkLch().l, 1.0) { contrast(it, CANVAS_DARK) >= LARGE } ?: WHITE
         }
-    val text = searchLightness(s.chroma * TOAST_SHARE, s.hue, MID_L, 1.0) { contrast(it, CANVAS_DARK) >= DARK_TEXT } ?: WHITE
     val selected = s.tone(if (s.neutral) NEUTRAL_SELECTED_DARK else SELECTED_DARK)
+    // 고른 칸 위에도 놓이므로 그 위 대비까지
+    val text =
+        searchLightness(s.chroma * TOAST_SHARE, s.hue, MID_L, 1.0) {
+            contrast(it, CANVAS_DARK) >= DARK_TEXT && contrast(it, selected) >= ON_SELECTED
+        } ?: WHITE
     // 다크는 카드 면·입력 칸·고른 칸이 바탕보다 밝아 그 위 별·고리는 3:1까지 밝힘
     val icon = iconColor(darkAccent, s, listOf(SURFACE_CARD_DARK, SUNKEN_DARK, selected), toward = 1.0) ?: text
     return BrandTokens(
@@ -234,12 +238,14 @@ private fun color(rgb: Int) = Color(OPAQUE or rgb.toLong())
 
 private val SELECTED = Tone(l = 0.932, share = 0.21, max = 0.045)
 
-/** 회색 테마의 고른 칸은 `sunken`과 구별되게 더 진하게 */
+/** 회색 테마의 고른 칸은 `sunken`과 구별되게 더 진하게. 고른 줄 위 회색 글자가 4.5:1을 넘는 데까지 */
 private val NEUTRAL_SELECTED = Tone(l = 0.90, share = 0.21, max = 0.045)
 private val SURFACE_CARD = Tone(l = 0.981, share = 0.05, max = 0.010)
 private val PLUM = Tone(l = 0.789, share = 0.71, max = 0.13)
 private val SELECTED_DARK = Tone(l = 0.271, share = 0.36, max = 0.065)
-private val NEUTRAL_SELECTED_DARK = Tone(l = 0.36, share = 0.36, max = 0.065)
+
+/** 다크는 고른 칸이 바탕과 붙어 보여 `sunken`보다 1.6:1 이상 밝게 */
+private val NEUTRAL_SELECTED_DARK = Tone(l = 0.46, share = 0.36, max = 0.065)
 private val PAPER_DARK = Tone(l = 0.377, share = 0.30, max = 0.054)
 private val FLAP_DARK = Tone(l = 0.345, share = 0.49, max = 0.088)
 

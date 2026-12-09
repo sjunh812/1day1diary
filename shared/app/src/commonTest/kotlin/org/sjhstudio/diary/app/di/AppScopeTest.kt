@@ -10,13 +10,14 @@ import kotlinx.coroutines.test.runTest
 
 class AppScopeTest {
     @Test
-    fun a_failed_job_is_noted_by_kind_and_the_message_stays_out() = runTest {
-        val reports = mutableListOf<String>()
+    fun a_failed_job_is_reported() = runTest {
+        val reports = mutableListOf<Throwable>()
         val scope = appCoroutineScope(UnconfinedTestDispatcher(testScheduler)) { reports += it }
+        val failure = IllegalStateException("실패")
 
-        scope.launch { throw IllegalStateException("일기 내용") }.join()
+        scope.launch { throw failure }.join()
 
-        assertEquals(listOf("IllegalStateException"), reports)
+        assertEquals(listOf<Throwable>(failure), reports)
     }
 
     @Test
@@ -32,7 +33,7 @@ class AppScopeTest {
 
     @Test
     fun stopping_a_job_is_not_a_failure() = runTest {
-        val reports = mutableListOf<String>()
+        val reports = mutableListOf<Throwable>()
         val scope = appCoroutineScope(UnconfinedTestDispatcher(testScheduler)) { reports += it }
 
         scope.launch { throw CancellationException("멈춤") }.join()

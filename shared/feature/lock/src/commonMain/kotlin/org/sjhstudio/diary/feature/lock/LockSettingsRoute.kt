@@ -12,9 +12,11 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
+import org.sjhstudio.diary.core.designsystem.component.rememberDiaryPinDotsState
 import org.sjhstudio.diary.feature.lock.resources.Res
 import org.sjhstudio.diary.feature.lock.resources.lock_confirm_title
 
@@ -48,22 +50,37 @@ fun LockSettingsRoute(onBack: () -> Unit) {
         onPauseOrDispose {}
     }
 
+    val confirmDots = rememberDiaryPinDotsState()
+    val setupDots = rememberDiaryPinDotsState()
+
     LaunchedEffect(confirm) {
         confirm.events.collect { event ->
-            if (event != LockEvent.Unlocked) return@collect
-            if (step == SettingsStep.ConfirmToChange) {
-                setup.reset()
-                step = SettingsStep.NewPin
-            } else {
-                viewModel.onLockChanged(enabled = false)
-                step = SettingsStep.Main
+            when (event) {
+                LockEvent.Unlocked ->
+                    if (step == SettingsStep.ConfirmToChange) {
+                        setup.reset()
+                        step = SettingsStep.NewPin
+                    } else {
+                        viewModel.onLockChanged(enabled = false)
+                        step = SettingsStep.Main
+                    }
+
+                LockEvent.Wrong -> launch { confirmDots.shake() }
+
+                LockEvent.KeyMissing -> Unit
             }
         }
     }
     LaunchedEffect(setup) {
-        setup.done.collect {
-            if (!settings.enabled) viewModel.onLockChanged(enabled = true)
-            step = SettingsStep.Main
+        setup.events.collect { event ->
+            when (event) {
+                PinSetupEvent.Saved -> {
+                    if (!settings.enabled) viewModel.onLockChanged(enabled = true)
+                    step = SettingsStep.Main
+                }
+
+                PinSetupEvent.Mismatch -> launch { setupDots.shake() }
+            }
         }
     }
 
@@ -105,14 +122,22 @@ fun LockSettingsRoute(onBack: () -> Unit) {
                     onBiometric = {},
                     onForgot = null,
                     title = stringResource(Res.string.lock_confirm_title),
-                    onBack = back
+                    onBack = back,
+                    dots = confirmDots
                 )
             }
 
             SettingsStep.NewPin -> {
                 val back = { if (!setup.back()) step = SettingsStep.Main }
                 BackHandler(onBack = back)
-                PinSetupScreen(setupState, onDigit = setup::onDigit, onDelete = setup::onDelete, onBack = back, deviceSecure = deviceSecure)
+                PinSetupScreen(
+                    setupState,
+                    onDigit = setup::onDigit,
+                    onDelete = setup::onDelete,
+                    onBack = back,
+                    deviceSecure = deviceSecure,
+                    dots = setupDots
+                )
             }
         }
     }

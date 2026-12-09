@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -18,9 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -39,6 +36,8 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.sjhstudio.diary.core.data.AppUpdateRepository
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionBar
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionScroll
 import org.sjhstudio.diary.core.designsystem.component.DiaryBadgeTone
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
@@ -144,7 +143,7 @@ fun RestoreListScreen(
                         else -> Res.string.backup_connect_failed_other
                     }
                 Hero(DiaryIcons.CircleAlert, stringResource(Res.string.restore_list_failed), stringResource(body))
-                Bottom {
+                DiaryActionBar {
                     // 연결이 끊기면 다시 시도해도 같아서 [다시 연결]이 있는 백업 화면으로
                     if (state.kind == BackupFailure.AUTH) {
                         DiaryButton(
@@ -319,7 +318,26 @@ fun RestorePreviewScreen(
 private fun ColumnScope.Preview(entry: BackupEntry, preview: RestorePreview, onMerge: () -> Unit, onReplace: () -> Unit) {
     val lacking = preview.bytesToDownload - preview.deviceBytesFree
     var asking by remember { mutableStateOf(false) }
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+    DiaryActionScroll(
+        bottom = {
+            if (preview.entriesHere > 0) {
+                DiaryButton(
+                    stringResource(Res.string.restore_replace_entry),
+                    { asking = true },
+                    Modifier.fillMaxWidth(),
+                    kind = DiaryButtonKind.Text,
+                    enabled = lacking <= 0
+                )
+            }
+            DiaryButton(
+                stringResource(Res.string.restore_merge),
+                onMerge,
+                Modifier.fillMaxWidth(),
+                size = DiaryButtonSize.XLarge,
+                enabled = lacking <= 0
+            )
+        }
+    ) {
         Hero(
             DiaryIcons.GitMerge,
             // 합칠 일기와 사진이 없으면 그렇다고 먼저 알림. 합치면 설정만 바뀜
@@ -364,24 +382,6 @@ private fun ColumnScope.Preview(entry: BackupEntry, preview: RestorePreview, onM
             DiaryNotice(stringResource(Res.string.restore_settings_note))
         }
     }
-    Bottom {
-        if (preview.entriesHere > 0) {
-            DiaryButton(
-                stringResource(Res.string.restore_replace_entry),
-                { asking = true },
-                Modifier.fillMaxWidth(),
-                kind = DiaryButtonKind.Text,
-                enabled = lacking <= 0
-            )
-        }
-        DiaryButton(
-            stringResource(Res.string.restore_merge),
-            onMerge,
-            Modifier.fillMaxWidth(),
-            size = DiaryButtonSize.XLarge,
-            enabled = lacking <= 0
-        )
-    }
     if (asking) {
         DiaryDialog(
             title = stringResource(Res.string.restore_replace_title),
@@ -403,7 +403,11 @@ private fun ColumnScope.Preview(entry: BackupEntry, preview: RestorePreview, onM
  */
 @Composable
 private fun ColumnScope.LegacyPreview(entry: BackupEntry, preview: RestorePreview, onImport: () -> Unit) {
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+    DiaryActionScroll(
+        bottom = {
+            DiaryButton(stringResource(Res.string.restore_legacy_action), onImport, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
+        }
+    ) {
         Hero(
             DiaryIcons.GitMerge,
             stringResource(Res.string.restore_legacy_title),
@@ -450,9 +454,6 @@ private fun ColumnScope.LegacyPreview(entry: BackupEntry, preview: RestorePrevie
                 )
             )
         }
-    }
-    Bottom {
-        DiaryButton(stringResource(Res.string.restore_legacy_action), onImport, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
     }
 }
 
@@ -531,7 +532,7 @@ private fun ColumnScope.LoadingPreview() {
             }
         }
     }
-    Bottom { DiarySkeleton { SkeletonBlock(Modifier.fillMaxWidth().height(DiarySpacing.x14), DiaryShapes.r16) } }
+    DiaryActionBar { DiarySkeleton { SkeletonBlock(Modifier.fillMaxWidth().height(DiarySpacing.x14), DiaryShapes.r16) } }
 }
 
 /**
@@ -546,15 +547,6 @@ internal fun ColumnScope.Hero(
     tone: DiaryBadgeTone = DiaryBadgeTone.Accent,
     fill: Boolean = true
 ) = DiaryResultHeader(icon, title, if (fill) Modifier.weight(1f) else Modifier, body, tone)
-
-@Composable
-internal fun Bottom(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x3),
-        verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3),
-        content = content
-    )
-}
 
 /** 휴대폰마다 먼저 보이는 최근 백업 수 */
 private const val RECENT_PER_DEVICE = 2

@@ -18,7 +18,10 @@ enum class PlusBenefit(internal val core: Boolean, internal val newIn: String? =
     LIST_FORMATTING(core = false),
 
     /** Plus 기분 테마 */
-    MOOD_THEME(core = false, newIn = "2.3")
+    MOOD_THEME(core = false, newIn = "2.3"),
+
+    /** 책처럼 꾸민 PDF */
+    PDF(core = false, newIn = "2.6")
 }
 
 internal val coreBenefits: List<PlusBenefit> = PlusBenefit.entries.filter { it.core }

@@ -35,9 +35,16 @@
     <string name="onboarding_look_back_body">Mira de un vistazo cómo cambian tus ánimos,\ny busca entradas por ánimo, clima o fechas.</string>
     <!-- 새 기능 안내 시트 -->
     <string name="intro_mood_title">Llegaron los temas de ánimo</string>
-    <string name="intro_mood_body">Cambia las caras de ánimo por el tema que quieras.</string>
+    <string name="intro_mood_body">Cambia los iconos de ánimo por el tema que quieras.</string>
     <string name="intro_mood_point_moods">Ahora hay 15 estados de ánimo</string>
     <string name="intro_mood_point_themes">Hay 5 temas gratis y 4 temas Plus</string>
     <string name="intro_close">Cerrar</string>
     <string name="intro_mood_open">Ver temas de ánimo</string>
+    <string name="intro_export_title">Puedes exportar tu diario a un archivo</string>
+    <string name="intro_export_body">Guárdalo y compártelo en PDF o texto.</string>
+    <string name="intro_export_point_range">Puedes exportar de una vez el periodo que quieras</string>
+    <string name="intro_export_point_book">Con Plus, el PDF se diseña como un libro</string>
+    <string name="intro_export_open">Exportar diario</string>
+    <string name="intro_export_file_pdf">PDF</string>
+    <string name="intro_export_file_text">TXT</string>
 </resources>

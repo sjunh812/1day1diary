@@ -41,6 +41,14 @@ fun DiaryTheme(
     }
 }
 
+/** 흰 종이(PDF, 견본 쪽)에 그리는 것은 앱이 다크여도 밝은 색으로. 테마 색은 그대로 */
+@Composable
+fun DiaryPaperColors(content: @Composable () -> Unit) {
+    val brand = LocalDiaryBrand.current
+    val colors = remember(brand) { diaryColors(dark = false, brand) }
+    CompositionLocalProvider(LocalDiaryColors provides colors, content = content)
+}
+
 /**
  * 사용자가 고른 글꼴은 [typeface]로 받아 앱 전체 글자에 씀. null이면 기본 글꼴
  * 글자 크기·굵기는 글꼴과 상관없이 같은 토큰. 글자 크기와 세로 자리만 글꼴 메트릭에 맞춤

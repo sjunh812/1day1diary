@@ -35,9 +35,16 @@
     <string name="onboarding_look_back_body">一眼看出心情的变化，\n还能按心情、天气或日期范围找日记。</string>
     <!-- 새 기능 안내 시트 -->
     <string name="intro_mood_title">心情主题登场了</string>
-    <string name="intro_mood_body">可以把心情表情换成喜欢的主题。</string>
+    <string name="intro_mood_body">可以把心情图标换成喜欢的主题。</string>
     <string name="intro_mood_point_moods">心情增加到15种</string>
     <string name="intro_mood_point_themes">有5种免费主题、4种 Plus 主题</string>
     <string name="intro_close">关闭</string>
     <string name="intro_mood_open">查看心情主题</string>
+    <string name="intro_export_title">可以把日记导出为文件了</string>
+    <string name="intro_export_body">可保存为 PDF 或文本文件并分享。</string>
+    <string name="intro_export_point_range">一次导出想要时间段的日记</string>
+    <string name="intro_export_point_book">Plus 可做成书本样式的 PDF</string>
+    <string name="intro_export_open">导出日记</string>
+    <string name="intro_export_file_pdf">PDF</string>
+    <string name="intro_export_file_text">TXT</string>
 </resources>

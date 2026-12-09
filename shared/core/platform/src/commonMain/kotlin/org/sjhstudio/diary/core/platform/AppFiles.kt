@@ -2,7 +2,7 @@ package org.sjhstudio.diary.core.platform
 
 /**
  * 일기 DB, 사진, 설정이 놓이는 자리(data-model.md "파일 자리")
- * 모두 앱 전용 저장소이고 캐시 폴더에는 아무것도 두지 않음(헌법 I)
+ * 모두 앱 전용 저장소이고 캐시 폴더에는 [shareDirectory]만 둠(헌법 I)
  * 경로는 절대경로이고 DB에는 담지 않음
  */
 expect class AppFiles {
@@ -32,6 +32,12 @@ expect class AppFiles {
 
     /** 레거시 원본 사본. iOS는 null */
     val legacySnapshotDirectory: String?
+
+    /**
+     * 공유 창에 넘길 내보내기 파일. 사용자가 꺼내는 사본이라 캐시에 두고 다음 공유 때 비움
+     * 받는 앱이 언제 다 읽었는지 알 수 없어 바로 지우지 않음
+     */
+    val shareDirectory: String
 
     /** 폴더가 없으면 만듦. 앱 시작 때 한 번 부름 */
     fun ensureDirectories()

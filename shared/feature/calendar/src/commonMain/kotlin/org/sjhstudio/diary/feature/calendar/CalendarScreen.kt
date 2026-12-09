@@ -145,7 +145,8 @@ fun CalendarRoute(
     var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
     // 넘김이 멈춘 달의 날을 고름. 지나가는 달마다 고르면 [오늘]로 여러 달을 건널 때 아래 목록이 여러 번 바뀜
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { viewModel.showMonth(monthOfPage(it)) } }
-    val shown = monthOfPage(pager.currentPage)
+    // 넘어가는 중인 달 기준이라 화살표를 연타하면 그만큼 쌓임
+    val shown = monthOfPage(pager.targetPage)
     val today by viewModel.todayState.collectAsStateWithLifecycle()
     // 오늘이 아닌 날을 골랐거나 다른 달을 보면 오늘로 돌아가는 버튼
     val awayFromToday = selected != today || shown != today.yearMonth
@@ -166,7 +167,7 @@ fun CalendarRoute(
     }
     val onToday = { pick(today) }
     var titleHeight by remember { mutableIntStateOf(0) }
-    val onMove: (Int) -> Unit = { step -> scope.launch { pager.animateScrollToPage(pager.currentPage + step) } }
+    val onMove: (Int) -> Unit = { step -> scope.launch { pager.animateScrollToPage(pager.targetPage + step) } }
     val calendar: @Composable () -> Unit = {
         CalendarPanel(
             shown = shown,

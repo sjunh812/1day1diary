@@ -70,7 +70,7 @@ class Telemetry(private val sink: TelemetrySink, private val strict: Boolean) : 
         sink.log(event, params)
     }
 
-    /** 화면 모델의 안전망이 받은 예외. 앱은 꺼지지 않았지만 고칠 곳이 있다는 뜻 */
+    /** 안전망(화면 모델, 앱 범위 작업, DB 안쪽 작업)이 받은 예외. 앱은 꺼지지 않았지만 고칠 곳이 있다는 뜻 */
     fun caught(error: Throwable) = sink.recordCaught(error)
 
     /**

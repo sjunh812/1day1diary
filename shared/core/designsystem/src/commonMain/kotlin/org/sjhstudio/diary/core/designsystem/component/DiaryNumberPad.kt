@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -103,44 +104,70 @@ private fun RowScope.PadKey(enabled: Boolean, label: String?, onClick: () -> Uni
 }
 
 /**
+ * 비밀번호 칸 점의 흔들림
+ * 틀림은 한 번 일어나는 일이라 상태로 두지 않고 [shake]로 부름
+ * 점이 다시 그려져도 진동이 되풀이되지 않음(SnackbarHostState와 같은 꼴)
+ */
+@Stable
+class DiaryPinDotsState internal constructor(private val haptic: HapticFeedback) {
+    internal val offset = Animatable(0f)
+
+    internal var shaking by mutableStateOf(false)
+        private set
+
+    /** 진동하고 점 넷을 `danger`로 채워 좌우로 0.4초 흔듦 */
+    suspend fun shake() {
+        haptic.performHapticFeedback(HapticFeedbackType.Reject)
+        shaking = true
+        try {
+            offset.snapTo(0f)
+            offset.animateTo(
+                0f,
+                keyframes {
+                    durationMillis = SHAKE_MILLIS
+                    SHAKE_OFFSETS.forEachIndexed { index, value -> value at SHAKE_MILLIS * (index + 1) / (SHAKE_OFFSETS.size + 1) }
+                }
+            )
+        } finally {
+            shaking = false
+        }
+    }
+}
+
+@Composable
+fun rememberDiaryPinDotsState(): DiaryPinDotsState {
+    val haptic = LocalHapticFeedback.current
+    return remember(haptic) { DiaryPinDotsState(haptic) }
+}
+
+/**
  * 비밀번호 칸 점(Figma pin-dots, `docs/design.md` 숫자판)
  * 지름 14 · 사이 20. 빈칸은 `textTertiary` 선 1.5, 찬 칸은 `textPrimary`
- * [wrongCount]가 늘 때마다(틀렸을 때) 점 넷을 `danger`로 채워 좌우로 0.4초 흔들고 진동한 뒤 [filled]대로 돌아감
+ * 틀리면 [state]의 [DiaryPinDotsState.shake]로 흔든 뒤 [filled]대로 돌아감
  * 틀린 입력은 바로 비워져 지우지 않고 다시 누름(AOSP 잠금 화면, GNOME 잠금 화면)
  * [error]는 흔들지 않고 빨간 점만 보이는 정지 화면용(미리보기, 디자인 견본)
  */
 @Composable
-fun DiaryPinDots(filled: Int, modifier: Modifier = Modifier, length: Int = 4, error: Boolean = false, wrongCount: Int = 0) {
+fun DiaryPinDots(
+    filled: Int,
+    modifier: Modifier = Modifier,
+    length: Int = 4,
+    error: Boolean = false,
+    state: DiaryPinDotsState = rememberDiaryPinDotsState()
+) {
     val colors = DiaryTheme.colors
     val progress = stringResource(Res.string.ds_pin_progress, filled, length)
-    val haptic = LocalHapticFeedback.current
-    val shake = remember { Animatable(0f) }
-    var shaking by remember { mutableStateOf(false) }
-    LaunchedEffect(wrongCount) {
-        if (wrongCount == 0) return@LaunchedEffect
-        shaking = true
-        haptic.performHapticFeedback(HapticFeedbackType.Reject)
-        shake.snapTo(0f)
-        shake.animateTo(
-            0f,
-            keyframes {
-                durationMillis = SHAKE_MILLIS
-                SHAKE_OFFSETS.forEachIndexed { index, offset -> offset at SHAKE_MILLIS * (index + 1) / (SHAKE_OFFSETS.size + 1) }
-            }
-        )
-        shaking = false
-    }
     Row(
         modifier =
             modifier
-                .graphicsLayer { translationX = shake.value * density }
+                .graphicsLayer { translationX = state.offset.value * density }
                 .semantics { contentDescription = progress },
         horizontalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         repeat(length) { index ->
             val dot = Modifier.size(14.dp).clip(DiaryShapes.full)
             when {
-                error || shaking -> Box(dot.background(colors.danger))
+                error || state.shaking -> Box(dot.background(colors.danger))
                 index < filled -> Box(dot.background(colors.textPrimary))
                 else -> Box(dot.border(1.5.dp, colors.textTertiary, DiaryShapes.full))
             }

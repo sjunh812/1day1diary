@@ -31,6 +31,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.currentDate
 
 private val DAYS_HEIGHT = 240.dp
+private const val TAP_GAP_MS = 60L
 
 @OptIn(ExperimentalTestApi::class)
 class DiaryMonthPickerTest {
@@ -96,5 +97,27 @@ class DiaryMonthPickerTest {
         waitForIdle()
 
         assertEquals(YearMonth(thisYear + 1, 12), month)
+    }
+
+    /** 화살표를 빠르게 연타하면 누른 만큼 넘어감. 넘기던 중 멈춘 달로 되돌아가 깜빡이던 문제 */
+    @Test
+    fun rapid_arrow_taps_add_up() = runComposeUiTest {
+        var month by mutableStateOf(YearMonth(2026, 3))
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                DiaryMonthPicker(month, { month = it }, last = YearMonth(2026, 12)) {
+                    BasicText("days ${it.month.number}", Modifier.fillMaxWidth().height(DAYS_HEIGHT))
+                }
+            }
+        }
+        val next = onAllNodes(hasClickAction())[2]
+        mainClock.autoAdvance = false
+        repeat(3) {
+            next.performClick()
+            mainClock.advanceTimeBy(TAP_GAP_MS)
+        }
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(YearMonth(2026, 6), month)
     }
 }

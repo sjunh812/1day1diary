@@ -113,7 +113,7 @@ private data class AdFonts(val regular: String, val medium: String, val semiBold
     val files: Set<String> get() = setOf(regular, medium, semiBold)
 }
 
-private val PRETENDARD_FILES = AdFonts("pretendard_regular.otf", "pretendard_medium.otf", "pretendard_semibold.otf")
+private val PRETENDARD_FILES = AdFonts("pretendard_regular.ttf", "pretendard_medium.ttf", "pretendard_semibold.ttf")
 
 /**
  * 앱 글자와 같은 글꼴(DiaryApp의 고른 글꼴, diaryTypography)

@@ -1,0 +1,199 @@
+package org.sjhstudio.diary.feature.export
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.export.ExportFormat
+import org.sjhstudio.diary.core.export.ExportPlace
+import org.sjhstudio.diary.core.export.ExportProgress
+import org.sjhstudio.diary.core.export.ExportRange
+import org.sjhstudio.diary.feature.export.resources.Res
+import org.sjhstudio.diary.feature.export.resources.export_action
+import org.sjhstudio.diary.feature.export.resources.export_cancel
+import org.sjhstudio.diary.feature.export.resources.export_cover
+import org.sjhstudio.diary.feature.export.resources.export_decorate
+import org.sjhstudio.diary.feature.export.resources.export_empty
+import org.sjhstudio.diary.feature.export.resources.export_last_month
+import org.sjhstudio.diary.feature.export.resources.export_progress_value
+import org.sjhstudio.diary.feature.export.resources.export_save
+import org.sjhstudio.diary.feature.export.resources.export_saved
+import org.sjhstudio.diary.feature.export.resources.export_share
+import org.sjhstudio.diary.feature.export.resources.export_skipped_photos
+import org.sjhstudio.diary.feature.export.resources.export_text
+
+/** 고른 기간의 실제 편 수를 말하고, 없으면 막는지 확인 */
+@OptIn(ExperimentalTestApi::class)
+class ExportScreenUiTest {
+    @Composable
+    private fun Screen(
+        count: Int?,
+        choice: ExportChoice = ExportChoice(),
+        plus: Boolean = false,
+        onFormat: (ExportFormat) -> Unit = {},
+        onRange: (ExportRange) -> Unit = {},
+        onDecorate: (Boolean) -> Unit = {},
+        onExport: () -> Unit = {}
+    ) = DiaryTheme(darkTheme = false) {
+        ExportScreen(
+            choice = choice,
+            count = count,
+            busy = false,
+            text = rememberExportText(),
+            today = LocalDate(2026, 11, 30),
+            plus = plus,
+            onFormat = onFormat,
+            onRange = onRange,
+            onDecorate = onDecorate,
+            cover = ExportCoverActions({}, {}, {}, {}, {}, {}),
+            onExport = onExport,
+            onBack = {}
+        )
+    }
+
+    @Test
+    fun button_names_the_count_and_exports() = runComposeUiTest {
+        var action = ""
+        var exported = 0
+        setContent {
+            action = pluralStringResource(Res.plurals.export_action, 12, "12")
+            Screen(12, onExport = { exported++ })
+        }
+
+        onNodeWithText(action).assertIsEnabled().performClick()
+        assertEquals(1, exported)
+    }
+
+    @Test
+    fun empty_period_says_so_and_blocks_export() = runComposeUiTest {
+        var action = ""
+        var empty = ""
+        setContent {
+            action = pluralStringResource(Res.plurals.export_action, 0, "0")
+            empty = stringResource(Res.string.export_empty)
+            Screen(0)
+        }
+
+        onNodeWithText(empty).assertExists()
+        onNodeWithText(action).assertIsNotEnabled()
+    }
+
+    @Test
+    fun format_and_period_choices_reach_the_screen_model() = runComposeUiTest {
+        var text = ""
+        var lastMonth = ""
+        var format: ExportFormat? = null
+        var range: ExportRange? = null
+        setContent {
+            text = stringResource(Res.string.export_text)
+            lastMonth = stringResource(Res.string.export_last_month)
+            Screen(3, onFormat = { format = it }, onRange = { range = it })
+        }
+
+        onNodeWithText(text).performClick()
+        onNodeWithText(lastMonth).performClick()
+        assertEquals(ExportFormat.TEXT, format)
+        assertEquals(ExportRange.LastMonth, range)
+    }
+
+    @Test
+    fun book_style_reaches_screen_model_and_cover_row_shows_only_for_plus() = runComposeUiTest {
+        var decorate = ""
+        var cover = ""
+        var asked: Boolean? = null
+        var plus by mutableStateOf(false)
+        setContent {
+            decorate = stringResource(Res.string.export_decorate)
+            cover = stringResource(Res.string.export_cover)
+            Screen(3, choice = ExportChoice(decorated = true), plus = plus, onDecorate = { asked = it })
+        }
+
+        // 무료는 켜려는 뜻만 있어 꺼진 채
+        onNodeWithText(cover).assertDoesNotExist()
+        onNodeWithText(decorate).performClick()
+        assertEquals(true, asked)
+        plus = true
+        onNodeWithText(cover).assertExists()
+    }
+
+    @Test
+    fun book_style_is_hidden_for_text() = runComposeUiTest {
+        var decorate = ""
+        setContent {
+            decorate = stringResource(Res.string.export_decorate)
+            Screen(3, choice = ExportChoice(format = ExportFormat.TEXT), plus = true)
+        }
+
+        onNodeWithText(decorate).assertDoesNotExist()
+    }
+
+    @Test
+    fun progress_shows_entries_done_and_cancels() = runComposeUiTest {
+        var value = ""
+        var cancel = ""
+        var cancelled = false
+        setContent {
+            value = pluralStringResource(Res.plurals.export_progress_value, 12, "5", "12")
+            cancel = stringResource(Res.string.export_cancel)
+            DiaryTheme(darkTheme = false) { ExportWorkingScreen(ExportStage.Working(5, 12), ExportFormat.PDF, { cancelled = true }) }
+        }
+
+        onNodeWithText(value).assertExists()
+        onNodeWithText(cancel).performClick()
+        assertEquals(true, cancelled)
+    }
+
+    @Test
+    fun done_saves_once_then_shares() = runComposeUiTest {
+        var save = ""
+        var saved = ""
+        var share = ""
+        var stage by mutableStateOf(ExportStage.Done(ExportProgress.Done("/s/a.pdf", "a.pdf", ExportFormat.PDF, 3)))
+        var saves = 0
+        var shares = 0
+        setContent {
+            save = stringResource(Res.string.export_save)
+            saved = stringResource(Res.string.export_saved)
+            share = stringResource(Res.string.export_share)
+            DiaryTheme(darkTheme = false) {
+                ExportDoneScreen(stage, busy = false, onSave = { saves++ }, onShare = { shares++ }, onBack = {})
+            }
+        }
+
+        onNodeWithText("a.pdf").assertExists()
+        onNodeWithText(save).performClick()
+        assertEquals(1, saves)
+        stage = stage.copy(saved = ExportPlace.Picked)
+        onNodeWithText(saved).assertIsNotEnabled()
+        onNodeWithText(share).performClick()
+        assertEquals(1, shares)
+    }
+
+    @Test
+    fun done_tells_skipped_photos_only_when_any() = runComposeUiTest {
+        var skipped = ""
+        var stage by mutableStateOf(ExportStage.Done(ExportProgress.Done("/s/a.pdf", "a.pdf", ExportFormat.PDF, 3)))
+        setContent {
+            skipped = pluralStringResource(Res.plurals.export_skipped_photos, 2, "2")
+            DiaryTheme(darkTheme = false) {
+                ExportDoneScreen(stage, busy = false, onSave = {}, onShare = {}, onBack = {})
+            }
+        }
+
+        onNodeWithText(skipped).assertDoesNotExist()
+        stage = ExportStage.Done(ExportProgress.Done("/s/a.pdf", "a.pdf", ExportFormat.PDF, 3, skippedPhotos = 2))
+        onNodeWithText(skipped).assertExists()
+    }
+}

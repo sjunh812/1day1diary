@@ -21,7 +21,7 @@ CLAUDE.md 아키텍처 그대로(Compose Multiplatform, Room 3, DataStore, Koin,
 | `shared/core/data/.../reminder/ReminderRepository.kt` | 쓰기 알림 문구(오늘 씀·연속 숫자), 연속 알림 시각 계산과 예약 |
 | `shared/core/platform/.../ReminderScheduler.kt`, `AndroidReminderScheduler.kt`, `IosNotifications.kt` | 연속 알림 채널·식별자 따로. Android는 울릴 때 오늘 일기 확인 |
 | `shared/feature/home/HomeScreen.kt`·`HomeViewModel.kt` | `TopActions`에 칩, 기록 시트 |
-| `shared/app/.../scaffold/AppShellViewModel.kt` | 저장 뒤 순서: 전면 광고 → 기념일 카드 또는 토스트, 리뷰 창 미룸 |
+| `shared/app/.../scaffold/AppShellViewModel.kt` | 저장 뒤 순서: 리뷰 창 또는 전면 광고 → 기념일 카드 또는 토스트(2026-12-09) |
 | `shared/core/ui/` 새 `streak/` | 기념일 카드, 그림(얼굴·점·달 칸·막대), 공유 이미지 |
 | `shared/core/data/AdRepository.kt` | 공유 보상형: `watchReward` 재사용, 보상은 그 공유 한 번 |
 | `shared/feature/settings/ReminderSettingsScreen.kt` | 연속 알림 줄 |

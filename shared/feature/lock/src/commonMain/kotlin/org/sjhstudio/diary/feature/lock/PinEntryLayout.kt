@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import org.sjhstudio.diary.core.designsystem.component.DiaryHeroBadge
 import org.sjhstudio.diary.core.designsystem.component.DiaryPinDots
+import org.sjhstudio.diary.core.designsystem.component.DiaryPinDotsState
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.CenteredLineBreak
@@ -43,6 +44,7 @@ internal val BadgeTop = DiarySpacing.x14 + DiarySpacing.x8 + DiarySpacing.x1
 /**
  * 잠금 화면(L1)과 비밀번호 정하기(L2)가 같이 쓰는 틀
  * 위에는 배지·제목·점, 아래에는 숫자판
+ * 틀림 진동은 부른 쪽이 [dots]로 흔듦
  * 화면이 낮으면 통째로 스크롤
  */
 @Composable
@@ -50,7 +52,7 @@ internal fun PinEntryLayout(
     title: String,
     line: PinLine?,
     entered: Int,
-    wrongCount: Int,
+    dots: DiaryPinDotsState,
     modifier: Modifier = Modifier,
     top: @Composable ColumnScope.() -> Unit = { Spacer(Modifier.height(BadgeTop)) },
     middle: @Composable ColumnScope.() -> Unit = {},
@@ -76,7 +78,7 @@ internal fun PinEntryLayout(
                 semantics = { heading() }
             )
             Spacer(Modifier.height(DiarySpacing.x10))
-            DiaryPinDots(filled = entered, wrongCount = wrongCount)
+            DiaryPinDots(filled = entered, state = dots)
             // 틀림·기다림 문구는 점 아래에 둠
             // 점 아래는 숫자판까지 빈 자리라 문구가 생겨도 점과 숫자판이 움직이지 않음
             // 제목과 점 사이는 벌리지 않음

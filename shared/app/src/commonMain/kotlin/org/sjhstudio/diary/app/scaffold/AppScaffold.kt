@@ -83,6 +83,8 @@ import org.sjhstudio.diary.app.navigation.BackupSettingsKey
 import org.sjhstudio.diary.app.navigation.CalendarKey
 import org.sjhstudio.diary.app.navigation.DetailPane
 import org.sjhstudio.diary.app.navigation.EntryDetailKey
+import org.sjhstudio.diary.app.navigation.EntryExportKey
+import org.sjhstudio.diary.app.navigation.ExportKey
 import org.sjhstudio.diary.app.navigation.FULL_SCREEN
 import org.sjhstudio.diary.app.navigation.FileBackupKey
 import org.sjhstudio.diary.app.navigation.FontSettingsKey
@@ -160,6 +162,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+import org.sjhstudio.diary.core.export.ExportRange
 import org.sjhstudio.diary.core.model.DateRange
 import org.sjhstudio.diary.core.model.FeatureIntro
 import org.sjhstudio.diary.core.model.Mood
@@ -178,6 +181,7 @@ import org.sjhstudio.diary.feature.backup.BackupStatusLine
 import org.sjhstudio.diary.feature.backup.BundleStoppedNotice
 import org.sjhstudio.diary.feature.backup.RestoreResultNotice
 import org.sjhstudio.diary.feature.calendar.CalendarRoute
+import org.sjhstudio.diary.feature.export.ExportRoute
 import org.sjhstudio.diary.feature.home.EntryDetailRoute
 import org.sjhstudio.diary.feature.home.HomeRoute
 import org.sjhstudio.diary.feature.home.PhotoViewerRoute
@@ -186,6 +190,7 @@ import org.sjhstudio.diary.feature.home.StreakSheetRoute
 import org.sjhstudio.diary.feature.insight.AdvancedStatsRoute
 import org.sjhstudio.diary.feature.insight.InsightRoute
 import org.sjhstudio.diary.feature.plus.AdFreeSheet
+import org.sjhstudio.diary.feature.plus.PlusBenefit
 import org.sjhstudio.diary.feature.search.SearchRoute
 import org.sjhstudio.diary.feature.settings.FontReplacedNotice
 import org.sjhstudio.diary.feature.welcome.FeatureIntroSheet
@@ -292,6 +297,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     ) { intro ->
         when (intro) {
             FeatureIntro.MOOD_THEMES -> nav.openInTab(SettingsKey, MoodThemeSettingsKey)
+            FeatureIntro.EXPORT -> nav.openInTab(SettingsKey, ExportKey)
         }
     }
     // 광고를 볼 사람이 홈에 처음 오면 앱 추적 허용(iOS)을 물음. 새 기능 시트·광고 안내가 떠 있지 않을 때만
@@ -611,21 +617,14 @@ private fun Content(
             entryProvider {
                 entry<HomeKey>(metadata = ListPane + tabRoot(HomeKey)) {
                     val top by koinInject<HomeTopState>().top.collectAsStateWithLifecycle()
+                    // 홈에서 여는 설정 화면은 홈 위에 밀어 엶. 탭을 바꾸면 밀기 없이 바뀌고 뒤로 가기가 홈으로 오지 않음
                     HomeRoute(
                         onStreakChip = shell.onStreak,
                         backupLine = {
-                            BackupStatusLine(onOpen = {
-                                nav.openTab(SettingsKey)
-                                nav.push(BackupSettingsKey)
-                            })
+                            BackupStatusLine(onOpen = { nav.push(BackupSettingsKey) })
                             BackupFoundPrompt(onRestoreEntry = { nav.push(RestorePreviewKey(it)) })
                         },
-                        backupAlert = {
-                            BackupAlertButton(onOpen = {
-                                nav.openTab(SettingsKey)
-                                nav.push(BackupSettingsKey)
-                            })
-                        },
+                        backupAlert = { BackupAlertButton(onOpen = { nav.push(BackupSettingsKey) }) },
                         // 맨 위 카드는 한 장. 어느 카드인지는 [HomeTopState]가 정함
                         listTop = { listRead ->
                             // 백업 안내는 숫자가 바뀌어도 같은 카드. 목록을 읽는 동안 처음 정해진 카드는 바로 보임
@@ -640,10 +639,7 @@ private fun Content(
                             }
                         },
                         // 카드가 없고 새 기능 시트가 없을 때만 목록 팁이 그 자리를 씀
-                        onListStyle = {
-                            nav.openTab(SettingsKey)
-                            nav.push(ListStyleSettingsKey)
-                        }.takeIf { top == HomeTop.Empty && !introPending },
+                        onListStyle = { nav.push(ListStyleSettingsKey) }.takeIf { top == HomeTop.Empty && !introPending },
                         onOpen = nav::openEntry,
                         onWrite = onWrite,
                         onSearch = { nav.push(SearchKey()) },
@@ -682,7 +678,16 @@ private fun Content(
                             nav.closeEntry(key.entryId)
                             onTrashed(key.entryId)
                         },
-                        onTrashOther = closeTrashed
+                        onTrashOther = closeTrashed,
+                        onExport = { nav.push(EntryExportKey(it.id, it.date.toString())) }
+                    )
+                }
+                // 내보내기에는 광고가 없어 넓은 화면에서도 옆 목록(광고 자리)과 함께 두지 않음
+                entry<EntryExportKey>(clazzContentKey = { it.entryId }, metadata = FullScreenEntry) { key ->
+                    ExportRoute(
+                        onBack = pop,
+                        onPlus = { nav.push(PlusKey(PlusBenefit.PDF)) },
+                        initial = ExportRange.Single(key.entryId, LocalDate.parse(key.date))
                     )
                 }
                 entry<PhotoViewerKey>(clazzContentKey = { "${it.entryId}/${it.index}" }, metadata = FullScreenEntry) { key ->

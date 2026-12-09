@@ -47,3 +47,8 @@
 - [x] T026 CI 묶음(`spotlessCheck designTokenCheck coroutineSafetyCheck stringResourceCheck unusedImportCheck detekt :composeApp:lint allTests assembleDebug`)
 - [x] T027 (태블릿 에뮬레이터 한국어로 카드·백업 카드 순서·닫기 확인. 폰·다크·iOS 시뮬레이터 화면과 리뷰 창은 못 봄) 에뮬레이터 한국어·다크·태블릿에서 카드 보기, 리뷰 창 요청 로그 확인(`/emulator-check`), iOS 시뮬레이터 카드 확인
 - [x] T028 문구 humanizer·맞춤법, 커밋·푸시·PR·CodeRabbit
+
+## 6단계: 리뷰 창이 광고 자리를 씀(2026-12-09)
+
+- [x] T030 시험 먼저: 리뷰 차례면 광고 없이 리뷰, 다음 저장에 광고, 첫 안내도 다음으로, 잠금·화면 떠남 `AppShellViewModelTest.kt`, `FirstAdFlowTest.kt`, `PromptRepositoryTest.kt`
+- [x] T031 `askReviewIfDue()`가 창을 띄웠는지 돌려주고, `AppShellViewModel.saved`가 광고 차례보다 먼저 부름

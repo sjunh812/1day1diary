@@ -1,0 +1,92 @@
+package org.sjhstudio.diary.core.designsystem.component
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.unit.Dp
+import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+
+/**
+ * 스크롤 내용 위에 아래 버튼을 띄운 화면 몸통. 남은 높이를 모두 씀
+ * 내용은 버튼 뒤로 이어지고 버튼 위는 바탕색으로 흐려져 아래에 더 있음을 보임
+ * 끝까지 내리면 마지막 줄이 버튼 위로 올라옴
+ */
+@Composable
+fun ColumnScope.DiaryActionScroll(
+    bottom: @Composable ColumnScope.() -> Unit,
+    modifier: Modifier = Modifier,
+    scroll: ScrollState = rememberScrollState(),
+    surface: Color = DiaryTheme.colors.canvas,
+    gap: Dp = DiarySpacing.x3,
+    bottomAlignment: Alignment.Horizontal = Alignment.Start,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    SubcomposeLayout(modifier.weight(1f).fillMaxWidth()) { constraints ->
+        val loose = constraints.copy(minHeight = 0)
+        val bar = subcompose(ActionSlot.Bar) {
+            DiaryActionBar(
+                Modifier
+                    .drawBehind {
+                        // 흐림 아래는 바탕색 그대로(Clamp)라 버튼 뒤는 비치지 않음
+                        drawRect(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface), endY = FADE.toPx()))
+                    }.padding(top = FADE - DiarySpacing.x3),
+                gap = gap,
+                horizontalAlignment = bottomAlignment,
+                content = bottom
+            )
+        }.map { it.measure(loose) }
+        val barHeight = bar.maxOfOrNull { it.height } ?: 0
+        val body = subcompose(ActionSlot.Body) {
+            Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+                content()
+                Spacer(Modifier.height(barHeight.toDp()))
+            }
+        }.map { it.measure(constraints) }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            body.forEach { it.place(0, 0) }
+            bar.forEach { it.place(0, constraints.maxHeight - it.height) }
+        }
+    }
+}
+
+/**
+ * 화면 아래 버튼 묶음. 화면 여백, 위아래 12, 내비게이션 막대 위
+ * 스크롤 내용 위에 띄울 때는 [DiaryActionScroll]
+ */
+@Composable
+fun DiaryActionBar(
+    modifier: Modifier = Modifier,
+    gap: Dp = DiarySpacing.x3,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x3),
+        verticalArrangement = Arrangement.spacedBy(gap),
+        horizontalAlignment = horizontalAlignment,
+        content = content
+    )
+}
+
+private enum class ActionSlot { Body, Bar }
+
+/** 버튼 위 흐림 높이. 버튼 위 여백 12를 포함해 내용 한 줄 남짓이 비침 */
+private val FADE = DiarySpacing.x10

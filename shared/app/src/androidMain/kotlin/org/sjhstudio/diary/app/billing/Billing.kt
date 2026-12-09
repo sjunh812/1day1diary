@@ -51,7 +51,7 @@ private const val ANSWERED_KEY = "last_answered_at"
 class Billing(val plans: PlanRepository, val purchases: PurchaseRepository)
 
 /** 키 없이 만든 빌드는 구매가 없는 무료 앱 */
-fun billing(context: Context, current: CurrentActivity): Billing {
+fun billing(context: Context, current: CurrentActivity, report: (Throwable) -> Unit): Billing {
     val app = context.applicationContext as Application
     val key =
         app.packageManager.getApplicationInfo(app.packageName, PackageManager.GET_META_DATA)
@@ -64,7 +64,7 @@ fun billing(context: Context, current: CurrentActivity): Billing {
             ?.let { plan -> SavedPlan(plan, prefs.getLong(ANSWERED_KEY, 0L).takeIf { it > 0 }?.let(Instant::fromEpochMilliseconds)) }
     val client = RevenueCatClient(app, key, current)
     // 결제 라이브러리가 뜻밖의 예외를 던져도 앱이 꺼지지 않게 처리기가 있는 범위를 씀
-    val scope = appCoroutineScope(Dispatchers.Main.immediate)
+    val scope = appCoroutineScope(Dispatchers.Main.immediate, report)
     val store =
         StoreBilling(client, saved, MANAGE_URL, scope) { saving ->
             prefs.edit {

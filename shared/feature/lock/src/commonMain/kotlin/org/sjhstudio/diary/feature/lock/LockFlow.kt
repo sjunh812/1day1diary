@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.sjhstudio.diary.core.designsystem.component.rememberDiaryPinDotsState
 import org.sjhstudio.diary.core.designsystem.resources.Res as DsRes
 import org.sjhstudio.diary.core.designsystem.resources.ds_close
 import org.sjhstudio.diary.core.platform.AuthPrompt
@@ -71,16 +72,26 @@ fun LockFlow(
     val ownerPrompt = AuthPrompt(stringResource(Res.string.forgot_prompt_title), stringResource(DsRes.string.ds_close))
     val turnedOff = stringResource(Res.string.lock_turned_off)
     val keepLocked by rememberUpdatedState(onKeepLock)
+    val lockDots = rememberDiaryPinDotsState()
+    val setupDots = rememberDiaryPinDotsState()
 
     LaunchedEffect(lock) {
         lock.events.collect { event ->
             when (event) {
                 LockEvent.Unlocked -> onUnlocked()
+                LockEvent.Wrong -> launch { lockDots.shake() }
                 LockEvent.KeyMissing -> onKeyMissing()
             }
         }
     }
-    LaunchedEffect(setup) { setup.done.collect { onUnlocked() } }
+    LaunchedEffect(setup) {
+        setup.events.collect { event ->
+            when (event) {
+                PinSetupEvent.Saved -> onUnlocked()
+                PinSetupEvent.Mismatch -> launch { setupDots.shake() }
+            }
+        }
+    }
     // 열자마자 생체 인증 띄움
     // 취소·실패하면 숫자판이 그대로 남음
     // 지문 불일치는 시스템 창이 알림. 여러 번 틀려 잠긴 것은 iOS가 창 없이 돌아와 잠금 화면이 알림
@@ -115,14 +126,22 @@ fun LockFlow(
                 onDigit = lock::onDigit,
                 onDelete = lock::onDelete,
                 onBiometric = { scope.launch { unlockWithBiometric() } },
-                onForgot = { asking = true }
+                onForgot = { asking = true },
+                dots = lockDots
             )
 
         LockStep.NewPin -> {
             val back = { if (!setup.back()) step = LockStep.Enter }
             BackHandler(onBack = back)
             // 휴대폰 잠금으로 확인한 뒤에만 오는 화면
-            PinSetupScreen(setupState, onDigit = setup::onDigit, onDelete = setup::onDelete, onBack = back, deviceSecure = true)
+            PinSetupScreen(
+                setupState,
+                onDigit = setup::onDigit,
+                onDelete = setup::onDelete,
+                onBack = back,
+                deviceSecure = true,
+                dots = setupDots
+            )
         }
     }
     if (asking) {

@@ -23,6 +23,9 @@ actual class AppFiles(context: Context) {
     actual val migrationDirectory: String? = File(filesDir, "migration").absolutePath
     actual val legacySnapshotDirectory: String? = File(filesDir, "legacy-snapshot").absolutePath
 
+    // FileProvider가 넘기는 폴더(res/xml/support_paths.xml)
+    actual val shareDirectory: String = File(File(data, "cache"), "share").absolutePath
+
     actual fun ensureDirectories() {
         listOfNotNull(
             File(databasePath).parent,

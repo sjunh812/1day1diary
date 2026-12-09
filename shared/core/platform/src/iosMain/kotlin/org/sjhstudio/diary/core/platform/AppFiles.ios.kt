@@ -5,6 +5,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSNumber
+import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
@@ -29,6 +30,9 @@ actual class AppFiles {
     actual val backupDirectory: String = "$root/backup"
     actual val migrationDirectory: String? = null
     actual val legacySnapshotDirectory: String? = null
+
+    // 시스템이 비울 수 있는 임시 폴더라 백업에도 들지 않음
+    actual val shareDirectory: String = NSTemporaryDirectory().trimEnd('/') + "/share"
 
     actual fun ensureDirectories() {
         val manager = NSFileManager.defaultManager

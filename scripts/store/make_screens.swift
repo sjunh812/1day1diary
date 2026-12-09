@@ -19,7 +19,7 @@ let search = args.count > 6 && args[6] == "search"
 /** 맞춤형 제품 페이지(기분 일기, 사진 일기) */
 let page = args.count > 6 && ["mood", "photo"].contains(args[6]) ? args[6] : nil
 let play = !ios && !search && page == nil
-for name in ["changwon_round_regular.otf"] {
+for name in ["changwon_round_regular.ttf"] {
     CTFontManagerRegisterFontsForURL(URL(fileURLWithPath: "\(fonts)/\(name)") as CFURL, .process, nil)
 }
 

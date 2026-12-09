@@ -66,7 +66,7 @@ import org.sjhstudio.diary.core.ui.resources.ui_previous_month
  */
 @Composable
 fun DiaryMonthPicker(
-    month: YearMonth,
+    initial: YearMonth,
     onChange: (YearMonth) -> Unit,
     modifier: Modifier = Modifier,
     first: YearMonth = DiaryFirstMonth,
@@ -75,8 +75,8 @@ fun DiaryMonthPicker(
 ) {
     val dates = rememberDiaryDateFormat()
     var wheel by rememberSaveable { mutableStateOf(false) }
-    // 보이는 달의 주인은 넘기는 칸 하나. 밖의 [month]는 처음 달, 바뀐 달은 멈춘 뒤 [onChange]로 알림
-    val pager = rememberPagerState(initialPage = first.monthsUntil(month)) { first.monthsUntil(last) + 1 }
+    // 보이는 달의 주인은 넘기는 칸 하나. [initial]은 처음 달, 바뀐 달은 멈춘 뒤 [onChange]로 알림
+    val pager = rememberPagerState(initialPage = first.monthsUntil(initial)) { first.monthsUntil(last) + 1 }
     val scope = rememberCoroutineScope()
     // 넘어가는 중인 달 기준이라 화살표를 연타하면 그만큼 쌓임
     val shown = first.shifted(pager.targetPage)
@@ -108,7 +108,7 @@ fun DiaryMonthPicker(
                 monthLabel = { dates.month(LocalDate(2026, it, 1)) },
                 onChange = { year, number ->
                     val picked = YearMonth(year, number).coerceIn(first, last)
-                    // 휠을 여는 동안 날짜 칸이 없어 멈춤 알림이 오지 않으므로 바로 알림
+                    // 휠로 고른 달은 넘기는 칸 상태와 관계없이 바로 알림. 뒤따르는 멈춤 알림은 같은 값
                     pager.requestScrollToPage(first.monthsUntil(picked))
                     change(picked)
                 }

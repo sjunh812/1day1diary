@@ -177,7 +177,7 @@ class ExportController(
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun preview(range: ExportRange, today: LocalDate): Flow<List<ExportPreviewEntry>> {
         val period = range.period(today)
-        // 일기가 바뀌면 수가 바뀌므로 수를 따라 다시 읽음
+        // 수 쿼리는 entry 표가 바뀔 때마다 다시 내보내 글만 고쳐도 다시 읽음
         val changes = when (range) {
             is ExportRange.Single -> entries.observeVisible(range.entryId).map { it?.updatedAt }
             else -> entries.countBetween(period.from.toString(), period.to.toString())

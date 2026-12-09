@@ -438,9 +438,10 @@ private fun Preview(
     // 전체는 첫 날이 1년이라 견본 날짜는 이번 달로
     val first = if (choice.range == ExportRange.All) LocalDate(today.year, today.month, 1) else period.from
     val subtitle = pluralStringResource(Res.plurals.export_count, shown, shown.grouped())
-    val real = entries == null || entries.isNotEmpty()
+    // 읽기 전(null)에는 실제인지 견본인지 몰라 머리 글자 없이 빈 종이
+    val real = entries?.isNotEmpty()
     val sample =
-        if (real) {
+        if (real != false) {
             rememberPreviewContent(entries.orEmpty(), text, title, subtitle)
         } else {
             rememberExportSample(text, title, subtitle, first, stacked = shown > 1)
@@ -451,7 +452,11 @@ private fun Preview(
             .padding(top = DiarySpacing.x5, bottom = DiarySpacing.x4 + DiarySpacing.x0_5)
     ) {
         BasicText(
-            stringResource(if (real) Res.string.export_preview else Res.string.export_sample),
+            when (real) {
+                true -> stringResource(Res.string.export_preview)
+                false -> stringResource(Res.string.export_sample)
+                null -> ""
+            },
             Modifier.padding(horizontal = DiarySpacing.x5),
             style = DiaryTheme.typography.captionStrong.copy(color = colors.textSecondary)
         )

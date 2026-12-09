@@ -2,7 +2,6 @@ package org.sjhstudio.diary.feature.lock
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,17 +97,9 @@ class PinSetupViewModel(private val repository: LockRepository) : ViewModel() {
         clear()
         if (pin == null) return
         _state.value = PinSetupUiState(entered = Pin.LENGTH, again = true, saving = true)
-        viewModelScope.launchSafely {
-            // 저장하지 못했으면 정해진 것이 없음
-            // 앱을 열지 않고 다시 받음
-            try {
-                repository.setPin(pin)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                _state.value = PinSetupUiState(saveFailed = true)
-                return@launchSafely
-            }
+        // 저장하지 못했으면 정해진 것이 없음. 앱을 열지 않고 다시 받음
+        viewModelScope.launchSafely(onFailure = { _state.value = PinSetupUiState(saveFailed = true) }) {
+            repository.setPin(pin)
             _events.send(PinSetupEvent.Saved)
         }
     }

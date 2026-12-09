@@ -2,6 +2,7 @@
 <resources>
     <string name="export_top">导出</string>
     <string name="export_sample">示例</string>
+    <string name="export_preview">预览</string>
     <string name="export_format">格式</string>
     <string name="export_pdf">PDF</string>
     <string name="export_pdf_body">连同照片</string>

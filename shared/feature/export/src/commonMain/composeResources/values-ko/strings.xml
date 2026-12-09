@@ -2,6 +2,7 @@
 <resources>
     <string name="export_top">내보내기</string>
     <string name="export_sample">예시</string>
+    <string name="export_preview">미리보기</string>
     <string name="export_format">형식</string>
     <string name="export_pdf">PDF</string>
     <string name="export_pdf_body">사진까지 그대로</string>

@@ -35,6 +35,7 @@ import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.Media
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.PickedImage
+import org.sjhstudio.diary.core.model.RichText
 import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.LongWork
 
@@ -88,10 +89,22 @@ fun interface ExportAssets {
 /** 고른 범위의 일기 수와 제목 기간. 전체는 실제 첫·마지막 일기 날짜 */
 data class ExportSummary(val count: Int, val period: ExportPeriod)
 
+/**
+ * 미리보기 쪽에 그릴 한 편. 실제 파일과 같은 규칙으로 만든 본문
+ * [body]는 서식을 남긴 본문(기본 PDF·텍스트는 [RichText.text]만 씀), [photos]는 앞 두 장의 원본 경로
+ * 일기 내용이라 [toString]에 담지 않음
+ */
+class ExportPreviewEntry(val entry: Entry, val body: RichText, val photos: List<String>) {
+    override fun toString(): String = "ExportPreviewEntry"
+}
+
 /** 일기를 기기 안에서 파일로 만듦 */
 interface ExportRepository {
     /** 고른 범위의 일기 수와 표지·쪽 머리에 쓸 기간. 기간 칩을 바꿀 때마다 바로 보임 */
     fun summary(range: ExportRange, today: LocalDate): Flow<ExportSummary>
+
+    /** 미리보기에 그릴 앞 두 편. 일기가 바뀌면 다시 냄 */
+    fun preview(range: ExportRange, today: LocalDate): Flow<List<ExportPreviewEntry>>
 
     /** 고른 사진을 표지 크기로 줄인 JPEG. 원본을 통째로 풀지 않음. 읽을 수 없는 그림이면 null */
     suspend fun coverPhoto(picked: PickedImage): ByteArray?
@@ -158,6 +171,31 @@ class ExportController(
             else -> entries.countBetween(period.from.toString(), period.to.toString()).mapLatest {
                 ExportSummary(it, titlePeriod(range, period))
             }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun preview(range: ExportRange, today: LocalDate): Flow<List<ExportPreviewEntry>> {
+        val period = range.period(today)
+        // 일기가 바뀌면 수가 바뀌므로 수를 따라 다시 읽음
+        val changes = when (range) {
+            is ExportRange.Single -> entries.observeVisible(range.entryId).map { it?.updatedAt }
+            else -> entries.countBetween(period.from.toString(), period.to.toString())
+        }
+        return changes.mapLatest { previewEntries(range, period) }.flowOn(io)
+    }
+
+    private suspend fun previewEntries(range: ExportRange, period: ExportPeriod): List<ExportPreviewEntry> {
+        val rows = rows(range, period, after = null, limit = PREVIEW_ENTRIES).filter { it.hasReadableDate() }
+        val mediaOf = media.forEntries(rows.map { it.id }).groupBy { it.entryId }
+        return rows.map { row ->
+            val entry = row.asModel()
+            val sources = ExportBuilder.photoSources(mediaOf[row.id].orEmpty().map { it.asModel() }, photos.mediaDirectory)
+            ExportPreviewEntry(
+                entry,
+                ExportBuilder.body(entry, keepStyles = true),
+                sources.filter { fileSystem.exists(it.toPath()) }.take(PREVIEW_PHOTOS)
+            )
         }
     }
 
@@ -331,20 +369,21 @@ class ExportController(
     }
 
     /** [after] 다음 [PAGE]편. 한 편은 날짜가 같은 다른 일기와 섞이지 않게 id로 읽음 */
-    private suspend fun rows(range: ExportRange, period: ExportPeriod, after: EntryEntity?): List<EntryEntity> = when (range) {
-        is ExportRange.Single -> if (after == null) listOfNotNull(entries.observeVisible(range.entryId).first()) else emptyList()
+    private suspend fun rows(range: ExportRange, period: ExportPeriod, after: EntryEntity?, limit: Int = PAGE): List<EntryEntity> =
+        when (range) {
+            is ExportRange.Single -> if (after == null) listOfNotNull(entries.observeVisible(range.entryId).first()) else emptyList()
 
-        else ->
-            entries.entriesAfter(
-                period.from.toString(),
-                period.to.toString(),
-                afterDate = after?.date.orEmpty(),
-                afterTime = after?.time.orEmpty(),
-                afterCreatedAt = after?.createdAt ?: Long.MIN_VALUE,
-                afterId = after?.id.orEmpty(),
-                limit = PAGE
-            )
-    }
+            else ->
+                entries.entriesAfter(
+                    period.from.toString(),
+                    period.to.toString(),
+                    afterDate = after?.date.orEmpty(),
+                    afterTime = after?.time.orEmpty(),
+                    afterCreatedAt = after?.createdAt ?: Long.MIN_VALUE,
+                    afterId = after?.id.orEmpty(),
+                    limit = limit
+                )
+        }
 
     /** 전체는 실제 첫·마지막 일기 날짜를 쪽 머리에 씀 */
     private suspend fun titlePeriod(range: ExportRange, period: ExportPeriod): ExportPeriod {
@@ -450,6 +489,10 @@ class ExportController(
 
     private companion object {
         const val PAGE = 200
+
+        // 미리보기 쪽 한 장에 들어가는 만큼
+        const val PREVIEW_ENTRIES = 2
+        const val PREVIEW_PHOTOS = 2
         const val ASSETS_FOLDER = "assets"
         const val TEMP_NAME = "export.tmp"
         const val COVER_NAME = "cover.png"

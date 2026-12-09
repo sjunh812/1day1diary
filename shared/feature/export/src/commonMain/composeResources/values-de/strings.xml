@@ -2,6 +2,7 @@
 <resources>
     <string name="export_top">Exportieren</string>
     <string name="export_sample">Beispiel</string>
+    <string name="export_preview">Vorschau</string>
     <string name="export_format">Format</string>
     <string name="export_pdf">PDF</string>
     <string name="export_pdf_body">Mit Fotos</string>

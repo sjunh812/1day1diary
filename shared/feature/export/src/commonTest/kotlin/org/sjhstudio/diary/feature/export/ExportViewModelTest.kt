@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -40,6 +41,7 @@ import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.export.ExportFormat
 import org.sjhstudio.diary.core.export.ExportPeriod
 import org.sjhstudio.diary.core.export.ExportPlace
+import org.sjhstudio.diary.core.export.ExportPreviewEntry
 import org.sjhstudio.diary.core.export.ExportProgress
 import org.sjhstudio.diary.core.export.ExportRange
 import org.sjhstudio.diary.core.export.ExportRepository
@@ -470,6 +472,8 @@ class ExportViewModelTest {
 
         override fun summary(range: ExportRange, today: LocalDate): Flow<ExportSummary> =
             counts.map { ExportSummary(it[range] ?: 0, range.period(today)) }
+
+        override fun preview(range: ExportRange, today: LocalDate): Flow<List<ExportPreviewEntry>> = flowOf(emptyList())
 
         override fun export(request: ExportRequest, today: LocalDate, text: ExportText): Flow<ExportProgress> {
             requested = request

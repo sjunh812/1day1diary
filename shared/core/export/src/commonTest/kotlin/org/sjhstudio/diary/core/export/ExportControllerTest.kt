@@ -384,6 +384,28 @@ class ExportControllerTest {
         assertTrue(fileSystem.exists("$MEDIA/p1.jpg".toPath()))
     }
 
+    /** 미리보기는 앞 두 편만 읽고, 사진은 있는 파일 앞 두 장. 휴지통 일기와 원본은 그대로 */
+    @Test
+    fun preview_reads_first_two_entries_and_their_first_two_photos() = runTest {
+        seed(entry("a", "2026-11-01"), entry("b", "2026-11-02"), entry("c", "2026-11-03"), entry("x", "2026-11-01", deleted = true))
+        fileSystem.createDirectories(MEDIA.toPath())
+        listOf("p1", "p2", "p3").forEach { fileSystem.write("$MEDIA/$it.jpg".toPath()) { writeUtf8(it) } }
+        database.mediaDao().insertAll(
+            listOf(photo("gone", 0), photo("p1", 1), photo("p2", 2), photo("p3", 3)).map { it.asEntity() }
+        )
+        val preview = repository(UnconfinedTestDispatcher(testScheduler)).preview(ExportRange.ThisMonth, today).first()
+        assertEquals(listOf("a", "b"), preview.map { it.entry.id })
+        assertEquals(listOf("$MEDIA/p1.jpg", "$MEDIA/p2.jpg"), preview.first().photos)
+        assertEquals("글 a", preview.first().body.text)
+        assertTrue(preview[1].photos.isEmpty())
+    }
+
+    @Test
+    fun preview_is_empty_without_entries() = runTest {
+        seed(entry("x", "2026-11-01", deleted = true))
+        assertTrue(repository(UnconfinedTestDispatcher(testScheduler)).preview(ExportRange.ThisMonth, today).first().isEmpty())
+    }
+
     // 파일이 없거나 깨졌거나 찾을 수 없거나 아직 받지 않은 사진은 빼고 만들고 그 수를 알림
     @Test
     fun pdf_counts_photos_it_could_not_read() = runTest {

@@ -3,6 +3,7 @@ package org.sjhstudio.diary.core.designsystem.component
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
@@ -64,8 +66,8 @@ sealed interface DiaryPageBlock {
     /** 목록·체크리스트 줄. 줄 사이를 띄우지 않음 */
     data class Lines(val lines: List<String>) : DiaryPageBlock
 
-    /** 두 장 나란히. [tall]은 한 편 견본의 큰 사진 */
-    data class Photos(val tall: Boolean = false) : DiaryPageBlock
+    /** 두 장까지 나란히. [tall]은 한 편 쪽의 큰 사진. [photos]가 비면 견본 그림 */
+    data class Photos(val tall: Boolean = false, val photos: List<Painter> = emptyList()) : DiaryPageBlock
 }
 
 /** 종이 위 형광펜 노랑. 쓰기 화면의 노랑(`MarkColor.YELLOW`)과 같은 값이고 테마와 상관없음 */
@@ -96,6 +98,8 @@ fun DiaryPageSheet(modifier: Modifier = Modifier, content: @Composable () -> Uni
             .size(PAGE_WIDTH, PAGE_HEIGHT)
             .shadow(SHADOW, PAGE_SHAPE, ambientColor = SHADOW_COLOR, spotColor = SHADOW_COLOR)
             .background(Color.White, PAGE_SHAPE)
+            // 실제 일기는 길어 종이 밖으로 넘칠 수 있음
+            .clip(PAGE_SHAPE)
     ) {
         CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1f)) { content() }
     }
@@ -208,13 +212,25 @@ private fun Entry(entry: DiaryPageSampleEntry, family: FontFamily, accent: Color
 
             is DiaryPageBlock.Lines -> block.lines.forEach { BasicText(it, style = body, maxLines = 1) }
 
-            is DiaryPageBlock.Photos -> Row {
-                SamplePhoto(block.tall)
-                Spacer(Modifier.width(PHOTO_GAP))
-                SamplePhoto(block.tall)
+            is DiaryPageBlock.Photos -> Row(horizontalArrangement = Arrangement.spacedBy(PHOTO_GAP)) {
+                if (block.photos.isEmpty()) {
+                    repeat(2) { SamplePhoto(block.tall) }
+                } else {
+                    block.photos.forEach { PagePhoto(it, block.tall) }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun PagePhoto(photo: Painter, tall: Boolean) {
+    Image(
+        photo,
+        contentDescription = null,
+        modifier = Modifier.size(PHOTO_WIDTH, if (tall) PHOTO_TALL else PHOTO_HEIGHT).clip(PHOTO_SHAPE).background(SKY_BOTTOM),
+        contentScale = ContentScale.Crop
+    )
 }
 
 @Composable

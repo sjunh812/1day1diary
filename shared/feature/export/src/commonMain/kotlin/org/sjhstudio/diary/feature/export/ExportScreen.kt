@@ -88,6 +88,7 @@ import org.sjhstudio.diary.core.designsystem.theme.pretendardFamily
 import org.sjhstudio.diary.core.export.ExportFormat
 import org.sjhstudio.diary.core.export.ExportPeriod
 import org.sjhstudio.diary.core.export.ExportPlace
+import org.sjhstudio.diary.core.export.ExportPreviewEntry
 import org.sjhstudio.diary.core.export.ExportProgress
 import org.sjhstudio.diary.core.export.ExportRange
 import org.sjhstudio.diary.core.export.ExportText
@@ -132,6 +133,7 @@ import org.sjhstudio.diary.feature.export.resources.export_pdf
 import org.sjhstudio.diary.feature.export.resources.export_pdf_body
 import org.sjhstudio.diary.feature.export.resources.export_period
 import org.sjhstudio.diary.feature.export.resources.export_plus
+import org.sjhstudio.diary.feature.export.resources.export_preview
 import org.sjhstudio.diary.feature.export.resources.export_progress_label
 import org.sjhstudio.diary.feature.export.resources.export_progress_value
 import org.sjhstudio.diary.feature.export.resources.export_sample
@@ -163,6 +165,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
     val viewModel = koinViewModel<ExportViewModel>(key = key) { parametersOf(initial) }
     val choice by viewModel.choice.collectAsStateWithLifecycle()
     val summary by viewModel.summary.collectAsStateWithLifecycle()
+    val preview by viewModel.preview.collectAsStateWithLifecycle()
     val count = summary?.count
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val stage by viewModel.stage.collectAsStateWithLifecycle()
@@ -232,6 +235,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
                     choice = choice,
                     count = count,
                     titlePeriod = summary?.period,
+                    preview = preview,
                     busy = busy,
                     text = text,
                     today = today,
@@ -292,7 +296,8 @@ fun ExportScreen(
     onExport: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    titlePeriod: ExportPeriod? = null
+    titlePeriod: ExportPeriod? = null,
+    preview: List<ExportPreviewEntry>? = emptyList()
 ) {
     val colors = DiaryTheme.colors
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -308,6 +313,7 @@ fun ExportScreen(
             Column(Modifier.weight(1f).fillMaxWidth().diaryScrollFade(scroll, colors.canvas).verticalScroll(scroll)) {
                 Preview(
                     choice,
+                    preview,
                     count,
                     period,
                     text,
@@ -411,10 +417,14 @@ fun ExportScreen(
     }
 }
 
-/** 고정 견본과 실제 기간·편 수. 테마 색 [accent]가 있으면 표지와 꾸민 첫 쪽 */
+/**
+ * 고른 기간의 앞 두 편과 실제 기간·편 수. 테마 색 [accent]가 있으면 표지와 꾸민 첫 쪽
+ * [entries]가 비면 고정 견본("예시"), 읽기 전(null)에는 빈 종이
+ */
 @Composable
 private fun Preview(
     choice: ExportChoice,
+    entries: List<ExportPreviewEntry>?,
     count: Int?,
     title: String,
     text: ExportText,
@@ -427,21 +437,21 @@ private fun Preview(
     val shown = count ?: 0
     // 전체는 첫 날이 1년이라 견본 날짜는 이번 달로
     val first = if (choice.range == ExportRange.All) LocalDate(today.year, today.month, 1) else period.from
+    val subtitle = pluralStringResource(Res.plurals.export_count, shown, shown.grouped())
+    val real = entries == null || entries.isNotEmpty()
     val sample =
-        rememberExportSample(
-            text,
-            title,
-            pluralStringResource(Res.plurals.export_count, shown, shown.grouped()),
-            first,
-            stacked = shown > 1
-        )
+        if (real) {
+            rememberPreviewContent(entries.orEmpty(), text, title, subtitle)
+        } else {
+            rememberExportSample(text, title, subtitle, first, stacked = shown > 1)
+        }
     // 예시는 책 위 한 줄. 좁은 폭·긴 언어·큰 글자에서도 책에 겹치지 않게
     Column(
         modifier.fillMaxWidth().clip(DiaryShapes.r16).background(colors.sunken)
             .padding(top = DiarySpacing.x5, bottom = DiarySpacing.x4 + DiarySpacing.x0_5)
     ) {
         BasicText(
-            stringResource(Res.string.export_sample),
+            stringResource(if (real) Res.string.export_preview else Res.string.export_sample),
             Modifier.padding(horizontal = DiarySpacing.x5),
             style = DiaryTheme.typography.captionStrong.copy(color = colors.textSecondary)
         )

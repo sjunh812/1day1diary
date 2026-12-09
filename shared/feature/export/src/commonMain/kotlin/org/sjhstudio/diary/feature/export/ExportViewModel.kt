@@ -28,6 +28,7 @@ import org.sjhstudio.diary.core.data.PlanRepository
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.export.ExportFormat
 import org.sjhstudio.diary.core.export.ExportPlace
+import org.sjhstudio.diary.core.export.ExportPreviewEntry
 import org.sjhstudio.diary.core.export.ExportProgress
 import org.sjhstudio.diary.core.export.ExportRange
 import org.sjhstudio.diary.core.export.ExportRepository
@@ -127,14 +128,17 @@ class ExportViewModel(
     private val _choice = MutableStateFlow(ExportChoice(range = initial))
     val choice: StateFlow<ExportChoice> = _choice.asStateFlow()
 
+    private val range = _choice.map { it.range }.distinctUntilChanged()
+
     /** 고른 기간의 일기 수와 제목 기간. 읽기 전에는 null */
     @OptIn(ExperimentalCoroutinesApi::class)
     val summary: StateFlow<ExportSummary?> =
-        _choice
-            .map { it.range }
-            .distinctUntilChanged()
-            .flatMapLatest { repository.summary(it, today()) }
-            .stateInSafely(viewModelScope, WhileUiSubscribed, null)
+        range.flatMapLatest { repository.summary(it, today()) }.stateInSafely(viewModelScope, WhileUiSubscribed, null)
+
+    /** 미리보기에 그릴 앞 두 편. 읽기 전에는 null, 일기가 없으면 빈 목록이고 견본을 보임 */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val preview: StateFlow<List<ExportPreviewEntry>?> =
+        range.flatMapLatest { repository.preview(it, today()) }.stateInSafely(viewModelScope, WhileUiSubscribed, null)
 
     /** 꾸민 PDF를 쓸 수 있음. 요금제를 모르는 동안은 거짓 */
     val plus: StateFlow<Boolean> = plans.confirmed.map { it == Plan.PLUS }.stateInSafely(viewModelScope, WhileUiSubscribed, false)

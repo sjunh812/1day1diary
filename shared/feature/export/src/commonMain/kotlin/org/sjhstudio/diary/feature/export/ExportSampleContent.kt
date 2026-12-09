@@ -2,7 +2,9 @@ package org.sjhstudio.diary.feature.export
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
@@ -16,10 +18,15 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryPageBlock
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageSample
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageSampleEntry
 import org.sjhstudio.diary.core.designsystem.component.DiaryPaperMark
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.diaryColors
+import org.sjhstudio.diary.core.export.ExportPreviewEntry
 import org.sjhstudio.diary.core.export.ExportText
 import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
+import org.sjhstudio.diary.core.ui.rememberThumbnailPainter
+import org.sjhstudio.diary.core.ui.richAnnotated
 import org.sjhstudio.diary.feature.export.resources.Res
 import org.sjhstudio.diary.feature.export.resources.export_sample_body1
 import org.sjhstudio.diary.feature.export.resources.export_sample_body2
@@ -29,11 +36,71 @@ import org.sjhstudio.diary.feature.export.resources.export_sample_check3
 import org.sjhstudio.diary.feature.export.resources.export_sample_place
 
 /**
- * 견본 첫 쪽. 실제 일기를 읽지 않는 고정 글이고 날짜만 고른 기간을 따름
- * [decorated]는 같은 글에 형광펜·밑줄을 더한 꾸민 쪽, [moods]는 그 편들의 기분
+ * 미리보기 첫 쪽. 고른 기간의 앞 두 편이고, 일기가 없으면 고정 견본
+ * [decorated]는 쓴 서식까지 그린 꾸민 쪽, [moods]는 그 편들의 기분(쪽의 편 차례)
  */
 @Immutable
-internal data class ExportSampleContent(val basic: DiaryPageSample, val decorated: DiaryPageSample, val moods: List<Mood>, val text: String)
+internal data class ExportSampleContent(
+    val basic: DiaryPageSample,
+    val decorated: DiaryPageSample,
+    val moods: List<Mood?>,
+    val text: String
+)
+
+/**
+ * 실제 앞 두 편. 머리·시각 줄과 본문은 실제 파일과 같은 규칙([ExportText], [ExportPreviewEntry.body])
+ * 작은 쪽에 다 보이지 않는 긴 글은 앞부분만 씀. 사진은 원본 대신 줄임 사진
+ * 읽기 전(빈 목록)에는 머리만 있는 빈 종이
+ */
+@Composable
+internal fun rememberPreviewContent(
+    entries: List<ExportPreviewEntry>,
+    text: ExportText,
+    title: String,
+    subtitle: String
+): ExportSampleContent {
+    val painters = entries.flatMap { it.photos }.distinct().associateWith { path -> key(path) { rememberThumbnailPainter(path) } }
+    val brand = DiaryTheme.brand
+    val paper = remember(brand) { diaryColors(dark = false, brand) }
+    return remember(entries, text, title, subtitle, painters, paper) {
+        val stacked = entries.size > 1
+        fun blocks(entry: ExportPreviewEntry, styled: Boolean): List<DiaryPageBlock> {
+            val body = entry.body.text.take(PREVIEW_CHARS)
+            val paragraph = if (styled) {
+                val spans = entry.body.spans.mapNotNull {
+                    it.copy(end = minOf(it.end, body.length)).takeIf { span -> span.end > span.start }
+                }
+                richAnnotated(body, spans, paper)
+            } else {
+                AnnotatedString(body)
+            }
+            val photos = entry.photos.mapNotNull(painters::get)
+            return listOfNotNull(
+                DiaryPageBlock.Paragraph(paragraph).takeIf { body.isNotBlank() },
+                DiaryPageBlock.Photos(tall = !stacked, photos = photos).takeIf { photos.isNotEmpty() }
+            )
+        }
+        fun page(styled: Boolean): DiaryPageSample = if (stacked || entries.isEmpty()) {
+            DiaryPageSample(
+                title,
+                subtitle,
+                entries.map { DiaryPageSampleEntry(text.heading(it.entry), text.details(it.entry), blocks(it, styled)) }
+            )
+        } else {
+            val only = entries.first()
+            val entry = DiaryPageSampleEntry(null, null, blocks(only, styled))
+            // 꾸민 쪽은 머리말이 표지 제목이라 한 편도 날짜·기분 얼굴을 일기 머리에 둠
+            val shown = if (styled) entry.copy(heading = text.heading(only.entry), details = text.details(only.entry)) else entry
+            DiaryPageSample(text.heading(only.entry), text.details(only.entry), listOf(shown))
+        }
+        ExportSampleContent(
+            page(styled = false),
+            page(styled = true),
+            entries.map { it.entry.mood },
+            entries.joinToString(ENTRY_GAP) { text.plain(it.entry).take(PREVIEW_CHARS) }
+        )
+    }
+}
 
 /**
  * [first]부터 이틀치 견본. [stacked]가 거짓이면 한 편 견본(쪽 머리가 그 일기 날짜)
@@ -145,6 +212,9 @@ private fun sampleEntry(date: LocalDate, time: LocalTime, mood: Mood, weather: W
     createdAt = Instant.fromEpochMilliseconds(0),
     updatedAt = Instant.fromEpochMilliseconds(0)
 )
+
+// 120dp 쪽에 들어가는 글보다 넉넉히. 긴 일기를 통째로 줄 나누지 않게
+private const val PREVIEW_CHARS = 400
 
 // 기본 PDF·텍스트 파일과 같은 체크 표시
 private const val DONE = "✓"

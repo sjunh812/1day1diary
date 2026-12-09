@@ -232,6 +232,8 @@ class ExportController(
         emit(result)
     }.flowOn(io)
 
+    // 읽거나 쓰지 못한 사진은 결과로 알림
+    @Suppress("SwallowedException")
     override suspend fun coverPhoto(picked: PickedImage): ByteArray? = withContext(io) {
         val work = folders.scratch()
         try {
@@ -240,6 +242,8 @@ class ExportController(
             photos.shrink(source.toString(), (work / COVER_PHOTO_NAME).toString(), COVER_PHOTO_SIDE)?.let {
                 fileSystem.read(it.toPath()) { readByteArray() }
             }
+        } catch (e: IOException) {
+            null
         } finally {
             folders.delete(work)
         }

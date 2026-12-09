@@ -493,6 +493,15 @@ class ExportControllerTest {
         assertTrue(fileSystem.exists(shared.path.toPath()))
     }
 
+    @Test
+    fun unreadable_cover_photo_is_a_result_not_a_crash() = runTest {
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+        val broken = PickedImage { _ -> throw IOException("gone") }
+
+        assertNull(repository.coverPhoto(broken))
+        assertEquals(emptyList(), leftovers())
+    }
+
     private fun picked(content: String) = PickedImage { write -> content.encodeToByteArray().let { write(it, it.size) } }
 
     private val ExportProgress.Done.work get() = path.toPath().parent!!

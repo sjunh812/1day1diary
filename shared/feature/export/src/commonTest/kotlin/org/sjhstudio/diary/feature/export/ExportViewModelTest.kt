@@ -482,13 +482,34 @@ class ExportViewModelTest {
     @Test
     fun photo_read_after_sheet_closed_is_dropped() = runTest {
         val viewModel = viewModel()
+        val gate = CompletableDeferred<Unit>().also { repository.coverGate = it }
         viewModel.openCover()
         viewModel.editCover(CoverEdit.Photo(picked))
+        runCurrent()
         viewModel.discardCover()
+
+        // 닫고 바로 다시 연 시트에 닫기 전 사진이 들어가지 않음
+        viewModel.openCover()
+        gate.complete(Unit)
         advanceUntilIdle()
 
-        assertNull(viewModel.coverDraft.value)
+        assertEquals(CoverDraft(ExportCover()), viewModel.coverDraft.value)
         assertEquals(CoverArt.Scene(DiaryCoverScene.SUNSET), viewModel.choice.value.cover.art)
+    }
+
+    @Test
+    fun cover_sheet_does_not_open_while_exporting() = runTest {
+        repository.progress = steps(600, PDF)
+        val viewModel = viewModel()
+
+        viewModel.export(FakeText)
+        viewModel.openCover()
+        assertNull(viewModel.coverDraft.value)
+
+        advanceUntilIdle()
+        viewModel.close()
+        viewModel.openCover()
+        assertEquals(CoverDraft(ExportCover()), viewModel.coverDraft.value)
     }
 
     @Test

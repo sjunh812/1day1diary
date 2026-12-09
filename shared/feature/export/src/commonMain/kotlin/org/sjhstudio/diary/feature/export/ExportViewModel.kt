@@ -181,7 +181,9 @@ class ExportViewModel(
         if (on) viewModelScope.launchSafely { if (plans.awaitConfirmed() != Plan.PLUS) _events.send(ExportEvent.OpenPlus) }
     }
 
+    /** 만드는 중에 고친 표지는 이번 파일에 들어가지 않아 열지 않음 */
     fun openCover() {
+        if (_busy.value) return
         _coverDraft.value = CoverDraft(_choice.value.cover)
     }
 

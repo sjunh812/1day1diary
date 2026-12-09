@@ -35,7 +35,7 @@
     <string name="onboarding_look_back_body">一眼看出心情的变化，\n还能按心情、天气或日期范围找日记。</string>
     <!-- 새 기능 안내 시트 -->
     <string name="intro_mood_title">心情主题登场了</string>
-    <string name="intro_mood_body">可以把心情表情换成喜欢的主题。</string>
+    <string name="intro_mood_body">可以把心情图标换成喜欢的主题。</string>
     <string name="intro_mood_point_moods">心情增加到15种</string>
     <string name="intro_mood_point_themes">有5种免费主题、4种 Plus 主题</string>
     <string name="intro_close">关闭</string>

@@ -46,7 +46,7 @@
     <string name="export_saved_files">ファイル › %1$sに保存しました</string>
     <string name="export_saved_picked">選んだフォルダに保存しました</string>
     <string name="export_decorate">本のように飾る</string>
-    <string name="export_decorate_body">表紙や書式、気分の顔が入ります。</string>
+    <string name="export_decorate_body">表紙と気分を入れて、本のように仕上げます。</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">表紙</string>
     <string name="export_cover_value">%1$s · %2$s</string>

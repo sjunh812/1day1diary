@@ -46,7 +46,7 @@
     <string name="export_saved_files">Salvo em Arquivos › %1$s</string>
     <string name="export_saved_picked">Salvo na pasta escolhida</string>
     <string name="export_decorate">Montar como livro</string>
-    <string name="export_decorate_body">Adiciona capa, formatação e carinhas de humor.</string>
+    <string name="export_decorate_body">Adiciona capa e seus humores, como um livro.</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">Capa</string>
     <string name="export_cover_value">%1$s · %2$s</string>

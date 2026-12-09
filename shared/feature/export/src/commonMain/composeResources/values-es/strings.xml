@@ -46,7 +46,7 @@
     <string name="export_saved_files">Guardado en Archivos › %1$s</string>
     <string name="export_saved_picked">Guardado en la carpeta elegida</string>
     <string name="export_decorate">Diseñar como libro</string>
-    <string name="export_decorate_body">Añade portada, formato y caras de ánimo.</string>
+    <string name="export_decorate_body">Añade portada y tus estados de ánimo, como un libro.</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">Portada</string>
     <string name="export_cover_value">%1$s · %2$s</string>

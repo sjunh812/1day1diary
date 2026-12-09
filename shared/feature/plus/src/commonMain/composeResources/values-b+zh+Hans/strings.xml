@@ -66,5 +66,5 @@
     <string name="plus_upgrade_action">改成1年</string>
     <string name="plus_upgrade_plain">可以改成1年订阅。</string>
     <string name="plus_pdf_title">书本风 PDF</string>
-    <string name="plus_pdf_body">可以制作含封面、格式与心情表情的 PDF。</string>
+    <string name="plus_pdf_body">可以制作加入封面与心情、像书一样的 PDF。</string>
 </resources>

@@ -46,7 +46,7 @@
     <string name="export_saved_files">In Dateien › %1$s gespeichert</string>
     <string name="export_saved_picked">Im gewählten Ordner gespeichert</string>
     <string name="export_decorate">Wie ein Buch gestalten</string>
-    <string name="export_decorate_body">Mit Cover, Formatierung und Stimmungsgesichtern.</string>
+    <string name="export_decorate_body">Mit Cover und deinen Stimmungen, wie ein Buch.</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">Cover</string>
     <string name="export_cover_value">%1$s · %2$s</string>

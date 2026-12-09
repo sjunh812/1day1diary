@@ -66,5 +66,5 @@
     <string name="plus_upgrade_action">1년으로 바꾸기</string>
     <string name="plus_upgrade_plain">1년 구독으로 바꿀 수 있어요.</string>
     <string name="plus_pdf_title">책처럼 꾸민 PDF</string>
-    <string name="plus_pdf_body">표지와 서식, 기분 얼굴을 넣어 PDF로 만들 수 있어요.</string>
+    <string name="plus_pdf_body">표지와 기분을 넣어 책처럼 꾸민 PDF를 만들 수 있어요.</string>
 </resources>

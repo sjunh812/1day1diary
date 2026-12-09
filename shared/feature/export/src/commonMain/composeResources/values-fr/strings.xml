@@ -46,7 +46,7 @@
     <string name="export_saved_files">Enregistré dans Fichiers › %1$s</string>
     <string name="export_saved_picked">Enregistré dans le dossier choisi</string>
     <string name="export_decorate">Mettre en page comme un livre</string>
-    <string name="export_decorate_body">Ajoute une couverture, la mise en forme et les visages d’humeur.</string>
+    <string name="export_decorate_body">Ajoute une couverture et vos humeurs, comme un livre.</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">Couverture</string>
     <string name="export_cover_value">%1$s · %2$s</string>

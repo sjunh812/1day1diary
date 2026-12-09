@@ -46,7 +46,7 @@
     <string name="export_saved_files">已保存到“文件 › %1$s”</string>
     <string name="export_saved_picked">已保存到所选文件夹</string>
     <string name="export_decorate">做成书本样式</string>
-    <string name="export_decorate_body">会加入封面、格式与心情表情。</string>
+    <string name="export_decorate_body">加入封面与心情，做成像书一样。</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">封面</string>
     <string name="export_cover_value">%1$s · %2$s</string>

@@ -46,7 +46,7 @@
     <string name="export_saved_files">Saved to Files › %1$s</string>
     <string name="export_saved_picked">Saved to the folder you chose</string>
     <string name="export_decorate">Make it a book</string>
-    <string name="export_decorate_body">Adds a cover, formatting, and mood faces.</string>
+    <string name="export_decorate_body">Adds a cover and your moods, like a book.</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">Cover</string>
     <string name="export_cover_value">%1$s · %2$s</string>

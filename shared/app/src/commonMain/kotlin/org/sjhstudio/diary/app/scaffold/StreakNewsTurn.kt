@@ -106,11 +106,11 @@ internal class StreakNewsTurn(
         announced = announced?.coerceAtMost(current) ?: current
     }
 
-    /** 저장 뒤 카드나 연속 토스트를 띄우고, 닫히면 알림 허용을 물음. 둘 다 없으면 거짓 */
-    suspend fun afterSave(): Boolean {
+    /** 저장 뒤 카드나 연속 토스트를 띄우고, 닫히면 알림 허용을 물음. 둘 다 없으면 거짓. [withCard]가 거짓이면 카드는 홈에서 */
+    suspend fun afterSave(withCard: Boolean = true): Boolean {
         // 카드를 띄워도 알린 일수는 먼저 올림. 카드가 떠 있는 동안 잠겨도 뒤에 고쳐 저장할 때 토스트가 뜨지 않게
         val grown = grownNews()
-        val card = anniversary()
+        val card = withCard && anniversary()
         if (!card) {
             show(grown ?: return false)
         }

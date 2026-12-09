@@ -164,6 +164,24 @@ class StreakNewsTest {
         assertEquals(listOf<Anniversary>(card), fixture.streaks.shown)
     }
 
+    /** 리뷰 창을 띄운 저장은 카드를 홈으로 미룸. 두 안내가 겹치지 않게 */
+    @Test
+    fun review_defers_the_card_to_home() = runTest(dispatcher) {
+        fixture.streaks.streak.value = streakOf(7)
+        val card = Anniversary.StreakDays(7, LocalDate(2026, 12, 1))
+        fixture.streaks.nextAnniversary = card
+        fixture.reviewDue = true
+        val shell = fixture.shell(ads = FakeAds(due = false))
+        shell.saved("e1")
+        advanceUntilIdle()
+        assertNull(shell.streakNews.card.value)
+        assertTrue(fixture.streaks.shown.isEmpty())
+
+        shell.homeShown()
+        advanceUntilIdle()
+        assertEquals(card, shell.streakNews.card.value?.anniversary)
+    }
+
     /** 카드를 닫은 뒤에 알림 허용을 물음 */
     @Test
     fun notification_is_asked_after_the_card_closes() = runTest(dispatcher) {

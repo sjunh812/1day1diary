@@ -164,33 +164,34 @@ class AppShellViewModel(
         review?.cancel()
         turn =
             viewModelScope.launchSafely {
-                // 리뷰 창이 광고 자리를 씀. 광고는 본 것으로 적지 않아 다음 저장에 뜸
-                if (reviewShown()) {
-                    afterAdTurn()
-                    return@launchSafely
-                }
-                // 안내를 띄울지 읽는 동안 잠기면 띄우지 않음. 답하지 않았으니 다음 저장에 다시 뜸
-                // 안내가 뜨면 답한 뒤 광고와 그 뒤 차례를 이음(confirmAdNotice, removeAdsFirst)
-                // 띄우기 시작한 광고는 저장소가 끝까지 감(AdRepository.showAfterSave)
-                when (ads.turn()) {
-                    AfterSaveTurn.Notice -> _adNotice.value = AdNotice.Showing
-                    AfterSaveTurn.Ad, AfterSaveTurn.None -> afterAdTurn()
+                var shown = false
+                val asking = viewModelScope.launchSafely { shown = askReview() }
+                review = asking
+                asking.join()
+                when {
+                    // 리뷰 창이 광고 자리를 씀. 기념일 카드는 겹치지 않게 홈에서(homeShown)
+                    shown -> afterAdTurn(card = false)
+
+                    // 묻는 사이 상세를 떠남. 떠난 화면에 광고를 띄우지 않음
+                    asking.isCancelled -> afterAdTurn()
+
+                    // 안내를 띄울지 읽는 동안 잠기면 띄우지 않음. 답하지 않았으니 다음 저장에 다시 뜸
+                    // 안내가 뜨면 답한 뒤 광고와 그 뒤 차례를 이음(confirmAdNotice, removeAdsFirst)
+                    // 띄우기 시작한 광고는 저장소가 끝까지 감(AdRepository.showAfterSave)
+                    else -> when (ads.turn()) {
+                        AfterSaveTurn.Notice -> _adNotice.value = AdNotice.Showing
+                        AfterSaveTurn.Ad, AfterSaveTurn.None -> afterAdTurn()
+                    }
                 }
             }
     }
 
-    // 저장한 일기 상세를 떠나면 리뷰만 거두고 광고 차례는 이음
-    private suspend fun reviewShown(): Boolean {
-        var shown = false
-        val asking = viewModelScope.launchSafely { shown = askReview() }
-        review = asking
-        asking.join()
-        return shown
-    }
-
-    /** 광고 자리가 끝난 뒤(리뷰 창이 썼거나, 광고가 없었거나 닫힘). 기념일이면 카드, 늘었으면 2일째부터 연속 토스트, 둘 다 아니면 저장 토스트 */
-    private suspend fun afterAdTurn() {
-        if (!streakTurn.afterSave()) streakTurn.show(SaveNews.Saved)
+    /**
+     * 광고 자리가 끝난 뒤(리뷰 창이 썼거나, 광고가 없었거나 닫힘). 기념일이면 카드, 늘었으면 2일째부터 연속 토스트, 둘 다 아니면 저장 토스트
+     * 이 광고·리뷰 차례는 본 것으로 적지 않아 다음 저장에 다시 옴
+     */
+    private suspend fun afterAdTurn(card: Boolean = true) {
+        if (!streakTurn.afterSave(card)) streakTurn.show(SaveNews.Saved)
     }
 
     /** 홈이 앞에 있고 다른 시트가 없음. 미래 일기·복원으로 닿은 기념일이 있으면 카드 */

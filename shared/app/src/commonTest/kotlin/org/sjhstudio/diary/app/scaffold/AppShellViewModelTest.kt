@@ -204,8 +204,8 @@ class AppShellViewModelTest {
         gate.complete(Unit)
         advanceUntilIdle()
         assertEquals(0, fixture.reviews)
-        // 거둔 리뷰는 광고 자리를 쓰지 않음
-        assertEquals(1, ads.shown)
+        // 떠난 화면(쓰기)에 광고를 띄우지 않음
+        assertEquals(0, ads.shown)
     }
 
     @Test

@@ -9,6 +9,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -47,8 +50,8 @@ class StreakShareViewModelTest {
         val viewModel = StreakShareViewModel(target, streaks, rewards)
         val shared = mutableListOf<Unit>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.shares.collect {
-                shared += it
+            viewModel.state.map { it.sharing }.distinctUntilChanged().filter { it }.collect {
+                shared += Unit
                 if (opens) viewModel.shareOpened()
             }
         }

@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -131,7 +132,7 @@ fun EntryDetailRoute(
     LaunchedEffect(viewModel) { viewModel.otherTrashed.collect { trashOther(it) } }
     val share = rememberShareText()
     val shareText = rememberEntryShareText()
-    var more by remember { mutableStateOf(false) }
+    var more by rememberSaveable { mutableStateOf(false) }
     val colors = DiaryTheme.colors
     val family = rememberFileFontFamily(look.fontPath)
     val current = (state as? EntryDetailState.Ready)?.detail

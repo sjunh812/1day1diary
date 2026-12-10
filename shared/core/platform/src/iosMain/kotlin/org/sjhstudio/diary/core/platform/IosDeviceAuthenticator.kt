@@ -12,12 +12,10 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.Foundation.NSError
 import platform.LocalAuthentication.LABiometryTypeFaceID
 import platform.LocalAuthentication.LAContext
-import platform.LocalAuthentication.LAErrorAppCancel
 import platform.LocalAuthentication.LAErrorBiometryLockout
 import platform.LocalAuthentication.LAErrorBiometryNotAvailable
 import platform.LocalAuthentication.LAErrorBiometryNotEnrolled
 import platform.LocalAuthentication.LAErrorPasscodeNotSet
-import platform.LocalAuthentication.LAErrorSystemCancel
 import platform.LocalAuthentication.LAErrorUserCancel
 import platform.LocalAuthentication.LAPolicyDeviceOwnerAuthentication
 import platform.LocalAuthentication.LAPolicyDeviceOwnerAuthenticationWithBiometrics
@@ -71,8 +69,12 @@ class IosDeviceAuthenticator : DeviceAuthenticator {
             val result =
                 when {
                     success -> AuthResult.Success
-                    code == LAErrorUserCancel || code == LAErrorSystemCancel || code == LAErrorAppCancel -> AuthResult.Canceled
+
+                    // 앱이 뒤로 갈 때 시스템이 닫은 것은 사용자가 닫은 것이 아님
+                    code == LAErrorUserCancel -> AuthResult.Canceled
+
                     code == LAErrorBiometryLockout -> AuthResult.LockedOut
+
                     else -> AuthResult.Failed
                 }
             continuation.resume(result)

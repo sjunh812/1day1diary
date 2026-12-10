@@ -29,7 +29,10 @@ enum class BiometricStatus { Available, NoneEnrolled, NotAllowed, LockedOut, Una
 
 enum class BiometricKind { Fingerprint, Face }
 
-/** [LockedOut]은 여러 번 틀려 생체 인증이 잠김. iOS는 창 없이 바로 돌아와 앱이 알려야 함 */
+/**
+ * [Canceled]는 사용자가 닫음. 앱이 뒤로 갈 때 시스템이 닫은 것은 [Failed]
+ * [LockedOut]은 여러 번 틀려 생체 인증이 잠김. iOS는 창 없이 바로 돌아와 앱이 알려야 함
+ */
 enum class AuthResult { Success, Canceled, Failed, LockedOut }
 
 /**

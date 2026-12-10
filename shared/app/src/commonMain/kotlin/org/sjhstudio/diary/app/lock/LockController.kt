@@ -4,9 +4,12 @@ import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import org.sjhstudio.diary.core.data.lock.LockRepository
 import org.sjhstudio.diary.core.model.ExpectedLeave
@@ -30,6 +33,11 @@ class LockController(
 ) {
     private val _state = MutableStateFlow<LockState>(LockState.Starting)
     val state: StateFlow<LockState> = _state.asStateFlow()
+
+    private val _returnedLocked = Channel<Unit>(Channel.CONFLATED)
+
+    /** 잠긴 채 앱으로 돌아옴. 잠금 화면이 생체 인증을 다시 띄움 */
+    val returnedLocked: Flow<Unit> = _returnedLocked.receiveAsFlow()
 
     private var lock = LockSettings()
     private var leftAt: ComparableTimeMark? = null
@@ -83,19 +91,24 @@ class LockController(
     fun onForeground() {
         val left = leftAt ?: return
         leftAt = null
-        val after = lock.relockAfter.duration ?: return
-        // 사진을 고르고 돌아온 길이면 결과를 받을 시간을 줌
-        val waited = if (ExpectedLeave.marked) maxOf(after, pickerGrace) else after
+        val picked = ExpectedLeave.marked
         ExpectedLeave.clear()
-        if (lock.enabled && left.elapsedNow() >= waited) relock()
-    }
-
-    private fun relock() {
         when (val state = _state.value) {
-            LockState.Unlocked -> _state.value = LockState.Locked
-            is LockState.Resetting -> _state.value = state.relocked
+            // 나갈 때 시스템이 생체 인증 창을 닫아 다시 띄우게 알림
+            LockState.Locked -> _returnedLocked.trySend(Unit)
+
+            LockState.Unlocked -> if (relockDue(left, picked)) _state.value = LockState.Locked
+
+            is LockState.Resetting -> if (relockDue(left, picked)) _state.value = state.relocked
+
             else -> Unit
         }
+    }
+
+    // 사진을 고르고 돌아온 길이면 결과를 받을 시간을 줌
+    private fun relockDue(left: ComparableTimeMark, picked: Boolean): Boolean {
+        val after = lock.relockAfter.duration ?: return false
+        return lock.enabled && left.elapsedNow() >= if (picked) maxOf(after, pickerGrace) else after
     }
 
     fun onUnlocked() {

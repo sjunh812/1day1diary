@@ -169,6 +169,24 @@ class LockGateUiTest {
         assertEquals(1, authenticator.biometricAsked)
     }
 
+    /** 나갈 때 시스템이 닫은 생체 인증은 잠긴 채 돌아오면 다시 뜸 */
+    @Test
+    fun biometrics_ask_again_when_returning_locked() = runComposeUiTest {
+        start(biometric = true)
+        val authenticator = FakeAuthenticator(BiometricStatus.Available, biometricResult = AuthResult.Canceled)
+        setContent { DiaryTheme(darkTheme = false) { LockGate(authenticator = authenticator) { Counter() } } }
+        waitUntilKeypad()
+        waitUntil(timeoutMillis = TIMEOUT) { authenticator.biometricAsked == 1 }
+
+        runOnIdle {
+            appLeft()
+            appCameBack()
+        }
+
+        waitUntil(timeoutMillis = TIMEOUT) { authenticator.biometricAsked == 2 }
+        onNodeWithTag(COUNTER).assertDoesNotExist()
+    }
+
     @Test
     fun biometrics_open_without_the_pin() = runComposeUiTest {
         start(biometric = true)

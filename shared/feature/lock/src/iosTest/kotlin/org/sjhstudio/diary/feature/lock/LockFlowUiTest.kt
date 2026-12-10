@@ -16,6 +16,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
@@ -82,6 +83,7 @@ class LockFlowUiTest {
                     needsNewPin = false,
                     resetting = resetting,
                     biometricEnabled = false,
+                    returnedLocked = emptyFlow(),
                     onUnlocked = {},
                     onKeyMissing = {},
                     onKeepLock = {},

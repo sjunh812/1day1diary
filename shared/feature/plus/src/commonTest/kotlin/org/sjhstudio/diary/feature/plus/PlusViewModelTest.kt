@@ -175,7 +175,6 @@ class PlusViewModelTest {
         advanceUntilIdle()
 
         assertNull(viewModel.state.value.message)
-        assertNull(viewModel.state.value.restoreNotice)
         assertEquals(false, viewModel.state.value.busy)
     }
 
@@ -420,35 +419,22 @@ class PlusViewModelTest {
         assertEquals(1, store.loads)
     }
 
-    /** 광고 제거 시트에는 토스트가 없어서 복원 결과를 상태로 들고 있어야 보임 */
+    /** 구매 복원은 결제 화면에만 있어 결과를 결제 화면 안내로 알림 */
     @Test
-    fun the_sheet_sees_what_the_restore_found() = runTest(dispatcher) {
+    fun the_paywall_hears_what_the_restore_found() = runTest(dispatcher) {
         val store = Store(PurchaseResult.NOTHING)
         val viewModel = PlusViewModel(plans, store)
         advanceUntilIdle()
 
         viewModel.restore()
         advanceUntilIdle()
-        assertEquals(PlusMessage.RestoreNone, viewModel.state.value.restoreNotice)
+        assertEquals(PlusMessage.RestoreNone, viewModel.state.value.message)
 
+        viewModel.messageShown()
         store.result = PurchaseResult.FAILED
         viewModel.restore()
         advanceUntilIdle()
-        assertEquals(PlusMessage.RestoreFailed, viewModel.state.value.restoreNotice)
-
-        viewModel.failureShown()
-        assertNull(viewModel.state.value.restoreNotice)
-    }
-
-    @Test
-    fun a_finished_restore_leaves_no_notice() = runTest(dispatcher) {
-        val viewModel = PlusViewModel(plans, FlippingStore(plans, restored = Plan.AD_FREE))
-        advanceUntilIdle()
-
-        viewModel.restore()
-        advanceUntilIdle()
-
-        assertNull(viewModel.state.value.restoreNotice)
+        assertEquals(PlusMessage.RestoreFailed, viewModel.state.value.message)
     }
 
     /** 결제 실패 안내를 보고 구매 복원을 누르면 지난 실패 문구는 사라짐 */

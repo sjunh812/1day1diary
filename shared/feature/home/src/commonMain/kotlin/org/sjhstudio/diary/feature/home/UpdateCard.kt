@@ -2,6 +2,7 @@ package org.sjhstudio.diary.feature.home
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -37,8 +38,8 @@ import org.sjhstudio.diary.feature.home.resources.update_card_update
  */
 @Composable
 fun UpdateCard(notice: UpdateNotice, onUpdate: () -> Unit, onLater: () -> Unit, onRestart: () -> Unit, modifier: Modifier = Modifier) {
-    // 위아래 12. 백업·의견 카드와 같은 자리
     // 받기를 시작하거나 다 받으면 버튼 줄이 생기고 사라져, 아래 목록이 덜컥 움직이지 않게 높이만 부드럽게
+    // 상태마다 카드가 새로 만들어져 크기를 이어 받지 못하므로 바깥 상자가 잼
     val resize = if (rememberReduceMotion()) {
         modifier
     } else {
@@ -46,7 +47,18 @@ fun UpdateCard(notice: UpdateNotice, onUpdate: () -> Unit, onLater: () -> Unit, 
             tween(DiaryMotion.QUICK_MILLIS, easing = DiaryMotion.decelerate)
         )
     }
-    val place = resize.padding(vertical = DiarySpacing.x3)
+    // 위아래 12. 백업·의견 카드와 같은 자리
+    Box(resize) { UpdateCardContent(notice, onUpdate, onLater, onRestart, Modifier.padding(vertical = DiarySpacing.x3)) }
+}
+
+@Composable
+private fun UpdateCardContent(
+    notice: UpdateNotice,
+    onUpdate: () -> Unit,
+    onLater: () -> Unit,
+    onRestart: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     when (notice) {
         is UpdateNotice.Available -> {
             val first =
@@ -66,7 +78,7 @@ fun UpdateCard(notice: UpdateNotice, onUpdate: () -> Unit, onLater: () -> Unit, 
                 } else {
                     first
                 },
-                place,
+                modifier,
                 actionLabel = stringResource(Res.string.update_card_update),
                 onAction = onUpdate,
                 // 꼭 필요한 업데이트는 닫을 수 없음. 앱은 그대로 씀
@@ -86,7 +98,7 @@ fun UpdateCard(notice: UpdateNotice, onUpdate: () -> Unit, onLater: () -> Unit, 
                 } else {
                     stringResource(Res.string.update_card_downloading_body, percent)
                 },
-                place,
+                modifier,
                 progress = notice.progress ?: 0f
             )
         }
@@ -96,7 +108,7 @@ fun UpdateCard(notice: UpdateNotice, onUpdate: () -> Unit, onLater: () -> Unit, 
                 DiaryIcons.RotateCw,
                 stringResource(Res.string.update_card_downloaded_title),
                 "${stringResource(Res.string.update_card_downloaded_body)}\n${stringResource(Res.string.update_card_kept)}",
-                place,
+                modifier,
                 actionLabel = stringResource(Res.string.update_card_restart),
                 onAction = onRestart,
                 // 꼭 필요한 업데이트는 받은 뒤에도 닫을 수 없음

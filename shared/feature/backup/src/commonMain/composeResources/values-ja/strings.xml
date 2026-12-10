@@ -114,7 +114,7 @@
     <string name="restore_note_pending_space_body">空き容量が足りず止まりました。空き容量を増やしてアプリを開き直すと続きからダウンロードします。</string>
     <string name="restore_wait_running">写真をダウンロードしています。</string>
     <string name="restore_wait_network">インターネットに接続すると続きからダウンロードします。</string>
-    <string name="restore_wait_wifi">Wi-Fiに接続すると続きからダウンロードします。モバイルデータを使うには「今すぐダウンロード」を押してください。</string>
+    <string name="restore_wait_wifi">Wi-Fiに接続すると続きからダウンロードします。モバイルデータを使うには［今すぐダウンロード］をタップしてください。</string>
     <string name="restore_wait_account">ドライブの接続が切れたため止まりました。接続し直すと続きからダウンロードします。</string>
     <string name="restore_wait_other_account">%1$sのドライブにある写真です。そのアカウントで接続するとダウンロードできます。</string>
     <string name="restore_wait_other_account_unnamed">復元したアカウントのドライブにある写真です。そのアカウントで接続するとダウンロードできます。</string>
@@ -159,7 +159,7 @@
     <string name="restore_legacy_body">%1$sに以前のアプリが保存したバックアップです。\nこのデバイスの日記はそのまま残して統合します。</string>
     <string name="restore_legacy_no_photos">以前のバックアップに写真は含まれません</string>
     <string name="restore_legacy_no_photos_body">文章、気分、天気、場所、お気に入りを復元します。</string>
-    <string name="restore_legacy_recent">その後に書いた日記は含まれていない場合があります。</string>
+    <string name="restore_legacy_recent">その後に書いた日記は含まれていない場合があります</string>
     <string name="restore_legacy_recent_body">以前のアプリで最後にバックアップしたときまでの日記だけが入っています。</string>
     <string name="restore_value_existing">すでにある日記</string>
     <string name="restore_value_unreadable">読み込めなかった日記</string>

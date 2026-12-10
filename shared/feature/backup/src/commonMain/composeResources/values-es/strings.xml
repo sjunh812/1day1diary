@@ -161,7 +161,7 @@
     <string name="restore_legacy_body">Subida por la versión anterior el %1$s.\nLas entradas de este dispositivo se conservan y se combinan con la copia.</string>
     <string name="restore_legacy_no_photos">Estas copias no incluyen fotos</string>
     <string name="restore_legacy_no_photos_body">Se restaurarán el texto, el ánimo, el clima, el lugar y los favoritos.</string>
-    <string name="restore_legacy_recent">Pueden faltar entradas escritas después.</string>
+    <string name="restore_legacy_recent">Pueden faltar entradas escritas después</string>
     <string name="restore_legacy_recent_body">Esta copia solo tiene las entradas hasta la última copia que hizo la versión anterior.</string>
     <string name="restore_value_existing">Entradas que ya están en este dispositivo</string>
     <string name="restore_value_unreadable">Entradas que no se pudieron leer</string>

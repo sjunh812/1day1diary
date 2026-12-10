@@ -162,7 +162,7 @@
     <string name="restore_legacy_body">Uploaded by the previous version on %1$s.\nEntries on this device are kept and the backup is merged in.</string>
     <string name="restore_legacy_no_photos">These backups don't include photos</string>
     <string name="restore_legacy_no_photos_body">Text, mood, weather, place, and favorites will be restored.</string>
-    <string name="restore_legacy_recent">Entries written after that may be missing.</string>
+    <string name="restore_legacy_recent">Entries written after that may be missing</string>
     <string name="restore_legacy_recent_body">This backup only has entries up to the last time the previous version backed up.</string>
     <string name="restore_value_existing">Entries already on this device</string>
     <string name="restore_value_unreadable">Entries that couldn't be read</string>

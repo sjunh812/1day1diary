@@ -160,7 +160,7 @@
     <string name="restore_legacy_body">這是舊版 App 在%1$s上傳的備份。\n這部裝置上的日記會保留，並合併備份內容。</string>
     <string name="restore_legacy_no_photos">這些備份不含照片</string>
     <string name="restore_legacy_no_photos_body">會還原文字、心情、天氣、地點和收藏。</string>
-    <string name="restore_legacy_recent">之後寫的日記可能不在其中。</string>
+    <string name="restore_legacy_recent">之後寫的日記可能不在其中</string>
     <string name="restore_legacy_recent_body">這份備份只包含舊版 App 最後一次備份前的日記。</string>
     <string name="restore_value_existing">這部裝置上已有的日記</string>
     <string name="restore_value_unreadable">無法讀取的日記</string>

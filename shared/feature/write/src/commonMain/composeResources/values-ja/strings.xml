@@ -26,7 +26,7 @@
     <string name="write_photo_move_failed">写真の順番を変えられませんでした</string>
     <string name="write_discard_failed">日記を破棄できませんでした</string>
     <string name="write_close_failed">閉じられませんでした。書いた内容は残っています。</string>
-    <string name="write_save_failed">保存できませんでした。書いた内容は残っているので、もう一度タップしてください。</string>
+    <string name="write_save_failed">保存できませんでした。書いた内容は残っているので、もう一度［保存］をタップしてください。</string>
     <string name="write_open_failed">日記を読み込めませんでした。閉じてからもう一度開いてください。</string>
     <string name="write_format_bold">太字</string>
     <string name="write_format_underline">下線</string>

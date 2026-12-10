@@ -91,7 +91,7 @@
     </plurals>
     <string name="insight_section_days">날짜별 기분</string>
     <string name="insight_map_hint">한 칸이 하루예요. 색은 그날 선택한 기분이에요.</string>
-    <string name="tip_insight_open">기분을 누르면 그 기분의 일기를 모아볼 수 있어요.</string>
+    <string name="tip_insight_open">기분을 누르면 해당 일기를 모아볼 수 있어요.</string>
     <string name="insight_section_moods">자주 선택한 기분</string>
     <string name="insight_adv_no_moods">기분을 선택한 일기가 적어요</string>
     <plurals name="insight_adv_no_moods_body">

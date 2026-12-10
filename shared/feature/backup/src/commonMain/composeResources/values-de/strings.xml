@@ -162,7 +162,7 @@
     <string name="restore_legacy_body">Am %1$s von der vorherigen Version hochgeladen.\nEinträge auf diesem Gerät bleiben erhalten, das Backup wird hinzugefügt.</string>
     <string name="restore_legacy_no_photos">Diese Backups enthalten keine Fotos</string>
     <string name="restore_legacy_no_photos_body">Text, Stimmung, Wetter, Ort und Favoriten werden wiederhergestellt.</string>
-    <string name="restore_legacy_recent">Später geschriebene Einträge fehlen eventuell.</string>
+    <string name="restore_legacy_recent">Später geschriebene Einträge fehlen eventuell</string>
     <string name="restore_legacy_recent_body">Dieses Backup enthält nur Einträge bis zum letzten Backup der vorherigen Version.</string>
     <string name="restore_value_existing">Schon auf diesem Gerät</string>
     <string name="restore_value_unreadable">Nicht lesbare Einträge</string>

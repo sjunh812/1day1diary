@@ -42,7 +42,7 @@
     <string name="backup_disconnect_body">Os backups no Drive continuam onde estão.</string>
     <string name="backup_disconnect_title">Desconectar?</string>
     <string name="backup_disconnect_message">O backup automático para. Os backups no Drive não são excluídos.</string>
-    <string name="backup_readme_body">Esta pasta guarda os backups do app 1 Day 1 Diary. Se você excluí-la, seus backups serão apagados.\n\n1일 1일기 앱의 백업 폴더예요. 이 폴더를 삭제하면 백업이 사라져요.</string>
+    <string name="backup_readme_body">Esta pasta guarda os backups do app 1 Day 1 Diary. Se você excluí-la, seus backups serão apagados.\n\nThis folder holds backups from the 1 Day 1 Diary app. Deleting it removes your backups.</string>
     <string name="backup_line_off">Backup desativado</string>
     <string name="backup_line_on">Ativar</string>
     <string name="backup_line_reconnect">É preciso reconectar</string>
@@ -161,7 +161,7 @@
     <string name="restore_legacy_body">Enviado pela versão anterior em %1$s.\nAs entradas deste dispositivo são mantidas e o backup é mesclado.</string>
     <string name="restore_legacy_no_photos">Estes backups não incluem fotos</string>
     <string name="restore_legacy_no_photos_body">Texto, humor, clima, local e favoritos serão restaurados.</string>
-    <string name="restore_legacy_recent">Podem faltar entradas escritas depois disso.</string>
+    <string name="restore_legacy_recent">Podem faltar entradas escritas depois disso</string>
     <string name="restore_legacy_recent_body">Este backup só tem as entradas até o último backup feito pela versão anterior.</string>
     <string name="restore_value_existing">Entradas que já estão neste dispositivo</string>
     <string name="restore_value_unreadable">Entradas que não puderam ser lidas</string>

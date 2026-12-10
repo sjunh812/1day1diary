@@ -36,7 +36,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -130,10 +129,12 @@ fun SearchRoute(initial: SearchFilter, selectedId: String?, onBack: () -> Unit, 
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
     val list = rememberLazyListState()
     // 상세에 다녀오면 이 화면을 다시 그려, 조건이 그대로면 보던 자리에 두려고 마지막 조건을 저장
-    var listedFilter by rememberSaveable { mutableIntStateOf(filter.hashCode()) }
+    // hashCode는 기분·날씨(enum) 값이 앱을 다시 띄우면 바뀌어 화면 모델이 저장하는 꼴로 비교
+    var listedFilter by rememberSaveable { mutableStateOf(encodeFilter(filter)) }
     LaunchedEffect(filter) {
-        if (filter.hashCode() == listedFilter) return@LaunchedEffect
-        listedFilter = filter.hashCode()
+        val encoded = encodeFilter(filter)
+        if (encoded == listedFilter) return@LaunchedEffect
+        listedFilter = encoded
         // 찾기는 잠깐 멈춘 뒤 돌아 결과가 늦게 옴
         // 목록이 보던 줄을 따라가려 해 새 결과가 와도 맨 위로 되돌림
         withTimeoutOrNull(RESULTS_SETTLE_MILLIS) {

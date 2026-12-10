@@ -23,7 +23,6 @@ import org.sjhstudio.diary.app.ads.AdRemoval
 import org.sjhstudio.diary.app.ads.AdRemovalFlow
 import org.sjhstudio.diary.app.ads.AdRemovalViewModel
 import org.sjhstudio.diary.app.lock.LockController
-import org.sjhstudio.diary.app.lock.LockState
 import org.sjhstudio.diary.app.navigation.EntryDetailKey
 import org.sjhstudio.diary.app.navigation.WriteKey
 import org.sjhstudio.diary.core.data.AdRepository
@@ -283,4 +282,4 @@ val appShellModule =
 
 /** 잠금 화면이 앱을 덮은 동안 참 */
 internal val LockController.appLocked: Flow<Boolean>
-    get() = state.map { it == LockState.Locked || it == LockState.NeedsNewPin }
+    get() = state.map { it.covered }

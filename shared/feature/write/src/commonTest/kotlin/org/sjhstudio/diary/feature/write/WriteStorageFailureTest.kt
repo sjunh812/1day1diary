@@ -29,6 +29,7 @@ import org.sjhstudio.diary.core.model.Draft
 import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.model.DraftPhoto
 import org.sjhstudio.diary.core.model.PickedImage
+import org.sjhstudio.diary.core.model.RemovedPhoto
 import org.sjhstudio.diary.core.testing.FakeContextTips
 import org.sjhstudio.diary.core.testing.FakeDraftRepository
 import org.sjhstudio.diary.core.testing.TestClock
@@ -238,6 +239,25 @@ class WriteStorageFailureTest {
         assertFalse(vm.state.value.saveFailed, "저장하던 것이 없어 저장 실패라고 하지 않는다")
 
         assertEquals(listOf("a", "b"), vm.state.value.photos.map { it.sha256 })
+    }
+
+    /** 되돌리지 못하면 조용히 넘어가지 않고 알림 */
+    @Test
+    fun an_undo_that_cannot_be_written_is_announced() = runTest(dispatcher) {
+        val drafts = FakeDraftRepository(editable = mapOf("e1" to draft(DraftKey.Edit("e1"), photo("a"), photo("b"))))
+        val vm = vm(WriteTarget.Edit("e1"), drafts)
+        advanceUntilIdle()
+        val failures = failures(vm)
+        val removals = mutableListOf<RemovedPhoto>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.photoRemovals.toList(removals) }
+        vm.removePhoto(vm.state.value.photos[0], 0)
+        advanceUntilIdle()
+
+        drafts.failWrites = true
+        vm.undoRemovePhoto(removals.single())
+        advanceUntilIdle()
+
+        assertEquals(listOf(WriteFailure.PHOTO_UNDO), failures)
     }
 
     @Test

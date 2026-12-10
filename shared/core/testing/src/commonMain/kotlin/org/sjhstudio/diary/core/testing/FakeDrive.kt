@@ -83,7 +83,18 @@ class FakeDrive(
         StorageQuota(limit, usage())
     }
 
-    override suspend fun list(query: DriveQuery, pageToken: String?): DrivePage = lock.withLock {
+    /**
+     * 목록을 읽을 때마다 부름
+     * 스냅샷을 뜬 뒤 드라이브를 읽는 사이에 일어나는 일을 흉내 냄
+     */
+    var onList: (suspend (DriveQuery) -> Unit)? = null
+
+    override suspend fun list(query: DriveQuery, pageToken: String?): DrivePage {
+        onList?.invoke(query)
+        return listLocked(query, pageToken)
+    }
+
+    private suspend fun listLocked(query: DriveQuery, pageToken: String?): DrivePage = lock.withLock {
         gate()
         val matched =
             files.values.filter { !it.trashed }.map { it.meta }.filter { file ->

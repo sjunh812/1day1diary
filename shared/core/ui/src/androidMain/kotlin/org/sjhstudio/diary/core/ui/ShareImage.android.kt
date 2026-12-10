@@ -15,8 +15,11 @@ import kotlinx.coroutines.withContext
 @Composable
 actual fun rememberShareImage(): suspend (ImageBitmap) -> Boolean {
     val context = LocalContext.current
-    return remember(context) {
-        { image ->
+    val sheet = rememberShareSheet()
+    return remember(context, sheet) {
+        share@{ image ->
+            // 떠 있는 창의 파일을 지우지 않게 새로 만들지 않음
+            if (sheet.open) return@share true
             val file =
                 withContext(Dispatchers.IO) {
                     try {
@@ -34,7 +37,7 @@ actual fun rememberShareImage(): suspend (ImageBitmap) -> Boolean {
                         null
                     }
                 }
-            file?.let { sendFile(context, it, PNG) }
+            file?.let { sheet.send(it, PNG) }
             file != null
         }
     }

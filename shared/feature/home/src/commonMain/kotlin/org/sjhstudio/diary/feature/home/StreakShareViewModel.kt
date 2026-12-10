@@ -3,13 +3,10 @@ package org.sjhstudio.diary.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -33,7 +30,7 @@ data class StreakShareTarget(val days: Int, val start: LocalDate? = null, val wr
 /**
  * 공유 화면 상태
  * [anniversary]는 읽기 전 null. [art]는 못 읽으면 null이고 그림 없이 공유
- * [preparing]은 광고를 받는 중, [sharing]은 그림을 담아 공유 창을 여는 중
+ * [preparing]은 광고를 받는 중, [sharing]은 화면이 그림을 담아 공유 창을 열 차례. 연 뒤 [StreakShareViewModel.shareOpened]
  * [rewardSheet]는 광고 안내 시트, [watching]은 광고를 보는 중
  * [adFreeSheet]는 광고 안내 시트의 "광고 없애기"로 연 광고 제거 시트
  */
@@ -63,11 +60,6 @@ class StreakShareViewModel(
     private val _state = MutableStateFlow(StreakShareUiState())
     val state: StateFlow<StreakShareUiState> = _state.asStateFlow()
 
-    private val _shares = Channel<Unit>(Channel.CONFLATED)
-
-    /** 화면이 그림을 담아 운영체제 공유 창을 열 때. 연 뒤 [shareOpened] */
-    val shares: Flow<Unit> = _shares.receiveAsFlow()
-
     /** 받아 둔 광고. 안내 시트가 떠 있는 동안만 */
     private var ready: ReadyReward? = null
     private var preparing: Job? = null
@@ -96,10 +88,7 @@ class StreakShareViewModel(
     fun pickRatio(ratio: ShareRatio) = _state.update { it.copy(ratio = ratio) }
 
     // 공유 창을 여는 동안 다시 누르면 무시. 창이 두 번 뜨지 않게
-    private fun requestShare() {
-        _state.update { it.copy(sharing = true) }
-        _shares.trySend(Unit)
-    }
+    private fun requestShare() = _state.update { it.copy(sharing = true) }
 
     /** 공유 창을 열었거나 열지 못함 */
     fun shareOpened() = _state.update { it.copy(sharing = false) }

@@ -159,7 +159,7 @@
     <string name="restore_legacy_body">%1$s에 예전 앱이 올린 백업이에요.\n이 기기의 일기는 그대로 두고 합쳐요.</string>
     <string name="restore_legacy_no_photos">예전 백업에는 사진이 없어요</string>
     <string name="restore_legacy_no_photos_body">글, 기분, 날씨, 장소, 즐겨찾기를 복원해요.</string>
-    <string name="restore_legacy_recent">그 뒤에 쓴 일기는 빠져 있을 수 있어요.</string>
+    <string name="restore_legacy_recent">그 뒤에 쓴 일기는 빠져 있을 수 있어요</string>
     <string name="restore_legacy_recent_body">예전 앱에서 마지막으로 백업한 때까지의 일기만 들어 있어요.</string>
     <string name="restore_value_existing">이미 있는 일기</string>
     <string name="restore_value_unreadable">읽지 못한 일기</string>

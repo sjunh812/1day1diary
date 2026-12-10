@@ -52,10 +52,10 @@ internal actual fun AskConsentWhileShown(key: String) {
  * 글은 앱 글꼴과 토큰으로 그려 다크 모드와 고른 글꼴을 그대로 따름
  */
 @Composable
-internal actual fun NativeAdCard(key: String, shape: AdShape, frame: @Composable (ad: @Composable () -> Unit) -> Unit) {
+internal actual fun NativeAdCard(key: String, shape: AdShape, covered: Boolean, frame: @Composable (ad: @Composable () -> Unit) -> Unit) {
     val player = koinInject<AdPlayer>() as? AdMobPlayer ?: return
     val allowed by player.consent.adsAllowed.collectAsStateWithLifecycle()
-    player.consent.gate.AskWhileShown(key)
+    if (!covered) player.consent.gate.AskWhileShown(key)
     // 동의 창에 답하면 다시 받음
     LaunchedEffect(key, allowed) { player.loadNative(key) }
     val ad = player.natives[key] ?: return

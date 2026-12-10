@@ -7,7 +7,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +31,7 @@ import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.model.ThemeMode
 import org.sjhstudio.diary.core.platform.FontInstaller
+import org.sjhstudio.diary.core.ui.LocalChosenFont
 import org.sjhstudio.diary.core.ui.LocalMoodLook
 import org.sjhstudio.diary.core.ui.ProvideDiaryImageLoader
 import org.sjhstudio.diary.core.ui.ShownMoodLook
@@ -102,6 +102,3 @@ fun DiaryApp() {
         }
     }
 }
-
-/** 사용자가 고른 글꼴. 앱 글자 밖(iOS 광고 카드)도 같은 값을 씀 */
-internal val LocalChosenFont = staticCompositionLocalOf { DiaryFont.DEFAULT }

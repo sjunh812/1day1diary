@@ -3,6 +3,8 @@ package org.sjhstudio.diary.feature.export.preview
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.export.ExportFormat
@@ -19,13 +21,17 @@ import org.sjhstudio.diary.feature.export.ExportScreen
 import org.sjhstudio.diary.feature.export.ExportStage
 import org.sjhstudio.diary.feature.export.ExportWorkingScreen
 import org.sjhstudio.diary.feature.export.rememberExportText
+import org.sjhstudio.diary.feature.export.resources.Res
+import org.sjhstudio.diary.feature.export.resources.export_font_confirm_make
+import org.sjhstudio.diary.feature.export.resources.export_font_confirm_message
+import org.sjhstudio.diary.feature.export.resources.export_font_confirm_title
 
 private val Today = LocalDate(2026, 11, 30)
 
 private val NoCover = ExportCoverActions({}, {}, {}, {}, {}, {})
 
 @Composable
-private fun Screen(choice: ExportChoice, count: Int?, plus: Boolean = false) = ExportScreen(
+private fun Screen(choice: ExportChoice, count: Int?, plus: Boolean = false, fontLeftOut: Boolean = false) = ExportScreen(
     choice = choice,
     count = count,
     busy = false,
@@ -37,7 +43,8 @@ private fun Screen(choice: ExportChoice, count: Int?, plus: Boolean = false) = E
     onDecorate = {},
     cover = NoCover,
     onExport = {},
-    onBack = {}
+    onBack = {},
+    fontLeftOut = fontLeftOut
 )
 
 @Composable
@@ -46,8 +53,8 @@ private fun Export(dark: Boolean, count: Int?, format: ExportFormat = ExportForm
 }
 
 @Composable
-private fun Decorated(dark: Boolean) = DiaryTheme(darkTheme = dark) {
-    Screen(ExportChoice(decorated = true, cover = ExportCover("바다 보러 간 겨울")), 12, plus = true)
+private fun Decorated(dark: Boolean, fontLeftOut: Boolean = false) = DiaryTheme(darkTheme = dark) {
+    Screen(ExportChoice(decorated = true, cover = ExportCover("바다 보러 간 겨울")), 12, plus = true, fontLeftOut = fontLeftOut)
 }
 
 @Composable
@@ -66,7 +73,7 @@ private fun CoverSheet(dark: Boolean) = DiaryTheme(darkTheme = dark) {
 }
 
 @Composable
-private fun Working(dark: Boolean) = DiaryTheme(darkTheme = dark) { ExportWorkingScreen(ExportStage.Working(5, 12), ExportFormat.PDF, {}) }
+private fun Working(dark: Boolean) = DiaryTheme(darkTheme = dark) { ExportWorkingScreen(ExportStage.Working(ExportFormat.PDF, 5, 12), {}) }
 
 @Composable
 private fun Single(dark: Boolean) = DiaryTheme(darkTheme = dark) {
@@ -94,6 +101,34 @@ private fun ExportDecoratedLight() = Decorated(false)
 @Preview(locale = "ko")
 @Composable
 private fun ExportDecoratedDark() = Decorated(true)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportFontLeftOutLight() = Decorated(false, fontLeftOut = true)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportFontLeftOutDark() = Decorated(true, fontLeftOut = true)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportFontConfirmLight() = FontConfirm(false)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportFontConfirmDark() = FontConfirm(true)
+
+/** 꾸민 PDF에 넣지 못하는 글꼴일 때 만들기 전에 뜨는 확인 창 */
+@Composable
+private fun FontConfirm(dark: Boolean) = DiaryTheme(darkTheme = dark) {
+    DiaryDialog(
+        title = stringResource(Res.string.export_font_confirm_title),
+        message = stringResource(Res.string.export_font_confirm_message),
+        confirmLabel = stringResource(Res.string.export_font_confirm_make),
+        onConfirm = {},
+        onDismiss = {}
+    )
+}
 
 @Preview(locale = "ko")
 @Composable

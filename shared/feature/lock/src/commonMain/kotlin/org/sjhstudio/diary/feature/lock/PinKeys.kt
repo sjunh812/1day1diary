@@ -19,7 +19,7 @@ import androidx.compose.ui.input.key.utf16CodePoint
  * 화면이 뜨면 바로 초점을 잡음
  */
 @Composable
-internal fun Modifier.pinKeys(enabled: Boolean, onDigit: (Char) -> Unit, onDelete: () -> Unit): Modifier {
+internal fun Modifier.pinKeys(onDigit: (Char) -> Unit, onDelete: () -> Unit, enabled: Boolean = true): Modifier {
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { focus.requestFocus() }
     return focusRequester(focus).focusable().onKeyEvent { event ->

@@ -126,15 +126,18 @@ class LockViewModelTest {
         assertTrue(vm.state.value.biometricLocked)
     }
 
-    /** 5번 틀리면 30초 동안 숫자를 받지 않고, 남은 초를 세다가 다시 받음 */
+    /** 5번 틀리면 다섯 번째도 틀렸다고 흔들고, 30초 동안 숫자를 받지 않다가 남은 초를 세고 다시 받음 */
     @Test
     fun fifth_wrong_blocks_input_for_thirty_seconds() = runTest(dispatcher) {
         repository.setPin(checkNotNull(Pin.of("0427")))
         val vm = LockViewModel(repository, clock(), TestTelemetry)
+        val events = mutableListOf<LockEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.toList(events) }
         repeat(5) {
             vm.type("1111")
             testScheduler.runCurrent()
         }
+        assertEquals(List<LockEvent>(5) { LockEvent.Wrong }, events)
         assertEquals(LockMessage.Waiting(30), vm.state.value.message)
 
         vm.onDigit('0')

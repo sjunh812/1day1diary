@@ -47,6 +47,10 @@
     <string name="export_saved_picked">Salvo na pasta escolhida</string>
     <string name="export_decorate">Montar como livro</string>
     <string name="export_decorate_body">Adiciona capa e seus humores, como um livro.</string>
+    <string name="export_font_left_out">Sua fonte não pode ser incluída no PDF, então usamos Pretendard.</string>
+    <string name="export_font_confirm_title">Sua fonte não pode ser incluída no PDF</string>
+    <string name="export_font_confirm_message">Só o PDF usará Pretendard. A fonte do app continua a mesma.</string>
+    <string name="export_font_confirm_make">Criar</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">Capa</string>
     <string name="export_cover_value">%1$s · %2$s</string>
@@ -60,5 +64,5 @@
     <string name="export_cover_snow">Neve</string>
     <string name="export_cover_photo">Minha foto</string>
     <string name="export_cover_done">Concluído</string>
-    <string name="export_cover_photo_failed">Não foi possível carregar a foto.</string>
+    <string name="export_cover_photo_failed">Não foi possível carregar a foto</string>
 </resources>

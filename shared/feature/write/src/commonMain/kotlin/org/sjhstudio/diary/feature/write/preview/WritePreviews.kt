@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import kotlinx.coroutines.flow.emptyFlow
 import org.sjhstudio.diary.core.data.autofill.AutoFillFailure
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -53,6 +54,7 @@ private fun Place(locating: PlaceLocating, dark: Boolean = false, auto: AutoSlot
             "",
             listOf("망원동", "연남동"),
             locating,
+            found = emptyFlow(),
             auto = auto,
             autoName = "",
             onType = {},

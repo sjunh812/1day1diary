@@ -7,6 +7,9 @@ import androidx.sqlite.execSQL
 import okio.FileSystem
 import okio.Path
 import org.sjhstudio.diary.core.database.DiaryDatabase
+import org.sjhstudio.diary.core.database.LOCAL_PHOTOS
+import org.sjhstudio.diary.core.database.LocalPhotoRow
+import org.sjhstudio.diary.core.database.PENDING_FILES
 import org.sjhstudio.diary.core.database.SyncBaseEntity
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.Mood
@@ -24,7 +27,11 @@ data class Snapshot(
     val mediaMissing: Int,
     val mediaPending: Int,
     /** 1.7.4에 없던 기분이 든 일기 수(휴지통 포함). 형식 번호를 정함 */
-    val newMoods: Int = 0
+    val newMoods: Int = 0,
+    /** 스냅샷 속 일기가 가리키는 사진. 올릴 사진과 목록 파일은 이 값만 봄 */
+    val photos: List<LocalPhotoRow>,
+    /** 스냅샷 속 아직 받지 못한 사진 */
+    val pendingFiles: List<LocalPhotoRow>
 )
 
 /**
@@ -59,6 +66,15 @@ class SnapshotWriter(private val db: DiaryDatabase, private val fileSystem: File
                 statement.step()
                 statement.getInt(0)
             }
+            fun photos(sql: String): List<LocalPhotoRow> = connection.prepare(sql).use { statement ->
+                buildList {
+                    while (statement.step()) {
+                        val fileName = if (statement.isNull(1)) null else statement.getText(1)
+                        val byteSize = if (statement.isNull(2)) null else statement.getLong(2)
+                        add(LocalPhotoRow(statement.getText(0), fileName, byteSize))
+                    }
+                }
+            }
             Snapshot(
                 path = target,
                 hashes = FileHashes("", "", 0),
@@ -67,7 +83,9 @@ class SnapshotWriter(private val db: DiaryDatabase, private val fileSystem: File
                 mediaRows = count("SELECT COUNT(*) FROM media"),
                 mediaMissing = count("SELECT COUNT(*) FROM media WHERE status = '${MediaStatus.MISSING.id}'"),
                 mediaPending = count("SELECT COUNT(*) FROM media WHERE status = '${MediaStatus.PENDING.id}'"),
-                newMoods = count("SELECT COUNT(*) FROM entry WHERE mood IS NOT NULL AND mood NOT IN ($LEGACY_MOODS)")
+                newMoods = count("SELECT COUNT(*) FROM entry WHERE mood IS NOT NULL AND mood NOT IN ($LEGACY_MOODS)"),
+                photos = photos(LOCAL_PHOTOS),
+                pendingFiles = photos(PENDING_FILES)
             )
         } finally {
             connection.close()

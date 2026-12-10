@@ -81,6 +81,19 @@ class ExportViewModelTest {
         return ViewModelProvider.create(store, factory)[ExportViewModel::class]
     }
 
+    /** 진행 화면은 만들기 시작할 때 고른 형식을 말함. 0.5초 사이 형식을 바꿔도 그대로 */
+    @Test
+    fun progress_names_the_format_being_made() = runTest {
+        repository.progress = steps(600, PDF)
+        val viewModel = viewModel()
+
+        viewModel.export(FakeText)
+        viewModel.selectFormat(ExportFormat.TEXT)
+        advanceTimeBy(501)
+
+        assertEquals(ExportFormat.PDF, (viewModel.stage.value as ExportStage.Working).format)
+    }
+
     @Test
     fun quick_file_goes_straight_to_done_without_progress_screen() = runTest {
         repository.progress = steps(100, PDF)
@@ -107,10 +120,10 @@ class ExportViewModelTest {
         advanceTimeBy(499)
         assertEquals(ExportStage.Choosing, viewModel.stage.value)
         advanceTimeBy(2)
-        assertEquals(ExportStage.Working(1, 2), viewModel.stage.value)
+        assertEquals(ExportStage.Working(ExportFormat.PDF, 1, 2), viewModel.stage.value)
         // 600에 다 만들어도 띄운 지 0.5초(1000)까지는 진행 화면
         advanceTimeBy(400)
-        assertEquals(ExportStage.Working(1, 2), viewModel.stage.value)
+        assertEquals(ExportStage.Working(ExportFormat.PDF, 1, 2), viewModel.stage.value)
         advanceTimeBy(200)
         assertEquals(ExportStage.Done(PDF), viewModel.stage.value)
     }
@@ -128,7 +141,7 @@ class ExportViewModelTest {
         viewModel.export(FakeText)
         advanceTimeBy(501)
 
-        assertEquals(ExportStage.Working(2, 2, finishing = true), viewModel.stage.value)
+        assertEquals(ExportStage.Working(ExportFormat.PDF, 2, 2, finishing = true), viewModel.stage.value)
     }
 
     @Test
@@ -164,7 +177,7 @@ class ExportViewModelTest {
         viewModel.cancel()
         runCurrent()
 
-        assertEquals(ExportStage.Working(1, 1, finishing = true), viewModel.stage.value)
+        assertEquals(ExportStage.Working(ExportFormat.PDF, 1, 1, finishing = true), viewModel.stage.value)
         merged.complete(Unit)
         advanceUntilIdle()
         assertEquals(ExportStage.Done(PDF), viewModel.stage.value)
@@ -383,6 +396,17 @@ class ExportViewModelTest {
         assertEquals(listOf<ExportEvent>(ExportEvent.Failed(ExportProgress.Reason.Other)), events)
     }
 
+    /** 요금제를 아는 Plus 사용자는 첫 장면부터 Plus 표시가 없음. 모르는 동안은 어느 쪽도 그리지 않음 */
+    @Test
+    fun plus_is_known_from_the_first_frame() = runTest {
+        plans.plan.value = Plan.PLUS
+        assertEquals(true, viewModel().plus.value)
+        store.clear()
+
+        plans.known.value = false
+        assertNull(viewModel().plus.value)
+    }
+
     @Test
     fun free_user_turning_on_book_style_opens_plus_and_stays_off() = runTest {
         val viewModel = viewModel()
@@ -393,7 +417,7 @@ class ExportViewModelTest {
         advanceUntilIdle()
 
         assertEquals(listOf<ExportEvent>(ExportEvent.OpenPlus), events)
-        assertFalse(viewModel.plus.value)
+        assertEquals(false, viewModel.plus.value)
         viewModel.export(FakeText) { Look }
         advanceUntilIdle()
         assertNull(repository.requested?.decoration)
@@ -413,7 +437,7 @@ class ExportViewModelTest {
         viewModel.export(FakeText) { Look }
         advanceUntilIdle()
 
-        assertTrue(viewModel.plus.value)
+        assertEquals(true, viewModel.plus.value)
         val decoration = assertNotNull(repository.requested?.decoration)
         assertEquals("바다 보러 간 겨울", decoration.title)
         assertEquals(FONT, decoration.font)
@@ -434,6 +458,19 @@ class ExportViewModelTest {
         viewModel.export(FakeText) { Look }
         advanceUntilIdle()
         assertNull(repository.requested?.decoration)
+    }
+
+    // 시스템 창이 열리지 못해도 말없이 끝나지 않게
+    @Test
+    fun windows_that_fail_to_open_are_told() = runTest {
+        val viewModel = viewModel()
+        val events = collectEvents(viewModel)
+
+        viewModel.photoPickFailed()
+        viewModel.saveFailed()
+        advanceUntilIdle()
+
+        assertEquals(listOf(ExportEvent.PhotoFailed, ExportEvent.SaveFailed(ExportProgress.Reason.Other)), events)
     }
 
     @Test

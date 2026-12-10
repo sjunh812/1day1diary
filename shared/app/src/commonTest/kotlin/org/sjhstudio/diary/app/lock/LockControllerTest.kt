@@ -11,7 +11,10 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.sjhstudio.diary.core.data.lock.DefaultLockRepository
 import org.sjhstudio.diary.core.datastore.LockStore
@@ -148,6 +151,63 @@ class LockControllerTest {
         val controller = LockController(repository, backgroundScope, clock, PICKER_GRACE)
         controller.onColdStart(LockSettings())
         controller.awayFor(600)
+        assertEquals(LockState.Unlocked, controller.state.value)
+    }
+
+    /**
+     * 주인을 확인해 새 비밀번호를 정하는 중에도 다시 잠그기는 열린 앱과 같음
+     * 정하던 화면을 띄운 채 나갔다 와도 폰 화면 잠금 확인 없이 정하지 못함
+     */
+    @Test
+    fun choosing_a_new_pin_relocks_like_an_open_app() = runTest {
+        val controller = started(RelockAfter.ONE_MINUTE)
+        controller.awayFor(60)
+        controller.onOwnerVerified()
+        assertEquals(LockState.Resetting(keyMissing = false), controller.state.value)
+
+        controller.awayFor(59)
+        assertEquals(LockState.Resetting(keyMissing = false), controller.state.value)
+        controller.awayFor(60)
+        assertEquals(LockState.Locked, controller.state.value)
+    }
+
+    /** 그만두거나 다시 잠기면 확인하기 전으로. 키가 없던 사람은 다시 새 비밀번호 정하기 */
+    @Test
+    fun a_reset_goes_back_to_where_it_started() = runTest {
+        val controller = started(RelockAfter.IMMEDIATELY)
+        controller.awayFor(0)
+        controller.onOwnerVerified()
+        controller.onResetCanceled()
+        assertEquals(LockState.Locked, controller.state.value)
+
+        controller.onKeyMissing()
+        controller.onOwnerVerified()
+        assertEquals(LockState.Resetting(keyMissing = true), controller.state.value)
+        controller.awayFor(0)
+        assertEquals(LockState.NeedsNewPin, controller.state.value)
+    }
+
+    /** 잠긴 채 돌아오면 잠금 화면에 알려 생체 인증을 다시 띄움. 열린 채 돌아오면 알리지 않음 */
+    @Test
+    fun returning_while_locked_is_announced() = runTest {
+        val controller = started(RelockAfter.FIVE_MINUTES)
+        val returns = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { controller.returnedLocked.toList(returns) }
+
+        controller.awayFor(10)
+        assertEquals(0, returns.size)
+        controller.awayFor(300)
+        assertEquals(LockState.Locked, controller.state.value)
+        assertEquals(0, returns.size)
+        controller.awayFor(10)
+        assertEquals(1, returns.size)
+    }
+
+    /** 열린 앱에서는 주인 확인이 아무것도 바꾸지 않음 */
+    @Test
+    fun owner_check_counts_only_while_locked() = runTest {
+        val controller = started(RelockAfter.IMMEDIATELY)
+        controller.onOwnerVerified()
         assertEquals(LockState.Unlocked, controller.state.value)
     }
 

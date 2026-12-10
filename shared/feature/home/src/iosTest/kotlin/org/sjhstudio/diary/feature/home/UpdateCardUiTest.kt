@@ -1,16 +1,24 @@
 package org.sjhstudio.diary.feature.home
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.ReleaseNote
@@ -126,6 +134,29 @@ class UpdateCardUiTest {
         assertEquals(1, restarts)
     }
 
+    /** 받기를 시작해 버튼 줄이 빠지면 높이가 부드럽게 줄어 아래 목록이 덜컥 올라오지 않음 */
+    @Test
+    fun height_eases_when_the_download_starts() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        var notice: UpdateNotice by mutableStateOf(UpdateNotice.Available(required = false, note = null))
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Box(Modifier.width(360.dp).testTag(CARD)) { UpdateCard(notice, onUpdate = {}, onLater = {}, onRestart = {}) }
+            }
+        }
+        mainClock.advanceTimeBy(1_000)
+        val before = onNodeWithTag(CARD).getBoundsInRoot().let { it.bottom - it.top }
+
+        notice = UpdateNotice.Downloading(0.1f)
+        mainClock.advanceTimeBy(48)
+        val moving = onNodeWithTag(CARD).getBoundsInRoot().let { it.bottom - it.top }
+        mainClock.advanceTimeBy(1_000)
+        val after = onNodeWithTag(CARD).getBoundsInRoot().let { it.bottom - it.top }
+
+        assertTrue(after < before)
+        assertTrue(moving in (after + 1.dp)..(before - 1.dp), "줄어드는 중: $before → $moving → $after")
+    }
+
     @Test
     fun failed_download_says_so_and_offers_update_again() = runComposeUiTest {
         var failed = ""
@@ -142,3 +173,5 @@ class UpdateCardUiTest {
         onNode(hasText(update)).assertExists()
     }
 }
+
+private const val CARD = "card"

@@ -56,7 +56,7 @@ import org.sjhstudio.diary.feature.lock.resources.relock_one_minute
  */
 @Composable
 fun LockSettingsScreen(
-    settings: LockSettings,
+    settings: LockSettings?,
     biometricStatus: BiometricStatus,
     deviceSecure: Boolean,
     onBack: () -> Unit,
@@ -69,6 +69,8 @@ fun LockSettingsScreen(
     val colors = DiaryTheme.colors
     Column(modifier.fillMaxSize().background(colors.canvas).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         DiaryTopBar(title = stringResource(Res.string.lock_settings_title), onBack = onBack)
+        // 읽기 전에는 상단 바만
+        if (settings == null) return@Column
         // 넓은 화면에서도 설정 목록 폭은 폰과 같게
         Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().verticalScroll(rememberScrollState())) {
             DiarySettingsSwitchRow(

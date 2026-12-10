@@ -58,6 +58,10 @@ sealed interface VerifyResult {
 
     data class Wrong(val remainingBeforeWait: Int) : VerifyResult
 
+    /** 틀림. 남은 횟수를 다 써 [until]까지 기다림 */
+    data class TooManyWrong(val until: Instant) : VerifyResult
+
+    /** 기다리는 중이라 대어 보지 않음 */
     data class Waiting(val until: Instant) : VerifyResult
 
     /**

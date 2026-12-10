@@ -32,6 +32,7 @@ import io.github.vinceglb.filekit.source
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
@@ -66,7 +67,6 @@ import org.sjhstudio.diary.core.model.BackupConnection
 import org.sjhstudio.diary.core.model.BackupEntry
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BackupStatus
-import org.sjhstudio.diary.core.model.ExpectedLeave
 import org.sjhstudio.diary.core.model.PLATFORM_LEGACY
 import org.sjhstudio.diary.core.model.RollbackInfo
 import org.sjhstudio.diary.core.ui.KeepScreenOn
@@ -77,6 +77,7 @@ import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberNotificationAccess
 import org.sjhstudio.diary.core.ui.rememberOpenWebLink
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
+import org.sjhstudio.diary.core.ui.rememberSystemDialog
 import org.sjhstudio.diary.core.ui.workContinuesInBackground
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.backup_account
@@ -181,20 +182,19 @@ fun BackupSettingsRoute(
     val viewModel = koinViewModel<BackupViewModel>()
     val files = koinViewModel<FileBackupViewModel>()
     val fileState by files.state.collectAsStateWithLifecycle()
+    val systemDialog = rememberSystemDialog()
     val picker =
         rememberFilePickerLauncher(type = FileKitType.File(), onError = {
-            ExpectedLeave.clear()
+            systemDialog.closed()
             files.pickFailed()
         }) { file: PlatformFile? ->
-            ExpectedLeave.clear()
+            systemDialog.closed()
             file?.let { picked -> files.read({ OkioSource(picked.source()) }, { picked.sizeOrNull() }) }
         }
     val preview by rememberUpdatedState(onFilePreview)
     LaunchedEffect(files) { files.ready.collect { preview() } }
-    val openPicker = {
-        ExpectedLeave.mark()
-        picker.launch()
-    }
+    // 고른 파일을 옮기는 동안 다시 고르면 앞 파일의 사본을 지움
+    val openPicker = { if (fileState != FileBackupUi.Reading) systemDialog.open { picker.launch() } }
     val loaded by viewModel.loadedStatus.collectAsStateWithLifecycle()
     val statusFailed by viewModel.statusFailed.collectAsStateWithLifecycle()
     val status = loaded ?: BackupStatus()
@@ -494,7 +494,7 @@ private const val TRASH_URL = "https://drive.google.com/drive/trash"
 /** Figma "B9 백업 · 되돌릴 수 있어요" */
 @Composable
 private fun Rollback(info: RollbackInfo, onRollBack: () -> Unit) {
-    var asking by remember { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
     val dates = rememberDiaryDateFormat()
     val zone = TimeZone.currentSystemDefault()
     val until = info.until.toLocalDateTime(zone).date
@@ -716,7 +716,10 @@ fun BackupOptionsRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
         viewModel.accountChanges.collect { change ->
             when (change) {
                 AccountChange.CHANGED -> back()
-                AccountChange.BUSY -> toast.show(busy)
+
+                // 알림이 떠 있어도 바뀐 계정은 바로 돌아가 보여 줌
+                AccountChange.BUSY -> launch { toast.show(busy) }
+
                 AccountChange.KEPT -> Unit
             }
         }

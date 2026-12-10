@@ -161,7 +161,7 @@
     <string name="restore_legacy_body">Envoyée par l’ancienne version le %1$s.\nLes entrées de cet appareil sont conservées et la sauvegarde y est fusionnée.</string>
     <string name="restore_legacy_no_photos">Ces sauvegardes ne contiennent pas de photos</string>
     <string name="restore_legacy_no_photos_body">Le texte, l’humeur, la météo, le lieu et les favoris seront restaurés.</string>
-    <string name="restore_legacy_recent">Des entrées écrites après peuvent manquer.</string>
+    <string name="restore_legacy_recent">Des entrées écrites après peuvent manquer</string>
     <string name="restore_legacy_recent_body">Cette sauvegarde ne contient que les entrées jusqu’à la dernière sauvegarde de l’ancienne version.</string>
     <string name="restore_value_existing">Entrées déjà sur cet appareil</string>
     <string name="restore_value_unreadable">Entrées illisibles</string>

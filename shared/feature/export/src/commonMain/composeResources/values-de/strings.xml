@@ -47,6 +47,10 @@
     <string name="export_saved_picked">Im gewählten Ordner gespeichert</string>
     <string name="export_decorate">Wie ein Buch gestalten</string>
     <string name="export_decorate_body">Mit Cover und deinen Stimmungen, wie ein Buch.</string>
+    <string name="export_font_left_out">Deine Schrift kann nicht ins PDF übernommen werden, daher wird Pretendard verwendet.</string>
+    <string name="export_font_confirm_title">Deine Schrift kann nicht ins PDF übernommen werden</string>
+    <string name="export_font_confirm_message">Nur das PDF verwendet Pretendard. Die Schrift in der App bleibt gleich.</string>
+    <string name="export_font_confirm_make">Erstellen</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">Cover</string>
     <string name="export_cover_value">%1$s · %2$s</string>
@@ -60,5 +64,5 @@
     <string name="export_cover_snow">Schnee</string>
     <string name="export_cover_photo">Mein Foto</string>
     <string name="export_cover_done">Fertig</string>
-    <string name="export_cover_photo_failed">Das Foto konnte nicht geladen werden.</string>
+    <string name="export_cover_photo_failed">Das Foto konnte nicht geladen werden</string>
 </resources>

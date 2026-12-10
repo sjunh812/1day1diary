@@ -75,7 +75,7 @@ fun LockSettingsRoute(onBack: () -> Unit) {
         setup.events.collect { event ->
             when (event) {
                 PinSetupEvent.Saved -> {
-                    if (!settings.enabled) viewModel.onLockChanged(enabled = true)
+                    if (settings?.enabled != true) viewModel.onLockChanged(enabled = true)
                     step = SettingsStep.Main
                 }
 

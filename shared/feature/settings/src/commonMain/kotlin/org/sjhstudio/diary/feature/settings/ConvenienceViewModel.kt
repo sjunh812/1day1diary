@@ -74,9 +74,10 @@ class ConvenienceViewModel(
     // 권한 창을 띄운 칸. 창의 결과가 회전 등으로 오지 않아도 화면에 돌아올 때 위치 상태로 마무리
     private var awaiting: AutoField? = null
 
-    val state: StateFlow<ConvenienceUiState> =
+    /** 읽기 전에는 null. 켜 둔 스위치가 꺼졌다 켜지는 것처럼 보이지 않게 */
+    val state: StateFlow<ConvenienceUiState?> =
         combine(preferences.autoFill, location, blocked) { autoFill, now, stop -> ConvenienceUiState(autoFill, now, stop) }
-            .stateInSafely(viewModelScope, WhileUiSubscribed, ConvenienceUiState())
+            .stateInSafely(viewModelScope, WhileUiSubscribed, null)
 
     fun refreshLocation() {
         viewModelScope.launchSafely {

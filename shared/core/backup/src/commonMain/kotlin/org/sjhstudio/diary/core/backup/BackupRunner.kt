@@ -263,7 +263,7 @@ class BackupRunner(
         val snapshot = SnapshotWriter(db, fileSystem).write(workDir / OUTGOING / "$base.db")
         val packed = pack(snapshot, base)
 
-        val photos = sendPhotos(packed, folders, account, now, cellularOnce)
+        val photos = sendPhotos(snapshot, packed, folders, account, now, cellularOnce)
         // 사진을 더 올리지 못했고 글도 그대로면 같은 내용 백업
         if (automatic && photos.uploaded.isEmpty() && sameAsLastBackup(store.current(), fingerprint)) {
             store.update {
@@ -339,6 +339,7 @@ class BackupRunner(
     )
 
     private suspend fun sendPhotos(
+        snapshot: Snapshot,
         packed: OutgoingSnapshot,
         folders: DriveFolders,
         account: DriveAccount,
@@ -359,8 +360,9 @@ class BackupRunner(
             }
         )
 
-        val local = dao.localPhotos()
-        val pending = dao.pendingFiles()
+        // 스냅샷을 뜬 뒤 뺀 사진도 그 스냅샷이 가리키므로 지금 DB가 아니라 스냅샷에서 고름
+        val local = snapshot.photos
+        val pending = snapshot.pendingFiles
         val present = driveHashes - drive.reclaim((local + pending).mapNotNullTo(HashSet()) { driveHashes[it.sha256] })
         val missing = local.filter { it.sha256 !in present && it.fileName != null }
         val allowed = cellularOnce || mayUploadPhotos(store.current().photosOnCellular)

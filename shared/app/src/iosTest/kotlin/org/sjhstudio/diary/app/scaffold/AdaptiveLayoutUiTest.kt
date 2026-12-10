@@ -16,6 +16,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.performClick
@@ -25,6 +27,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -46,6 +51,7 @@ import org.sjhstudio.diary.app.lock.LockController
 import org.sjhstudio.diary.app.navigation.AppLaunch
 import org.sjhstudio.diary.app.resources.Res
 import org.sjhstudio.diary.app.resources.detail_pick_hint
+import org.sjhstudio.diary.app.resources.write_new
 import org.sjhstudio.diary.core.data.AdRepository
 import org.sjhstudio.diary.core.data.AppUpdateRepository
 import org.sjhstudio.diary.core.data.BackupRepository
@@ -186,6 +192,49 @@ class AdaptiveLayoutUiTest {
         waitForIdle()
 
         assertEquals(1, onAllNodes(hasText(hint)).fetchSemanticsNodes().size)
+    }
+
+    /** 화면을 돌리거나 펼쳐 앱 틀을 새로 그릴 때 첫 장면부터 레일 자리를 비워 둠. 늦게 비우면 화면이 옆으로 튐 */
+    @Test
+    fun rail_space_is_kept_from_the_first_frame() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        setContent { DiaryTheme(darkTheme = false) { Box(Modifier.size(840.dp, 700.dp)) { AppScaffold() } } }
+        val first = onNode(hasText(hint)).getBoundsInRoot().left
+
+        mainClock.autoAdvance = true
+        waitForIdle()
+
+        assertEquals(onNode(hasText(hint)).getBoundsInRoot().left, first)
+    }
+
+    /** 폰에서도 다시 그린 첫 장면부터 탭 바 자리를 비워 둠. 늦게 비우면 쓰기 버튼이 탭 바 밑에서 튀어 오름 */
+    @Test
+    fun tab_bar_space_is_kept_from_the_first_frame() = runComposeUiTest {
+        rows = listOf(fakeEntryRow("a", day))
+        val write = hasContentDescription(runBlocking { getString(Res.string.write_new) })
+        var running by mutableStateOf(true)
+        // 화면 모델은 다시 그려도 남음. 화면을 돌릴 때처럼
+        val kept = object : ViewModelStoreOwner {
+            override val viewModelStore = ViewModelStore()
+        }
+        setContent {
+            if (running) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides kept) {
+                    DiaryTheme(darkTheme = false) { Box(Modifier.size(360.dp, 700.dp)) { AppScaffold() } }
+                }
+            }
+        }
+        waitUntil(timeoutMillis = ROW_WAIT_MILLIS) { onAllNodes(write).fetchSemanticsNodes().isNotEmpty() }
+        val settled = onNode(write).getBoundsInRoot().top
+        running = false
+        waitForIdle()
+
+        // 일기 유무는 앱 틀 화면 모델이 들고 있어 첫 장면부터 버튼이 있음
+        mainClock.autoAdvance = false
+        running = true
+        mainClock.advanceTimeByFrame()
+
+        assertEquals(settled, onNode(write).getBoundsInRoot().top)
     }
 
     /** 일기가 아직 없어도 오른쪽 칸이 통째로 비지 않음 */

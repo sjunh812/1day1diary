@@ -3,8 +3,9 @@ package org.sjhstudio.diary.core.model
 /**
  * 앱 글꼴 11종과 시스템 글꼴. 고른 글꼴은 일기 본문과 앱 전체에 씀(헌법 V)
  * 레거시 `font_key` 대응은 contracts/legacy-mapping.md.
+ * [exportable]: 내보낸 파일(꾸민 PDF)에 넣어도 되는 글꼴
  */
-enum class DiaryFont(val id: String) {
+enum class DiaryFont(val id: String, val exportable: Boolean = true) {
     PRETENDARD("pretendard"),
     SYSTEM("system"),
     HAKGYOANSIM_BADASSEUGI("hakgyoansim_badasseugi"),
@@ -13,8 +14,8 @@ enum class DiaryFont(val id: String) {
     GOWUN_BATANG("gowun_batang"),
     OWNGLYPH_WISEELIST("ownglyph_wiseelist"),
 
-    /** 교보문고 서면 확인으로 다시 넣음. 원본 파일 그대로, 무료 */
-    KYOBO_2019("kyobo_2019"),
+    /** 교보문고 서면 확인으로 다시 넣음. 원본 파일 그대로, 무료, 앱 화면 표시에만(docs/release.md) */
+    KYOBO_2019("kyobo_2019", exportable = false),
     NANUM_JEOMGGOL("nanum_jeomggol"),
     NANUM_CHEER("nanum_cheer"),
     RIX_WATERMELON("rix_watermelon"),

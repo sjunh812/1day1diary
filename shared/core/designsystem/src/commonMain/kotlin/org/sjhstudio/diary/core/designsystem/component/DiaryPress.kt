@@ -20,8 +20,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Dp
@@ -32,6 +34,7 @@ import kotlin.math.min
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.sjhstudio.diary.core.designsystem.theme.DiaryStateAlpha
+import org.sjhstudio.diary.core.designsystem.theme.LocalDiaryColors
 
 private const val PRESS_MILLIS = 80
 private const val RELEASE_MILLIS = 180
@@ -83,7 +86,8 @@ private data class DiaryPressElement(val interactionSource: InteractionSource, v
 
 private class DiaryPressNode(private var interactionSource: InteractionSource, private var color: Color, private var shape: Shape) :
     Modifier.Node(),
-    DrawModifierNode {
+    DrawModifierNode,
+    CompositionLocalConsumerModifierNode {
     private var pressed = Animatable(0f)
     private var shrink = Animatable(0f)
     private var hovered = false
@@ -183,6 +187,8 @@ private class DiaryPressNode(private var interactionSource: InteractionSource, p
     private fun DrawScope.drawFocusRing() {
         val gap = FocusGap.toPx()
         val outline = shape.createOutline(Size(size.width + gap * 2, size.height + gap * 2), layoutDirection, this)
-        translate(-gap, -gap) { drawOutline(outline, color, style = Stroke(FocusWidth.toPx())) }
+        // 누름 면 색이 아니라 브랜드색(`docs/design.md` 포커스)
+        val accent = currentValueOf(LocalDiaryColors).accent
+        translate(-gap, -gap) { drawOutline(outline, accent, style = Stroke(FocusWidth.toPx())) }
     }
 }

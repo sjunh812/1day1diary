@@ -4,9 +4,12 @@ import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import org.sjhstudio.diary.core.data.lock.LockRepository
 import org.sjhstudio.diary.core.model.ExpectedLeave
@@ -30,6 +33,11 @@ class LockController(
 ) {
     private val _state = MutableStateFlow<LockState>(LockState.Starting)
     val state: StateFlow<LockState> = _state.asStateFlow()
+
+    private val _returnedLocked = Channel<Unit>(Channel.CONFLATED)
+
+    /** 잠긴 채 앱으로 돌아옴. 잠금 화면이 생체 인증을 다시 띄움 */
+    val returnedLocked: Flow<Unit> = _returnedLocked.receiveAsFlow()
 
     private var lock = LockSettings()
     private var leftAt: ComparableTimeMark? = null
@@ -83,11 +91,24 @@ class LockController(
     fun onForeground() {
         val left = leftAt ?: return
         leftAt = null
-        val after = lock.relockAfter.duration ?: return
-        // 사진을 고르고 돌아온 길이면 결과를 받을 시간을 줌
-        val waited = if (ExpectedLeave.marked) maxOf(after, pickerGrace) else after
+        val picked = ExpectedLeave.marked
         ExpectedLeave.clear()
-        if (lock.enabled && _state.value == LockState.Unlocked && left.elapsedNow() >= waited) _state.value = LockState.Locked
+        when (val state = _state.value) {
+            // 나갈 때 시스템이 생체 인증 창을 닫아 다시 띄우게 알림
+            LockState.Locked -> _returnedLocked.trySend(Unit)
+
+            LockState.Unlocked -> if (relockDue(left, picked)) _state.value = LockState.Locked
+
+            is LockState.Resetting -> if (relockDue(left, picked)) _state.value = state.relocked
+
+            else -> Unit
+        }
+    }
+
+    // 사진을 고르고 돌아온 길이면 결과를 받을 시간을 줌
+    private fun relockDue(left: ComparableTimeMark, picked: Boolean): Boolean {
+        val after = lock.relockAfter.duration ?: return false
+        return lock.enabled && left.elapsedNow() >= if (picked) maxOf(after, pickerGrace) else after
     }
 
     fun onUnlocked() {
@@ -99,7 +120,25 @@ class LockController(
      * 폰 화면 잠금 확인 뒤 새 비밀번호를 정함
      */
     fun onKeyMissing() {
-        if (_state.value != LockState.Unlocked) _state.value = LockState.NeedsNewPin
+        if (_state.value == LockState.Locked) _state.value = LockState.NeedsNewPin
+    }
+
+    /**
+     * 폰 화면 잠금으로 주인을 확인함. 이제 새 비밀번호를 정함
+     * 화면이 아니라 여기서 들어, 다시 잠그기가 열린 앱과 같고 앱이 새로 뜨면 늘 잠긴 채로 시작
+     */
+    fun onOwnerVerified() {
+        _state.value =
+            when (_state.value) {
+                LockState.Locked -> LockState.Resetting(keyMissing = false)
+                LockState.NeedsNewPin -> LockState.Resetting(keyMissing = true)
+                else -> return
+            }
+    }
+
+    /** 새 비밀번호 정하기를 그만둠. 확인하기 전으로 */
+    fun onResetCanceled() {
+        (_state.value as? LockState.Resetting)?.let { _state.value = it.relocked }
     }
 
     /**
@@ -134,6 +173,12 @@ class LockController(
 internal expect val systemScreenGrace: Duration
 
 sealed interface LockState {
+    /** 잠금 화면이 앱을 가림 */
+    val covered: Boolean get() = this == Locked || this == NeedsNewPin || this is Resetting
+
+    /** 비밀번호를 대어 볼 수 없음. 숫자판 대신 폰 화면 잠금 확인으로 감 */
+    val keyMissing: Boolean get() = this == NeedsNewPin
+
     /**
      * 시작 단계가 아직 잠금을 읽지 않음
      * 아무것도 그리지 않음
@@ -149,4 +194,12 @@ sealed interface LockState {
      * 폰 화면 잠금 확인 뒤 새 비밀번호를 정함
      */
     data object NeedsNewPin : LockState
+
+    /**
+     * 폰 화면 잠금으로 주인을 확인하고 새 비밀번호를 정하는 중
+     * [keyMissing]: 비밀번호를 대어 볼 수 없어 들어옴. 그만두거나 다시 잠기면 [NeedsNewPin]으로
+     */
+    data class Resetting(override val keyMissing: Boolean) : LockState {
+        val relocked: LockState get() = if (keyMissing) NeedsNewPin else Locked
+    }
 }

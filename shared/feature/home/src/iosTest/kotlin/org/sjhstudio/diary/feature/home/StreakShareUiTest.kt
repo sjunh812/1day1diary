@@ -51,7 +51,13 @@ class StreakShareUiTest {
             words.watch = stringResource(Res.string.streak_share_reward_watch)
             words.remove = stringResource(Res.string.streak_share_remove_ads)
             val state by viewModel.state.collectAsStateWithLifecycle()
-            LaunchedEffect(viewModel) { viewModel.shares.collect { onShared() } }
+            // 화면처럼 공유 요청을 받으면 창을 연 것으로 알림
+            LaunchedEffect(state.sharing) {
+                if (state.sharing) {
+                    onShared()
+                    viewModel.shareOpened()
+                }
+            }
             DiaryTheme(darkTheme = false) {
                 StreakShareScreen(
                     state = state,

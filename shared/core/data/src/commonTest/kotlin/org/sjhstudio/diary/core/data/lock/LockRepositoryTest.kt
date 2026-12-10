@@ -70,7 +70,7 @@ class LockRepositoryTest {
         repeat(4) { assertEquals(VerifyResult.Wrong(4 - it), repository.verify(pin("0000"), now)) }
 
         val until = now + 30.seconds
-        assertEquals(VerifyResult.Waiting(until), repository.verify(pin("0000"), now))
+        assertEquals(VerifyResult.TooManyWrong(until), repository.verify(pin("0000"), now))
 
         val restarted = DefaultLockRepository(LockStore(dataStore), keys)
         assertEquals(VerifyResult.Waiting(until), restarted.verify(pin("2580"), now + 10.seconds))
@@ -143,7 +143,7 @@ class LockRepositoryTest {
         assertEquals(VerifyResult.Wrong(3), repository.verify(pin("1111"), now))
         assertEquals(VerifyResult.Wrong(2), repository.verify(pin("1111"), now))
         assertEquals(VerifyResult.Wrong(1), repository.verify(pin("1111"), now))
-        assertEquals(VerifyResult.Waiting(now + LockRepository.WAIT), repository.verify(pin("1111"), now))
+        assertEquals(VerifyResult.TooManyWrong(now + LockRepository.WAIT), repository.verify(pin("1111"), now))
         assertEquals(VerifyResult.Waiting(now + LockRepository.WAIT), repository.verify(pin("2580"), now + 1.seconds))
     }
 

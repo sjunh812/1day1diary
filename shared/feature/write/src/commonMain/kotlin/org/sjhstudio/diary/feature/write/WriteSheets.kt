@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -186,6 +187,8 @@ internal fun PlaceSheet(
     initial: String,
     recent: List<String>,
     locating: PlaceLocating,
+    /** [내 위치 가져오기]로 찾은 이름. 찾을 때마다 한 번 와서 입력 칸에 넣음 */
+    found: Flow<String>,
     /** 자동 입력 장소 칸. 받는 중이면 입력 칸이 "현재 위치를 찾고 있어요"로 바뀜 */
     auto: AutoSlot,
     /** 일기의 지금 장소. 시트를 연 채로 자동 입력이 채우면 손대지 않은 입력 칸에 넣음 */
@@ -200,10 +203,7 @@ internal fun PlaceSheet(
     var typed by rememberSaveable { mutableStateOf(false) }
     // 찾은 이름은 입력 칸에 넣어 고칠 수 있게 둠
     // 완료를 눌러야 일기에 들어감
-    val found = ((locating as? PlaceLocating.Done)?.result as? PlaceLookup.Found)?.name
-    LaunchedEffect(found) {
-        if (found != null) text = found.take(MAX_PLACE)
-    }
+    LaunchedEffect(found) { found.collect { text = it.take(MAX_PLACE) } }
     // 시트를 연 채로 자동 입력이 장소를 넣으면 손대지 않은 입력 칸에도 보임
     LaunchedEffect(autoName) {
         if (!typed && text.isEmpty() && autoName.isNotEmpty()) text = autoName

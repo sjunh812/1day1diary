@@ -160,7 +160,7 @@
     <string name="restore_legacy_body">这是旧版 App 在%1$s上传的备份。\n这台设备上的日记会保留，并合并备份内容。</string>
     <string name="restore_legacy_no_photos">这些备份不含照片</string>
     <string name="restore_legacy_no_photos_body">会恢复文字、心情、天气、地点和收藏。</string>
-    <string name="restore_legacy_recent">之后写的日记可能不在其中。</string>
+    <string name="restore_legacy_recent">之后写的日记可能不在其中</string>
     <string name="restore_legacy_recent_body">这份备份只包含旧版 App 最后一次备份前的日记。</string>
     <string name="restore_value_existing">这台设备上已有的日记</string>
     <string name="restore_value_unreadable">无法读取的日记</string>

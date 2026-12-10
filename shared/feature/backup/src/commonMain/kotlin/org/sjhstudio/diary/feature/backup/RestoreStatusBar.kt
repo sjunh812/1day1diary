@@ -96,17 +96,21 @@ fun RestoreResultNotice(toast: DiaryToastState, onResultScreen: Boolean, quiet: 
 /**
  * 파일을 만들다 앱이 꺼졌으면 다음에 앱을 열 때 한 번 알림
  * 보기를 누르면 파일로 백업하기로 감
+ * 일기를 쓰는 동안은 기다림([quiet])
  */
 @Composable
-fun BundleStoppedNotice(toast: DiaryToastState, onOpen: () -> Unit) {
+fun BundleStoppedNotice(toast: DiaryToastState, quiet: Boolean, onOpen: () -> Unit) {
     val viewModel = koinViewModel<BundleNoticeViewModel>()
     val open by rememberUpdatedState(onOpen)
-    // 값을 열쇠로 두면 알린 뒤 값이 바뀌며 띄우던 토스트가 취소됨
-    LaunchedEffect(viewModel) {
+    // 띄운 뒤 쓰기를 열어도 토스트가 사라지지 않게 효과 밖에서 띄움
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(viewModel, quiet) {
+        if (quiet) return@LaunchedEffect
         viewModel.pending.filter { it }.collect {
             viewModel.shown()
-            val shown = toast.show(getString(Res.string.file_stopped_notice), getString(Res.string.restore_see_result))
-            if (shown == DiaryToastResult.ActionPerformed) open()
+            val message = getString(Res.string.file_stopped_notice)
+            val action = getString(Res.string.restore_see_result)
+            scope.launch { if (toast.show(message, action) == DiaryToastResult.ActionPerformed) open() }
         }
     }
 }

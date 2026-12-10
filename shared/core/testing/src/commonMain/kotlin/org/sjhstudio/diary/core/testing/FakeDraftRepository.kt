@@ -13,6 +13,7 @@ import org.sjhstudio.diary.core.model.Draft
 import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.model.DraftPhoto
 import org.sjhstudio.diary.core.model.PickedImage
+import org.sjhstudio.diary.core.model.RemovedPhoto
 
 /**
  * 쓰기 화면 시험용 임시 저장소
@@ -98,11 +99,11 @@ class FakeDraftRepository(
         return AddPhotosResult.Added(picked.size)
     }
 
-    override suspend fun removePhoto(key: DraftKey, fileName: String, near: Int): DraftPhoto? {
+    override suspend fun removePhoto(key: DraftKey, fileName: String, near: Int): RemovedPhoto? {
         check(!failWrites) { "쓰기 실패" }
         val photos = drafts.value[key]?.photos.orEmpty()
         val index = photos.indices.filter { photos[it].fileName == fileName }.minByOrNull { abs(it - near) } ?: return null
-        val removed = photos[index]
+        val removed = RemovedPhoto(photos[index], near, photos.size)
         drafts.update { all ->
             val draft = all[key] ?: return@update all
             all + (key to draft.copy(photos = draft.photos.filterIndexed { i, _ -> i != index }))
@@ -110,10 +111,10 @@ class FakeDraftRepository(
         return removed
     }
 
-    override suspend fun restorePhoto(key: DraftKey, photo: DraftPhoto, index: Int): Boolean {
+    override suspend fun restorePhoto(key: DraftKey, removed: RemovedPhoto): Boolean {
         check(!failWrites) { "쓰기 실패" }
         val draft = drafts.value[key] ?: return false
-        val photos = draft.photos.toMutableList().apply { add(index.coerceIn(0, size), photo) }
+        val photos = draft.photos.toMutableList().apply { add(removed.index.coerceIn(0, size), removed.photo) }
         drafts.update { it + (key to draft.copy(photos = photos)) }
         return true
     }

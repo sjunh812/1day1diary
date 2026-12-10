@@ -50,10 +50,8 @@ class AndroidDeviceAuthenticator(private val activity: FragmentActivity) : Devic
                 // 한 번 틀려도 창은 그대로라 창이 닫힐 때만 끝냄
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     if (!continuation.isActive) return
-                    val canceled =
-                        errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
-                            errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
-                            errorCode == BiometricPrompt.ERROR_CANCELED
+                    // 앱이 뒤로 갈 때 시스템이 닫은 것(ERROR_CANCELED)은 사용자가 닫은 것이 아님
+                    val canceled = errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON || errorCode == BiometricPrompt.ERROR_USER_CANCELED
                     val lockedOut = errorCode == BiometricPrompt.ERROR_LOCKOUT || errorCode == BiometricPrompt.ERROR_LOCKOUT_PERMANENT
                     continuation.resume(
                         when {

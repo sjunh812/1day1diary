@@ -49,7 +49,7 @@ import org.sjhstudio.diary.feature.settings.resources.settings_convenience
  */
 @Composable
 fun ConvenienceSettingsScreen(
-    state: ConvenienceUiState,
+    state: ConvenienceUiState?,
     onToggle: (AutoField, Boolean) -> Unit,
     canAskLocation: Boolean,
     onAllowLocation: () -> Unit,
@@ -60,6 +60,8 @@ fun ConvenienceSettingsScreen(
     val colors = DiaryTheme.colors
     Column(modifier.fillMaxSize().background(colors.canvas).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         DiaryTopBar(title = stringResource(Res.string.settings_convenience), onBack = onBack)
+        // 읽기 전에는 상단 바만
+        if (state == null) return@Column
         Column(
             Modifier
                 .widthIn(max = DiaryWriteSize.settingsMax)
@@ -133,7 +135,7 @@ fun ConvenienceSettingsRoute(onBack: () -> Unit) {
         state = state,
         onToggle = { field, enabled ->
             when {
-                !enabled || state.location?.granted == true -> viewModel.setEnabled(field, enabled)
+                !enabled || state?.location?.granted == true -> viewModel.setEnabled(field, enabled)
 
                 access.cannotAsk() -> viewModel.blocked(field, AutoNotice.CANNOT_ASK)
 

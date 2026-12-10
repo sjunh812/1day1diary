@@ -14,11 +14,16 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -151,11 +156,13 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryNavItem
 import org.sjhstudio.diary.core.designsystem.component.DiaryNavigationBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryNavigationRail
 import org.sjhstudio.diary.core.designsystem.component.DiaryRailMinWidth
+import org.sjhstudio.diary.core.designsystem.component.DiaryRailWidth
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastResult
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.DiaryWriteButton
 import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
+import org.sjhstudio.diary.core.designsystem.component.diaryNavigationBarHeight
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -223,13 +230,14 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     val writeLabel = stringResource(Res.string.write_new)
     // 앱 틀 전체에 하나 두는 토스트. 글꼴 바뀜, 복원·백업 소식처럼 화면을 넘나드는 알림
     val toast = remember { DiaryToastState() }
-    FontReplacedNotice(toast) { nav.openInTab(SettingsKey, FontSettingsKey) }
     // 쓰기, 쓰기 위 편의 기능, 사진 크게 보기, 결제는 전체 화면이라 탭과 레일을 덮음
     val writing = nav.top is WriteKey
     val fullScreen =
         writing || nav.top is WriteConvenienceKey || nav.top is PhotoViewerKey || nav.top is PlusKey || nav.top is StreakShareKey
+    // 앱을 열 때 한 번 알리는 소식은 다른 탭으로 데려가니 전체 화면을 닫은 뒤에
+    FontReplacedNotice(toast, quiet = fullScreen) { nav.openInTab(SettingsKey, FontSettingsKey) }
     // 파일 불러오기는 일기를 지우지 않으니 다른 탭에 쌓인 화면(쓰던 일기 포함)을 비울 까닭 없음
-    BundleStoppedNotice(toast) { nav.openInTab(SettingsKey, FileBackupKey) }
+    BundleStoppedNotice(toast, quiet = fullScreen) { nav.openInTab(SettingsKey, FileBackupKey) }
     BackupSkipNotice(toast)
     // 복원 중에 화면을 떠나도 결과를 다시 열 수 있게
     RestoreResultNotice(toast, onResultScreen = nav.top is RestoreProgressKey, quiet = fullScreen) {
@@ -325,9 +333,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
             ).focusRequester(keyTarget).focusTarget()
         // 화면 칸은 폭이 바뀌어도 같은 자리에 둠. 갈라 두면 접거나 돌릴 때 쓰던 화면이 새로 만들어짐
         // 레일과 탭 바는 위에 얹음. 쓰기로 넘어갈 때 사라져도 지난 화면이 밀리지 않음
-        val density = LocalDensity.current
-        var railWidth by remember { mutableStateOf(Dp.Hairline) }
-        var barHeight by remember { mutableStateOf(Dp.Hairline) }
+        val barHeight = diaryNavigationBarHeight()
         val tabsShown = !wide && nav.current.size <= 1
         val barInset = if (tabsShown) barHeight else Dp.Hairline
         // 토스트가 떠 있는 동안 쓰기 버튼을 그 위로 올림. 토스트는 제자리에 뜨고 버튼은 가리지 않음
@@ -337,12 +343,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
         val barItems by rememberUpdatedState(items)
         val barSelect by rememberUpdatedState(onSelect)
         val bar = remember {
-            movableContentOf { selected: Int ->
-                val barDensity = LocalDensity.current
-                Box(Modifier.onSizeChanged { barHeight = with(barDensity) { it.height.toDp() } }) {
-                    DiaryNavigationBar(barItems, selected, barSelect)
-                }
-            }
+            movableContentOf { selected: Int -> DiaryNavigationBar(barItems, selected, barSelect) }
         }
         // 토스트와 같은 때, 같은 곡선으로 움직임. 토스트가 사라질 때는 같이 짧게 내려옴
         val toastShown = toast.current != null
@@ -356,7 +357,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
         )
         Box(Modifier.fillMaxSize().then(shortcuts)) {
             CompositionLocalProvider(
-                LocalRailWidth provides if (wide) railWidth else Dp.Hairline,
+                LocalRailWidth provides if (wide) DiaryRailWidth else Dp.Hairline,
                 LocalTabBarHeight provides if (wide) Dp.Hairline else barHeight,
                 LocalTabReselect provides nav.reselected,
                 LocalRootChrome provides
@@ -395,6 +396,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
                     bottomInset = barInset,
                     onToastHeight = { toastHeight = it },
                     introPending = introPending,
+                    sheetOver = introPending || otherSheet,
                     rail =
                         if (wide) {
                             {
@@ -405,11 +407,9 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
                                     } else {
                                         Modifier
                                     }
-                                Box(covered.onSizeChanged { railWidth = with(density) { it.width.toDp() } }) {
-                                    DiaryNavigationRail(items, selected, onSelect, header = {
-                                        DiaryWriteButton(writeLabel, onWrite, Modifier.padding(bottom = DiarySpacing.x8 + DiarySpacing.x1))
-                                    })
-                                }
+                                DiaryNavigationRail(items, selected, onSelect, covered, header = {
+                                    DiaryWriteButton(writeLabel, onWrite, Modifier.padding(bottom = DiarySpacing.x8 + DiarySpacing.x1))
+                                })
                             }
                         } else {
                             null
@@ -518,6 +518,8 @@ private fun ContentWithToast(
     bottomInset: Dp = Dp.Hairline,
     onToastHeight: (Dp) -> Unit = {},
     introPending: Boolean = false,
+    /** 새 기능 시트·광고 안내 같은 시트가 화면을 덮음 */
+    sheetOver: Boolean = false,
     rail: (@Composable () -> Unit)? = null
 ) {
     Box(modifier) {
@@ -537,6 +539,7 @@ private fun ContentWithToast(
             showText = { text -> scope.launch { toast.show(text) } },
             modifier = Modifier.fillMaxSize(),
             introPending = introPending,
+            sheetOver = sheetOver,
             onTrashed = { id ->
                 // 알림이 사라진 뒤에도 앱 틀은 그대로라 화면이 닫혀도 되돌릴 수 있음
                 scope.launch { if (toast.show(trashed, undo) == DiaryToastResult.ActionPerformed) shell.onRestore(id) }
@@ -576,6 +579,8 @@ private fun Content(
     modifier: Modifier,
     /** 새 기능 시트가 뜰 차례이거나 떠 있음. 그동안 홈 팁을 띄우지 않음 */
     introPending: Boolean,
+    /** 새 기능 시트·광고 안내 같은 시트가 화면을 덮음. 그동안 광고 자리는 동의 창을 띄우지 않음 */
+    sheetOver: Boolean,
     onTrashed: (String) -> Unit
 ) {
     val pop: () -> Unit = nav::back
@@ -651,7 +656,20 @@ private fun Content(
                         // 한 칸은 상세가 목록을 덮어 따지지 않음. 따지면 일기를 누르는 순간 광고가 빠져 넘어가는 동안 목록이 들썩임
                         adSlot = { order, slot ->
                             if (!splitWindow || homeStack.none { it is EntryDetailKey }) {
-                                AdSlot("home-$order", if (order == 0) AdShape.Row else AdShape.Card, shell.showAds, shell.onAdClose, slot)
+                                AdSlot(
+                                    "home-$order",
+                                    if (order ==
+                                        0
+                                    ) {
+                                        AdShape.Row
+                                    } else {
+                                        AdShape.Card
+                                    },
+                                    shell.showAds,
+                                    shell.onAdClose,
+                                    sheetOver,
+                                    slot
+                                )
                             }
                         }
                     )
@@ -721,7 +739,7 @@ private fun Content(
                         onPlus = { nav.push(PlusKey()) },
                         onAdvanced = { nav.push(AdvancedStatsKey) },
                         onWrite = onWrite,
-                        adSlot = { AdSlot("insight", AdShape.Card, shell.showAds, shell.onAdClose) }
+                        adSlot = { AdSlot("insight", AdShape.Card, shell.showAds, shell.onAdClose, sheetOver) }
                     )
                 }
                 entry<AdvancedStatsKey> {
@@ -769,7 +787,13 @@ private fun Content(
         )
     // 다른 탭 첫 화면에서 뒤로 가면 홈으로
     BackHandler(enabled = nav.backGoesHome, onBack = pop)
-    Box(modifier.background(DiaryTheme.colors.scrim.copy(alpha = 1f))) {
+    // 가로 화면의 옆 내비게이션 바·카메라 자리는 여기서 한 번 비움. 레일과 화면이 그 밑에 깔리지 않게
+    Box(
+        modifier
+            .background(DiaryTheme.colors.canvas)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .background(DiaryTheme.colors.scrim.copy(alpha = 1f))
+    ) {
         rail?.invoke()
         // 탭마다 따로 그림. 홈으로 돌아갈 때 뒤로 가기 전환을 타지 않게
         key(nav.tab) {

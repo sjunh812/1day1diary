@@ -13,7 +13,6 @@ import org.sjhstudio.diary.core.model.AdvancedStats
 import org.sjhstudio.diary.core.model.DayMood
 import org.sjhstudio.diary.core.model.Draft
 import org.sjhstudio.diary.core.model.DraftKey
-import org.sjhstudio.diary.core.model.DraftPhoto
 import org.sjhstudio.diary.core.model.EntryDetail
 import org.sjhstudio.diary.core.model.EntryRow
 import org.sjhstudio.diary.core.model.MonthCount
@@ -21,6 +20,7 @@ import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.MoodCounts
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.PreviewMode
+import org.sjhstudio.diary.core.model.RemovedPhoto
 import org.sjhstudio.diary.core.model.SearchFilter
 import org.sjhstudio.diary.core.model.StatsPeriod
 import org.sjhstudio.diary.core.model.TrashedEntry
@@ -127,13 +127,14 @@ interface DraftRepository {
      * 같은 사진이 두 줄이면 [near] 자리에 가까운 줄
      * 사진 파일은 지우지 않아 [restorePhoto]로 되돌릴 수 있음. 이미 빠졌으면 null
      */
-    suspend fun removePhoto(key: DraftKey, fileName: String, near: Int): DraftPhoto?
+    suspend fun removePhoto(key: DraftKey, fileName: String, near: Int): RemovedPhoto?
 
     /**
-     * 뺀 사진을 [index] 자리에 다시 넣음(되돌리기)
-     * 그사이 한도만큼 채웠거나 임시 저장본이 없어졌으면 넣지 않고 false
+     * 뺀 사진을 원래 자리에 다시 넣음(되돌리기)
+     * 빼기 전 수까지는 한도와 상관없이 넣음(한도보다 많은 옛 일기)
+     * 그사이 사진을 더 넣어 한도를 넘거나 임시 저장본이 없어졌으면 넣지 않고 false
      */
-    suspend fun restorePhoto(key: DraftKey, photo: DraftPhoto, index: Int): Boolean
+    suspend fun restorePhoto(key: DraftKey, removed: RemovedPhoto): Boolean
 
     /**
      * [order]는 지금 사진 위치를 새 순서대로 나열한 것

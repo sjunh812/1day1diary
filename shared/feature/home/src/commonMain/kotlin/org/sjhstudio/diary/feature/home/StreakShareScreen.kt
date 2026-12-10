@@ -105,14 +105,14 @@ fun StreakShareRoute(
     val shareImage = rememberShareImage()
     val notify by rememberUpdatedState(showText)
     val failed = stringResource(Res.string.streak_share_failed)
-    LaunchedEffect(viewModel, layer) {
-        viewModel.shares.collect {
-            // 그림을 담지 못해도(메모리 부족 등) 앱을 끄지 않고 알림. 하나씩 차례로
-            launchSafely(onFailure = { notify(failed) }) {
-                if (!shareImage(layer.toImageBitmap())) notify(failed)
-            }.join()
-            viewModel.shareOpened()
-        }
+    // 공유 요청이 상태라 그림을 담는 중 화면이 다시 만들어져도 새 화면이 이어서 엶
+    LaunchedEffect(state.sharing, layer) {
+        if (!state.sharing) return@LaunchedEffect
+        // 그림을 담지 못해도(메모리 부족 등) 앱을 끄지 않고 알림
+        launchSafely(onFailure = { notify(failed) }) {
+            if (!shareImage(layer.toImageBitmap())) notify(failed)
+        }.join()
+        viewModel.shareOpened()
     }
     StreakShareScreen(
         state = state,

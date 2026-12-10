@@ -29,6 +29,12 @@ sealed interface DraftKey {
 /** 임시 저장본 사진. 파일은 고르는 즉시 앱 저장소에 있음 */
 data class DraftPhoto(val fileName: String, val sha256: String, val width: Int?, val height: Int?, val byteSize: Long?)
 
+/**
+ * 뺀 사진 하나. 되돌릴 때 그대로 넘김
+ * [countBefore]: 빼기 전 사진 수. 되돌려 이 수를 넘지 않으면 새 사진이 아니라 한도를 보지 않음
+ */
+data class RemovedPhoto(val photo: DraftPhoto, val index: Int, val countBefore: Int)
+
 /** 쓰는 중인 일기(data-model.md Draft). 일기 내용이 있어 [toString]에 담지 않음(헌법 II) */
 data class Draft(
     val key: DraftKey,

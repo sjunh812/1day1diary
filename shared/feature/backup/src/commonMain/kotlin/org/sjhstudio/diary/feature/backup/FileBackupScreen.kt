@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -111,7 +111,7 @@ fun FileBackupRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
     // 나가면 파일을 끝까지 만들지 못함
     // 모르고 나가지 않게 한 번 물음
-    var asking by remember { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
     val writing = state is FileBackupUi.Writing
     BackHandler(enabled = writing) { asking = true }
     if (asking) {

@@ -495,7 +495,7 @@ private const val TRASH_URL = "https://drive.google.com/drive/trash"
 /** Figma "B9 백업 · 되돌릴 수 있어요" */
 @Composable
 private fun Rollback(info: RollbackInfo, onRollBack: () -> Unit) {
-    var asking by remember { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
     val dates = rememberDiaryDateFormat()
     val zone = TimeZone.currentSystemDefault()
     val until = info.until.toLocalDateTime(zone).date

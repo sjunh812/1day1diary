@@ -47,7 +47,7 @@
     <string name="export_saved_picked">Enregistré dans le dossier choisi</string>
     <string name="export_decorate">Mettre en page comme un livre</string>
     <string name="export_decorate_body">Ajoute une couverture et vos humeurs, comme un livre.</string>
-    <string name="export_font_left_out">Votre police ne peut pas être intégrée au PDF, Pretendard est donc utilisée</string>
+    <string name="export_font_left_out">Votre police ne peut pas être intégrée au PDF, Pretendard est donc utilisée.</string>
     <string name="export_font_confirm_title">Votre police ne peut pas être intégrée au PDF</string>
     <string name="export_font_confirm_message">Seul le PDF utilise Pretendard. La police de l’app ne change pas.</string>
     <string name="export_font_confirm_make">Créer</string>
@@ -64,5 +64,5 @@
     <string name="export_cover_snow">Neige</string>
     <string name="export_cover_photo">Ma photo</string>
     <string name="export_cover_done">OK</string>
-    <string name="export_cover_photo_failed">Impossible de charger la photo.</string>
+    <string name="export_cover_photo_failed">Impossible de charger la photo</string>
 </resources>

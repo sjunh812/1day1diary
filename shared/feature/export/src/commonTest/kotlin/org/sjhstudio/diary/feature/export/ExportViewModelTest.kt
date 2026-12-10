@@ -412,6 +412,7 @@ class ExportViewModelTest {
         val viewModel = viewModel()
         val events = collectEvents(viewModel)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.plus.collect {} }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.plusSheet.collect {} }
 
         viewModel.setDecorated(true)
         advanceUntilIdle()
@@ -428,14 +429,17 @@ class ExportViewModelTest {
     fun closing_plus_sheet_takes_back_book_style() = runTest {
         val viewModel = viewModel()
         val events = collectEvents(viewModel)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.plusSheet.collect {} }
         viewModel.setDecorated(true)
         advanceUntilIdle()
 
         viewModel.dismissPlusSheet()
+        advanceUntilIdle()
+        assertFalse(viewModel.plusSheet.value)
+
+        // 나중에 사도 저절로 켜지지 않음
         plans.plan.value = Plan.PLUS
         advanceUntilIdle()
-
-        assertFalse(viewModel.plusSheet.value)
         assertFalse(viewModel.choice.value.decorated)
         assertEquals(emptyList(), events)
     }
@@ -444,6 +448,7 @@ class ExportViewModelTest {
     fun see_plus_from_sheet_opens_plus_and_keeps_book_style() = runTest {
         val viewModel = viewModel()
         val events = collectEvents(viewModel)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.plusSheet.collect {} }
         viewModel.setDecorated(true)
         advanceUntilIdle()
 
@@ -459,7 +464,23 @@ class ExportViewModelTest {
     fun plus_user_turning_on_book_style_sees_no_sheet() = runTest {
         plans.plan.value = Plan.PLUS
         val viewModel = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.plusSheet.collect {} }
         viewModel.setDecorated(true)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.plusSheet.value)
+    }
+
+    @Test
+    fun plus_sheet_goes_away_when_plan_turns_out_plus() = runTest {
+        val viewModel = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.plusSheet.collect {} }
+        viewModel.setDecorated(true)
+        advanceUntilIdle()
+        assertTrue(viewModel.plusSheet.value)
+
+        // 스토어 답이 늦게 와 Plus로 확정됨
+        plans.plan.value = Plan.PLUS
         advanceUntilIdle()
 
         assertFalse(viewModel.plusSheet.value)

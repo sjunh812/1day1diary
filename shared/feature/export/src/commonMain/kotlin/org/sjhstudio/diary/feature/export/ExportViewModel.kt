@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -150,8 +151,10 @@ class ExportViewModel(
 
     private val _plusSheet = MutableStateFlow(false)
 
-    /** 무료 사용자가 책처럼 꾸미기를 눌러 Plus 안내 시트가 떠 있음 */
-    val plusSheet: StateFlow<Boolean> = _plusSheet.asStateFlow()
+    /** 무료 사용자가 책처럼 꾸미기를 눌러 Plus 안내 시트가 떠 있음. 요금제가 늦게 Plus로 확정되면 내려감 */
+    val plusSheet: StateFlow<Boolean> =
+        combine(_plusSheet, plans.confirmed) { open, plan -> open && plan != Plan.PLUS }
+            .stateInSafely(viewModelScope, WhileUiSubscribed, false)
 
     private val _coverDraft = MutableStateFlow<CoverDraft?>(null)
 

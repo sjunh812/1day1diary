@@ -61,9 +61,8 @@ class BundleExporter(
         fileSystem.createDirectories(dir)
         try {
             val snapshot = SnapshotWriter(db, fileSystem).write(dir / SNAPSHOT)
-            val dao = db.backupDao()
             // 파일이 없는 사진도 목록에는 "백업에 없음"으로 적음. 빼 버리면 복원한 기기가 없는 사진을 계속 기다림
-            val known = dao.localPhotos().filter { it.fileName != null }
+            val known = snapshot.photos.filter { it.fileName != null }
             val local = known.filter { fileSystem.exists(mediaDir / it.fileName!!) }
             val inBundle = local.mapTo(HashSet()) { it.sha256 }
             val manifest =
@@ -77,7 +76,7 @@ class BundleExporter(
                     deviceName = deviceName.current(),
                     snapshot = snapshot,
                     local = known,
-                    pending = dao.pendingFiles(),
+                    pending = snapshot.pendingFiles,
                     inBackup = inBundle,
                     settings = settings()
                 )

@@ -35,11 +35,7 @@ interface BackupDao {
      * 올릴 사진
      * 공간이 부족하면 앞에서부터 들어가는 만큼 올리도록 최근 일기의 사진이 먼저
      */
-    @Query(
-        "SELECT m.sha256 AS sha256, MIN(m.file_name) AS fileName, MAX(m.byte_size) AS byteSize FROM media m " +
-            "JOIN entry e ON e.id = m.entry_id WHERE m.status = 'normal' AND m.sha256 IS NOT NULL " +
-            "GROUP BY m.sha256 ORDER BY MAX(e.date || e.time) DESC"
-    )
+    @Query(LOCAL_PHOTOS)
     suspend fun localPhotos(): List<LocalPhotoRow>
 
     @Query("SELECT * FROM entry")
@@ -67,10 +63,7 @@ interface BackupDao {
      * 여러 일기가 같이 써도 파일마다 한 줄
      * 목록 파일에도 이 값을 적음
      */
-    @Query(
-        "SELECT sha256, file_name AS fileName, MAX(byte_size) AS byteSize FROM media " +
-            "WHERE status = 'pending' AND sha256 IS NOT NULL GROUP BY sha256, file_name"
-    )
+    @Query(PENDING_FILES)
     suspend fun pendingFiles(): List<LocalPhotoRow>
 
     /** [pendingFiles]의 수 */
@@ -192,6 +185,17 @@ interface BackupDao {
  * 같은 해시는 한 번만 올림
  */
 data class LocalPhotoRow(val sha256: String, val fileName: String?, val byteSize: Long?)
+
+/** [BackupDao.localPhotos]. 백업이 스냅샷 파일에도 같은 쿼리를 씀 */
+const val LOCAL_PHOTOS =
+    "SELECT m.sha256 AS sha256, MIN(m.file_name) AS fileName, MAX(m.byte_size) AS byteSize FROM media m " +
+        "JOIN entry e ON e.id = m.entry_id WHERE m.status = 'normal' AND m.sha256 IS NOT NULL " +
+        "GROUP BY m.sha256 ORDER BY MAX(e.date || e.time) DESC"
+
+/** [BackupDao.pendingFiles]. 백업이 스냅샷 파일에도 같은 쿼리를 씀 */
+const val PENDING_FILES =
+    "SELECT sha256, file_name AS fileName, MAX(byte_size) AS byteSize FROM media " +
+        "WHERE status = 'pending' AND sha256 IS NOT NULL GROUP BY sha256, file_name"
 
 /**
  * 일기 표의 크기

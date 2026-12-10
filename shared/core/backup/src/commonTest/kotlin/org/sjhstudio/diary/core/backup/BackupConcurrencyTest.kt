@@ -103,6 +103,29 @@ class BackupConcurrencyTest {
     }
 
     @Test
+    fun a_photo_removed_during_backup_stays_listed_with_its_snapshot() = runTest {
+        seed()
+        val hash = db.mediaDao().forEntry("a").single().sha256
+        var removed = false
+        // 스냅샷을 뜬 뒤 드라이브의 사진 목록을 읽는 사이에 일기에서 사진을 뺌
+        drive.onList = { query ->
+            if (!removed && query.props[DriveLayout.KEY_KIND] == DriveLayout.KIND_PHOTO) {
+                removed = true
+                db.mediaDao().deleteForEntry("a")
+            }
+        }
+
+        assertIs<BackupOutcome.Done>(runner().run())
+
+        assertTrue(removed)
+        val manifest = manifests().single()
+        // 스냅샷 속 일기는 그 사진을 가리키므로 목록 파일도 같은 사진을 가리켜야 드라이브 정리가 지우지 않음
+        assertEquals(1, manifest.counts.mediaRows)
+        assertEquals(listOf(hash), manifest.media.map { it.sha256 })
+        assertTrue(manifest.media.single().inBackup)
+    }
+
+    @Test
     fun an_edit_during_backup_is_not_forgotten() = runTest {
         seed()
         var edited = false

@@ -47,7 +47,7 @@ enum class AdShape { Row, Card }
  * [frame]은 광고를 받은 뒤에만 불러 빈 자리가 남지 않음
  */
 @Composable
-internal expect fun NativeAdCard(key: String, shape: AdShape, frame: @Composable (ad: @Composable () -> Unit) -> Unit)
+internal expect fun NativeAdCard(key: String, shape: AdShape, covered: Boolean, frame: @Composable (ad: @Composable () -> Unit) -> Unit)
 
 /** 이 자리가 화면에 있고 앱이 앞에 있는 동안 아직 답하지 않은 사람에게 광고 동의 창을 띄움 */
 @Composable
@@ -58,13 +58,21 @@ internal expect fun AskConsentWhileShown(key: String)
  * [showAds]는 앱 틀이 들고 있는 값. 화면이 새로 그려져도 처음부터 광고 자리를 둠
  * 오른쪽 위 ×를 누르면 [onClose]. 앱 틀이 광고를 없애는 방법을 보여 줌
  * ×는 둥근 면 위에 있지만 광고 뷰 밖임. 플랫폼 쪽이 광고 뷰를 × 자리만큼 왼쪽에서 끝냄
+ * [covered]면 새 기능 시트·광고 안내 같은 시트가 덮고 있어 동의 창을 띄우지 않음. 시트 위에 창이 겹쳐 뜨지 않게
  */
 @Composable
-internal fun AdSlot(key: String, shape: AdShape, showAds: StateFlow<Boolean>, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun AdSlot(
+    key: String,
+    shape: AdShape,
+    showAds: StateFlow<Boolean>,
+    onClose: () -> Unit,
+    covered: Boolean,
+    modifier: Modifier = Modifier
+) {
     val show by showAds.collectAsStateWithLifecycle()
     if (!show) return
     val colors = DiaryTheme.colors
-    NativeAdCard(key, shape) { ad ->
+    NativeAdCard(key, shape, covered) { ad ->
         Box(modifier.fillMaxWidth()) {
             ad()
             DiaryIconButton(

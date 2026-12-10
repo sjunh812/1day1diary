@@ -69,11 +69,11 @@ internal actual fun AskConsentWhileShown(key: String) {
  * UIKit 뷰 위에는 Compose 바탕과 자르기가 닿지 않아 면과 모서리는 Swift가 그림
  */
 @Composable
-internal actual fun NativeAdCard(key: String, shape: AdShape, frame: @Composable (ad: @Composable () -> Unit) -> Unit) {
+internal actual fun NativeAdCard(key: String, shape: AdShape, covered: Boolean, frame: @Composable (ad: @Composable () -> Unit) -> Unit) {
     val player = koinInject<AdPlayer>() as? IosAdPlayer ?: return
     val loaded = player.loaded[key] == true
     val allowed by player.consent.adsAllowed.collectAsStateWithLifecycle()
-    player.consent.gate.AskWhileShown(key)
+    if (!covered) player.consent.gate.AskWhileShown(key)
     // Swift가 치운 자리는 받음 표시가 지워져 다시 받음. 동의 창에 답해도 다시 받음
     LaunchedEffect(key, loaded, allowed) { if (!loaded) player.loadNative(key) }
     val style = rememberAdStyle(player)

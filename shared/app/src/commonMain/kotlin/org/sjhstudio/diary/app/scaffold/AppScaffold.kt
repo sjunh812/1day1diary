@@ -395,6 +395,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
                     bottomInset = barInset,
                     onToastHeight = { toastHeight = it },
                     introPending = introPending,
+                    sheetOver = introPending || otherSheet,
                     rail =
                         if (wide) {
                             {
@@ -518,6 +519,8 @@ private fun ContentWithToast(
     bottomInset: Dp = Dp.Hairline,
     onToastHeight: (Dp) -> Unit = {},
     introPending: Boolean = false,
+    /** 새 기능 시트·광고 안내 같은 시트가 화면을 덮음 */
+    sheetOver: Boolean = false,
     rail: (@Composable () -> Unit)? = null
 ) {
     Box(modifier) {
@@ -537,6 +540,7 @@ private fun ContentWithToast(
             showText = { text -> scope.launch { toast.show(text) } },
             modifier = Modifier.fillMaxSize(),
             introPending = introPending,
+            sheetOver = sheetOver,
             onTrashed = { id ->
                 // 알림이 사라진 뒤에도 앱 틀은 그대로라 화면이 닫혀도 되돌릴 수 있음
                 scope.launch { if (toast.show(trashed, undo) == DiaryToastResult.ActionPerformed) shell.onRestore(id) }
@@ -576,6 +580,8 @@ private fun Content(
     modifier: Modifier,
     /** 새 기능 시트가 뜰 차례이거나 떠 있음. 그동안 홈 팁을 띄우지 않음 */
     introPending: Boolean,
+    /** 새 기능 시트·광고 안내 같은 시트가 화면을 덮음. 그동안 광고 자리는 동의 창을 띄우지 않음 */
+    sheetOver: Boolean,
     onTrashed: (String) -> Unit
 ) {
     val pop: () -> Unit = nav::back
@@ -651,7 +657,20 @@ private fun Content(
                         // 한 칸은 상세가 목록을 덮어 따지지 않음. 따지면 일기를 누르는 순간 광고가 빠져 넘어가는 동안 목록이 들썩임
                         adSlot = { order, slot ->
                             if (!splitWindow || homeStack.none { it is EntryDetailKey }) {
-                                AdSlot("home-$order", if (order == 0) AdShape.Row else AdShape.Card, shell.showAds, shell.onAdClose, slot)
+                                AdSlot(
+                                    "home-$order",
+                                    if (order ==
+                                        0
+                                    ) {
+                                        AdShape.Row
+                                    } else {
+                                        AdShape.Card
+                                    },
+                                    shell.showAds,
+                                    shell.onAdClose,
+                                    sheetOver,
+                                    slot
+                                )
                             }
                         }
                     )
@@ -721,7 +740,7 @@ private fun Content(
                         onPlus = { nav.push(PlusKey()) },
                         onAdvanced = { nav.push(AdvancedStatsKey) },
                         onWrite = onWrite,
-                        adSlot = { AdSlot("insight", AdShape.Card, shell.showAds, shell.onAdClose) }
+                        adSlot = { AdSlot("insight", AdShape.Card, shell.showAds, shell.onAdClose, sheetOver) }
                     )
                 }
                 entry<AdvancedStatsKey> {

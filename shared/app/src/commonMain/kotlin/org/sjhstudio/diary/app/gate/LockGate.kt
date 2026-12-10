@@ -62,14 +62,17 @@ fun LockGate(authenticator: DeviceAuthenticator = rememberDeviceAuthenticator(),
 
             LockState.Unlocked -> holder.SaveableStateProvider(APP_CONTENT) { content() }
 
-            LockState.Locked, LockState.NeedsNewPin -> {
+            LockState.Locked, LockState.NeedsNewPin, is LockState.Resetting -> {
                 FirstScreenShown()
                 LockFlow(
-                    needsNewPin = state == LockState.NeedsNewPin,
+                    needsNewPin = state.keyMissing,
+                    resetting = state is LockState.Resetting,
                     biometricEnabled = lock.biometricEnabled,
                     onUnlocked = controller::onUnlocked,
                     onKeyMissing = controller::onKeyMissing,
                     onKeepLock = controller::onKeepLocked,
+                    onVerifyOwner = controller::onOwnerVerified,
+                    onCancelReset = controller::onResetCanceled,
                     onLockTurnedOff = { message ->
                         controller.onUnlocked()
                         scope.launch { toast.show(message) }

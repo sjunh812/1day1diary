@@ -17,7 +17,7 @@ internal fun DismissPresentedOnLock() {
     val controller = LocalUIViewController.current
     val lock = koinInject<LockController>()
     LaunchedEffect(controller, lock) {
-        lock.state.filter { it == LockState.Locked || it == LockState.NeedsNewPin }.collect {
+        lock.state.filter { it.covered }.collect {
             (controller.presentedViewController as? UIActivityViewController)?.dismissViewControllerAnimated(false, completion = null)
         }
     }

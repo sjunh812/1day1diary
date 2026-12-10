@@ -38,7 +38,7 @@ interface DeviceAuthenticator {
 }
 
 class LockController(/* LockRepository, 앱 범위, 단조 시계 */) {
-    val state: StateFlow<LockState>                    // Starting, Unlocked, Locked, NeedsNewPin
+    val state: StateFlow<LockState>                    // Starting, Unlocked, Locked, NeedsNewPin, Resetting
     fun onColdStart(initial: LockSettings)
     fun watchForeground()                              // 프로세스가 끝날 때까지 듣는다. 화면이 사라져도 그만 듣지 않는다
     fun onBackground()
@@ -69,6 +69,7 @@ class LockController(/* LockRepository, 앱 범위, 단조 시계 */) {
   `cold_start`는 `onColdStart`에서만 잠근다. 모든 값에서 프로세스 새로 시작은 잠근다.
 - 비밀번호를 잊어버렸어요: `isDeviceSecure()`가 참이면 `authenticateDeviceOwner()` 성공 뒤 새 비밀번호 두 번 입력 → `setPin`. 거짓이면
   "휴대폰에 화면 잠금이 없어요. 화면 잠금이 없으면 비밀번호를 다시 정할 수 없어요"와 백업 안내(스펙 003)를 보인다.
+- 폰 화면 잠금으로 확인한 뒤 새 비밀번호를 정하는 동안은 `Resetting`이다. 화면이 아니라 `LockController`가 들고, 다시 잠그기는 열린 앱과 같다. 정하던 화면을 띄운 채 나갔다 오면 확인하기 전(`Locked`, 키가 없었으면 `NeedsNewPin`)으로 돌아가고, 앱이 새로 뜨면 늘 잠긴 채로 시작한다(2026-12-10).
 - 키 없음(`KeyMissing`, 레거시 비밀번호가 잘못된 모양): 잠금 화면 대신 바로 폰 화면 잠금 확인 → 새 비밀번호. 폰에 화면 잠금이 없으면 잠금을 끄고 알린다.
   잠금을 끄는 것은 키가 정말 없어졌을 때뿐이다. 키가 있는데 잠깐 못 쓰거나 끈 것을 적지 못하면 앱을 열지 않고 잠금 화면에 남아 안내한다(2026-11-07).
 - 새 비밀번호를 저장하지 못하면(기기 키를 못 만듦, 공간 없음) 앱을 열지 않고 안내한 뒤 처음부터 다시 받는다(2026-11-07).

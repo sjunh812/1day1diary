@@ -29,12 +29,11 @@ import org.sjhstudio.diary.feature.lock.resources.lock_biometric_prompt_reason
 import org.sjhstudio.diary.feature.lock.resources.lock_biometric_prompt_title
 import org.sjhstudio.diary.feature.lock.resources.lock_turned_off
 
-private enum class LockStep { Enter, NewPin }
-
 /**
  * 잠금 관문 안쪽 흐름(contracts/lock.md)
  * 잠금 화면 → "비밀번호를 잊어버렸어요" → 폰 화면 잠금 확인 → 새 비밀번호 정하기
  * [needsNewPin](키 없음)이면 숫자판 없이 바로 폰 화면 잠금 확인
+ * [resetting]: 주인을 확인해 새 비밀번호를 정하는 중. 관문이 정하고 이 화면은 들고 있지 않음(다시 잠그기, 앱 종료 뒤에 남지 않게)
  * 폰에 화면 잠금이 없으면 잠금을 끄고 알림
  * 잠금을 끄지 못하면 앱을 열지 않고 [onKeepLock]로 잠금 화면에 남음
  * [withoutRelock]: 폰 잠금 확인으로 앱이 잠깐 가려지는 동안 다시 잠그지 않게 감쌈
@@ -44,10 +43,13 @@ private enum class LockStep { Enter, NewPin }
 @Composable
 fun LockFlow(
     needsNewPin: Boolean,
+    resetting: Boolean,
     biometricEnabled: Boolean,
     onUnlocked: () -> Unit,
     onKeyMissing: () -> Unit,
     onKeepLock: () -> Unit,
+    onVerifyOwner: () -> Unit,
+    onCancelReset: () -> Unit,
     onLockTurnedOff: (message: String) -> Unit,
     withoutRelock: suspend (suspend () -> AuthResult) -> AuthResult,
     authenticator: DeviceAuthenticator = rememberDeviceAuthenticator()
@@ -57,7 +59,6 @@ fun LockFlow(
     val lockState by lock.state.collectAsStateWithLifecycle()
     val setupState by setup.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    var step by rememberSaveable { mutableStateOf(LockStep.Enter) }
     var asking by rememberSaveable { mutableStateOf(false) }
     val showBiometric = remember(authenticator, biometricEnabled, needsNewPin) {
         biometricEnabled && !needsNewPin && authenticator.biometricStatus() == BiometricStatus.Available
@@ -117,32 +118,29 @@ fun LockFlow(
         }
     }
 
-    when (step) {
-        LockStep.Enter ->
-            LockScreen(
-                state = lockState,
-                showBiometric = showBiometric,
-                biometricKind = biometricKind,
-                onDigit = lock::onDigit,
-                onDelete = lock::onDelete,
-                onBiometric = { scope.launch { unlockWithBiometric() } },
-                onForgot = { asking = true },
-                dots = lockDots
-            )
-
-        LockStep.NewPin -> {
-            val back = { if (!setup.back()) step = LockStep.Enter }
-            BackHandler(onBack = back)
-            // 휴대폰 잠금으로 확인한 뒤에만 오는 화면
-            PinSetupScreen(
-                setupState,
-                onDigit = setup::onDigit,
-                onDelete = setup::onDelete,
-                onBack = back,
-                deviceSecure = true,
-                dots = setupDots
-            )
-        }
+    if (resetting) {
+        val back = { if (!setup.back()) onCancelReset() }
+        BackHandler(onBack = back)
+        // 휴대폰 잠금으로 확인한 뒤에만 오는 화면
+        PinSetupScreen(
+            setupState,
+            onDigit = setup::onDigit,
+            onDelete = setup::onDelete,
+            onBack = back,
+            deviceSecure = true,
+            dots = setupDots
+        )
+    } else {
+        LockScreen(
+            state = lockState,
+            showBiometric = showBiometric,
+            biometricKind = biometricKind,
+            onDigit = lock::onDigit,
+            onDelete = lock::onDelete,
+            onBiometric = { scope.launch { unlockWithBiometric() } },
+            onForgot = { asking = true },
+            dots = lockDots
+        )
     }
     if (asking) {
         ForgotPinSheet(
@@ -153,7 +151,7 @@ fun LockFlow(
                 scope.launch {
                     if (withoutRelock { authenticator.authenticateDeviceOwner(ownerPrompt) } == AuthResult.Success) {
                         setup.reset()
-                        step = LockStep.NewPin
+                        onVerifyOwner()
                     }
                 }
             }

@@ -73,8 +73,8 @@ sealed interface CoverArt {
 sealed interface ExportStage {
     data object Choosing : ExportStage
 
-    /** [finishing]은 마지막 편까지 쓰고 파일을 닫는 중 */
-    data class Working(val done: Int, val total: Int, val finishing: Boolean = false) : ExportStage
+    /** [format]은 만들기 시작할 때 고른 형식, [finishing]은 마지막 편까지 쓰고 파일을 닫는 중 */
+    data class Working(val format: ExportFormat, val done: Int, val total: Int, val finishing: Boolean = false) : ExportStage
 
     /**
      * 다 만든 파일. 여기서 기기에 저장하거나 공유함
@@ -143,8 +143,10 @@ class ExportViewModel(
     val preview: StateFlow<List<ExportPreviewEntry>?> =
         range.flatMapLatest { repository.preview(it, today()) }.stateInSafely(viewModelScope, WhileUiSubscribed, null)
 
-    /** 꾸민 PDF를 쓸 수 있음. 요금제를 모르는 동안은 거짓 */
-    val plus: StateFlow<Boolean> = plans.confirmed.map { it == Plan.PLUS }.stateInSafely(viewModelScope, WhileUiSubscribed, false)
+    /** 꾸민 PDF를 쓸 수 있음. 요금제를 모르는 동안은 null이라 Plus 표시도 그리지 않음 */
+    val plus: StateFlow<Boolean?> =
+        plans.confirmed.map { it?.let { plan -> plan == Plan.PLUS } }
+            .stateInSafely(viewModelScope, WhileUiSubscribed, plans.confirmedNow?.let { it == Plan.PLUS })
 
     private val _coverDraft = MutableStateFlow<CoverDraft?>(null)
 
@@ -239,7 +241,7 @@ class ExportViewModel(
         job =
             // 저장소가 결과로 바꾸지 못한 실패도 알림
             viewModelScope.launchSafely(onFailure = { _events.trySend(ExportEvent.Failed(ExportProgress.Reason.Other)) }) {
-                var latest = ExportStage.Working(0, 0)
+                var latest = ExportStage.Working(choice.format, 0, 0)
                 // 완료 화면에 넘기기 전까지 이 작업이 파일 주인
                 var made: ExportProgress.Done? = null
                 // 진행 화면이 떠 있어야 할 남은 시간
@@ -262,7 +264,7 @@ class ExportViewModel(
                     repository.export(request, today(), text).conflate().collect { progress ->
                         when (progress) {
                             is ExportProgress.Working -> {
-                                latest = ExportStage.Working(progress.done, progress.total)
+                                latest = latest.copy(done = progress.done, total = progress.total)
                                 if (_stage.value is ExportStage.Working) _stage.value = latest
                             }
 

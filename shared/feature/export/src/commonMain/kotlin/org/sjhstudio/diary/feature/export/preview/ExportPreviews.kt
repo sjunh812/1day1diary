@@ -67,7 +67,7 @@ private fun CoverSheet(dark: Boolean) = DiaryTheme(darkTheme = dark) {
 }
 
 @Composable
-private fun Working(dark: Boolean) = DiaryTheme(darkTheme = dark) { ExportWorkingScreen(ExportStage.Working(5, 12), ExportFormat.PDF, {}) }
+private fun Working(dark: Boolean) = DiaryTheme(darkTheme = dark) { ExportWorkingScreen(ExportStage.Working(ExportFormat.PDF, 5, 12), {}) }
 
 @Composable
 private fun Single(dark: Boolean) = DiaryTheme(darkTheme = dark) {

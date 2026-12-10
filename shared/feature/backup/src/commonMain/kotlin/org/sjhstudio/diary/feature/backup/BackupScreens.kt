@@ -32,6 +32,7 @@ import io.github.vinceglb.filekit.source
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
@@ -716,7 +717,10 @@ fun BackupOptionsRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
         viewModel.accountChanges.collect { change ->
             when (change) {
                 AccountChange.CHANGED -> back()
-                AccountChange.BUSY -> toast.show(busy)
+
+                // 알림이 떠 있어도 바뀐 계정은 바로 돌아가 보여 줌
+                AccountChange.BUSY -> launch { toast.show(busy) }
+
                 AccountChange.KEPT -> Unit
             }
         }

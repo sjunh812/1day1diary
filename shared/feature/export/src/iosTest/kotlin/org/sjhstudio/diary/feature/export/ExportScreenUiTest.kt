@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -22,12 +24,14 @@ import org.sjhstudio.diary.core.export.ExportProgress
 import org.sjhstudio.diary.core.export.ExportRange
 import org.sjhstudio.diary.feature.export.resources.Res
 import org.sjhstudio.diary.feature.export.resources.export_action
+import org.sjhstudio.diary.feature.export.resources.export_action_one
 import org.sjhstudio.diary.feature.export.resources.export_cancel
 import org.sjhstudio.diary.feature.export.resources.export_cover
 import org.sjhstudio.diary.feature.export.resources.export_decorate
 import org.sjhstudio.diary.feature.export.resources.export_empty
 import org.sjhstudio.diary.feature.export.resources.export_font_left_out
 import org.sjhstudio.diary.feature.export.resources.export_last_month
+import org.sjhstudio.diary.feature.export.resources.export_plus
 import org.sjhstudio.diary.feature.export.resources.export_progress_value
 import org.sjhstudio.diary.feature.export.resources.export_save
 import org.sjhstudio.diary.feature.export.resources.export_saved
@@ -42,7 +46,7 @@ class ExportScreenUiTest {
     private fun Screen(
         count: Int?,
         choice: ExportChoice = ExportChoice(),
-        plus: Boolean = false,
+        plus: Boolean? = false,
         fontLeftOut: Boolean = false,
         onFormat: (ExportFormat) -> Unit = {},
         onRange: (ExportRange) -> Unit = {},
@@ -77,6 +81,37 @@ class ExportScreenUiTest {
 
         onNodeWithText(action).assertIsEnabled().performClick()
         assertEquals(1, exported)
+    }
+
+    /** 세기 전에는 0편으로 보이지 않게 편 수 없이 */
+    @Test
+    fun before_counting_no_number_is_shown() = runComposeUiTest {
+        var zero = ""
+        var plain = ""
+        var empty = ""
+        setContent {
+            zero = pluralStringResource(Res.plurals.export_action, 0, "0")
+            plain = stringResource(Res.string.export_action_one)
+            empty = stringResource(Res.string.export_empty)
+            Screen(null)
+        }
+
+        onNodeWithText(zero).assertDoesNotExist()
+        onNodeWithText(empty).assertDoesNotExist()
+        // 상단 바 제목과 같은 글이라 버튼만
+        onNode(hasText(plain) and hasClickAction()).assertIsNotEnabled()
+    }
+
+    /** 요금제를 모르는 동안은 Plus 표시를 그리지 않음 */
+    @Test
+    fun no_plus_badge_until_the_plan_is_known() = runComposeUiTest {
+        var badge = ""
+        setContent {
+            badge = stringResource(Res.string.export_plus)
+            Screen(3, plus = null)
+        }
+
+        onNodeWithText(badge).assertDoesNotExist()
     }
 
     @Test
@@ -165,7 +200,7 @@ class ExportScreenUiTest {
         setContent {
             value = pluralStringResource(Res.plurals.export_progress_value, 12, "5", "12")
             cancel = stringResource(Res.string.export_cancel)
-            DiaryTheme(darkTheme = false) { ExportWorkingScreen(ExportStage.Working(5, 12), ExportFormat.PDF, { cancelled = true }) }
+            DiaryTheme(darkTheme = false) { ExportWorkingScreen(ExportStage.Working(ExportFormat.PDF, 5, 12), { cancelled = true }) }
         }
 
         onNodeWithText(value).assertExists()

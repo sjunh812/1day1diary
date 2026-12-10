@@ -49,6 +49,7 @@ import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.PhotoLimit
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.Plan
+import org.sjhstudio.diary.core.model.RemovedPhoto
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.model.currentDate
 import org.sjhstudio.diary.core.model.orElseOnFailure
@@ -270,10 +271,10 @@ class WriteViewModel(
     private val _events = Channel<WriteEvent>(Channel.BUFFERED)
     val events: Flow<WriteEvent> = _events.receiveAsFlow()
 
-    // 사진을 뺄 때마다 한 번. 화면이 [되돌리기] 토스트를 띄움
+    // 사진을 뺄 때마다 한 번. 화면이 그 사진의 [되돌리기] 토스트를 띄움
     // 상태로 두면 화면을 다시 그릴 때(회전, 잠금 풀기, 결제 화면에서 돌아오기) 토스트가 또 뜸
-    private val _photoRemovals = Channel<Unit>(Channel.CONFLATED)
-    val photoRemovals: Flow<Unit> = _photoRemovals.receiveAsFlow()
+    private val _photoRemovals = Channel<RemovedPhoto>(Channel.BUFFERED)
+    val photoRemovals: Flow<RemovedPhoto> = _photoRemovals.receiveAsFlow()
 
     // 저장 실패 안내는 [저장]을 다시 누르라고 하니 사진 빼기·닫기 같은 일은 따로 알림
     private val _failures = Channel<WriteFailure>(Channel.BUFFERED)
@@ -343,9 +344,6 @@ class WriteViewModel(
     private var photoWait: Job? = null
 
     private var checklistWait: Job? = null
-
-    /** 마지막으로 뺀 사진과 자리. 되돌리기용 */
-    private var undoRemove: Pair<DraftPhoto, Int>? = null
 
     /** 전에 남겨 둔 임시 저장본을 이어 열기 */
     private var resumed = false
@@ -644,20 +642,18 @@ class WriteViewModel(
      */
     fun removePhoto(photo: DraftPhoto, index: Int) {
         write(WriteFailure.PHOTO_REMOVE) {
-            val removed = drafts.removePhoto(key, photo.fileName, index) ?: return@write
-            undoRemove = removed to index
-            _photoRemovals.send(Unit)
+            drafts.removePhoto(key, photo.fileName, index)?.let { _photoRemovals.send(it) }
         }
     }
 
     /**
-     * 방금 뺀 사진을 원래 자리에 되돌림
+     * [removed]를 원래 자리에 되돌림. 못 넣으면 실패 안내
      * 사진 칸의 빼기 단추가 72 칸의 절반 가까이를 덮어 잘못 누르기 쉬움(TDS 토스트의 되돌리기)
      */
-    fun undoRemovePhoto() {
-        val (photo, index) = undoRemove ?: return
-        undoRemove = null
-        write(WriteFailure.PHOTO_UNDO) { drafts.restorePhoto(key, photo, index) }
+    fun undoRemovePhoto(removed: RemovedPhoto) {
+        viewModelScope.launchSafely {
+            if (!orElseOnFailure(false) { drafts.restorePhoto(key, removed) }) _failures.send(WriteFailure.PHOTO_UNDO)
+        }
     }
 
     /** [from]번째 사진을 [by]칸 옮김. 범위는 지금 목록으로 자름(화면이 쥔 목록은 옛것일 수 있음) */

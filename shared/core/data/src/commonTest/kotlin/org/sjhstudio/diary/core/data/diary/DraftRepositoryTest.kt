@@ -34,10 +34,10 @@ import org.sjhstudio.diary.core.database.asModel
 import org.sjhstudio.diary.core.model.AddPhotosResult
 import org.sjhstudio.diary.core.model.Checklist
 import org.sjhstudio.diary.core.model.DraftKey
-import org.sjhstudio.diary.core.model.DraftPhoto
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.PhotoLimit
+import org.sjhstudio.diary.core.model.RemovedPhoto
 import org.sjhstudio.diary.core.platform.ImageSize
 import org.sjhstudio.diary.core.testing.TestClock
 
@@ -448,11 +448,29 @@ class DraftRepositoryTest {
         val before = assertNotNull(repository.draft(DraftKey.New()).first()).photos
 
         val removed = assertNotNull(repository.removeAt(DraftKey.New(), 1))
-        assertEquals(before[1], removed)
-        assertEquals(true, repository.restorePhoto(DraftKey.New(), removed, 1))
+        assertEquals(before[1], removed.photo)
+        assertEquals(true, repository.restorePhoto(DraftKey.New(), removed))
 
         assertEquals(before, repository.draft(DraftKey.New()).first()?.photos)
         assertEquals(listOf(0, 1, 2), db.draftDao().media(DraftKey.New().value).map { it.sortOrder })
+    }
+
+    /**
+     * 옛 앱에서 무료 한도보다 많이 넣은 일기도 뺀 사진을 되돌림
+     * 되돌리기는 새 사진이 아니라 방금 뺀 사진이라 한도를 보지 않음
+     */
+    @Test
+    fun a_removed_photo_comes_back_even_over_the_limit() = runTest {
+        db.seed(entry("e1"))
+        db.seedPhotos(*Array(PhotoLimit.FREE + 2) { photo("p$it", "e1", it, legacyPath = "/old/p$it.jpg") })
+        repository.openEdit("e1")
+        val key = DraftKey.Edit("e1")
+        val before = assertNotNull(repository.draft(key).first()).photos
+
+        val removed = assertNotNull(repository.removeAt(key, 3))
+        assertEquals(true, repository.restorePhoto(key, removed))
+
+        assertEquals(before, repository.draft(key).first()?.photos)
     }
 
     /** 이미 빠진 사진을 빼면 아무것도 돌려주지 않음 */
@@ -647,5 +665,5 @@ private const val ROUNDS = 30
 private const val WAIT_MILLIS = 300L
 
 /** 지금 [index]번째 사진을 뺌 */
-internal suspend fun DraftRepository.removeAt(key: DraftKey, index: Int): DraftPhoto? =
+internal suspend fun DraftRepository.removeAt(key: DraftKey, index: Int): RemovedPhoto? =
     removePhoto(key, requireNotNull(draft(key).first()).photos[index].fileName, index)

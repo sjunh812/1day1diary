@@ -81,6 +81,7 @@ import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.source
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -326,11 +327,14 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
             save
         }
     // 사진을 빼면 5초 동안 되돌릴 수 있음(TDS 토스트, 버튼이 있으면 5초)
+    // 연달아 빼면 앞 토스트를 걷고 방금 뺀 사진의 토스트를 띄움
     val toast = remember { DiaryToastState() }
     val removedMessage = stringResource(Res.string.write_photo_removed)
     val undoLabel = stringResource(Res.string.write_photo_undo)
     LaunchedEffect(vm) {
-        vm.photoRemovals.collect { if (toast.show(removedMessage, undoLabel) == DiaryToastResult.ActionPerformed) vm.undoRemovePhoto() }
+        vm.photoRemovals.collectLatest { removed ->
+            if (toast.show(removedMessage, undoLabel) == DiaryToastResult.ActionPerformed) vm.undoRemovePhoto(removed)
+        }
     }
     val failureMessages = WriteFailure.entries.associateWith { stringResource(it.message) }
     LaunchedEffect(vm) {

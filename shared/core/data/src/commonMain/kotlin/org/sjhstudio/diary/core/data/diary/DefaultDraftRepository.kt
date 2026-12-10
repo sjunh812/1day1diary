@@ -25,6 +25,7 @@ import org.sjhstudio.diary.core.model.DraftPhoto
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.PhotoLimit
 import org.sjhstudio.diary.core.model.PickedImage
+import org.sjhstudio.diary.core.model.RemovedPhoto
 import org.sjhstudio.diary.core.model.richtext.RichTextSanitizer
 import org.sjhstudio.diary.core.model.richtext.toPlainText
 
@@ -90,8 +91,7 @@ class DefaultDraftRepository(
         // 화면이 더하는 사이 저장이나 버리기로 임시 저장본이 지워졌으면 붙일 곳이 없음
         if (drafts.get(key.value) == null) return@inOrder AddPhotosResult.Added(0, failed = picked.size)
         val limit = photoLimit()
-        val fixed = (key as? DraftKey.Edit)?.let { edit -> media.forEntry(edit.entryId).count { it.status != MediaStatus.NORMAL.id } } ?: 0
-        val room = (limit - drafts.media(key.value).size - fixed).coerceAtLeast(0)
+        val room = (limit - photoCount(key)).coerceAtLeast(0)
         var added = 0
         var failed = 0
         for (image in picked.take(room)) {
@@ -116,17 +116,26 @@ class DefaultDraftRepository(
         }
     }
 
-    override suspend fun removePhoto(key: DraftKey, fileName: String, near: Int): DraftPhoto? = inOrder(key) {
-        drafts.removeMedia(key.value, fileName, near)?.let { DraftPhoto(it.fileName, it.sha256, it.width, it.height, it.byteSize) }
+    override suspend fun removePhoto(key: DraftKey, fileName: String, near: Int): RemovedPhoto? = inOrder(key) {
+        val before = photoCount(key)
+        drafts.removeMedia(key.value, fileName, near)?.let {
+            RemovedPhoto(DraftPhoto(it.fileName, it.sha256, it.width, it.height, it.byteSize), near, before)
+        }
     }
 
-    override suspend fun restorePhoto(key: DraftKey, photo: DraftPhoto, index: Int): Boolean = inOrder(key) {
+    override suspend fun restorePhoto(key: DraftKey, removed: RemovedPhoto): Boolean = inOrder(key) {
         if (drafts.get(key.value) == null) return@inOrder false
-        val fixed = (key as? DraftKey.Edit)?.let { edit -> media.forEntry(edit.entryId).count { it.status != MediaStatus.NORMAL.id } } ?: 0
-        if (drafts.media(key.value).size + fixed >= photoLimit()) return@inOrder false
+        if (photoCount(key) >= maxOf(photoLimit(), removed.countBefore)) return@inOrder false
+        val photo = removed.photo
         val row = DraftMediaEntity(key.value, photo.fileName, photo.sha256, photo.width, photo.height, photo.byteSize, sortOrder = 0)
-        drafts.insertMediaAt(key.value, row, index)
+        drafts.insertMediaAt(key.value, row, removed.index)
         true
+    }
+
+    /** 한도로 세는 사진 수. 수정이면 임시 저장본에 없는 찾을 수 없는 옛 사진까지 */
+    private suspend fun photoCount(key: DraftKey): Int {
+        val fixed = (key as? DraftKey.Edit)?.let { edit -> media.forEntry(edit.entryId).count { it.status != MediaStatus.NORMAL.id } } ?: 0
+        return drafts.media(key.value).size + fixed
     }
 
     override suspend fun reorderPhotos(key: DraftKey, order: List<Int>) = inOrder(key) { drafts.reorderMedia(key.value, order) }

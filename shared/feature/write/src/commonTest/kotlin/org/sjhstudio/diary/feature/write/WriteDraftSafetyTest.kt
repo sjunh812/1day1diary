@@ -31,6 +31,7 @@ import org.sjhstudio.diary.core.model.Draft
 import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.PickedImage
+import org.sjhstudio.diary.core.model.RemovedPhoto
 import org.sjhstudio.diary.core.testing.FakeDraftRepository
 import org.sjhstudio.diary.core.testing.TestClock
 
@@ -253,21 +254,38 @@ class WriteDraftSafetyTest {
         advanceUntilIdle()
         val before = repository.saved.single().photos
 
-        val removals = mutableListOf<Unit>()
+        val removals = mutableListOf<RemovedPhoto>()
         backgroundScope.launch { vm.photoRemovals.collect { removals += it } }
         vm.removePhoto(vm.state.value.photos[1], 1)
         advanceUntilIdle()
         assertEquals(1, removals.size)
         assertEquals(2, repository.saved.single().photos.size)
 
-        vm.undoRemovePhoto()
+        vm.undoRemovePhoto(removals.single())
         advanceUntilIdle()
         assertEquals(before, repository.saved.single().photos)
+    }
 
-        // 한 번 되돌린 뒤에는 다시 눌러도 아무것도 하지 않음
-        vm.undoRemovePhoto()
+    /** 연달아 빼도 토스트마다 자기 사진을 되돌림 */
+    @Test
+    fun each_undo_brings_back_its_own_photo() = runTest(dispatcher) {
+        val repository = FakeDraftRepository()
+        val vm = vm(repository)
         advanceUntilIdle()
-        assertEquals(before, repository.saved.single().photos)
+        FakeEditor(vm).type("<p>글</p>")
+        vm.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }, PickedImage { byteArrayOf(3) }))
+        advanceUntilIdle()
+        val before = repository.saved.single().photos
+        val removals = mutableListOf<RemovedPhoto>()
+        backgroundScope.launch { vm.photoRemovals.collect { removals += it } }
+
+        vm.removePhoto(before[1], 1)
+        vm.removePhoto(before[2], 1)
+        advanceUntilIdle()
+        vm.undoRemovePhoto(removals.first())
+        advanceUntilIdle()
+
+        assertEquals(listOf(before[0], before[1]), repository.saved.single().photos)
     }
 
     @Test

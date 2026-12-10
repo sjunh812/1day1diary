@@ -23,14 +23,16 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
@@ -41,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import org.sjhstudio.diary.core.designsystem.theme.pretendardFamily
 
@@ -114,10 +117,27 @@ fun DiaryPageSheet(modifier: Modifier = Modifier, paper: Color = Color.White, co
 fun DiaryBookStack(cover: @Composable () -> Unit, page: @Composable () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.size(BOOK_WIDTH, PAGE_HEIGHT + STACK_Y).clearAndSetSemantics {}) {
         // 표지 그림이 종이를 덮어 흰 바탕을 깔면 기울인 가장자리에 흰 테가 비침
-        DiaryPageSheet(Modifier.align(Alignment.TopStart).rotate(COVER_TILT), paper = Color.Transparent, content = cover)
-        DiaryPageSheet(Modifier.align(Alignment.TopEnd).rotate(PAGE_TILT), content = page)
+        DiaryPageSheet(Modifier.align(Alignment.TopStart).tilted(COVER_TILT), paper = Color.Transparent, content = cover)
+        DiaryPageSheet(Modifier.align(Alignment.TopEnd).tilted(PAGE_TILT), content = page)
     }
 }
+
+/**
+ * 종이를 똑바로 그린 그림을 통째로 기울임
+ * 기울인 채 자르면 가장자리가 계단마다 물결쳐, 그림자까지 담을 투명 여백을 두고 그림째 돌림
+ * 차지하는 자리는 종이 크기 그대로
+ */
+private fun Modifier.tilted(degrees: Float): Modifier = this
+    .layout { measurable, constraints ->
+        val margin = TILT_MARGIN.roundToPx()
+        val placeable = measurable.measure(constraints.offset(margin * 2, margin * 2))
+        layout(placeable.width - margin * 2, placeable.height - margin * 2) { placeable.place(-margin, -margin) }
+    }
+    .graphicsLayer {
+        rotationZ = degrees
+        compositingStrategy = CompositingStrategy.Offscreen
+    }
+    .padding(TILT_MARGIN)
 
 /**
  * 꾸민 PDF 첫 쪽. 머리말, 기분 얼굴과 테마 색 날짜, 쓴 서식, 쪽 번호
@@ -275,6 +295,9 @@ private val HEADER_TOP = 9.dp
 private val FACE = 6.dp
 private val FACE_GAP = 2.dp
 private val SHADOW = 4.dp
+
+// 그림자 번짐까지 담는 투명 여백
+private val TILT_MARGIN = SHADOW * 2
 private val SHADOW_COLOR = Color(0x1A1A1A26)
 private val STACK_X = 12.dp
 private val STACK_Y = 6.dp

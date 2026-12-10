@@ -59,6 +59,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryChip
 import org.sjhstudio.diary.core.designsystem.component.DiaryDecoratedPage
+import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.component.DiaryNote
 import org.sjhstudio.diary.core.designsystem.component.DiaryNoteBox
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageStack
@@ -123,6 +124,9 @@ import org.sjhstudio.diary.feature.export.resources.export_empty
 import org.sjhstudio.diary.feature.export.resources.export_failed
 import org.sjhstudio.diary.feature.export.resources.export_file_prefix
 import org.sjhstudio.diary.feature.export.resources.export_finishing
+import org.sjhstudio.diary.feature.export.resources.export_font_confirm_make
+import org.sjhstudio.diary.feature.export.resources.export_font_confirm_message
+import org.sjhstudio.diary.feature.export.resources.export_font_confirm_title
 import org.sjhstudio.diary.feature.export.resources.export_font_left_out
 import org.sjhstudio.diary.feature.export.resources.export_format
 import org.sjhstudio.diary.feature.export.resources.export_last_month
@@ -323,6 +327,7 @@ fun ExportScreen(
 ) {
     val colors = DiaryTheme.colors
     var picking by rememberSaveable { mutableStateOf(false) }
+    var askFont by rememberSaveable { mutableStateOf(false) }
     val decorated = choice.decorated && plus == true && choice.format == ExportFormat.PDF
     val period = exportTitle(choice.range, text, today, titlePeriod)
     val accent = DiaryTheme.brand.light.accent
@@ -338,7 +343,8 @@ fun ExportScreen(
                         } else {
                             pluralStringResource(Res.plurals.export_action, count, count.grouped())
                         },
-                        onExport,
+                        // 고른 글꼴이 빠지는 꾸민 PDF는 만들기 전에 알림
+                        { if (decorated && fontLeftOut) askFont = true else onExport() },
                         Modifier.fillMaxWidth(),
                         size = DiaryButtonSize.XLarge,
                         enabled = !busy && (count ?: 0) > 0
@@ -436,6 +442,18 @@ fun ExportScreen(
             onPickPhoto = cover.onPickPhoto,
             onDone = cover.onDone,
             onDismiss = cover.onDismiss
+        )
+    }
+    if (askFont) {
+        DiaryDialog(
+            title = stringResource(Res.string.export_font_confirm_title),
+            message = stringResource(Res.string.export_font_confirm_message),
+            confirmLabel = stringResource(Res.string.export_font_confirm_make),
+            onConfirm = {
+                askFont = false
+                onExport()
+            },
+            onDismiss = { askFont = false }
         )
     }
     if (picking) {

@@ -48,6 +48,9 @@
     <string name="export_decorate">Diseñar como libro</string>
     <string name="export_decorate_body">Añade portada y tus estados de ánimo, como un libro.</string>
     <string name="export_font_left_out">Tu fuente no se puede incluir en el PDF, así que se usa Pretendard</string>
+    <string name="export_font_confirm_title">Tu fuente no se puede incluir en el PDF</string>
+    <string name="export_font_confirm_message">Solo el PDF usará Pretendard. La fuente de la app no cambia.</string>
+    <string name="export_font_confirm_make">Crear</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">Portada</string>
     <string name="export_cover_value">%1$s · %2$s</string>

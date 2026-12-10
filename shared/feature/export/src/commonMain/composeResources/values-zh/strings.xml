@@ -48,6 +48,9 @@
     <string name="export_decorate">做成書本樣式</string>
     <string name="export_decorate_body">加入封面與心情，做成像書一樣。</string>
     <string name="export_font_left_out">所選字型無法放入 PDF，將改用 Pretendard 製作</string>
+    <string name="export_font_confirm_title">所選字型無法放入 PDF</string>
+    <string name="export_font_confirm_message">只有 PDF 會改用 Pretendard，App 內的字型不變。</string>
+    <string name="export_font_confirm_make">製作</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">封面</string>
     <string name="export_cover_value">%1$s · %2$s</string>

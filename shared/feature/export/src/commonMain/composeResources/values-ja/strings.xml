@@ -48,6 +48,9 @@
     <string name="export_decorate">本のように飾る</string>
     <string name="export_decorate_body">表紙と気分を入れて、本のように仕上げます。</string>
     <string name="export_font_left_out">選んだフォントはPDFに入れられないため、Pretendardで作成します</string>
+    <string name="export_font_confirm_title">選んだフォントはPDFに入れられません</string>
+    <string name="export_font_confirm_message">PDFだけPretendardで作成します。アプリのフォントはそのままです。</string>
+    <string name="export_font_confirm_make">作成</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">表紙</string>
     <string name="export_cover_value">%1$s · %2$s</string>

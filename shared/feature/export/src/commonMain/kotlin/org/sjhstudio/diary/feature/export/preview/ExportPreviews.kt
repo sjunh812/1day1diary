@@ -3,6 +3,8 @@ package org.sjhstudio.diary.feature.export.preview
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.export.ExportFormat
@@ -19,6 +21,10 @@ import org.sjhstudio.diary.feature.export.ExportScreen
 import org.sjhstudio.diary.feature.export.ExportStage
 import org.sjhstudio.diary.feature.export.ExportWorkingScreen
 import org.sjhstudio.diary.feature.export.rememberExportText
+import org.sjhstudio.diary.feature.export.resources.Res
+import org.sjhstudio.diary.feature.export.resources.export_font_confirm_make
+import org.sjhstudio.diary.feature.export.resources.export_font_confirm_message
+import org.sjhstudio.diary.feature.export.resources.export_font_confirm_title
 
 private val Today = LocalDate(2026, 11, 30)
 
@@ -103,6 +109,26 @@ private fun ExportFontLeftOutLight() = Decorated(false, fontLeftOut = true)
 @Preview(locale = "ko")
 @Composable
 private fun ExportFontLeftOutDark() = Decorated(true, fontLeftOut = true)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportFontConfirmLight() = FontConfirm(false)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportFontConfirmDark() = FontConfirm(true)
+
+/** 꾸민 PDF에 넣지 못하는 글꼴일 때 만들기 전에 뜨는 확인 창 */
+@Composable
+private fun FontConfirm(dark: Boolean) = DiaryTheme(darkTheme = dark) {
+    DiaryDialog(
+        title = stringResource(Res.string.export_font_confirm_title),
+        message = stringResource(Res.string.export_font_confirm_message),
+        confirmLabel = stringResource(Res.string.export_font_confirm_make),
+        onConfirm = {},
+        onDismiss = {}
+    )
+}
 
 @Preview(locale = "ko")
 @Composable

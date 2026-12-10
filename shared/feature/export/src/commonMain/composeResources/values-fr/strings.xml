@@ -48,6 +48,9 @@
     <string name="export_decorate">Mettre en page comme un livre</string>
     <string name="export_decorate_body">Ajoute une couverture et vos humeurs, comme un livre.</string>
     <string name="export_font_left_out">Votre police ne peut pas être intégrée au PDF, Pretendard est donc utilisée</string>
+    <string name="export_font_confirm_title">Votre police ne peut pas être intégrée au PDF</string>
+    <string name="export_font_confirm_message">Seul le PDF utilise Pretendard. La police de l’app ne change pas.</string>
+    <string name="export_font_confirm_make">Créer</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">Couverture</string>
     <string name="export_cover_value">%1$s · %2$s</string>

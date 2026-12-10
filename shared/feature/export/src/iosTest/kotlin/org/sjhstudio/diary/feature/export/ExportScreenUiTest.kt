@@ -29,6 +29,8 @@ import org.sjhstudio.diary.feature.export.resources.export_cancel
 import org.sjhstudio.diary.feature.export.resources.export_cover
 import org.sjhstudio.diary.feature.export.resources.export_decorate
 import org.sjhstudio.diary.feature.export.resources.export_empty
+import org.sjhstudio.diary.feature.export.resources.export_font_confirm_make
+import org.sjhstudio.diary.feature.export.resources.export_font_confirm_title
 import org.sjhstudio.diary.feature.export.resources.export_font_left_out
 import org.sjhstudio.diary.feature.export.resources.export_last_month
 import org.sjhstudio.diary.feature.export.resources.export_plus
@@ -112,6 +114,46 @@ class ExportScreenUiTest {
         }
 
         onNodeWithText(badge).assertDoesNotExist()
+    }
+
+    /** 꾸민 PDF에 넣지 못하는 글꼴이면 만들기 전에 확인 창으로 알리고, [만들기]를 눌러야 만듦 */
+    @Test
+    fun a_font_left_out_is_confirmed_before_making() = runComposeUiTest {
+        var action = ""
+        var title = ""
+        var make = ""
+        var exported = 0
+        setContent {
+            action = pluralStringResource(Res.plurals.export_action, 3, "3")
+            title = stringResource(Res.string.export_font_confirm_title)
+            make = stringResource(Res.string.export_font_confirm_make)
+            Screen(3, choice = ExportChoice(decorated = true), plus = true, fontLeftOut = true, onExport = { exported++ })
+        }
+
+        onNode(hasText(action) and hasClickAction()).performClick()
+        onNodeWithText(title).assertExists()
+        assertEquals(0, exported)
+
+        onNodeWithText(make).performClick()
+        assertEquals(1, exported)
+        onNodeWithText(title).assertDoesNotExist()
+    }
+
+    /** 꾸미기를 끈 PDF는 글꼴을 넣지 않아 묻지 않음 */
+    @Test
+    fun a_plain_pdf_does_not_ask_about_the_font() = runComposeUiTest {
+        var action = ""
+        var title = ""
+        var exported = 0
+        setContent {
+            action = pluralStringResource(Res.plurals.export_action, 3, "3")
+            title = stringResource(Res.string.export_font_confirm_title)
+            Screen(3, plus = true, fontLeftOut = true, onExport = { exported++ })
+        }
+
+        onNode(hasText(action) and hasClickAction()).performClick()
+        onNodeWithText(title).assertDoesNotExist()
+        assertEquals(1, exported)
     }
 
     @Test

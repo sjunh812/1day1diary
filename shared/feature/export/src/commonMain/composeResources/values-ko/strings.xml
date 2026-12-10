@@ -48,6 +48,9 @@
     <string name="export_decorate">책처럼 꾸미기</string>
     <string name="export_decorate_body">표지와 기분을 넣어 책처럼 꾸며요.</string>
     <string name="export_font_left_out">고른 글꼴은 PDF에 넣을 수 없어 Pretendard로 만들어요</string>
+    <string name="export_font_confirm_title">고른 글꼴은 PDF에 넣을 수 없어요</string>
+    <string name="export_font_confirm_message">PDF만 Pretendard로 만들어요. 앱의 글꼴은 그대로예요.</string>
+    <string name="export_font_confirm_make">만들기</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">표지</string>
     <string name="export_cover_value">%1$s · %2$s</string>

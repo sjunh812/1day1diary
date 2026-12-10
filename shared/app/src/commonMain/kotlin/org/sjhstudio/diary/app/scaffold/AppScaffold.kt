@@ -14,11 +14,16 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -782,7 +787,13 @@ private fun Content(
         )
     // 다른 탭 첫 화면에서 뒤로 가면 홈으로
     BackHandler(enabled = nav.backGoesHome, onBack = pop)
-    Box(modifier.background(DiaryTheme.colors.scrim.copy(alpha = 1f))) {
+    // 가로 화면의 옆 내비게이션 바·카메라 자리는 여기서 한 번 비움. 레일과 화면이 그 밑에 깔리지 않게
+    Box(
+        modifier
+            .background(DiaryTheme.colors.canvas)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .background(DiaryTheme.colors.scrim.copy(alpha = 1f))
+    ) {
         rail?.invoke()
         // 탭마다 따로 그림. 홈으로 돌아갈 때 뒤로 가기 전환을 타지 않게
         key(nav.tab) {

@@ -7,11 +7,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -52,6 +56,24 @@ class DiaryNavigationTest {
         }
     }
 
+    /** 앱 틀은 탭 바·레일을 재지 않고 이 값만큼 비움. 실제 크기와 어긋나면 화면이 탭 바에 가리거나 뜸 */
+    @Test
+    fun bar_and_rail_take_the_space_the_shell_leaves() = runComposeUiTest {
+        var barHeight = 0.dp
+        setContent {
+            barHeight = diaryNavigationBarHeight()
+            DiaryTheme(darkTheme = false) {
+                Box(Modifier.width(360.dp).height(640.dp)) {
+                    DiaryNavigationBar(items(labels.getValue("ko")), selected = 0, onSelect = {}, Modifier.testTag(BAR))
+                    DiaryNavigationRail(items(labels.getValue("ko")), selected = 0, onSelect = {}, Modifier.testTag(RAIL))
+                }
+            }
+        }
+
+        onNodeWithTag(BAR).assertHeightIsEqualTo(barHeight)
+        onNodeWithTag(RAIL).assertWidthIsEqualTo(DiaryRailWidth)
+    }
+
     private fun items(names: List<String>) = names.map { DiaryNavItem(it, DiaryIcons.TabHome, DiaryIcons.TabHomeSelected) }
 
     private fun clippedLabels(fontScale: Float, content: @Composable () -> Unit): List<String> {
@@ -81,3 +103,6 @@ class DiaryNavigationTest {
     // 그래서 글자 높이가 칸보다 큰지, 글자가 제 폭보다 좁게 보이는지로 잘림을 봄
     private fun TextLayoutResult.isClipped() = didOverflowHeight || multiParagraph.maxIntrinsicWidth > size.width + 0.5f
 }
+
+private const val BAR = "bar"
+private const val RAIL = "rail"

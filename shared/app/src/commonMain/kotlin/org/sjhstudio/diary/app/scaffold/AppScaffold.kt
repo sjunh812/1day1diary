@@ -151,11 +151,13 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryNavItem
 import org.sjhstudio.diary.core.designsystem.component.DiaryNavigationBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryNavigationRail
 import org.sjhstudio.diary.core.designsystem.component.DiaryRailMinWidth
+import org.sjhstudio.diary.core.designsystem.component.DiaryRailWidth
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastResult
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.DiaryWriteButton
 import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
+import org.sjhstudio.diary.core.designsystem.component.diaryNavigationBarHeight
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -325,9 +327,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
             ).focusRequester(keyTarget).focusTarget()
         // 화면 칸은 폭이 바뀌어도 같은 자리에 둠. 갈라 두면 접거나 돌릴 때 쓰던 화면이 새로 만들어짐
         // 레일과 탭 바는 위에 얹음. 쓰기로 넘어갈 때 사라져도 지난 화면이 밀리지 않음
-        val density = LocalDensity.current
-        var railWidth by remember { mutableStateOf(Dp.Hairline) }
-        var barHeight by remember { mutableStateOf(Dp.Hairline) }
+        val barHeight = diaryNavigationBarHeight()
         val tabsShown = !wide && nav.current.size <= 1
         val barInset = if (tabsShown) barHeight else Dp.Hairline
         // 토스트가 떠 있는 동안 쓰기 버튼을 그 위로 올림. 토스트는 제자리에 뜨고 버튼은 가리지 않음
@@ -337,12 +337,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
         val barItems by rememberUpdatedState(items)
         val barSelect by rememberUpdatedState(onSelect)
         val bar = remember {
-            movableContentOf { selected: Int ->
-                val barDensity = LocalDensity.current
-                Box(Modifier.onSizeChanged { barHeight = with(barDensity) { it.height.toDp() } }) {
-                    DiaryNavigationBar(barItems, selected, barSelect)
-                }
-            }
+            movableContentOf { selected: Int -> DiaryNavigationBar(barItems, selected, barSelect) }
         }
         // 토스트와 같은 때, 같은 곡선으로 움직임. 토스트가 사라질 때는 같이 짧게 내려옴
         val toastShown = toast.current != null
@@ -356,7 +351,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
         )
         Box(Modifier.fillMaxSize().then(shortcuts)) {
             CompositionLocalProvider(
-                LocalRailWidth provides if (wide) railWidth else Dp.Hairline,
+                LocalRailWidth provides if (wide) DiaryRailWidth else Dp.Hairline,
                 LocalTabBarHeight provides if (wide) Dp.Hairline else barHeight,
                 LocalTabReselect provides nav.reselected,
                 LocalRootChrome provides
@@ -406,11 +401,9 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
                                     } else {
                                         Modifier
                                     }
-                                Box(covered.onSizeChanged { railWidth = with(density) { it.width.toDp() } }) {
-                                    DiaryNavigationRail(items, selected, onSelect, header = {
-                                        DiaryWriteButton(writeLabel, onWrite, Modifier.padding(bottom = DiarySpacing.x8 + DiarySpacing.x1))
-                                    })
-                                }
+                                DiaryNavigationRail(items, selected, onSelect, covered, header = {
+                                    DiaryWriteButton(writeLabel, onWrite, Modifier.padding(bottom = DiarySpacing.x8 + DiarySpacing.x1))
+                                })
                             }
                         } else {
                             null

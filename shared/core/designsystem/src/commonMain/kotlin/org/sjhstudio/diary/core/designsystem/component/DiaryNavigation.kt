@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -41,6 +44,20 @@ class DiaryNavItem(val label: String, val icon: ImageVector, val selectedIcon: I
 /** 이 폭부터 하단 탭 대신 레일(`docs/design.md` 넓은 화면, M3 medium 600dp) */
 val DiaryRailMinWidth: Dp = 600.dp
 
+private val NavEdge = 1.dp
+private val BarRowHeight = 64.dp
+private val RailColumnWidth = 80.dp
+
+/** 레일이 차지하는 폭. 칸 80 + 오른쪽 경계선 */
+val DiaryRailWidth: Dp = RailColumnWidth + NavEdge
+
+/**
+ * 하단 탭이 차지하는 높이. 위 경계선 + 64 + 시스템 내비게이션
+ * 재지 않고 바로 셈. 재면 다시 그린 첫 장면에 0이라 화면이 튐
+ */
+@Composable
+fun diaryNavigationBarHeight(): Dp = NavEdge + BarRowHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
 /**
  * 창 폭에 맞는 화면 좌우 여백을 안쪽 화면에 줌(`docs/design.md` 간격)
  * 레일이 나오는 폭부터 24.
@@ -62,12 +79,12 @@ fun ProvideScreenGutter(content: @Composable () -> Unit) {
 fun DiaryNavigationBar(items: List<DiaryNavItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
     Column(modifier.fillMaxWidth().background(colors.canvas)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.line))
+        Box(Modifier.fillMaxWidth().height(NavEdge).background(colors.line))
         Row(
             Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .height(64.dp)
+                .height(BarRowHeight)
                 .padding(start = DiarySpacing.x3, end = DiarySpacing.x3, top = 8.dp),
             verticalAlignment = Alignment.Top
         ) {
@@ -96,18 +113,20 @@ fun DiaryNavigationRail(
     val colors = DiaryTheme.colors
     Row(modifier.fillMaxHeight().background(colors.canvas)) {
         Column(
-            Modifier.width(80.dp).fillMaxHeight().systemBarsPadding().verticalScroll(rememberScrollState()).padding(top = DiarySpacing.x5),
+            Modifier.width(
+                RailColumnWidth
+            ).fillMaxHeight().systemBarsPadding().verticalScroll(rememberScrollState()).padding(top = DiarySpacing.x5),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             header()
             // 칸 사이 12(Figma 내비게이션 레일)
             Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
                 items.forEachIndexed { index, item ->
-                    NavCell(item, index == selected, Modifier.width(80.dp).height(64.dp)) { onSelect(index) }
+                    NavCell(item, index == selected, Modifier.width(RailColumnWidth).height(64.dp)) { onSelect(index) }
                 }
             }
         }
-        Box(Modifier.width(1.dp).fillMaxHeight().background(colors.line))
+        Box(Modifier.width(NavEdge).fillMaxHeight().background(colors.line))
     }
 }
 

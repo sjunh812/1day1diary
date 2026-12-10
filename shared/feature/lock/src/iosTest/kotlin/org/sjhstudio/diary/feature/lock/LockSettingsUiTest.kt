@@ -14,6 +14,8 @@ import org.sjhstudio.diary.feature.lock.resources.lock_settings_biometric_locked
 import org.sjhstudio.diary.feature.lock.resources.lock_settings_biometric_none_enrolled
 import org.sjhstudio.diary.feature.lock.resources.lock_settings_biometric_not_allowed
 import org.sjhstudio.diary.feature.lock.resources.lock_settings_biometric_unavailable
+import org.sjhstudio.diary.feature.lock.resources.lock_settings_enable
+import org.sjhstudio.diary.feature.lock.resources.lock_settings_title
 
 /** 생체 인증을 못 쓰면 기기 탓으로 뭉뚱그리지 않고 까닭과 할 일을 말함 */
 @OptIn(ExperimentalTestApi::class)
@@ -30,6 +32,23 @@ class LockSettingsUiTest {
             }
         }
         onNodeWithText(text).assertExists()
+    }
+
+    /** 저장된 값을 읽기 전에는 상단 바만. 켜 둔 잠금이 꺼짐으로 보였다 켜지지 않게 */
+    @Test
+    fun only_the_top_bar_before_the_settings_are_read() = runComposeUiTest {
+        var title = ""
+        var enable = ""
+        setContent {
+            title = stringResource(Res.string.lock_settings_title)
+            enable = stringResource(Res.string.lock_settings_enable)
+            DiaryTheme(darkTheme = false) {
+                LockSettingsScreen(null, biometricStatus = BiometricStatus.Available, deviceSecure = true, onBack = {
+                }, onEnabledChange = {}, onChangePin = {}, onBiometricChange = {}, onRelockChange = {})
+            }
+        }
+        onNodeWithText(title).assertExists()
+        onNodeWithText(enable).assertDoesNotExist()
     }
 
     @Test

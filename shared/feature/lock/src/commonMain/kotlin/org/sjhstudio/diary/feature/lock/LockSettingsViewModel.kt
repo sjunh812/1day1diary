@@ -17,11 +17,8 @@ import org.sjhstudio.diary.core.ui.stateInSafely
  * 켜기·끄기·바꾸기는 비밀번호 화면을 거쳐 [LockRepository]가 함
  */
 class LockSettingsViewModel(private val repository: LockRepository, private val telemetry: Telemetry) : ViewModel() {
-    val settings: StateFlow<LockSettings> = repository.settings.stateInSafely(
-        viewModelScope,
-        WhileUiSubscribed,
-        LockSettings()
-    )
+    /** 읽기 전에는 null. 켜 둔 잠금이 꺼짐으로 보였다 켜지지 않게 */
+    val settings: StateFlow<LockSettings?> = repository.settings.stateInSafely(viewModelScope, WhileUiSubscribed, null)
 
     fun setBiometric(enabled: Boolean) {
         save {

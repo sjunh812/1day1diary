@@ -43,19 +43,32 @@ class ConvenienceViewModelTest {
 
     private fun viewModel() = ConvenienceViewModel(settings, location, TestTelemetry)
 
+    private val ConvenienceViewModel.now get() = checkNotNull(state.value)
+
+    /** 저장된 값을 읽기 전에는 꺼짐으로 그리지 않음. 켜 둔 스위치가 꺼졌다 켜지는 것처럼 보이지 않게 */
+    @Test
+    fun nothing_is_shown_before_the_settings_are_read() = runTest(dispatcher) {
+        settings.update { it.copy(weather = true) }
+        val vm = viewModel()
+        assertNull(vm.state.value)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        advanceUntilIdle()
+        assertTrue(vm.now.autoFill.weather)
+    }
+
     @Test
     fun weatherAndPlaceTurnOnSeparatelyAndRememberEverOn() = runTest(dispatcher) {
         val vm = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         vm.setEnabled(AutoField.WEATHER, true)
         advanceUntilIdle()
-        assertTrue(vm.state.value.autoFill.weather)
-        assertFalse(vm.state.value.autoFill.place)
+        assertTrue(vm.now.autoFill.weather)
+        assertFalse(vm.now.autoFill.place)
         vm.setEnabled(AutoField.WEATHER, false)
         advanceUntilIdle()
-        assertFalse(vm.state.value.autoFill.weather)
+        assertFalse(vm.now.autoFill.weather)
         // 처음 알리기 팁은 한 번이라도 켰으면 다시 뜨지 않음
-        assertTrue(vm.state.value.autoFill.everOn)
+        assertTrue(vm.now.autoFill.everOn)
     }
 
     @Test
@@ -65,11 +78,11 @@ class ConvenienceViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         vm.blocked(AutoField.PLACE, AutoNotice.DENIED)
         advanceUntilIdle()
-        assertFalse(vm.state.value.autoFill.place)
-        assertEquals(AutoField.PLACE to AutoNotice.DENIED, vm.state.value.notice)
+        assertFalse(vm.now.autoFill.place)
+        assertEquals(AutoField.PLACE to AutoNotice.DENIED, vm.now.notice)
         vm.blocked(AutoField.WEATHER, AutoNotice.CANNOT_ASK)
         advanceUntilIdle()
-        assertEquals(AutoField.WEATHER to AutoNotice.CANNOT_ASK, vm.state.value.notice)
+        assertEquals(AutoField.WEATHER to AutoNotice.CANNOT_ASK, vm.now.notice)
     }
 
     @Test
@@ -82,7 +95,7 @@ class ConvenienceViewModelTest {
         granted = true
         vm.refreshLocation()
         advanceUntilIdle()
-        assertNull(vm.state.value.notice)
+        assertNull(vm.now.notice)
     }
 
     @Test
@@ -92,17 +105,17 @@ class ConvenienceViewModelTest {
         val vm = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         // 읽기 전에는 안내를 띄우지 않음
-        assertNull(vm.state.value.notice)
+        assertNull(vm.state.value?.notice)
         vm.refreshLocation()
         advanceUntilIdle()
         // 켜짐을 몰래 바꾸지 않음, 둘 다 켜도 안내는 첫 줄 아래 하나
-        assertTrue(vm.state.value.autoFill.weather)
-        assertEquals(AutoField.WEATHER to AutoNotice.PERMISSION_OFF, vm.state.value.notice)
+        assertTrue(vm.now.autoFill.weather)
+        assertEquals(AutoField.WEATHER to AutoNotice.PERMISSION_OFF, vm.now.notice)
         granted = true
         servicesOn = false
         vm.refreshLocation()
         advanceUntilIdle()
-        assertEquals(AutoField.WEATHER to AutoNotice.LOCATION_OFF, vm.state.value.notice)
+        assertEquals(AutoField.WEATHER to AutoNotice.LOCATION_OFF, vm.now.notice)
     }
 
     @Test
@@ -116,14 +129,14 @@ class ConvenienceViewModelTest {
         granted = true
         vm.refreshLocation()
         advanceUntilIdle()
-        assertTrue(vm.state.value.autoFill.place)
+        assertTrue(vm.now.autoFill.place)
         // 거부하면 꺼진 채로 안내
         granted = false
         vm.askingLocation(AutoField.WEATHER)
         vm.refreshLocation()
         advanceUntilIdle()
-        assertFalse(vm.state.value.autoFill.weather)
-        assertEquals(AutoField.WEATHER to AutoNotice.DENIED, vm.state.value.notice)
+        assertFalse(vm.now.autoFill.weather)
+        assertEquals(AutoField.WEATHER to AutoNotice.DENIED, vm.now.notice)
     }
 
     @Test
@@ -135,14 +148,14 @@ class ConvenienceViewModelTest {
         vm.askingLocation(AutoField.WEATHER)
         vm.locationAnswered(blocked = true)
         advanceUntilIdle()
-        assertFalse(vm.state.value.autoFill.weather)
-        assertEquals(AutoField.WEATHER to AutoNotice.CANNOT_ASK, vm.state.value.notice)
+        assertFalse(vm.now.autoFill.weather)
+        assertEquals(AutoField.WEATHER to AutoNotice.CANNOT_ASK, vm.now.notice)
         // 창에서 허용하면 켜짐
         vm.askingLocation(AutoField.WEATHER)
         granted = true
         vm.locationAnswered(blocked = false)
         advanceUntilIdle()
-        assertTrue(vm.state.value.autoFill.weather)
-        assertNull(vm.state.value.notice)
+        assertTrue(vm.now.autoFill.weather)
+        assertNull(vm.now.notice)
     }
 }

@@ -76,15 +76,17 @@ fun FontSettingsScreen(
     newFonts: Set<DiaryFont> = emptySet()
 ) {
     val colors = DiaryTheme.colors
-    val selected = state.settings.font
     Column(modifier.fillMaxSize().background(colors.canvas).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         DiaryTopBar(title = stringResource(Res.string.settings_font), onBack = onBack)
+        // 읽기 전에는 상단 바만
+        val settings = state.settings ?: return@Column
+        val selected = settings.font
         Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().verticalScroll(rememberScrollState())) {
             val installedFamily = rememberFileFontFamily(state.installedPaths[selected])
             PreviewBox(
                 stringResource(Res.string.font_preview_label),
                 stringResource(Res.string.font_preview_sample),
-                diaryBodyTextStyle(selected, state.settings.bodyTextSize) { installedFamily },
+                diaryBodyTextStyle(selected, settings.bodyTextSize) { installedFamily },
                 Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x4)
             )
             for (font in FONT_ORDER) FontRow(font, state, selected == font, font in newFonts) { onSelect(font) }

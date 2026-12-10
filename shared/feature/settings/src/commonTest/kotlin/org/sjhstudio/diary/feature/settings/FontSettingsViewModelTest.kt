@@ -4,6 +4,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,6 +38,17 @@ class FontSettingsViewModelTest {
 
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
+
+    /** 저장된 글꼴을 읽기 전에는 기본 글꼴을 고른 것으로 그리지 않음 */
+    @Test
+    fun nothing_is_chosen_before_the_settings_are_read() = runTest(dispatcher) {
+        settings.setFont(DiaryFont.NANUM_CHEER)
+        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        assertNull(vm.state.value.settings)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        advanceUntilIdle()
+        assertEquals(DiaryFont.NANUM_CHEER, vm.state.value.settings?.font)
+    }
 
     @Test
     fun bundled_font_changes_right_away() = runTest(dispatcher) {

@@ -28,11 +28,12 @@ import org.sjhstudio.diary.core.ui.stateInSafely
 
 /**
  * 글꼴(G1) 상태
+ * [settings]는 읽기 전에는 null. 기본 글꼴을 고른 것으로 보였다 바뀌지 않게
  * [installedPaths]는 받아 둔 글꼴 파일, [downloading]은 받는 중인 글꼴과 진행(0~1, 모르면 null)
  * 앱에 넣은 글꼴은 늘 쓸 수 있음
  */
 data class FontUiState(
-    val settings: AppSettings = AppSettings(),
+    val settings: AppSettings? = null,
     val installedPaths: Map<DiaryFont, String> = emptyMap(),
     val downloading: Map<DiaryFont, Float?> = emptyMap()
 ) {

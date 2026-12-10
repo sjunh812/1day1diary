@@ -225,13 +225,14 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     val writeLabel = stringResource(Res.string.write_new)
     // 앱 틀 전체에 하나 두는 토스트. 글꼴 바뀜, 복원·백업 소식처럼 화면을 넘나드는 알림
     val toast = remember { DiaryToastState() }
-    FontReplacedNotice(toast) { nav.openInTab(SettingsKey, FontSettingsKey) }
     // 쓰기, 쓰기 위 편의 기능, 사진 크게 보기, 결제는 전체 화면이라 탭과 레일을 덮음
     val writing = nav.top is WriteKey
     val fullScreen =
         writing || nav.top is WriteConvenienceKey || nav.top is PhotoViewerKey || nav.top is PlusKey || nav.top is StreakShareKey
+    // 앱을 열 때 한 번 알리는 소식은 다른 탭으로 데려가니 전체 화면을 닫은 뒤에
+    FontReplacedNotice(toast, quiet = fullScreen) { nav.openInTab(SettingsKey, FontSettingsKey) }
     // 파일 불러오기는 일기를 지우지 않으니 다른 탭에 쌓인 화면(쓰던 일기 포함)을 비울 까닭 없음
-    BundleStoppedNotice(toast) { nav.openInTab(SettingsKey, FileBackupKey) }
+    BundleStoppedNotice(toast, quiet = fullScreen) { nav.openInTab(SettingsKey, FileBackupKey) }
     BackupSkipNotice(toast)
     // 복원 중에 화면을 떠나도 결과를 다시 열 수 있게
     RestoreResultNotice(toast, onResultScreen = nav.top is RestoreProgressKey, quiet = fullScreen) {

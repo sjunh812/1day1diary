@@ -27,9 +27,9 @@ import org.sjhstudio.diary.feature.plus.resources.adfree_body
 import org.sjhstudio.diary.feature.plus.resources.adfree_buy
 import org.sjhstudio.diary.feature.plus.resources.adfree_close
 import org.sjhstudio.diary.feature.plus.resources.adfree_day_off
+import org.sjhstudio.diary.feature.plus.resources.adfree_failed
 import org.sjhstudio.diary.feature.plus.resources.adfree_price
 import org.sjhstudio.diary.feature.plus.resources.adfree_title
-import org.sjhstudio.diary.feature.plus.resources.plus_failed
 import org.sjhstudio.diary.feature.plus.resources.plus_no_store
 import org.sjhstudio.diary.feature.plus.resources.plus_pending
 import org.sjhstudio.diary.feature.plus.resources.plus_retry
@@ -84,8 +84,9 @@ internal fun AdFreeSheetContent(
                     PhraseText(stringResource(Res.string.plus_no_store), style = typography.body.copy(color = colors.textSecondary))
                 }
                 when (state.adFreeNotice) {
+                    // 시트에는 구매 복원이 없어 있는 곳을 알림
                     PlusMessage.Failed -> PhraseText(
-                        stringResource(Res.string.plus_failed),
+                        stringResource(Res.string.adfree_failed),
                         style = typography.body.copy(color = colors.danger)
                     )
 

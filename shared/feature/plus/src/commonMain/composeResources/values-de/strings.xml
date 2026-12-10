@@ -15,6 +15,7 @@
     <string name="plus_retry">Erneut versuchen</string>
     <string name="plus_no_store">Preis konnte nicht geladen werden. Versuch es gleich noch einmal.</string>
     <string name="plus_failed">Zahlung nicht abgeschlossen. Falls dir etwas berechnet wurde, tippe auf „Käufe wiederherstellen“.</string>
+    <string name="adfree_failed">Zahlung nicht abgeschlossen. Falls dir etwas berechnet wurde, tippe unter Einstellungen > Plus ansehen auf „Käufe wiederherstellen“.</string>
     <string name="plus_pending">Zahlung wird noch bestätigt. Plus wird danach automatisch aktiviert.</string>
     <string name="plus_restore_failed">Käufe konnten nicht geprüft werden. Versuch es gleich noch einmal.</string>
     <string name="plus_restored">Kauf wiederhergestellt</string>

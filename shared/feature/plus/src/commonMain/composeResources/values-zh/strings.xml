@@ -15,6 +15,7 @@
     <string name="plus_retry">再試一次</string>
     <string name="plus_no_store">無法載入價格，請稍後再試一次。</string>
     <string name="plus_failed">無法完成付款。如果已被扣款，請點「還原購買項目」。</string>
+    <string name="adfree_failed">無法完成付款。如果已被扣款，請到「設定 > 查看 Plus」點「還原購買項目」。</string>
     <string name="plus_pending">正在等待付款核准，核准後會自動啟用。</string>
     <string name="plus_restore_failed">無法確認購買項目，請稍後再試一次。</string>
     <string name="plus_restored">已還原購買項目</string>

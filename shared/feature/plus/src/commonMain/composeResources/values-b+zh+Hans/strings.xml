@@ -15,6 +15,7 @@
     <string name="plus_retry">再试一次</string>
     <string name="plus_no_store">无法加载价格，请稍后再试一次。</string>
     <string name="plus_failed">无法完成付款。如果已被扣款，请点“恢复购买”。</string>
+    <string name="adfree_failed">无法完成付款。如果已被扣款，请到“设置 > 查看 Plus”点“恢复购买”。</string>
     <string name="plus_pending">正在等待付款确认，确认后会自动启用。</string>
     <string name="plus_restore_failed">无法确认购买，请稍后再试一次。</string>
     <string name="plus_restored">已恢复购买</string>

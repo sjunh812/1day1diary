@@ -15,6 +15,7 @@
     <string name="plus_retry">Reintentar</string>
     <string name="plus_no_store">No se pudo cargar el precio. Vuelve a intentarlo en un momento.</string>
     <string name="plus_failed">No se pudo completar el pago. Si se te cobró, toca Restaurar compras.</string>
+    <string name="adfree_failed">No se pudo completar el pago. Si se te cobró, ve a Ajustes > Ver Plus y toca Restaurar compras.</string>
     <string name="plus_pending">Esperando la aprobación del pago. Se activará automáticamente cuando se apruebe.</string>
     <string name="plus_restore_failed">No se pudieron comprobar tus compras. Vuelve a intentarlo en un momento.</string>
     <string name="plus_restored">Compra restaurada</string>

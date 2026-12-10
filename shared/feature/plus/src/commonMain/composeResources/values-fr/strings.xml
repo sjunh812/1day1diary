@@ -15,6 +15,7 @@
     <string name="plus_retry">Réessayer</string>
     <string name="plus_no_store">Impossible de charger le prix. Réessayez dans un moment.</string>
     <string name="plus_failed">Le paiement n’a pas abouti. Si vous avez été débité, touchez « Restaurer les achats ».</string>
+    <string name="adfree_failed">Le paiement n’a pas abouti. Si vous avez été débité, allez dans Paramètres > Découvrir Plus et touchez « Restaurer les achats ».</string>
     <string name="plus_pending">Paiement en attente d’approbation. Plus s’activera automatiquement une fois approuvé.</string>
     <string name="plus_restore_failed">Impossible de vérifier vos achats. Réessayez dans un moment.</string>
     <string name="plus_restored">Achat restauré</string>

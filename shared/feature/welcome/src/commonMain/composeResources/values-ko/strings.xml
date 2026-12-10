@@ -43,7 +43,7 @@
     <string name="intro_export_title">일기를 파일로 내보낼 수 있어요</string>
     <string name="intro_export_body">PDF나 텍스트 파일로 저장하고 공유할 수 있어요.</string>
     <string name="intro_export_point_range">원하는 기간의 일기를 한 번에 내보내요</string>
-    <string name="intro_export_point_book">Plus는 책처럼 꾸민 PDF로 만들어요</string>
+    <string name="intro_export_point_book">Plus에서는 책처럼 꾸민 PDF로 만들어요</string>
     <string name="intro_export_open">일기 내보내기</string>
     <string name="intro_export_file_pdf">PDF</string>
     <string name="intro_export_file_text">TXT</string>

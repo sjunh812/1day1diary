@@ -55,7 +55,8 @@ fun LockScreen(
         line = lockLine(state),
         entered = if (waiting) 0 else state.entered,
         dots = dots,
-        modifier = modifier.pinKeys(enabled = !waiting && !state.checking, onDigit = onDigit, onDelete = onDelete),
+        // 확인하는 동안은 화면 모델이 입력을 받지 않음. 흐림은 기다릴 때만
+        modifier = modifier.pinKeys(enabled = !waiting, onDigit = onDigit, onDelete = onDelete),
         top = {
             if (onBack != null) {
                 DiaryTopBar(title = "", onBack = onBack)
@@ -68,7 +69,7 @@ fun LockScreen(
         DiaryNumberPad(
             onDigit = onDigit,
             onDelete = onDelete,
-            enabled = !waiting && !state.checking,
+            enabled = !waiting,
             bottomStart = if (showBiometric && !state.biometricLocked) {
                 DiaryPadKey(
                     if (biometricKind == BiometricKind.Face) DiaryIcons.ScanFace else DiaryIcons.Fingerprint,

@@ -45,7 +45,8 @@ fun PinSetupScreen(
         line = setupLine(state),
         entered = state.entered,
         dots = dots,
-        modifier = modifier.pinKeys(enabled = !state.saving, onDigit = onDigit, onDelete = onDelete),
+        // 저장하는 동안은 화면 모델이 입력을 받지 않아 숫자판을 흐리지 않음
+        modifier = modifier.pinKeys(onDigit = onDigit, onDelete = onDelete),
         top = {
             DiaryTopBar(title = "", onBack = onBack)
             // 상단 바가 있어도 배지는 잠금 화면과 같은 자리
@@ -61,7 +62,7 @@ fun PinSetupScreen(
             }
         }
     ) {
-        DiaryNumberPad(onDigit = onDigit, onDelete = onDelete, enabled = !state.saving)
+        DiaryNumberPad(onDigit = onDigit, onDelete = onDelete)
         // 잠금 화면의 "비밀번호를 잊어버렸어요" 줄만큼 비워 숫자판 자리를 맞춤
         Spacer(Modifier.height(DiarySpacing.x14 + DiarySpacing.x2))
     }

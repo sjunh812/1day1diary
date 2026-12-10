@@ -49,6 +49,7 @@
     <string name="export_decorate_body">Añade portada y tus estados de ánimo, como un libro.</string>
     <string name="export_decorate_plus_title">El diseño de libro es una función de Plus</string>
     <string name="export_decorate_plus_body">Crea un PDF tipo libro con portada y tus estados de ánimo.</string>
+    <string name="export_decorate_plus_cover">Días de atardecer</string>
     <string name="export_plus_later">Ahora no</string>
     <string name="export_plus_action">Ver Plus</string>
     <string name="export_font_left_out">Tu fuente no se puede incluir en el PDF, así que se usa Pretendard.</string>

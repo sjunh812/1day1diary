@@ -49,6 +49,7 @@
     <string name="export_decorate_body">Mit Cover und deinen Stimmungen, wie ein Buch.</string>
     <string name="export_decorate_plus_title">Buch-PDFs gehören zu Plus</string>
     <string name="export_decorate_plus_body">Erstelle ein PDF wie ein Buch, mit Cover und deinen Stimmungen.</string>
+    <string name="export_decorate_plus_cover">Tage im Abendrot</string>
     <string name="export_plus_later">Nicht jetzt</string>
     <string name="export_plus_action">Plus ansehen</string>
     <string name="export_font_left_out">Deine Schrift kann nicht ins PDF übernommen werden, daher wird Pretendard verwendet.</string>

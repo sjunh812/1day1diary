@@ -49,6 +49,7 @@
     <string name="export_decorate_body">加入封面與心情，做成像書一樣。</string>
     <string name="export_decorate_plus_title">書本樣式是 Plus 功能</string>
     <string name="export_decorate_plus_body">可以製作加入封面與心情、像書一樣的 PDF。</string>
+    <string name="export_decorate_plus_cover">夕陽的日子</string>
     <string name="export_plus_later">暫時不要</string>
     <string name="export_plus_action">查看 Plus</string>
     <string name="export_font_left_out">所選字型無法放入 PDF，將改用 Pretendard 製作。</string>

@@ -49,6 +49,7 @@
     <string name="export_decorate_body">Adiciona capa e seus humores, como um livro.</string>
     <string name="export_decorate_plus_title">Montar como livro é um recurso do Plus</string>
     <string name="export_decorate_plus_body">Crie um PDF estilo livro com capa e seus humores.</string>
+    <string name="export_decorate_plus_cover">Dias de pôr do sol</string>
     <string name="export_plus_later">Agora não</string>
     <string name="export_plus_action">Ver o Plus</string>
     <string name="export_font_left_out">Sua fonte não pode ser incluída no PDF, então usamos Pretendard.</string>

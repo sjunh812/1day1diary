@@ -49,6 +49,7 @@
     <string name="export_decorate_body">表紙と気分を入れて、本のように仕上げます。</string>
     <string name="export_decorate_plus_title">本のように飾る機能はPlusで使えます</string>
     <string name="export_decorate_plus_body">表紙と気分を入れた、本のようなPDFを作れます。</string>
+    <string name="export_decorate_plus_cover">夕焼けの日々</string>
     <string name="export_plus_later">今はしない</string>
     <string name="export_plus_action">Plusを見る</string>
     <string name="export_font_left_out">選んだフォントはPDFに入れられないため、Pretendardで作成します。</string>

@@ -31,7 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,6 +45,7 @@ import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
 import io.github.vinceglb.filekit.sink
 import io.github.vinceglb.filekit.source
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.io.buffered
@@ -122,6 +125,7 @@ import org.sjhstudio.diary.feature.export.resources.export_custom
 import org.sjhstudio.diary.feature.export.resources.export_decorate
 import org.sjhstudio.diary.feature.export.resources.export_decorate_body
 import org.sjhstudio.diary.feature.export.resources.export_decorate_plus_body
+import org.sjhstudio.diary.feature.export.resources.export_decorate_plus_cover
 import org.sjhstudio.diary.feature.export.resources.export_decorate_plus_title
 import org.sjhstudio.diary.feature.export.resources.export_done_pdf
 import org.sjhstudio.diary.feature.export.resources.export_done_text
@@ -470,7 +474,8 @@ fun ExportScreen(
     }
     if (plusSheet) {
         DecoratePlusSheet(onPlus = onSeePlus, onDismiss = onDismissPlus) {
-            DecoratedBook(choice.cover, period, accent, sample)
+            // 무료는 표지를 고르지 않아 늘 기본 노을 표지. 견본이라 그림에 맞는 제목을 붙임
+            DecoratedBook(ExportCover(title = stringResource(Res.string.export_decorate_plus_cover)), period, accent, sample)
         }
     }
     if (askFont) {
@@ -613,9 +618,9 @@ private fun DecoratePlusSheet(onPlus: () -> Unit, onDismiss: () -> Unit, book: @
         description = stringResource(Res.string.export_decorate_plus_body),
         art = {
             Box(
-                Modifier.fillMaxWidth().clip(DiaryShapes.r20).background(DiaryTheme.colors.sunken).padding(vertical = DiarySpacing.x5),
+                Modifier.fillMaxWidth().clip(DiaryShapes.r20).background(DiaryTheme.colors.sunken).padding(vertical = DiarySpacing.x8),
                 contentAlignment = Alignment.Center
-            ) { book() }
+            ) { Box(Modifier.scaled(SHEET_BOOK_SCALE)) { book() } }
         }
     ) {
         DiaryButtonPair(
@@ -627,6 +632,21 @@ private fun DecoratePlusSheet(onPlus: () -> Unit, onDismiss: () -> Unit, book: @
         )
     }
 }
+
+/** 차지하는 자리까지 함께 줄임. graphicsLayer만 쓰면 자리는 그대로라 칸이 꽉 차 보임 */
+private fun Modifier.scaled(scale: Float): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout((placeable.width * scale).roundToInt(), (placeable.height * scale).roundToInt()) {
+        placeable.placeWithLayer(0, 0) {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0f)
+        }
+    }
+}
+
+/** 시트 그림 칸에서 책이 칸을 꽉 채우지 않게 줄임(새 기능 안내 그림 칸처럼 위아래 32) */
+private const val SHEET_BOOK_SCALE = 0.8f
 
 @Composable
 private fun RangeChips(range: ExportRange, onRange: (ExportRange) -> Unit, onCustom: () -> Unit) {

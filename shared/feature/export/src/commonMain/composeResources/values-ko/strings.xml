@@ -49,6 +49,7 @@
     <string name="export_decorate_body">표지와 기분을 넣어 책처럼 꾸며요.</string>
     <string name="export_decorate_plus_title">책처럼 꾸미기는 Plus에서 쓸 수 있어요</string>
     <string name="export_decorate_plus_body">표지와 기분을 넣어 책처럼 꾸민 PDF를 만들 수 있어요.</string>
+    <string name="export_decorate_plus_cover">노을 지던 날들</string>
     <string name="export_plus_later">괜찮아요</string>
     <string name="export_plus_action">Plus 알아보기</string>
     <string name="export_font_left_out">고른 글꼴은 PDF에 넣을 수 없어 Pretendard로 만들어요.</string>

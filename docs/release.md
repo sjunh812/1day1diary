@@ -57,6 +57,7 @@ Android 값은 `sh scripts/release/set-secrets.sh <업로드 키 .jks> [Play 서
 
 | 파일 | 크기 | 쓰는 칸 |
 | --- | --- | --- |
+| `docs/store/play-512.png`, `play-512-winter.png` | 512×512 | Play 아이콘. 겨울 아이콘을 쓰는 동안(2.6.0~1월 첫 업데이트)은 `winter` |
 | `docs/store/screens/phone-1~8`, `<언어>/phone-1~8` | 1620×2880 | Play 휴대폰 |
 | `docs/store/screens/tablet-1~7`, `<언어>/tablet-1~7` | 3840×2160 가로 | Play 7"·10" 태블릿 |
 | `docs/store/screens/feature.png`, `<언어>/feature.png` | 1024×500 | Play 그래픽 이미지 |

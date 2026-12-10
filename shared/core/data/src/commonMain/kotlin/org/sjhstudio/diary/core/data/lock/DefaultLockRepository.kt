@@ -131,7 +131,7 @@ class DefaultLockRepository(
         if (failed < MAX_ATTEMPTS) return lock.copy(failedAttempts = failed, retryAfter = null) to VerifyResult.Wrong(MAX_ATTEMPTS - failed)
         // 기다림이 끝나면 다시 다섯 번을 줌
         val until = now + LockRepository.WAIT
-        return lock.copy(failedAttempts = 0, retryAfter = until) to VerifyResult.Waiting(until)
+        return lock.copy(failedAttempts = 0, retryAfter = until) to VerifyResult.TooManyWrong(until)
     }
 
     /** 키 저장소를 읽지 못해도 대어 볼 수 없는 것은 같아 복구 길로 보냄 */

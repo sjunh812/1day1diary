@@ -164,6 +164,12 @@ class LockViewModel(
                     _events.send(LockEvent.Wrong)
                 }
 
+                // 다섯 번째도 틀린 것이라 흔들고 기다림으로
+                is VerifyResult.TooManyWrong -> {
+                    waitUntil(result.until)
+                    _events.send(LockEvent.Wrong)
+                }
+
                 is VerifyResult.Waiting -> waitUntil(result.until)
 
                 VerifyResult.KeyMissing -> keyMissing()
@@ -227,7 +233,7 @@ private fun LockUiState.freshEntry(message: LockMessage = LockMessage.None) =
 /** 통계에 남길 잠금 결과 이름. 키를 못 쓰거나 저장하지 못한 것은 남기지 않음 */
 private fun lockResult(result: VerifyResult): String? = when (result) {
     VerifyResult.Ok -> "ok"
-    is VerifyResult.Wrong -> "wrong"
+    is VerifyResult.Wrong, is VerifyResult.TooManyWrong -> "wrong"
     is VerifyResult.Waiting -> "waiting"
     VerifyResult.KeyMissing, VerifyResult.NotSaved -> null
 }

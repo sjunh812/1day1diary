@@ -82,7 +82,7 @@ If you don't want this, you can opt out as described in section 3 or delete the 
 Information is deleted without delay once its retention period ends, and electronic files are deleted so they can't be recovered. You can also delete things yourself:
 
 - **Entries on your device:** Empty the app's Trash or delete the app. Entries in Trash are deleted automatically after 30 days.
-- **Drive backups:** Delete them in the app's backup settings or in Google Drive.
+- **Drive backups:** Delete the "1일 1일기 백업" folder in Google Drive.
 - **Disconnecting Drive:** Disconnect in the app's backup settings or in your Google Account's security settings.
 
 ## 6. Your rights

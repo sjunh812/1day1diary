@@ -65,4 +65,33 @@ class ListLineBreakTest {
         assertTrue(linked(state))
         assertEquals(listOf("• 오늘가", "• 나", "• 다라", "비가 왔다"), state.toText().lines())
     }
+
+    /** 저장하고 다시 열기를 거듭해도 줄·서식이 늘거나 줄지 않음 */
+    @Test
+    fun reopeningAgainKeepsEveryLineAndStyle() {
+        val cases =
+            mapOf(
+                "<ul><li>a</li><li></li><li>b</li></ul>" to "• a\n• \n• b",
+                "<ul><li>a<br>b</li></ul>" to "• a\n• b",
+                "<ul><li>a<br></li></ul>" to "• a\n• ",
+                "<ul><li><b>a<br>b</b></li></ul>" to "• a\n• b",
+                "<ul><li><span style=\"color: #ff0000\">a<br>b</span>c</li></ul>" to "• a\n• bc",
+                "<p>x</p><ul><li>a<br><br>b</li></ul><p>y</p>" to "x\n• a\n• \n• b\ny",
+                "<ul><li>a&amp;b<br>c&lt;d</li></ul>" to "• a&b\n• c<d"
+            )
+        for ((body, text) in cases) {
+            val first = RichTextState().apply { loadBody(bodyToEditor(body), -1, writing = false) }
+            assertEquals(text, first.toText(), body)
+            val saved = editorToBody(first.toHtml())
+            val second = RichTextState().apply { loadBody(bodyToEditor(saved), -1, writing = false) }
+            assertEquals(saved, editorToBody(second.toHtml()), body)
+            assertTrue(linked(second), body)
+        }
+        // 색은 줄을 넘어 다음 글자로 번지지 않음
+        val colored = RichTextState().apply {
+            loadBody(bodyToEditor("<ul><li><span style=\"color: #ff0000\">a<br>b</span>c</li></ul>"), -1, false)
+        }
+        val red = "<span style=\"color: rgba(255, 0, 0, 1.0);\">"
+        assertEquals("<ul><li>${red}a</span></li><li>${red}b</span>c</li></ul>", editorToBody(colored.toHtml()))
+    }
 }

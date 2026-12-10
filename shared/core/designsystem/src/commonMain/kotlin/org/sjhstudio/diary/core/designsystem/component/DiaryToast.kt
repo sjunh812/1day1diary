@@ -92,7 +92,8 @@ fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduce
     // 사라지는 동안에도 마지막 글을 그려 페이드가 보이게. 비자마자 그리기를 멈추면 뚝 끊김
     var last by remember { mutableStateOf<DiaryToastData?>(null) }
     SideEffect { if (data != null) last = data }
-    var pressed by remember { mutableStateOf(false) }
+    // 누름은 그 토스트의 것. 누르던 토스트가 사라지는 사이 다음 것이 와도 넘어가지 않게
+    var pressed by remember(data) { mutableStateOf(false) }
     LaunchedEffect(data, pressed) {
         if (data == null || pressed) return@LaunchedEffect
         delay(if (data.actionLabel != null) ACTION_MILLIS else PLAIN_MILLIS)

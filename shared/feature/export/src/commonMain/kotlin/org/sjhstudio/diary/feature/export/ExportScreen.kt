@@ -104,6 +104,7 @@ import org.sjhstudio.diary.core.ui.export.exportFooterName
 import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.core.ui.rememberShareFile
+import org.sjhstudio.diary.core.ui.rememberSystemDialog
 import org.sjhstudio.diary.core.ui.rememberToday
 import org.sjhstudio.diary.feature.export.resources.Res
 import org.sjhstudio.diary.feature.export.resources.export_action
@@ -185,21 +186,30 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
     val share = rememberShareFile()
     val toast = remember { DiaryToastState() }
     // 묻지 않고 둘 수 없는 기기(Android 9 이하)만 저장 창으로 고름
+    val systemDialog = rememberSystemDialog()
     val picker =
-        rememberFileSaverLauncher(FileKitDialogSettings.createDefault()) { file: PlatformFile? ->
+        rememberFileSaverLauncher(FileKitDialogSettings.createDefault(), onError = {
+            systemDialog.closed()
+            viewModel.saveFailed()
+        }) { file: PlatformFile? ->
+            systemDialog.closed()
             file?.let { target -> viewModel.saveTo({ OkioSink(target.sink()) }, { target.delete(mustExist = false) }) }
         }
     val photoPicker =
-        rememberFilePickerLauncher(FileKitType.Image) { file: PlatformFile? ->
+        rememberFilePickerLauncher(FileKitType.Image, onError = {
+            systemDialog.closed()
+            viewModel.photoPickFailed()
+        }) { file: PlatformFile? ->
+            systemDialog.closed()
             file?.let { viewModel.editCover(CoverEdit.Photo(it.picked())) }
         }
     val coverActions =
-        remember(viewModel, photoPicker) {
+        remember(viewModel, photoPicker, systemDialog) {
             ExportCoverActions(
                 onOpen = viewModel::openCover,
                 onTitle = { viewModel.editCover(CoverEdit.Title(it)) },
                 onScene = { viewModel.editCover(CoverEdit.Scene(it)) },
-                onPickPhoto = photoPicker::launch,
+                onPickPhoto = { systemDialog.open { photoPicker.launch() } },
                 onDone = viewModel::commitCover,
                 onDismiss = viewModel::discardCover
             )
@@ -210,7 +220,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
             when (event) {
                 is ExportEvent.Share -> share(event.path, event.mimeType)
 
-                is ExportEvent.Pick -> picker.launch(suggestedName = event.name, defaultExtension = event.extension)
+                is ExportEvent.Pick -> systemDialog.open { picker.launch(suggestedName = event.name, defaultExtension = event.extension) }
 
                 // 알림이 떠 있는 동안에도 다음 일(공유, 결제 화면)은 바로
                 is ExportEvent.Failed -> launch { toast.show(getString(failedText(event.reason))) }

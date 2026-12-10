@@ -51,12 +51,12 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.BundleEstimate
-import org.sjhstudio.diary.core.model.ExpectedLeave
 import org.sjhstudio.diary.core.model.RestoreFailure
 import org.sjhstudio.diary.core.model.currentDate
 import org.sjhstudio.diary.core.ui.KeepScreenOn
 import org.sjhstudio.diary.core.ui.OkioSink
 import org.sjhstudio.diary.core.ui.grouped
+import org.sjhstudio.diary.core.ui.rememberSystemDialog
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.file_action
 import org.sjhstudio.diary.feature.backup.resources.file_body
@@ -99,12 +99,13 @@ fun FileBackupRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val estimate by viewModel.estimate.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val systemDialog = rememberSystemDialog()
     val saver =
         rememberFileSaverLauncher(FileKitDialogSettings.createDefault(), onError = {
-            ExpectedLeave.clear()
+            systemDialog.closed()
             viewModel.saveFailed()
         }) { file: PlatformFile? ->
-            ExpectedLeave.clear()
+            systemDialog.closed()
             file?.let { target ->
                 viewModel.write(target.name, { OkioSink(target.sink()) }, { target.delete(mustExist = false) })
             }
@@ -133,9 +134,8 @@ fun FileBackupRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
         state,
         onMake = {
             scope.launch {
-                val today = currentDate()
-                ExpectedLeave.mark()
-                saver.launch(suggestedName = getString(Res.string.file_name, today.toString()), defaultExtension = "zip")
+                val name = getString(Res.string.file_name, currentDate().toString())
+                systemDialog.open { saver.launch(suggestedName = name, defaultExtension = "zip") }
             }
         },
         // 다 끝났으니 닫음. 상태를 먼저 지우면 밀려 나가는 동안 만들기 화면이 보임

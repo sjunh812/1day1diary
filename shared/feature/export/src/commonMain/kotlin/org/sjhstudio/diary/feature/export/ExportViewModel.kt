@@ -233,6 +233,16 @@ class ExportViewModel(
         _events.trySend(ExportEvent.PhotoFailed)
     }
 
+    /** 사진 고르기 창이 열리지 못함 */
+    fun photoPickFailed() {
+        _events.trySend(ExportEvent.PhotoFailed)
+    }
+
+    /** 저장 창이 열리지 못함 */
+    fun saveFailed() {
+        _events.trySend(ExportEvent.SaveFailed(ExportProgress.Reason.Other))
+    }
+
     /** [look]은 화면이 그려 둔 표지·기분 얼굴을 찍음. 꾸미기를 켠 Plus만 부르고, 찍는 동안에도 버튼은 막혀 있음 */
     fun export(text: ExportText, look: (suspend () -> ExportLook)? = null) {
         if (_busy.value) return

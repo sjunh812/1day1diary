@@ -460,6 +460,19 @@ class ExportViewModelTest {
         assertNull(repository.requested?.decoration)
     }
 
+    // 시스템 창이 열리지 못해도 말없이 끝나지 않게
+    @Test
+    fun windows_that_fail_to_open_are_told() = runTest {
+        val viewModel = viewModel()
+        val events = collectEvents(viewModel)
+
+        viewModel.photoPickFailed()
+        viewModel.saveFailed()
+        advanceUntilIdle()
+
+        assertEquals(listOf(ExportEvent.PhotoFailed, ExportEvent.SaveFailed(ExportProgress.Reason.Other)), events)
+    }
+
     @Test
     fun picked_cover_photo_replaces_scene_and_failure_is_told() = runTest {
         val viewModel = viewModel()

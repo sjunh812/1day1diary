@@ -109,7 +109,6 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.Checklist
 import org.sjhstudio.diary.core.model.ChecklistEdit
-import org.sjhstudio.diary.core.model.ExpectedLeave
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.checkLineAt
@@ -120,6 +119,7 @@ import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberLocationAccess
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
+import org.sjhstudio.diary.core.ui.rememberSystemDialog
 import org.sjhstudio.diary.core.ui.rememberToday
 import org.sjhstudio.diary.core.ui.weatherName
 import org.sjhstudio.diary.feature.write.resources.Res
@@ -245,6 +245,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
         null -> Unit
     }
     val pickerLimitsCount = rememberPickerLimitsCount()
+    val systemDialog = rememberSystemDialog()
     val pick =
         rememberFilePickerLauncher(
             type = FileKitType.Image,
@@ -254,19 +255,19 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                 maxItems = pickMaxItems((state.photoPick as? PhotoPick.Open)?.limit ?: photoLimit, state.photos.size, pickerLimitsCount)
             ),
             onError = {
-                ExpectedLeave.clear()
+                systemDialog.closed()
                 vm.photoPickFailed()
             }
         ) { files ->
-            ExpectedLeave.clear()
+            systemDialog.closed()
             if (files != null) vm.addPhotos(files.map { it.picked() })
         }
     val camera =
         rememberCameraPickerLauncher(onError = {
-            ExpectedLeave.clear()
+            systemDialog.closed()
             vm.photoPickFailed()
         }) { file ->
-            ExpectedLeave.clear()
+            systemDialog.closed()
             if (file != null) vm.addPhotos(listOf(file.picked()))
         }
     // 화면 모델이 칸과 요금제를 확인한 뒤 연다고 정하면 한 번 엶
@@ -277,16 +278,8 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
         vm.photoPickOpened()
         when {
             open.source == PhotoSource.CAMERA && cameraAccess.blocked() -> cameraOff = true
-
-            open.source == PhotoSource.CAMERA -> {
-                ExpectedLeave.mark()
-                camera.launch()
-            }
-
-            else -> {
-                ExpectedLeave.mark()
-                pick.launch()
-            }
+            open.source == PhotoSource.CAMERA -> systemDialog.open { camera.launch() }
+            else -> systemDialog.open { pick.launch() }
         }
     }
     val openPicker: () -> Unit = remember(vm) { { vm.requestPhotos(PhotoSource.LIBRARY) } }

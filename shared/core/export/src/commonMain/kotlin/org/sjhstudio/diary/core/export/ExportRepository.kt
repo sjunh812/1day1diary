@@ -403,7 +403,8 @@ class ExportController(
     }
 
     private suspend fun pdfStyle(work: Path, page: PageSize, text: ExportText, art: PdfArt?): PdfStyle {
-        val prepared = assets.prepare((work / ASSETS_FOLDER).toString(), art?.decoration?.font)
+        // 파일에 넣지 못하는 글꼴은 기본 글꼴로
+        val prepared = assets.prepare((work / ASSETS_FOLDER).toString(), art?.decoration?.font?.takeIf { it.exportable })
         return PdfStyle(
             page = page,
             assets = prepared,

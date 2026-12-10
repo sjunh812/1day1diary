@@ -82,7 +82,6 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
-import org.sjhstudio.diary.core.designsystem.theme.pretendardFamily
 import org.sjhstudio.diary.core.export.ExportFormat
 import org.sjhstudio.diary.core.export.ExportPeriod
 import org.sjhstudio.diary.core.export.ExportPlace
@@ -95,6 +94,7 @@ import org.sjhstudio.diary.core.model.DateRange
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.ui.DiaryRangeSheet
 import org.sjhstudio.diary.core.ui.KeepScreenOn
+import org.sjhstudio.diary.core.ui.LocalChosenFont
 import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.OkioSink
 import org.sjhstudio.diary.core.ui.export.exportFooterIcon
@@ -122,6 +122,7 @@ import org.sjhstudio.diary.feature.export.resources.export_empty
 import org.sjhstudio.diary.feature.export.resources.export_failed
 import org.sjhstudio.diary.feature.export.resources.export_file_prefix
 import org.sjhstudio.diary.feature.export.resources.export_finishing
+import org.sjhstudio.diary.feature.export.resources.export_font_left_out
 import org.sjhstudio.diary.feature.export.resources.export_format
 import org.sjhstudio.diary.feature.export.resources.export_last_month
 import org.sjhstudio.diary.feature.export.resources.export_making_pdf
@@ -242,6 +243,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
                     text = text,
                     today = today,
                     plus = plus,
+                    fontLeftOut = !LocalChosenFont.current.exportable,
                     onFormat = viewModel::selectFormat,
                     onRange = viewModel::selectRange,
                     onDecorate = viewModel::setDecorated,
@@ -308,7 +310,8 @@ fun ExportScreen(
     modifier: Modifier = Modifier,
     titlePeriod: ExportPeriod? = null,
     preview: List<ExportPreviewEntry>? = emptyList(),
-    coverDraft: CoverDraft? = null
+    coverDraft: CoverDraft? = null,
+    fontLeftOut: Boolean = false
 ) {
     val colors = DiaryTheme.colors
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -385,6 +388,17 @@ fun ExportScreen(
                                 stringResource(Res.string.export_cover_value, it, coverArtName(choice.cover.art))
                             } ?: coverArtName(choice.cover.art)
                         )
+                        if (fontLeftOut) {
+                            PhraseText(
+                                stringResource(Res.string.export_font_left_out),
+                                style = DiaryTheme.typography.caption.copy(color = colors.textSecondary),
+                                modifier = Modifier.padding(
+                                    start = LocalScreenGutter.current,
+                                    end = LocalScreenGutter.current,
+                                    top = DiarySpacing.x3
+                                )
+                            )
+                        }
                     }
                 }
                 // 버튼 쪽에 두면 화면 높이가 바뀌어 방금 누른 칩이 가려짐
@@ -480,7 +494,7 @@ private fun Preview(
             verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
         ) {
             if (accent != null) {
-                val family = DiaryTheme.typography.body.fontFamily ?: pretendardFamily()
+                val family = exportFontFamily()
                 DiaryBookStack(
                     cover = { ExportCoverArt(choice.cover, title, accent, spine = true, Modifier.fillMaxSize()) },
                     page = {

@@ -47,6 +47,7 @@
     <string name="export_saved_picked">Salvo na pasta escolhida</string>
     <string name="export_decorate">Montar como livro</string>
     <string name="export_decorate_body">Adiciona capa e seus humores, como um livro.</string>
+    <string name="export_font_left_out">Sua fonte não pode ser incluída no PDF, então usamos Pretendard</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">Capa</string>
     <string name="export_cover_value">%1$s · %2$s</string>

@@ -47,6 +47,7 @@
     <string name="export_saved_picked">選んだフォルダに保存しました</string>
     <string name="export_decorate">本のように飾る</string>
     <string name="export_decorate_body">表紙と気分を入れて、本のように仕上げます。</string>
+    <string name="export_font_left_out">選んだフォントはPDFに入れられないため、Pretendardで作成します</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">表紙</string>
     <string name="export_cover_value">%1$s · %2$s</string>

@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontFamily
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
@@ -35,6 +36,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.pretendardFamily
+import org.sjhstudio.diary.core.ui.LocalChosenFont
 import org.sjhstudio.diary.core.ui.export.exportFooterIcon
 import org.sjhstudio.diary.core.ui.export.exportFooterName
 import org.sjhstudio.diary.feature.export.resources.Res
@@ -58,7 +60,7 @@ internal fun ExportCoverArt(cover: ExportCover, period: String, accent: Color, s
         period = period.takeIf { cover.title.isNotBlank() },
         scene = (cover.art as? CoverArt.Scene)?.scene ?: DiaryCoverScene.SUNSET,
         accent = accent,
-        family = DiaryTheme.typography.body.fontFamily ?: pretendardFamily(),
+        family = exportFontFamily(),
         footer = exportFooterName(),
         icon = exportFooterIcon(),
         modifier = modifier,
@@ -66,6 +68,11 @@ internal fun ExportCoverArt(cover: ExportCover, period: String, accent: Color, s
         spine = spine
     )
 }
+
+/** 꾸민 PDF 글꼴. 파일에 넣지 못하는 글꼴은 PDF와 같이 Pretendard로 보임 */
+@Composable
+internal fun exportFontFamily(): FontFamily =
+    if (LocalChosenFont.current.exportable) DiaryTheme.typography.body.fontFamily ?: pretendardFamily() else pretendardFamily()
 
 /** 표지 이름 줄 값: "제목 · 그림" */
 @Composable

@@ -32,7 +32,6 @@ import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image as SkiaImage
 import org.jetbrains.skia.ImageInfo
 import org.koin.compose.koinInject
-import org.sjhstudio.diary.app.LocalChosenFont
 import org.sjhstudio.diary.app.resources.Res
 import org.sjhstudio.diary.app.resources.ad_label
 import org.sjhstudio.diary.core.data.AdPlayer
@@ -43,6 +42,7 @@ import org.sjhstudio.diary.core.designsystem.theme.usesSystemFont
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.ui.BUNDLED_FONT_FILES
+import org.sjhstudio.diary.core.ui.LocalChosenFont
 import platform.CoreGraphics.CGBitmapContextCreate
 import platform.CoreGraphics.CGColorSpaceCreateDeviceRGB
 import platform.CoreGraphics.CGColorSpaceRelease

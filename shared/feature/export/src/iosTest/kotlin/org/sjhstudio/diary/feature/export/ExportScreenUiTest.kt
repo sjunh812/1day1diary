@@ -26,6 +26,7 @@ import org.sjhstudio.diary.feature.export.resources.export_cancel
 import org.sjhstudio.diary.feature.export.resources.export_cover
 import org.sjhstudio.diary.feature.export.resources.export_decorate
 import org.sjhstudio.diary.feature.export.resources.export_empty
+import org.sjhstudio.diary.feature.export.resources.export_font_left_out
 import org.sjhstudio.diary.feature.export.resources.export_last_month
 import org.sjhstudio.diary.feature.export.resources.export_progress_value
 import org.sjhstudio.diary.feature.export.resources.export_save
@@ -42,6 +43,7 @@ class ExportScreenUiTest {
         count: Int?,
         choice: ExportChoice = ExportChoice(),
         plus: Boolean = false,
+        fontLeftOut: Boolean = false,
         onFormat: (ExportFormat) -> Unit = {},
         onRange: (ExportRange) -> Unit = {},
         onDecorate: (Boolean) -> Unit = {},
@@ -59,7 +61,8 @@ class ExportScreenUiTest {
             onDecorate = onDecorate,
             cover = ExportCoverActions({}, {}, {}, {}, {}, {}),
             onExport = onExport,
-            onBack = {}
+            onBack = {},
+            fontLeftOut = fontLeftOut
         )
     }
 
@@ -126,6 +129,21 @@ class ExportScreenUiTest {
         assertEquals(true, asked)
         plus = true
         onNodeWithText(cover).assertExists()
+    }
+
+    /** 파일에 넣지 못하는 글꼴은 꾸미기를 켰을 때 Pretendard로 만든다고 알림 */
+    @Test
+    fun book_style_tells_when_the_chosen_font_is_left_out() = runComposeUiTest {
+        var notice = ""
+        var decorated by mutableStateOf(false)
+        setContent {
+            notice = stringResource(Res.string.export_font_left_out)
+            Screen(3, choice = ExportChoice(decorated = decorated), plus = true, fontLeftOut = true)
+        }
+
+        onNodeWithText(notice).assertDoesNotExist()
+        decorated = true
+        onNodeWithText(notice).assertExists()
     }
 
     @Test

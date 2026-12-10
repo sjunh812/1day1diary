@@ -444,6 +444,25 @@ class ExportControllerTest {
         assertEquals(listOf("$work/mood-GOOD.png", "$work/mood-GOOD.png", null), renderer.faces)
     }
 
+    /** 교보손글씨는 앱 화면 표시에만 허락받아 PDF에 넣지 않고 기본 글꼴로 만듦(docs/release.md) */
+    @Test
+    fun book_style_pdf_leaves_out_a_font_not_allowed_in_files() = runTest {
+        seed(entry("a", "2026-11-01"))
+        val decoration = PdfDecoration(
+            title = null,
+            accent = 0xFF6550B9,
+            cover = { byteArrayOf(1) },
+            faces = emptyMap(),
+            font = DiaryFont.KYOBO_2019
+        )
+        val done = repository(UnconfinedTestDispatcher(testScheduler))
+            .export(ExportRequest(ExportRange.ThisMonth, ExportFormat.PDF, PageSize.A4, decoration), today, FakeText).last()
+
+        assertIs<ExportProgress.Done>(done)
+        assertNull(renderer.style?.decorated?.font)
+        assertTrue(fileSystem.listRecursively(done.work).none { it.name.startsWith(DiaryFont.KYOBO_2019.id) })
+    }
+
     @Test
     fun plain_pdf_has_no_decoration() = runTest {
         seed(entry("a", "2026-11-01", mood = Mood.GOOD))

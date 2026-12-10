@@ -25,7 +25,7 @@ private val Today = LocalDate(2026, 11, 30)
 private val NoCover = ExportCoverActions({}, {}, {}, {}, {}, {})
 
 @Composable
-private fun Screen(choice: ExportChoice, count: Int?, plus: Boolean = false) = ExportScreen(
+private fun Screen(choice: ExportChoice, count: Int?, plus: Boolean = false, fontLeftOut: Boolean = false) = ExportScreen(
     choice = choice,
     count = count,
     busy = false,
@@ -37,7 +37,8 @@ private fun Screen(choice: ExportChoice, count: Int?, plus: Boolean = false) = E
     onDecorate = {},
     cover = NoCover,
     onExport = {},
-    onBack = {}
+    onBack = {},
+    fontLeftOut = fontLeftOut
 )
 
 @Composable
@@ -46,8 +47,8 @@ private fun Export(dark: Boolean, count: Int?, format: ExportFormat = ExportForm
 }
 
 @Composable
-private fun Decorated(dark: Boolean) = DiaryTheme(darkTheme = dark) {
-    Screen(ExportChoice(decorated = true, cover = ExportCover("바다 보러 간 겨울")), 12, plus = true)
+private fun Decorated(dark: Boolean, fontLeftOut: Boolean = false) = DiaryTheme(darkTheme = dark) {
+    Screen(ExportChoice(decorated = true, cover = ExportCover("바다 보러 간 겨울")), 12, plus = true, fontLeftOut = fontLeftOut)
 }
 
 @Composable
@@ -94,6 +95,14 @@ private fun ExportDecoratedLight() = Decorated(false)
 @Preview(locale = "ko")
 @Composable
 private fun ExportDecoratedDark() = Decorated(true)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportFontLeftOutLight() = Decorated(false, fontLeftOut = true)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportFontLeftOutDark() = Decorated(true, fontLeftOut = true)
 
 @Preview(locale = "ko")
 @Composable

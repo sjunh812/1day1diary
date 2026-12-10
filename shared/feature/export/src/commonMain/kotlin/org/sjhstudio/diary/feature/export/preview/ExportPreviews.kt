@@ -31,21 +31,23 @@ private val Today = LocalDate(2026, 11, 30)
 private val NoCover = ExportCoverActions({}, {}, {}, {}, {}, {})
 
 @Composable
-private fun Screen(choice: ExportChoice, count: Int?, plus: Boolean = false, fontLeftOut: Boolean = false) = ExportScreen(
-    choice = choice,
-    count = count,
-    busy = false,
-    text = rememberExportText(),
-    today = Today,
-    plus = plus,
-    onFormat = {},
-    onRange = {},
-    onDecorate = {},
-    cover = NoCover,
-    onExport = {},
-    onBack = {},
-    fontLeftOut = fontLeftOut
-)
+private fun Screen(choice: ExportChoice, count: Int?, plus: Boolean = false, fontLeftOut: Boolean = false, plusSheet: Boolean = false) =
+    ExportScreen(
+        choice = choice,
+        count = count,
+        busy = false,
+        text = rememberExportText(),
+        today = Today,
+        plus = plus,
+        onFormat = {},
+        onRange = {},
+        onDecorate = {},
+        cover = NoCover,
+        onExport = {},
+        onBack = {},
+        fontLeftOut = fontLeftOut,
+        plusSheet = plusSheet
+    )
 
 @Composable
 private fun Export(dark: Boolean, count: Int?, format: ExportFormat = ExportFormat.PDF) = DiaryTheme(darkTheme = dark) {
@@ -129,6 +131,20 @@ private fun FontConfirm(dark: Boolean) = DiaryTheme(darkTheme = dark) {
         onDismiss = {}
     )
 }
+
+/** 무료 사용자가 책처럼 꾸미기를 누르면 뜨는 Plus 안내 */
+@Composable
+private fun PlusSheet(dark: Boolean) = DiaryTheme(darkTheme = dark) {
+    Screen(ExportChoice(decorated = true), 12, plusSheet = true)
+}
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportPlusSheetLight() = PlusSheet(false)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportPlusSheetDark() = PlusSheet(true)
 
 @Preview(locale = "ko")
 @Composable

@@ -47,7 +47,7 @@ import org.sjhstudio.diary.core.ui.stateInSafely
 
 /**
  * 고른 꼴과 기간
- * [decorated]는 책처럼 꾸미기를 켜려는 뜻. Plus일 때만 켜져 보이고, 무료면 결제를 마친 뒤 저절로 켜짐
+ * [decorated]는 책처럼 꾸미기를 켜려는 뜻. Plus일 때만 켜져 보이고, 무료면 안내 시트에서 결제를 마친 뒤 저절로 켜짐
  */
 data class ExportChoice(
     val format: ExportFormat = ExportFormat.PDF,
@@ -105,7 +105,7 @@ sealed interface ExportEvent {
     /** 다 만든 파일을 기기에 두지 못함. 파일은 완료 화면에 그대로 */
     data class SaveFailed(val reason: ExportProgress.Reason) : ExportEvent
 
-    /** 무료 사용자가 책처럼 꾸미기를 누름 */
+    /** Plus 안내 시트에서 [Plus 알아보기]를 누름 */
     data object OpenPlus : ExportEvent
 
     data object PhotoFailed : ExportEvent
@@ -148,6 +148,11 @@ class ExportViewModel(
         plans.confirmed.map { it?.let { plan -> plan == Plan.PLUS } }
             .stateInSafely(viewModelScope, WhileUiSubscribed, plans.confirmedNow?.let { it == Plan.PLUS })
 
+    private val _plusSheet = MutableStateFlow(false)
+
+    /** 무료 사용자가 책처럼 꾸미기를 눌러 Plus 안내 시트가 떠 있음 */
+    val plusSheet: StateFlow<Boolean> = _plusSheet.asStateFlow()
+
     private val _coverDraft = MutableStateFlow<CoverDraft?>(null)
 
     /** [완료]를 눌러야 [choice]에 들어가고 그냥 닫으면 버림. 시트가 닫혀 있으면 null */
@@ -176,11 +181,23 @@ class ExportViewModel(
 
     fun selectRange(range: ExportRange) = _choice.update { it.copy(range = range) }
 
-    /** 무료면 켜려는 뜻만 남기고 결제 화면으로 */
+    /** 무료면 켜려는 뜻만 남기고 Plus 안내 시트를 띄움 */
     fun setDecorated(on: Boolean) {
         _choice.update { it.copy(decorated = on) }
         // 요금제를 아직 모르면 확정을 기다려 산 사람에게 권유가 스치지 않게
-        if (on) viewModelScope.launchSafely { if (plans.awaitConfirmed() != Plan.PLUS) _events.send(ExportEvent.OpenPlus) }
+        if (on) viewModelScope.launchSafely { if (plans.awaitConfirmed() != Plan.PLUS) _plusSheet.value = true }
+    }
+
+    /** [괜찮아요]나 밖을 눌러 닫으면 켜려던 뜻도 거둠 */
+    fun dismissPlusSheet() {
+        _plusSheet.value = false
+        _choice.update { it.copy(decorated = false) }
+    }
+
+    /** 켜려는 뜻은 두어 결제를 마치면 저절로 켜짐 */
+    fun seePlus() {
+        _plusSheet.value = false
+        _events.trySend(ExportEvent.OpenPlus)
     }
 
     /** 만드는 중에 고친 표지는 이번 파일에 들어가지 않아 열지 않음 */

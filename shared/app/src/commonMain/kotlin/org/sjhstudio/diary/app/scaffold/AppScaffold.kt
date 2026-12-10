@@ -197,7 +197,6 @@ import org.sjhstudio.diary.feature.home.StreakSheetRoute
 import org.sjhstudio.diary.feature.insight.AdvancedStatsRoute
 import org.sjhstudio.diary.feature.insight.InsightRoute
 import org.sjhstudio.diary.feature.plus.AdFreeSheet
-import org.sjhstudio.diary.feature.plus.PlusBenefit
 import org.sjhstudio.diary.feature.search.SearchRoute
 import org.sjhstudio.diary.feature.settings.FontReplacedNotice
 import org.sjhstudio.diary.feature.welcome.FeatureIntroSheet
@@ -704,7 +703,7 @@ private fun Content(
                 entry<EntryExportKey>(clazzContentKey = { it.entryId }, metadata = FullScreenEntry) { key ->
                     ExportRoute(
                         onBack = pop,
-                        onPlus = { nav.push(PlusKey(PlusBenefit.PDF)) },
+                        onPlus = { nav.push(PlusKey()) },
                         initial = ExportRange.Single(key.entryId, LocalDate.parse(key.date))
                     )
                 }

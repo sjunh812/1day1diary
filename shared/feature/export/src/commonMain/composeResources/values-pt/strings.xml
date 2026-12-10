@@ -47,6 +47,10 @@
     <string name="export_saved_picked">Salvo na pasta escolhida</string>
     <string name="export_decorate">Montar como livro</string>
     <string name="export_decorate_body">Adiciona capa e seus humores, como um livro.</string>
+    <string name="export_decorate_plus_title">Montar como livro é um recurso do Plus</string>
+    <string name="export_decorate_plus_body">Crie um PDF estilo livro com capa e seus humores.</string>
+    <string name="export_plus_later">Agora não</string>
+    <string name="export_plus_action">Ver o Plus</string>
     <string name="export_font_left_out">Sua fonte não pode ser incluída no PDF, então usamos Pretendard.</string>
     <string name="export_font_confirm_title">Sua fonte não pode ser incluída no PDF</string>
     <string name="export_font_confirm_message">Só o PDF usará Pretendard. A fonte do app continua a mesma.</string>

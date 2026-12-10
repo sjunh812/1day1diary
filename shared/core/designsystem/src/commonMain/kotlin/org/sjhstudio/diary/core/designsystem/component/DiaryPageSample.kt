@@ -116,9 +116,10 @@ fun DiaryPageSheet(modifier: Modifier = Modifier, paper: Color = Color.White, co
 @Composable
 fun DiaryBookStack(cover: @Composable () -> Unit, page: @Composable () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.size(BOOK_WIDTH, PAGE_HEIGHT + STACK_Y).clearAndSetSemantics {}) {
+        // 겹친 쪽 몫의 높이가 아래에만 남지 않게 세로 가운데
         // 표지 그림이 종이를 덮어 흰 바탕을 깔면 기울인 가장자리에 흰 테가 비침
-        DiaryPageSheet(Modifier.align(Alignment.TopStart).tilted(COVER_TILT), paper = Color.Transparent, content = cover)
-        DiaryPageSheet(Modifier.align(Alignment.TopEnd).tilted(PAGE_TILT), content = page)
+        DiaryPageSheet(Modifier.align(Alignment.CenterStart).tilted(COVER_TILT), paper = Color.Transparent, content = cover)
+        DiaryPageSheet(Modifier.align(Alignment.CenterEnd).tilted(PAGE_TILT), content = page)
     }
 }
 

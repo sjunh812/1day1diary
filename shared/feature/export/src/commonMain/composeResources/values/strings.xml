@@ -47,6 +47,10 @@
     <string name="export_saved_picked">Saved to the folder you chose</string>
     <string name="export_decorate">Make it a book</string>
     <string name="export_decorate_body">Adds a cover and your moods, like a book.</string>
+    <string name="export_decorate_plus_title">Book-style PDFs are a Plus feature</string>
+    <string name="export_decorate_plus_body">Make a book-style PDF with a cover and your moods.</string>
+    <string name="export_plus_later">Not now</string>
+    <string name="export_plus_action">See Plus</string>
     <string name="export_font_left_out">Your font can't be included in PDFs, so Pretendard is used instead.</string>
     <string name="export_font_confirm_title">Your font can't be included in PDFs</string>
     <string name="export_font_confirm_message">Only the PDF uses Pretendard. Your font in the app stays the same.</string>

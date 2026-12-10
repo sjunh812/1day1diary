@@ -408,7 +408,7 @@ class ExportViewModelTest {
     }
 
     @Test
-    fun free_user_turning_on_book_style_opens_plus_and_stays_off() = runTest {
+    fun free_user_turning_on_book_style_sees_plus_sheet_and_stays_off() = runTest {
         val viewModel = viewModel()
         val events = collectEvents(viewModel)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.plus.collect {} }
@@ -416,11 +416,53 @@ class ExportViewModelTest {
         viewModel.setDecorated(true)
         advanceUntilIdle()
 
-        assertEquals(listOf<ExportEvent>(ExportEvent.OpenPlus), events)
+        assertTrue(viewModel.plusSheet.value)
+        assertEquals(emptyList(), events)
         assertEquals(false, viewModel.plus.value)
         viewModel.export(FakeText) { Look }
         advanceUntilIdle()
         assertNull(repository.requested?.decoration)
+    }
+
+    @Test
+    fun closing_plus_sheet_takes_back_book_style() = runTest {
+        val viewModel = viewModel()
+        val events = collectEvents(viewModel)
+        viewModel.setDecorated(true)
+        advanceUntilIdle()
+
+        viewModel.dismissPlusSheet()
+        plans.plan.value = Plan.PLUS
+        advanceUntilIdle()
+
+        assertFalse(viewModel.plusSheet.value)
+        assertFalse(viewModel.choice.value.decorated)
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun see_plus_from_sheet_opens_plus_and_keeps_book_style() = runTest {
+        val viewModel = viewModel()
+        val events = collectEvents(viewModel)
+        viewModel.setDecorated(true)
+        advanceUntilIdle()
+
+        viewModel.seePlus()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.plusSheet.value)
+        assertTrue(viewModel.choice.value.decorated)
+        assertEquals(listOf<ExportEvent>(ExportEvent.OpenPlus), events)
+    }
+
+    @Test
+    fun plus_user_turning_on_book_style_sees_no_sheet() = runTest {
+        plans.plan.value = Plan.PLUS
+        val viewModel = viewModel()
+        viewModel.setDecorated(true)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.plusSheet.value)
     }
 
     @Test

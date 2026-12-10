@@ -54,8 +54,10 @@ import org.koin.core.parameter.parametersOf
 import org.sjhstudio.diary.core.designsystem.component.DiaryActionScroll
 import org.sjhstudio.diary.core.designsystem.component.DiaryBasicPage
 import org.sjhstudio.diary.core.designsystem.component.DiaryBookStack
+import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
+import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryChip
 import org.sjhstudio.diary.core.designsystem.component.DiaryDecoratedPage
@@ -119,6 +121,8 @@ import org.sjhstudio.diary.feature.export.resources.export_cover_value
 import org.sjhstudio.diary.feature.export.resources.export_custom
 import org.sjhstudio.diary.feature.export.resources.export_decorate
 import org.sjhstudio.diary.feature.export.resources.export_decorate_body
+import org.sjhstudio.diary.feature.export.resources.export_decorate_plus_body
+import org.sjhstudio.diary.feature.export.resources.export_decorate_plus_title
 import org.sjhstudio.diary.feature.export.resources.export_done_pdf
 import org.sjhstudio.diary.feature.export.resources.export_done_text
 import org.sjhstudio.diary.feature.export.resources.export_empty
@@ -138,6 +142,8 @@ import org.sjhstudio.diary.feature.export.resources.export_pdf
 import org.sjhstudio.diary.feature.export.resources.export_pdf_body
 import org.sjhstudio.diary.feature.export.resources.export_period
 import org.sjhstudio.diary.feature.export.resources.export_plus
+import org.sjhstudio.diary.feature.export.resources.export_plus_action
+import org.sjhstudio.diary.feature.export.resources.export_plus_later
 import org.sjhstudio.diary.feature.export.resources.export_preview
 import org.sjhstudio.diary.feature.export.resources.export_progress_label
 import org.sjhstudio.diary.feature.export.resources.export_progress_value
@@ -176,6 +182,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val stage by viewModel.stage.collectAsStateWithLifecycle()
     val plus by viewModel.plus.collectAsStateWithLifecycle()
+    val plusSheet by viewModel.plusSheet.collectAsStateWithLifecycle()
     val text = rememberExportText()
     val today = rememberToday()
     val period = exportTitle(choice.range, text, today, summary?.period)
@@ -268,6 +275,9 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
                     onFormat = viewModel::selectFormat,
                     onRange = viewModel::selectRange,
                     onDecorate = viewModel::setDecorated,
+                    plusSheet = plusSheet,
+                    onSeePlus = viewModel::seePlus,
+                    onDismissPlus = viewModel::dismissPlusSheet,
                     cover = coverActions,
                     coverDraft = coverDraft,
                     onExport = {
@@ -333,7 +343,11 @@ fun ExportScreen(
     titlePeriod: ExportPeriod? = null,
     preview: List<ExportPreviewEntry>? = emptyList(),
     coverDraft: CoverDraft? = null,
-    fontLeftOut: Boolean = false
+    fontLeftOut: Boolean = false,
+    /** 무료 사용자가 책처럼 꾸미기를 눌러 띄운 Plus 안내 */
+    plusSheet: Boolean = false,
+    onSeePlus: () -> Unit = {},
+    onDismissPlus: () -> Unit = {}
 ) {
     val colors = DiaryTheme.colors
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -341,6 +355,7 @@ fun ExportScreen(
     val decorated = choice.decorated && plus == true && choice.format == ExportFormat.PDF
     val period = exportTitle(choice.range, text, today, titlePeriod)
     val accent = DiaryTheme.brand.light.accent
+    val sample = rememberSample(choice, preview, count, period, text, today)
     Column(modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         DiaryTopBar(stringResource(Res.string.export_top), onBack = onBack)
         Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().weight(1f)) {
@@ -363,11 +378,10 @@ fun ExportScreen(
             ) {
                 Preview(
                     choice,
-                    preview,
+                    sample,
+                    real = preview?.isNotEmpty(),
                     count,
                     period,
-                    text,
-                    today,
                     accent.takeIf { decorated },
                     Modifier.padding(start = LocalScreenGutter.current, end = LocalScreenGutter.current, top = DiarySpacing.x4)
                 )
@@ -454,6 +468,11 @@ fun ExportScreen(
             onDismiss = cover.onDismiss
         )
     }
+    if (plusSheet) {
+        DecoratePlusSheet(onPlus = onSeePlus, onDismiss = onDismissPlus) {
+            DecoratedBook(choice.cover, period, accent, sample)
+        }
+    }
     if (askFont) {
         DiaryDialog(
             title = stringResource(Res.string.export_font_confirm_title),
@@ -482,35 +501,46 @@ fun ExportScreen(
 }
 
 /**
- * 고른 기간의 앞 두 편과 실제 기간·편 수. 테마 색 [accent]가 있으면 표지와 꾸민 첫 쪽
- * [entries]가 비면 고정 견본("예시"), 읽기 전(null)에는 빈 종이
+ * 미리보기 쪽에 그릴 내용. 고른 기간의 앞 두 편
+ * [entries]가 비면 고정 견본, 읽기 전(null)에는 빈 종이
  */
 @Composable
-private fun Preview(
+private fun rememberSample(
     choice: ExportChoice,
     entries: List<ExportPreviewEntry>?,
     count: Int?,
     title: String,
     text: ExportText,
-    today: LocalDate,
-    accent: Color?,
-    modifier: Modifier = Modifier
-) {
-    val colors = DiaryTheme.colors
+    today: LocalDate
+): ExportSampleContent {
     val period = choice.range.period(today)
-    val shown = count ?: 0
     // 전체는 첫 날이 1년이라 견본 날짜는 이번 달로
     val first = if (choice.range == ExportRange.All) LocalDate(today.year, today.month, 1) else period.from
     // 세기 전에는 0편으로 보이지 않게 비움
     val subtitle = if (count == null) "" else pluralStringResource(Res.plurals.export_count, count, count.grouped())
-    // 읽기 전(null)에는 실제인지 견본인지 몰라 머리 글자 없이 빈 종이
-    val real = entries?.isNotEmpty()
-    val sample =
-        if (real != false) {
-            rememberPreviewContent(entries.orEmpty(), text, title, subtitle)
-        } else {
-            rememberExportSample(text, title, subtitle, first, stacked = shown > 1)
-        }
+    return if (entries?.isNotEmpty() != false) {
+        rememberPreviewContent(entries.orEmpty(), text, title, subtitle)
+    } else {
+        rememberExportSample(text, title, subtitle, first, stacked = (count ?: 0) > 1)
+    }
+}
+
+/**
+ * 고른 기간의 앞 두 편과 실제 기간·편 수. 테마 색 [accent]가 있으면 표지와 꾸민 첫 쪽
+ * [real]이 거짓이면 견본("예시"), 읽기 전(null)에는 머리 글자 없이 빈 종이
+ */
+@Composable
+private fun Preview(
+    choice: ExportChoice,
+    sample: ExportSampleContent,
+    real: Boolean?,
+    count: Int?,
+    title: String,
+    accent: Color?,
+    modifier: Modifier = Modifier
+) {
+    val colors = DiaryTheme.colors
+    val shown = count ?: 0
     // 예시는 책 위 한 줄. 좁은 폭·긴 언어·큰 글자에서도 책에 겹치지 않게
     Column(
         modifier.fillMaxWidth().clip(DiaryShapes.r16).background(colors.sunken)
@@ -532,15 +562,7 @@ private fun Preview(
             verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
         ) {
             if (accent != null) {
-                val family = exportFontFamily()
-                DiaryBookStack(
-                    cover = { ExportCoverArt(choice.cover, title, accent, spine = true, Modifier.fillMaxSize()) },
-                    page = {
-                        DiaryDecoratedPage(sample.decorated, choice.cover.title.ifBlank { title }, accent, family) { index ->
-                            sample.moods.getOrNull(index)?.let { DiaryPaperColors { MoodFace(it, DiaryIconSize.i12) } }
-                        }
-                    }
-                )
+                DecoratedBook(choice.cover, title, accent, sample)
             } else {
                 DiaryPageStack(stacked = shown > 1) {
                     when (choice.format) {
@@ -565,6 +587,44 @@ private fun Preview(
                 modifier = Modifier.padding(horizontal = DiarySpacing.x5)
             )
         }
+    }
+}
+
+/** 표지와 꾸민 첫 쪽. 쪽에는 그 편의 기분 얼굴 */
+@Composable
+private fun DecoratedBook(cover: ExportCover, title: String, accent: Color, sample: ExportSampleContent) {
+    val family = exportFontFamily()
+    DiaryBookStack(
+        cover = { ExportCoverArt(cover, title, accent, spine = true, Modifier.fillMaxSize()) },
+        page = {
+            DiaryDecoratedPage(sample.decorated, cover.title.ifBlank { title }, accent, family) { index ->
+                sample.moods.getOrNull(index)?.let { DiaryPaperColors { MoodFace(it, DiaryIconSize.i12) } }
+            }
+        }
+    )
+}
+
+/** 책처럼 꾸미기는 Plus 기능. 다른 Plus 안내 시트와 같은 꼴에 꾸민 견본을 더함 */
+@Composable
+private fun DecoratePlusSheet(onPlus: () -> Unit, onDismiss: () -> Unit, book: @Composable () -> Unit) {
+    DiaryBottomSheet(
+        onDismiss,
+        title = stringResource(Res.string.export_decorate_plus_title),
+        description = stringResource(Res.string.export_decorate_plus_body),
+        art = {
+            Box(
+                Modifier.fillMaxWidth().clip(DiaryShapes.r16).background(DiaryTheme.colors.sunken).padding(vertical = DiarySpacing.x5),
+                contentAlignment = Alignment.Center
+            ) { book() }
+        }
+    ) {
+        DiaryButtonPair(
+            secondary = stringResource(Res.string.export_plus_later),
+            onSecondary = { close() },
+            primary = stringResource(Res.string.export_plus_action),
+            onPrimary = onPlus,
+            size = DiaryButtonSize.XLarge
+        )
     }
 }
 

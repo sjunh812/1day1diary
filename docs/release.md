@@ -132,7 +132,7 @@ Android 값은 `sh scripts/release/set-secrets.sh <업로드 키 .jks> [Play 서
 
 ## 글꼴 라이선스
 
-- 설정 > 정보 > "오픈소스 라이선스"에 글꼴 11종 고지를 둔다. 순서와 갈래는 `LicenseNotices.kt`, 받은 원문 그대로의 전문은 `shared/core/designsystem/src/commonMain/composeResources/files/licenses/`에 있다.
+- 설정 > 앱 정보 > "오픈소스 라이선스"에 글꼴 11종 고지를 둔다. 순서와 갈래는 `LicenseNotices.kt`, 받은 원문 그대로의 전문은 `shared/core/designsystem/src/commonMain/composeResources/files/licenses/`에 있다.
   - OFL 전문: Pretendard, 학교안심 받아쓰기, 고운바탕
   - 네이버 글꼴 저작권 안내: 점꼴체(OFL 전문도 함께), 힘내라는 말보단
   - 그 밖의 안내문: 창원단감둥근체, 부산시 전용서체, 수박양체, 온글잎 위씨리스트, 교보손글씨 2019, 세종글꽃체
@@ -180,9 +180,9 @@ REVENUECAT_IOS = appl_...
 **1. 사업자등록**
 
 - [x] 홈택스 > 신청/제출 > 사업자등록신청/정정(2026-11-05 처리 완료). 시작 전이나 시작 뒤 20일 안에 한다([국세청](https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?mi=2444&cntntsId=7777)).
-- [ ] 사업장이 따로 없으면 집 주소로 한다([부가세법 6조](https://www.law.go.kr/LSW/lsLawLinkInfo.do?lsJoLnkSeq=900314560&chrClsCd=010202)). 임차했다면 계약서 사본이 필요하다.
-- [ ] 업종 후보는 722000(응용 소프트웨어 개발 및 공급업)이다. 스토어 직접 판매 성격이면 525101도 후보다. 공식 코드표 원문은 확인하지 못했다 `[세무]`.
-- [ ] 과세 유형을 정한다. 간이과세는 연 매출 1억 400만 원 미만이고, 4,800만 원 미만이면 납부 면제이며, 환급은 없다([국세청](https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7806)) `[세무]`.
+- [x] 사업장이 따로 없으면 집 주소로 한다([부가세법 6조](https://www.law.go.kr/LSW/lsLawLinkInfo.do?lsJoLnkSeq=900314560&chrClsCd=010202)). 임차했다면 계약서 사본이 필요하다.
+- [x] 업종 후보는 722000(응용 소프트웨어 개발 및 공급업)이다. 스토어 직접 판매 성격이면 525101도 후보다. 공식 코드표 원문은 확인하지 못했다 `[세무]`.
+- [x] 과세 유형을 정한다. 간이과세는 연 매출 1억 400만 원 미만이고, 4,800만 원 미만이면 납부 면제이며, 환급은 없다([국세청](https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7806)) `[세무]`.
 
 **2. 통신판매업 신고**
 
@@ -191,7 +191,7 @@ REVENUECAT_IOS = appl_...
 
 **3. Play Console**
 
-- [ ] 개발자 계정 > 내 정보에 사업자등록번호, 전자상거래 라이선스 번호, 발급 기관을 넣는다. 한국 사용자에게 보인다([요구사항](https://support.google.com/googleplay/android-developer/answer/6223646?hl=ko)).
+- [x] 개발자 계정 > 내 정보에 사업자등록번호, 전자상거래 라이선스 번호, 발급 기관을 넣는다. 한국 사용자에게 보인다([요구사항](https://support.google.com/googleplay/android-developer/answer/6223646?hl=ko)).
 - [x] 판매 계정은 결제 프로필 주소가 공개된다. 집 주소가 공개되어도 그대로 간다(2026-11-06 사용자 결정).
 - [x] 결제 프로필 > 대한민국 세금 정보는 "개인" 그대로 둔다. 법인이 아닌 개인사업자는 개인 개발자 계정과 개인 결제 프로필을 쓰고, 연결된 결제 프로필은 바꿀 수 없다(2026-11-18 Play Console 지원팀 답). 그래서 수수료에 부가세 10%가 붙는다([세율](https://support.google.com/googleplay/android-developer/answer/138000?hl=ko)). 대한민국 양식에서 "세금 정보 업데이트"를 누르면 기존 양식이 지워지니 누르지 않는다.
 - [x] 결제 프로필 > 미국 세금 정보에 W-8BEN을 냈다(2026-11-18 승인, 기타 저작권 10%, 서비스 0% 조약 세율). **만료 2029-12-31 전에 새로 낸다.**

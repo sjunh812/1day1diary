@@ -307,7 +307,7 @@ private fun Frame(
             DiaryResultHeader(icon, title, description = body, tone = tone)
             Spacer(Modifier.height(DiarySpacing.x8 - DiarySpacing.x6))
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = if (fullWidthContent) DiarySpacing.x0_5 * 0 else LocalScreenGutter.current)
+                Modifier.fillMaxWidth().padding(horizontal = if (fullWidthContent) Dp.Hairline else LocalScreenGutter.current)
             ) {
                 content()
             }

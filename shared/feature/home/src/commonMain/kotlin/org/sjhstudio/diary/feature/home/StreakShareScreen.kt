@@ -246,7 +246,7 @@ private fun OptionGroup(label: String, content: @Composable () -> Unit) {
 
 /**
  * 배경 견본. 원 32가 자리라 이름·칩과 왼쪽 끝이 맞음. 누르는 곳은 바깥으로 넓혀 48
- * 옅은 색은 바탕과 갈리게 가는 테두리. 고르면 2 띄운 브랜드색 고리를 원 밖에 그림(쓰기 화면 글자색 견본과 같음)
+ * 바탕과 비슷한 색도 갈리게 `lineStrong` 테두리(다크의 밤, 라이트의 옅은 여섯). 고르면 2 띄운 브랜드색 고리를 원 밖에 그림(쓰기 화면 글자색 견본과 같음)
  */
 @Composable
 private fun Swatch(background: DiaryShareBackground, selected: Boolean, onClick: () -> Unit) {
@@ -269,7 +269,7 @@ private fun Swatch(background: DiaryShareBackground, selected: Boolean, onClick:
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
                 .clip(DiaryShapes.full)
                 .background(background.background)
-                .border(DiarySpacing.hairline, colors.line, DiaryShapes.full)
+                .border(DiarySpacing.hairline, colors.lineStrong, DiaryShapes.full)
         )
     }
 }

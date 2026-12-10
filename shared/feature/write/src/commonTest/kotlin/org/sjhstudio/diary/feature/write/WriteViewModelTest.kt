@@ -685,6 +685,47 @@ class WriteViewModelTest {
         assertEquals("", viewModel.state.value.placeName)
     }
 
+    /** 찾은 이름은 찾을 때마다 한 번 입력 칸에 들어감. 시트가 다시 그려져도(회전) 다시 와서 고친 글을 덮지 않음 */
+    @Test
+    fun a_found_place_fills_the_field_once_per_find() = runTest(dispatcher) {
+        val finder = OnePlace(PlaceLookup.Found("마포구 망원동", SPOT))
+        val viewModel = testWriteViewModel(WriteTarget.New(), FakeDraftRepository(), clock, TimeZone.UTC, places = finder)
+        advanceUntilIdle()
+        val names = mutableListOf<String>()
+        val sheet = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.placeFound.toList(names) }
+
+        viewModel.findPlace()
+        advanceUntilIdle()
+        assertEquals(listOf("마포구 망원동"), names)
+
+        sheet.cancel()
+        val redrawn = mutableListOf<String>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.placeFound.toList(redrawn) }
+        advanceUntilIdle()
+        assertEquals(emptyList(), redrawn)
+
+        // 같은 곳을 다시 찾으면 다시 넣음
+        viewModel.findPlace()
+        advanceUntilIdle()
+        assertEquals(listOf("마포구 망원동"), redrawn)
+    }
+
+    /** 시트를 닫은 뒤 늦게 찾은 이름은 다음에 연 시트에 들어가지 않음 */
+    @Test
+    fun a_place_found_after_closing_is_dropped() = runTest(dispatcher) {
+        val finder = OnePlace(PlaceLookup.Found("마포구 망원동", SPOT))
+        val viewModel = testWriteViewModel(WriteTarget.New(), FakeDraftRepository(), clock, TimeZone.UTC, places = finder)
+        advanceUntilIdle()
+        viewModel.findPlace()
+        advanceUntilIdle()
+        viewModel.stopFindingPlace()
+
+        val names = mutableListOf<String>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.placeFound.toList(names) }
+        advanceUntilIdle()
+        assertEquals(emptyList(), names)
+    }
+
     @Test
     fun place_is_read_only_when_asked() = runTest(dispatcher) {
         val finder = OnePlace(PlaceLookup.NotFound)

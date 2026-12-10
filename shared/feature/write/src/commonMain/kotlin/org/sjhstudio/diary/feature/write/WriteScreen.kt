@@ -443,6 +443,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                 initial = state.placeName,
                 recent = state.recentPlaces,
                 locating = state.locating,
+                found = vm.placeFound,
                 auto = state.autoPlace,
                 autoName = state.placeName,
                 onType = vm::placeTyped,

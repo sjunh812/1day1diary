@@ -760,6 +760,55 @@ Vos entrées et photos restent sur votre appareil et dans votre propre Google Dr
 
 日記·一行日記는 ja와 zh-TW 두 곳에 있다. 콘솔이 막지 않았고, 어느 쪽에 걸려도 사용자는 자기 언어 글과 그림을 본다.
 
+## App Store 피처링 요청
+
+App Store Connect 앱 > 피처링 > 피처링 요청에 넣는다. Apple 에디터가 읽으므로 영어로 쓴다. 칸과 한도는 [Nominations template](https://developer.apple.com/help/app-store-connect/reference/nominations/nominations-template/)과 [Nominate your app for featuring](https://developer.apple.com/help/app-store-connect/manage-featuring-nominations/nominate-your-app-for-featuring/)을 따른다(이름 60자, 설명 1,000자, 도움이 될 내용 500자, 추가 자료 링크 5개까지). 제출 뒤에는 유형과 관련 앱만 못 바꾸고 나머지는 고칠 수 있다.
+
+### 배지 모으기 (2.7.0, 아직 내지 않음)
+
+- **언제 내나:** 업데이트 예정일 2026-12-16(수)에 맞춰 바로 낸다. Apple은 3주 전을 권하는데 사흘 앞이라 뽑힐 가능성은 낮다. 그래도 게시일을 기간으로 두면 연말 이야기에 들 수 있어 낸다. 업데이트가 밀리면 게시일만 고친다.
+- **유형:** App Enhancements
+- **게시일:** 2026-12-16 ~ 2027-01-15. 크리스마스와 새해 첫날 한정 배지가 이 기간에 있다.
+- **플랫폼:** iOS (iPhone), iOS (iPad)
+- **나라·현지화:** 판매 중인 나라와 현지화를 양식이 알아서 고른다. 그대로 둔다.
+- **처음 몇 나라부터 출시:** No / **새 앱 내 이벤트:** No / **사전 주문:** No
+- **추가 자료:** App Store 페이지 `https://apps.apple.com/app/id6835116731`. 소개 영상이 생기면 공개 주소를 더한다.
+
+**이름**
+
+```text
+Badges: 61 ways to celebrate your journaling
+```
+
+뜻: 배지: 일기 쓰는 습관을 축하하는 61가지 방법
+
+**설명**
+
+```text
+1Day1Diary now rewards the way you write, not just how often. Version 2.7 adds 61 badges, earned with free features only.
+
+- Moments: write before 7 a.m., on a rainy night, on the first snow, in every season, or on Christmas and New Year's Day (limited-time badges).
+- Habits: daily-writing and entry-count badges climb from bronze to silver, gold, platinum and prism.
+- 14 hidden badges, each with a playful hint, wait to be discovered.
+- Existing users get badges from past entries right after updating, dated to the day they earned them.
+
+Badges never disappear, and we never reward a good or bad mood. Writing should feel safe, not like a test.
+
+Open a badge and drag it to spin the metal medal, with a light sheen and a soft haptic tick as it flips. Share a badge as a card or a sticker: the image holds only the badge, its name and the date, never your diary.
+
+No account, no server. Diaries stay on the device and in the user's own backup. Available in 9 languages on iPhone and iPad.
+```
+
+뜻: 이제 1일 1일기는 얼마나 자주 썼는지뿐 아니라 어떻게 썼는지도 축하해요. 2.7에 무료 기능만으로 받는 배지 61개가 생겼어요. 아침 7시 전, 비 오는 밤, 첫눈, 계절마다, 크리스마스와 새해 첫날(기간 한정). 매일 쓰기·쌓인 일기 배지는 동 → 은 → 금 → 플래티넘 → 무지갯빛으로 올라가요. 숨은 배지 14개는 재치 있는 힌트만 보여요. 기존 사용자는 업데이트하자마자 지난 일기로 배지를 받고, 받은 날은 실제로 조건을 채운 날이에요. 받은 배지는 사라지지 않고, 기분이 좋은지 나쁜지에는 상을 주지 않아요. 배지를 열어 끌면 금속 메달이 빛과 가벼운 진동과 함께 돌아가요. 카드나 스티커로 공유해도 이미지에는 배지, 이름, 받은 날만 들어가요. 계정도 서버도 없이 일기는 기기와 사용자 본인 백업에만 있어요. 9개 언어, 아이폰과 아이패드.
+
+**도움이 될 내용**
+
+```text
+Indie app by a solo developer in Korea, rebuilt from scratch in 2026 and new to the App Store this year. Badge design was guided by Apple Fitness awards: retroactive awards, limited editions and personal bests. Badges are judged on-device; only the fact that a badge was earned is stored and included in the user's own backup. Sharing a badge never includes diary text, photos or places.
+```
+
+뜻: 한국의 1인 개발자가 만든 앱으로, 2026년에 처음부터 다시 만들어 올해 App Store에 처음 냈어요. 배지는 Apple Fitness 어워드(지난 기록 소급, 한정판, 개인 기록)를 참고했어요. 판정은 기기 안에서만 하고, 남기는 것은 받은 사실뿐이며 사용자 본인 백업에 들어가요. 배지 공유에는 일기 글, 사진, 장소가 들어가지 않아요.
+
 ## App Store 앱 내 이벤트
 
 아직 올린 것이 없다. 정말 기간이 정해진 일만 올린다. 늘 있는 기능을 이벤트로 포장하면 반려된다([Apple 배지](https://developer.apple.com/help/app-store-connect/reference/in-app-events/in-app-event-badges), [Phiture](https://phiture.com/mobilegrowthstack/in-app-events-how-to-get-approved/)). 기간은 31일까지, 공개는 시작 14일 전부터다. 카드 그림은 16:9(1920×1080 이상), 상세 그림은 9:16(1080×1920 이상)이다.

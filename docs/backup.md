@@ -170,6 +170,7 @@ Gmail·Photos와 공유)을 쓴다.
 - 이전된 일기의 `legacy_id`, `legacy_create_date`, `legacy_location`, 사진의 `legacy_path`는 스냅샷에 그대로 실린다. 이전 버전 백업(`note.db`)을 합칠 때 같은 일기를 찾는 데 쓴다.
 - `media.status = missing`인 사진 줄은 스냅샷에 남고 파일은 올리지 않는다(올릴 파일이 없다). 매니페스트의 사진 해시 목록에도 넣지 않는다. 복원 뒤에도 같은 자리에 "찾을 수 없는 사진"으로 보인다.
 - 편의 기능의 자동 입력 설정(`auto_weather`, `auto_place`, `auto_fill_ever_on`, `location_tip_day`)은 기기에만 두고 백업하지 않는다(스펙 012 FR-001).
+- 받은 배지와 일기로 다시 셀 수 없는 배지 진행(탐정, 일곱 빛깔, 다듬기, 여권 도장, 써 본 기능)은 매니페스트의 선택 필드 `badges`로 백업한다. 형식 버전은 그대로라 옛 앱도 배지만 건너뛰고 복원한다. 복원은 합집합이고 받은 날은 이른 쪽이다. 새 배지 표시(`fresh`), 소급 끝남, 들어온 지난 일기 표시는 기기에만 둔다(스펙 018 `contracts/backup-badges.md`).
 - 연속 알림 켬·끔(`streak_reminder`)은 기기에만 두고 백업하지 않는다. 복원한 기기는 기본값(켬)에서 시작한다(스펙 017).
 - `media.status = pending`(다른 기기에서 합쳐 와 파일이 아직 원래 기기에만 있는 사진)은 매니페스트에 적는다. 드라이브에 이미 있으면 `inBackup=true`, 없으면 `false`다(스펙 003 `contracts/backup-format.md`).
 - 썸네일(`thumbs/`)은 올리지 않는다. 복원한 기기에서 처음 보일 때 원본에서 다시 만든다.

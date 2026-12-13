@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -38,18 +39,18 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 class DiaryComponentLayoutTest {
     @Test
     fun search_clear_touch_is_48_without_growing_the_field() = runComposeUiTest {
-        var text = "일기"
+        val text = TextFieldState("일기")
         setContent {
             DiaryTheme(darkTheme = false) {
                 Box(Modifier.width(360.dp)) {
-                    DiarySearchField(text, { text = it }, "찾기", "지우기", Modifier.fillMaxWidth().testTag("field"))
+                    DiarySearchField(text, "찾기", "지우기", Modifier.fillMaxWidth().testTag("field"))
                 }
             }
         }
         onNodeWithTag("field").assertHeightIsEqualTo(44.dp)
         onNodeWithContentDescription("지우기").assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp).performClick()
         waitForIdle()
-        assertEquals("", text)
+        assertEquals("", text.text.toString())
     }
 
     @Test

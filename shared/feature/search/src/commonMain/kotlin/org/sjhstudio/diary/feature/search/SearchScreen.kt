@@ -33,6 +33,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -142,6 +144,9 @@ fun SearchRoute(initial: SearchFilter, selectedId: String?, onBack: () -> Unit, 
                 .collect { list.scrollToItem(0) }
         }
     }
+    // 입력칸 글은 이 상태가 들고 화면 모델에는 바뀐 값만 넘김
+    val query = rememberTextFieldState(filter.query)
+    LaunchedEffect(query) { snapshotFlow { query.text.toString() }.collect(viewModel::setQuery) }
     val focus = remember { FocusRequester() }
     var focused by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -155,8 +160,8 @@ fun SearchRoute(initial: SearchFilter, selectedId: String?, onBack: () -> Unit, 
         selectedId = selectedId,
         previewStyle = diaryPreviewTextStyle(look.font, look.size) { family },
         list = list,
+        query = query,
         focus = focus,
-        onQuery = viewModel::setQuery,
         onBack = onBack,
         onOpen = onOpen,
         onSheet = { sheet = Sheet.valueOf(it.name).name },
@@ -205,8 +210,8 @@ internal fun SearchScreen(
     selectedId: String?,
     previewStyle: TextStyle,
     list: LazyListState,
+    query: TextFieldState,
     focus: FocusRequester,
-    onQuery: (String) -> Unit,
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
     onSheet: (SheetRequest) -> Unit,
@@ -224,8 +229,7 @@ internal fun SearchScreen(
             ) {
                 DiaryIconButton(DiaryIcons.ChevronLeft, stringResource(Res.string.search_back), onBack)
                 DiarySearchField(
-                    value = filter.query,
-                    onValueChange = onQuery,
+                    state = query,
                     hint = stringResource(Res.string.search_hint),
                     clearLabel = stringResource(Res.string.search_clear),
                     modifier = Modifier.weight(1f).focusRequester(focus)

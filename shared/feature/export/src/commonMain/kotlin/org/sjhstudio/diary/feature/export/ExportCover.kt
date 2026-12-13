@@ -13,7 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,7 +38,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryCoverFrame
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverOption
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverPickMark
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverSceneThumb
-import org.sjhstudio.diary.core.designsystem.component.typingArrows
+import org.sjhstudio.diary.core.designsystem.component.keepFirst
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -145,10 +152,16 @@ private fun Label(text: StringResource) {
     )
 }
 
-/** 장소 칸과 같은 입력 칸(48, 모서리 12, `body`). 비우면 기간이 자리 글 */
+/**
+ * 장소 칸과 같은 입력 칸(48, 모서리 12, `body`). 비우면 기간이 자리 글
+ * 글은 이 칸이 들고 바뀐 값만 [onChange]로 넘김
+ */
 @Composable
-private fun TitleField(text: String, hint: String, onChange: (String) -> Unit) {
+private fun TitleField(initial: String, hint: String, onChange: (String) -> Unit) {
     val colors = DiaryTheme.colors
+    val title = rememberTextFieldState(initial)
+    val report by rememberUpdatedState(onChange)
+    LaunchedEffect(title) { snapshotFlow { title.text.toString() }.collect { report(it) } }
     Box(
         Modifier
             .fillMaxWidth()
@@ -158,12 +171,12 @@ private fun TitleField(text: String, hint: String, onChange: (String) -> Unit) {
             .padding(horizontal = DiarySpacing.x4),
         contentAlignment = Alignment.CenterStart
     ) {
-        if (text.isEmpty()) BasicText(hint, style = DiaryTheme.typography.body.copy(color = colors.placeholder), maxLines = 1)
+        if (title.text.isEmpty()) BasicText(hint, style = DiaryTheme.typography.body.copy(color = colors.placeholder), maxLines = 1)
         BasicTextField(
-            value = text,
-            onValueChange = { onChange(it.take(TITLE_MAX)) },
-            modifier = Modifier.typingArrows().fillMaxWidth(),
-            singleLine = true,
+            state = title,
+            modifier = Modifier.fillMaxWidth(),
+            inputTransformation = InputTransformation.keepFirst(TITLE_MAX),
+            lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = DiaryTheme.typography.body.copy(color = colors.textPrimary),
             cursorBrush = SolidColor(colors.accentIcon)
         )

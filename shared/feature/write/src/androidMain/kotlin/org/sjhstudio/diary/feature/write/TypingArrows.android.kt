@@ -1,4 +1,4 @@
-package org.sjhstudio.diary.core.designsystem.component
+package org.sjhstudio.diary.feature.write
 
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -13,11 +13,11 @@ private val ARROWS = setOf(
 )
 
 /**
- * 방향키가 있는 키보드는 방향 패드로도 잡혀, Compose 입력칸이 커서 대신 초점을 옮김
+ * 방향키가 있는 키보드는 방향 패드로도 잡혀, Compose 옛 입력칸이 커서 대신 초점을 옮김
  * 입력칸이 보기 전에 글자 키보드의 방향키를 키보드 입력으로만 표시
  * 안드로이드 입력칸(TextView)과 같은 기준
  */
-actual fun Modifier.typingArrows(): Modifier = onPreviewKeyEvent { event ->
+internal actual fun Modifier.typingArrows(): Modifier = onPreviewKeyEvent { event ->
     val key = event.nativeKeyEvent
     key.source = typingArrowSource(key.keyCode, key.source, key.device?.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC)
     false

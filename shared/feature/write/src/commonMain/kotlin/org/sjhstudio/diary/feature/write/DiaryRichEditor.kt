@@ -40,7 +40,6 @@ import com.mohamedrejeb.richeditor.clipboard.ClipboardEventEffect
 import com.mohamedrejeb.richeditor.model.RichTextState
 import com.mohamedrejeb.richeditor.ui.adjustTextIndicatorOffset
 import com.mohamedrejeb.richeditor.ui.drawRichSpanStyle
-import org.sjhstudio.diary.core.designsystem.component.typingArrows
 import org.sjhstudio.diary.core.ui.rememberChecklistIndent
 import org.sjhstudio.diary.core.ui.withChecklistIndent
 

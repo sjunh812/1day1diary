@@ -1,4 +1,4 @@
-package org.sjhstudio.diary.core.designsystem.component
+package org.sjhstudio.diary.feature.write
 
 import android.view.InputDevice
 import android.view.KeyEvent

@@ -1,6 +1,7 @@
 package org.sjhstudio.diary.feature.search.preview
 
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
@@ -55,8 +56,8 @@ private fun Search(dark: Boolean, rows: List<EntryRow>?, query: String, failed: 
         selectedId = null,
         previewStyle = DiaryTheme.typography.body,
         list = rememberLazyListState(),
+        query = rememberTextFieldState(query),
         focus = remember { FocusRequester() },
-        onQuery = {},
         onBack = {},
         onOpen = {},
         onSheet = {},

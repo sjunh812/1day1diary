@@ -12,6 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.then
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,8 +58,8 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryLoadingDots
 import org.sjhstudio.diary.core.designsystem.component.DiaryNoteLine
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryTimeWheel
+import org.sjhstudio.diary.core.designsystem.component.keepFirst
 import org.sjhstudio.diary.core.designsystem.component.rememberCalendarWheelRows
-import org.sjhstudio.diary.core.designsystem.component.typingArrows
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -200,14 +207,25 @@ internal fun PlaceSheet(
     onDone: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var text by rememberSaveable { mutableStateOf(initial) }
+    val text = rememberTextFieldState(initial)
     var typed by rememberSaveable { mutableStateOf(false) }
+    val typedFirst by rememberUpdatedState(onType)
+    // 사용자가 친 글만 거침. 찾은 이름과 자동 입력은 지나지 않음
+    val input =
+        remember {
+            InputTransformation {
+                if (!typed) {
+                    typed = true
+                    typedFirst()
+                }
+            }.then(InputTransformation.keepFirst(MAX_PLACE))
+        }
     // 찾은 이름은 입력 칸에 넣어 고칠 수 있게 둠
     // 완료를 눌러야 일기에 들어감
-    LaunchedEffect(found) { found.collect { text = it.take(MAX_PLACE) } }
+    LaunchedEffect(found) { found.collect { text.setTextAndPlaceCursorAtEnd(it.take(MAX_PLACE)) } }
     // 시트를 연 채로 자동 입력이 장소를 넣으면 손대지 않은 입력 칸에도 보임
     LaunchedEffect(autoName) {
-        if (!typed && text.isEmpty() && autoName.isNotEmpty()) text = autoName
+        if (!typed && text.text.isEmpty() && autoName.isNotEmpty()) text.setTextAndPlaceCursorAtEnd(autoName)
     }
     val autoFinding = auto == AutoSlot.Finding && locating == PlaceLocating.Idle
     DiaryBottomSheet(
@@ -224,13 +242,7 @@ internal fun PlaceSheet(
                 text,
                 finding = locating == PlaceLocating.Asking || locating == PlaceLocating.Finding || autoFinding,
                 findingText = stringResource(if (autoFinding) Res.string.write_place_fetching else Res.string.write_place_finding),
-                onChange = {
-                    if (!typed) {
-                        typed = true
-                        onType()
-                    }
-                    text = it.take(MAX_PLACE)
-                },
+                input = input,
                 onLocate = onLocate
             )
             // 내 위치를 누르면 그 결과가, 아니면 자동 입력의 까닭이 칸 아래에 붙음
@@ -244,17 +256,18 @@ internal fun PlaceSheet(
         }
         // 전에 쓴 곳은 한 번에 고름
         // 적는 글자에 맞는 곳만 남김
-        val typed = text.trim()
+        val current = text.text.toString()
+        val typedText = current.trim()
         PlaceChips(
             stringResource(Res.string.write_place_recent),
             recent.filter {
-                it.contains(typed, ignoreCase = true) && it != text
+                it.contains(typedText, ignoreCase = true) && it != current
             },
             finish
         )
         DiaryButton(
             stringResource(Res.string.write_done),
-            { finish(text) },
+            { finish(text.text.toString()) },
             Modifier.fillMaxWidth().padding(top = DiarySpacing.x3),
             size = DiaryButtonSize.XLarge
         )
@@ -268,7 +281,7 @@ internal fun PlaceSheet(
  * 위치는 누를 때만 읽음
  */
 @Composable
-private fun PlaceField(text: String, finding: Boolean, findingText: String, onChange: (String) -> Unit, onLocate: () -> Unit) {
+private fun PlaceField(text: TextFieldState, finding: Boolean, findingText: String, input: InputTransformation, onLocate: () -> Unit) {
     val colors = DiaryTheme.colors
     Row(
         Modifier
@@ -281,17 +294,17 @@ private fun PlaceField(text: String, finding: Boolean, findingText: String, onCh
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (text.isEmpty()) {
+            if (text.text.isEmpty()) {
                 BasicText(
                     if (finding) findingText else stringResource(Res.string.write_place_hint),
                     style = DiaryTheme.typography.body.copy(color = colors.placeholder)
                 )
             }
             BasicTextField(
-                value = text,
-                onValueChange = onChange,
-                modifier = Modifier.typingArrows().fillMaxWidth(),
-                singleLine = true,
+                state = text,
+                modifier = Modifier.fillMaxWidth(),
+                inputTransformation = input,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = DiaryTheme.typography.body.copy(color = colors.textPrimary),
                 cursorBrush = SolidColor(colors.accentIcon)
             )

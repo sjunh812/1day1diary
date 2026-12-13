@@ -31,6 +31,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryCoverFrame
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverOption
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverPickMark
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverSceneThumb
+import org.sjhstudio.diary.core.designsystem.component.typingArrows
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -161,7 +162,7 @@ private fun TitleField(text: String, hint: String, onChange: (String) -> Unit) {
         BasicTextField(
             value = text,
             onValueChange = { onChange(it.take(TITLE_MAX)) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.typingArrows().fillMaxWidth(),
             singleLine = true,
             textStyle = DiaryTheme.typography.body.copy(color = colors.textPrimary),
             cursorBrush = SolidColor(colors.accentIcon)

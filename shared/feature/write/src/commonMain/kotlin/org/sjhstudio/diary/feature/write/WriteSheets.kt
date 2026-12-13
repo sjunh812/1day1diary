@@ -52,6 +52,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryNoteLine
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryTimeWheel
 import org.sjhstudio.diary.core.designsystem.component.rememberCalendarWheelRows
+import org.sjhstudio.diary.core.designsystem.component.typingArrows
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -289,7 +290,7 @@ private fun PlaceField(text: String, finding: Boolean, findingText: String, onCh
             BasicTextField(
                 value = text,
                 onValueChange = onChange,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.typingArrows().fillMaxWidth(),
                 singleLine = true,
                 textStyle = DiaryTheme.typography.body.copy(color = colors.textPrimary),
                 cursorBrush = SolidColor(colors.accentIcon)

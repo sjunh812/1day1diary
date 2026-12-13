@@ -116,6 +116,7 @@ fun DiaryColorPicker(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii),
             modifier =
                 Modifier
+                    .typingArrows()
                     .padding(top = DiarySpacing.x3 - BAR_SLACK)
                     .fillMaxWidth()
                     .clip(DiaryShapes.r12)

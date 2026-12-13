@@ -53,7 +53,7 @@ fun DiarySearchField(value: String, onValueChange: (String) -> Unit, hint: Strin
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.typingArrows().weight(1f),
             singleLine = true,
             textStyle = typography.body.copy(color = colors.textPrimary),
             cursorBrush = SolidColor(colors.accentIcon),

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="badges_title">Insígnias</string>
+    <string name="badges_heading">%2$d de %1$d conquistadas</string>
+    <string name="badges_heading_all">Você conquistou as %1$d</string>
+    <plurals name="badges_fresh_count"><item quantity="one">Você tem %1$d insígnia nova.</item><item quantity="other">Você tem %1$d insígnias novas.</item></plurals>
+    <string name="badges_fresh_badge">Nova</string>
+    <string name="badges_group_steady">Constância</string>
+    <string name="badges_group_moment">Momentos especiais</string>
+    <string name="badges_group_time_weather">Hora e clima</string>
+    <string name="badges_group_season">Estações</string>
+    <string name="badges_group_record">Conteúdo</string>
+    <string name="badges_group_use">Aproveitar o app</string>
+    <string name="badges_group_hidden">Insígnias ocultas</string>
+    <string name="badges_group_count">%1$d/%2$d</string>
+    <string name="badges_tier_line">Nível %1$d/%2$d</string>
+    <string name="badges_years">Ano %1$d</string>
+    <string name="badges_progress">%1$s/%2$s</string>
+    <string name="badges_hidden_unknown">Insígnia oculta</string>
+    <string name="badges_tier_days">%1$s dias</string>
+    <string name="badges_tier_entries">%1$s entradas</string>
+    <string name="badge_received">Conquistada em</string>
+    <string name="badge_left_days">Insígnia de %1$s dias: faltam %2$s</string>
+    <string name="badge_left_entries">Insígnia de %1$s entradas: faltam %2$s</string>
+    <string name="badge_tier_done">Você chegou ao último nível</string>
+    <string name="badge_progress_label">Progresso</string>
+    <string name="badge_not_yet">Ainda não conquistada</string>
+    <string name="badge_not_found">Ainda não encontrada</string>
+    <string name="badge_hint">Dica: %1$s</string>
+    <string name="badge_collect_together">Colecione também estas</string>
+    <string name="badge_related_hidden">Outras insígnias ocultas</string>
+    <string name="badge_share">Compartilhar</string>
+    <string name="badge_flip">Virar</string>
+    <string name="badge_last_year">Sua entrada deste dia no ano passado</string>
+    <string name="badges_card_label">Insígnias</string>
+    <string name="badges_card_count">%2$d de %1$d</string>
+    <string name="badges_card_empty">Escreva sua primeira entrada para conquistar uma</string>
+    <string name="badge_receive_one">Você conquistou a insígnia %1$s</string>
+    <string name="badge_receive_many">Você conquistou %1$d insígnias</string>
+    <string name="badge_receive_names_more">%1$s e mais %2$d</string>
+    <string name="badge_receive_more">+%1$d</string>
+    <string name="badge_receive_confirm">OK</string>
+    <string name="badge_receive_go">Ver insígnias</string>
+    <string name="badge_share_title">Compartilhar</string>
+    <string name="badge_share_card">Cartão</string>
+    <string name="badge_share_sticker">Adesivo</string>
+    <string name="badge_share_sticker_note">O fundo é transparente, então dá para colocar sobre uma foto.</string>
+    <string name="badge_toast_view">Ver</string>
+</resources>

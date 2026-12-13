@@ -55,7 +55,9 @@ class SearchViewModel(
     settings: SettingsRepository,
     fonts: FontInstaller,
     private val today: () -> LocalDate = { currentDate() },
-    private val saved: SavedStateHandle
+    private val saved: SavedStateHandle,
+    /** 결과에서 일기를 엶. 탐정 배지 진행 */
+    private val openedFromSearch: suspend () -> Unit = {}
 ) : ViewModel() {
     // 시스템이 앱을 끄고 다시 띄워도 치던 글과 고른 조건 유지
     private val _filter = MutableStateFlow(saved.get<String>(FILTER_KEY)?.let(::decodeFilter) ?: initial)
@@ -87,6 +89,11 @@ class SearchViewModel(
 
     init {
         viewModelScope.launchSafely { _filter.collect { saved[FILTER_KEY] = encodeFilter(it) } }
+    }
+
+    /** 결과에서 일기를 엶 */
+    fun opened() {
+        viewModelScope.launchSafely { openedFromSearch() }
     }
 
     fun setQuery(query: String) = _filter.update { it.copy(query = query) }

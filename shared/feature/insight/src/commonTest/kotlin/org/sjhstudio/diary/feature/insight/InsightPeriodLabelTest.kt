@@ -41,6 +41,8 @@ class InsightPeriodLabelTest {
 
         override fun fullDate(date: LocalDate) = error("쓰지 않음")
 
+        override fun numericDate(date: LocalDate) = error("쓰지 않음")
+
         override fun dayWithWeekday(date: LocalDate) = error("쓰지 않음")
 
         override fun weekday(date: LocalDate) = error("쓰지 않음")

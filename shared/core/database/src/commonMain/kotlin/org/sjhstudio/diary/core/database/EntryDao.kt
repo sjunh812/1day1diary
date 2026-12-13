@@ -64,6 +64,23 @@ data class DateSpanRow(@ColumnInfo(name = "first_date") val first: String?, @Col
 /** 달(`yyyy-MM`)별 일기 수 */
 data class MonthCountRow(val month: String, val count: Int)
 
+/** 배지 판정용 요약. 본문은 저장소에서 세기만 하고 남기지 않음 */
+data class BadgeRow(
+    val id: String,
+    val date: String,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    val mood: String?,
+    val weather: String?,
+    @ColumnInfo(name = "place_name") val placeName: String?,
+    @ColumnInfo(name = "is_favorite") val isFavorite: Boolean,
+    @ColumnInfo(name = "plain_text") val plainText: String,
+    val highlighted: Boolean,
+    val legacy: Boolean
+)
+
+/** 일기별 사진 수 */
+data class PhotoCountRow(@ColumnInfo(name = "entry_id") val entryId: String, val count: Int)
+
 /** 일기 날짜와 저장 시각. 평소 쓰는 시각을 셀 때 씀 */
 data class WrittenAtRow(val date: String, @ColumnInfo(name = "created_at") val createdAt: Long)
 
@@ -181,6 +198,23 @@ interface EntryDao {
     /** 연속 기록: [today]까지 일기를 쓴 날. 앞날짜 일기는 그날이 와야 셈 */
     @Query("SELECT DISTINCT date FROM entry WHERE deleted_at IS NULL AND date <= :today ORDER BY date")
     fun writtenDates(today: String): Flow<List<String>>
+
+    /**
+     * 배지 판정: 휴지통이 아닌 일기 전부
+     * 사진 수는 [photoCounts]로 따로. 사진을 받을 때마다 본문까지 다시 읽지 않게
+     */
+    @Query(
+        "SELECT id, date, created_at, mood, weather, place_name, is_favorite, plain_text, " +
+            "body_html LIKE '%background-color%' AS highlighted, legacy_id IS NOT NULL AS legacy FROM entry WHERE deleted_at IS NULL"
+    )
+    fun badgeRows(): Flow<List<BadgeRow>>
+
+    @Query("SELECT entry_id, COUNT(*) AS count FROM media GROUP BY entry_id")
+    fun photoCounts(): Flow<List<PhotoCountRow>>
+
+    /** 배지: 즐겨찾기를 바꾸는 순간 알리려고 수만 지켜봄 */
+    @Query("SELECT COUNT(*) FROM entry WHERE deleted_at IS NULL AND is_favorite = 1")
+    fun favoriteCount(): Flow<Int>
 
     /** 최근에 저장한 일기부터 [limit]편 */
     @Query("SELECT date, created_at FROM entry WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT :limit")

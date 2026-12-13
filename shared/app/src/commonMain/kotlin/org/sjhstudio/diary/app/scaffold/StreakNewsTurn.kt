@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import org.sjhstudio.diary.core.data.streak.StreakRepository
 import org.sjhstudio.diary.core.model.Anniversary
 import org.sjhstudio.diary.core.model.StreakArt
+import org.sjhstudio.diary.core.model.badge.NewBadge
 
 /** 저장 뒤 앱 틀이 띄울 소식. 앱 틀이 닫을 때까지 남아 회전해도 다시 뜸 */
 sealed interface SaveNews {
@@ -60,6 +61,11 @@ interface StreakNews {
     /** 카드의 [확인]·바깥 */
     fun cardClosed()
 
+    /** 배지 받는 카드. 기념일 카드가 닫힌 뒤 뜨고 닫을 때까지 남음 */
+    val badgeCard: StateFlow<List<NewBadge>?>
+
+    fun badgeCardClosed()
+
     fun openSheet()
 
     fun sheetClosed()
@@ -73,8 +79,11 @@ private const val TOAST_FROM = 2
  * 기념일이면 카드, 이번 저장으로 늘었으면 연속 토스트. 둘 다 아니면 앱 틀 화면 모델이 저장 토스트를 띄움
  * 카드나 연속 토스트를 띄웠으면 닫힌 뒤 알림 허용을 한 번 물음
  */
+@Suppress("TooManyFunctions") // 저장 뒤 카드·배지·토스트 차례가 한 잠금을 함께 봄
 internal class StreakNewsTurn(
     private val streaks: StreakRepository,
+    /** 저장한 일기로 다시 세어 새로 받은 배지 */
+    private val recountBadges: suspend () -> List<NewBadge>,
     private val notificationAskDue: suspend () -> Boolean,
     private val notificationAsked: suspend () -> Unit
 ) : StreakNews {
@@ -94,6 +103,16 @@ internal class StreakNewsTurn(
     // 저장 뒤와 홈 열기가 함께 읽어도 카드는 한 번
     private val cardLock = Mutex()
 
+    // 카드 차례는 하나. 저장 뒤 광고·리뷰·소식이 끝날 때까지 홈 카드는 기다림
+    private val turnLock = Mutex()
+
+    private val _badgeCard = MutableStateFlow<List<NewBadge>?>(null)
+
+    override val badgeCard: StateFlow<List<NewBadge>?> = _badgeCard.asStateFlow()
+
+    // 리뷰 창이 차례를 써서 홈에서 띄울 배지. 그 사이 저장이 이어지면 모음
+    private var pendingBadges: List<NewBadge> = emptyList()
+
     private val _sheet = MutableStateFlow(false)
 
     override val sheet: StateFlow<Boolean> = _sheet.asStateFlow()
@@ -106,16 +125,54 @@ internal class StreakNewsTurn(
         announced = announced?.coerceAtMost(current) ?: current
     }
 
-    /** 저장 뒤 카드나 연속 토스트를 띄우고, 닫히면 알림 허용을 물음. 둘 다 없으면 거짓. [withCard]가 거짓이면 카드는 홈에서 */
+    /**
+     * 저장 뒤 기념일 카드, 배지 카드를 차례로 띄우고, 카드가 없으면 연속 토스트. 닫히면 알림 허용을 물음
+     * 셋 다 없으면 거짓. [withCard]가 거짓이면 카드는 홈에서
+     */
     suspend fun afterSave(withCard: Boolean = true): Boolean {
         // 카드를 띄워도 알린 일수는 먼저 올림. 카드가 떠 있는 동안 잠겨도 뒤에 고쳐 저장할 때 토스트가 뜨지 않게
         val grown = grownNews()
-        val card = withCard && anniversary()
+        val card = withCard && showCards()
         if (!card) {
             show(grown ?: return false)
         }
         askNotification()
         return true
+    }
+
+    /** 저장 직후 받은 배지를 먼저 가져둠. 광고·리뷰 창에서 돌아올 때의 다시 세기가 가져가 카드 없이 끝나지 않게 */
+    suspend fun claimBadges() {
+        cardLock.withLock { pendingBadges = pendingBadges + recountBadges() }
+    }
+
+    /** 저장 뒤 차례. 광고·리뷰 창과 그 뒤 소식까지 [block] 안에서 */
+    suspend fun saveTurn(block: suspend () -> Unit) = turnLock.withLock { block() }
+
+    /**
+     * 홈이 앞에 있을 때 남은 카드 하나만 띄움. 저장 뒤 차례가 끝난 뒤에
+     * 닫히면 홈이 다시 앞에 와 다음 카드를 부름. 닫힐 때까지 차례를 쥐지 않음
+     */
+    suspend fun cards(): Boolean = turnLock.withLock { raiseAnniversary() || raiseBadges() }
+
+    // 저장 뒤: 기념일 카드를 닫은 뒤 배지 카드. 하나라도 띄웠으면 참
+    private suspend fun showCards(): Boolean {
+        val anniversary = raiseAnniversary()
+        if (anniversary) _card.first { it == null }
+        val badges = raiseBadges()
+        if (badges) _badgeCard.first { it == null }
+        return badges || anniversary
+    }
+
+    // 모아 둔 배지가 있으면 카드를 띄움
+    private suspend fun raiseBadges(): Boolean = cardLock.withLock {
+        if (_badgeCard.value != null || pendingBadges.isEmpty()) return@withLock false
+        _badgeCard.value = pendingBadges
+        pendingBadges = emptyList()
+        true
+    }
+
+    override fun badgeCardClosed() {
+        _badgeCard.value = null
     }
 
     // 이번 저장으로 늘었으면 띄울 토스트. 2일째부터는 날수, 끊긴 뒤 다시 1일째면 새 출발
@@ -151,20 +208,15 @@ internal class StreakNewsTurn(
         _news.update { shown -> shown.takeUnless { it?.id == id } }
     }
 
-    /** 띄울 기념일이 있으면 카드를 띄우고 닫힐 때까지 기다림 */
-    suspend fun anniversary(): Boolean {
-        val shown =
-            cardLock.withLock {
-                if (_card.value != null) return@withLock false
-                val anniversary = streaks.anniversary() ?: return@withLock false
-                // 그림을 읽고 띄운 뒤에 본 것으로 적음. 읽는 사이 거두면 다음에 다시 뜸
-                _card.value = AnniversaryCardState(anniversary, streaks.art(anniversary), streaks.lastDayHard())
-                // 띄운 카드는 차례를 거둬도 본 것으로 남김
-                withContext(NonCancellable) { streaks.markShown(anniversary) }
-                true
-            }
-        if (shown) _card.first { it == null }
-        return shown
+    // 띄울 기념일이 있으면 카드를 띄움
+    private suspend fun raiseAnniversary(): Boolean = cardLock.withLock {
+        if (_card.value != null) return@withLock false
+        val anniversary = streaks.anniversary() ?: return@withLock false
+        // 그림을 읽고 띄운 뒤에 본 것으로 적음. 읽는 사이 거두면 다음에 다시 뜸
+        _card.value = AnniversaryCardState(anniversary, streaks.art(anniversary), streaks.lastDayHard())
+        // 띄운 카드는 차례를 거둬도 본 것으로 남김
+        withContext(NonCancellable) { streaks.markShown(anniversary) }
+        true
     }
 
     override fun cardClosed() {

@@ -82,4 +82,11 @@
     <string name="range_end">End</string>
     <string name="range_pick">Pick a date</string>
     <string name="range_done">Done</string>
+    <string name="share_failed">Couldn't create the image. Please tap again.</string>
+    <string name="share_reward_title">Watch a short ad to share</string>
+    <string name="share_reward_body">You can share as soon as the ad ends.</string>
+    <string name="share_reward_cancel">Cancel</string>
+    <string name="share_reward_watch">Watch ad</string>
+    <string name="share_remove_ads">Remove ads</string>
+    <string name="share_badge_title">Badge earned</string>
 </resources>

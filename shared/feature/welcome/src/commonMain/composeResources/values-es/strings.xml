@@ -47,4 +47,10 @@
     <string name="intro_export_open">Exportar diario</string>
     <string name="intro_export_file_pdf">PDF</string>
     <string name="intro_export_file_text">TXT</string>
+    <plurals name="intro_badges_title"><item quantity="one">Has conseguido %1$d insignia</item><item quantity="other">Has conseguido %1$d insignias</item></plurals>
+    <string name="intro_badges_title_none">Escribe y consigue insignias</string>
+    <string name="intro_badges_body">Las insignias cambian según cuándo y cómo escribas.</string>
+    <string name="intro_badges_point_tiers">Cuanto más difícil la insignia, más vistoso el borde</string>
+    <string name="intro_badges_point_hidden">Hay insignias ocultas que solo descubres al conseguirlas</string>
+    <string name="intro_badges_open">Ver insignias</string>
 </resources>

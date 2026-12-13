@@ -142,6 +142,11 @@ class MigrationRunner(
     private val makeThumbnail: (suspend (Path) -> Boolean)? = null,
     /** 큰 사진을 줄이는 인코더. 앱은 새로 붙인 사진과 같은 것을 넘김 */
     shrink: ThumbnailEncoder? = null,
+    /**
+     * 이미 쓰는 일기 DB에 지난 일기·사진을 넣는 짧은 순간을 감쌈
+     * 앱은 배지가 받은 날을 실제 날로 세게 `BadgeRepository.restoring`을 넘김
+     */
+    private val arriving: suspend (suspend () -> Unit) -> Unit = { it() },
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) : LegacyMigration {
     private val store = MigrationStateStore(fileSystem, paths.migrationDir)
@@ -149,7 +154,7 @@ class MigrationRunner(
     private val photoRecords = PhotoRecordFile(fileSystem, paths)
     private val snapshotter = LegacySnapshotter(fileSystem, clock)
     private val importer = MediaImporter(fileSystem, paths.mediaDir, imageSize, clock, newId, shrink)
-    private val photoRecheck = MissingPhotoRecheck(store, importer, clock, paths.mediaDir, ::makeThumbnails)
+    private val photoRecheck = MissingPhotoRecheck(store, importer, clock, paths.mediaDir, ::makeThumbnails, arriving)
     private val _progress = MutableStateFlow(MigrationProgress(MigrationStep.NOT_STARTED))
     override val progress: StateFlow<MigrationProgress> = _progress.asStateFlow()
 
@@ -603,12 +608,14 @@ class MigrationRunner(
             val leftOut = verify(staging, expectedRows, only = added, counts = counts)
             val entries = added.values.mapNotNull { id -> id?.let { staging.entryDao().get(it) } }
             val media = entries.flatMap { staging.mediaDao().forEntry(it.id) }
-            db.withWriteTransaction {
-                // 옮길 일기의 번호를 쥔 일기는 번호만 비움(`docs/migration.md` "미룬 이전과 합친 일기")
-                // 그사이 합치기가 같은 번호를 넣어도 막히지 않게 같은 트랜잭션에서 비움
-                entries.mapNotNull { it.legacyId }.chunked(SQL_ARGS).forEach { db.entryDao().clearLegacyIds(it) }
-                db.entryDao().insertAll(entries)
-                db.mediaDao().insertAll(media)
+            arriving {
+                db.withWriteTransaction {
+                    // 옮길 일기의 번호를 쥔 일기는 번호만 비움(`docs/migration.md` "미룬 이전과 합친 일기")
+                    // 그사이 합치기가 같은 번호를 넣어도 막히지 않게 같은 트랜잭션에서 비움
+                    entries.mapNotNull { it.legacyId }.chunked(SQL_ARGS).forEach { db.entryDao().clearLegacyIds(it) }
+                    db.entryDao().insertAll(entries)
+                    db.mediaDao().insertAll(media)
+                }
             }
             return leftOut
         } finally {

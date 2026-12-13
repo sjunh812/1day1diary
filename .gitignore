@@ -39,3 +39,6 @@ iosApp/iosApp/GoogleService-Info.plist
 *.p12
 *.mobileprovision
 *service-account*.json
+
+# 파이썬 캐시
+__pycache__/

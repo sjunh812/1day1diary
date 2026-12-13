@@ -4,9 +4,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -24,6 +22,8 @@ import org.sjhstudio.diary.core.model.Anniversary
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Streak
 import org.sjhstudio.diary.core.model.StreakArt
+import org.sjhstudio.diary.core.model.badge.Badge
+import org.sjhstudio.diary.core.testing.FakeBadgeRepository
 import org.sjhstudio.diary.core.testing.FakeShareRewards
 import org.sjhstudio.diary.core.testing.FakeStreakRepository
 import org.sjhstudio.diary.core.ui.streak.ShareRatio
@@ -40,6 +40,7 @@ class StreakShareViewModelTest {
     private val start = LocalDate(2026, 11, 29)
     private val art = StreakArt.Days(List(7) { Mood.GOOD })
     private val streaks = FakeStreakRepository(streak = Streak(7, true, start, 7, 7, false), art = art)
+    private val badges = FakeBadgeRepository()
     private val rewards = FakeShareRewards()
 
     /** 화면처럼 공유 창을 연 뒤 알림. [opens]가 거짓이면 창을 여는 중에 머묾 */
@@ -47,30 +48,15 @@ class StreakShareViewModelTest {
         target: StreakShareTarget = StreakShareTarget(7),
         opens: Boolean = true
     ): Pair<StreakShareViewModel, MutableList<Unit>> {
-        val viewModel = StreakShareViewModel(target, streaks, rewards)
+        val viewModel = StreakShareViewModel(target, streaks, rewards, badges)
         val shared = mutableListOf<Unit>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.state.map { it.sharing }.distinctUntilChanged().filter { it }.collect {
+            viewModel.gate.state.map { it.sharing }.distinctUntilChanged().filter { it }.collect {
                 shared += Unit
-                if (opens) viewModel.shareOpened()
+                if (opens) viewModel.gate.shareOpened(opened = true)
             }
         }
         return viewModel to shared
-    }
-
-    /** 공유 창을 여는 동안 다시 눌러도 한 번. 연 뒤에는 다시 공유 */
-    @Test
-    fun tapping_again_while_opening_shares_once() = runTest {
-        rewards.freeUser = false
-        val (viewModel, shared) = model(opens = false)
-        viewModel.share()
-        viewModel.share()
-        assertEquals(1, shared.size)
-        assertTrue(viewModel.state.value.sharing)
-
-        viewModel.shareOpened()
-        viewModel.share()
-        assertEquals(2, shared.size)
     }
 
     /** 기록 시트에서 오면 지금 연속의 첫날로 그림을 읽음 */
@@ -96,107 +82,27 @@ class StreakShareViewModelTest {
         assertEquals(ShareRatio.Square, viewModel.state.value.ratio)
     }
 
-    /** 무료: 누르면 안내 시트, 끝까지 보면 공유. 다시 누르면 광고 없이 */
+    /** 공유 창을 열면 자랑하기 배지. 열지 못하면 없음 */
     @Test
-    fun free_user_watches_once_then_shares_again_without_ads() = runTest {
-        val (viewModel, shared) = model()
-        viewModel.share()
-        assertTrue(viewModel.state.value.rewardSheet)
-        assertTrue(shared.isEmpty())
-
-        viewModel.watch()
-        assertFalse(viewModel.state.value.rewardSheet)
-        assertEquals(1, shared.size)
-
-        viewModel.share()
-        assertEquals(2, shared.size)
-        assertEquals(1, rewards.loads)
-    }
-
-    @Test
-    fun closing_the_ad_early_does_not_share() = runTest {
-        rewards.earns = false
-        val (viewModel, shared) = model()
-        viewModel.share()
-        viewModel.watch()
-        assertTrue(shared.isEmpty())
-        assertFalse(viewModel.state.value.rewardSheet)
-    }
-
-    /** 받은 광고를 띄우지 못하면 못 받은 때처럼 공유 */
-    @Test
-    fun an_ad_that_cannot_be_shown_still_shares() = runTest {
-        rewards.shows = false
-        val (viewModel, shared) = model()
-        viewModel.share()
-        viewModel.watch()
-        assertEquals(1, shared.size)
-        assertFalse(viewModel.state.value.rewardSheet)
-    }
-
-    @Test
-    fun cancel_closes_the_sheet_without_sharing() = runTest {
-        val (viewModel, shared) = model()
-        viewModel.share()
-        viewModel.cancelReward()
-        assertFalse(viewModel.state.value.rewardSheet)
-        assertTrue(shared.isEmpty())
-        assertEquals(0, rewards.watched)
-    }
-
-    @Test
-    fun ad_free_user_shares_right_away() = runTest {
+    fun opening_the_share_sheet_earns_streak_shared() = runTest {
         rewards.freeUser = false
-        val (viewModel, shared) = model()
-        viewModel.share()
-        assertFalse(viewModel.state.value.rewardSheet)
-        assertEquals(1, shared.size)
-    }
+        val (viewModel, _) = model(opens = false)
+        viewModel.gate.share()
+        viewModel.gate.shareOpened(opened = false)
+        assertTrue(badges.used.isEmpty())
 
-    /** 광고 없는 사용자는 광고를 받지 않아 받는 중(동의 창 자리)이 되지 않음 */
-    @Test
-    fun ad_free_user_never_waits_for_an_ad() = runTest {
-        rewards.freeUser = false
-        rewards.loading = CompletableDeferred()
-        val (viewModel, shared) = model()
-        viewModel.share()
-        assertFalse(viewModel.state.value.preparing)
-        assertEquals(1, shared.size)
-        assertEquals(0, rewards.loads)
-    }
-
-    /** 오프라인·채울 광고 없음 */
-    @Test
-    fun no_ad_shares_without_the_sheet() = runTest {
-        rewards.available = false
-        val (viewModel, shared) = model()
-        viewModel.share()
-        assertFalse(viewModel.state.value.rewardSheet)
-        assertEquals(1, shared.size)
-    }
-
-    /** "광고 없애기": 안내 시트를 내리고 광고 제거 시트. 사면 바로 공유, 취소면 머묾 */
-    @Test
-    fun remove_ads_then_buying_shares() = runTest {
-        val (viewModel, shared) = model()
-        viewModel.share()
-        viewModel.removeAds()
-        assertFalse(viewModel.state.value.rewardSheet)
-        assertTrue(viewModel.state.value.adFreeSheet)
-
-        rewards.freeUser = false
-        viewModel.adFreeClosed()
-        assertFalse(viewModel.state.value.adFreeSheet)
-        assertEquals(1, shared.size)
+        viewModel.gate.share()
+        viewModel.gate.shareOpened(opened = true)
+        assertEquals(listOf(Badge.STREAK_SHARED), badges.used)
     }
 
     @Test
     fun remove_ads_then_cancel_stays() = runTest {
         val (viewModel, shared) = model()
         viewModel.pickBackground(DiaryShareBackground.Sage)
-        viewModel.share()
-        viewModel.removeAds()
-        viewModel.adFreeClosed()
+        viewModel.gate.share()
+        viewModel.gate.removeAds()
+        viewModel.gate.adFreeClosed()
         assertTrue(shared.isEmpty())
         assertEquals(DiaryShareBackground.Sage, viewModel.state.value.background)
     }

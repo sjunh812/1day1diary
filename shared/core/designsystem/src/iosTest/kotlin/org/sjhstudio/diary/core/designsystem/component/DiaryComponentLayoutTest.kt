@@ -97,6 +97,34 @@ class DiaryComponentLayoutTest {
     }
 
     @Test
+    fun short_value_sits_at_the_right_edge() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Box(Modifier.width(360.dp)) { DiaryValueRow("옮긴 일기", "1,284편") }
+            }
+        }
+        val name = onNodeWithText("옮긴 일기", useUnmergedTree = true).getBoundsInRoot()
+        val value = onNodeWithText("1,284편", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals(name.top, value.top)
+        assertEquals(340.dp, value.right)
+    }
+
+    @Test
+    fun long_value_moves_under_the_name_instead_of_squeezing_it() = runComposeUiTest {
+        val long = "2026년 11월 14일 오후 11시 59분에 받은 아주 긴 값"
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Box(Modifier.width(360.dp)) { DiaryValueRow("받은 날", long) }
+            }
+        }
+        val name = onNodeWithText("받은 날", useUnmergedTree = true).getBoundsInRoot()
+        val value = onNodeWithText(long, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue(value.top >= name.bottom)
+        assertEquals(name.left, value.left)
+        assertTrue(value.right <= 340.dp)
+    }
+
+    @Test
     fun chip_keeps_its_text_in_a_lazy_row() = runComposeUiTest {
         setContent {
             DiaryTheme(darkTheme = false) {

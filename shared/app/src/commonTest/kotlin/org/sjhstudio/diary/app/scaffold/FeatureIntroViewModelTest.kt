@@ -8,7 +8,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -40,10 +42,10 @@ class FeatureIntroViewModelTest {
 
     private fun TestScope.welcome() = DefaultWelcomeRepository(store, backgroundScope) { null }
 
-    private suspend fun TestScope.model(): FeatureIntroViewModel {
+    private suspend fun TestScope.model(badgeCount: Flow<Int?> = flowOf(0)): FeatureIntroViewModel {
         val welcome = welcome()
         val intros = FeatureIntros(store, { welcome.walkedThrough }, settings)
-        val model = FeatureIntroViewModel(intros) { event, params -> logged += event to params }
+        val model = FeatureIntroViewModel(intros, badgeCount) { event, params -> logged += event to params }
         advanceUntilIdle()
         return model
     }
@@ -54,23 +56,36 @@ class FeatureIntroViewModelTest {
     fun showing_records_it_once_even_if_asked_again() = runTest(dispatcher) {
         existingUser()
         val model = model()
-        assertEquals(IntroState.Due(FeatureIntro.EXPORT), model.state.value)
+        assertEquals(IntroState.Due(FeatureIntro.BADGES), model.state.value)
 
         model.show()
         model.show()
         advanceUntilIdle()
 
-        assertEquals(IntroState.Showing(FeatureIntro.EXPORT), model.state.value)
-        assertEquals(setOf("mood_themes", "export"), store.current().introsSeen)
-        assertEquals(listOf("feature_intro" to mapOf("intro" to "export", "action" to "shown")), logged)
+        assertEquals(IntroState.Showing(FeatureIntro.BADGES), model.state.value)
+        assertEquals(setOf("mood_themes", "export", "badges"), store.current().introsSeen)
+        assertEquals(listOf("feature_intro" to mapOf("intro" to "badges", "action" to "shown")), logged)
+    }
+
+    @Test
+    fun the_badge_intro_waits_until_past_entries_are_counted() = runTest(dispatcher) {
+        existingUser()
+        val count = MutableStateFlow<Int?>(null)
+        val model = model(count)
+        assertNull(model.state.value)
+
+        count.value = 14
+        advanceUntilIdle()
+
+        assertEquals(IntroState.Due(FeatureIntro.BADGES), model.state.value)
     }
 
     /** 안내를 고른 뒤 홈에 오기 전에 설정에서 테마를 바꿈 */
     @Test
     fun someone_who_starts_using_the_feature_before_it_shows_never_sees_it() = runTest(dispatcher) {
         existingUser()
-        // 내보내기는 이미 봄. 남은 기분 테마 안내로 확인
-        store.introsSeen(setOf(FeatureIntro.EXPORT.id))
+        // 내보내기·배지는 이미 봄. 남은 기분 테마 안내로 확인
+        store.introsSeen(setOf(FeatureIntro.EXPORT.id, FeatureIntro.BADGES.id))
         val model = model()
         settings.value = AppSettings(moodLook = MoodLook(themeId = MoodTheme.CLAY.id))
         advanceUntilIdle()
@@ -92,7 +107,7 @@ class FeatureIntroViewModelTest {
         model.opened()
 
         assertNull(model.state.value)
-        assertEquals(mapOf("intro" to "export", "action" to "open"), logged.last().second)
+        assertEquals(mapOf("intro" to "badges", "action" to "open"), logged.last().second)
     }
 
     @Test
@@ -102,7 +117,7 @@ class FeatureIntroViewModelTest {
 
         model.dismissed()
 
-        assertEquals(IntroState.Due(FeatureIntro.EXPORT), model.state.value)
+        assertEquals(IntroState.Due(FeatureIntro.BADGES), model.state.value)
         assertEquals(emptyList(), logged)
     }
 
@@ -115,11 +130,11 @@ class FeatureIntroViewModelTest {
         advanceUntilIdle()
 
         model.hide()
-        assertEquals(IntroState.Due(FeatureIntro.EXPORT, counted = true), model.state.value)
+        assertEquals(IntroState.Due(FeatureIntro.BADGES, counted = true), model.state.value)
         model.show()
         advanceUntilIdle()
 
-        assertEquals(IntroState.Showing(FeatureIntro.EXPORT), model.state.value)
+        assertEquals(IntroState.Showing(FeatureIntro.BADGES), model.state.value)
         assertEquals(1, logged.count { it.second["action"] == "shown" })
         assertEquals(0, logged.count { it.second["action"] == "dismiss" })
     }

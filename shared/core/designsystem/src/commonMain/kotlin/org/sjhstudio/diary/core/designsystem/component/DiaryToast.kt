@@ -56,6 +56,8 @@ enum class DiaryToastResult { Dismissed, ActionPerformed }
 class DiaryToastData internal constructor(
     val message: String,
     val actionLabel: String?,
+    /** 글 앞 그림(배지 28). 없으면 글만 */
+    val leading: (@Composable () -> Unit)?,
     private val continuation: CancellableContinuation<DiaryToastResult>
 ) {
     internal fun finish(result: DiaryToastResult) {
@@ -71,13 +73,14 @@ class DiaryToastState {
     var current: DiaryToastData? by mutableStateOf(null)
         private set
 
-    suspend fun show(message: String, actionLabel: String? = null): DiaryToastResult = mutex.withLock {
-        try {
-            suspendCancellableCoroutine { continuation -> current = DiaryToastData(message, actionLabel, continuation) }
-        } finally {
-            current = null
+    suspend fun show(message: String, actionLabel: String? = null, leading: (@Composable () -> Unit)? = null): DiaryToastResult =
+        mutex.withLock {
+            try {
+                suspendCancellableCoroutine { continuation -> current = DiaryToastData(message, actionLabel, leading, continuation) }
+            } finally {
+                current = null
+            }
         }
-    }
 }
 
 /**
@@ -140,11 +143,16 @@ fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduce
                     }.semantics { liveRegion = LiveRegionMode.Polite }
                     // 버튼은 토스트 높이를 다 써 누르는 곳이 48.
                     // 그래서 위아래 여백은 글에만 주고, 오른쪽은 버튼 안쪽 8만큼 줄임
-                    .padding(start = DiarySpacing.x5, end = if (action != null) DiarySpacing.x3 else DiarySpacing.x5),
+                    // 앞 그림이 있으면 왼쪽 안쪽 14(TDS Toast 앞 그림 자리)
+                    .padding(
+                        start = if (shown.leading != null) DiarySpacing.x3_5 else DiarySpacing.x5,
+                        end = if (action != null) DiarySpacing.x3 else DiarySpacing.x5
+                    ),
             // 글과 버튼 글 사이 16(Figma 토스트): 사이 8 + 버튼 누름 면 안쪽 8
             horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            shown.leading?.invoke()
             PhraseText(
                 text = shown.message,
                 style = DiaryTheme.typography.bodyStrong.copy(color = colors.onToast),

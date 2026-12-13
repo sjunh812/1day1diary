@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="badges_title">Badges</string>
+    <string name="badges_heading">%2$d sur %1$d obtenus</string>
+    <string name="badges_heading_all">Tous les %1$d obtenus</string>
+    <plurals name="badges_fresh_count"><item quantity="one">Vous avez %1$d nouveau badge.</item><item quantity="other">Vous avez %1$d nouveaux badges.</item></plurals>
+    <string name="badges_fresh_badge">Nouveau</string>
+    <string name="badges_group_steady">Régularité</string>
+    <string name="badges_group_moment">Moments spéciaux</string>
+    <string name="badges_group_time_weather">Heure et météo</string>
+    <string name="badges_group_season">Saisons</string>
+    <string name="badges_group_record">Contenu</string>
+    <string name="badges_group_use">Bien utiliser l’app</string>
+    <string name="badges_group_hidden">Badges cachés</string>
+    <string name="badges_group_count">%1$d/%2$d</string>
+    <string name="badges_tier_line">Niveau %1$d/%2$d</string>
+    <string name="badges_years">Année %1$d</string>
+    <string name="badges_progress">%1$s/%2$s</string>
+    <string name="badges_hidden_unknown">Badge caché</string>
+    <string name="badges_tier_days">%1$s jours</string>
+    <string name="badges_tier_entries">%1$s entrées</string>
+    <string name="badge_received">Obtenu le</string>
+    <string name="badge_left_days">Badge des %1$s jours : encore %2$s</string>
+    <string name="badge_left_entries">Badge des %1$s entrées : encore %2$s</string>
+    <string name="badge_tier_done">Dernier niveau atteint</string>
+    <string name="badge_progress_label">Progression</string>
+    <string name="badge_not_yet">Pas encore obtenu</string>
+    <string name="badge_not_found">Pas encore trouvé</string>
+    <string name="badge_hint">Indice : %1$s</string>
+    <string name="badge_collect_together">À collectionner aussi</string>
+    <string name="badge_related_hidden">Autres badges cachés</string>
+    <string name="badge_share">Partager</string>
+    <string name="badge_flip">Retourner</string>
+    <string name="badge_last_year">Votre entrée de ce jour l’an dernier</string>
+    <string name="badges_card_label">Badges</string>
+    <string name="badges_card_count">%2$d sur %1$d</string>
+    <string name="badges_card_empty">Écrivez votre première entrée pour en obtenir un</string>
+    <string name="badge_receive_one">Badge « %1$s » obtenu</string>
+    <string name="badge_receive_many">%1$d badges obtenus</string>
+    <string name="badge_receive_names_more">%1$s et %2$d de plus</string>
+    <string name="badge_receive_more">+%1$d</string>
+    <string name="badge_receive_confirm">OK</string>
+    <string name="badge_receive_go">Voir les badges</string>
+    <string name="badge_share_title">Partager</string>
+    <string name="badge_share_card">Carte</string>
+    <string name="badge_share_sticker">Sticker</string>
+    <string name="badge_share_sticker_note">Le fond est transparent, vous pouvez le poser sur une photo.</string>
+    <string name="badge_toast_view">Voir</string>
+</resources>

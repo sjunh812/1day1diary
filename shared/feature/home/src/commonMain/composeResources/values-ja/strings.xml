@@ -83,11 +83,5 @@
     <string name="streak_share_story">9:16</string>
     <string name="streak_share_square">1:1</string>
     <string name="streak_share_button">共有する</string>
-    <string name="streak_share_failed">画像を作成できませんでした。もう一度タップしてください。</string>
-    <string name="streak_share_reward_title">短い広告を見ると共有できます</string>
-    <string name="streak_share_reward_body">広告が終わるとすぐに共有できます。</string>
-    <string name="streak_share_reward_cancel">キャンセル</string>
-    <string name="streak_share_reward_watch">広告を見る</string>
-    <string name="streak_share_remove_ads">広告を削除</string>
     <string name="detail_export">ファイルとしてエクスポート</string>
 </resources>

@@ -37,6 +37,8 @@ import org.sjhstudio.diary.core.data.PurchaseRepository
 import org.sjhstudio.diary.core.data.RemoteValues
 import org.sjhstudio.diary.core.data.StoreReview
 import org.sjhstudio.diary.core.data.StoreUpdates
+import org.sjhstudio.diary.core.data.badge.BadgePlaceFinder
+import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.data.photo.ThumbnailEncoder
 import org.sjhstudio.diary.core.data.photo.ThumbnailRepository
 import org.sjhstudio.diary.core.database.DatabaseFactory
@@ -116,7 +118,7 @@ internal actual val platformModule: Module =
         single<ReminderScheduler> { AndroidReminderScheduler(androidContext()) }
         single<StreakReminderScheduler> { AndroidStreakReminderScheduler(androidContext()) }
         single<NotificationPermission> { AndroidNotificationPermission(androidContext()) }
-        single<PlaceFinder> { AndroidPlaceFinder(androidContext(), get()) }
+        single<PlaceFinder> { BadgePlaceFinder(AndroidPlaceFinder(androidContext(), get()), get()) }
         single<LocationState> { AndroidLocationState(androidContext()) }
         single<FontInstaller> { AndroidFontInstaller(androidContext(), get()) }
         single<FontWarmup> { AndroidFontWarmup(androidContext()) { font -> get<FontInstaller>().installedPath(font.id) } }
@@ -199,7 +201,8 @@ internal actual val platformModule: Module =
                     events = get(),
                     versionCode = get<BackupAppInfo>().versionCode,
                     makeThumbnail = get<ThumbnailRepository>()::ensure,
-                    shrink = ThumbnailEncoder(ImageDecoder::writeThumbnail)
+                    shrink = ThumbnailEncoder(ImageDecoder::writeThumbnail),
+                    arriving = { get<BadgeRepository>().restoring(it) }
                 )
             )
         }

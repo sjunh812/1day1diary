@@ -17,7 +17,8 @@ data class DiaryShareBackground(
     val noMood: Color,
     val check: Color,
     val text: Color,
-    val textSecondary: Color
+    val textSecondary: Color,
+    val textTertiary: Color
 ) {
     /** 연속 밖 달 칸과 막대 바탕. 배경과 [noMood] 가운데라 기분 없는 칸과 갈림 */
     val empty: Color get() = lerp(background, noMood, EMPTY_MIX)
@@ -36,7 +37,8 @@ data class DiaryShareBackground(
                 noMood = Color(0xFF333942),
                 check = Color(0xFFA7B4C4),
                 text = DarkDiaryColors.textPrimary,
-                textSecondary = DarkDiaryColors.textSecondary
+                textSecondary = DarkDiaryColors.textSecondary,
+                textTertiary = DarkDiaryColors.textTertiary
             )
 
         /** 고르는 순서 */
@@ -51,7 +53,8 @@ data class DiaryShareBackground(
             noMood = noMood,
             check = check,
             text = LightDiaryColors.textPrimary,
-            textSecondary = LightDiaryColors.textSecondary
+            textSecondary = LightDiaryColors.textSecondary,
+            textTertiary = LightDiaryColors.textTertiary
         )
     }
 }

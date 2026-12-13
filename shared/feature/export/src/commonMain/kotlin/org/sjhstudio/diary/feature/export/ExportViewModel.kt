@@ -26,6 +26,7 @@ import kotlinx.datetime.LocalDate
 import okio.Sink
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.sjhstudio.diary.core.data.PlanRepository
+import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.export.ExportFormat
 import org.sjhstudio.diary.core.export.ExportPlace
@@ -42,6 +43,7 @@ import org.sjhstudio.diary.core.export.PdfDecoration
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.Plan
+import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.ui.WhileUiSubscribed
 import org.sjhstudio.diary.core.ui.launchSafely
 import org.sjhstudio.diary.core.ui.stateInSafely
@@ -126,6 +128,7 @@ class ExportViewModel(
     private val font: suspend () -> DiaryFont,
     private val today: () -> LocalDate,
     private val page: () -> PageSize,
+    private val badges: BadgeRepository,
     initial: ExportRange = ExportRange.ThisMonth,
     private val decode: suspend (ByteArray) -> ImageBitmap = { withContext(Dispatchers.Default) { it.decodeToImageBitmap() } }
 ) : ViewModel() {
@@ -369,6 +372,12 @@ class ExportViewModel(
         val done = _stage.value as? ExportStage.Done ?: return
         _stage.value = done.copy(shared = true)
         viewModelScope.launchSafely { _events.send(ExportEvent.Share(done.file.path, done.file.format.shareType)) }
+        exported()
+    }
+
+    // 기기에 두거나 공유 창으로 보냄
+    private fun exported() {
+        viewModelScope.launchSafely { badges.used(Badge.EXPORTED) }
     }
 
     private fun saveWith(write: suspend (ExportProgress.Done) -> ExportSaveResult) {
@@ -378,7 +387,10 @@ class ExportViewModel(
         viewModelScope.launchSafely(onFailure = { _events.trySend(ExportEvent.SaveFailed(ExportProgress.Reason.Other)) }) {
             try {
                 when (val result = write(done.file)) {
-                    is ExportSaveResult.Saved -> _stage.update { (it as? ExportStage.Done)?.copy(saved = result.place) ?: it }
+                    is ExportSaveResult.Saved -> {
+                        _stage.update { (it as? ExportStage.Done)?.copy(saved = result.place) ?: it }
+                        exported()
+                    }
 
                     ExportSaveResult.NeedsPicker -> _events.send(
                         ExportEvent.Pick(done.file.name.substringBeforeLast('.'), done.file.format.extension)

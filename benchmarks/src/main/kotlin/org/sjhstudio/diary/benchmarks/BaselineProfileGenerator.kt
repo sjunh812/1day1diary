@@ -105,7 +105,7 @@ class BaselineProfileGenerator {
     }
 
     /**
-     * 달력과 돌아보기 탭을 처음 그리는 코드가 해석 실행되지 않게 담음
+     * 달력과 돌아보기 탭, 배지 모음·상세를 처음 그리는 코드가 해석 실행되지 않게 담음
      * 달력은 좌우로 달을 넘기고, 돌아보기는 차트와 기분 묶음을 끝까지 넘김
      */
     @Test
@@ -139,6 +139,26 @@ class BaselineProfileGenerator {
         }
         repeat(INSIGHT_FLINGS) { flingInsight(Direction.DOWN) }
         repeat(INSIGHT_FLINGS) { flingInsight(Direction.UP) }
+        // 배지 모음을 끝까지 넘기고 첫 일기 배지 상세를 열어 돌림
+        checkNotNull(device.wait(Until.findObject(By.desc(BADGE_CARD_PREFIX)), TIMEOUT)) { "배지 카드를 찾지 못했다" }.click()
+        val grid = checkNotNull(device.wait(Until.findObject(By.scrollable(true)), TIMEOUT)) { "배지 모음을 찾지 못했다" }
+        grid.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
+        repeat(INSIGHT_FLINGS) { grid.fling(Direction.DOWN) }
+        repeat(INSIGHT_FLINGS) { grid.fling(Direction.UP) }
+        checkNotNull(device.wait(Until.findObject(By.desc(FIRST_ENTRY_BADGE)), TIMEOUT)) { "첫 일기 배지를 찾지 못했다" }.click()
+        device.waitForIdle()
+        // 받은 배지만 돌아감. 가운데 그림을 옆으로 끌어 입체 그리기까지 담음
+        device.swipe(
+            device.displayWidth / SWIPE_FROM_DIVISOR,
+            device.displayHeight / BADGE_ROW_DIVISOR,
+            device.displayWidth * 2 / SWIPE_FROM_DIVISOR,
+            device.displayHeight / BADGE_ROW_DIVISOR,
+            MONTH_SWIPE_STEPS
+        )
+        device.waitForIdle()
+        device.pressBack()
+        device.waitForIdle()
+        device.pressBack()
         open(HOME_TAB)
     }
 
@@ -239,6 +259,12 @@ class BaselineProfileGenerator {
 
         // feature/home detail_edit와 같음
         val DETAIL_EDIT: Pattern = Pattern.compile("수정하기|Edit|編集")
+
+        // feature/badge badges_card_label, core/ui badge_first_entry_name과 같음
+        val BADGE_CARD_PREFIX: Pattern = Pattern.compile("(모은 배지|Badges|集めたバッジ).*")
+        val FIRST_ENTRY_BADGE: Pattern = Pattern.compile("(첫 일기|First entry|はじめての日記).*")
+        const val SWIPE_FROM_DIVISOR = 3
+        const val BADGE_ROW_DIVISOR = 4
 
         // feature/home home_search와 같음
         val SEARCH_BUTTON: Pattern = Pattern.compile("검색|Search|検索")

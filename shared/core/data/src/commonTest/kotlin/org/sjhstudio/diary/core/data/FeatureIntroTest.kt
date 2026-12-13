@@ -35,8 +35,8 @@ class FeatureIntroTest {
         existingUser()
         val run = repository()
 
-        assertEquals(FeatureIntro.EXPORT, run.due())
-        run.shown(FeatureIntro.EXPORT)
+        assertEquals(FeatureIntro.BADGES, run.due())
+        run.shown(FeatureIntro.BADGES)
 
         assertNull(repository().due())
     }
@@ -47,7 +47,7 @@ class FeatureIntroTest {
         first.onboardingFinished()
 
         assertNull(repository(welcome = first).due())
-        assertEquals(FeatureIntro.EXPORT, repository().due())
+        assertEquals(FeatureIntro.BADGES, repository().due())
     }
 
     @Test
@@ -63,7 +63,7 @@ class FeatureIntroTest {
         existingUser()
 
         // 기분 테마 안내만 조용히 본 것으로 적고, 새 안내는 그대로 띄움
-        assertEquals(FeatureIntro.EXPORT, repository(known = true).due())
+        assertEquals(FeatureIntro.BADGES, repository(known = true).due())
         assertTrue(FeatureIntro.MOOD_THEMES.id in store.current().introsSeen)
     }
 
@@ -84,5 +84,6 @@ class FeatureIntroTest {
     @Test
     fun export_is_always_new() {
         assertFalse(FeatureIntro.EXPORT.isKnown(AppSettings(moodLook = MoodLook(themeId = MoodTheme.DOT.id))))
+        assertFalse(FeatureIntro.BADGES.isKnown(AppSettings(moodLook = MoodLook(themeId = MoodTheme.DOT.id))))
     }
 }

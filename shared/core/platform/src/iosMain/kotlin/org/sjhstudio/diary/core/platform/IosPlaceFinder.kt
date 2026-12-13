@@ -33,9 +33,9 @@ class IosPlaceFinder(private val state: LocationState) : PlaceFinder {
         // 실내에서는 위치를 얻는 데만 몇 초가 걸림. 두 단계 시간을 나눠야 주소 변환할 시간이 남음
         val location = recentLocation() ?: withTimeoutOrNull(LOCATE_MILLIS) { currentLocation() } ?: return PlaceLookup.NotFound
         // 주소를 못 찾아도 날씨는 받을 수 있어 위치는 돌려줌
-        val name = if (withName) withTimeoutOrNull(ADDRESS_MILLIS) { placemark(location) }?.parts()?.label() else null
+        val parts = if (withName) withTimeoutOrNull(ADDRESS_MILLIS) { placemark(location) }?.parts() else null
         val point = location.coordinate.useContents { GeoPoint(latitude, longitude) }
-        return PlaceLookup.Found(name, point)
+        return PlaceLookup.Found(parts?.label(), point, parts?.countryCode)
     }
 
     // 한국 주소는 subLocality가 동·읍·면, 군은 subAdministrativeArea, 시는 locality로 옴

@@ -207,7 +207,9 @@ internal fun CatalogTypography() {
             "label" to t.label,
             "caption" to t.caption,
             "captionStrong" to t.captionStrong,
-            "micro" to t.micro
+            "micro" to t.micro,
+            "shareDate" to t.shareDate,
+            "shareMark" to t.shareMark
         )
     val sample = stringResource(Res.string.ds_catalog_type_sample)
     Column(Modifier.padding(horizontal = LocalScreenGutter.current), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {

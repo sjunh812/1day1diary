@@ -26,6 +26,7 @@ import org.sjhstudio.diary.core.data.PurchaseRepository
 import org.sjhstudio.diary.core.data.RemoteValues
 import org.sjhstudio.diary.core.data.StoreReview
 import org.sjhstudio.diary.core.data.StoreUpdates
+import org.sjhstudio.diary.core.data.badge.BadgePlaceFinder
 import org.sjhstudio.diary.core.database.DatabaseFactory
 import org.sjhstudio.diary.core.export.DocumentsExportSaver
 import org.sjhstudio.diary.core.export.ExportSaver
@@ -86,7 +87,7 @@ internal actual val platformModule: Module =
         single<ReminderScheduler> { IosReminderScheduler() }
         single<StreakReminderScheduler> { IosStreakReminderScheduler() }
         single<NotificationPermission> { IosNotificationPermission() }
-        single<PlaceFinder> { IosPlaceFinder(get()) }
+        single<PlaceFinder> { BadgePlaceFinder(IosPlaceFinder(get()), get()) }
         single<LocationState> { IosLocationState() }
         single<FontInstaller> { IosFontInstaller(get()) }
         single { DatabaseFactory(get(), get<Telemetry>()::caught) }

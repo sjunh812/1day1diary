@@ -8,6 +8,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import org.sjhstudio.diary.core.model.Anniversary
+import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.feature.home.StreakShareTarget
 import org.sjhstudio.diary.feature.plus.PlusBenefit
 
@@ -173,6 +174,20 @@ data class PlusKey(val from: PlusBenefit? = null) : Screen {
 
 @Serializable
 data object AdvancedStatsKey : Screen
+
+@Serializable
+data object BadgesKey : Screen
+
+@Serializable
+data class BadgeDetailKey(val badge: Badge) : Screen {
+    override fun toString(): String = "BadgeDetailKey"
+}
+
+/** 받은 배지 하나의 공유 화면 */
+@Serializable
+data class BadgeShareKey(val badge: Badge) : Screen {
+    override fun toString(): String = "BadgeShareKey"
+}
 
 /**
  * 연속 기록 공유(스펙 016 FR-007)

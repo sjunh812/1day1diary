@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="badges_title">배지</string>
+    <string name="badges_heading">%1$d개 중 %2$d개를 모았어요</string>
+    <string name="badges_heading_all">%1$d개를 모두 모았어요</string>
+    <plurals name="badges_fresh_count"><item quantity="other">새로 받은 배지가 %1$d개 있어요.</item></plurals>
+    <string name="badges_fresh_badge">새 배지</string>
+    <string name="badges_group_steady">꾸준함</string>
+    <string name="badges_group_moment">특별한 순간</string>
+    <string name="badges_group_time_weather">시간과 날씨</string>
+    <string name="badges_group_season">계절</string>
+    <string name="badges_group_record">기록</string>
+    <string name="badges_group_use">알차게 쓰기</string>
+    <string name="badges_group_hidden">숨은 배지</string>
+    <string name="badges_group_count">%1$d/%2$d</string>
+    <string name="badges_tier_line">%1$d/%2$d단계</string>
+    <string name="badges_years">%1$d년째</string>
+    <string name="badges_progress">%1$s/%2$s</string>
+    <string name="badges_hidden_unknown">숨은 배지</string>
+    <string name="badges_tier_days">%1$s일</string>
+    <string name="badges_tier_entries">%1$s편</string>
+    <string name="badge_received">받은 날</string>
+    <string name="badge_left_days">%1$s일 배지까지 %2$s일 남았어요</string>
+    <string name="badge_left_entries">%1$s편 배지까지 %2$s편 남았어요</string>
+    <string name="badge_tier_done">마지막 단계까지 받았어요</string>
+    <string name="badge_progress_label">진행</string>
+    <string name="badge_not_yet">아직 못 받았어요</string>
+    <string name="badge_not_found">아직 못 찾았어요</string>
+    <string name="badge_hint">힌트: %1$s</string>
+    <string name="badge_collect_together">같이 모으면 좋은 배지</string>
+    <string name="badge_related_hidden">다른 숨은 배지</string>
+    <string name="badge_share">공유하기</string>
+    <string name="badge_flip">뒤집기</string>
+    <string name="badge_last_year">작년 오늘 쓴 일기</string>
+    <string name="badges_card_label">모은 배지</string>
+    <string name="badges_card_count">%1$d개 중 %2$d개</string>
+    <string name="badges_card_empty">첫 일기를 쓰면 받아요</string>
+    <string name="badge_receive_one">%1$s 배지를 받았어요</string>
+    <string name="badge_receive_many">배지 %1$d개를 받았어요</string>
+    <string name="badge_receive_names_more">%1$s 외 %2$d개</string>
+    <string name="badge_receive_more">+%1$d</string>
+    <string name="badge_receive_confirm">확인</string>
+    <string name="badge_receive_go">배지 보러 가기</string>
+    <string name="badge_share_title">공유하기</string>
+    <string name="badge_share_card">카드</string>
+    <string name="badge_share_sticker">스티커</string>
+    <string name="badge_share_sticker_note">바탕이 투명해 사진 위에 붙일 수 있어요.</string>
+    <string name="badge_toast_view">보기</string>
+</resources>

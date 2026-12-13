@@ -43,7 +43,7 @@ val backupFeatureModule =
         viewModel { parameters -> RestorePreviewViewModel(parameters.get(), get()) }
         viewModel { RestoreProgressViewModel(get()) }
         viewModel { RestoreStatusViewModel(get()) }
-        viewModel { FileBackupViewModel(get()) }
+        viewModel { FileBackupViewModel(get(), get()) }
     }
 
 /** 드라이브 폴더에 함께 올리는 안내 글 */

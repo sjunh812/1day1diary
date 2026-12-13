@@ -15,8 +15,11 @@ interface PlaceFinder {
 
 /** 찾은 결과. 실패도 값이라 쓰기를 막지 않고 한 줄로 알림 */
 sealed interface PlaceLookup {
-    /** 위치를 읽음. 주소 변환이 실패하면 [name]은 null */
-    data class Found(val name: String?, val point: GeoPoint) : PlaceLookup
+    /**
+     * 위치를 읽음. 주소 변환이 실패하면 [name]·[countryCode]는 null
+     * [countryCode]는 여권 도장 배지에만 쓰고 남기지 않음
+     */
+    data class Found(val name: String?, val point: GeoPoint, val countryCode: String? = null) : PlaceLookup
 
     data object Denied : PlaceLookup
 

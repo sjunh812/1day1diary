@@ -11,11 +11,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.sjhstudio.diary.app.AppRootViewModel
@@ -31,16 +33,19 @@ import org.sjhstudio.diary.core.data.ListTipRule
 import org.sjhstudio.diary.core.data.PlanRepository
 import org.sjhstudio.diary.core.data.PlusLookReset
 import org.sjhstudio.diary.core.data.PromptRepository
+import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.data.diary.EntryRepository
 import org.sjhstudio.diary.core.data.reminder.Reminders
 import org.sjhstudio.diary.core.data.streak.StreakReminderRepository
 import org.sjhstudio.diary.core.data.streak.StreakRepository
 import org.sjhstudio.diary.core.model.Plan
+import org.sjhstudio.diary.core.model.badge.NewBadge
 import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.ui.WhileUiSubscribed
 import org.sjhstudio.diary.core.ui.launchSafely
 import org.sjhstudio.diary.core.ui.launchWrite
 import org.sjhstudio.diary.core.ui.stateInSafely
+import org.sjhstudio.diary.feature.badge.BadgeToast
 
 /** 첫 전면 광고 앞 안내 단계 */
 enum class AdNotice {
@@ -76,6 +81,12 @@ class AppShellViewModel(
     private val removal: AdRemovalFlow,
     locked: Flow<Boolean>,
     showAds: Flow<Boolean> = flowOf(false),
+    /** 아직 열어 보지 않은 배지가 있는지. 돌아보기 탭 점 */
+    freshBadges: Flow<Boolean> = flowOf(false),
+    /** 저장한 일기로 다시 세어 새로 받은 배지. 저장 뒤 배지 카드 */
+    recountBadges: suspend () -> List<NewBadge> = { emptyList() },
+    /** 저장 밖에서 받은 배지. 앱 틀이 토스트로 알림 */
+    badgesEarnedOutsideSave: Flow<List<NewBadge>> = emptyFlow(),
     private val streaks: StreakRepository,
     private val askTracking: () -> Unit = {},
     /** 리뷰 차례면 창을 띄우고 참 */
@@ -98,14 +109,33 @@ class AppShellViewModel(
     /** 광고를 보일지. 광고 자리가 새로 그려질 때 마지막 값으로 바로 그려 비었다 생기지 않게 함 */
     val showAds: StateFlow<Boolean> = showAds.stateInSafely(viewModelScope, SharingStarted.Eagerly, false)
 
+    val freshBadges: StateFlow<Boolean> = freshBadges.stateInSafely(viewModelScope, WhileUiSubscribed, false)
+
+    // 잠금이나 화면을 다시 만드는 사이에도 남게 띄운 뒤에 지움
+    private val _badgeToasts = MutableStateFlow<List<BadgeToast>>(emptyList())
+
+    /** 저장 밖에서 받은 배지 토스트. 앞의 것부터 띄우고 [badgeToastShown] */
+    val badgeToasts: StateFlow<List<BadgeToast>> = _badgeToasts.asStateFlow()
+
+    fun badgeToastShown(toast: BadgeToast) = _badgeToasts.update { it - toast }
+
     private val _adNotice = MutableStateFlow(AdNotice.None)
 
-    private val streakTurn = StreakNewsTurn(streaks, notificationAskDue, notificationAsked)
+    private val streakTurn = StreakNewsTurn(streaks, recountBadges, notificationAskDue, notificationAsked)
 
     /** 광고 차례가 끝난 뒤의 저장 소식, 기념일 카드, 기록 시트 */
     val streakNews: StreakNews = streakTurn
 
+    // 홈이 앞에 있고 다른 시트가 없음
+    private val homeClear = MutableStateFlow(false)
+
     init {
+        viewModelScope.launchSafely {
+            var next = 0L
+            badgesEarnedOutsideSave.filter { it.isNotEmpty() }.collect { badges -> _badgeToasts.update { it + BadgeToast(next++, badges) } }
+        }
+        // 홈이 앞에 있는 동안만 카드 차례를 기다림. 저장 뒤 차례가 길어져도 홈을 떠나면 띄우지 않음
+        viewModelScope.launchSafely { homeClear.collectLatest { clear -> if (clear) streakTurn.cards() } }
         // 잠기면 저장 뒤 차례를 끝냄. 잠금을 풀자마자 안내나 광고가 뜨지 않게 함
         viewModelScope.launchSafely {
             locked.filter { it }.collect {
@@ -161,28 +191,35 @@ class AppShellViewModel(
         // 차례는 하나. 앞 저장의 토스트·알림 묻기는 새 저장 소식이 대신함. 잠금이 거둘 차례도 하나로 남음
         turn?.cancel()
         review?.cancel()
+        // 다음 저장이 차례를 거둬도 이번 저장의 배지는 남게 따로 돎
+        val badges = viewModelScope.launchSafely { streakTurn.claimBadges() }
         turn =
             viewModelScope.launchSafely {
-                var shown = false
-                val asking = viewModelScope.launchSafely { shown = askReview() }
-                review = asking
-                asking.join()
-                when {
-                    // 리뷰 창이 광고 자리를 씀. 기념일 카드는 겹치지 않게 홈에서(homeShown)
-                    shown -> afterAdTurn(card = false)
-
-                    // 묻는 사이 상세를 떠남. 떠난 화면에 광고를 띄우지 않음
-                    asking.isCancelled -> afterAdTurn()
-
-                    // 안내를 띄울지 읽는 동안 잠기면 띄우지 않음. 답하지 않았으니 다음 저장에 다시 뜸
-                    // 안내가 뜨면 답한 뒤 광고와 그 뒤 차례를 이음(confirmAdNotice, removeAdsFirst)
-                    // 띄우기 시작한 광고는 저장소가 끝까지 감(AdRepository.showAfterSave)
-                    else -> when (ads.turn()) {
-                        AfterSaveTurn.Notice -> _adNotice.value = AdNotice.Showing
-                        AfterSaveTurn.Ad, AfterSaveTurn.None -> afterAdTurn()
-                    }
-                }
+                streakTurn.saveTurn { afterSaveTurn(badges) }
             }
+    }
+
+    private suspend fun afterSaveTurn(badges: Job) {
+        badges.join()
+        var shown = false
+        val asking = viewModelScope.launchSafely { shown = askReview() }
+        review = asking
+        asking.join()
+        when {
+            // 리뷰 창이 광고 자리를 씀. 기념일 카드는 겹치지 않게 홈에서(homeClear)
+            shown -> afterAdTurn(card = false)
+
+            // 묻는 사이 상세를 떠남. 떠난 화면에 광고를 띄우지 않음
+            asking.isCancelled -> afterAdTurn()
+
+            // 안내를 띄울지 읽는 동안 잠기면 띄우지 않음. 답하지 않았으니 다음 저장에 다시 뜸
+            // 안내가 뜨면 답한 뒤 광고와 그 뒤 차례를 이음(confirmAdNotice, removeAdsFirst)
+            // 띄우기 시작한 광고는 저장소가 끝까지 감(AdRepository.showAfterSave)
+            else -> when (ads.turn()) {
+                AfterSaveTurn.Notice -> _adNotice.value = AdNotice.Showing
+                AfterSaveTurn.Ad, AfterSaveTurn.None -> afterAdTurn()
+            }
+        }
     }
 
     /**
@@ -193,9 +230,9 @@ class AppShellViewModel(
         if (!streakTurn.afterSave(card)) streakTurn.show(SaveNews.Saved)
     }
 
-    /** 홈이 앞에 있고 다른 시트가 없음. 미래 일기·복원으로 닿은 기념일이 있으면 카드 */
-    fun homeShown() {
-        viewModelScope.launchSafely { streakTurn.anniversary() }
+    /** 홈이 앞에 있고 다른 시트가 없는지. 닿은 기념일이나 리뷰 창 때문에 미룬 배지가 있으면 카드 */
+    fun homeClear(clear: Boolean) {
+        homeClear.value = clear
     }
 
     /** 휴지통으로 옮긴 일기 되돌리기 */
@@ -208,8 +245,10 @@ class AppShellViewModel(
         if (!answerNotice(next = AdNotice.None)) return
         turn =
             viewModelScope.launchSafely {
-                ads.show()
-                afterAdTurn()
+                streakTurn.saveTurn {
+                    ads.show()
+                    afterAdTurn()
+                }
             }
     }
 
@@ -224,8 +263,10 @@ class AppShellViewModel(
             viewModelScope.launchSafely {
                 removal.state.first { it.idle }
                 _adNotice.value = AdNotice.None
-                ads.show()
-                afterAdTurn()
+                streakTurn.saveTurn {
+                    ads.show()
+                    afterAdTurn()
+                }
             }
     }
 
@@ -243,7 +284,14 @@ class AppShellViewModel(
 val appShellModule =
     module {
         viewModel {
-            AppRootViewModel(get(), get(), get(), get(), get(), get(), get(), get(), PlusLookReset(get(), get()), ListTipRule(get(), get()))
+            AppRootViewModel(
+                get(), get(), get(), get(), get(), get(), get(), get(), get(),
+                PlusLookReset(
+                    get(),
+                    get()
+                ),
+                ListTipRule(get(), get())
+            )
         }
         viewModel {
             val ads = get<AdRepository>()
@@ -253,6 +301,9 @@ val appShellModule =
                 removal = get<AdRemoval>(),
                 locked = get<LockController>().appLocked,
                 showAds = ads.showAds,
+                freshBadges = get<BadgeRepository>().book.map { it?.hasFresh == true },
+                recountBadges = get<BadgeRepository>()::recount,
+                badgesEarnedOutsideSave = get<BadgeRepository>().earnedOutsideSave,
                 streaks = get(),
                 askTracking = ads::askTracking,
                 ads = object : AfterSaveAds {
@@ -276,7 +327,10 @@ val appShellModule =
         viewModel { UpdateCardViewModel(get()) }
         viewModel {
             val telemetry = get<Telemetry>()
-            FeatureIntroViewModel(get()) { event, params -> telemetry.log(event, params) }
+            FeatureIntroViewModel(
+                get(),
+                get<BadgeRepository>().book.map { it?.earnedCount }
+            ) { event, params -> telemetry.log(event, params) }
         }
     }
 

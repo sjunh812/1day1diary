@@ -17,6 +17,7 @@ val exportFeatureModule =
                 font = { settings.settings.first().font },
                 today = ::currentDate,
                 page = ::devicePageSize,
+                badges = get(),
                 initial = params.get()
             )
         }

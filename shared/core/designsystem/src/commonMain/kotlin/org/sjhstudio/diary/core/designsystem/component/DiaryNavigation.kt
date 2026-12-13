@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -30,6 +32,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -38,13 +42,20 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 
-/** 하단 탭·레일 한 칸. 고른 칸은 [selectedIcon](채운 아이콘)을 씀 */
-class DiaryNavItem(val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
+/**
+ * 하단 탭·레일 한 칸. 고른 칸은 [selectedIcon](채운 아이콘)을 씀
+ * [dot]은 새 소식 점(테마 색, M3 작은 배지 6)과 화면 읽기가 읽을 뜻. null이면 점 없음
+ */
+class DiaryNavItem(val label: String, val icon: ImageVector, val selectedIcon: ImageVector, val dot: String? = null)
 
 /** 이 폭부터 하단 탭 대신 레일(`docs/design.md` 넓은 화면, M3 medium 600dp) */
 val DiaryRailMinWidth: Dp = 600.dp
 
 private val NavEdge = 1.dp
+private val NavDot = 6.dp
+
+// 칸 모서리에 두면 아이콘 그림에 붙어 보여 밖으로 조금
+private val NavDotOffset = DiarySpacing.x0_5
 private val BarRowHeight = 64.dp
 private val RailColumnWidth = 80.dp
 
@@ -143,9 +154,26 @@ private fun NavCell(item: DiaryNavItem, selected: Boolean, modifier: Modifier, o
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        DiaryIcon(if (selected) item.selectedIcon else item.icon, contentDescription = null, tint = tint)
+        Box {
+            DiaryIcon(if (selected) item.selectedIcon else item.icon, contentDescription = null, tint = tint)
+            if (item.dot != null) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = NavDotOffset, y = -NavDotOffset)
+                        .size(NavDot)
+                        .background(colors.accent, DiaryShapes.full)
+                )
+            }
+        }
         Spacer(Modifier.height(DiarySpacing.x1))
         // 이름은 기기 글자 크기를 1.3배까지만 따름. 더 키우면 칸 80 안에서 잘림
-        BasicText(item.label, style = DiaryTheme.typography.micro.limitFontScale().copy(color = tint), maxLines = 1)
+        // 화면 읽기는 이름 다음에 점 뜻
+        BasicText(
+            item.label,
+            Modifier.semantics { item.dot?.let { contentDescription = "${item.label}, $it" } },
+            style = DiaryTheme.typography.micro.limitFontScale().copy(color = tint),
+            maxLines = 1
+        )
     }
 }

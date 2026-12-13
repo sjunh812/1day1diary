@@ -163,7 +163,10 @@ fun SearchRoute(initial: SearchFilter, selectedId: String?, onBack: () -> Unit, 
         query = query,
         focus = focus,
         onBack = onBack,
-        onOpen = onOpen,
+        onOpen = {
+            viewModel.opened()
+            onOpen(it)
+        },
         onSheet = { sheet = Sheet.valueOf(it.name).name },
         onPhoto = viewModel::togglePhoto,
         onFavorites = viewModel::toggleFavorites,

@@ -193,7 +193,7 @@ object DiaryArtSize {
     /** 배지 안내 띠의 배지. 사이 없이 이어 흐름 */
     val introBadge: Dp = 68.dp
 
-    /** 배지 안내 띠 양끝 흐림 폭 */
+    /** 배지 안내 띠 양 끝 흐림 폭 */
     val introFade: Dp = 56.dp
 }
 

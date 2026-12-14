@@ -215,9 +215,13 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "결과: $RESULTS"
-          case " $RESULTS " in
-            *" failure "*|*" cancelled "*) exit 1 ;;
-          esac
+          # 통과·건너뜀만 인정. 러너를 못 받은 abandoned 같은 새 상태도 실패로
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) exit 1 ;;
+            esac
+          done
 
   # 1.7.4에서 올리는 업그레이드 계측 시험. 오래 걸려서 손으로만 돌린다(Actions 탭의 Run workflow).
   # 견본(seed.sh)이 없는 기기에서는 UpgradeVerificationTest가 건너뛰므로, 실제 이전 확인은 scripts/legacy/upgrade-test.sh로 한다.

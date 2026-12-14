@@ -80,7 +80,7 @@ private const val ENVELOPE_RATIO = 1.42f
 private const val FLAP_DEPTH = 0.74f
 
 /** 봉인을 덮개 끝에서 올리는 정도. 반지름에 대한 비율 */
-private const val SEAL_LIFT = 0.5f
+private const val SEAL_LIFT = 0.25f
 private const val POCKET_DEPTH = 0.5f
 
 /** 아래 날개 끝의 높이. 봉투 높이에 대한 비율이고 덮개 끝보다 위 */
@@ -294,7 +294,7 @@ private fun DrawScope.drawFront(area: Size, progress: Float, colors: DiaryColors
     val lower = softPoint(width, height, LOWER_TIP * height)
     val tip = flapTip(height, progress)
     clipPath(body) {
-        drawPath(pocket, colors.paper)
+        drawPath(pocket, colors.envelopeBody)
         if (tip < 0) drawPath(opening, colors.line, style = outline())
         // 덮개가 넘어가는 만큼 함께 옅어져 어느 순간 바뀌어 보이지 않음
         val opened = 1f - (tip / (FLAP_DEPTH * height)).coerceAtLeast(0f)
@@ -305,7 +305,7 @@ private fun DrawScope.drawFront(area: Size, progress: Float, colors: DiaryColors
             strength = lerp(LOWER_SHADOW, LOWER_SHADOW_OPEN, opened),
             reach = lerp(1f, LOWER_REACH_OPEN, opened)
         )
-        drawPath(lower, colors.paper)
+        drawPath(lower, colors.envelopeBody)
     }
     // 열린 봉투의 위쪽은 비어 있음
     // 윗선을 그으면 나오는 편지지 위로 지나감
@@ -325,17 +325,16 @@ private fun DrawScope.drawFront(area: Size, progress: Float, colors: DiaryColors
 /**
  * 봉인
  * 덮개 끝을 따라 움직이고 덮개가 넘어갈수록 옅어짐
- * 종이처럼 옅은 그림자를 둬 봉투 위에 붙어 보임
+ * 짙은 보라 원은 봉투에서 혼자 튀어 덮개 계열의 옅은 보라 원
  */
 private fun DrawScope.drawSeal(tipCenter: Offset, alpha: Float, colors: DiaryColors, pen: VectorPainter) {
-    val radius = DiarySpacing.x6.toPx()
-    // 덮개 끝에 가운데를 두면 봉인 대부분이 봉투 몸통으로 내려와 처져 보임
-    // 반지름의 절반만큼 올려 덮개 끝을 감싸게 붙임
+    val radius = DiarySpacing.x5.toPx()
+    // 덮개 끝에 봉인 가운데를 두면 처져 보이고 반지름 절반을 올리면 떠 보여 사분의 일만 올림
     val center = tipCenter.copy(y = tipCenter.y - radius * SEAL_LIFT)
-    val icon = DiarySpacing.x6.toPx()
+    val icon = DiarySpacing.x5.toPx()
     softSealShadow(center, radius, colors, alpha)
-    drawCircle(colors.accent, radius, center, alpha)
+    drawCircle(colors.envelopeSeal, radius, center, alpha)
     translate(center.x - icon / 2, center.y - icon / 2) {
-        with(pen) { draw(Size(icon, icon), alpha, ColorFilter.tint(colors.onAccent)) }
+        with(pen) { draw(Size(icon, icon), alpha, ColorFilter.tint(colors.envelopeSealMark)) }
     }
 }

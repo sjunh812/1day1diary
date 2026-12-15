@@ -25,7 +25,7 @@ import org.sjhstudio.diary.core.ui.resources.Res
 
 /**
  * 배지 그림 이름. [tier]는 받은 단계(못 받았으면 0)
- * [number]는 함께한 해의 햇수, 같은 숫자의 달. 그림이 10년·12달까지라 넘으면 마지막 그림
+ * [number]는 함께한 해의 햇수, 같은 숫자의 달. 30년이 넘으면 숫자 없는 그림
  */
 internal fun artName(badge: Badge, tier: Int, face: BadgeFace, number: Int): String {
     val side = face.suffix
@@ -33,9 +33,16 @@ internal fun artName(badge: Badge, tier: Int, face: BadgeFace, number: Int): Str
     val step = tier.coerceIn(1, badge.tiers.size)
     return when {
         badge.hidden && tier == 0 -> "badge_unknown$side"
+
         badge.tiered -> "badge_${badge.id}_$step$side"
-        badge == Badge.YEARS_TOGETHER && front && number > 0 -> "badge_${badge.id}_${number.coerceAtMost(YEAR_ARTS)}$side"
+
+        badge == Badge.YEARS_TOGETHER && front && number > 0 -> "badge_${badge.id}_${number.coerceAtMost(YEAR_PLAIN)}$side"
+
+        badge == Badge.YEARS_TOGETHER -> YEAR_RIMS.lastOrNull { number >= it }?.let { "badge_${badge.id}_$it$side" }
+            ?: "badge_${badge.id}$side"
+
         badge == Badge.SAME_NUMBER && front && number > 0 -> "badge_${badge.id}_$number$side"
+
         else -> "badge_${badge.id}$side"
     }
 }
@@ -111,4 +118,8 @@ val LockedBadgeFilter: ColorFilter = ColorFilter.colorMatrix(ColorMatrix().apply
 
 const val LOCKED_BADGE_ALPHA = 0.4f
 
-private const val YEAR_ARTS = 10
+/** 함께한 해 숫자 그림은 30년까지. 그다음은 숫자 없는 그림 하나 */
+private const val YEAR_PLAIN = 31
+
+/** 함께한 해 테가 바뀌는 해. 5년 백금, 10년 무지개. 뒷면도 앞면 테를 따름 */
+private val YEAR_RIMS = listOf(5, 10)

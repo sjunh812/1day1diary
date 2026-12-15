@@ -5,7 +5,7 @@
     <string name="badge_entry_count_name">Viele Einträge</string>
     <string name="badge_entry_count_condition">%1$s Einträge schreiben</string>
     <string name="badge_years_together_name">Gemeinsame Jahre</string>
-    <string name="badge_years_together_condition">Jedes Jahr kommt eine Zahl dazu</string>
+    <string name="badge_years_together_condition">Jedes Jahr seit deinem ersten Eintrag steigt die Zahl um eins</string>
     <string name="badge_full_month_name">Voller Monat</string>
     <string name="badge_full_month_condition">Einen Monat lang jeden Tag</string>
     <string name="badge_full_week_name">Volle Woche</string>
@@ -13,9 +13,9 @@
     <string name="badge_twelve_months_name">Zwölf Monate</string>
     <string name="badge_twelve_months_condition">In jedem Monat von Januar bis Dezember schreiben</string>
     <string name="badge_best_streak_name">Neuer Rekord</string>
-    <string name="badge_best_streak_condition">Der Tag, an dem deine Serie den Rekord bricht</string>
+    <string name="badge_best_streak_condition">Deine längste Serie übertreffen</string>
     <string name="badge_best_again_name">Wieder Rekord</string>
-    <string name="badge_best_again_condition">Nach einer Pause wieder bis zum Rekord</string>
+    <string name="badge_best_again_condition">Nach einer Pause deine längste Serie wieder erreichen</string>
     <string name="badge_first_entry_name">Erster Eintrag</string>
     <string name="badge_first_entry_condition">Der Tag deines ersten Eintrags</string>
     <string name="badge_comeback_name">Neustart</string>
@@ -31,9 +31,9 @@
     <string name="badge_same_number_name">Gleiche Zahlen</string>
     <string name="badge_same_number_condition">Monat, Tag und Stunde gleich, etwa 2. Februar um 2 Uhr</string>
     <string name="badge_morning_name">Am Morgen</string>
-    <string name="badge_morning_condition">5 Einträge vor 7 Uhr</string>
+    <string name="badge_morning_condition">5 Einträge zwischen 4 und 7 Uhr</string>
     <string name="badge_night_name">In der Nacht</string>
-    <string name="badge_night_condition">5 Einträge nach 23 Uhr</string>
+    <string name="badge_night_condition">5 Einträge zwischen 23 und 4 Uhr</string>
     <string name="badge_rainy_name">Regentage</string>
     <string name="badge_rainy_condition">5 Einträge an Regentagen</string>
     <string name="badge_snowy_name">Schneetage</string>
@@ -63,7 +63,7 @@
     <string name="badge_places_name">Fußspuren</string>
     <string name="badge_places_condition">10 verschiedene Orte</string>
     <string name="badge_long_story_name">Lange Geschichte</string>
-    <string name="badge_long_story_condition">Ein Eintrag mit über 1.000 Zeichen</string>
+    <string name="badge_long_story_condition">Ein Eintrag ab 1.000 Zeichen</string>
     <string name="badge_book_name">Ein ganzes Buch</string>
     <string name="badge_book_condition">100.000 Zeichen in allen Einträgen zusammen</string>
     <string name="badge_mood_all_name">Stimmungssammlung</string>
@@ -79,9 +79,9 @@
     <string name="badge_theme_colors_name">Sieben Farben</string>
     <string name="badge_theme_colors_condition">Alle 7 kostenlosen Designfarben ausprobieren</string>
     <string name="badge_detective_name">Detektiv</string>
-    <string name="badge_detective_condition">10-mal alte Einträge über die Suche öffnen</string>
+    <string name="badge_detective_condition">An 10 Tagen alte Einträge über die Suche öffnen</string>
     <string name="badge_passport_name">Passstempel</string>
-    <string name="badge_passport_condition">Ein Eintrag aus einem anderen Land</string>
+    <string name="badge_passport_condition">Ein Eintrag mit deinem Standort in einem anderen Land</string>
     <string name="badge_drive_linked_name">Drive verbunden</string>
     <string name="badge_drive_linked_condition">Google Drive fürs Backup verbinden</string>
     <string name="badge_first_backup_name">Erstes Backup</string>
@@ -98,7 +98,7 @@
     <string name="badge_chatty_day_condition">3 Einträge an einem Tag</string>
     <string name="badge_chatty_day_hint">1 Day 1 Diary? Nur heute mal</string>
     <string name="badge_short_entries_name">Kurz und knapp</string>
-    <string name="badge_short_entries_condition">10 Einträge mit weniger als 10 Zeichen</string>
+    <string name="badge_short_entries_condition">10 Einträge mit höchstens 10 Zeichen</string>
     <string name="badge_short_entries_hint">Kurz gesagt, aber dafür öfter</string>
     <string name="badge_on_the_hour_name">Volle Stunde</string>
     <string name="badge_on_the_hour_condition">Ein Eintrag, genau zur vollen Stunde gespeichert</string>
@@ -132,7 +132,7 @@
     <string name="badge_photo_only_hint">Tagebuch ganz ohne Worte?</string>
     <string name="badge_app_lock_name">Geheimes Tagebuch</string>
     <string name="badge_app_lock_condition">Sperre einschalten</string>
-    <string name="badge_app_lock_hint">Mein Sesam-öffne-dich</string>
+    <string name="badge_app_lock_hint">Nur ich kenne das Zauberwort</string>
     <string name="badge_streak_shared_name">Angeben</string>
     <string name="badge_streak_shared_condition">Deine Serie teilen</string>
     <string name="badge_streak_shared_hint">Das darf jeder wissen, oder?</string>

@@ -228,7 +228,7 @@ private fun EarnedHero(view: BadgeView, name: String, number: Int) {
     val badge = view.badge
     val received = rememberDiaryDateFormat().fullDate(view.achieved.last())
     val front = rememberBadgeBitmap(badge, view.tier, BadgeFace.LARGE, number)
-    val back = rememberBadgeBitmap(badge, view.tier, BadgeFace.BACK)
+    val back = rememberBadgeBitmap(badge, view.tier, BadgeFace.BACK, number)
     // 큰 그림을 푸는 동안 앞면으로 자리를 채워 첫 장면이 비지 않음
     // 모음 격자에서 이미 푼 작은 그림을 먼저, 큰 앞면이 풀리면 그것을. 같은 큰 그림을 두 번 풀지 않음
     when {

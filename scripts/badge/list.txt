@@ -38,7 +38,7 @@ r k37 2 week7 green - shape=octagon
 r k38 4 months12 teal - shape=squircle
 r k39 2 heart red - shape=circle
 r k41 1 pencil-simple-line blue - shape=circle
-r k42 3 cloud-snow snow - shape=diamond
+r k42 3 first-snow snow - shape=diamond
 r k43 3 image amber 100 shape=octagon numbig=1 numdy=-0.114
 r k44 1 archive purple - shape=shield
 r k46 2 rainbow-cloud teal - shape=hex

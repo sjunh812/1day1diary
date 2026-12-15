@@ -5,7 +5,7 @@
     <string name="badge_entry_count_name">Diário que cresce</string>
     <string name="badge_entry_count_condition">Escreva %1$s entradas</string>
     <string name="badge_years_together_name">Anos juntos</string>
-    <string name="badge_years_together_condition">O número sobe um a cada ano</string>
+    <string name="badge_years_together_condition">O número sobe um a cada ano desde sua primeira entrada</string>
     <string name="badge_full_month_name">Mês completo</string>
     <string name="badge_full_month_condition">Todos os dias durante um mês</string>
     <string name="badge_full_week_name">Semana completa</string>
@@ -13,9 +13,9 @@
     <string name="badge_twelve_months_name">Doze meses</string>
     <string name="badge_twelve_months_condition">Escrever todo mês de janeiro a dezembro</string>
     <string name="badge_best_streak_name">Melhor sequência</string>
-    <string name="badge_best_streak_condition">O dia em que você supera sua melhor sequência</string>
+    <string name="badge_best_streak_condition">Superar sua melhor sequência</string>
     <string name="badge_best_again_name">De volta ao topo</string>
-    <string name="badge_best_again_condition">Voltar à melhor sequência depois de uma pausa</string>
+    <string name="badge_best_again_condition">Igualar sua melhor sequência após uma pausa</string>
     <string name="badge_first_entry_name">Primeira entrada</string>
     <string name="badge_first_entry_condition">O dia da sua primeira entrada</string>
     <string name="badge_comeback_name">Recomeço</string>
@@ -31,9 +31,9 @@
     <string name="badge_same_number_name">Números iguais</string>
     <string name="badge_same_number_condition">Mês, dia e hora iguais, como 2 de fevereiro às 2h</string>
     <string name="badge_morning_name">De manhã</string>
-    <string name="badge_morning_condition">5 entradas antes das 7h</string>
+    <string name="badge_morning_condition">5 entradas entre 4h e 7h</string>
     <string name="badge_night_name">À noite</string>
-    <string name="badge_night_condition">5 entradas depois das 23h</string>
+    <string name="badge_night_condition">5 entradas entre 23h e 4h</string>
     <string name="badge_rainy_name">Dias de chuva</string>
     <string name="badge_rainy_condition">5 entradas em dias de chuva</string>
     <string name="badge_snowy_name">Dias de neve</string>
@@ -63,7 +63,7 @@
     <string name="badge_places_name">Pegadas</string>
     <string name="badge_places_condition">10 lugares diferentes</string>
     <string name="badge_long_story_name">História longa</string>
-    <string name="badge_long_story_condition">Uma entrada com mais de 1.000 caracteres</string>
+    <string name="badge_long_story_condition">Uma entrada com 1.000 caracteres ou mais</string>
     <string name="badge_book_name">Um livro inteiro</string>
     <string name="badge_book_condition">100.000 caracteres somando todas as entradas</string>
     <string name="badge_mood_all_name">Todos os humores</string>
@@ -79,9 +79,9 @@
     <string name="badge_theme_colors_name">Sete cores</string>
     <string name="badge_theme_colors_condition">Usar as 7 cores de tema gratuitas</string>
     <string name="badge_detective_name">Detetive</string>
-    <string name="badge_detective_condition">Abrir entradas antigas pela busca 10 vezes</string>
+    <string name="badge_detective_condition">Abrir entradas antigas pela busca em 10 dias diferentes</string>
     <string name="badge_passport_name">Carimbo de viagem</string>
-    <string name="badge_passport_condition">Uma entrada escrita em outro país</string>
+    <string name="badge_passport_condition">Uma entrada com sua localização em outro país</string>
     <string name="badge_drive_linked_name">Drive conectado</string>
     <string name="badge_drive_linked_condition">Conectar o Google Drive para backup</string>
     <string name="badge_first_backup_name">Primeiro backup</string>
@@ -98,7 +98,7 @@
     <string name="badge_chatty_day_condition">3 entradas em um dia</string>
     <string name="badge_chatty_day_hint">1 Day 1 Diary? Só hoje, vai</string>
     <string name="badge_short_entries_name">Curto e direto</string>
-    <string name="badge_short_entries_condition">10 entradas com menos de 10 caracteres</string>
+    <string name="badge_short_entries_condition">10 entradas de até 10 caracteres</string>
     <string name="badge_short_entries_hint">Pouco, mas muitas vezes</string>
     <string name="badge_on_the_hour_name">Hora cheia</string>
     <string name="badge_on_the_hour_condition">Uma entrada salva na hora cheia</string>

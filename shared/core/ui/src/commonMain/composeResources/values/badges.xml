@@ -5,7 +5,7 @@
     <string name="badge_entry_count_name">Pages piling up</string>
     <string name="badge_entry_count_condition">Write %1$s entries</string>
     <string name="badge_years_together_name">Years together</string>
-    <string name="badge_years_together_condition">The number grows by one each year</string>
+    <string name="badge_years_together_condition">Grows by one each year from your first entry</string>
     <string name="badge_full_month_name">Perfect month</string>
     <string name="badge_full_month_condition">Every day for a whole month</string>
     <string name="badge_full_week_name">Perfect week</string>
@@ -13,9 +13,9 @@
     <string name="badge_twelve_months_name">Twelve months</string>
     <string name="badge_twelve_months_condition">Write in every month from January to December</string>
     <string name="badge_best_streak_name">Best streak</string>
-    <string name="badge_best_streak_condition">The day your streak beats your best</string>
+    <string name="badge_best_streak_condition">Beat your longest streak</string>
     <string name="badge_best_again_name">Best, once more</string>
-    <string name="badge_best_again_condition">Back to your best streak after a break</string>
+    <string name="badge_best_again_condition">Match your longest streak after a break</string>
     <string name="badge_first_entry_name">First entry</string>
     <string name="badge_first_entry_condition">The day you wrote your first entry</string>
     <string name="badge_comeback_name">Fresh start</string>
@@ -31,9 +31,9 @@
     <string name="badge_same_number_name">Matching numbers</string>
     <string name="badge_same_number_condition">Month, day, and hour match, like Feb 2 at 2:00</string>
     <string name="badge_morning_name">Morning entries</string>
-    <string name="badge_morning_condition">5 entries before 7 a.m.</string>
+    <string name="badge_morning_condition">5 entries between 4 and 7 a.m.</string>
     <string name="badge_night_name">Night entries</string>
-    <string name="badge_night_condition">5 entries after 11 p.m.</string>
+    <string name="badge_night_condition">5 entries between 11 p.m. and 4 a.m.</string>
     <string name="badge_rainy_name">Rainy days</string>
     <string name="badge_rainy_condition">5 entries on rainy days</string>
     <string name="badge_snowy_name">Snowy days</string>
@@ -63,7 +63,7 @@
     <string name="badge_places_name">Footprints</string>
     <string name="badge_places_condition">10 different places</string>
     <string name="badge_long_story_name">Long story</string>
-    <string name="badge_long_story_condition">An entry over 1,000 characters</string>
+    <string name="badge_long_story_condition">An entry of 1,000+ characters</string>
     <string name="badge_book_name">A whole book</string>
     <string name="badge_book_condition">100,000 characters across all entries</string>
     <string name="badge_mood_all_name">Mood collector</string>
@@ -79,9 +79,9 @@
     <string name="badge_theme_colors_name">Seven colors</string>
     <string name="badge_theme_colors_condition">Try all 7 free theme colors</string>
     <string name="badge_detective_name">Detective</string>
-    <string name="badge_detective_condition">Open past entries from search 10 times</string>
+    <string name="badge_detective_condition">Open past entries from search on 10 different days</string>
     <string name="badge_passport_name">Passport stamp</string>
-    <string name="badge_passport_condition">An entry written in another country</string>
+    <string name="badge_passport_condition">An entry with your location in another country</string>
     <string name="badge_drive_linked_name">Drive connected</string>
     <string name="badge_drive_linked_condition">Connect Google Drive for backups</string>
     <string name="badge_first_backup_name">First backup</string>
@@ -98,7 +98,7 @@
     <string name="badge_chatty_day_condition">3 entries in one day</string>
     <string name="badge_chatty_day_hint">1 Day 1 Diary? Let today slide</string>
     <string name="badge_short_entries_name">Short and sweet</string>
-    <string name="badge_short_entries_condition">10 entries under 10 characters</string>
+    <string name="badge_short_entries_condition">10 entries of 10 characters or fewer</string>
     <string name="badge_short_entries_hint">Keep it short, say it often</string>
     <string name="badge_on_the_hour_name">On the hour</string>
     <string name="badge_on_the_hour_condition">An entry saved at exactly :00</string>

@@ -5,7 +5,7 @@
     <string name="badge_entry_count_name">積み重ねた日記</string>
     <string name="badge_entry_count_condition">日記を%1$s件書く</string>
     <string name="badge_years_together_name">ともに過ごした年</string>
-    <string name="badge_years_together_condition">毎年数字がひとつずつ増えます</string>
+    <string name="badge_years_together_condition">最初の日記から1年ごとに数字がひとつずつ増えます</string>
     <string name="badge_full_month_name">ひと月皆勤</string>
     <string name="badge_full_month_condition">ひと月のあいだ1日も欠かさず</string>
     <string name="badge_full_week_name">一週間皆勤</string>
@@ -13,9 +13,9 @@
     <string name="badge_twelve_months_name">12か月</string>
     <string name="badge_twelve_months_condition">1月から12月まで毎月書く</string>
     <string name="badge_best_streak_name">最高記録</string>
-    <string name="badge_best_streak_condition">連続記録が最高記録を超えた日</string>
+    <string name="badge_best_streak_condition">連続日数の最高記録を超えた日</string>
     <string name="badge_best_again_name">もう一度、最高へ</string>
-    <string name="badge_best_again_condition">休んだあと、また最高記録まで</string>
+    <string name="badge_best_again_condition">休んだあと、連続日数の最高記録にまた並んだ日</string>
     <string name="badge_first_entry_name">はじめての日記</string>
     <string name="badge_first_entry_condition">はじめて日記を書いた日</string>
     <string name="badge_comeback_name">再スタート</string>
@@ -31,9 +31,9 @@
     <string name="badge_same_number_name">ぞろ目</string>
     <string name="badge_same_number_condition">2月2日2時のように月・日・時がそろったとき</string>
     <string name="badge_morning_name">朝の日記</string>
-    <string name="badge_morning_condition">午前7時前に5件</string>
+    <string name="badge_morning_condition">午前4時から7時の間に5件</string>
     <string name="badge_night_name">夜の日記</string>
-    <string name="badge_night_condition">夜11時過ぎに5件</string>
+    <string name="badge_night_condition">夜11時から午前4時の間に5件</string>
     <string name="badge_rainy_name">雨の日</string>
     <string name="badge_rainy_condition">雨の日に5件</string>
     <string name="badge_snowy_name">雪の日</string>
@@ -63,7 +63,7 @@
     <string name="badge_places_name">足あと</string>
     <string name="badge_places_condition">異なる場所10か所</string>
     <string name="badge_long_story_name">長いお話</string>
-    <string name="badge_long_story_condition">1,000文字を超える日記</string>
+    <string name="badge_long_story_condition">1,000文字以上の日記</string>
     <string name="badge_book_name">本1冊分</string>
     <string name="badge_book_condition">すべての日記で合計10万文字</string>
     <string name="badge_mood_all_name">気分図鑑</string>
@@ -79,9 +79,9 @@
     <string name="badge_theme_colors_name">七色</string>
     <string name="badge_theme_colors_condition">無料のテーマカラー7色をすべて使う</string>
     <string name="badge_detective_name">探偵</string>
-    <string name="badge_detective_condition">検索から過去の日記を10回開く</string>
+    <string name="badge_detective_condition">検索から過去の日記を開いた日が10日</string>
     <string name="badge_passport_name">入国スタンプ</string>
-    <string name="badge_passport_condition">別の国で書いた日記</string>
+    <string name="badge_passport_condition">別の国で現在地を入れた日記</string>
     <string name="badge_drive_linked_name">ドライブ接続</string>
     <string name="badge_drive_linked_condition">バックアップ用にGoogleドライブに接続</string>
     <string name="badge_first_backup_name">初バックアップ</string>
@@ -98,7 +98,7 @@
     <string name="badge_chatty_day_condition">1日に日記3件</string>
     <string name="badge_chatty_day_hint">1日1日記？今日だけは見逃して</string>
     <string name="badge_short_entries_name">短く濃く</string>
-    <string name="badge_short_entries_condition">10文字未満の日記10件</string>
+    <string name="badge_short_entries_condition">10文字以下の日記10件</string>
     <string name="badge_short_entries_hint">言いたいことは短く、何度でも</string>
     <string name="badge_on_the_hour_name">ジャスト</string>
     <string name="badge_on_the_hour_condition">毎時00分ちょうどに保存した日記</string>

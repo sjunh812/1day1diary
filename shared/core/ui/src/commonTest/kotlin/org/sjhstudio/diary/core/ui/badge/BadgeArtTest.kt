@@ -21,7 +21,7 @@ class BadgeArtTest {
     @Test
     fun numbered_arts_exist_in_both_sizes() {
         for (face in listOf(BadgeFace.SMALL, BadgeFace.LARGE)) {
-            for (year in 1..12) assertArt(artName(Badge.YEARS_TOGETHER, 1, face, year))
+            for (year in 1..40) assertArt(artName(Badge.YEARS_TOGETHER, 1, face, year))
             for (month in 1..12) assertArt(artName(Badge.SAME_NUMBER, 1, face, month))
         }
     }

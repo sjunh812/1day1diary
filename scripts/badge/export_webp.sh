@@ -28,5 +28,6 @@ for t in 1 2 3 4 5; do
   front "$EXTRA/k03_t$t.png" "badge_entry_count_$t"
   back "$EXTRA/k03_t${t}_back.png" "badge_entry_count_$t"
 done
-for y in 1 2 3 4 5 6 7 8 9 10; do front "$EXTRA/k04_y$y.png" "badge_years_together_$y"; done
+for y in $(seq 1 31); do front "$EXTRA/k04_y$y.png" "badge_years_together_$y"; done
+for y in 5 10; do back "$EXTRA/k04_y${y}_back.png" "badge_years_together_$y"; done
 for m in 1 2 3 4 5 6 7 8 9 10 11 12; do front "$EXTRA/k23_m$m.png" "badge_same_number_$m"; done

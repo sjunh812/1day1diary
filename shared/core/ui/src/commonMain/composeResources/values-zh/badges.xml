@@ -5,7 +5,7 @@
     <string name="badge_entry_count_name">累積的日記</string>
     <string name="badge_entry_count_condition">寫%1$s篇日記</string>
     <string name="badge_years_together_name">一起走過的年</string>
-    <string name="badge_years_together_condition">每年數字都會加一</string>
+    <string name="badge_years_together_condition">從第一篇日記起，每滿一年數字加一</string>
     <string name="badge_full_month_name">整月全勤</string>
     <string name="badge_full_month_condition">一整個月一天不漏</string>
     <string name="badge_full_week_name">整週全勤</string>
@@ -13,9 +13,9 @@
     <string name="badge_twelve_months_name">十二個月</string>
     <string name="badge_twelve_months_condition">1月到12月每個月都寫</string>
     <string name="badge_best_streak_name">最高紀錄</string>
-    <string name="badge_best_streak_condition">連續紀錄超越最高紀錄的那天</string>
+    <string name="badge_best_streak_condition">超越連續天數最高紀錄的那天</string>
     <string name="badge_best_again_name">再創最高</string>
-    <string name="badge_best_again_condition">休息後再次達到最高紀錄</string>
+    <string name="badge_best_again_condition">休息後再次達到連續天數最高紀錄</string>
     <string name="badge_first_entry_name">第一篇日記</string>
     <string name="badge_first_entry_condition">寫下第一篇日記的那天</string>
     <string name="badge_comeback_name">重新開始</string>
@@ -31,9 +31,9 @@
     <string name="badge_same_number_name">數字相同</string>
     <string name="badge_same_number_condition">像2月2日2點這樣月、日、時相同時</string>
     <string name="badge_morning_name">早晨的日記</string>
-    <string name="badge_morning_condition">早上7點前寫5篇</string>
+    <string name="badge_morning_condition">清晨4點到7點之間寫5篇</string>
     <string name="badge_night_name">夜晚的日記</string>
-    <string name="badge_night_condition">晚上11點後寫5篇</string>
+    <string name="badge_night_condition">晚上11點到凌晨4點之間寫5篇</string>
     <string name="badge_rainy_name">下雨天</string>
     <string name="badge_rainy_condition">下雨天寫5篇</string>
     <string name="badge_snowy_name">下雪天</string>
@@ -63,7 +63,7 @@
     <string name="badge_places_name">足跡</string>
     <string name="badge_places_condition">10個不同的地點</string>
     <string name="badge_long_story_name">長篇故事</string>
-    <string name="badge_long_story_condition">超過1,000字的日記</string>
+    <string name="badge_long_story_condition">1,000字以上的日記</string>
     <string name="badge_book_name">一本書</string>
     <string name="badge_book_condition">所有日記合計10萬字</string>
     <string name="badge_mood_all_name">心情圖鑑</string>
@@ -79,9 +79,9 @@
     <string name="badge_theme_colors_name">七彩</string>
     <string name="badge_theme_colors_condition">用過全部7種免費主題顏色</string>
     <string name="badge_detective_name">偵探</string>
-    <string name="badge_detective_condition">從搜尋打開過去的日記10次</string>
+    <string name="badge_detective_condition">有10天從搜尋打開過去的日記</string>
     <string name="badge_passport_name">護照印章</string>
-    <string name="badge_passport_condition">在其他國家寫的日記</string>
+    <string name="badge_passport_condition">在其他國家加入目前位置的日記</string>
     <string name="badge_drive_linked_name">連結雲端硬碟</string>
     <string name="badge_drive_linked_condition">連結用來備份的 Google 雲端硬碟</string>
     <string name="badge_first_backup_name">第一次備份</string>
@@ -98,7 +98,7 @@
     <string name="badge_chatty_day_condition">一天寫3篇日記</string>
     <string name="badge_chatty_day_hint">1日1日記？今天就通融一下嘛</string>
     <string name="badge_short_entries_name">短小精悍</string>
-    <string name="badge_short_entries_condition">不到10個字的日記10篇</string>
+    <string name="badge_short_entries_condition">10個字以內的日記10篇</string>
     <string name="badge_short_entries_hint">話要說得短，但可以說很多次</string>
     <string name="badge_on_the_hour_name">整點</string>
     <string name="badge_on_the_hour_condition">在整點儲存的日記</string>

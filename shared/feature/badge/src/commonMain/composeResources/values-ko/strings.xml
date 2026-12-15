@@ -27,7 +27,7 @@
     <string name="badge_not_yet">아직 못 받았어요</string>
     <string name="badge_not_found">아직 못 찾았어요</string>
     <string name="badge_hint">힌트: %1$s</string>
-    <string name="badge_collect_together">같이 모으면 좋은 배지</string>
+    <string name="badge_collect_together">비슷한 배지</string>
     <string name="badge_related_hidden">다른 숨은 배지</string>
     <string name="badge_share">공유하기</string>
     <string name="badge_flip">뒤집기</string>

@@ -183,8 +183,10 @@ object BadgeRules {
             return run
         }
 
+        /** 지난 날짜로 적은 일기가 햇수를 늘리지 않게 저장한 날부터 셈. 옮겨 온 일기는 저장한 날이 일기 날짜 */
         private fun yearsTogether(): BadgeStatus {
-            val first = days.firstOrNull() ?: return BadgeStatus(Badge.YEARS_TOGETHER, emptyList(), 0, DAYS_IN_YEAR)
+            val first = byWritten.firstOrNull()?.written?.date?.takeIf { it <= today }
+                ?: return BadgeStatus(Badge.YEARS_TOGETHER, emptyList(), 0, DAYS_IN_YEAR)
             val achieved = generateSequence(1) { it + 1 }
                 .map { first.plus(DatePeriod(years = it)) }
                 .takeWhile { it <= today }

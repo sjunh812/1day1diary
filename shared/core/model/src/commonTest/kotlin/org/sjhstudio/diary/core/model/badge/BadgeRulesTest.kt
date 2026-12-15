@@ -164,6 +164,13 @@ class BadgeRulesTest {
         assertEquals(listOf(LocalDate(2025, 12, 13), LocalDate(2026, 12, 13)), s.achieved)
     }
 
+    /** 지난 날짜로 적어도 햇수가 늘지 않음 */
+    @Test
+    fun years_together_counts_from_the_day_first_saved() {
+        val backdated = entry(LocalDate(2020, 5, 1), written = at(LocalDate(2025, 12, 1)))
+        assertEquals(listOf(LocalDate(2026, 12, 1)), status(listOf(backdated), Badge.YEARS_TOGETHER).achieved)
+    }
+
     @Test
     fun hidden_text_badges_need_more_than_ten() {
         val ten = TextCount(30, emojis = 10, exclamations = 10, highlighted = false)

@@ -89,4 +89,7 @@
     <string name="share_reward_watch">Ver anuncio</string>
     <string name="share_remove_ads">Quitar anuncios</string>
     <string name="share_badge_title">Insignia conseguida</string>
+    <string name="size_gb">%1$s GB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_kb">%1$s KB</string>
 </resources>

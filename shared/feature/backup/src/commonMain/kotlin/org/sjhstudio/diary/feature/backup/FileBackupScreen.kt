@@ -57,6 +57,7 @@ import org.sjhstudio.diary.core.ui.KeepScreenOn
 import org.sjhstudio.diary.core.ui.OkioSink
 import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.rememberSystemDialog
+import org.sjhstudio.diary.core.ui.sizeText
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.file_action
 import org.sjhstudio.diary.feature.backup.resources.file_body

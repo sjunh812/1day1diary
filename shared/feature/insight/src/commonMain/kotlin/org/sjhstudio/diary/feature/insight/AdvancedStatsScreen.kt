@@ -79,6 +79,7 @@ import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.emphasis
 import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.moodName
+import org.sjhstudio.diary.core.ui.rememberDiaryCountFormat
 import org.sjhstudio.diary.core.ui.weatherName
 import org.sjhstudio.diary.core.ui.withEmphasis
 import org.sjhstudio.diary.feature.insight.resources.Res
@@ -157,9 +158,9 @@ internal fun AdvancedStatsScreen(
     val colors = DiaryTheme.colors
     Column(modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         DiaryTopBar(stringResource(Res.string.insight_adv_title), onBack = onBack)
-        Column(
         if (state == null) return@Column
         val stats = state.data
+        Column(
             Modifier
                 .widthIn(max = DiaryWriteSize.bodyMax)
                 .fillMaxWidth()
@@ -168,12 +169,12 @@ internal fun AdvancedStatsScreen(
                 .padding(horizontal = LocalScreenGutter.current)
                 .padding(top = DiarySpacing.x2, bottom = DiarySpacing.x6)
         ) {
-            // 기간 탭은 화면 전체를 거르는 줄이라 내용과 24로 가깝게, 묶음 사이는 32
             // 고른 기간과 상관없는 카드라 기간 탭 위
             state.recent?.let {
                 Recent(it)
                 Spacer(Modifier.height(DiarySpacing.x6))
             }
+            // 기간 탭은 화면 전체를 거르는 줄이라 내용과 24로 가깝게, 묶음 사이는 32
             // 빈 한 줄은 탭 아래 칸이라 다른 묶음 사이보다 가깝게
             Column {
                 DiarySegmentedTabs(
@@ -413,18 +414,19 @@ private fun Value(label: String, before: String, now: String) {
 private fun characters(value: Long): String {
     val small = stringResource(Res.string.insight_adv_unit_small).toLong()
     val big = stringResource(Res.string.insight_adv_unit_big).toLong()
+    val numbers = rememberDiaryCountFormat()
     val compact = compactCount(value, small, big)
     return when {
         compact == null ->
             pluralStringResource(
                 Res.plurals.insight_adv_habit_characters_value,
                 value.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                value.grouped()
+                numbers.format(value)
             )
 
-        compact.big -> stringResource(Res.string.insight_adv_characters_big, compact.digits)
+        compact.big -> stringResource(Res.string.insight_adv_characters_big, numbers.decimal(compact.tenths))
 
-        else -> stringResource(Res.string.insight_adv_characters_small, compact.digits)
+        else -> stringResource(Res.string.insight_adv_characters_small, numbers.decimal(compact.tenths))
     }
 }
 

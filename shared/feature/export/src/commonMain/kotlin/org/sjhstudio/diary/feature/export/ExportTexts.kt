@@ -16,7 +16,7 @@ import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.ui.DiaryDateFormat
 import org.sjhstudio.diary.core.ui.export.exportFooterName
-import org.sjhstudio.diary.core.ui.grouped
+import org.sjhstudio.diary.core.ui.groupedText
 import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberEntryShareText
@@ -49,7 +49,7 @@ private class ScreenExportText(
 ) : ExportText {
     override fun title(range: ExportRange, period: ExportPeriod): String = dates.periodTitle(range, period)
 
-    override suspend fun count(count: Int): String = getPluralString(Res.plurals.export_count, count, count.grouped())
+    override suspend fun count(count: Int): String = getPluralString(Res.plurals.export_count, count, count.groupedText())
 
     override fun heading(entry: Entry): String = dates.dayWithWeekday(entry.date)
 

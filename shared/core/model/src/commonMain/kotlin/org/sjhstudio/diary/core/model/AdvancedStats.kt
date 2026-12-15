@@ -220,10 +220,10 @@ fun recentMood(rows: List<StatsEntry>, today: LocalDate): RecentMood? {
 }
 
 /**
- * 큰 수를 짧게 쓸 때의 값
+ * 큰 수를 짧게 쓸 때의 값. [tenths]는 단위로 잰 값의 10배
  * [small]과 [big]은 언어마다 다른 묶음 단위(한국어·일본어는 만·억, 영어는 천·백만)
  */
-data class CompactCount(val digits: String, val big: Boolean)
+data class CompactCount(val tenths: Long, val big: Boolean)
 
 /**
  * [FULL_LIMIT]보다 작으면 그대로 다 적어 null.
@@ -232,13 +232,12 @@ data class CompactCount(val digits: String, val big: Boolean)
 fun compactCount(value: Long, small: Long, big: Long): CompactCount? = when {
     value < FULL_LIMIT -> null
 
-    value < big -> CompactCount((value / small).toString(), big = false)
+    value < big -> CompactCount(value / small * TENTHS, big = false)
 
     else -> {
         val tenths = value / (big / TENTHS)
         val whole = tenths / TENTHS
-        val rest = tenths % TENTHS
-        CompactCount(if (rest == 0L || whole >= TENTHS) whole.toString() else "$whole.$rest", big = true)
+        CompactCount(if (whole >= TENTHS) whole * TENTHS else tenths, big = true)
     }
 }
 

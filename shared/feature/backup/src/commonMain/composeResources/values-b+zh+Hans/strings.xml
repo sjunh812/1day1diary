@@ -91,9 +91,6 @@
     <string name="restore_settings_note">字体、日记文字大小、外观、主题颜色、心情主题、列表显示和提醒设置，也会改成备份中的设置。</string>
     <string name="restore_no_space">照片还需要%1$s的空间，请释放这台设备的空间后再试一次。</string>
     <string name="restore_merge">合并</string>
-    <string name="restore_size_gb">%1$s GB</string>
-    <string name="restore_size_mb">%1$s MB</string>
-    <string name="restore_size_kb">%1$s KB</string>
     <string name="restore_running_title">正在恢复日记</string>
     <string name="restore_waiting_body">备份完成后就会开始。</string>
     <string name="restore_merging_body">正在合并日记。</string>

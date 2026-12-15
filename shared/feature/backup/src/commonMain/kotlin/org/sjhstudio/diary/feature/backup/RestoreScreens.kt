@@ -67,6 +67,7 @@ import org.sjhstudio.diary.core.ui.DiarySkeleton
 import org.sjhstudio.diary.core.ui.SkeletonBlock
 import org.sjhstudio.diary.core.ui.SkeletonLine
 import org.sjhstudio.diary.core.ui.grouped
+import org.sjhstudio.diary.core.ui.sizeText
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.backup_connect_failed_other
 import org.sjhstudio.diary.feature.backup.resources.restore_damaged

@@ -50,8 +50,8 @@ import org.sjhstudio.diary.core.model.MigrationFailureKind
 import org.sjhstudio.diary.core.model.MigrationOutcome
 import org.sjhstudio.diary.core.ui.KeepScreenOn
 import org.sjhstudio.diary.core.ui.emphasis
-import org.sjhstudio.diary.core.ui.formatBytes
 import org.sjhstudio.diary.core.ui.grouped
+import org.sjhstudio.diary.core.ui.sizeText
 import org.sjhstudio.diary.core.ui.withEmphasis
 import org.sjhstudio.diary.feature.migration.resources.Res
 import org.sjhstudio.diary.feature.migration.resources.migration_check_again
@@ -241,7 +241,7 @@ private fun FailedContent(
             // 얼마가 모자란지가 할 일이라 그 크기를 강조
             MigrationFailureKind.NO_SPACE -> stringResource(
                 Res.string.migration_no_space_body,
-                emphasis(formatBytes(state.shortfallBytes ?: 0))
+                emphasis(sizeText(state.shortfallBytes ?: 0))
             )
 
             MigrationFailureKind.MISMATCH -> stringResource(Res.string.migration_failed_body_mismatch)

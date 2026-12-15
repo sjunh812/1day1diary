@@ -271,16 +271,16 @@ class AdvancedStatsTest {
 
     @Test
     fun korean_units_are_man_and_eok() {
-        assertEquals(CompactCount("10", false), compactCount(100_000, 10_000, 100_000_000))
-        assertEquals(CompactCount("123", false), compactCount(1_239_999, 10_000, 100_000_000))
-        assertEquals(CompactCount("9999", false), compactCount(99_999_999, 10_000, 100_000_000))
-        assertEquals(CompactCount("1", true), compactCount(100_000_000, 10_000, 100_000_000))
-        assertEquals(CompactCount("1.2", true), compactCount(123_000_000, 10_000, 100_000_000))
+        assertEquals(CompactCount(100, false), compactCount(100_000, 10_000, 100_000_000))
+        assertEquals(CompactCount(1_230, false), compactCount(1_239_999, 10_000, 100_000_000))
+        assertEquals(CompactCount(99_990, false), compactCount(99_999_999, 10_000, 100_000_000))
+        assertEquals(CompactCount(10, true), compactCount(100_000_000, 10_000, 100_000_000))
+        assertEquals(CompactCount(12, true), compactCount(123_000_000, 10_000, 100_000_000))
     }
 
     @Test
     fun english_units_are_thousands_and_millions() {
-        assertEquals(CompactCount("100", false), compactCount(100_000, 1_000, 1_000_000))
-        assertEquals(CompactCount("2.5", true), compactCount(2_500_000, 1_000, 1_000_000))
+        assertEquals(CompactCount(1_000, false), compactCount(100_000, 1_000, 1_000_000))
+        assertEquals(CompactCount(25, true), compactCount(2_500_000, 1_000, 1_000_000))
     }
 }

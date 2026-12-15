@@ -26,14 +26,18 @@ import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
 // 하단 탭·레일 이름이 기기 글자 크기 200%에서도 칸 80 안에서 잘리지 않음(docs/design.md 하단 탭)
-// 세 언어 이름을 직접 넣어 시뮬레이터 언어와 상관없이 봄
+// 글이 긴 언어까지 이름을 직접 넣어 시뮬레이터 언어와 상관없이 봄
 @OptIn(ExperimentalTestApi::class)
 class DiaryNavigationTest {
     private val labels =
         mapOf(
             "ko" to listOf("홈", "달력", "돌아보기", "설정"),
             "en" to listOf("Home", "Calendar", "Insights", "Settings"),
-            "ja" to listOf("ホーム", "カレンダー", "ふりかえり", "設定")
+            "ja" to listOf("ホーム", "カレンダー", "ふりかえり", "設定"),
+            "es" to listOf("Inicio", "Calendario", "Resumen", "Ajustes"),
+            "pt" to listOf("Início", "Calendário", "Insights", "Configurações"),
+            "de" to listOf("Start", "Kalender", "Rückblick", "Einstellungen"),
+            "fr" to listOf("Accueil", "Calendrier", "Bilan", "Paramètres")
         )
 
     @Test

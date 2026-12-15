@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -58,6 +59,10 @@ private val NavDot = 6.dp
 private val NavDotOffset = DiarySpacing.x0_5
 private val BarRowHeight = 64.dp
 private val RailColumnWidth = 80.dp
+
+// 긴 이름이 칸 끝과 경계선에 붙지 않게
+private val LabelInset = 2.dp
+private const val LABEL_MIN_SCALE = 0.6f
 
 /** 레일이 차지하는 폭. 칸 80 + 오른쪽 경계선 */
 val DiaryRailWidth: Dp = RailColumnWidth + NavEdge
@@ -167,13 +172,16 @@ private fun NavCell(item: DiaryNavItem, selected: Boolean, modifier: Modifier, o
             }
         }
         Spacer(Modifier.height(DiarySpacing.x1))
-        // 이름은 기기 글자 크기를 1.3배까지만 따름. 더 키우면 칸 80 안에서 잘림
+        // 이름은 기기 글자 크기를 1.3배까지만 따르고, 그래도 칸을 넘는 긴 언어는 글자를 줄임
         // 화면 읽기는 이름 다음에 점 뜻
+        val style = DiaryTheme.typography.micro.limitFontScale().copy(color = tint)
         BasicText(
             item.label,
-            Modifier.semantics { item.dot?.let { contentDescription = "${item.label}, $it" } },
-            style = DiaryTheme.typography.micro.limitFontScale().copy(color = tint),
-            maxLines = 1
+            Modifier.padding(horizontal = LabelInset).semantics { item.dot?.let { contentDescription = "${item.label}, $it" } },
+            style = style,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = shrinkToFit(style, LABEL_MIN_SCALE)
         )
     }
 }

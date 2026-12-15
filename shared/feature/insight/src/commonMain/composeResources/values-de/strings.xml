@@ -25,7 +25,7 @@
     <string name="insight_flow_month">Top-Stimmung pro Woche</string>
     <string name="insight_flow_all">Top-Stimmung pro Jahr</string>
     <string name="insight_flow_year">Top-Stimmung pro Monat</string>
-    <string name="insight_week_number">KW %1$d</string>
+    <string name="insight_week_number">Wo. %1$d</string>
     <plurals name="insight_entry_count">
         <item quantity="one">%1$s Eintrag</item>
         <item quantity="other">%1$s Einträge</item>

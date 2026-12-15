@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
@@ -33,8 +34,8 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
 /**
  * 탭 상단 바 왼쪽의 상태 칩(`docs/design.md` 상태 칩). 연속 기록 칩과 배지 칩이 같이 씀
- * 32 · 왼쪽 10, 오른쪽 12 · 이모지와 글 사이 4 · full · `sunken` · 터치 높이 48
- * [dot]은 오른쪽 위 둥근 모서리에 걸친 새 소식 점. 칩 폭은 그대로
+ * 32 · 왼쪽 [startInset], 오른쪽 12 · 그림과 글 사이 4 · full · `sunken` · 터치 높이 48
+ * [dot]은 오른쪽 위 둥근 모서리에 걸친 새 소식 점. 바탕색 테두리로 칩과 나뉨. 칩 폭은 그대로
  * [scale]은 튀는 움직임용. 그리기 단계에서만 읽음
  */
 @Composable
@@ -43,6 +44,7 @@ fun DiaryStatusChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     dot: Boolean = false,
+    startInset: Dp = EMOJI_INSET,
     scale: () -> Float = { 1f },
     content: @Composable RowScope.() -> Unit
 ) {
@@ -72,11 +74,10 @@ fun DiaryStatusChip(
                 }
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
                 // 누름 효과 안쪽이라 칩과 함께 줄고, 자르기 바깥이라 모서리에 걸침
-                .cornerDot(colors.accent.takeIf { dot })
+                .cornerDot(colors.accent.takeIf { dot }, ring = colors.canvas)
                 .clip(DiaryShapes.full)
                 .background(colors.sunken)
-                // 이모지 자체 여백이 있어 왼쪽은 10(DiaryChip 아이콘 쪽과 같음)
-                .padding(start = 10.dp, end = DiarySpacing.x3),
+                .padding(start = startInset, end = DiarySpacing.x3),
             horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1),
             verticalAlignment = Alignment.CenterVertically,
             content = content
@@ -85,13 +86,16 @@ fun DiaryStatusChip(
 }
 
 /** 점 가운데를 둥근 모서리 곡선의 45도 자리에 둠. 큰 글자로 칩이 높아져도 곡선을 따라감 */
-private fun Modifier.cornerDot(color: Color?): Modifier = if (color == null) {
+private fun Modifier.cornerDot(color: Color?, ring: Color): Modifier = if (color == null) {
     this
 } else {
     drawWithContent {
         drawContent()
         val inset = size.height / 2 * (1 - COS_45)
-        drawCircle(color, DiaryBadgeSize.freshDot.toPx() / 2, Offset(size.width - inset, inset))
+        val center = Offset(size.width - inset, inset)
+        val radius = DiaryBadgeSize.chipDot.toPx() / 2
+        drawCircle(ring, radius + DiaryBadgeSize.chipDotRing.toPx(), center)
+        drawCircle(color, radius, center)
     }
 }
 
@@ -115,5 +119,8 @@ fun DiaryStatusChipText(text: String, modifier: Modifier = Modifier) {
 
 private const val COS_45 = 0.7071f
 private val CHIP_HEIGHT = 32.dp
+
+/** 이모지 자체 여백이 있어 왼쪽은 10(DiaryChip 아이콘 쪽과 같음) */
+private val EMOJI_INSET = 10.dp
 private val EMOJI_SIZE = 14.sp
 private val EMOJI_LINE = 16.sp

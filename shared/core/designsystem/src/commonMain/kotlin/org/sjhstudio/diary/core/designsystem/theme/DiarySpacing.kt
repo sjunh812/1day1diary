@@ -380,6 +380,14 @@ object DiaryBadgeSize {
     /** 새로 받은 배지 점. 탭 점과 같은 M3 작은 배지 6 */
     val freshDot: Dp = 6.dp
 
+    /** 돌아보기 칩 배지 그림과 왼쪽 여백. 높이 32 칩의 위아래 여백도 4라 세 변이 같음 */
+    val chipArt: Dp = 24.dp
+    val chipArtInset: Dp = DiarySpacing.x1
+
+    /** 돌아보기 칩 새 배지 점과 바탕색 테두리 */
+    val chipDot: Dp = 8.dp
+    val chipDotRing: Dp = 2.dp
+
     /** 모음 점과 그림 가장자리 사이(오른쪽 위 45°). 그림마다 테 크기가 달라 칸 모서리가 아니라 그림 끝에서 잼 */
     val freshDotGap: Dp = DiarySpacing.x3
 

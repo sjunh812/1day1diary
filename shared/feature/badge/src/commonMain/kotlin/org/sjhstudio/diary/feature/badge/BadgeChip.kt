@@ -1,5 +1,7 @@
 package org.sjhstudio.diary.feature.badge
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -7,9 +9,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.designsystem.component.DiaryStatusChip
-import org.sjhstudio.diary.core.designsystem.component.DiaryStatusChipEmoji
 import org.sjhstudio.diary.core.designsystem.component.DiaryStatusChipText
+import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
+import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.badge.BadgeBook
+import org.sjhstudio.diary.core.model.badge.BadgeView
+import org.sjhstudio.diary.core.ui.badge.LOCKED_BADGE_ALPHA
+import org.sjhstudio.diary.core.ui.badge.LockedBadgeFilter
+import org.sjhstudio.diary.core.ui.badge.rememberBadgePainter
+import org.sjhstudio.diary.core.ui.rememberToday
 import org.sjhstudio.diary.feature.badge.resources.Res
 import org.sjhstudio.diary.feature.badge.resources.badges_chip_count
 import org.sjhstudio.diary.feature.badge.resources.badges_chip_earned
@@ -24,19 +32,30 @@ fun BadgeChipRoute(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     book?.let { BadgeChip(it, onOpen, modifier) }
 }
 
-/** 모은 수. 새 배지가 있으면 점 */
+/** 가장 최근에 받은 배지 그림과 모은 수. 새 배지가 있으면 점 */
 @Composable
 internal fun BadgeChip(book: BadgeBook, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val label = stringResource(Res.string.badges_chip_label)
     val count = stringResource(Res.string.badges_chip_count, book.badges.size, book.earnedCount)
     val fresh = if (book.hasFresh) ", ${freshBadgeLabel()}" else ""
-    DiaryStatusChip("$label$fresh, $count", onOpen, modifier, dot = book.hasFresh) {
-        DiaryStatusChipEmoji(MEDAL)
+    DiaryStatusChip("$label$fresh, $count", onOpen, modifier, dot = book.hasFresh, startInset = DiaryBadgeSize.chipArtInset) {
+        // 하나도 못 받았으면 처음 받을 배지를 흐리게
+        BadgeChipArt(book.latest ?: book[Badge.FIRST_ENTRY])
         DiaryStatusChipText(stringResource(Res.string.badges_chip_earned, book.earnedCount))
     }
 }
 
-private const val MEDAL = "🏅"
+/** 그림이 뜨기 전에도 자리를 잡아 칩 폭이 그대로 */
+@Composable
+private fun BadgeChipArt(view: BadgeView) {
+    Image(
+        rememberBadgePainter(view.badge, view.tier, number = view.artNumber(rememberToday()), size = DiaryBadgeSize.chipArt),
+        contentDescription = null,
+        modifier = Modifier.size(DiaryBadgeSize.chipArt),
+        alpha = if (view.earned) 1f else LOCKED_BADGE_ALPHA,
+        colorFilter = if (view.earned) null else LockedBadgeFilter
+    )
+}
 
 /** 새 배지 점을 화면 읽기가 읽는 말. 탭 점과 칩 점이 같이 씀 */
 @Composable

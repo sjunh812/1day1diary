@@ -23,8 +23,9 @@ data class BadgeBook(val badges: List<BadgeView>) {
     val freshCount: Int get() = badges.count { it.fresh }
     val hasFresh: Boolean get() = badges.any { it.fresh }
 
-    /** 최근에 받은 차례 */
-    val recent: List<BadgeView> get() = badges.filter { it.earned }.sortedByDescending { it.achieved.last() }
+    /** 가장 최근에 받은 배지. 같은 날이면 아직 안 본 것 먼저 */
+    val latest: BadgeView?
+        get() = badges.filter { it.earned }.maxWithOrNull(compareBy({ it.achieved.last() }, { it.fresh }))
 
     operator fun get(badge: Badge): BadgeView = badges.first { it.badge == badge }
 }

@@ -51,6 +51,8 @@ private val book =
         }
     )
 
+private val seen = BadgeBook(book.badges.map { it.copy(fresh = false) })
+
 private val empty = BadgeBook(book.badges.map { it.copy(achieved = emptyList(), fresh = false) })
 
 @Composable
@@ -112,6 +114,14 @@ private fun ChipLight() = Themed(false) { BadgeChip(book, onOpen = {}) }
 @Preview(name = "돌아보기 배지 칩 · 다크", locale = "ko", widthDp = 390)
 @Composable
 private fun ChipDark() = Themed(true) { BadgeChip(book, onOpen = {}) }
+
+@Preview(name = "돌아보기 배지 칩 · 새 배지 없음", locale = "ko", widthDp = 390)
+@Composable
+private fun ChipSeen() = Themed(false) { BadgeChip(seen, onOpen = {}) }
+
+@Preview(name = "돌아보기 배지 칩 · 새 배지 없음 · 다크", locale = "ko", widthDp = 390)
+@Composable
+private fun ChipSeenDark() = Themed(true) { BadgeChip(seen, onOpen = {}) }
 
 @Preview(name = "돌아보기 배지 칩 · 없음", locale = "ko", widthDp = 390)
 @Composable

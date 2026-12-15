@@ -16,8 +16,8 @@ const types = new Set(['28/38/Bold', '22/30/Bold', '20/28/Bold', '22/28/Medium',
   '22/28/SemiBold']);
 // 값을 일부러 다르게 둔 자리: 기분 묶음 이름은 첫 얼굴 선에 맞춘 계산값, 글꼴·글자 크기 견본은 그 크기를 그대로 보임,
 // 체크 상자 모서리는 변의 25%(ChecklistMarks), 알림 그림의 앱 아이콘은 시스템 모양
-// 연속 기록 불·배지 메달 이모지는 글자가 아닌 그림 글자라 글자 스타일·색 변수 없음
-const intended = /^(묶음 이름|font-preview|reading|check-box|app-icon|불 이모지|메달 이모지)$/;
+// 연속 기록 불 이모지는 글자가 아닌 그림 글자라 글자 스타일·색 변수 없음
+const intended = /^(묶음 이름|font-preview|reading|check-box|app-icon|불 이모지)$/;
 // 칩 움직임 장면은 커지는 중간 크기를 그대로 보임
 const skip = (n) => {
   for (let p = n; p && p.type !== 'PAGE'; p = p.parent) {

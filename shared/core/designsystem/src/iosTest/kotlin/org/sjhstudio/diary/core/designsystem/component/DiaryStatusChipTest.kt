@@ -1,6 +1,7 @@
 package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -13,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
@@ -48,5 +50,21 @@ class DiaryStatusChipTest {
         val narrow = bar(200.dp)
         assertTrue(abs((narrow.chip - bar(600.dp).chip).value) < 1f, "chip ${narrow.chip}")
         assertTrue(narrow.gap >= 0.dp, "gap ${narrow.gap}")
+    }
+
+    @Test
+    fun the_dot_does_not_widen_the_chip() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Column {
+                    DiaryStatusChip("plain", onClick = {}) { DiaryStatusChipText("33개") }
+                    DiaryStatusChip("dotted", onClick = {}, dot = true) { DiaryStatusChipText("33개") }
+                }
+            }
+        }
+        assertEquals(
+            onNodeWithContentDescription("plain").getUnclippedBoundsInRoot().width,
+            onNodeWithContentDescription("dotted").getUnclippedBoundsInRoot().width
+        )
     }
 }

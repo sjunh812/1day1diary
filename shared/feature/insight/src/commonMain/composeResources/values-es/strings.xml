@@ -46,7 +46,7 @@
     <string name="insight_adv_day_morning">Mañana</string>
     <string name="insight_adv_day_afternoon">Tarde</string>
     <string name="insight_adv_day_evening">Noche</string>
-    <string name="insight_adv_range_recent">Últimos 30 días</string>
+    <string name="insight_adv_range_recent">30 días</string>
     <string name="insight_adv_range_year">Este año</string>
     <string name="insight_adv_range_all">Todo</string>
     <plurals name="insight_adv_not_enough">

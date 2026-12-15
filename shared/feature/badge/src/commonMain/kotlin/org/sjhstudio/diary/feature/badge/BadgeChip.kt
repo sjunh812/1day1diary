@@ -12,9 +12,9 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryStatusChipText
 import org.sjhstudio.diary.core.model.badge.BadgeBook
 import org.sjhstudio.diary.feature.badge.resources.Res
 import org.sjhstudio.diary.feature.badge.resources.badges_chip_count
+import org.sjhstudio.diary.feature.badge.resources.badges_chip_earned
 import org.sjhstudio.diary.feature.badge.resources.badges_chip_label
 import org.sjhstudio.diary.feature.badge.resources.badges_fresh_badge
-import org.sjhstudio.diary.feature.badge.resources.badges_group_count
 
 /** 돌아보기 상단 바 왼쪽 배지 칩(`docs/design.md` 배지 칩). 세기 전에는 비워 둠 */
 @Composable
@@ -32,7 +32,7 @@ internal fun BadgeChip(book: BadgeBook, onOpen: () -> Unit, modifier: Modifier =
     val fresh = if (book.hasFresh) ", ${freshBadgeLabel()}" else ""
     DiaryStatusChip("$label$fresh, $count", onOpen, modifier, dot = book.hasFresh) {
         DiaryStatusChipEmoji(MEDAL)
-        DiaryStatusChipText(stringResource(Res.string.badges_group_count, book.earnedCount, book.badges.size))
+        DiaryStatusChipText(stringResource(Res.string.badges_chip_earned, book.earnedCount))
     }
 }
 

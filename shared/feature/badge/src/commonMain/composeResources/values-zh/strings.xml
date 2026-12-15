@@ -34,6 +34,7 @@
     <string name="badge_last_year">去年今天的日記</string>
     <string name="badges_chip_label">收集的徽章</string>
     <string name="badges_chip_count">%1$d個中的%2$d個</string>
+    <string name="badges_chip_earned">%1$d個</string>
     <string name="badge_receive_one">獲得了「%1$s」徽章</string>
     <string name="badge_receive_many">獲得了%1$d個徽章</string>
     <string name="badge_receive_names_more">%1$s等%2$d個</string>

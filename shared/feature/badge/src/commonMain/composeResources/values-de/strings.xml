@@ -34,6 +34,7 @@
     <string name="badge_last_year">Dein Eintrag von heute vor einem Jahr</string>
     <string name="badges_chip_label">Abzeichen</string>
     <string name="badges_chip_count">%2$d von %1$d</string>
+    <string name="badges_chip_earned">%1$d</string>
     <string name="badge_receive_one">Abzeichen „%1$s“ erhalten</string>
     <string name="badge_receive_many">%1$d Abzeichen erhalten</string>
     <string name="badge_receive_names_more">%1$s und %2$d weitere</string>

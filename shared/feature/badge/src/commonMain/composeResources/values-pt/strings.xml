@@ -34,6 +34,7 @@
     <string name="badge_last_year">Sua entrada deste dia no ano passado</string>
     <string name="badges_chip_label">Insígnias</string>
     <string name="badges_chip_count">%2$d de %1$d</string>
+    <string name="badges_chip_earned">%1$d</string>
     <string name="badge_receive_one">Você conquistou a insígnia %1$s</string>
     <string name="badge_receive_many">Você conquistou %1$d insígnias</string>
     <string name="badge_receive_names_more">%1$s e mais %2$d</string>

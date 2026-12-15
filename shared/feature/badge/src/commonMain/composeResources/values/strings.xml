@@ -34,6 +34,7 @@
     <string name="badge_last_year">Your entry from this day last year</string>
     <string name="badges_chip_label">Badges</string>
     <string name="badges_chip_count">%2$d of %1$d</string>
+    <string name="badges_chip_earned">%1$d</string>
     <string name="badge_receive_one">You earned the %1$s badge</string>
     <string name="badge_receive_many">You earned %1$d badges</string>
     <string name="badge_receive_names_more">%1$s and %2$d more</string>

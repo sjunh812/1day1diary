@@ -30,7 +30,7 @@ class DiaryStatusChipTest {
                         DiaryTabTopBar(
                             title = "Rückblick",
                             collapsed = { 0f },
-                            leading = { DiaryStatusChip("chip", onClick = {}) { DiaryStatusChipText("33/61") } },
+                            leading = { DiaryStatusChip("chip", onClick = {}) { DiaryStatusChipText("33개") } },
                             actions = { DiaryButton("Erweiterte Statistik", {}, size = DiaryButtonSize.Small) }
                         )
                     }

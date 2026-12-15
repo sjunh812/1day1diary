@@ -15,6 +15,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -23,6 +26,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -30,6 +34,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 /**
  * 탭 상단 바 왼쪽의 상태 칩(`docs/design.md` 상태 칩). 연속 기록 칩과 배지 칩이 같이 씀
  * 32 · 왼쪽 10, 오른쪽 12 · 이모지와 글 사이 4 · full · `sunken` · 터치 높이 48
+ * [dot]은 오른쪽 위 둥근 모서리에 걸친 새 소식 점. 칩 폭은 그대로
  * [scale]은 튀는 움직임용. 그리기 단계에서만 읽음
  */
 @Composable
@@ -37,6 +42,7 @@ fun DiaryStatusChip(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    dot: Boolean = false,
     scale: () -> Float = { 1f },
     content: @Composable RowScope.() -> Unit
 ) {
@@ -64,6 +70,7 @@ fun DiaryStatusChip(
                     scaleX = scale()
                     scaleY = scale()
                 }
+                .cornerDot(colors.accent.takeIf { dot })
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
                 .clip(DiaryShapes.full)
                 .background(colors.sunken)
@@ -73,6 +80,17 @@ fun DiaryStatusChip(
             verticalAlignment = Alignment.CenterVertically,
             content = content
         )
+    }
+}
+
+/** 점 가운데를 둥근 모서리 곡선의 45도 자리에 둠. 큰 글자로 칩이 높아져도 곡선을 따라감 */
+private fun Modifier.cornerDot(color: Color?): Modifier = if (color == null) {
+    this
+} else {
+    drawWithContent {
+        drawContent()
+        val inset = size.height / 2 * (1 - COS_45)
+        drawCircle(color, DiaryBadgeSize.freshDot.toPx() / 2, Offset(size.width - inset, inset))
     }
 }
 
@@ -94,6 +112,7 @@ fun DiaryStatusChipText(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+private const val COS_45 = 0.7071f
 private val CHIP_HEIGHT = 32.dp
 private val EMOJI_SIZE = 14.sp
 private val EMOJI_LINE = 16.sp

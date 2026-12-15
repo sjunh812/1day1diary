@@ -1,9 +1,5 @@
 package org.sjhstudio.diary.feature.badge
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -13,10 +9,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.designsystem.component.DiaryStatusChip
 import org.sjhstudio.diary.core.designsystem.component.DiaryStatusChipEmoji
 import org.sjhstudio.diary.core.designsystem.component.DiaryStatusChipText
-import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
-import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
-import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
-import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.badge.BadgeBook
 import org.sjhstudio.diary.feature.badge.resources.Res
 import org.sjhstudio.diary.feature.badge.resources.badges_chip_count
@@ -35,17 +27,12 @@ fun BadgeChipRoute(onOpen: () -> Unit, modifier: Modifier = Modifier) {
 /** 모은 수. 새 배지가 있으면 점 */
 @Composable
 internal fun BadgeChip(book: BadgeBook, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = DiaryTheme.colors
     val label = stringResource(Res.string.badges_chip_label)
     val count = stringResource(Res.string.badges_chip_count, book.badges.size, book.earnedCount)
     val fresh = if (book.hasFresh) ", ${freshBadgeLabel()}" else ""
-    DiaryStatusChip("$label$fresh, $count", onOpen, modifier) {
+    DiaryStatusChip("$label$fresh, $count", onOpen, modifier, dot = book.hasFresh) {
         DiaryStatusChipEmoji(MEDAL)
         DiaryStatusChipText(stringResource(Res.string.badges_group_count, book.earnedCount, book.badges.size))
-        // 점은 글자에 붙지 않게 6 띄움(모음 칸·탭 점과 같은 거리)
-        if (book.hasFresh) {
-            Box(Modifier.padding(start = DiarySpacing.x0_5).size(DiaryBadgeSize.freshDot).background(colors.accent, DiaryShapes.full))
-        }
     }
 }
 

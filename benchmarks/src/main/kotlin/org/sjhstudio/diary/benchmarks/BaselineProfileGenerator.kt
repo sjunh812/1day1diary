@@ -131,20 +131,22 @@ class BaselineProfileGenerator {
         check(waitUntil { device.findObjects(By.text(INSIGHT_TAB)).size > 1 }) { "돌아보기로 넘어가지 않았다" }
         // 이번 달 일기가 없으면 한 화면에 들어가 넘길 곳이 없어 전체 기간으로
         open(INSIGHT_ALL)
-        // 차트를 그리며 노드가 새로 생길 수 있어 넘길 때마다 다시 찾음
-        fun flingInsight(direction: Direction) {
-            val page = checkNotNull(device.wait(Until.findObject(By.scrollable(true)), TIMEOUT)) { "돌아보기를 찾지 못했다" }
+        // 그리는 동안 노드가 새로 생길 수 있어 넘길 때마다 다시 찾음
+        fun flingPage(direction: Direction) {
+            val page = checkNotNull(device.wait(Until.findObject(By.scrollable(true)), TIMEOUT)) { "넘길 화면을 찾지 못했다" }
             page.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
             page.fling(direction)
         }
-        repeat(INSIGHT_FLINGS) { flingInsight(Direction.DOWN) }
-        repeat(INSIGHT_FLINGS) { flingInsight(Direction.UP) }
+        repeat(INSIGHT_FLINGS) { flingPage(Direction.DOWN) }
+        repeat(INSIGHT_FLINGS) { flingPage(Direction.UP) }
         // 배지 모음을 끝까지 넘기고 첫 일기 배지 상세를 열어 돌림
         checkNotNull(device.wait(Until.findObject(By.desc(BADGE_CHIP_PREFIX)), TIMEOUT)) { "배지 카드를 찾지 못했다" }.click()
-        val grid = checkNotNull(device.wait(Until.findObject(By.scrollable(true)), TIMEOUT)) { "배지 모음을 찾지 못했다" }
-        grid.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
-        repeat(INSIGHT_FLINGS) { grid.fling(Direction.DOWN) }
-        repeat(INSIGHT_FLINGS) { grid.fling(Direction.UP) }
+        // 칩이 사라져야 넘어온 것. 돌아보기 스크롤 영역을 잡지 않게
+        check(waitUntil { device.hasObject(By.desc(FIRST_ENTRY_BADGE)) && !device.hasObject(By.desc(BADGE_CHIP_PREFIX)) }) {
+            "배지 모음으로 넘어가지 않았다"
+        }
+        repeat(INSIGHT_FLINGS) { flingPage(Direction.DOWN) }
+        repeat(INSIGHT_FLINGS) { flingPage(Direction.UP) }
         checkNotNull(device.wait(Until.findObject(By.desc(FIRST_ENTRY_BADGE)), TIMEOUT)) { "첫 일기 배지를 찾지 못했다" }.click()
         device.waitForIdle()
         // 받은 배지만 돌아감. 가운데 그림을 옆으로 끌어 입체 그리기까지 담음

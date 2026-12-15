@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -122,8 +123,8 @@ import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.insight.resources.Res
+import org.sjhstudio.diary.feature.insight.resources.insight_adv_share
 import org.sjhstudio.diary.feature.insight.resources.insight_adv_title
-import org.sjhstudio.diary.feature.insight.resources.insight_count_percent
 import org.sjhstudio.diary.feature.insight.resources.insight_empty
 import org.sjhstudio.diary.feature.insight.resources.insight_entry_count
 import org.sjhstudio.diary.feature.insight.resources.insight_flow_all
@@ -131,6 +132,7 @@ import org.sjhstudio.diary.feature.insight.resources.insight_flow_month
 import org.sjhstudio.diary.feature.insight.resources.insight_flow_week
 import org.sjhstudio.diary.feature.insight.resources.insight_flow_year
 import org.sjhstudio.diary.feature.insight.resources.insight_map_hint
+import org.sjhstudio.diary.feature.insight.resources.insight_mood_count
 import org.sjhstudio.diary.feature.insight.resources.insight_mood_join
 import org.sjhstudio.diary.feature.insight.resources.insight_next
 import org.sjhstudio.diary.feature.insight.resources.insight_no_mood_count
@@ -350,8 +352,8 @@ internal fun InsightScreen(
                 }
             }
             if (shown != null && shown.counts.total > 0) {
-                // 기분 막대 줄은 위아래가 비어 있어 같은 24로 보이게 줄임
-                Spacer(Modifier.height(if (shown.counts.top.isEmpty()) DiarySpacing.x6 else DiarySpacing.x3))
+                // 기분 막대 줄은 아래가 비어 있어 묶음 사이와 비슷하게 보이도록 줄임
+                Spacer(Modifier.height(if (shown.counts.top.isEmpty()) DiarySpacing.x8 else DiarySpacing.x5))
                 adSlot()
             }
         }
@@ -499,34 +501,40 @@ private fun Content(
         )
         BasicText(countLine(counts), style = DiaryTheme.typography.caption.copy(color = colors.textSecondary))
     }
-    Spacer(Modifier.height(DiarySpacing.x6))
+    Spacer(Modifier.height(DiarySpacing.x8))
     // 기분을 누를 수 있다는 걸 처음 한 번 알림
     // 주별 기분 칸과 자주 고른 기분 줄이 모두 눌려, 처음 만나는 주별 기분 위에 두고 두 곳에 맞는 문구로
     // 안내가 닫히면 자리가 남지 않게 아래 여백은 안내에 붙임
-    ContextTipBar(ContextTip.INSIGHT_OPEN, stringResource(Res.string.tip_insight_open), Modifier.padding(bottom = DiarySpacing.x6))
+    ContextTipBar(ContextTip.INSIGHT_OPEN, stringResource(Res.string.tip_insight_open), Modifier.padding(bottom = DiarySpacing.x8))
     MoodFlow(period, days, rememberDiaryDateFormat(), onPeriod)
-    Spacer(Modifier.height(DiarySpacing.x6))
+    Spacer(Modifier.height(DiarySpacing.x8))
     if (period is StatsPeriod.Year) {
         SectionTitle(stringResource(Res.string.insight_section_days))
         Spacer(Modifier.height(DiarySpacing.x1))
         PhraseText(stringResource(Res.string.insight_map_hint), style = DiaryTheme.typography.caption.copy(color = colors.textSecondary))
-        Spacer(Modifier.height(DiarySpacing.x3))
+        Spacer(Modifier.height(DiarySpacing.x4))
         YearMap(period.year, pixels, today)
-        Spacer(Modifier.height(DiarySpacing.x6))
+        Spacer(Modifier.height(DiarySpacing.x8))
     }
     // 쓴 적 없는 기분은 줄을 차지하지 않게. 주 보기에서는 0인 줄이 대부분
     val rows = counts.sorted().filter { (_, count) -> count > 0 }
     if (rows.isEmpty()) return
     SectionTitle(stringResource(Res.string.insight_section_moods))
+    // 막대 줄 안쪽 위 10까지 합쳐 제목과 얼굴 사이 16
+    Spacer(Modifier.height(DiarySpacing.x1_5))
     val most = counts.counts.values.maxOrNull() ?: 0
     // 이름·숫자 칸은 언어와 일기 수로 길이가 달라 가장 긴 글에 맞춰 줄마다 같은 폭
     val names = rows.map { (mood, _) -> moodName(mood) }
-    val amounts = rows.map { (_, count) -> moodAmount(count, percentOf(count, counts.total)) }
+    val amounts = rows.map { (_, count) -> stringResource(Res.string.insight_mood_count, count.grouped()) }
+    val shares = rows.map { (_, count) -> stringResource(Res.string.insight_adv_share, percentOf(count, counts.total)) }
     // 글자가 아주 커져도 막대 자리가 남게 이름 칸 최대 폭 제한
-    val nameWidth = widestText(names, DiaryTheme.typography.caption).coerceAtMost(DiarySpacing.x14 * 2)
-    val amountWidth = widestText(amounts, DiaryTheme.typography.captionStrong)
+    val widths = MoodBarWidths(
+        name = widestText(names, DiaryTheme.typography.body).coerceAtMost(DiarySpacing.x14 * 2),
+        amount = widestText(amounts, DiaryTheme.typography.bodyStrong),
+        share = widestText(shares, DiaryTheme.typography.caption)
+    )
     rows.forEachIndexed { index, (mood, count) ->
-        MoodBar(mood, count, most, names[index], nameWidth, amounts[index], amountWidth, onMood)
+        MoodBar(mood, count.toFloat() / most, names[index], amounts[index], shares[index], widths, onMood)
     }
 }
 
@@ -536,7 +544,7 @@ private fun SectionTitle(text: String) {
     BasicText(
         text,
         modifier = Modifier.semantics { heading() },
-        style = DiaryTheme.typography.label.copy(color = DiaryTheme.colors.textSecondary)
+        style = DiaryTheme.typography.headline.copy(color = DiaryTheme.colors.textPrimary)
     )
 }
 
@@ -644,8 +652,8 @@ private fun MoodFlow(period: StatsPeriod, days: List<DayMood>, dates: DiaryDateF
         )
     Column {
         SectionTitle(title)
-        // 칸 안쪽 위 4까지 합쳐 제목과 얼굴 사이 12
-        Spacer(Modifier.height(DiarySpacing.x2))
+        // 칸 안쪽 위 4까지 합쳐 제목과 얼굴 사이 16
+        Spacer(Modifier.height(DiarySpacing.x3))
         // 줄 사이를 얼굴·이름 사이보다 넓혀 이름이 어느 얼굴 것인지 헷갈리지 않게
         Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
             val buckets = remember(period, days) { moodBuckets(period, days) }
@@ -758,11 +766,6 @@ private fun YearMap(year: Int, pixels: Map<LocalDate, Mood?>, today: LocalDate) 
     }
 }
 
-/** 없는 기분은 숫자만 */
-@Composable
-private fun moodAmount(count: Int, percent: Int): String =
-    if (count > 0) stringResource(Res.string.insight_count_percent, count.grouped(), percent) else count.grouped()
-
 /** 글이 잘리지 않게 담을 폭. 글자 크기와 고른 글꼴을 따름 */
 @Composable
 internal fun widestText(texts: List<String>, style: TextStyle): Dp {
@@ -773,15 +776,18 @@ internal fun widestText(texts: List<String>, style: TextStyle): Dp {
     }
 }
 
+/** 줄마다 세로로 맞는 칸 폭. 이름, 편수, 비율 */
+@Immutable
+private class MoodBarWidths(val name: Dp, val amount: Dp, val share: Dp)
+
 @Composable
 private fun MoodBar(
     mood: Mood,
-    count: Int,
-    most: Int,
+    filled: Float,
     name: String,
-    nameWidth: Dp,
     amount: String,
-    amountWidth: Dp,
+    share: String,
+    widths: MoodBarWidths,
     onClick: (Mood) -> Unit
 ) {
     val colors = DiaryTheme.colors
@@ -793,7 +799,7 @@ private fun MoodBar(
             // 누름 면이 얼굴·숫자에 붙지 않게 양옆으로 12 내어 그리고, 안쪽을 같은 만큼 들여 내용은 제자리
             .diaryTouchOutset(horizontal = DiarySpacing.x3)
             .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-            .clickable(enabled = count > 0, interactionSource = interaction, indication = null, role = Role.Button) { onClick(mood) }
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button) { onClick(mood) }
             .padding(horizontal = DiarySpacing.x3),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3)
@@ -801,27 +807,30 @@ private fun MoodBar(
         MoodFace(mood, DiaryInsightSize.barFace)
         BasicText(
             name,
-            modifier = Modifier.width(nameWidth),
-            style = DiaryTheme.typography.caption.copy(color = colors.textSecondary),
+            modifier = Modifier.width(widths.name),
+            style = DiaryTheme.typography.body.copy(color = colors.textPrimary),
             maxLines = 1
         )
         // 트랙 없음. 웃음·슬픔 파스텔은 sunken과 밝기가 거의 같아 끝이 안 보이고,
         // 막대는 가장 많은 기분을 끝으로 재 트랙이 뜻하는 값도 없음
         Box(Modifier.weight(1f).height(DiaryInsightSize.barHeight)) {
-            if (count > 0) {
-                val filled = count.toFloat() / most
-                Box(Modifier.fillMaxWidth(filled).fillMaxHeight().clip(DiaryShapes.full).background(moodColor(mood)))
-            }
+            Box(Modifier.fillMaxWidth(filled).fillMaxHeight().clip(DiaryShapes.full).background(moodColor(mood)))
         }
-        BasicText(
-            amount,
-            modifier = Modifier.width(amountWidth),
-            style = DiaryTheme.typography.captionStrong.copy(
-                color = if (count > 0) colors.textPrimary else colors.textSecondary,
-                textAlign = TextAlign.End
-            ),
-            maxLines = 1
-        )
+        // 크기가 다른 편수와 비율은 글자 밑줄을 맞춤
+        Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
+            BasicText(
+                amount,
+                modifier = Modifier.width(widths.amount).alignByBaseline(),
+                style = DiaryTheme.typography.bodyStrong.copy(color = colors.textPrimary, textAlign = TextAlign.End),
+                maxLines = 1
+            )
+            BasicText(
+                share,
+                modifier = Modifier.width(widths.share).alignByBaseline(),
+                style = DiaryTheme.typography.caption.copy(color = colors.textSecondary, textAlign = TextAlign.End),
+                maxLines = 1
+            )
+        }
     }
 }
 

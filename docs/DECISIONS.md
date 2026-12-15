@@ -3320,3 +3320,10 @@ Refs: https://dayoneapp.com/guides/exporting-entries/
 - App Store 검색 결과 그림은 모든 언어에서 쓰지 않고 파일과 만드는 코드도 지운다. 한국어·영어·일본어는 2026-11-26에 이미 뺐다. 그림을 넣으면 검색 결과에 스크린샷이 뜨지 않는다.
 - Play 그래픽 이미지와 App Store 헤더는 스크린샷 첫 장에 맞춘다. 문구("쓸 말이 없는 날도…"), 짙은 보라 바탕, 기울인 휴대폰, 글꼴이 같다.
 - 글은 조금 줄이고 휴대폰의 기울기와 원근도 낮춘다. 원근이 세면 위쪽이 두껍고 아래가 얇아 보인다.
+
+## 2026-12-15 돌아보기 글자와 간격 (사용자 결정)
+
+- 묶음 제목을 키우고(`label` → `headline`) 묶음 사이를 24에서 32로 넓힌다. 제목과 기분 이름의 크기가 비슷해 어디서 묶음이 나뉘는지 흐렸다.
+- 기분 막대 줄의 얼굴과 글자도 한 단계 키운다. 편수를 굵게, 비율은 작고 옅게 쓰고 사이의 가운뎃점은 뺀다.
+- 막대를 줄 전체 폭으로 길게 긋는 안은 쓰지 않는다. 편수가 많아도 막대가 넉넉하지만 줄이 높아져 한 화면에 보이는 기분이 줄어든다.
+- 근거: [토스 ListHeader](https://tossmini-docs.toss.im/tds-mobile/components/list-header/), [당근 글자](https://seed-design.io/docs/foundation/typography/overview), [당근 간격](https://seed-design.io/foundations/spacing), [Apple 글자](https://developer.apple.com/design/human-interface-guidelines/typography)

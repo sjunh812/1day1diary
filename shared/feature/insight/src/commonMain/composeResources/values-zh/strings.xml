@@ -19,7 +19,7 @@
     <string name="insight_top_even">各種心情的次數差不多</string>
     <string name="insight_mood_join">%1$s、%2$s</string>
     <string name="insight_summary_counts">%1$s · %2$s</string>
-    <string name="insight_count_percent">%1$s篇 · %2$d%</string>
+    <string name="insight_mood_count">%1$s篇</string>
     <string name="insight_year_map">%1$d年每天的心情</string>
     <string name="insight_flow_week">每天的心情</string>
     <string name="insight_flow_month">每週最常見的心情</string>

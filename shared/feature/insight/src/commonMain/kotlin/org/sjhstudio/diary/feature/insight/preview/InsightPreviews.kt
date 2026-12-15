@@ -16,6 +16,9 @@ import org.sjhstudio.diary.feature.insight.InsightScreen
 private val Today = LocalDate(2026, 10, 31)
 private val First = LocalDate(2022, 1, 1)
 private val Counts = MoodCounts(Mood.entries.associateWith { 1 } + mapOf(Mood.GOOD to 6, Mood.TIRED to 3), 1)
+
+/** 네 자리 편수에서도 막대 자리가 남는지 보기용 */
+private val ManyCounts = MoodCounts(mapOf(Mood.GOOD to 3812, Mood.CALM to 2460, Mood.TIRED to 1234, Mood.ANGRY to 98), 2)
 private val Days = listOf(DayMood(LocalDate(2026, 10, 1), Mood.COOL, 1), DayMood(Today, Mood.GOOD, 2))
 
 @Composable
@@ -47,6 +50,14 @@ private fun LoadingLight() = Insight(dark = false, StatsPeriod.Month(YearMonth(2
 @Preview(name = "돌아보기 · 년", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
 private fun YearLight() = Insight(dark = false, StatsPeriod.Year(2026), Counts)
+
+@Preview(name = "돌아보기 · 전체 · 네 자리 편수", locale = "ko", widthDp = 360, heightDp = 780)
+@Composable
+private fun ManyLight() = Insight(dark = false, StatsPeriod.All, ManyCounts)
+
+@Preview(name = "돌아보기 · 전체 · 독일어 큰 글자", locale = "de", widthDp = 360, heightDp = 780, fontScale = 1.3f)
+@Composable
+private fun ManyGerman() = Insight(dark = false, StatsPeriod.All, ManyCounts)
 
 @Preview(name = "돌아보기 · 빈 기간", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable

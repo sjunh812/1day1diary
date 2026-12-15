@@ -62,7 +62,7 @@ internal fun CardList(
         Modifier.fillMaxSize(),
         state = list,
         // 달 머리는 화면 여백에 맞추고 카드만 안쪽으로
-        // 카드 사이 12는 카드 위에만 둠. 목록 맨 위 칸과 첫 카드 사이는 피드형과 같은 백업 줄 아래 12(Figma S1-b)
+        // 카드 사이 12는 카드 위에만 둠. 첫 카드 위는 백업 줄 아래 20(머리 16 + 목록 맨 위 칸 4)
         contentPadding = PaddingValues(bottom = DiarySpacing.x14 + DiarySpacing.x6)
     ) {
         item(key = LIST_TOP_KEY, contentType = LIST_TOP_KEY) { ListTop(listTop, Modifier.padding(horizontal = DiarySpacing.x4)) }

@@ -68,7 +68,8 @@ fun DiaryEntryCard(
                     )
                 }
             )
-            .padding(DiarySpacing.x4)
+            // 글 줄은 위아래에 빈 높이가 있어 4 덜 줘야 보이는 여백이 좌우와 같음
+            .padding(horizontal = DiarySpacing.x5, vertical = DiarySpacing.x4)
     ) {
         // 기분 얼굴은 날짜 줄과 시각 줄을 합친 높이의 가운데. 날짜 줄에만 맞추면 위로 떠 보임
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
@@ -131,8 +132,11 @@ fun DiaryEntryCard(
             )
         }
         if (row.photos.isNotEmpty()) {
-            // 글이 없어도 사진은 시각 줄과 같은 간격
-            Row(Modifier.padding(top = DiarySpacing.x3), horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
+            // 글이 없어도 사진은 시각 줄과 같은 간격. 사진은 빈 높이가 없어 아래 4를 더함
+            Row(
+                Modifier.padding(top = DiarySpacing.x3, bottom = DiarySpacing.x1),
+                horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1)
+            ) {
                 val shown = row.photos.take(CARD_PHOTOS)
                 shown.forEachIndexed { index, photo ->
                     // 피드 사진 칸과 같이 마지막 칸까지 더한 수

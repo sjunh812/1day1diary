@@ -3,11 +3,9 @@ package org.sjhstudio.diary.core.migration
 import androidx.room3.withWriteTransaction
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.Instant
 import okio.Path
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.MediaEntity
-import org.sjhstudio.diary.core.database.asEntity
 import org.sjhstudio.diary.core.model.MigrationStep
 
 /**
@@ -19,9 +17,7 @@ internal class MissingPhotoRecheck(
     private val importer: MediaImporter,
     private val clock: Clock,
     private val mediaDir: Path,
-    private val makeThumbnails: suspend (List<Path>) -> Int,
-    /** 찾은 사진을 일기 DB에 넣는 순간을 감쌈(`MigrationRunner`의 arriving) */
-    private val arriving: suspend (suspend () -> Unit) -> Unit = { it() }
+    private val makeThumbnails: suspend (List<Path>) -> Int
 ) {
     /** 찾은 장 수. 이전이 끝나지 않았거나 하루가 안 지났으면 null */
     suspend fun run(db: DiaryDatabase): Int? {
@@ -31,36 +27,33 @@ internal class MissingPhotoRecheck(
         val due = state.photoRecheckAt?.let { now - it >= INTERVAL } ?: true
         if (!settled || !due) return null
         store.writeState(state.copy(photoRecheckAt = now, updatedAt = now))
-        // 파일은 먼저 옮기고 일기 DB에는 찾은 것만 한 번에 넣음
-        val found = db.mediaDao().missingWithLegacyPath().mapNotNull { bringBack(it) }
-        if (found.isNotEmpty()) {
-            arriving {
-                db.withWriteTransaction {
-                    found.forEach { media ->
-                        db.mediaDao().update(media)
-                        // 수정 중인 일기의 저장본에도 넣어 저장할 때 빠지지 않게
-                        media.sha256?.let { db.draftDao().adoptArrived(it) }
-                    }
-                }
+        // 한 장씩 끝냄. 도중에 앱이 꺼져도 앞서 찾은 사진은 남음
+        return db.mediaDao().missingWithLegacyPath().count { bringBack(db, it) }
+    }
+
+    private suspend fun bringBack(db: DiaryDatabase, row: MediaEntity): Boolean {
+        val photo = row.legacyPath?.let { importer.importOne(row.entryId, row.sortOrder, it).media }
+        val fileName = photo?.fileName
+        val sha256 = photo?.sha256
+        if (photo == null || fileName == null || sha256 == null) return false
+        makeThumbnails(listOf(mediaDir / fileName))
+        val filled =
+            db.withWriteTransaction {
+                val rows = db.mediaDao().found(row.id, fileName, sha256, photo.width, photo.height, photo.byteSize)
+                // 수정 중인 일기의 저장본에도 넣어 저장할 때 빠지지 않게
+                if (rows > 0) db.draftDao().adoptArrived(sha256)
+                rows > 0
             }
-            recordFound(found.size)
-        }
-        return found.size
+        if (filled) recordFound()
+        return filled
     }
 
-    private suspend fun bringBack(row: MediaEntity): MediaEntity? {
-        val photo = row.legacyPath?.let { importer.importOne(row.entryId, row.sortOrder, it) }
-        if (photo?.found != true) return null
-        photo.media.fileName?.let { makeThumbnails(listOf(mediaDir / it)) }
-        return photo.media.copy(id = row.id, createdAt = Instant.fromEpochMilliseconds(row.createdAt)).asEntity()
-    }
-
-    private fun recordFound(found: Int) {
+    private fun recordFound() {
         val report = store.readReport() ?: return
         store.writeReport(
             report.copy(
-                photosFound = report.photosFound + found,
-                photosMissing = (report.photosMissing - found).coerceAtLeast(0)
+                photosFound = report.photosFound + 1,
+                photosMissing = (report.photosMissing - 1).coerceAtLeast(0)
             )
         )
     }

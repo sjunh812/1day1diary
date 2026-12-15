@@ -154,7 +154,7 @@ class MigrationRunner(
     private val photoRecords = PhotoRecordFile(fileSystem, paths)
     private val snapshotter = LegacySnapshotter(fileSystem, clock)
     private val importer = MediaImporter(fileSystem, paths.mediaDir, imageSize, clock, newId, shrink)
-    private val photoRecheck = MissingPhotoRecheck(store, importer, clock, paths.mediaDir, ::makeThumbnails, arriving)
+    private val photoRecheck = MissingPhotoRecheck(store, importer, clock, paths.mediaDir, ::makeThumbnails)
     private val _progress = MutableStateFlow(MigrationProgress(MigrationStep.NOT_STARTED))
     override val progress: StateFlow<MigrationProgress> = _progress.asStateFlow()
 

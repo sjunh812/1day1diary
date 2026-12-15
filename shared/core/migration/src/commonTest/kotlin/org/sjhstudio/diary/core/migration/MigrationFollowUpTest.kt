@@ -2,14 +2,17 @@ package org.sjhstudio.diary.core.migration
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.sjhstudio.diary.core.database.DiaryDatabase
+import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.MigrationFailureKind
 import org.sjhstudio.diary.core.model.MigrationState
 import org.sjhstudio.diary.core.model.MigrationStep
@@ -36,46 +39,63 @@ class MigrationFollowUpTest {
             val db = env.open(env.paths.databasePath.toString())
             try {
                 env.photo("later.jpg", byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 1, 2, 3))
-                var gates = 0
-                val followUp = MigrationFollowUp(
-                    env.runner(arriving = {
-                        gates++
-                        it()
-                    }),
-                    backgroundScope
-                ) { db }
+                val followUp = MigrationFollowUp(env.runner(), backgroundScope) { db }
                 assertEquals(FollowUpResult(entriesRecovered = 0, photosFound = 1), followUp.run())
-                // 찾은 사진을 넣을 때만 배지 입구를 지남
-                assertEquals(1, gates)
             } finally {
                 db.close()
             }
         }
     }
 
-    /** 찾은 사진이 없으면 배지 입구를 지나지 않음. 앱을 열 때마다 일기 전체를 다시 세지 않게 */
+    /** 찾는 동안 사용자가 바꾼 사진 순서를 옛 순서로 덮지 않음 */
     @Test
-    fun follow_up_with_nothing_found_skips_the_arrival_gate() = runTest {
-        TempDir().use { dir ->
-            val env = MigrationEnv(dir)
-            val later = dir.root / "cache" / "later.jpg"
-            LegacyFixtures.create(env.legacy.noteDb, listOf(LegacyFixtures.Row("2024-01-01 10:00:00", picture = "$later,"))).close()
-            assertIs<MigrationResult.Finished>(env.runner().run())
-            val db = env.open(env.paths.databasePath.toString())
-            try {
-                var gates = 0
-                val followUp = MigrationFollowUp(
-                    env.runner(arriving = {
-                        gates++
-                        it()
-                    }),
-                    backgroundScope
-                ) { db }
-                assertEquals(FollowUpResult(), followUp.run())
-                assertEquals(0, gates)
-            } finally {
-                db.close()
+    fun found_photos_keep_the_order_changed_meanwhile() = runTest {
+        twoLostPhotos { env, db, entryId ->
+            val before = db.mediaDao().forEntry(entryId)
+            var swapped = false
+            env.runner(makeThumbnail = {
+                if (!swapped) {
+                    swapped = true
+                    val (first, second) = before
+                    db.mediaDao().deleteForEntry(entryId)
+                    db.mediaDao().insertAll(listOf(second.copy(sortOrder = 0), first.copy(sortOrder = 1)))
+                }
+                true
+            }).recheckMissingPhotos(db)
+            val after = db.mediaDao().forEntry(entryId)
+            assertEquals(before.map { it.id }.reversed(), after.map { it.id })
+            assertTrue(after.all { it.status == MediaStatus.NORMAL.id && it.fileName != null })
+        }
+    }
+
+    /** 도중에 앱이 꺼져도 앞서 찾은 사진은 남음 */
+    @Test
+    fun photos_found_before_an_interruption_are_kept() = runTest {
+        twoLostPhotos { env, db, entryId ->
+            var made = 0
+            assertFailsWith<CancellationException> {
+                env.runner(makeThumbnail = { if (++made == 2) throw CancellationException("끊김") else true }).recheckMissingPhotos(db)
             }
+            assertEquals(1, db.mediaDao().forEntry(entryId).count { it.status == MediaStatus.NORMAL.id })
+            assertEquals(1, env.runner().report()?.photosFound)
+        }
+    }
+
+    /** 이전 때 못 찾은 사진 두 장의 원본이 다시 나타난 일기 하나 */
+    private suspend fun twoLostPhotos(check: suspend (MigrationEnv, DiaryDatabase, String) -> Unit) = TempDir().use { dir ->
+        val env = MigrationEnv(dir)
+        val paths = listOf("a.jpg", "b.jpg").map { dir.root / "cache" / it }
+        val row = LegacyFixtures.Row("2024-01-01 10:00:00", picture = paths.joinToString("") { "$it," })
+        LegacyFixtures.create(env.legacy.noteDb, listOf(row)).close()
+        assertIs<MigrationResult.Finished>(env.runner().run())
+        val db = env.open(env.paths.databasePath.toString())
+        try {
+            paths.forEachIndexed { index, path ->
+                env.photo(path.name, byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), index.toByte()))
+            }
+            check(env, db, db.mediaDao().missingWithLegacyPath().first().entryId)
+        } finally {
+            db.close()
         }
     }
 

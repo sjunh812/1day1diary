@@ -91,7 +91,9 @@ class RestoreController(
     private val clock: Clock = Clock.System,
     private val lockOnHere: suspend () -> Boolean = { false },
     private val errors: ErrorReporter = ErrorReporter.None,
-    private val failures: BackupFailureLog = BackupFailureLog(store, clock)
+    private val failures: BackupFailureLog = BackupFailureLog(store, clock),
+    /** 일기와 설정을 들이는 동안 감쌈. 배지가 이 사이 세기로 오늘 받은 것처럼 적히지 않게 함 */
+    private val arriving: suspend (suspend () -> Unit) -> Unit = { it() }
 ) : RestoreRepository {
     private val _photoProgress = MutableStateFlow<PhotoProgress?>(null)
     override val photoProgress: StateFlow<PhotoProgress?> = _photoProgress.asStateFlow()
@@ -465,7 +467,7 @@ class RestoreController(
     }
 
     private suspend fun importLegacy(plan: LegacyPlan): RestoreResult {
-        val result = legacy.value.apply(plan)
+        val result = legacy.value.apply(plan, arriving)
         preparedLegacy = null
         // 받아 둔 파일 지우기는 곁일. 실패라고 하면 이미 들어온 일기를 두고 복원 실패로 말함
         quietly { fileSystem.delete(workDir / INCOMING / PICKED, mustExist = false) }
@@ -474,25 +476,34 @@ class RestoreController(
 
     private suspend fun replaceWith(ready: PreparedRestore): RestoreResult {
         val backup = ready.plan.items.map { it.first }
-        rollbackManager.value.replace(backup, SOURCE_DRIVE)
+        arriving {
+            rollbackManager.value.replace(backup, SOURCE_DRIVE)
+            arrive(ready)
+        }
         return settle(MergeCounts(backup.count { it.entry.deletedAt == null }, 0, 0), ready).copy(replaced = true)
     }
 
     private suspend fun mergeBackup(ready: PreparedRestore): RestoreResult {
         // 미리보기 뒤에 일기를 고쳤을 수 있어 합치기 직전의 기기 상태로 다시 판단
         // 가른 뒤 쓰기 전에 저장한 일기를 덮어쓰지 않게 가르기부터 한 트랜잭션에 넣음
-        val counts =
-            db.value.withWriteTransaction {
-                applier.value.apply(applier.value.plan(ready.plan.items.map { it.first }, ready.fromOtherDevice), SOURCE_DRIVE)
-            }
+        lateinit var counts: MergeCounts
+        arriving {
+            counts =
+                db.value.withWriteTransaction {
+                    applier.value.apply(applier.value.plan(ready.plan.items.map { it.first }, ready.fromOtherDevice), SOURCE_DRIVE)
+                }
+            arrive(ready)
+        }
         return settle(counts, ready)
     }
 
-    private suspend fun settle(counts: MergeCounts, ready: PreparedRestore): RestoreResult {
+    /** 합친 일기 곁의 사진 줄과 설정. 설정을 쓰지 못해도 복원이 실패했다고 하지 않고 사진을 마저 받음 */
+    private suspend fun arrive(ready: PreparedRestore) {
         quietly { applier.value.revive(ready.manifest.media.filter { it.inBackup }.mapTo(HashSet()) { it.sha256 }) }
-        // 일기는 이미 합침
-        // 설정을 쓰지 못해도 복원이 실패했다고 하지 않고 사진을 마저 받음
         quietly { applySettings(ready.manifest.settings) }
+    }
+
+    private suspend fun settle(counts: MergeCounts, ready: PreparedRestore): RestoreResult {
         // 파일에서 복원한 것은 드라이브 백업이 있다는 뜻이 아님
         // 드라이브에서 복원했으면 남은 사진은 그 계정 드라이브에만 있음
         quietly {

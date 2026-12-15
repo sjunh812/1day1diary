@@ -55,6 +55,7 @@ import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.Plan
+import org.sjhstudio.diary.core.testing.FakeBadgeRepository
 import org.sjhstudio.diary.core.testing.FakePlanRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -62,6 +63,7 @@ class ExportViewModelTest {
     private val main = StandardTestDispatcher()
     private val repository = FakeExportRepository()
     private val plans = FakePlanRepository()
+    private val badges = FakeBadgeRepository()
     private val store = ViewModelStore()
 
     @BeforeTest
@@ -76,7 +78,7 @@ class ExportViewModelTest {
     private fun viewModel(): ExportViewModel {
         val factory =
             viewModelFactory {
-                initializer { ExportViewModel(repository, plans, { FONT }, { TODAY }, { PageSize.A4 }, decode = { FakeImage }) }
+                initializer { ExportViewModel(repository, plans, { FONT }, { TODAY }, { PageSize.A4 }, badges, decode = { FakeImage }) }
             }
         return ViewModelProvider.create(store, factory)[ExportViewModel::class]
     }

@@ -87,6 +87,7 @@ internal fun DiaryRichEditor(
             value = remember(state.textFieldValue) { input.shown(state.textFieldValue) },
             onValueChange = input::apply,
             modifier = modifier
+                .typingArrows()
                 .onFocusChanged { state.isFocused = it.isFocused }
                 .onPreviewKeyEvent(input::key)
                 .drawRichSpanStyle(richTextState = state, topPadding = 0f, startPadding = 0f)

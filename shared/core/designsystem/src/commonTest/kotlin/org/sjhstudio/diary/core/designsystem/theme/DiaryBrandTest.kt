@@ -159,6 +159,8 @@ class DiaryBrandTest {
                     else -> listOf("canvas" to c.canvas)
                 }
             for ((bg, color) in iconBackgrounds) check(name, mode, "accentIcon/$bg", c.accentIcon, color, LARGE)
+            // 봉인 위 펜은 그림이라 3:1
+            check(name, mode, "envelopeSealMark/envelopeSeal", c.envelopeSealMark, c.envelopeSeal, LARGE)
             // 사진 위 글자는 테마와 상관없이 흰색. 흑백·밝은 색에서 onAccent는 검정
             check(name, mode, "onPhotoContent/photoBackdrop", c.onPhotoContent, c.photoBackdrop, BODY)
         }

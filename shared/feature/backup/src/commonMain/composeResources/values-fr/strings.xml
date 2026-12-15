@@ -92,9 +92,6 @@
     <string name="restore_settings_note">Votre police, la taille du texte, l’apparence, la couleur du thème, le thème d’humeur, l’affichage de la liste et le rappel prennent aussi les réglages de la sauvegarde.</string>
     <string name="restore_no_space">Il vous faut %1$s de plus pour les photos. Libérez de l’espace sur cet appareil et réessayez.</string>
     <string name="restore_merge">Fusionner</string>
-    <string name="restore_size_gb">%1$s Go</string>
-    <string name="restore_size_mb">%1$s Mo</string>
-    <string name="restore_size_kb">%1$s Ko</string>
     <string name="restore_running_title">Restauration du journal</string>
     <string name="restore_waiting_body">Nous commencerons à la fin de la sauvegarde.</string>
     <string name="restore_merging_body">Fusion de vos entrées.</string>

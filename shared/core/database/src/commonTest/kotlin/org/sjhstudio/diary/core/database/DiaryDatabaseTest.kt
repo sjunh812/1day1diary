@@ -145,6 +145,22 @@ class DiaryDatabaseTest {
         assertEquals(listOf(listOf("morning", "early"), listOf("late")), listOf(first, second).map { page -> page.map { it.id } })
     }
 
+    @Test
+    fun badge_rows_mark_highlights_legacy_and_photos_without_trash() = runTest {
+        val highlighted = entry("e1", legacyId = 3).copy(bodyHtml = "<p><span style=\"background-color:#FFE58A\">밑줄</span></p>")
+        val trashed = entry("e3")
+        db.entryDao().insertAll(listOf(highlighted.asEntity(), entry("e2").asEntity(), trashed.asEntity()))
+        db.mediaDao().insertAll(listOf(media("m1", "e1", 0), media("m2", "e1", 1)).map { it.asEntity() })
+        db.entryDao().setDeletedAt("e3", deletedAt = 3_000, now = 3_000)
+
+        val rows = db.entryDao().badgeRows().first().sortedBy { it.legacy }
+
+        assertEquals(2, rows.size)
+        assertEquals(listOf(false, true), rows.map { it.highlighted })
+        assertEquals(listOf(false, true), rows.map { it.legacy })
+        assertEquals(mapOf("e1" to 2), db.entryDao().photoCounts().first().associate { it.entryId to it.count })
+    }
+
     private fun entry(id: String, legacyId: Int? = null, date: LocalDate = LocalDate(2026, 11, 1), time: LocalTime = LocalTime(21, 30)) =
         Entry(
             id = id,

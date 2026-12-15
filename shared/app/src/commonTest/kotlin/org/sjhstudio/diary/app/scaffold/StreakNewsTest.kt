@@ -27,6 +27,8 @@ import org.sjhstudio.diary.app.navigation.HomeKey
 import org.sjhstudio.diary.core.data.AfterSaveTurn
 import org.sjhstudio.diary.core.model.Anniversary
 import org.sjhstudio.diary.core.model.Streak
+import org.sjhstudio.diary.core.model.badge.Badge
+import org.sjhstudio.diary.core.model.badge.NewBadge
 
 // 저장 뒤 소식: 저장·연속 토스트, 기념일 카드, 기록 시트, 알림 허용 묻기
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -177,7 +179,34 @@ class StreakNewsTest {
         assertNull(shell.streakNews.card.value)
         assertTrue(fixture.streaks.shown.isEmpty())
 
-        shell.homeShown()
+        // 저장 뒤 토스트가 떠 있는 동안 홈 카드는 기다림. 한 번에 하나
+        shell.homeClear(true)
+        advanceUntilIdle()
+        assertNull(shell.streakNews.card.value)
+        shell.streakNews.newsClosed(shell.streakNews.news.value!!.id)
+        advanceUntilIdle()
+        assertEquals(card, shell.streakNews.card.value?.anniversary)
+    }
+
+    /** 저장 뒤 차례가 끝나기 전에 홈을 떠나면 카드를 띄우지 않음 */
+    @Test
+    fun leaving_home_before_the_save_turn_ends_keeps_the_card_for_later() = runTest(dispatcher) {
+        fixture.streaks.streak.value = streakOf(7)
+        val card = Anniversary.StreakDays(7, LocalDate(2026, 12, 1))
+        fixture.streaks.nextAnniversary = card
+        fixture.reviewDue = true
+        val shell = fixture.shell(ads = FakeAds(due = false))
+        shell.saved("e1")
+        advanceUntilIdle()
+        shell.homeClear(true)
+        advanceUntilIdle()
+        shell.homeClear(false)
+        shell.streakNews.newsClosed(shell.streakNews.news.value!!.id)
+        advanceUntilIdle()
+        assertNull(shell.streakNews.card.value)
+        assertTrue(fixture.streaks.shown.isEmpty())
+
+        shell.homeClear(true)
         advanceUntilIdle()
         assertEquals(card, shell.streakNews.card.value?.anniversary)
     }
@@ -208,17 +237,50 @@ class StreakNewsTest {
         val loading = CompletableDeferred<Unit>()
         fixture.streaks.artGate = loading
         val shell = fixture.shell(ads = FakeAds(due = false))
-        shell.homeShown()
+        shell.homeClear(true)
         shell.saved("e1")
         advanceUntilIdle()
         loading.complete(Unit)
         advanceUntilIdle()
         assertEquals(card, shell.streakNews.card.value?.anniversary)
         assertEquals(listOf<Anniversary>(card), fixture.streaks.shown)
+        // 앱 틀처럼 카드가 떠 있는 동안은 홈이 가려짐
+        shell.homeClear(false)
+        advanceUntilIdle()
         shell.streakNews.cardClosed()
-        shell.homeShown()
+        shell.homeClear(true)
         advanceUntilIdle()
         assertEquals(null, shell.streakNews.card.value)
+        assertEquals(listOf<Anniversary>(card), fixture.streaks.shown)
+    }
+
+    /** 홈에서 미룬 두 카드는 하나씩. 기념일 카드를 닫고 홈이 다시 보이면 배지 카드 */
+    @Test
+    fun home_shows_deferred_cards_one_at_a_time() = runTest(dispatcher) {
+        fixture.streaks.streak.value = streakOf(7)
+        val card = Anniversary.StreakDays(7, LocalDate(2026, 12, 1))
+        val badge = NewBadge(Badge.FIRST_ENTRY, 1, LocalDate(2026, 12, 1))
+        fixture.streaks.nextAnniversary = card
+        fixture.earnable = listOf(badge)
+        fixture.reviewDue = true
+        val shell = fixture.shell(ads = FakeAds(due = false))
+        shell.saved("e1")
+        advanceUntilIdle()
+        shell.streakNews.newsClosed(shell.streakNews.news.value!!.id)
+        advanceUntilIdle()
+
+        shell.homeClear(true)
+        advanceUntilIdle()
+        assertEquals(card, shell.streakNews.card.value?.anniversary)
+        assertNull(shell.streakNews.badgeCard.value)
+
+        // 앱 틀처럼 카드가 떠 있는 동안은 홈이 가려짐
+        shell.homeClear(false)
+        advanceUntilIdle()
+        shell.streakNews.cardClosed()
+        shell.homeClear(true)
+        advanceUntilIdle()
+        assertEquals(listOf(badge), shell.streakNews.badgeCard.value)
     }
 
     /** 끊긴 뒤 처음 쓴 날은 다시 1일째 토스트, 처음 쓴 일기는 저장 토스트 */
@@ -349,7 +411,7 @@ class StreakNewsTest {
 
         fixture.locked.value = false
         loading.complete(Unit)
-        shell.homeShown()
+        shell.homeClear(true)
         advanceUntilIdle()
         assertEquals(card, shell.streakNews.card.value?.anniversary)
         assertEquals(listOf<Anniversary>(card), fixture.streaks.shown)
@@ -525,7 +587,7 @@ class StreakNewsTest {
         fixture.streaks.nextAnniversary = card
         val shell = fixture.shell(ads = FakeAds(due = false))
         shell.streakNews.openSheet()
-        shell.homeShown()
+        shell.homeClear(true)
         advanceUntilIdle()
         shell.screenShown(HomeKey)
         advanceUntilIdle()

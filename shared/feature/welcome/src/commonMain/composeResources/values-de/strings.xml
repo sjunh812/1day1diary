@@ -47,4 +47,10 @@
     <string name="intro_export_open">Tagebuch exportieren</string>
     <string name="intro_export_file_pdf">PDF</string>
     <string name="intro_export_file_text">TXT</string>
+    <plurals name="intro_badges_title"><item quantity="one">Du hast %1$d Abzeichen erhalten</item><item quantity="other">Du hast %1$d Abzeichen erhalten</item></plurals>
+    <string name="intro_badges_title_none">Schreib Tagebuch und sammle Abzeichen</string>
+    <string name="intro_badges_body">Welche Abzeichen du bekommst, hängt davon ab, wann und wie du schreibst.</string>
+    <string name="intro_badges_point_tiers">Je schwerer das Abzeichen, desto prächtiger der Rand</string>
+    <string name="intro_badges_point_hidden">Manche versteckten Abzeichen siehst du erst, wenn du sie hast</string>
+    <string name="intro_badges_open">Abzeichen ansehen</string>
 </resources>

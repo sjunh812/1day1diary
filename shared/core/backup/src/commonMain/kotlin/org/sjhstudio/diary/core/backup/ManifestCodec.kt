@@ -112,7 +112,26 @@ data class ManifestSettings(
     val clayHair: String? = null,
     val claySkin: String? = null,
     val clayGlasses: Boolean? = null,
-    val shapeSticker: Boolean? = null
+    val shapeSticker: Boolean? = null,
+    /** 있어도 그만인 칸. 받은 배지와 일기로 다시 셀 수 없는 진행 */
+    val badges: ManifestBadges? = null
+)
+
+@Serializable
+data class ManifestBadges(val earned: List<ManifestBadge> = emptyList(), val progress: ManifestBadgeProgress = ManifestBadgeProgress())
+
+/** [earnedAt]은 단계(반복 배지는 해)별 받은 날 `yyyy-MM-dd` */
+@Serializable
+data class ManifestBadge(val id: String, val earnedAt: List<String>)
+
+@Serializable
+data class ManifestBadgeProgress(
+    val searchOpenDays: List<String> = emptyList(),
+    val themeColorsUsed: List<String> = emptyList(),
+    val editSaves: Int = 0,
+    val abroad: Boolean = false,
+    /** 써 본 기능의 배지 id */
+    val used: List<String> = emptyList()
 )
 
 /**

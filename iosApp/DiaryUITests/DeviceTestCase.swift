@@ -44,6 +44,36 @@ class DeviceTestCase: XCTestCase {
         add(attachment)
     }
 
+    /** 이름으로 시작하는 버튼(값이 붙은 줄·스위치) */
+    func row(_ prefix: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND (elementType == %d OR elementType == %d)", prefix,
+            XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.switch.rawValue)).firstMatch
+    }
+
+    func tapRow(_ prefix: String) {
+        let target = row(prefix)
+        // 목록은 보이는 줄만 만들어 작은 화면에서는 내려야 생김
+        var tries = 0
+        while !target.waitForExistence(timeout: tries == 0 ? 5 : 1), tries < 12 { dragUp(); tries += 1 }
+        guard target.exists else { XCTFail("못 찾음: \(prefix)"); shot("missing-\(prefix)"); return }
+        while !target.isHittable, tries < 20 { dragUp(); tries += 1 }
+        target.tap()
+    }
+
+    /** 끝에서 손을 멈췄다 떼어 관성 없이 내림. 관성이 남은 목록을 누르면 멈추기만 하고 줄은 눌리지 않음 */
+    private func dragUp() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)),
+                   withVelocity: .default, thenHoldForDuration: 0.3)
+    }
+
+    /** 저장한 일기로 새 배지를 받으면 상세 위에 뜨는 축하 창 */
+    func closeBadgeIfShown() {
+        guard element("배지 보러 가기").waitForExistence(timeout: 4) else { return }
+        shot("badge-earned")
+        tap("확인")
+    }
+
     /** 시스템 창. 로그인 허용은 계속, 추적·알림은 덜 쓰는 쪽 */
     func handleSystemAlert(timeout: TimeInterval = 4) {
         let alert = springboard.alerts.firstMatch
@@ -51,7 +81,7 @@ class DeviceTestCase: XCTestCase {
         shot("system-alert")
         let labels = ["계속", "Continue", "앱에 추적 금지 요청", "앱에 추적하지 않도록 요청", "Ask App Not to Track", "허용 안 함", "Don't Allow"]
         if let label = labels.first(where: { alert.buttons[$0].exists }) {
-            alert.buttons[label].tap()
+            alert.buttons[label].firstMatch.tap()
         } else {
             alert.buttons.element(boundBy: 0).tap()
         }

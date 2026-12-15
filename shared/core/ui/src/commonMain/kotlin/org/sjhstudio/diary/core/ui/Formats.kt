@@ -1,25 +1,17 @@
 package org.sjhstudio.diary.core.ui
 
-/** 세 자리마다 쉼표(1, 284) */
-fun Int.grouped(): String = toLong().grouped()
+import androidx.compose.runtime.Composable
+import kotlin.math.ceil
+import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.ui.resources.Res
+import org.sjhstudio.diary.core.ui.resources.size_gb
+import org.sjhstudio.diary.core.ui.resources.size_kb
+import org.sjhstudio.diary.core.ui.resources.size_mb
 
-fun Long.grouped(): String {
-    val digits = kotlin.math.abs(this).toString()
-    val out = StringBuilder()
-    digits.forEachIndexed { i, c ->
-        if (i > 0 && (digits.length - i) % 3 == 0) out.append(',')
-        out.append(c)
-    }
-    return if (this < 0) "-$out" else out.toString()
-}
+internal enum class ByteUnit { KB, MB, GB }
 
-enum class ByteUnit { KB, MB, GB }
-
-/**
- * 화면에 보일 크기
- * 단위 글자는 언어마다 띄어쓰기가 달라서 숫자와 나눠 둠
- */
-data class ByteSize(val value: String, val unit: ByteUnit)
+/** 화면에 보일 크기. [tenths]는 단위로 잰 값의 10배 */
+internal data class ByteSize(val tenths: Long, val unit: ByteUnit)
 
 private const val KILO = 1_000.0
 private const val MEGA = KILO * KILO
@@ -32,24 +24,28 @@ private const val ONE_DECIMAL_BELOW = 10.0
  * 공간이 부족하다고 알릴 때 적게 말하지 않게 마지막 자리를 올림
  * 예: 637KB, 1.2MB, 850MB, 1.2GB
  */
-fun byteSize(bytes: Long): ByteSize {
-    val kilo = kotlin.math.ceil(bytes / KILO).toLong()
-    if (kilo < KILO) return ByteSize(kilo.toString(), ByteUnit.KB)
+internal fun byteSize(bytes: Long): ByteSize {
     val mega = bytes / MEGA
-    if (mega < ONE_DECIMAL_BELOW) return ByteSize(tenths(mega), ByteUnit.MB)
-    val wholeMega = kotlin.math.ceil(mega).toLong()
-    if (wholeMega < KILO) return ByteSize(wholeMega.toString(), ByteUnit.MB)
-    return ByteSize(tenths(bytes / GIGA), ByteUnit.GB)
+    return when {
+        ceil(bytes / KILO) < KILO -> ByteSize(tenths(ceil(bytes / KILO)), ByteUnit.KB)
+        mega < ONE_DECIMAL_BELOW -> ByteSize(tenths(mega), ByteUnit.MB)
+        ceil(mega) < KILO -> ByteSize(tenths(ceil(mega)), ByteUnit.MB)
+        else -> ByteSize(tenths(bytes / GIGA), ByteUnit.GB)
+    }
 }
 
-/**
- * 소수 한 자리로 올림
- * 1.0은 1로 씀
- */
-private fun tenths(value: Double): String {
-    val tenths = kotlin.math.ceil(value * 10).toLong()
-    return if (tenths % 10 == 0L) "${tenths / 10}" else "${tenths / 10}.${tenths % 10}"
-}
+/** 소수 한 자리로 올림 */
+private fun tenths(value: Double): Long = ceil(value * TENTHS).toLong()
 
-/** 단위를 붙인 크기(850MB, 1.2GB) */
-fun formatBytes(bytes: Long): String = byteSize(bytes).let { "${it.value}${it.unit}" }
+/** 단위를 붙인 크기(850MB · 1,2 Go) */
+@Composable
+fun sizeText(bytes: Long): String {
+    val size = byteSize(bytes)
+    val unit =
+        when (size.unit) {
+            ByteUnit.KB -> Res.string.size_kb
+            ByteUnit.MB -> Res.string.size_mb
+            ByteUnit.GB -> Res.string.size_gb
+        }
+    return stringResource(unit, rememberDiaryCountFormat().decimal(size.tenths))
+}

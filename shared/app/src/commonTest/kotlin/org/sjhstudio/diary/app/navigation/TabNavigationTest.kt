@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.sjhstudio.diary.core.model.badge.Badge
 
 // 탭마다 따로 쌓는 화면(contracts/navigation.md 뒤로 가기, 공식 nav3-recipes multiplestacks)
 class TabNavigationTest {
@@ -261,5 +262,17 @@ class TabNavigationTest {
         nav.openInTab(SettingsKey, FontSettingsKey)
 
         assertEquals(listOf<NavKey>(SettingsKey, FontSettingsKey), nav.current)
+    }
+
+    @Test
+    fun following_related_badges_back_and_forth_does_not_stack_them() {
+        val nav = navigation(InsightKey)
+        nav.push(BadgesKey)
+        nav.push(BadgeDetailKey(Badge.FIRST_ENTRY))
+        nav.push(BadgeDetailKey(Badge.FIRST_SNOW))
+
+        nav.push(BadgeDetailKey(Badge.FIRST_ENTRY))
+
+        assertEquals(listOf<NavKey>(InsightKey, BadgesKey, BadgeDetailKey(Badge.FIRST_ENTRY)), nav.current)
     }
 }

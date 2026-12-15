@@ -17,7 +17,7 @@ disable-model-invocation: false
 
    ```bash
    ./gradlew spotlessApply
-   ./gradlew spotlessCheck designTokenCheck coroutineSafetyCheck stringResourceCheck unusedImportCheck detekt :composeApp:lint allTests assembleDebug
+   ./gradlew spotlessCheck designTokenCheck coroutineSafetyCheck stringResourceCheck unusedImportCheck detekt :composeApp:lint allTests :composeApp:assembleDebug
    ```
 
 2. 아래 A~E를 차례로 본다. 길면 `/code-review high`로 후보를 넓게 모은 뒤 이 표로 거른다.

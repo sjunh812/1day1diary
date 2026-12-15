@@ -15,7 +15,7 @@ import org.sjhstudio.diary.app.resources.streak_toast_two
 import org.sjhstudio.diary.app.resources.write_saved
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastResult
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
-import org.sjhstudio.diary.core.ui.grouped
+import org.sjhstudio.diary.core.ui.groupedText
 import org.sjhstudio.diary.core.ui.rememberNotificationAccess
 
 /**
@@ -40,7 +40,7 @@ internal fun StreakNewsHost(streakNews: StreakNews, toast: DiaryToastState) {
                         when {
                             news.days == 2 -> getString(Res.string.streak_toast_two)
                             news.days == 3 && !news.hardDay -> getString(Res.string.streak_toast_three)
-                            else -> getPluralString(Res.plurals.streak_toast, news.days, news.days.grouped())
+                            else -> getPluralString(Res.plurals.streak_toast, news.days, news.days.groupedText())
                         }
                     toast.show(text, getString(Res.string.streak_toast_action)) == DiaryToastResult.ActionPerformed
                 }

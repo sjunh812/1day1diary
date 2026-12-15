@@ -92,9 +92,6 @@
     <string name="restore_settings_note">Fonte, tamanho do texto do diário, aparência, cor do tema, tema de humor, modo de lista e lembrete também mudam para as configurações do backup.</string>
     <string name="restore_no_space">As fotos precisam de mais %1$s de espaço. Libere espaço neste dispositivo e tente de novo.</string>
     <string name="restore_merge">Mesclar</string>
-    <string name="restore_size_gb">%1$s GB</string>
-    <string name="restore_size_mb">%1$s MB</string>
-    <string name="restore_size_kb">%1$s KB</string>
     <string name="restore_running_title">Restaurando seu diário</string>
     <string name="restore_waiting_body">Vamos começar quando o backup terminar.</string>
     <string name="restore_merging_body">Mesclando suas entradas.</string>

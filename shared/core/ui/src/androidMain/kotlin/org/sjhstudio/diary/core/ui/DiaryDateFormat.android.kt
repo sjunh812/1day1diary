@@ -34,6 +34,7 @@ internal actual fun rememberPlatformDateFormat(language: String): DiaryDateForma
 // 목록 줄마다 형식 열두 개를 새로 만들지 않게 같은 언어·지역·시각 표기면 하나를 같이 씀. 화면 스레드에서만 씀
 private val formats = mutableMapOf<Triple<String, String, Boolean>, AndroidDateFormat>()
 
+@Suppress("TooManyFunctions") // 날짜 꼴마다 함수 하나
 private class AndroidDateFormat(locale: Locale, override val is24Hour: Boolean) : DiaryDateFormat {
     private val monthFormat = formatter(locale, DateSkeleton.MONTH)
     private val monthShortFormat = formatter(locale, DateSkeleton.MONTH_SHORT)
@@ -41,6 +42,7 @@ private class AndroidDateFormat(locale: Locale, override val is24Hour: Boolean) 
     private val monthDayFormat = formatter(locale, DateSkeleton.MONTH_DAY)
     private val yearMonthFormat = formatter(locale, DateSkeleton.YEAR_MONTH)
     private val fullDateFormat = formatter(locale, DateSkeleton.FULL_DATE)
+    private val numericDateFormat = formatter(locale, DateSkeleton.NUMERIC_DATE)
     private val rangeFormat = intervalFormatter(locale, DateSkeleton.FULL_DATE)
     private val monthDayRangeFormat = intervalFormatter(locale, DateSkeleton.MONTH_DAY)
     private val dayWeekdayFormat = formatter(locale, DateSkeleton.DAY_WITH_WEEKDAY)
@@ -61,6 +63,8 @@ private class AndroidDateFormat(locale: Locale, override val is24Hour: Boolean) 
     override fun monthDay(date: LocalDate): String = monthDayFormat.format(Date(date.utcMillis())).keepTogether()
 
     override fun fullDate(date: LocalDate): String = fullDateFormat.format(Date(date.utcMillis())).keepTogether()
+
+    override fun numericDate(date: LocalDate): String = numericDateFormat.format(Date(date.utcMillis())).keepTogether()
 
     override fun dateRange(start: LocalDate, end: LocalDate, withYear: Boolean): String =
         (if (withYear) rangeFormat else monthDayRangeFormat).format(

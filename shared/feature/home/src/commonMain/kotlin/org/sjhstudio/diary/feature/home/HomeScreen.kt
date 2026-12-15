@@ -329,7 +329,8 @@ internal fun HomeScreen(
                     )
                     Spacer(Modifier.height(DiarySpacing.x1))
                     backupLine()
-                    Spacer(Modifier.height(DiarySpacing.x2))
+                    // 카드는 면이 있어 제목 영역과 카드 사이(12)보다 확실히 넓어야 나뉘어 보임
+                    Spacer(Modifier.height(if (style == ListStyle.CARD) DiarySpacing.x4 else DiarySpacing.x2))
                 }
             }
             val refresh = rows.loadState.refresh
@@ -380,7 +381,7 @@ internal fun HomeScreen(
                                 when (style) {
                                     ListStyle.FEED -> SkeletonEntryRows(Modifier.padding(top = DiarySpacing.x4), delayed = false)
 
-                                    ListStyle.CARD -> SkeletonEntryCards(Modifier.padding(top = DiarySpacing.x4), delayed = false)
+                                    ListStyle.CARD -> SkeletonEntryCards(delayed = false)
 
                                     ListStyle.PHOTO_GRID -> SkeletonPhotoGrid(delayed = false)
 

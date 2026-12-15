@@ -16,7 +16,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.delete
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,14 +84,27 @@ fun DiaryColorPicker(
     var hue by rememberSaveable(initial) { mutableFloatStateOf(start[0]) }
     var saturation by rememberSaveable(initial) { mutableFloatStateOf(start[1]) }
     var value by rememberSaveable(initial) { mutableFloatStateOf(start[2]) }
-    var hex by rememberSaveable(initial) { mutableStateOf(formatHex(initial)) }
+    val hex = rememberSaveable(initial, saver = TextFieldState.Saver) { TextFieldState(formatHex(initial)) }
     fun picked(h: Float, s: Float, v: Float) {
         hue = h
         saturation = s
         value = v
-        val rgb = hsvToRgb(h, s, v)
-        hex = formatHex(rgb)
-        onChange(rgb)
+        hex.setTextAndPlaceCursorAtEnd(formatHex(hsvToRgb(h, s, v)))
+    }
+    // 고른 색은 늘 칸의 색 코드로 알림. 덜 넣은 색 코드는 고른 색이 없음
+    val report by rememberUpdatedState(onChange)
+    LaunchedEffect(hex) {
+        snapshotFlow { parseHex(hex.text.toString()) }.collect { rgb ->
+            // 판·띠에서 고른 색은 색 코드보다 세밀해, 다른 색을 넣었을 때만 판과 띠를 옮김
+            if (rgb != null && rgb != hsvToRgb(hue, saturation, value)) {
+                val (h, s, v) = rgbToHsv(rgb).let { Triple(it[0], it[1], it[2]) }
+                // 회색이면 색상이 정해지지 않아 지금 색상을 둠
+                hue = if (s == 0f) hue else h
+                saturation = s
+                value = v
+            }
+            report(rgb)
+        }
     }
     val colors = DiaryTheme.colors
     Column(modifier.fillMaxWidth()) {
@@ -95,22 +115,8 @@ fun DiaryColorPicker(
         }
         BasicTextField(
             hex,
-            onValueChange = { text ->
-                // '#'은 칸 앞에 고정으로 두고 입력은 16진수 여섯 자만
-                val cleaned = text.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }.take(HEX_DIGITS)
-                hex = cleaned
-                val rgb = parseHex(cleaned)
-                if (rgb != null) {
-                    val (h, s, v) = rgbToHsv(rgb).let { Triple(it[0], it[1], it[2]) }
-                    // 회색이면 색상이 정해지지 않아 지금 색상을 둠
-                    hue = if (s == 0f) hue else h
-                    saturation = s
-                    value = v
-                }
-                // 덜 넣은 색 코드는 고른 색이 없음. 칸에 보이는 값과 다른 앞 색을 쓰지 않게
-                onChange(rgb)
-            },
-            singleLine = true,
+            inputTransformation = HexInput,
+            lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = DiaryTheme.typography.reading.copy(color = colors.textPrimary),
             cursorBrush = SolidColor(colors.accentIcon),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii),
@@ -122,7 +128,7 @@ fun DiaryColorPicker(
                     .background(colors.sunken)
                     .semantics { contentDescription = hexLabel },
             // 고른 색은 판을 덮지 않는 이 칸 앞에도 늘 보임
-            decorationBox = { field ->
+            decorator = { field ->
                 Row(Modifier.height(FIELD_HEIGHT).padding(horizontal = DiarySpacing.x4), verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier
@@ -221,7 +227,7 @@ private fun HueBar(hue: Float, label: String, onPick: (Float) -> Unit) {
                 ) { change, _ -> pickLatest(hueAt(change.position.x, size.width.toFloat(), inset)) }
             }
     ) {
-        // 손잡이가 띠 밖으로 나가지 않게 양끝 반지름 안쪽이 0~360. 띠 색도 같은 범위에 맞춤
+        // 손잡이가 띠 밖으로 나가지 않게 양 끝 반지름 안쪽이 0~360. 띠 색도 같은 범위에 맞춤
         val r = inset
         val middle = size.height / 2
         drawRoundRect(
@@ -254,7 +260,7 @@ private fun DrawScope.loupe(at: Offset, fill: Color, sideWhenTop: Boolean = fals
     drawCircle(fill, radius = r - KNOB_BORDER.toPx(), center = center)
 }
 
-/** 띠에서 [x] 자리의 색상. 양끝 [inset] 안쪽이 0~360 */
+/** 띠에서 [x] 자리의 색상. 양 끝 [inset] 안쪽이 0~360 */
 private fun hueAt(x: Float, width: Float, inset: Float): Float = ((x - inset) / (width - inset * 2)).coerceIn(0f, 1f) * FULL_TURN
 
 /** 흰 테두리 3의 손잡이 28 */
@@ -281,6 +287,17 @@ internal fun rgbToHsv(rgb: Int): FloatArray {
         }
     return floatArrayOf(sector * SIXTH, if (max == 0f) 0f else delta / max, max)
 }
+
+/** '#'은 칸 앞에 고정으로 두고 입력은 16진수 여섯 자만. 바뀌는 글자만 고쳐 커서를 그대로 둠 */
+internal val HexInput =
+    InputTransformation {
+        for (index in length - 1 downTo 0) {
+            val typed = charAt(index)
+            val kept = typed.uppercaseChar().takeIf { it in '0'..'9' || it in 'A'..'F' }
+            if (kept != typed) replace(index, index + 1, kept?.toString().orEmpty())
+        }
+        if (length > HEX_DIGITS) delete(HEX_DIGITS, length)
+    }
 
 /** 칸에 넣는 여섯 자리('#'은 칸 앞에 고정) */
 private fun formatHex(rgb: Int) = (rgb and RGB).toString(HEX).padStart(HEX_DIGITS, '0').uppercase()

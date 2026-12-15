@@ -76,4 +76,14 @@
     <string name="range_end">结束</string>
     <string name="range_pick">选择日期</string>
     <string name="range_done">完成</string>
+    <string name="share_failed">无法创建图片，请再点一次。</string>
+    <string name="share_reward_title">看一段短广告就能分享</string>
+    <string name="share_reward_body">广告结束后就能马上分享。</string>
+    <string name="share_reward_cancel">取消</string>
+    <string name="share_reward_watch">观看广告</string>
+    <string name="share_remove_ads">移除广告</string>
+    <string name="share_badge_title">获得了徽章</string>
+    <string name="size_gb">%1$s GB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_kb">%1$s KB</string>
 </resources>

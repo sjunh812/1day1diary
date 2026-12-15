@@ -78,6 +78,7 @@ import org.sjhstudio.diary.core.ui.rememberNotificationAccess
 import org.sjhstudio.diary.core.ui.rememberOpenWebLink
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.core.ui.rememberSystemDialog
+import org.sjhstudio.diary.core.ui.sizeText
 import org.sjhstudio.diary.core.ui.workContinuesInBackground
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.backup_account

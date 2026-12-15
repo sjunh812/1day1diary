@@ -13,10 +13,12 @@ import okio.Sink
 import okio.Source
 import org.sjhstudio.diary.core.data.BundleSave
 import org.sjhstudio.diary.core.data.RestoreRepository
+import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.data.prepareFile
 import org.sjhstudio.diary.core.model.BundleEstimate
 import org.sjhstudio.diary.core.model.RestoreFailure
 import org.sjhstudio.diary.core.model.RestorePreparation
+import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.ui.launchSafely
 
@@ -36,7 +38,7 @@ sealed interface FileBackupUi {
     data class ReadFailed(val reason: RestoreFailure, val bytesShort: Long = 0) : FileBackupUi
 }
 
-class FileBackupViewModel(private val restore: RestoreRepository) : ViewModel() {
+class FileBackupViewModel(private val restore: RestoreRepository, private val badges: BadgeRepository) : ViewModel() {
     private val _estimate = MutableStateFlow<BundleEstimate?>(null)
     val estimate: StateFlow<BundleEstimate?> = _estimate.asStateFlow()
 
@@ -65,6 +67,8 @@ class FileBackupViewModel(private val restore: RestoreRepository) : ViewModel() 
                         is BundleSave.Saved -> FileBackupUi.Saved(name, saved.bytes)
                         is BundleSave.Failed -> FileBackupUi.WriteFailed(saved.left)
                     }
+                // 완료 화면은 바로, 배지 세기는 그 뒤에
+                if (saved is BundleSave.Saved) badges.used(Badge.FIRST_BACKUP)
             }
     }
 

@@ -51,17 +51,21 @@ fun DiarySegmentedTabs(labels: List<String>, selected: Int, onSelect: (Int) -> U
                     .padding(vertical = DiarySpacing.x1)
                     .diaryPress(interaction, colors.textPrimary, DiaryShapes.r8)
                     .clip(DiaryShapes.r8)
-                    .background(if (isSelected) colors.raised else colors.sunken),
+                    .background(if (isSelected) colors.raised else colors.sunken)
+                    .padding(horizontal = DiarySpacing.x1),
                 contentAlignment = Alignment.Center
             ) {
                 val typography = DiaryTheme.typography
+                val style =
+                    (if (isSelected) typography.bodyStrong else typography.body).copy(
+                        color = if (isSelected) colors.textPrimary else colors.textSecondary
+                    )
                 BasicText(
                     label,
-                    style = (if (isSelected) typography.bodyStrong else typography.body).copy(
-                        color = if (isSelected) colors.textPrimary else colors.textSecondary
-                    ),
+                    style = style,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = shrinkToFit(style)
                 )
             }
         }

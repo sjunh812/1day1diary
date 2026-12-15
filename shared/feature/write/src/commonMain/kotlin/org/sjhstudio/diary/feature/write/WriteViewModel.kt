@@ -240,7 +240,9 @@ class WriteViewModel(
     /** 앱이 종료되거나 잠겼다 돌아와 이어 쓰는 새 일기의 키 */
     private val restoredKey: String? = null,
     /** 사진 순서를 바꾸면 그 팁을 끝냄 */
-    private val tips: ContextTips? = null
+    private val tips: ContextTips? = null,
+    /** 수정을 저장함. 다듬기 배지 진행 */
+    private val editSaved: suspend () -> Unit = {}
 ) : ViewModel() {
     /** 한 편에 넣을 수 있는 사진 수. 요금제를 바꾸면 바로 따름 */
     val photoLimit: StateFlow<Int> =
@@ -760,6 +762,7 @@ class WriteViewModel(
                 photoWork.toList().joinAll()
                 flush(force = true)
                 val id = drafts.commit(key)
+                if (key is DraftKey.Edit) editSaved()
                 _events.send(WriteEvent.Saved(id))
             } catch (e: CancellationException) {
                 throw e

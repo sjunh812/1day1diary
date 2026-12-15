@@ -39,6 +39,9 @@ class DataStoreFactory(private val directory: String, private val scope: Corouti
 
     fun streak(): DataStore<Preferences> = create(STREAK_FILE, ReplaceFileCorruptionHandler { emptyPreferences() })
 
+    // 깨지면 빈 값에서 시작. 일기로 다시 세고 백업에서 합쳐 돌아옴
+    fun badges(): DataStore<Preferences> = create(BADGES_FILE, ReplaceFileCorruptionHandler { emptyPreferences() })
+
     private fun create(fileName: String, corruptionHandler: ReplaceFileCorruptionHandler<Preferences>): DataStore<Preferences> =
         PreferenceDataStoreFactory.createWithPath(
             corruptionHandler = corruptionHandler,
@@ -66,5 +69,6 @@ class DataStoreFactory(private val directory: String, private val scope: Corouti
         const val ADS_FILE = "ads.preferences_pb"
         const val PROMPT_FILE = "prompt.preferences_pb"
         const val STREAK_FILE = "streak.preferences_pb"
+        const val BADGES_FILE = "badges.preferences_pb"
     }
 }

@@ -8,11 +8,11 @@
     <string name="mood_meh">보통</string>
     <string name="mood_bad">나쁨</string>
     <string name="mood_good">좋음</string>
-    <string name="mood_tired">피곤함</string>
+    <string name="mood_tired">피곤</string>
     <string name="mood_excited">설렘</string>
-    <string name="mood_proud">뿌듯함</string>
-    <string name="mood_calm">편안함</string>
-    <string name="mood_bored">심심함</string>
+    <string name="mood_proud">뿌듯</string>
+    <string name="mood_calm">편안</string>
+    <string name="mood_bored">심심</string>
     <string name="mood_anxious">불안</string>
     <string name="mood_annoyed">짜증</string>
     <string name="weather_sunny">맑음</string>
@@ -76,4 +76,14 @@
     <string name="range_end">종료일</string>
     <string name="range_pick">날짜 선택</string>
     <string name="range_done">완료</string>
+    <string name="share_failed">이미지를 만들지 못했어요. 다시 눌러주세요.</string>
+    <string name="share_reward_title">짧은 광고를 보고 공유할까요?</string>
+    <string name="share_reward_body">광고가 끝나면 공유 창이 바로 열려요.</string>
+    <string name="share_reward_cancel">취소</string>
+    <string name="share_reward_watch">광고 보기</string>
+    <string name="share_remove_ads">광고 없애기</string>
+    <string name="share_badge_title">배지를 받았어요</string>
+    <string name="size_gb">%1$sGB</string>
+    <string name="size_mb">%1$sMB</string>
+    <string name="size_kb">%1$sKB</string>
 </resources>

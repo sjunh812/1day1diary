@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -38,18 +39,18 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 class DiaryComponentLayoutTest {
     @Test
     fun search_clear_touch_is_48_without_growing_the_field() = runComposeUiTest {
-        var text = "일기"
+        val text = TextFieldState("일기")
         setContent {
             DiaryTheme(darkTheme = false) {
                 Box(Modifier.width(360.dp)) {
-                    DiarySearchField(text, { text = it }, "찾기", "지우기", Modifier.fillMaxWidth().testTag("field"))
+                    DiarySearchField(text, "찾기", "지우기", Modifier.fillMaxWidth().testTag("field"))
                 }
             }
         }
         onNodeWithTag("field").assertHeightIsEqualTo(44.dp)
         onNodeWithContentDescription("지우기").assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp).performClick()
         waitForIdle()
-        assertEquals("", text)
+        assertEquals("", text.text.toString())
     }
 
     @Test
@@ -92,6 +93,34 @@ class DiaryComponentLayoutTest {
         assertTrue(title.right - title.left > 0.dp)
         assertTrue(value.top >= title.bottom)
         assertEquals(title.left, value.left)
+        assertTrue(value.right <= 340.dp)
+    }
+
+    @Test
+    fun short_value_sits_at_the_right_edge() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Box(Modifier.width(360.dp)) { DiaryValueRow("옮긴 일기", "1,284편") }
+            }
+        }
+        val name = onNodeWithText("옮긴 일기", useUnmergedTree = true).getBoundsInRoot()
+        val value = onNodeWithText("1,284편", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals(name.top, value.top)
+        assertEquals(340.dp, value.right)
+    }
+
+    @Test
+    fun long_value_moves_under_the_name_instead_of_squeezing_it() = runComposeUiTest {
+        val long = "2026년 11월 14일 오후 11시 59분에 받은 아주 긴 값"
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Box(Modifier.width(360.dp)) { DiaryValueRow("받은 날", long) }
+            }
+        }
+        val name = onNodeWithText("받은 날", useUnmergedTree = true).getBoundsInRoot()
+        val value = onNodeWithText(long, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue(value.top >= name.bottom)
+        assertEquals(name.left, value.left)
         assertTrue(value.right <= 340.dp)
     }
 

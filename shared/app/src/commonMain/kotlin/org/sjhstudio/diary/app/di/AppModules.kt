@@ -20,6 +20,7 @@ import org.sjhstudio.diary.app.Startup
 import org.sjhstudio.diary.app.StartupWork
 import org.sjhstudio.diary.app.ads.AdRemoval
 import org.sjhstudio.diary.app.backup.BackupSettingsBridge
+import org.sjhstudio.diary.app.badge.badgesInUse
 import org.sjhstudio.diary.app.font.ChosenFontDownload
 import org.sjhstudio.diary.app.lock.LockController
 import org.sjhstudio.diary.app.maintenance.DiaryCleanup
@@ -64,6 +65,8 @@ import org.sjhstudio.diary.core.data.WelcomeRepository
 import org.sjhstudio.diary.core.data.autofill.AutoFill
 import org.sjhstudio.diary.core.data.autofill.AutoFillPreferences
 import org.sjhstudio.diary.core.data.autofill.DefaultAutoFillPreferences
+import org.sjhstudio.diary.core.data.badge.BadgeRepository
+import org.sjhstudio.diary.core.data.badge.DefaultBadgeRepository
 import org.sjhstudio.diary.core.data.diary.DefaultDraftRepository
 import org.sjhstudio.diary.core.data.diary.DefaultEntryRepository
 import org.sjhstudio.diary.core.data.diary.DefaultStatsRepository
@@ -91,6 +94,7 @@ import org.sjhstudio.diary.core.database.DatabaseFactory
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.datastore.AdStore
 import org.sjhstudio.diary.core.datastore.BackupStore
+import org.sjhstudio.diary.core.datastore.BadgeStore
 import org.sjhstudio.diary.core.datastore.DataStoreFactory
 import org.sjhstudio.diary.core.datastore.LockStore
 import org.sjhstudio.diary.core.datastore.PromptStore
@@ -110,6 +114,7 @@ import org.sjhstudio.diary.core.migration.MigrationFollowUp
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.platform.AppFiles
 import org.sjhstudio.diary.core.platform.DeviceName
+import org.sjhstudio.diary.core.platform.DeviceRegion
 import org.sjhstudio.diary.core.platform.DriveAuthorizer
 import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.platform.FreeSpace
@@ -126,6 +131,7 @@ import org.sjhstudio.diary.feature.backup.backupAlertText
 import org.sjhstudio.diary.feature.backup.backupFeatureModule
 import org.sjhstudio.diary.feature.backup.backupFolderText
 import org.sjhstudio.diary.feature.backup.backupReadme
+import org.sjhstudio.diary.feature.badge.badgeFeatureModule
 import org.sjhstudio.diary.feature.calendar.calendarFeatureModule
 import org.sjhstudio.diary.feature.export.exportFeatureModule
 import org.sjhstudio.diary.feature.home.HomeMonths
@@ -170,6 +176,7 @@ internal fun appModules(isDebug: Boolean): List<Module> = listOf(
     calendarFeatureModule,
     searchFeatureModule,
     insightFeatureModule,
+    badgeFeatureModule,
     trashFeatureModule,
     backupFeatureModule,
     exportFeatureModule,
@@ -180,6 +187,7 @@ internal fun appModules(isDebug: Boolean): List<Module> = listOf(
     diaryDataModule,
     exportModule,
     streakModule,
+    badgeModule,
     backupModule,
     autoFillModule
 )
@@ -288,6 +296,22 @@ private val streakModule =
         single { Reminders(get(), get()) }
     }
 
+/** 배지. 받은 배지는 기기 파일, 판정은 일기 DB로 */
+private val badgeModule =
+    module {
+        single { BadgeStore(get<DataStoreFactory>().badges()) }
+        single<BadgeRepository> {
+            DefaultBadgeRepository(
+                db = lazy { get<DiaryDatabase>() },
+                store = get(),
+                today = get(),
+                region = get<DeviceRegion>()::country,
+                inUse = badgesInUse(get(), get(), get(), get()),
+                scope = get(APP_SCOPE)
+            )
+        }
+    }
+
 // 이전 전에는 일기 DB를 열지 않아 모름(null)
 private suspend fun Scope.readyLastWritten() = if (get<LegacyMigration>().needsMigration()) null else get<StreakRepository>().lastWritten()
 
@@ -371,7 +395,8 @@ private val backupModule =
             BackupSettingsBridge(
                 settings = get(),
                 lockEnabled = { get<LockRepository>().settings.first().enabled },
-                reschedule = { get<ReminderRepository>().reschedule() }
+                reschedule = { get<ReminderRepository>().reschedule() },
+                badges = get()
             )
         }
         // 백업
@@ -474,7 +499,8 @@ private val backupModule =
                             fileSystem = system,
                             rootDir = work,
                             currentSettings = { bridge.current() },
-                            applySettings = applyBackup
+                            applySettings = applyBackup,
+                            arriving = { get<BadgeRepository>().restoring(it) }
                         )
                     },
                 scheduler = get(),
@@ -487,6 +513,7 @@ private val backupModule =
                 workDir = work,
                 applySettings = applyBackup,
                 scope = get(APP_SCOPE),
+                arriving = { get<BadgeRepository>().restoring(it) },
                 gate = get(),
                 lockOnHere = { get<LockRepository>().settings.first().enabled },
                 failures = BackupFailureLog(store, alerts = get())

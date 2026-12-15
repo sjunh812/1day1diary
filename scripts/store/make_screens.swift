@@ -4,7 +4,6 @@
 // 태블릿 폴더를 주면 2560×1600 가로 캡처(write, list, calendar, insight)로 태블릿 4장도 생성. "-"를 주면 건너뜀
 // 영어·일본어는 백업 화면(드라이브 연결 필요)과 피처 그래픽 없이 4장씩 생성
 // 여섯째 인자로 ios를 주면 App Store용 iPhone 1206×2622 세로와 iPad 2752×2064 가로를 4장씩 생성
-// 여섯째 인자로 search를 주면 App Store 검색 결과 그림(3:2, 3840×2560) 한 장 생성
 // 여섯째 인자로 mood·photo를 주면 맞춤형 제품 페이지 그림 생성. 캡처는 <캡처 폴더>/<mood|photo>
 import AppKit
 import CoreText
@@ -14,11 +13,10 @@ _ = NSApplication.shared
 let source = args[1], output = args[2], fonts = args[3]
 let language = args.count > 5 ? args[5] : "ko"
 let ios = args.count > 6 && args[6] == "ios"
-let search = args.count > 6 && args[6] == "search"
 /** Play 스크린샷·피처 그래픽·태블릿 */
 /** 맞춤형 제품 페이지(기분 일기, 사진 일기) */
 let page = args.count > 6 && ["mood", "photo"].contains(args[6]) ? args[6] : nil
-let play = !ios && !search && page == nil
+let play = !ios && page == nil
 for name in ["changwon_round_regular.ttf"] {
     CTFontManagerRegisterFontsForURL(URL(fileURLWithPath: "\(fonts)/\(name)") as CFURL, .process, nil)
 }
@@ -111,20 +109,6 @@ func phone(_ name: String, _ rect: NSRect, _ radius: CGFloat, bezel: Bool = true
     // 상태 표시줄은 잘라 냄
     image.draw(in: NSRect(x: rect.minX, y: rect.maxY - height + statusBar * scale, width: rect.width, height: height))
     NSGraphicsContext.restoreGraphicsState()
-}
-
-/** 바탕과 다른 픽셀의 가로 무게 중심. 눈에 보이는 쏠림을 잼 */
-func massCenterX(_ rep: NSBitmapImageRep) -> CGFloat {
-    let corner = rep.colorAt(x: 4, y: 4)!.usingColorSpace(.sRGB)!
-    var total = 0.0, moment = 0.0
-    for y in stride(from: 0, to: rep.pixelsHigh, by: 3) {
-        for x in stride(from: 0, to: rep.pixelsWide, by: 3) {
-            let c = rep.colorAt(x: x, y: y)!.usingColorSpace(.sRGB)!
-            let d = abs(c.redComponent - corner.redComponent) + abs(c.greenComponent - corner.greenComponent) + abs(c.blueComponent - corner.blueComponent)
-            if d > 0.15 { total += d; moment += d * Double(x) }
-        }
-    }
-    return total > 0 ? CGFloat(moment / total) : CGFloat(rep.pixelsWide) / 2
 }
 
 func save(_ rep: NSBitmapImageRep, _ name: String) {
@@ -308,36 +292,4 @@ if let page {
             save(rep, "ipad-\(index + 1)")
         }
     }
-}
-
-// App Store 검색 결과: 3:2 3840×2560, 짧은 문구와 실제 목록 화면(Apple 예시와 같은 배치)
-// 문구와 화면 위쪽은 안전 영역(2168×1030, x 836, y 765) 안, 기기 아래쪽은 그림 밖으로 잘림
-// 문구는 홍보 문구 첫 줄(docs/store/listing.md)
-if search {
-    statusBar = 150
-    let lines: [String: (String, String)] = [
-        "ko": ("한 줄이면\n오늘 일기 끝", "한 줄"),
-        "en": ("Today's entry,\nin one line", "one line"),
-        "ja": ("1行で\n今日の日記は完了", "1行")
-    ]
-    let (words, word) = lines[language]!
-    // 검색 카드는 작게 보여 문구를 크게
-    let gap: CGFloat = 160, phoneWidth: CGFloat = 840, bezel: CGFloat = 14
-    let outer = phoneWidth + bezel * 2
-    // 안전 영역(가로 836~3004)을 넘는 언어만 문구를 줄임
-    let base: CGFloat = language == "ja" ? 176 : 184
-    let size = min(base, (base * (2168 - gap - outer) / textWidth(words, base)).rounded(.down))
-    let wordsWidth = textWidth(words, size)
-    func draw(_ start: CGFloat) -> NSBitmapImageRep {
-        canvas(3840, 2560) {
-            text(words, size, ink, NSRect(x: start, y: 1090, width: wordsWidth + 10, height: 520), .left, accented: word)
-            phone("list", NSRect(x: start + wordsWidth + gap + bezel, y: -20, width: phoneWidth, height: 1740), 88)
-        }
-    }
-    // 화면이 문구보다 무거워 테두리로 가운데를 잡으면 오른쪽으로 쏠려 보임
-    // 한 번 그려 무게 중심을 재고 그만큼 왼쪽으로 옮김. 문구가 긴 언어는 안전 영역 왼쪽 끝(836)까지만
-    let centered = ((3840 - (wordsWidth + gap + outer)) / 2).rounded()
-    let start = max(centered + 1920 - massCenterX(draw(centered)), 836).rounded()
-    let rep = draw(start)
-    save(rep, "search")
 }

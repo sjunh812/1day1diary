@@ -66,6 +66,7 @@ final class FeatureFlow: DeviceTestCase {
         if element("전면 광고는 하루 한 번이에요").waitForExistence(timeout: 4) { tap("확인") }
         handleSystemAlert()
         closeAdIfShown()
+        closeBadgeIfShown()
         // 광고를 닫으면 그 일기 상세
         shot("detail-after-save")
         tapIfExists("즐겨찾기 추가")
@@ -88,7 +89,7 @@ final class FeatureFlow: DeviceTestCase {
         typeBody(long)
         shot("write-long")
         tap("저장")
-        sleep(1)
+        closeBadgeIfShown()
         shot("detail-long")
         // 수정 중 나가기
         do {
@@ -143,7 +144,7 @@ final class FeatureFlow: DeviceTestCase {
         sleep(1)
         shot("calendar-previous")
         tapIfExists("오늘")
-        tap("돌아보기")
+        tapContains("돌아보기")
         sleep(1)
         shot("insight-week")
         for tab in ["월", "년", "전체"] {
@@ -195,7 +196,7 @@ final class FeatureFlow: DeviceTestCase {
         sleep(1)
         shot("text-size-largest")
         tapIfExists("뒤로 가기", timeout: 2)
-        tap("목록 보기")
+        tapRow("목록 보기")
         sleep(1)
         tapIfExists("카드")
         sleep(1)
@@ -206,9 +207,9 @@ final class FeatureFlow: DeviceTestCase {
         shot("home-card-light-largest")
         // 되돌리기
         tap("설정")
-        tap("목록 보기"); tapIfExists("피드"); tapIfExists("뒤로 가기", timeout: 2)
         tap("본문 글자 크기"); tapIfExists("보통"); tapIfExists("뒤로 가기", timeout: 2)
         tap("테마"); tapIfExists("시스템 설정 따르기"); tapIfExists("뒤로 가기", timeout: 2)
+        tapRow("목록 보기"); tapIfExists("피드"); tapIfExists("뒤로 가기", timeout: 2)
 
         // 잠금: 4자리 두 번, 뒤로 갔다 오면 잠김, 풀기, 끄기
         tapRow("잠금,")
@@ -374,24 +375,6 @@ final class FeatureFlow: DeviceTestCase {
         shot("not-locked-after-off")
     }
 
-    /** 이름으로 시작하는 버튼(값이 붙은 줄·스위치) */
-    func row(_ prefix: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND (elementType == %d OR elementType == %d)", prefix,
-            XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.switch.rawValue)).firstMatch
-    }
-
-    func tapRow(_ prefix: String) {
-        let target = row(prefix)
-        // 목록은 보이는 줄만 만들어 작은 화면에서는 내려야 생김
-        var tries = 0
-        while !target.waitForExistence(timeout: tries == 0 ? 5 : 1), tries < 6 { app.swipeUp(); tries += 1 }
-        guard target.exists else { XCTFail("못 찾음: \(prefix)"); shot("missing-\(prefix)"); return }
-        while !target.isHittable, tries < 12 { app.swipeUp(); tries += 1 }
-        // 내린 직후 누르면 스크롤만 멈춰 줄이 눌리지 않음
-        if tries > 0 { sleep(1) }
-        target.tap()
-    }
-
     /** 잠금 켜기·자동 잠금·틀린 비밀번호·풀기·끄기 */
     func testLock() {
         app.launch()
@@ -503,6 +486,7 @@ final class FeatureFlow: DeviceTestCase {
         }
         shot("after-camera")
         tap("저장")
+        closeBadgeIfShown()
         sleep(2)
         shot("detail-with-photos")
         // 상세에서 사진 크게 보기
@@ -531,18 +515,18 @@ final class FeatureFlow: DeviceTestCase {
         guard alert.waitForExistence(timeout: 3) else { return }
         shot("camera-permission")
         for label in ["허용", "Allow", "확인", "OK"] where alert.buttons[label].exists {
-            alert.buttons[label].tap()
+            alert.buttons[label].firstMatch.tap()
             return
         }
     }
-    /** 목록 미리보기 팁: 3줄에서 잘린 일기를 세 번 열면 전체 보기 팁. 팁은 하루 하나라 다른 팁이 뜬 날이면 안 뜸 */
+    /** 3줄 미리보기에서 글이 잘리는지, 본문 길이를 직접 고른 사람에게는 전체 보기 팁이 안 뜨는지 확인 */
     func testPreviewTips() {
         app.launch()
         sleep(2)
         shot("tips-launch")
         // 3줄 보기로 맞춤
         tap("설정")
-        tap("목록 보기")
+        tapRow("목록 보기")
         tapIfExists("피드")
         tap("본문 길이")
         tap("3줄")
@@ -562,6 +546,7 @@ final class FeatureFlow: DeviceTestCase {
         if element("전면 광고는 하루 한 번이에요").waitForExistence(timeout: 3) { tap("확인") }
         handleSystemAlert()
         closeAdIfShown()
+        closeBadgeIfShown()
         tapIfExists("뒤로 가기", timeout: 3)
         sleep(1)
         shot("tips-home-three-lines")
@@ -577,16 +562,9 @@ final class FeatureFlow: DeviceTestCase {
             sleep(1)
         }
         shot("tips-after-three-opens")
-        let tip = contains("목록에서도 일기 전체를 볼 수 있어요")
-        guard tip.waitForExistence(timeout: 3) else {
-            XCTFail("전체 보기 팁이 안 보임(같은 날 다른 팁이 떴거나 이미 본 팁일 수 있음)")
-            return
+        if contains("목록에서도 일기 전체를 볼 수 있어요").waitForExistence(timeout: 3) {
+            XCTFail("본문 길이를 직접 골랐는데 전체 보기 팁이 뜸")
         }
-        tap("전체로 보기")
-        sleep(1)
-        shot("tips-full")
-        if !contains("Tips line five").waitForExistence(timeout: 3) { XCTFail("전체 보기에서 마지막 줄이 안 보임") }
-        if tip.exists { XCTFail("전체로 보기 뒤에도 팁이 남음") }
     }
 
     /** 새 버전 카드. 개발 빌드의 흉내 인자로 띄우고 [업데이트]로 앱 위 App Store 화면을 엶. 일기는 만들지 않음 */
@@ -624,7 +602,7 @@ final class FeatureFlow: DeviceTestCase {
     func testInsightPeriods() {
         app.launch()
         sleep(2)
-        tap("돌아보기")
+        tapContains("돌아보기")
         tapIfExists("월")
         sleep(1)
         shot("insight-month")

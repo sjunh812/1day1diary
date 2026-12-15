@@ -15,10 +15,16 @@ data class DiaryColors(
     val surfaceCard: Color,
     /** 시트, 대화상자 */
     val surface: Color,
-    /** 편지지와 봉투. 라벤더 바탕에서 뜨지 않게 다크는 보랏빛 면 */
+    /** 편지지. 라벤더 바탕에서 뜨지 않게 다크는 보랏빛 면 */
     val paper: Color,
-    /** 봉투 덮개. 면([paper])보다 보랏빛이 짙음 */
+    /** 봉투 몸통. 글자가 없어 편지지보다 밝게 */
+    val envelopeBody: Color,
+    /** 봉투 덮개. 몸통보다 보랏빛이 짙음 */
     val envelopeFlap: Color,
+    /** 봉투 봉인. 덮개와 같은 빛깔로 라이트는 한 단계 진하고 다크는 한 단계 밝음 */
+    val envelopeSeal: Color,
+    /** 봉인 위 펜 */
+    val envelopeSealMark: Color,
     /** 입력칸, 보조 버튼, 칩, 진행 막대 트랙 */
     val sunken: Color,
     /** [sunken] 위에 떠오른 고른 칸(탭 한 줄). 다크도 바탕보다 밝게 */
@@ -133,7 +139,10 @@ internal val LightDiaryColors =
         surfaceCard = Color(0xFFF8F8FF),
         surface = Color(0xFFFFFFFF),
         paper = Color(0xFFFFFFFF),
+        envelopeBody = Color(0xFFFFFFFF),
         envelopeFlap = Color(0xFFEBE4FF),
+        envelopeSeal = Color(0xFFDAC5FF),
+        envelopeSealMark = Color(0xFF6550B9),
         sunken = Color(0xFFF3F4F5),
         raised = Color(0xFFFFFFFF),
         selected = Color(0xFFEBE4FF),
@@ -204,7 +213,10 @@ internal val DarkDiaryColors =
         surfaceCard = Color(0xFF1D2025),
         surface = Color(0xFF1D2025),
         paper = Color(0xFF433C5C),
-        envelopeFlap = Color(0xFF3A2F63),
+        envelopeBody = Color(0xFF554C77),
+        envelopeFlap = Color(0xFF4E3E85),
+        envelopeSeal = Color(0xFF8271C0),
+        envelopeSealMark = Color(0xFFFFFFFF),
         sunken = Color(0xFF2B2E35),
         raised = Color(0xFF393D46),
         selected = Color(0xFF291F43),
@@ -280,7 +292,10 @@ internal fun DiaryColors.withBrand(brand: BrandTokens): DiaryColors = copy(
     selected = brand.selected,
     surfaceCard = brand.surfaceCard,
     paper = brand.paper,
+    envelopeBody = brand.envelopeBody,
     envelopeFlap = brand.envelopeFlap,
+    envelopeSeal = brand.envelopeSeal,
+    envelopeSealMark = brand.envelopeSealMark,
     lilac = brand.lilac,
     toastAction = brand.toastAction
 )

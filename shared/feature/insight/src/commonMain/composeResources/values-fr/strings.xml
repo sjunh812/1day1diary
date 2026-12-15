@@ -19,7 +19,7 @@
     <string name="insight_top_even">Vos humeurs étaient bien réparties</string>
     <string name="insight_mood_join">%1$s, %2$s</string>
     <string name="insight_summary_counts">%1$s · %2$s</string>
-    <string name="insight_count_percent">%1$s · %2$d %</string>
+    <string name="insight_mood_count">%1$s</string>
     <string name="insight_year_map">L’humeur de chaque jour en %1$d</string>
     <string name="insight_flow_week">Humeur de chaque jour</string>
     <string name="insight_flow_month">Humeur principale par semaine</string>
@@ -46,7 +46,7 @@
     <string name="insight_adv_day_morning">Matin</string>
     <string name="insight_adv_day_afternoon">Après-midi</string>
     <string name="insight_adv_day_evening">Soir</string>
-    <string name="insight_adv_range_recent">30 derniers jours</string>
+    <string name="insight_adv_range_recent">30 jours</string>
     <string name="insight_adv_range_year">Cette année</string>
     <string name="insight_adv_range_all">Tout</string>
     <plurals name="insight_adv_not_enough">
@@ -69,7 +69,7 @@
     <string name="insight_adv_when_hard_weather">Le plus d’humeurs négatives : %1$s</string>
     <string name="insight_adv_when_good_place">Le plus d’humeurs positives : %1$s</string>
     <string name="insight_adv_when_hard_place">Le plus d’humeurs négatives : %1$s</string>
-    <string name="insight_adv_company">Météo, jours et lieux par humeur</string>
+    <string name="insight_adv_company">Météo, jour et lieu les plus fréquents par humeur</string>
     <string name="insight_adv_habit">En chiffres</string>
     <string name="insight_adv_habit_entries">Entrées</string>
     <string name="insight_adv_habit_days">Jours d’écriture</string>
@@ -110,10 +110,10 @@
     <string name="insight_adv_recent_harder">Ces derniers temps n’ont pas été faciles ☁️</string>
     <string name="insight_adv_recent_steady">Rien de très différent ces derniers temps ⛅</string>
     <string name="insight_adv_recent_steady_body">Peu de différence avec les 30 jours précédents.</string>
-    <string name="insight_adv_recent_good_up">Plus d’humeurs positives que les 30 jours précédents. %1$d % → %2$d %</string>
-    <string name="insight_adv_recent_good_down">Moins d’humeurs positives que les 30 jours précédents. %1$d % → %2$d %</string>
-    <string name="insight_adv_recent_hard_up">Plus d’humeurs négatives que les 30 jours précédents. %1$d % → %2$d %</string>
-    <string name="insight_adv_recent_hard_down">Moins d’humeurs négatives que les 30 jours précédents. %1$d % → %2$d %</string>
+    <string name="insight_adv_recent_good_up">Plus d’humeurs positives que les 30 jours précédents.\n%1$d % → %2$d %</string>
+    <string name="insight_adv_recent_good_down">Moins d’humeurs positives que les 30 jours précédents.\n%1$d % → %2$d %</string>
+    <string name="insight_adv_recent_hard_up">Plus d’humeurs négatives que les 30 jours précédents.\n%1$d % → %2$d %</string>
+    <string name="insight_adv_recent_hard_down">Moins d’humeurs négatives que les 30 jours précédents.\n%1$d % → %2$d %</string>
     <string name="insight_adv_change_hard">Humeurs négatives</string>
     <string name="insight_adv_change_top">Humeur principale</string>
     <string name="insight_adv_change_before">%1$s →</string>

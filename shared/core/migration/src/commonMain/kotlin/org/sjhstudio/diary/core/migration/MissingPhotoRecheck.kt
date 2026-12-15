@@ -1,12 +1,11 @@
 package org.sjhstudio.diary.core.migration
 
+import androidx.room3.withWriteTransaction
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.Instant
 import okio.Path
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.MediaEntity
-import org.sjhstudio.diary.core.database.asEntity
 import org.sjhstudio.diary.core.model.MigrationStep
 
 /**
@@ -28,27 +27,33 @@ internal class MissingPhotoRecheck(
         val due = state.photoRecheckAt?.let { now - it >= INTERVAL } ?: true
         if (!settled || !due) return null
         store.writeState(state.copy(photoRecheckAt = now, updatedAt = now))
-        val found = db.mediaDao().missingWithLegacyPath().count { bringBack(db, it) }
-        if (found > 0) recordFound(found)
-        return found
+        // 한 장씩 끝냄. 도중에 앱이 꺼져도 앞서 찾은 사진은 남음
+        return db.mediaDao().missingWithLegacyPath().count { bringBack(db, it) }
     }
 
     private suspend fun bringBack(db: DiaryDatabase, row: MediaEntity): Boolean {
-        val photo = row.legacyPath?.let { importer.importOne(row.entryId, row.sortOrder, it) }
-        if (photo?.found != true) return false
-        db.mediaDao().update(photo.media.copy(id = row.id, createdAt = Instant.fromEpochMilliseconds(row.createdAt)).asEntity())
-        photo.media.fileName?.let { makeThumbnails(listOf(mediaDir / it)) }
-        // 수정 중인 일기의 저장본에도 넣어 저장할 때 빠지지 않게
-        photo.media.sha256?.let { db.draftDao().adoptArrived(it) }
-        return true
+        val photo = row.legacyPath?.let { importer.importOne(row.entryId, row.sortOrder, it).media }
+        val fileName = photo?.fileName
+        val sha256 = photo?.sha256
+        if (photo == null || fileName == null || sha256 == null) return false
+        makeThumbnails(listOf(mediaDir / fileName))
+        val filled =
+            db.withWriteTransaction {
+                val rows = db.mediaDao().found(row.id, fileName, sha256, photo.width, photo.height, photo.byteSize)
+                // 수정 중인 일기의 저장본에도 넣어 저장할 때 빠지지 않게
+                if (rows > 0) db.draftDao().adoptArrived(sha256)
+                rows > 0
+            }
+        if (filled) recordFound()
+        return filled
     }
 
-    private fun recordFound(found: Int) {
+    private fun recordFound() {
         val report = store.readReport() ?: return
         store.writeReport(
             report.copy(
-                photosFound = report.photosFound + found,
-                photosMissing = (report.photosMissing - found).coerceAtLeast(0)
+                photosFound = report.photosFound + 1,
+                photosMissing = (report.photosMissing - 1).coerceAtLeast(0)
             )
         )
     }

@@ -40,7 +40,8 @@ internal class MigrationEnv(val dir: TempDir) {
         versionCode: Int = 37,
         makeThumbnail: (suspend (Path) -> Boolean)? = null,
         openDb: (String) -> DiaryDatabase = ::open,
-        events: MigrationEvents = object : MigrationEvents {}
+        events: MigrationEvents = object : MigrationEvents {},
+        arriving: suspend (suspend () -> Unit) -> Unit = { it() }
     ) = MigrationRunner(
         fileSystem = dir.fs,
         paths = paths,
@@ -52,7 +53,8 @@ internal class MigrationEnv(val dir: TempDir) {
         imageSize = { 100 to 50 },
         versionCode = versionCode,
         makeThumbnail = makeThumbnail,
-        events = events
+        events = events,
+        arriving = arriving
     )
 
     /**

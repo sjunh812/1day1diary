@@ -153,7 +153,7 @@ fun SkeletonEntryCards(modifier: Modifier = Modifier, count: Int = 4, delayed: B
         Column(Modifier.fillMaxWidth().padding(horizontal = DiarySpacing.x4), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
             repeat(count) { index ->
                 Column(
-                    Modifier.fillMaxWidth().clip(DiaryShapes.r16).background(DiaryTheme.colors.surfaceCard).padding(DiarySpacing.x4),
+                    Modifier.fillMaxWidth().clip(DiaryShapes.r16).background(DiaryTheme.colors.surfaceCard).padding(DiarySpacing.x5),
                     verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

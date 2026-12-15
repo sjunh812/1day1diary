@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -37,7 +39,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
  * 누르는 곳이 칸 높이 44보다 커 칸을 `clip`하지 않고 모양은 바탕으로만 그림
  */
 @Composable
-fun DiarySearchField(value: String, onValueChange: (String) -> Unit, hint: String, clearLabel: String, modifier: Modifier = Modifier) {
+fun DiarySearchField(state: TextFieldState, hint: String, clearLabel: String, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography
     val focus = LocalFocusManager.current
@@ -51,29 +53,28 @@ fun DiarySearchField(value: String, onValueChange: (String) -> Unit, hint: Strin
     ) {
         DiaryIcon(DiaryIcons.Search, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i20)
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = state,
             modifier = Modifier.weight(1f),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = typography.body.copy(color = colors.textPrimary),
             cursorBrush = SolidColor(colors.accentIcon),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-            decorationBox = { inner ->
+            onKeyboardAction = { focus.clearFocus() },
+            decorator = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) BasicText(hint, style = typography.body.copy(color = colors.placeholder), maxLines = 1)
+                    if (state.text.isEmpty()) BasicText(hint, style = typography.body.copy(color = colors.placeholder), maxLines = 1)
                     inner()
                 }
             }
         )
-        if (value.isNotEmpty()) {
+        if (state.text.isNotEmpty()) {
             val interaction = remember { MutableInteractionSource() }
             // 바깥 칸은 원 크기만 차지해 입력 칸 높이를 밀어 올리지 않고, 누르는 곳만 넘쳐 48이 됨
             Box(Modifier.size(DiaryIconSize.i16), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier
                         .requiredSize(DiarySpacing.minTouchTarget)
-                        .clickable(interactionSource = interaction, indication = null, role = Role.Button) { onValueChange("") },
+                        .clickable(interactionSource = interaction, indication = null, role = Role.Button) { state.clearText() },
                     contentAlignment = Alignment.Center
                 ) {
                     // 누름 면은 입력 칸 안에 들어가게 원 둘레 8까지만

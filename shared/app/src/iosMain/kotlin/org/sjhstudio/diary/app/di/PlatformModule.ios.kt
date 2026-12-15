@@ -26,6 +26,7 @@ import org.sjhstudio.diary.core.data.PurchaseRepository
 import org.sjhstudio.diary.core.data.RemoteValues
 import org.sjhstudio.diary.core.data.StoreReview
 import org.sjhstudio.diary.core.data.StoreUpdates
+import org.sjhstudio.diary.core.data.badge.BadgePlaceFinder
 import org.sjhstudio.diary.core.database.DatabaseFactory
 import org.sjhstudio.diary.core.export.DocumentsExportSaver
 import org.sjhstudio.diary.core.export.ExportSaver
@@ -39,11 +40,13 @@ import org.sjhstudio.diary.core.platform.AppFiles
 import org.sjhstudio.diary.core.platform.BackupNotifier
 import org.sjhstudio.diary.core.platform.BackupScheduler
 import org.sjhstudio.diary.core.platform.DeviceName
+import org.sjhstudio.diary.core.platform.DeviceRegion
 import org.sjhstudio.diary.core.platform.DriveAuthorizer
 import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.IosBackupNotifier
 import org.sjhstudio.diary.core.platform.IosDeviceName
+import org.sjhstudio.diary.core.platform.IosDeviceRegion
 import org.sjhstudio.diary.core.platform.IosDriveAuthorizer
 import org.sjhstudio.diary.core.platform.IosFontInstaller
 import org.sjhstudio.diary.core.platform.IosFreeSpace
@@ -86,7 +89,8 @@ internal actual val platformModule: Module =
         single<ReminderScheduler> { IosReminderScheduler() }
         single<StreakReminderScheduler> { IosStreakReminderScheduler() }
         single<NotificationPermission> { IosNotificationPermission() }
-        single<PlaceFinder> { IosPlaceFinder(get()) }
+        single<PlaceFinder> { BadgePlaceFinder(IosPlaceFinder(get()), get()) }
+        single<DeviceRegion> { IosDeviceRegion() }
         single<LocationState> { IosLocationState() }
         single<FontInstaller> { IosFontInstaller(get()) }
         single { DatabaseFactory(get(), get<Telemetry>()::caught) }

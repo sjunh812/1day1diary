@@ -59,6 +59,7 @@ kotlin {
             implementation(projects.shared.feature.export)
             implementation(projects.shared.feature.welcome)
             implementation(projects.shared.feature.plus)
+            implementation(projects.shared.feature.badge)
 
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

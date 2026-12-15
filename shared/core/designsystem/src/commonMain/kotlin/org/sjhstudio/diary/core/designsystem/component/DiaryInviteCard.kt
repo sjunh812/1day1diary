@@ -20,7 +20,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 /**
  * Plus로 가는 입구(`docs/design.md` 초대 카드)
  * 카드 전체를 누름
- * 바탕 selected 40%(글이 묻히지 않게 편지 바탕과 같은 농도) · 모서리 16 · 안쪽 20 · 제목 bodyStrong
+ * 바탕 surfaceCard(돌아보기 배지 카드와 같은 중립 카드) · 모서리 16 · 안쪽 20 · 제목 bodyStrong
  * · 설명 caption · 동작 captionStrong accentText.
  */
 @Composable
@@ -33,8 +33,7 @@ fun DiaryInviteCard(title: String, body: String, action: String, onClick: () -> 
             .fillMaxWidth()
             .diaryPress(press, colors.textPrimary, DiaryShapes.r16)
             .clip(DiaryShapes.r16)
-            .background(colors.canvas)
-            .background(colors.selected.copy(alpha = TINT))
+            .background(colors.surfaceCard)
             .clickable(interactionSource = press, indication = null, role = Role.Button, onClick = onClick)
             .padding(DiarySpacing.x5),
         verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)
@@ -44,5 +43,3 @@ fun DiaryInviteCard(title: String, body: String, action: String, onClick: () -> 
         BasicText(action, Modifier.padding(top = DiarySpacing.x2), style = typography.captionStrong.copy(color = colors.accentText))
     }
 }
-
-private const val TINT = 0.4f

@@ -93,9 +93,6 @@
     <string name="restore_settings_note">Your font, diary text size, appearance, theme color, mood theme, list view, and reminder settings also change to those in the backup.</string>
     <string name="restore_no_space">You need %1$s more space for the photos. Free up space on this device and try again.</string>
     <string name="restore_merge">Merge</string>
-    <string name="restore_size_gb">%1$s GB</string>
-    <string name="restore_size_mb">%1$s MB</string>
-    <string name="restore_size_kb">%1$s KB</string>
     <string name="restore_running_title">Restoring your diary</string>
     <string name="restore_waiting_body">We'll start when the backup finishes.</string>
     <string name="restore_merging_body">Merging your entries.</string>

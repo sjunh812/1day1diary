@@ -37,6 +37,8 @@ import org.sjhstudio.diary.core.data.PurchaseRepository
 import org.sjhstudio.diary.core.data.RemoteValues
 import org.sjhstudio.diary.core.data.StoreReview
 import org.sjhstudio.diary.core.data.StoreUpdates
+import org.sjhstudio.diary.core.data.badge.BadgePlaceFinder
+import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.data.photo.ThumbnailEncoder
 import org.sjhstudio.diary.core.data.photo.ThumbnailRepository
 import org.sjhstudio.diary.core.database.DatabaseFactory
@@ -65,6 +67,7 @@ import org.sjhstudio.diary.core.migration.freeBytes
 import org.sjhstudio.diary.core.migration.legacyFiles
 import org.sjhstudio.diary.core.model.ContextTip
 import org.sjhstudio.diary.core.platform.AndroidDeviceName
+import org.sjhstudio.diary.core.platform.AndroidDeviceRegion
 import org.sjhstudio.diary.core.platform.AndroidDriveAuthorizer
 import org.sjhstudio.diary.core.platform.AndroidFontInstaller
 import org.sjhstudio.diary.core.platform.AndroidFreeSpace
@@ -78,6 +81,7 @@ import org.sjhstudio.diary.core.platform.AppFiles
 import org.sjhstudio.diary.core.platform.BackupNotifier
 import org.sjhstudio.diary.core.platform.BackupScheduler
 import org.sjhstudio.diary.core.platform.DeviceName
+import org.sjhstudio.diary.core.platform.DeviceRegion
 import org.sjhstudio.diary.core.platform.DriveAuthorizer
 import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.platform.FreeSpace
@@ -116,8 +120,9 @@ internal actual val platformModule: Module =
         single<ReminderScheduler> { AndroidReminderScheduler(androidContext()) }
         single<StreakReminderScheduler> { AndroidStreakReminderScheduler(androidContext()) }
         single<NotificationPermission> { AndroidNotificationPermission(androidContext()) }
-        single<PlaceFinder> { AndroidPlaceFinder(androidContext(), get()) }
+        single<PlaceFinder> { BadgePlaceFinder(AndroidPlaceFinder(androidContext(), get()), get()) }
         single<LocationState> { AndroidLocationState(androidContext()) }
+        single<DeviceRegion> { AndroidDeviceRegion(androidContext()) }
         single<FontInstaller> { AndroidFontInstaller(androidContext(), get()) }
         single<FontWarmup> { AndroidFontWarmup(androidContext()) { font -> get<FontInstaller>().installedPath(font.id) } }
         single { DatabaseFactory(androidContext(), get(), get<Telemetry>()::caught) }
@@ -199,7 +204,8 @@ internal actual val platformModule: Module =
                     events = get(),
                     versionCode = get<BackupAppInfo>().versionCode,
                     makeThumbnail = get<ThumbnailRepository>()::ensure,
-                    shrink = ThumbnailEncoder(ImageDecoder::writeThumbnail)
+                    shrink = ThumbnailEncoder(ImageDecoder::writeThumbnail),
+                    arriving = { get<BadgeRepository>().restoring(it) }
                 )
             )
         }

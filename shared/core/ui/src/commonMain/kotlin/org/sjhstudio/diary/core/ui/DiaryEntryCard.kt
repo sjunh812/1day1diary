@@ -68,7 +68,7 @@ fun DiaryEntryCard(
                     )
                 }
             )
-            .padding(DiarySpacing.x4)
+            .padding(DiarySpacing.x5)
     ) {
         // 기분 얼굴은 날짜 줄과 시각 줄을 합친 높이의 가운데. 날짜 줄에만 맞추면 위로 떠 보임
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
@@ -132,7 +132,10 @@ fun DiaryEntryCard(
         }
         if (row.photos.isNotEmpty()) {
             // 글이 없어도 사진은 시각 줄과 같은 간격
-            Row(Modifier.padding(top = DiarySpacing.x3), horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
+            Row(
+                Modifier.padding(top = DiarySpacing.x3),
+                horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1)
+            ) {
                 val shown = row.photos.take(CARD_PHOTOS)
                 shown.forEachIndexed { index, photo ->
                     // 피드 사진 칸과 같이 마지막 칸까지 더한 수

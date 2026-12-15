@@ -19,7 +19,7 @@
     <string name="insight_top_even">Tus ánimos estuvieron repartidos por igual</string>
     <string name="insight_mood_join">%1$s, %2$s</string>
     <string name="insight_summary_counts">%1$s · %2$s</string>
-    <string name="insight_count_percent">%1$s · %2$d%</string>
+    <string name="insight_mood_count">%1$s</string>
     <string name="insight_year_map">Ánimo de cada día en %1$d</string>
     <string name="insight_flow_week">Ánimo de cada día</string>
     <string name="insight_flow_month">Ánimo principal por semana</string>
@@ -46,7 +46,7 @@
     <string name="insight_adv_day_morning">Mañana</string>
     <string name="insight_adv_day_afternoon">Tarde</string>
     <string name="insight_adv_day_evening">Noche</string>
-    <string name="insight_adv_range_recent">Últimos 30 días</string>
+    <string name="insight_adv_range_recent">30 días</string>
     <string name="insight_adv_range_year">Este año</string>
     <string name="insight_adv_range_all">Todo</string>
     <plurals name="insight_adv_not_enough">
@@ -69,7 +69,7 @@
     <string name="insight_adv_when_hard_weather">Más ánimos negativos: %1$s</string>
     <string name="insight_adv_when_good_place">Más ánimos positivos: %1$s</string>
     <string name="insight_adv_when_hard_place">Más ánimos negativos: %1$s</string>
-    <string name="insight_adv_company">Clima, días y lugares según el ánimo</string>
+    <string name="insight_adv_company">Clima, día y lugar más frecuentes según el ánimo</string>
     <string name="insight_adv_habit">En números</string>
     <string name="insight_adv_habit_entries">Entradas</string>
     <string name="insight_adv_habit_days">Días escritos</string>
@@ -110,10 +110,10 @@
     <string name="insight_adv_recent_harder">Últimamente no ha sido fácil ☁️</string>
     <string name="insight_adv_recent_steady">Últimamente todo sigue más o menos igual ⛅</string>
     <string name="insight_adv_recent_steady_body">Sin mucha diferencia con los 30 días anteriores.</string>
-    <string name="insight_adv_recent_good_up">Más ánimos positivos que en los 30 días anteriores. %1$d% → %2$d%</string>
-    <string name="insight_adv_recent_good_down">Menos ánimos positivos que en los 30 días anteriores. %1$d% → %2$d%</string>
-    <string name="insight_adv_recent_hard_up">Más ánimos negativos que en los 30 días anteriores. %1$d% → %2$d%</string>
-    <string name="insight_adv_recent_hard_down">Menos ánimos negativos que en los 30 días anteriores. %1$d% → %2$d%</string>
+    <string name="insight_adv_recent_good_up">Más ánimos positivos que en los 30 días anteriores.\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_good_down">Menos ánimos positivos que en los 30 días anteriores.\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_hard_up">Más ánimos negativos que en los 30 días anteriores.\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_hard_down">Menos ánimos negativos que en los 30 días anteriores.\n%1$d% → %2$d%</string>
     <string name="insight_adv_change_hard">Ánimos negativos</string>
     <string name="insight_adv_change_top">Ánimo principal</string>
     <string name="insight_adv_change_before">%1$s →</string>

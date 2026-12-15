@@ -25,8 +25,8 @@ class AndroidPlaceFinder(private val context: Context, private val state: Locati
         state.unavailable()?.let { return it }
         val location = withTimeoutOrNull(LOCATE_TIMEOUT_MILLIS) { currentLocation() } ?: return PlaceLookup.NotFound
         // 주소를 못 찾아도 날씨는 받을 수 있어 위치는 돌려줌
-        val name = if (withName && Geocoder.isPresent()) withTimeoutOrNull(ADDRESS_MILLIS) { address(location) }?.parts()?.label() else null
-        return PlaceLookup.Found(name, GeoPoint(location.latitude, location.longitude))
+        val parts = if (withName && Geocoder.isPresent()) withTimeoutOrNull(ADDRESS_MILLIS) { address(location) }?.parts() else null
+        return PlaceLookup.Found(parts?.label(), GeoPoint(location.latitude, location.longitude), parts?.countryCode)
     }
 
     // 영국은 도시가 locality가 아니라 subAdminArea(Greater London, Edinburgh)로 옴

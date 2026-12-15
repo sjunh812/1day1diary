@@ -45,26 +45,29 @@ internal fun InsightSkeleton(kind: InsightKind, modifier: Modifier = Modifier, d
             SkeletonLine(Modifier.fillMaxWidth(SUMMARY_WIDTH), DiarySpacing.x6)
             Box(Modifier.height(DiarySpacing.x2))
             SkeletonLine(Modifier.width(DiarySpacing.x14 + DiarySpacing.x6))
-            Box(Modifier.height(DiarySpacing.x6))
+            Box(Modifier.height(DiarySpacing.x8))
             SectionLine()
-            Box(Modifier.height(DiarySpacing.x3))
+            Box(Modifier.height(DiarySpacing.x4))
             val wide = kind == InsightKind.Year || kind == InsightKind.All
             FlowSlots(kind.flowSlots(), if (wide) WIDE_COLUMNS else kind.flowSlots())
-            Box(Modifier.height(DiarySpacing.x6))
+            Box(Modifier.height(DiarySpacing.x8))
             if (kind == InsightKind.Year) {
                 SectionLine()
-                Box(Modifier.height(DiarySpacing.x3))
+                Box(Modifier.height(DiarySpacing.x4))
                 SkeletonBlock(Modifier.fillMaxWidth().height(DiarySpacing.x14 * 2), DiaryShapes.r8)
-                Box(Modifier.height(DiarySpacing.x6))
+                Box(Modifier.height(DiarySpacing.x8))
             }
             SectionLine()
+            Box(Modifier.height(DiarySpacing.x1_5))
             repeat(MOOD_ROWS) { MoodRow() }
         }
     }
 }
 
 @Composable
-private fun SectionLine() = SkeletonLine(Modifier.width(DiarySpacing.x14 + DiarySpacing.x10))
+private fun SectionLine() = Box(Modifier.height(DiarySpacing.x6), contentAlignment = Alignment.CenterStart) {
+    SkeletonLine(Modifier.width(DiarySpacing.x14 + DiarySpacing.x10), DiarySpacing.x4)
+}
 
 @Composable
 private fun FlowSlots(slots: Int, columns: Int) {
@@ -94,18 +97,17 @@ private fun MoodRow() {
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3)
     ) {
         SkeletonBlock(Modifier.size(DiaryInsightSize.barFace), DiaryShapes.full)
-        SkeletonLine(Modifier.width(DiarySpacing.x8))
+        SkeletonLine(Modifier.width(DiarySpacing.x8), DiarySpacing.x3_5)
         SkeletonLine(Modifier.weight(1f), DiaryInsightSize.barHeight)
-        SkeletonLine(Modifier.width(DiarySpacing.x10))
+        SkeletonLine(Modifier.width(DiarySpacing.x14), DiarySpacing.x3_5)
     }
 }
 
-/** 고급 통계의 자리: 요즘 기분 카드와 값 줄 묶음 */
+/** 고급 통계의 자리: 값 줄 묶음 */
 @Composable
 internal fun AdvancedSkeleton(modifier: Modifier = Modifier) {
     DiarySkeleton(modifier) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)) {
-            SkeletonBlock(Modifier.fillMaxWidth().height(DiarySpacing.x14 + DiarySpacing.x10), DiaryShapes.r16)
             repeat(VALUE_SECTIONS) {
                 Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
                     SkeletonLine(Modifier.width(DiarySpacing.x14 + DiarySpacing.x10), DiarySpacing.x4)

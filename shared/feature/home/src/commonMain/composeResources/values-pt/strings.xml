@@ -87,11 +87,5 @@
     <string name="streak_share_story">9:16</string>
     <string name="streak_share_square">1:1</string>
     <string name="streak_share_button">Compartilhar</string>
-    <string name="streak_share_failed">Não foi possível criar a imagem. Toque de novo.</string>
-    <string name="streak_share_reward_title">Assista a um anúncio curto para compartilhar</string>
-    <string name="streak_share_reward_body">Você pode compartilhar assim que o anúncio terminar.</string>
-    <string name="streak_share_reward_cancel">Cancelar</string>
-    <string name="streak_share_reward_watch">Assistir ao anúncio</string>
-    <string name="streak_share_remove_ads">Remover anúncios</string>
     <string name="detail_export">Exportar como arquivo</string>
 </resources>

@@ -19,7 +19,7 @@
     <string name="insight_top_even">気分がまんべんなく分かれました</string>
     <string name="insight_mood_join">%1$s、%2$s</string>
     <string name="insight_summary_counts">%1$s・%2$s</string>
-    <string name="insight_count_percent">%1$s件・%2$d%</string>
+    <string name="insight_mood_count">%1$s件</string>
     <string name="insight_year_map">%1$d年の毎日の気分</string>
     <string name="insight_flow_week">毎日の気分</string>
     <string name="insight_flow_month">週別の気分</string>
@@ -101,10 +101,10 @@
     <string name="insight_adv_recent_harder">最近、つらい日が多かったようです ☁️</string>
     <string name="insight_adv_recent_steady">最近はいつもどおりです ⛅</string>
     <string name="insight_adv_recent_steady_body">その前の30日と大きな違いはありません。</string>
-    <string name="insight_adv_recent_good_up">その前の30日よりポジティブな気分が増えました。%1$d% → %2$d%</string>
-    <string name="insight_adv_recent_good_down">その前の30日よりポジティブな気分が減りました。%1$d% → %2$d%</string>
-    <string name="insight_adv_recent_hard_up">その前の30日よりネガティブな気分が増えました。%1$d% → %2$d%</string>
-    <string name="insight_adv_recent_hard_down">その前の30日よりネガティブな気分が減りました。%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_good_up">その前の30日よりポジティブな気分が増えました。\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_good_down">その前の30日よりポジティブな気分が減りました。\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_hard_up">その前の30日よりネガティブな気分が増えました。\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_hard_down">その前の30日よりネガティブな気分が減りました。\n%1$d% → %2$d%</string>
     <string name="insight_adv_change_hard">ネガティブな気分</string>
     <string name="insight_adv_change_top">一番多い気分</string>
     <string name="insight_adv_change_before">%1$s →</string>

@@ -21,10 +21,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,12 +42,9 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
-import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryChip
-import org.sjhstudio.diary.core.designsystem.component.DiarySheetTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryTouchOutset
@@ -60,8 +55,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryStreakSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
-import org.sjhstudio.diary.core.ui.launchSafely
-import org.sjhstudio.diary.core.ui.rememberShareImage
+import org.sjhstudio.diary.core.ui.share.ShareGateHost
 import org.sjhstudio.diary.core.ui.streak.ShareRatio
 import org.sjhstudio.diary.core.ui.streak.StreakShareCanvas
 import org.sjhstudio.diary.feature.home.resources.Res
@@ -69,17 +63,11 @@ import org.sjhstudio.diary.feature.home.resources.streak_share_apricot
 import org.sjhstudio.diary.feature.home.resources.streak_share_background
 import org.sjhstudio.diary.feature.home.resources.streak_share_blossom
 import org.sjhstudio.diary.feature.home.resources.streak_share_button
-import org.sjhstudio.diary.feature.home.resources.streak_share_failed
 import org.sjhstudio.diary.feature.home.resources.streak_share_lavender
 import org.sjhstudio.diary.feature.home.resources.streak_share_mist
 import org.sjhstudio.diary.feature.home.resources.streak_share_night
 import org.sjhstudio.diary.feature.home.resources.streak_share_paper
 import org.sjhstudio.diary.feature.home.resources.streak_share_ratio
-import org.sjhstudio.diary.feature.home.resources.streak_share_remove_ads
-import org.sjhstudio.diary.feature.home.resources.streak_share_reward_body
-import org.sjhstudio.diary.feature.home.resources.streak_share_reward_cancel
-import org.sjhstudio.diary.feature.home.resources.streak_share_reward_title
-import org.sjhstudio.diary.feature.home.resources.streak_share_reward_watch
 import org.sjhstudio.diary.feature.home.resources.streak_share_sage
 import org.sjhstudio.diary.feature.home.resources.streak_share_square
 import org.sjhstudio.diary.feature.home.resources.streak_share_story
@@ -101,46 +89,29 @@ fun StreakShareRoute(
 ) {
     val viewModel = koinViewModel<StreakShareViewModel>(key = target.toString(), parameters = { parametersOf(target) })
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val gate by viewModel.gate.state.collectAsStateWithLifecycle()
     val layer = rememberGraphicsLayer()
-    val shareImage = rememberShareImage()
-    val notify by rememberUpdatedState(showText)
-    val failed = stringResource(Res.string.streak_share_failed)
-    // 공유 요청이 상태라 그림을 담는 중 화면이 다시 만들어져도 새 화면이 이어서 엶
-    LaunchedEffect(state.sharing, layer) {
-        if (!state.sharing) return@LaunchedEffect
-        // 그림을 담지 못해도(메모리 부족 등) 앱을 끄지 않고 알림
-        launchSafely(onFailure = { notify(failed) }) {
-            if (!shareImage(layer.toImageBitmap())) notify(failed)
-        }.join()
-        viewModel.shareOpened()
-    }
     StreakShareScreen(
         state = state,
+        busy = gate.busy,
         layer = layer,
         onBack = onBack,
         onBackground = viewModel::pickBackground,
         onRatio = viewModel::pickRatio,
-        onShare = viewModel::share,
-        onCancelReward = viewModel::cancelReward,
-        onWatch = viewModel::watch,
-        onRemoveAds = viewModel::removeAds,
-        askConsent = askConsent
+        onShare = viewModel.gate::share
     )
-    if (state.adFreeSheet) adFreeSheet(viewModel::adFreeClosed)
+    ShareGateHost(viewModel.gate, layer, adFreeSheet, askConsent, showText)
 }
 
 @Composable
 internal fun StreakShareScreen(
     state: StreakShareUiState,
+    busy: Boolean,
     layer: GraphicsLayer,
     onBack: () -> Unit,
     onBackground: (DiaryShareBackground) -> Unit,
     onRatio: (ShareRatio) -> Unit,
-    onShare: () -> Unit,
-    onCancelReward: () -> Unit,
-    onWatch: () -> Unit,
-    onRemoveAds: () -> Unit,
-    askConsent: @Composable () -> Unit = {}
+    onShare: () -> Unit
 ) {
     val gutter = LocalScreenGutter.current
     Column(
@@ -197,12 +168,9 @@ internal fun StreakShareScreen(
                 .padding(start = gutter, end = gutter, top = DiarySpacing.x8, bottom = DiarySpacing.x6),
             size = DiaryButtonSize.XLarge,
             enabled = state.anniversary != null,
-            loading = state.preparing || state.sharing
+            loading = busy
         )
     }
-    // 광고를 받는 동안만 동의 창을 원함
-    if (state.preparing) askConsent()
-    if (state.rewardSheet) RewardSheet(state.watching, onCancelReward, onWatch, onRemoveAds)
 }
 
 /**
@@ -246,7 +214,7 @@ private fun OptionGroup(label: String, content: @Composable () -> Unit) {
 
 /**
  * 배경 견본. 원 32가 자리라 이름·칩과 왼쪽 끝이 맞음. 누르는 곳은 바깥으로 넓혀 48
- * 옅은 색은 바탕과 갈리게 가는 테두리. 고르면 2 띄운 브랜드색 고리를 원 밖에 그림(쓰기 화면 글자색 견본과 같음)
+ * 바탕과 비슷한 색도 갈리게 `lineStrong` 테두리(다크의 밤, 라이트의 옅은 여섯). 고르면 2 띄운 브랜드색 고리를 원 밖에 그림(쓰기 화면 글자색 견본과 같음)
  */
 @Composable
 private fun Swatch(background: DiaryShareBackground, selected: Boolean, onClick: () -> Unit) {
@@ -269,7 +237,7 @@ private fun Swatch(background: DiaryShareBackground, selected: Boolean, onClick:
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
                 .clip(DiaryShapes.full)
                 .background(background.background)
-                .border(DiarySpacing.hairline, colors.line, DiaryShapes.full)
+                .border(DiarySpacing.hairline, colors.lineStrong, DiaryShapes.full)
         )
     }
 }
@@ -279,32 +247,6 @@ private fun DrawScope.drawRing(color: Color) {
     val ring = DiaryStreakSize.shareSwatchRing.toPx()
     val radius = size.minDimension / 2 + DiarySpacing.x0_5.toPx() + ring / 2
     drawCircle(color, radius = radius, style = Stroke(ring))
-}
-
-/** 무료 사용자의 광고 안내 시트(Figma "광고 안내 시트") */
-@Composable
-private fun RewardSheet(watching: Boolean, onCancel: () -> Unit, onWatch: () -> Unit, onRemoveAds: () -> Unit) {
-    DiaryBottomSheet(
-        onCancel,
-        title = stringResource(Res.string.streak_share_reward_title),
-        description = stringResource(Res.string.streak_share_reward_body)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
-            DiaryButtonPair(
-                secondary = stringResource(Res.string.streak_share_reward_cancel),
-                onSecondary = onCancel,
-                primary = stringResource(Res.string.streak_share_reward_watch),
-                onPrimary = onWatch,
-                size = DiaryButtonSize.XLarge,
-                primaryLoading = watching
-            )
-            DiarySheetTextButton(
-                stringResource(Res.string.streak_share_remove_ads),
-                onRemoveAds,
-                Modifier.align(Alignment.CenterHorizontally)
-            )
-        }
-    }
 }
 
 private fun DiaryShareBackground.label(): StringResource = when (this) {

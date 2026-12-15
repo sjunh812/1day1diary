@@ -12,16 +12,25 @@ final class DriveFlow: DeviceTestCase {
         app.launch()
         sleep(2)
         handleSystemAlert()
+        // 연결돼 있으면 켤 때 다른 기기 백업 안내가 홈을 덮음
+        if element(foundTitle).waitForExistence(timeout: 8) { tap("나중에") }
         openBackup()
         connectIfNeeded()
-        // 연결하면 드라이브에 있던 다른 기기 백업을 알려 줌. 받지 않음
-        if element(foundTitle).waitForExistence(timeout: 8) {
-            shot("found-sheet")
-            tap("나중에")
-        }
-        // 연결 직후 첫 백업이 저절로 돌 수 있어 단추가 있으면만 누름
+        // 연결 직후 드라이브의 백업을 찾는 동안 단추가 잠김. 다른 기기 백업 안내가 뜨면 받지 않음
+        let found = element(foundTitle)
         let now = element("지금 백업")
-        if now.waitForExistence(timeout: 5), now.isEnabled { now.tap() }
+        let searchDeadline = Date().addingTimeInterval(120)
+        while Date() < searchDeadline {
+            if found.exists {
+                shot("found-sheet")
+                tap("나중에")
+                sleep(1)
+            } else if now.exists, now.isEnabled {
+                now.tap()
+                break
+            }
+            sleep(2)
+        }
         shot("backup-started")
         let done = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "모두 백업했어요", "사진까지 모두")).firstMatch

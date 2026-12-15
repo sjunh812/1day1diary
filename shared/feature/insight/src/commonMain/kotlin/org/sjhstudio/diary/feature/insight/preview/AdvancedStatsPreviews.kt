@@ -16,6 +16,7 @@ import org.sjhstudio.diary.core.model.StatsChange
 import org.sjhstudio.diary.core.model.StatsSnapshot
 import org.sjhstudio.diary.core.model.ToneShare
 import org.sjhstudio.diary.core.model.Weather
+import org.sjhstudio.diary.feature.insight.AdvancedState
 import org.sjhstudio.diary.feature.insight.AdvancedStatsScreen
 
 private val Sample =
@@ -26,7 +27,6 @@ private val Sample =
                 StatsSnapshot(ToneShare(70, 160, 41), Mood.MEH, 118, 160, 38_400, 180),
                 StatsSnapshot(ToneShare(99, 190, 33), Mood.GOOD, 143, 186, 148_210, 212)
             ),
-        recent = RecentMood(MoodTrend.BETTER, ToneShare(12, 27, 8), ToneShare(18, 29, 5)),
         weekdays =
             mapOf(
                 DayOfWeek.SUNDAY to ToneShare(3, 27, 12),
@@ -49,10 +49,16 @@ private val Sample =
         habit = RecordHabit(186, 143, 21, 48_210, 212, DayPart.EVENING)
     )
 
+private val Better = RecentMood(MoodTrend.BETTER, ToneShare(12, 27, 8), ToneShare(18, 29, 5))
+
+private val Harder = RecentMood(MoodTrend.HARDER, ToneShare(18, 29, 5), ToneShare(10, 27, 13))
+
+private val Steady = RecentMood(MoodTrend.STEADY, ToneShare(12, 27, 8), ToneShare(13, 28, 8))
+
 @Composable
-private fun Stats(dark: Boolean, stats: AdvancedStats?, period: AdvancedPeriod = AdvancedPeriod.THIS_YEAR, failed: Boolean = false) =
+private fun Stats(dark: Boolean, stats: AdvancedStats?, recent: RecentMood? = Better, failed: Boolean = false) =
     DiaryTheme(darkTheme = dark) {
-        AdvancedStatsScreen(period, stats, {}, {}, {}, failed = failed)
+        AdvancedStatsScreen(AdvancedState(AdvancedPeriod.THIS_YEAR, stats, failed, recent), {}, {}, {})
     }
 
 @Preview(name = "고급 통계 · 라이트", locale = "ko", widthDp = 390, heightDp = 1500)
@@ -65,11 +71,11 @@ private fun AdvancedDark() = Stats(true, Sample)
 
 @Preview(name = "고급 통계 · 요즘 기분이 무거움", locale = "ko", widthDp = 390, heightDp = 1500)
 @Composable
-private fun AdvancedHarder() = Stats(false, Sample.copy(recent = RecentMood(MoodTrend.HARDER, ToneShare(18, 29, 5), ToneShare(10, 27, 13))))
+private fun AdvancedHarder() = Stats(false, Sample, Harder)
 
 @Preview(name = "고급 통계 · 요즘 기분이 비슷함", locale = "ko", widthDp = 390, heightDp = 1500)
 @Composable
-private fun AdvancedSteady() = Stats(false, Sample.copy(recent = RecentMood(MoodTrend.STEADY, ToneShare(12, 27, 8), ToneShare(13, 28, 8))))
+private fun AdvancedSteady() = Stats(false, Sample, Steady)
 
 // 1등이 같은 %로 둘 이상이면 결론 줄이 없음
 @Preview(name = "고급 통계 · 상황별 결론 없음", locale = "ko", widthDp = 390, heightDp = 1500)
@@ -78,11 +84,11 @@ private fun AdvancedNoLeader() = Stats(false, Sample.copy(weekdays = DayOfWeek.e
 
 @Preview(name = "고급 통계 · 일기가 적음", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun AdvancedFew() = Stats(false, Sample.copy(habit = RecordHabit(3, 3, 2, 120, 0, DayPart.EVENING)))
+private fun AdvancedFew() = Stats(false, Sample.copy(habit = RecordHabit(3, 3, 2, 120, 0, DayPart.EVENING)), recent = null)
 
 @Preview(name = "고급 통계 · 기분을 안 고름", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun AdvancedNoMoods() = Stats(false, Sample.copy(moodEntries = 2, recent = null, company = emptyList()))
+private fun AdvancedNoMoods() = Stats(false, Sample.copy(moodEntries = 2, company = emptyList()), recent = null)
 
 @Preview(name = "고급 통계 · 불러오는 중", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
@@ -94,8 +100,8 @@ private fun AdvancedWide() = Stats(false, Sample)
 
 @Preview(name = "고급 통계 · 읽지 못함", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun AdvancedFailedLight() = Stats(false, null, failed = true)
+private fun AdvancedFailedLight() = Stats(false, null, recent = null, failed = true)
 
 @Preview(name = "고급 통계 · 읽지 못함 · 다크", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun AdvancedFailedDark() = Stats(true, null, failed = true)
+private fun AdvancedFailedDark() = Stats(true, null, recent = null, failed = true)

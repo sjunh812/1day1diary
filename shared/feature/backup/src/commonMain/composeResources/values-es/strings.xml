@@ -92,9 +92,6 @@
     <string name="restore_settings_note">La fuente, el tamaño del texto del diario, la apariencia, el color del tema, el tema de ánimo, la vista de lista y el recordatorio también cambian a los de la copia.</string>
     <string name="restore_no_space">Necesitas %1$s más de espacio para las fotos. Libera espacio en este dispositivo y vuelve a intentarlo.</string>
     <string name="restore_merge">Combinar</string>
-    <string name="restore_size_gb">%1$s GB</string>
-    <string name="restore_size_mb">%1$s MB</string>
-    <string name="restore_size_kb">%1$s KB</string>
     <string name="restore_running_title">Restaurando tu diario</string>
     <string name="restore_waiting_body">Empezaremos cuando termine la copia.</string>
     <string name="restore_merging_body">Combinando tus entradas.</string>

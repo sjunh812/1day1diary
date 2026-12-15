@@ -115,7 +115,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :composeApp:installDebug
 The same checks as CI: formatting, design tokens, coroutine safety, string resources, unused imports, detekt, Android Lint, tests on both platforms, and the build.
 
 ```bash
-./gradlew spotlessCheck designTokenCheck coroutineSafetyCheck stringResourceCheck unusedImportCheck detekt :composeApp:lint allTests assembleDebug
+./gradlew spotlessCheck designTokenCheck coroutineSafetyCheck stringResourceCheck unusedImportCheck detekt :composeApp:lint allTests :composeApp:assembleDebug
 ```
 
 iOS needs Xcode and xcodegen.

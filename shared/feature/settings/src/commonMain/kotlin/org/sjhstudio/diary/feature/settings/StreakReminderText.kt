@@ -5,7 +5,7 @@ import org.jetbrains.compose.resources.getString
 import org.sjhstudio.diary.core.model.ReminderText
 import org.sjhstudio.diary.core.model.StreakReminderBody
 import org.sjhstudio.diary.core.model.StreakReminderCopy
-import org.sjhstudio.diary.core.ui.grouped
+import org.sjhstudio.diary.core.ui.groupedText
 import org.sjhstudio.diary.feature.settings.resources.Res
 import org.sjhstudio.diary.feature.settings.resources.streak_notify_first
 import org.sjhstudio.diary.feature.settings.resources.streak_notify_gentle
@@ -17,7 +17,7 @@ import org.sjhstudio.diary.feature.settings.resources.streak_notify_week
 
 /** 연속 알림 문구(스펙 016 FR-008). 숫자만 넣고 일기 내용은 넣지 않음 */
 suspend fun streakReminderText(copy: StreakReminderCopy): ReminderText {
-    val title = getPluralString(Res.plurals.streak_notify_title, copy.days, copy.days.grouped())
+    val title = getPluralString(Res.plurals.streak_notify_title, copy.days, copy.days.groupedText())
     val body =
         when (val kind = copy.body) {
             StreakReminderBody.FirstDay -> getString(Res.string.streak_notify_first)
@@ -28,7 +28,7 @@ suspend fun streakReminderText(copy: StreakReminderCopy): ReminderText {
                 if (kind.isWeek) {
                     getString(Res.string.streak_notify_week)
                 } else {
-                    getPluralString(Res.plurals.streak_notify_milestone, kind.days, kind.days.grouped())
+                    getPluralString(Res.plurals.streak_notify_milestone, kind.days, kind.days.groupedText())
                 }
 
             StreakReminderBody.KeepGoing -> getString(Res.string.streak_notify_keep)

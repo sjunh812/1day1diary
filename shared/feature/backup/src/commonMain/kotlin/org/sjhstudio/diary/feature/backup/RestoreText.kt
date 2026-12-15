@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.feature.backup
 
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -10,10 +9,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.model.BackupEntry
 import org.sjhstudio.diary.core.model.PLATFORM_LEGACY
-import org.sjhstudio.diary.core.ui.ByteUnit
-import org.sjhstudio.diary.core.ui.byteSize
 import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
+import org.sjhstudio.diary.core.ui.sizeText
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.restore_count_entries
 import org.sjhstudio.diary.feature.backup.resources.restore_count_photos
@@ -23,9 +21,6 @@ import org.sjhstudio.diary.feature.backup.resources.restore_group_legacy
 import org.sjhstudio.diary.feature.backup.resources.restore_join
 import org.sjhstudio.diary.feature.backup.resources.restore_platform_android
 import org.sjhstudio.diary.feature.backup.resources.restore_platform_ios
-import org.sjhstudio.diary.feature.backup.resources.restore_size_gb
-import org.sjhstudio.diary.feature.backup.resources.restore_size_kb
-import org.sjhstudio.diary.feature.backup.resources.restore_size_mb
 import org.sjhstudio.diary.feature.backup.resources.restore_unit_photos
 import org.sjhstudio.diary.feature.backup.resources.restore_when
 
@@ -65,16 +60,6 @@ internal fun countsText(entry: BackupEntry): String = stringResource(
 internal fun photosToReceive(photos: Int, bytes: Long): String {
     val count = pluralStringResource(Res.plurals.restore_unit_photos, photos, photos.grouped())
     return if (photos == 0) count else stringResource(Res.string.restore_join, count, sizeText(bytes))
-}
-
-@Composable
-internal fun sizeText(bytes: Long): String {
-    val size = byteSize(bytes)
-    return when (size.unit) {
-        ByteUnit.KB -> stringResource(Res.string.restore_size_kb, size.value)
-        ByteUnit.MB -> stringResource(Res.string.restore_size_mb, size.value)
-        ByteUnit.GB -> stringResource(Res.string.restore_size_gb, size.value)
-    }
 }
 
 internal const val LOADING_DEVICES = 2

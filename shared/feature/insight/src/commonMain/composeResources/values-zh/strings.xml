@@ -19,7 +19,7 @@
     <string name="insight_top_even">各種心情的次數差不多</string>
     <string name="insight_mood_join">%1$s、%2$s</string>
     <string name="insight_summary_counts">%1$s · %2$s</string>
-    <string name="insight_count_percent">%1$s篇 · %2$d%</string>
+    <string name="insight_mood_count">%1$s篇</string>
     <string name="insight_year_map">%1$d年每天的心情</string>
     <string name="insight_flow_week">每天的心情</string>
     <string name="insight_flow_month">每週最常見的心情</string>
@@ -66,7 +66,7 @@
     <string name="insight_adv_when_hard_weather">負面心情最多：%1$s</string>
     <string name="insight_adv_when_good_place">正面心情最多：%1$s</string>
     <string name="insight_adv_when_hard_place">負面心情最多：%1$s</string>
-    <string name="insight_adv_company">各心情的天氣、星期與地點</string>
+    <string name="insight_adv_company">各心情最常見的天氣、星期與地點</string>
     <string name="insight_adv_habit">日記數據</string>
     <string name="insight_adv_habit_entries">日記</string>
     <string name="insight_adv_habit_days">寫日記的天數</string>
@@ -101,10 +101,10 @@
     <string name="insight_adv_recent_harder">最近過得不太輕鬆 ☁️</string>
     <string name="insight_adv_recent_steady">最近和之前差不多 ⛅</string>
     <string name="insight_adv_recent_steady_body">和前30天沒有太大差別。</string>
-    <string name="insight_adv_recent_good_up">正面心情比前30天多。%1$d% → %2$d%</string>
-    <string name="insight_adv_recent_good_down">正面心情比前30天少。%1$d% → %2$d%</string>
-    <string name="insight_adv_recent_hard_up">負面心情比前30天多。%1$d% → %2$d%</string>
-    <string name="insight_adv_recent_hard_down">負面心情比前30天少。%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_good_up">正面心情比前30天多。\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_good_down">正面心情比前30天少。\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_hard_up">負面心情比前30天多。\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_hard_down">負面心情比前30天少。\n%1$d% → %2$d%</string>
     <string name="insight_adv_change_hard">負面心情</string>
     <string name="insight_adv_change_top">最常見的心情</string>
     <string name="insight_adv_change_before">%1$s →</string>

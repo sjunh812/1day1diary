@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="badges_title">Insignias</string>
+    <string name="badges_heading">%2$d de %1$d conseguidas</string>
+    <string name="badges_heading_all">Conseguiste las %1$d</string>
+    <plurals name="badges_fresh_count"><item quantity="one">Tienes %1$d insignia nueva.</item><item quantity="other">Tienes %1$d insignias nuevas.</item></plurals>
+    <string name="badges_fresh_badge">Nueva</string>
+    <string name="badges_group_steady">Constancia</string>
+    <string name="badges_group_moment">Momentos especiales</string>
+    <string name="badges_group_time_weather">Hora y clima</string>
+    <string name="badges_group_season">Estaciones</string>
+    <string name="badges_group_record">Contenido</string>
+    <string name="badges_group_use">Aprovechar la app</string>
+    <string name="badges_group_hidden">Insignias ocultas</string>
+    <string name="badges_group_count">%1$d/%2$d</string>
+    <string name="badges_tier_line">Nivel %1$d/%2$d</string>
+    <plurals name="badges_years"><item quantity="one">%1$d año</item><item quantity="other">%1$d años</item></plurals>
+    <string name="badges_progress">%1$s/%2$s</string>
+    <string name="badges_hidden_unknown">Insignia oculta</string>
+    <string name="badges_tier_days">%1$s días</string>
+    <string name="badges_tier_entries">%1$s entradas</string>
+    <string name="badge_received">Conseguida el</string>
+    <plurals name="badge_left_days"><item quantity="one">Insignia de %1$s días: falta %2$s</item><item quantity="other">Insignia de %1$s días: faltan %2$s</item></plurals>
+    <plurals name="badge_left_entries"><item quantity="one">Insignia de %1$s entradas: falta %2$s</item><item quantity="other">Insignia de %1$s entradas: faltan %2$s</item></plurals>
+    <string name="badge_tier_done">Llegaste al último nivel</string>
+    <string name="badge_progress_label">Progreso</string>
+    <string name="badge_not_yet">Aún no la tienes</string>
+    <string name="badge_not_found">Aún no la encontraste</string>
+    <string name="badge_hint">Pista: %1$s</string>
+    <string name="badge_collect_together">Colecciona también estas</string>
+    <string name="badge_related_hidden">Otras insignias ocultas</string>
+    <string name="badge_share">Compartir</string>
+    <string name="badge_flip">Girar</string>
+    <string name="badge_last_year">Tu entrada de este día el año pasado</string>
+    <string name="badges_chip_label">Insignias</string>
+    <string name="badges_chip_count">%2$d de %1$d</string>
+    <string name="badges_chip_earned">%1$d</string>
+    <string name="badge_receive_one">Conseguiste la insignia %1$s</string>
+    <string name="badge_receive_many">Conseguiste %1$d insignias</string>
+    <string name="badge_receive_names_more">%1$s y %2$d más</string>
+    <string name="badge_receive_more">+%1$d</string>
+    <string name="badge_receive_confirm">OK</string>
+    <string name="badge_receive_go">Ver insignias</string>
+    <string name="badge_share_title">Compartir</string>
+    <string name="badge_share_card">Tarjeta</string>
+    <string name="badge_share_sticker">Sticker</string>
+    <string name="badge_share_sticker_note">El fondo es transparente, así que puedes ponerlo sobre una foto.</string>
+    <string name="badge_toast_view">Ver</string>
+</resources>

@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -80,15 +81,13 @@ fun DiaryTabTopBar(
     val full by remember { derivedStateOf { progress() >= 1f } }
     // 선과 바탕은 창 너비 끝까지, 글과 단추는 아래 내용 칸 너비에 맞춤
     Column(modifier.fillMaxWidth().background(colors.canvas), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(
-            Modifier
+        TopBarRow(
+            modifier = Modifier
                 .widthIn(max = contentMaxWidth)
                 .fillMaxWidth()
                 .height(DiarySpacing.tabTitleTop)
                 .padding(start = LocalScreenGutter.current, end = DiarySpacing.x2),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+            start = {
                 SmallTitleRow(title, onTitleClick, half, progress, accessory)
                 if (leading != null && !half) {
                     // 작은 제목과 반대로 반까지 흐려지고, 반을 넘으면 빠져 화면 읽기와 누르기에서도 사라짐
@@ -101,10 +100,30 @@ fun DiaryTabTopBar(
                         leading()
                     }
                 }
-            }
-            actions()
-        }
+            },
+            actions = actions
+        )
         Box(Modifier.fillMaxWidth().height(DiarySpacing.hairline).alpha(if (full) 1f else 0f).background(colors.line))
+    }
+}
+
+/** 왼쪽 칸과 오른쪽 단추 줄. 긴 언어·큰 글자에서 단추가 왼쪽 칸의 가장 좁은 폭까지 밀고 들어오지 않음 */
+@Composable
+private fun TopBarRow(start: @Composable BoxScope.() -> Unit, actions: @Composable RowScope.() -> Unit, modifier: Modifier = Modifier) {
+    Layout(
+        content = {
+            Box(contentAlignment = Alignment.CenterStart, content = start)
+            Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+        },
+        modifier = modifier
+    ) { (left, right), constraints ->
+        val reserved = left.minIntrinsicWidth(constraints.maxHeight) + DiarySpacing.x2.roundToPx()
+        val actionsRow = right.measure(constraints.copy(minWidth = 0, maxWidth = (constraints.maxWidth - reserved).coerceAtLeast(0)))
+        val startBox = left.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth - actionsRow.width))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            startBox.placeRelative(0, (constraints.maxHeight - startBox.height) / 2)
+            actionsRow.placeRelative(constraints.maxWidth - actionsRow.width, (constraints.maxHeight - actionsRow.height) / 2)
+        }
     }
 }
 

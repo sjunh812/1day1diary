@@ -20,6 +20,7 @@ import org.sjhstudio.diary.app.resources.streak_toast_two
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.model.badge.NewBadge
 
 /** 연속 토스트 문구를 일수에 맞게 고르고, [기록 보기]를 눌렀을 때만 시트를 열게 넘김 */
 @OptIn(ExperimentalTestApi::class)
@@ -31,6 +32,7 @@ class StreakNewsHostUiTest {
         override val news: StateFlow<ShownNews?> = shown
         override val card: StateFlow<AnniversaryCardState?> = MutableStateFlow(null)
         override val sheet: StateFlow<Boolean> = MutableStateFlow(false)
+        override val badgeCard: StateFlow<List<NewBadge>?> = MutableStateFlow(null)
 
         override fun newsClosed(id: Long, openSheet: Boolean) {
             closed += id to openSheet
@@ -38,6 +40,8 @@ class StreakNewsHostUiTest {
         }
 
         override fun cardClosed() = Unit
+
+        override fun badgeCardClosed() = Unit
 
         override fun openSheet() = Unit
 

@@ -1,10 +1,12 @@
 # 스토어 등록 문구
 
-두 스토어에 지금 올라가 있는 글이다. 기준은 Android 2.4.0 (53), iOS 2.4.1 (55)다. 출시 나라는 Play 116곳, App Store 123곳이다.
+두 스토어에 지금 올라가 있는 글이다. 지금 스토어 판은 Android·iOS 모두 2.6.0 (62)다. 출시 나라는 Play 116곳, App Store 123곳이다.
 아래 코드 블록은 스토어에 넣은 글 그대로다. 고치면 스토어와 이 문서를 함께 고친다. 지난 글은 git 기록에 있다.
 
+2.7.0에 넣을 홍보 문구·간단한 설명·자세한 설명·맞춤 페이지 글은 [copy-review-2.7.0.md](copy-review-2.7.0.md)와 [copy-translations-2.7.0.md](copy-translations-2.7.0.md)에 있다. 스토어에 넣을 때 아래 글을 그 글로 바꾸고 두 파일을 지운다.
+
 - 없는 기능(위젯, 동기화, 스티커)과 순위·수상·할인 표현은 쓰지 않는다(Play 메타데이터 정책).
-- 한국어·영어·일본어 말고 다섯 언어(중국어 번체·스페인어·포르투갈어·독일어·프랑스어)는 맨 아래 "다른 언어"에 모았다. 원어민 검수 전이다. 다음 업데이트에 넣을 간체 중국어도 그 아래에 있다.
+- 한국어·영어·일본어 말고 여섯 언어(중국어 번체·간체, 스페인어, 포르투갈어, 독일어, 프랑스어)는 맨 아래 "다른 언어"에 모았다. 원어민 검수 전이다.
 
 ## 이름
 
@@ -760,6 +762,55 @@ Vos entrées et photos restent sur votre appareil et dans votre propre Google Dr
 
 日記·一行日記는 ja와 zh-TW 두 곳에 있다. 콘솔이 막지 않았고, 어느 쪽에 걸려도 사용자는 자기 언어 글과 그림을 본다.
 
+## App Store 피처링 요청
+
+App Store Connect 앱 > 피처링 > 피처링 요청에 넣는다. Apple 에디터가 읽으므로 영어로 쓴다. 칸과 한도는 [Nominations template](https://developer.apple.com/help/app-store-connect/reference/nominations/nominations-template/)과 [Nominate your app for featuring](https://developer.apple.com/help/app-store-connect/manage-featuring-nominations/nominate-your-app-for-featuring/)을 따른다(이름 60자, 설명 1,000자, 도움이 될 내용 500자, 추가 자료 링크 5개까지). 제출 뒤에는 유형과 관련 앱만 못 바꾸고 나머지는 고칠 수 있다.
+
+### 배지 모으기 (2.7.0, 아직 내지 않음)
+
+- **언제 내나:** 업데이트 예정일 2026-12-16(수)에 맞춰 바로 낸다. Apple은 3주 전을 권하는데 사흘 앞이라 뽑힐 가능성은 낮다. 그래도 게시일을 기간으로 두면 연말 이야기에 들 수 있어 낸다. 업데이트가 밀리면 게시일만 고친다.
+- **유형:** App Enhancements
+- **게시일:** 2026-12-16 ~ 2027-01-15. 크리스마스와 새해 첫날 한정 배지가 이 기간에 있다.
+- **플랫폼:** iOS (iPhone), iOS (iPad)
+- **나라·현지화:** 판매 중인 나라와 현지화를 양식이 알아서 고른다. 그대로 둔다.
+- **처음 몇 나라부터 출시:** No / **새 앱 내 이벤트:** No / **사전 주문:** No
+- **추가 자료:** App Store 페이지 `https://apps.apple.com/app/id6835116731`. 소개 영상이 생기면 공개 주소를 더한다.
+
+**이름**
+
+```text
+Badges: 60 ways to celebrate your journaling
+```
+
+뜻: 배지: 일기 쓰는 습관을 축하하는 60가지 방법
+
+**설명**
+
+```text
+1Day1Diary now rewards the way you write, not just how often. Version 2.7 adds 60 badges, earned with free features only.
+
+- Moments: write before 7 a.m., on a rainy night, on the first snow, in every season, or on Christmas and New Year's Day (limited-time badges).
+- Habits: daily-writing and entry-count badges climb from bronze to silver, gold, platinum and prism.
+- 14 hidden badges, each with a playful hint, wait to be discovered.
+- Existing users get badges from past entries right after updating, dated to the day they earned them.
+
+Badges never disappear, and we never reward a good or bad mood. Writing should feel safe, not like a test.
+
+Open a badge and drag it to spin the metal medal, with a light sheen and a soft haptic tick as it flips. Share a badge as a card or a sticker: the image holds only the badge, its name and the date, never your diary.
+
+No account, no server. Diaries stay on the device and in the user's own backup. Available in 9 languages on iPhone and iPad.
+```
+
+뜻: 이제 1일 1일기는 얼마나 자주 썼는지뿐 아니라 어떻게 썼는지도 축하해요. 2.7에 무료 기능만으로 받는 배지 60개가 생겼어요. 아침 7시 전, 비 오는 밤, 첫눈, 계절마다, 크리스마스와 새해 첫날(기간 한정). 매일 쓰기·쌓인 일기 배지는 동 → 은 → 금 → 플래티넘 → 무지갯빛으로 올라가요. 숨은 배지 14개는 재치 있는 힌트만 보여요. 기존 사용자는 업데이트하자마자 지난 일기로 배지를 받고, 받은 날은 실제로 조건을 채운 날이에요. 받은 배지는 사라지지 않고, 기분이 좋은지 나쁜지에는 상을 주지 않아요. 배지를 열어 끌면 금속 메달이 빛과 가벼운 진동과 함께 돌아가요. 카드나 스티커로 공유해도 이미지에는 배지, 이름, 받은 날만 들어가요. 계정도 서버도 없이 일기는 기기와 사용자 본인 백업에만 있어요. 9개 언어, 아이폰과 아이패드.
+
+**도움이 될 내용**
+
+```text
+Indie app by a solo developer in Korea, rebuilt from scratch in 2026 and new to the App Store this year. Badge design was guided by Apple Fitness awards: retroactive awards, limited editions and personal bests. Badges are judged on-device; only the fact that a badge was earned is stored and included in the user's own backup. Sharing a badge never includes diary text, photos or places.
+```
+
+뜻: 한국의 1인 개발자가 만든 앱으로, 2026년에 처음부터 다시 만들어 올해 App Store에 처음 냈어요. 배지는 Apple Fitness 어워드(지난 기록 소급, 한정판, 개인 기록)를 참고했어요. 판정은 기기 안에서만 하고, 남기는 것은 받은 사실뿐이며 사용자 본인 백업에 들어가요. 배지 공유에는 일기 글, 사진, 장소가 들어가지 않아요.
+
 ## App Store 앱 내 이벤트
 
 아직 올린 것이 없다. 정말 기간이 정해진 일만 올린다. 늘 있는 기능을 이벤트로 포장하면 반려된다([Apple 배지](https://developer.apple.com/help/app-store-connect/reference/in-app-events/in-app-event-badges), [Phiture](https://phiture.com/mobilegrowthstack/in-app-events-how-to-get-approved/)). 기간은 31일까지, 공개는 시작 14일 전부터다. 카드 그림은 16:9(1920×1080 이상), 상세 그림은 9:16(1080×1920 이상)이다.
@@ -812,6 +863,67 @@ App Store 줄인 설명(구독 55자, 비소모품 45자 안): Plus는 zh 無廣
 - 리뷰 창은 적지 않는다. 스토어가 띄울지 정하므로 약속이 될 수 있다.
 - Play 출시 노트 칸에는 언어 태그째 붙여 넣는다. `<b>`는 글자로 보일 수 있어 쓰지 않는다.
 - 간체(Play `zh-CN`, App Store 중국어(간체))는 간체 화면이 든 판부터 쓴다.
+
+### 2.7.0 (아직 내지 않음)
+
+사용자 확정(2026-12-16). 배지, 돌아보기, 안정성 세 줄이다. 한국어 말고 여덟 언어는 원어민 검수 전이다.
+
+```text
+<ko-KR>
+[버전 2.7.0]
+• 배지가 생겼어요. 일기를 쓰며 하나씩 모아보세요.
+• 돌아보기 화면을 더 보기 편하게 바꿨어요.
+• 앱 안정성을 개선했어요.
+</ko-KR>
+<en-US>
+[Version 2.7.0]
+• You can now earn badges as you write.
+• The Insights tab is easier to read.
+• Improved app stability.
+</en-US>
+<ja-JP>
+[バージョン 2.7.0]
+• バッジが登場しました。日記を書きながら集めてみてください。
+• ふりかえりが見やすくなりました。
+• アプリの安定性を改善しました。
+</ja-JP>
+<zh-TW>
+[版本 2.7.0]
+• 現在寫日記就能收集徽章。
+• 「回顧」畫面更清楚易讀。
+• 提升了 App 的穩定性。
+</zh-TW>
+<zh-CN>
+[版本 2.7.0]
+• 现在写日记就能收集徽章。
+• “回顾”页面更清晰易读。
+• 提升了应用的稳定性。
+</zh-CN>
+<es-419>
+[Versión 2.7.0]
+• Ahora ganas insignias al escribir en tu diario.
+• La pestaña Resumen ahora es más fácil de leer.
+• Mejoramos la estabilidad de la app.
+</es-419>
+<pt-BR>
+[Versão 2.7.0]
+• Agora você ganha insígnias ao escrever no diário.
+• A aba Insights ficou mais fácil de ler.
+• Melhoramos a estabilidade do app.
+</pt-BR>
+<de-DE>
+[Version 2.7.0]
+• Beim Schreiben sammelst du jetzt Abzeichen.
+• Der Rückblick ist jetzt übersichtlicher.
+• Die App läuft jetzt stabiler.
+</de-DE>
+<fr-FR>
+[Version 2.7.0]
+• Gagnez désormais des badges en écrivant.
+• L’onglet Bilan est plus facile à lire.
+• Stabilité de l’app améliorée.
+</fr-FR>
+```
 
 ### 2.6.0 (62)
 
@@ -1038,22 +1150,25 @@ Play 프로덕션(8개 언어)과 App Store 9개 현지화(영국 영어는 미�
 
 ### Remote Config 업데이트 요약
 
-홈 카드 "새 버전이 나왔어요" 아래 줄이다. 줄마다 "•"로 한 가지씩 쓴다. 2.4.0 값을 게시했다(config v6, 2026-12-04). 간체 키는 빈 값으로 더했다(config v7, 2026-12-06). 2.5.0 값을 게시했다(config v8, 2026-12-07). 아래 2.6.0 값은 두 스토어에 2.6.0이 열린 뒤 게시한다(사용자 확정 2026-12-09).
+홈 카드 "새 버전이 나왔어요" 아래 줄이다. 줄마다 "•"로 한 가지씩 쓴다. 2.4.0 값을 게시했다(config v6, 2026-12-04). 간체 키는 빈 값으로 더했다(config v7, 2026-12-06). 2.5.0 값을 게시했다(config v8, 2026-12-07). 2.6.0 값을 게시했다(config v9, 2026-12-10). 카드는 스토어에 새 버전이 열린 기기에서만 떠서 심사 중에 게시했다(사용자 확인).
+
+아래는 2.7.0 값이고 아직 게시하지 않았다(콘솔은 2.6.0 값). 두 스토어에 2.7.0이 열리면 `update_min_version`과 함께 게시한다(2026-12-15 사용자 결정, 게시 전에 한 번 더 확인받는다). 강제 카드에서는 이 두 줄 아래에 "꼭 업데이트해 주세요. 일기는 그대로 남아요."가 이어진다. 한국어 말고 여덟 언어는 원어민 검수 전이다.
 
 이 값은 이미 설치된 옛 앱도 읽으므로, 콘솔 값에 **실제 줄바꿈**을 넣는다. `\n`을 글자로 적으면 옛 앱에 "\n"이 그대로 보인다. 아래 표의 ⏎ 자리가 줄바꿈이다.
 
 | 키 | 값 |
 | --- | --- |
-| `update_note_version` | 2.6.0 |
-| `update_note_ko` | • 일기를 PDF나 텍스트 파일로 내보낼 수 있어요. ⏎ • 앱 안정성을 개선했어요. |
-| `update_note_en` | • You can export your diary as a PDF or text file. ⏎ • Improved app stability. |
-| `update_note_ja` | • 日記をPDFやテキストファイルにエクスポートできます。 ⏎ • アプリの安定性を改善しました。 |
-| `update_note_zh_Hant` | • 可以把日記匯出成 PDF 或文字檔。 ⏎ • 提升了 App 的穩定性。 |
-| `update_note_zh_Hans` | • 可以把日记导出为 PDF 或文本文件。 ⏎ • 提升了应用的稳定性。 |
-| `update_note_es` | • Puedes exportar tu diario a un archivo PDF o de texto. ⏎ • Mejoramos la estabilidad de la app. |
-| `update_note_pt` | • Você pode exportar seu diário em arquivo PDF ou de texto. ⏎ • Melhoramos a estabilidade do app. |
-| `update_note_de` | • Du kannst dein Tagebuch als PDF- oder Textdatei exportieren. ⏎ • Die App läuft jetzt stabiler. |
-| `update_note_fr` | • Vous pouvez exporter votre journal en fichier PDF ou texte. ⏎ • Stabilité de l’app améliorée. |
+| `update_note_version` | 2.7.0 |
+| `update_min_version` | 2.7.0 |
+| `update_note_ko` | • 배지가 생겼어요🏅 일기를 쓰며 하나씩 모아보세요. ⏎ • 앱 안정성을 개선했어요. |
+| `update_note_en` | • You can now earn badges🏅 as you write. ⏎ • Improved app stability. |
+| `update_note_ja` | • 日記を書いてバッジ🏅を集められます。 ⏎ • アプリの安定性を改善しました。 |
+| `update_note_zh_Hant` | • 現在寫日記就能收集徽章🏅。 ⏎ • 提升了 App 的穩定性。 |
+| `update_note_zh_Hans` | • 现在写日记就能收集徽章🏅。 ⏎ • 提升了应用的稳定性。 |
+| `update_note_es` | • Ahora ganas insignias🏅 al escribir en tu diario. ⏎ • Mejoramos la estabilidad de la app. |
+| `update_note_pt` | • Agora você ganha insígnias🏅 ao escrever no diário. ⏎ • Melhoramos a estabilidade do app. |
+| `update_note_de` | • Beim Schreiben sammelst du jetzt Abzeichen🏅. ⏎ • Die App läuft jetzt stabiler. |
+| `update_note_fr` | • Gagnez désormais des badges🏅 en écrivant. ⏎ • Stabilité de l’app améliorée. |
 
 ## 스크린샷
 
@@ -1098,15 +1213,20 @@ Play 프로덕션(8개 언어)과 App Store 9개 현지화(영국 영어는 미�
 1. 캡처: `sh scripts/store/store_shots.sh phone|ipad <UDID> <언어> [land] <결과 폴더>`. develop 개발 빌드를 견본 전용 시뮬레이터(iPhone 17 Pro Max, iPad Pro 13")에 깔고 찍는다. 스크립트가 `seed_ios.py … mood`, `seed_extra.py`로 견본을 넣고 `seed_prefs.py`로 백업을 켜고 맥락 팁을 본 것으로 둔다. Plus 테마는 실행 인자 `-diaryPlan PLUS`로 연다. 원본은 `docs/store/source/ios/<언어>/2.3.0/{phone,ipad,ipad-land}`에 둔다. 간체는 `2.5.0/` 아래다.
 2. 합성: `swift scripts/store/compose_screens.swift <캡처> <결과> <언어> <폭> <높이> <앞이름> scripts/store/copy/<언어>-main.txt`. iPad와 Play 태블릿은 `TABLET=port|land`와 `-tab.txt` 표를 쓴다. 기분 테마 장은 폰 캡처의 달력을 잘라 쓰므로 iPad 캡처에 폰 `cal-shape`·`cal-clay`·`cal-veggie`를 더한 폴더를 넘긴다.
 
-### 가로 그림(그래픽 이미지·헤더·검색 결과)
+### 가로 그림(그래픽 이미지·헤더)
 
-Play 그래픽 이미지(1024×500), App Store 상품 페이지 맨 위 헤더(21:9, 3840×1646), 검색 결과 그림(3:2, 3840×2560)이다. 2.2.0 때 만든 그림 그대로이고, 2.3.0에서는 바꾸지 않았다.
+Play 그래픽 이미지(1024×500)와 App Store 상품 페이지 맨 위 헤더(21:9, 3840×1646)다. 2.7.0 스크린샷 첫 장에 맞춰 새로 만들었다(2026-12-15).
 
-- 1번 스크린샷 제목과 설명에 목록 화면을 둔다. 제목의 낱말 하나("한 줄", "One line", "1行", "一行", "Una línea", "Uma linha", "Eine Zeile", "Une ligne")만 브랜드색 #6550B9로 강조하고, 글자는 화면보다 무겁지 않게 줄였다.
-- 헤더는 Apple 안전 영역(가운데 1646×661)에 글만 두고, 넓은 화면에서만 보이는 양옆에 화면을 둔다. iPhone은 헤더를 화면 폭에 맞춰 줄여 보여주므로 작은 그림은 쌀알처럼 보인다. 바꾼 뒤에는 App Store Connect [미리보기]로 iPhone·iPad를 본다.
-- 그래픽 이미지와 검색 결과 그림은 글과 화면을 한 묶음으로 가로 가운데에 두고, 둘 다 세로 가운데에 맞춘다. 글 폭은 언어마다 재서 사이 간격만 바꾼다.
-- App Store 검색 결과 그림은 한국어·영어·일본어에서 뺐다(2026-11-26). 검색 결과에 미리보기가 안 보인다는 말이 있었고, 빼면 스크린샷이 뜬다.
-- 만드는 법: `swift scripts/store/make_banner.swift <캡처> <결과> <언어> feature|header|search`. 캡처는 `docs/store/source/ios/<언어>/`의 `home.png`, `detail.png`(iPhone 17 Pro, 2.2.0 화면)다.
+- 스크린샷 첫 장과 같은 짙은 보라 바탕, 문구("쓸 말이 없는 날도…"), 기울인 휴대폰을 쓴다. 글꼴은 앱과 같은 Pretendard이고, 일본어와 중국어는 기기 글꼴이다.
+- 헤더는 Apple 안전 영역(가운데 1646×661)에 글만 두고, 넓은 화면에서만 보이는 양옆에 휴대폰을 둔다. 바꾼 뒤에는 App Store Connect [미리보기]로 iPhone·iPad를 본다.
+- 휴대폰은 조금만 기울인다. 원근을 세게 넣으면 위쪽이 두꺼워 보인다.
+- App Store 검색 결과 그림은 어느 언어에도 쓰지 않는다(2026-12-15). 그림을 넣으면 검색 결과에 스크린샷이 뜨지 않는다.
+- 만드는 법: 기울인 휴대폰을 `scripts/store/mock_phone.swift`로 먼저 그리고(`header-phones.png`, `feature-phones.png`), `swift scripts/store/make_banner.swift <그림 폴더> <결과 PNG> <언어> feature|header`로 바탕과 글을 얹는다. 캡처는 스크린샷과 같은 `home.png`, `detail.png`다.
+
+```bash
+mock_phone header-phones.png 3840 1646 detail.png 600 1010 800 -10 -10 3 home.png 3240 1010 800 10 10 3
+mock_phone feature-phones.png 4096 2000 home.png 2640 1800 870 -20 -18 6 detail.png 3350 1230 870 16 18 6
+```
 
 ## 소개 영상
 

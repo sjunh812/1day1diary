@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="badges_title">Badges</string>
+    <string name="badges_heading">%2$d of %1$d collected</string>
+    <string name="badges_heading_all">All %1$d collected</string>
+    <plurals name="badges_fresh_count"><item quantity="one">You have %1$d new badge.</item><item quantity="other">You have %1$d new badges.</item></plurals>
+    <string name="badges_fresh_badge">New</string>
+    <string name="badges_group_steady">Consistency</string>
+    <string name="badges_group_moment">Special moments</string>
+    <string name="badges_group_time_weather">Time and weather</string>
+    <string name="badges_group_season">Seasons</string>
+    <string name="badges_group_record">Records</string>
+    <string name="badges_group_use">Making the most of it</string>
+    <string name="badges_group_hidden">Hidden badges</string>
+    <string name="badges_group_count">%1$d/%2$d</string>
+    <string name="badges_tier_line">Level %1$d/%2$d</string>
+    <plurals name="badges_years"><item quantity="one">%1$d year</item><item quantity="other">%1$d years</item></plurals>
+    <string name="badges_progress">%1$s/%2$s</string>
+    <string name="badges_hidden_unknown">Hidden badge</string>
+    <string name="badges_tier_days">%1$s days</string>
+    <string name="badges_tier_entries">%1$s entries</string>
+    <string name="badge_received">Earned on</string>
+    <plurals name="badge_left_days"><item quantity="one">%1$s-day badge: %2$s to go</item><item quantity="other">%1$s-day badge: %2$s to go</item></plurals>
+    <plurals name="badge_left_entries"><item quantity="one">%1$s-entry badge: %2$s to go</item><item quantity="other">%1$s-entry badge: %2$s to go</item></plurals>
+    <string name="badge_tier_done">You've reached the final level</string>
+    <string name="badge_progress_label">Progress</string>
+    <string name="badge_not_yet">Not earned yet</string>
+    <string name="badge_not_found">Not found yet</string>
+    <string name="badge_hint">Hint: %1$s</string>
+    <string name="badge_collect_together">Collect these too</string>
+    <string name="badge_related_hidden">Other hidden badges</string>
+    <string name="badge_share">Share</string>
+    <string name="badge_flip">Flip</string>
+    <string name="badge_last_year">Your entry from this day last year</string>
+    <string name="badges_chip_label">Badges</string>
+    <string name="badges_chip_count">%2$d of %1$d</string>
+    <string name="badges_chip_earned">%1$d</string>
+    <string name="badge_receive_one">You earned the %1$s badge</string>
+    <string name="badge_receive_many">You earned %1$d badges</string>
+    <string name="badge_receive_names_more">%1$s and %2$d more</string>
+    <string name="badge_receive_more">+%1$d</string>
+    <string name="badge_receive_confirm">OK</string>
+    <string name="badge_receive_go">See badges</string>
+    <string name="badge_share_title">Share</string>
+    <string name="badge_share_card">Card</string>
+    <string name="badge_share_sticker">Sticker</string>
+    <string name="badge_share_sticker_note">The background is transparent, so you can place it on a photo.</string>
+    <string name="badge_toast_view">View</string>
+</resources>

@@ -32,6 +32,10 @@ kotlin {
             // 앱이 돌아올 때 오늘을 다시 읽음(rememberToday)
             implementation(libs.jb.lifecycle.runtime.compose)
         }
+        commonTest.dependencies {
+            // 공유 차례 시험의 가짜 보상 광고
+            implementation(projects.shared.core.testing)
+        }
         androidMain.dependencies {
             // 알림 허용을 묻는 시스템 창(NotificationAccess)
             implementation(libs.androidx.activity.compose)

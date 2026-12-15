@@ -47,4 +47,10 @@
     <string name="intro_export_open">Exportar diário</string>
     <string name="intro_export_file_pdf">PDF</string>
     <string name="intro_export_file_text">TXT</string>
+    <plurals name="intro_badges_title"><item quantity="one">Você conquistou %1$d insígnia</item><item quantity="other">Você conquistou %1$d insígnias</item></plurals>
+    <string name="intro_badges_title_none">Escreva e conquiste insígnias</string>
+    <string name="intro_badges_body">As insígnias mudam conforme quando e como você escreve.</string>
+    <string name="intro_badges_point_tiers">Quanto mais difícil a insígnia, mais vistosa a borda</string>
+    <string name="intro_badges_point_hidden">Há insígnias ocultas que só aparecem quando você as conquista</string>
+    <string name="intro_badges_open">Ver insígnias</string>
 </resources>

@@ -1,0 +1,126 @@
+package org.sjhstudio.diary.core.datastore
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
+import org.sjhstudio.diary.core.model.badge.BadgeProgress
+import org.sjhstudio.diary.core.model.badge.BadgeState
+import org.sjhstudio.diary.core.model.badge.SEARCH_DAYS_KEPT
+import org.sjhstudio.diary.core.model.badge.merge
+import org.sjhstudio.diary.core.model.badge.mergeAchieved
+
+/**
+ * `badges.preferences_pb`. 받은 배지와 일기로 다시 셀 수 없는 진행
+ * 받은 배지는 `id|날짜,날짜` 한 줄씩. 모르는 id는 그대로 두고 읽지 못하는 날짜는 건너뜀
+ */
+@Suppress("TooManyFunctions") // 받은 배지·진행 기록을 한 파일에 둠
+class BadgeStore(dataStore: DataStore<Preferences>) {
+    private val store = OverlaidPreferences(dataStore)
+
+    val state: Flow<BadgeState> = store.data.map { it.toState() }
+
+    suspend fun current(): BadgeState = state.first()
+
+    /** 받은 날을 합쳐 적고 [fresh]를 새 배지로 표시. 받은 단계는 줄지 않음 */
+    suspend fun earn(achieved: Map<String, List<LocalDate>>, fresh: Set<String>) = store.edit { prefs ->
+        val now = prefs.earned()
+        val merged = now.toMutableMap()
+        achieved.forEach { (id, days) -> merged[id] = mergeAchieved(id, now[id].orEmpty(), days) }
+        prefs[EARNED] = merged.encode()
+        if (fresh.isNotEmpty()) prefs[FRESH] = prefs[FRESH].orEmpty() + fresh
+    }
+
+    suspend fun seen(id: String) = store.edit { prefs -> prefs[FRESH] = prefs[FRESH].orEmpty() - id }
+
+    suspend fun retroDone() = store.edit { it[RETRO_DONE] = true }
+
+    /** 지난 일기가 들어옴. 다음 세기를 조건을 채운 날로 조용히 하게 */
+    suspend fun pastArrived() = store.edit { it[PAST_PENDING] = true }
+
+    /** 들어온 지난 일기를 다 셈 */
+    suspend fun pastCounted() = store.edit { it.remove(PAST_PENDING) }
+
+    suspend fun openedFromSearch(day: LocalDate) = store.edit { prefs ->
+        val days = prefs[SEARCH_DAYS].orEmpty()
+        if (days.size < SEARCH_DAYS_KEPT) prefs[SEARCH_DAYS] = days + day.toString()
+    }
+
+    suspend fun themeColorUsed(id: String) = store.edit { prefs -> prefs[THEME_COLORS] = prefs[THEME_COLORS].orEmpty() + id }
+
+    /** 늘린 값을 먼저 정함. [OverlaidPreferences]는 같은 쓰기를 두 번 반영할 수 있음 */
+    suspend fun editSaved() {
+        val next = (store.data.first()[EDIT_SAVES] ?: 0) + 1
+        if (next <= EDITS_KEPT) store.edit { prefs -> prefs[EDIT_SAVES] = maxOf(prefs[EDIT_SAVES] ?: 0, next) }
+    }
+
+    suspend fun abroad() = store.edit { it[ABROAD] = true }
+
+    /** 기능을 써 봄. [ids]는 그 배지 id */
+    suspend fun used(ids: Set<String>) = store.edit { prefs -> prefs[USED] = prefs[USED].orEmpty() + ids }
+
+    /** 백업에서 읽은 배지와 진행을 합침. 새로 생긴 배지는 새 배지로 */
+    suspend fun mergeBackup(achieved: Map<String, List<LocalDate>>, progress: BadgeProgress) = store.edit { prefs ->
+        val now = prefs.earned()
+        val merged = now.toMutableMap()
+        achieved.forEach { (id, days) -> merged[id] = mergeAchieved(id, now[id].orEmpty(), days) }
+        prefs[EARNED] = merged.encode()
+        val added = merged.filter { (id, days) -> days.size > now[id].orEmpty().size }.keys
+        if (added.isNotEmpty()) prefs[FRESH] = prefs[FRESH].orEmpty() + added
+        prefs.writeProgress(prefs.progress().merge(progress))
+    }
+
+    private fun Preferences.toState() = BadgeState(
+        earned = earned(),
+        fresh = this[FRESH].orEmpty(),
+        progress = progress(),
+        retroDone = this[RETRO_DONE] == true,
+        pastPending = this[PAST_PENDING] == true
+    )
+
+    private fun Preferences.earned(): Map<String, List<LocalDate>> = this[EARNED].orEmpty().mapNotNull { line ->
+        val id = line.substringBefore(SEPARATOR)
+        val days = line.substringAfter(SEPARATOR, "").split(DAY_SEPARATOR).mapNotNull(LocalDate.Formats.ISO::parseOrNull)
+        if (id.isEmpty() || days.isEmpty()) null else id to days
+    }.toMap()
+
+    private fun Preferences.progress() = BadgeProgress(
+        searchOpenDays = this[SEARCH_DAYS].orEmpty().mapNotNull(LocalDate.Formats.ISO::parseOrNull).toSet(),
+        themeColorsUsed = this[THEME_COLORS].orEmpty(),
+        editSaves = this[EDIT_SAVES] ?: 0,
+        abroad = this[ABROAD] == true,
+        used = this[USED].orEmpty()
+    )
+
+    private fun MutablePreferences.writeProgress(progress: BadgeProgress) {
+        this[SEARCH_DAYS] = progress.searchOpenDays.map { it.toString() }.toSet()
+        this[THEME_COLORS] = progress.themeColorsUsed
+        this[EDIT_SAVES] = progress.editSaves.coerceAtMost(EDITS_KEPT)
+        this[ABROAD] = progress.abroad
+        this[USED] = progress.used
+    }
+
+    private fun Map<String, List<LocalDate>>.encode(): Set<String> =
+        map { (id, days) -> id + SEPARATOR + days.joinToString(DAY_SEPARATOR) }.toSet()
+
+    private companion object {
+        val EARNED = stringSetPreferencesKey("earned")
+        val FRESH = stringSetPreferencesKey("fresh")
+        val RETRO_DONE = booleanPreferencesKey("retro_done")
+        val PAST_PENDING = booleanPreferencesKey("past_pending")
+        val SEARCH_DAYS = stringSetPreferencesKey("search_open_days")
+        val THEME_COLORS = stringSetPreferencesKey("theme_colors_used")
+        val EDIT_SAVES = intPreferencesKey("edit_saves")
+        val ABROAD = booleanPreferencesKey("abroad")
+        val USED = stringSetPreferencesKey("used")
+        const val SEPARATOR = "|"
+        const val DAY_SEPARATOR = ","
+        const val EDITS_KEPT = 10
+    }
+}

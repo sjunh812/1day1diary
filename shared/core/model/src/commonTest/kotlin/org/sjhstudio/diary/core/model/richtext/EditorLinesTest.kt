@@ -30,6 +30,19 @@ class EditorLinesTest {
     }
 
     @Test
+    fun a_line_break_in_a_list_item_opens_as_items() {
+        assertEquals("<ul><li>a</li><li><b>b</b>c</li></ul>", bodyToEditor("<ul><li>a<br><b>b</b>c</li></ul>"))
+        assertEquals("<ul><li><b>a</b></li><li><b>b</b></li></ul>", bodyToEditor("<ul><li><b>a<br>b</b></li></ul>"))
+        assertEquals("<ul><li>a</li><li></li><li>b</li></ul>", bodyToEditor("<ul><li>a<br><br>b</li></ul>"))
+    }
+
+    @Test
+    fun a_nested_list_item_opens_untouched() {
+        val list = "<ul><li>a<br>b<ul><li>c</li></ul></li></ul>"
+        assertEquals(list, bodyToEditor(list))
+    }
+
+    @Test
     fun round_trip_keeps_saved_body() {
         for (body in listOf("<p>a</p>", "<p>a<br>b</p>", "<p>a</p><p>b</p>", "<p>a</p><p></p><p>b</p>", "<p>a</p><p><br>b</p>")) {
             assertEquals(body, editorToBody(bodyToEditor(body)))

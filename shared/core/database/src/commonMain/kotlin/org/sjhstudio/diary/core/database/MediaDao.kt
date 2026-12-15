@@ -53,6 +53,16 @@ interface MediaDao {
     @Query("SELECT * FROM media WHERE status = 'missing' AND legacy_path IS NOT NULL ORDER BY entry_id, sort_order")
     suspend fun missingWithLegacyPath(): List<MediaEntity>
 
+    /**
+     * 다시 찾은 파일만 채움. 그사이 바뀐 사진 순서는 그대로
+     * 고친 줄 수. 지운 사진이면 0
+     */
+    @Query(
+        "UPDATE media SET status = 'normal', file_name = :fileName, sha256 = :sha256, width = :width, height = :height, " +
+            "byte_size = :byteSize WHERE id = :id AND status = 'missing'"
+    )
+    suspend fun found(id: String, fileName: String, sha256: String, width: Int?, height: Int?, byteSize: Long?): Int
+
     @Update
     suspend fun update(media: MediaEntity)
 }

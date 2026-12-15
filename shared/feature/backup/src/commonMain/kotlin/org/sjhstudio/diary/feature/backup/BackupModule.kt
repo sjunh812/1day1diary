@@ -8,7 +8,7 @@ import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BackupProgress
 import org.sjhstudio.diary.core.model.BackupStep
 import org.sjhstudio.diary.core.model.PhotoRun
-import org.sjhstudio.diary.core.ui.grouped
+import org.sjhstudio.diary.core.ui.groupedText
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.backup_alert_auth
 import org.sjhstudio.diary.feature.backup.resources.backup_alert_offline
@@ -43,7 +43,7 @@ val backupFeatureModule =
         viewModel { parameters -> RestorePreviewViewModel(parameters.get(), get()) }
         viewModel { RestoreProgressViewModel(get()) }
         viewModel { RestoreStatusViewModel(get()) }
-        viewModel { FileBackupViewModel(get()) }
+        viewModel { FileBackupViewModel(get(), get()) }
     }
 
 /** 드라이브 폴더에 함께 올리는 안내 글 */
@@ -76,9 +76,9 @@ suspend fun backupDoneText(photosLeft: Int, driveFull: Boolean, waitingForWifi: 
     val body =
         when {
             photosLeft == 0 -> getString(Res.string.backup_done_body)
-            driveFull -> getPluralString(Res.plurals.backup_done_left_space, photosLeft, photosLeft.grouped())
-            waitingForWifi -> getString(Res.string.backup_done_left, photosLeft.grouped())
-            else -> getPluralString(Res.plurals.backup_photos_next, photosLeft, photosLeft.grouped())
+            driveFull -> getPluralString(Res.plurals.backup_done_left_space, photosLeft, photosLeft.groupedText())
+            waitingForWifi -> getString(Res.string.backup_done_left, photosLeft.groupedText())
+            else -> getPluralString(Res.plurals.backup_photos_next, photosLeft, photosLeft.groupedText())
         }
     return getString(Res.string.backup_done_title) to body
 }
@@ -106,7 +106,7 @@ suspend fun backupProgressTitle(): String = getString(Res.string.backup_running)
  * 일기 내용은 넣지 않음(헌법 II)
  */
 suspend fun backupProgressText(progress: BackupProgress): String? = if (progress.step == BackupStep.UploadingPhotos) {
-    getString(Res.string.backup_running_photos, progress.photosDone.grouped(), progress.photosTotal.grouped())
+    getString(Res.string.backup_running_photos, progress.photosDone.groupedText(), progress.photosTotal.groupedText())
 } else {
     null
 }
@@ -119,7 +119,7 @@ suspend fun restoreProgressTitle(): String = getString(Res.string.restore_runnin
  * 장수만 넣음(헌법 II). 알림에는 "사진" 칸 이름이 없어 백업 알림과 같은 꼴로 씀
  */
 suspend fun restoreProgressText(done: Int, total: Int): String =
-    getString(Res.string.backup_running_photos, done.grouped(), total.grouped())
+    getString(Res.string.backup_running_photos, done.groupedText(), total.groupedText())
 
 /** 알림 채널 이름 */
 suspend fun backupChannelName(): String = getString(Res.string.backup_channel)

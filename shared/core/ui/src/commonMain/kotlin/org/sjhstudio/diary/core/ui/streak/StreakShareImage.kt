@@ -4,16 +4,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -21,12 +18,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -48,6 +41,7 @@ import org.sjhstudio.diary.core.ui.resources.share_image_streak
 import org.sjhstudio.diary.core.ui.resources.share_image_streak_title
 import org.sjhstudio.diary.core.ui.resources.share_image_written
 import org.sjhstudio.diary.core.ui.resources.share_image_written_title
+import org.sjhstudio.diary.core.ui.share.ShareCanvas
 
 /**
  * 공유 이미지(Figma "S1-e · 공유 화면", 스펙 016 FR-007)
@@ -104,11 +98,7 @@ fun StreakShareImage(
     }
 }
 
-/**
- * 공유 화면 미리보기. 주어진 폭에 맞춰 [StreakShareImage]를 줄여 보이고
- * 같은 그림을 [layer]에 저장 폭(1080px)으로 담아 둠. 미리보기와 보낼 이미지가 늘 같음
- * 큰 글자 설정과 상관없이 같은 배치
- */
+/** 공유 화면 미리보기. 보낼 그림을 [layer]에 담음([ShareCanvas]) */
 @Composable
 fun StreakShareCanvas(
     anniversary: Anniversary,
@@ -119,32 +109,8 @@ fun StreakShareCanvas(
     modifier: Modifier = Modifier
 ) {
     val (number, title) = shareWords(anniversary)
-    BoxWithConstraints(
-        modifier
-            .aspectRatio(1f / ratio.heightPerWidth)
-            .clip(DiaryShapes.r20)
-            .clearAndSetSemantics { contentDescription = "$number $title" },
-        contentAlignment = Alignment.Center
-    ) {
-        val pixels = DiaryStreakSize.SHARE_PIXELS.toFloat()
-        val preview = constraints.maxWidth / pixels
-        CompositionLocalProvider(LocalDensity provides Density(pixels / ratio.frame.value, fontScale = 1f)) {
-            StreakShareImage(
-                anniversary,
-                art,
-                background,
-                ratio,
-                Modifier
-                    .wrapContentSize(unbounded = true)
-                    .graphicsLayer {
-                        scaleX = preview
-                        scaleY = preview
-                    }.drawWithContent {
-                        layer.record { this@drawWithContent.drawContent() }
-                        drawLayer(layer)
-                    }
-            )
-        }
+    ShareCanvas(ratio.frame, ratio.heightPerWidth, layer, "$number $title", modifier, DiaryShapes.r20) {
+        StreakShareImage(anniversary, art, background, ratio)
     }
 }
 

@@ -83,11 +83,5 @@
     <string name="streak_share_story">9:16</string>
     <string name="streak_share_square">1:1</string>
     <string name="streak_share_button">分享</string>
-    <string name="streak_share_failed">无法创建图片，请再点一次。</string>
-    <string name="streak_share_reward_title">看一段短广告就能分享</string>
-    <string name="streak_share_reward_body">广告结束后就能马上分享。</string>
-    <string name="streak_share_reward_cancel">取消</string>
-    <string name="streak_share_reward_watch">观看广告</string>
-    <string name="streak_share_remove_ads">移除广告</string>
     <string name="detail_export">导出为文件</string>
 </resources>

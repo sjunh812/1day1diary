@@ -2,16 +2,21 @@ package org.sjhstudio.diary.app.scaffold
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import org.sjhstudio.diary.core.data.FeatureIntros
 import org.sjhstudio.diary.core.model.FeatureIntro
 import org.sjhstudio.diary.core.model.UpdateNotice
 import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.platform.AnalyticsEvents
+import org.sjhstudio.diary.core.ui.WhileUiSubscribed
 import org.sjhstudio.diary.core.ui.launchSafely
+import org.sjhstudio.diary.core.ui.stateInSafely
 
 /** 새 기능 안내가 어디까지 왔는지 */
 sealed interface IntroState {
@@ -31,13 +36,22 @@ sealed interface IntroState {
  * 업데이트 뒤 한 번 띄우는 새 기능 안내
  * 실행마다 한 번 묻고, 띄우는 순간 본 것으로 적음
  */
-class FeatureIntroViewModel(private val intros: FeatureIntros, private val log: (String, Map<String, String>) -> Unit) : ViewModel() {
+class FeatureIntroViewModel(
+    private val intros: FeatureIntros,
+    /** 받은 배지 수. 배지 안내 제목에 씀. 지난 일기로 세기 전에는 null */
+    private val badgeCount: Flow<Int?> = flowOf(0),
+    private val log: (String, Map<String, String>) -> Unit
+) : ViewModel() {
+    val earnedBadges: StateFlow<Int?> = badgeCount.stateInSafely(viewModelScope, WhileUiSubscribed, null)
+
     private val _state = MutableStateFlow<IntroState?>(null)
     val state: StateFlow<IntroState?> = _state.asStateFlow()
 
     init {
         viewModelScope.launchSafely {
             val intro = orElseOnFailure(null) { intros.due() } ?: return@launchSafely
+            // 배지 안내 제목은 받은 수에 따라 달라 세기가 끝난 뒤 띄움. 먼저 뜨면 떠 있는 동안 제목이 바뀜
+            if (intro == FeatureIntro.BADGES) badgeCount.first { it != null }
             _state.value = IntroState.Due(intro)
             // 띄우기 전에 설정에서 그 기능을 쓰기 시작하면 거둠. 이미 쓰는 기능은 다시 알리지 않음
             intros.awaitKnown(intro)

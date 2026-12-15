@@ -138,7 +138,7 @@ fun bodyToEditor(html: String): String {
         when (block) {
             is Block.Bullets -> {
                 flush()
-                out.append(block.html)
+                out.append(itemsPerLine(block.html))
             }
 
             is Block.Numbers -> chunks += numberedLines(block.html).joinToString("\n")

@@ -85,6 +85,9 @@ import org.sjhstudio.diary.app.ads.RewardNotSavedNotice
 import org.sjhstudio.diary.app.ads.SHARE_ASKER
 import org.sjhstudio.diary.app.navigation.AdvancedStatsKey
 import org.sjhstudio.diary.app.navigation.BackupSettingsKey
+import org.sjhstudio.diary.app.navigation.BadgeDetailKey
+import org.sjhstudio.diary.app.navigation.BadgeShareKey
+import org.sjhstudio.diary.app.navigation.BadgesKey
 import org.sjhstudio.diary.app.navigation.CalendarKey
 import org.sjhstudio.diary.app.navigation.DetailPane
 import org.sjhstudio.diary.app.navigation.EntryDetailKey
@@ -187,6 +190,13 @@ import org.sjhstudio.diary.feature.backup.BackupSkipNotice
 import org.sjhstudio.diary.feature.backup.BackupStatusLine
 import org.sjhstudio.diary.feature.backup.BundleStoppedNotice
 import org.sjhstudio.diary.feature.backup.RestoreResultNotice
+import org.sjhstudio.diary.feature.badge.BadgeChipRoute
+import org.sjhstudio.diary.feature.badge.BadgeDetailRoute
+import org.sjhstudio.diary.feature.badge.BadgeReceiveCard
+import org.sjhstudio.diary.feature.badge.BadgeShareRoute
+import org.sjhstudio.diary.feature.badge.BadgeToasts
+import org.sjhstudio.diary.feature.badge.BadgesRoute
+import org.sjhstudio.diary.feature.badge.freshBadgeLabel
 import org.sjhstudio.diary.feature.calendar.CalendarRoute
 import org.sjhstudio.diary.feature.export.ExportRoute
 import org.sjhstudio.diary.feature.home.EntryDetailRoute
@@ -216,11 +226,18 @@ import org.sjhstudio.diary.feature.write.WriteTarget
 fun AppScaffold(startTab: TabScreen = HomeKey) {
     val nav = rememberTabNavigation(startTab)
     OpenRequestedScreens(koinInject(), nav)
+    val shell = koinViewModel<AppShellViewModel>()
+    val freshBadges by shell.freshBadges.collectAsStateWithLifecycle()
     val items =
         listOf(
             DiaryNavItem(stringResource(Res.string.tab_home), DiaryIcons.TabHome, DiaryIcons.TabHomeSelected),
             DiaryNavItem(stringResource(Res.string.tab_calendar), DiaryIcons.TabCalendar, DiaryIcons.TabCalendarSelected),
-            DiaryNavItem(stringResource(Res.string.tab_insight), DiaryIcons.TabInsight, DiaryIcons.TabInsightSelected),
+            DiaryNavItem(
+                stringResource(Res.string.tab_insight),
+                DiaryIcons.TabInsight,
+                DiaryIcons.TabInsightSelected,
+                dot = if (freshBadges) freshBadgeLabel() else null
+            ),
             DiaryNavItem(stringResource(Res.string.tab_settings), DiaryIcons.TabSettings, DiaryIcons.TabSettingsSelected)
         )
     val selected = TABS.indexOf(nav.tab)
@@ -232,7 +249,8 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     // 쓰기, 쓰기 위 편의 기능, 사진 크게 보기, 결제는 전체 화면이라 탭과 레일을 덮음
     val writing = nav.top is WriteKey
     val fullScreen =
-        writing || nav.top is WriteConvenienceKey || nav.top is PhotoViewerKey || nav.top is PlusKey || nav.top is StreakShareKey
+        writing || nav.top is WriteConvenienceKey || nav.top is PhotoViewerKey || nav.top is PlusKey || nav.top is StreakShareKey ||
+            nav.top is BadgeShareKey
     // 앱을 열 때 한 번 알리는 소식은 다른 탭으로 데려가니 전체 화면을 닫은 뒤에
     FontReplacedNotice(toast, quiet = fullScreen) { nav.openInTab(SettingsKey, FontSettingsKey) }
     // 파일 불러오기는 일기를 지우지 않으니 다른 탭에 쌓인 화면(쓰던 일기 포함)을 비울 까닭 없음
@@ -242,7 +260,6 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     RestoreResultNotice(toast, onResultScreen = nav.top is RestoreProgressKey, quiet = fullScreen) {
         nav.push(RestoreProgressKey)
     }
-    val shell = koinViewModel<AppShellViewModel>()
     val adRemoval = koinViewModel<AdRemovalViewModel>()
     RewardNotSavedNotice(adRemoval, toast)
     val actions = remember(shell, adRemoval) {
@@ -259,11 +276,16 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     AdRemovalSheets(adRemoval)
     FirstAdNotice(shell)
     StreakNewsHost(shell.streakNews, toast)
+    val badgeToasts by shell.badgeToasts.collectAsStateWithLifecycle()
+    BadgeToasts(badgeToasts.firstOrNull(), toast, quiet = fullScreen, onDone = shell::badgeToastShown) { badges ->
+        nav.openInTab(InsightKey, badges.singleOrNull()?.let { BadgeDetailKey(it.badge) } ?: BadgesKey)
+    }
     // 홈 칩과 연속 토스트가 함께 엶. 상세가 앞에 있어도 열려 앱 틀에 둠
     // 공유 화면이 앞에 있는 동안만 숨겨 뒤로 가면 시트·카드로 돌아옴
     val streakSheet by shell.streakNews.sheet.collectAsStateWithLifecycle()
     val card by shell.streakNews.card.collectAsStateWithLifecycle()
-    val sharing = nav.top is StreakShareKey
+    val badgeCard by shell.streakNews.badgeCard.collectAsStateWithLifecycle()
+    val sharing = nav.top is StreakShareKey || nav.top is BadgeShareKey
     if (streakSheet && !sharing) {
         StreakSheetRoute(
             onShare = { days -> nav.push(StreakShareKey(days)) },
@@ -285,6 +307,18 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
             onFillEnd = { cardFilled = true }
         )
     }
+    // 기념일 카드를 닫은 뒤 차례로 뜸. 공유 화면에서 돌아오면 다시 보임
+    badgeCard?.takeUnless { sharing }?.let { badges ->
+        BadgeReceiveCard(
+            badges,
+            onShare = { nav.push(BadgeShareKey(it.badge)) },
+            onOpen = {
+                shell.streakNews.badgeCardClosed()
+                nav.openInTab(InsightKey, BadgesKey)
+            },
+            onDismiss = shell.streakNews::badgeCardClosed
+        )
+    }
     val adNotice by shell.adNotice.collectAsStateWithLifecycle()
     val removalState by adRemoval.state.collectAsStateWithLifecycle()
     val homeTop by koinInject<HomeTopState>().top.collectAsStateWithLifecycle()
@@ -292,7 +326,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     val introState by koinViewModel<FeatureIntroViewModel>().state.collectAsStateWithLifecycle()
     val introPending = introState != null
     val homeInFront = !fullScreen && nav.tab == HomeKey && nav.current.size <= 1
-    val otherSheet = adNotice != AdNotice.None || !removalState.idle || card != null || streakSheet
+    val otherSheet = adNotice != AdNotice.None || !removalState.idle || card != null || badgeCard != null || streakSheet
     // 위젯·알림으로 쓰기부터 열었으면 홈으로 돌아올 때 뜸
     FeatureIntroHost(
         canShow =
@@ -305,6 +339,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
         when (intro) {
             FeatureIntro.MOOD_THEMES -> nav.openInTab(SettingsKey, MoodThemeSettingsKey)
             FeatureIntro.EXPORT -> nav.openInTab(SettingsKey, ExportKey)
+            FeatureIntro.BADGES -> nav.openInTab(InsightKey, BadgesKey)
         }
     }
     // 광고를 볼 사람이 홈에 처음 오면 앱 추적 허용(iOS)을 물음. 새 기능 시트·광고 안내가 떠 있지 않을 때만
@@ -312,7 +347,11 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     val homeClear = homeInFront && !introPending && !otherSheet
     if (showAds && homeClear) LaunchedEffect(shell) { shell.homeReady() }
     // 저장 없이 닿은 기념일(미래 일기, 복원)은 홈을 열 때 카드
-    if (homeClear) LaunchedEffect(shell) { shell.homeShown() }
+    // 잠금으로 앱 틀이 빠지면 홈도 가려진 것. 풀린 뒤 다시 찾게
+    DisposableEffect(shell, homeClear) {
+        shell.homeClear(homeClear)
+        onDispose { shell.homeClear(false) }
+    }
     // 홈 쓰기 버튼은 일기 유무를 읽은 뒤 표시. 미리 두면 빈 홈에서 보였다 사라짐
     val hasEntries by shell.hasEntries.collectAsStateWithLifecycle()
 
@@ -738,7 +777,34 @@ private fun Content(
                         onPlus = { nav.push(PlusKey()) },
                         onAdvanced = { nav.push(AdvancedStatsKey) },
                         onWrite = onWrite,
+                        badgeChip = { BadgeChipRoute(onOpen = { nav.push(BadgesKey) }) },
                         adSlot = { AdSlot("insight", AdShape.Card, shell.showAds, shell.onAdClose, sheetOver) }
+                    )
+                }
+                entry<BadgesKey> {
+                    BadgesRoute(
+                        onBack = pop,
+                        onOpen = { nav.push(BadgeDetailKey(it)) },
+                        adSlot = { AdSlot("badges", AdShape.Card, shell.showAds, shell.onAdClose, sheetOver, it) },
+                        endAdSlot = { AdSlot("badges_end", AdShape.Card, shell.showAds, shell.onAdClose, sheetOver, it) }
+                    )
+                }
+                entry<BadgeDetailKey>(clazzContentKey = { it.badge.id }) { key ->
+                    BadgeDetailRoute(
+                        badge = key.badge,
+                        onBack = pop,
+                        onOpen = { nav.push(BadgeDetailKey(it)) },
+                        onOpenEntry = nav::openEntry,
+                        onShare = { nav.push(BadgeShareKey(it)) }
+                    )
+                }
+                entry<BadgeShareKey>(clazzContentKey = { "share:${it.badge.id}" }, metadata = FullScreenEntry) { key ->
+                    BadgeShareRoute(
+                        badge = key.badge,
+                        onBack = pop,
+                        adFreeSheet = { onDismiss -> AdFreeSheet(onDismiss = onDismiss) },
+                        askConsent = { AskConsentWhileShown(SHARE_ASKER) },
+                        showText = showText
                     )
                 }
                 entry<AdvancedStatsKey> {
@@ -904,6 +970,7 @@ private const val WRITE_BUTTON_FROM = 0.8f
 private fun FeatureIntroHost(canShow: Boolean, onOpen: (FeatureIntro) -> Unit) {
     val intros = koinViewModel<FeatureIntroViewModel>()
     val state by intros.state.collectAsStateWithLifecycle()
+    val earnedBadges by intros.earnedBadges.collectAsStateWithLifecycle()
     when (val current = state) {
         is IntroState.Due -> if (canShow) LaunchedEffect(current) { intros.show() }
 
@@ -916,7 +983,8 @@ private fun FeatureIntroHost(canShow: Boolean, onOpen: (FeatureIntro) -> Unit) {
                         intros.opened()
                         onOpen(current.intro)
                     },
-                    onDismiss = intros::dismissed
+                    onDismiss = intros::dismissed,
+                    earnedBadges = earnedBadges ?: 0
                 )
             } else {
                 LaunchedEffect(current) { intros.hide() }

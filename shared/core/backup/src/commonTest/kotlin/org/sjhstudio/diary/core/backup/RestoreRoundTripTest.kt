@@ -275,7 +275,8 @@ class RestoreRoundTripTest {
         api: DriveApi = drive,
         rollback: RollbackManager? = null,
         scheduler: FakeBackupScheduler = FakeBackupScheduler(),
-        store: BackupStore = BackupStore(InMemoryDataStore(emptyPreferences()))
+        store: BackupStore = BackupStore(InMemoryDataStore(emptyPreferences())),
+        arriving: suspend (suspend () -> Unit) -> Unit = { it() }
     ): RestoreController {
         val media = dir / "b" / "media"
         val work = dir / "b" / "backup"
@@ -291,7 +292,8 @@ class RestoreRoundTripTest {
             },
             lazy { error("쓰지 않는다") },
             lazy { phoneB },
-            store, FakeNetworkState(), fs, work, { settings += it }, scope, gate, scheduler
+            store, FakeNetworkState(), fs, work, { settings += it }, scope, gate, scheduler,
+            arriving = arriving
         )
     }
 
@@ -311,6 +313,28 @@ class RestoreRoundTripTest {
         assertEquals(1, result.photosRestored)
         assertEquals(0, result.photosPending)
         assertEquals(1, settings.size)
+    }
+
+    @Test
+    fun entries_and_settings_arrive_together_and_photos_after() = runTest {
+        backUp()
+        val settings = mutableListOf<ManifestSettings>()
+        val inside = mutableListOf<Int>()
+        val controller =
+            controller(settings, backgroundScope, arriving = { write ->
+                write()
+                // 감싼 일이 끝난 때 일기·설정은 들어왔고 사진은 아직
+                inside += phoneB.backupDao().visibleEntryCount()
+                inside += settings.size
+                inside += phoneB.backupDao().pendingFiles().size
+            })
+        val name = controller.backups().entriesOrNull!!.single().snapshotName
+        assertIs<RestorePreparation.Ready>(controller.prepare(name))
+
+        controller.merge()
+        withContext(Dispatchers.Default) { withTimeout(5_000) { controller.state.first { it is RestoreState.Done } } }
+
+        assertEquals(listOf(2, 1, 1), inside)
     }
 
     @Test

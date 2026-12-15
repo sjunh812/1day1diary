@@ -13,6 +13,7 @@ import org.sjhstudio.diary.core.data.ListTipRule
 import org.sjhstudio.diary.core.data.PlusLookReset
 import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.data.Today
+import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.data.streak.StreakRepository
 import org.sjhstudio.diary.core.model.RestoreState
 import org.sjhstudio.diary.core.ui.launchSafely
@@ -29,6 +30,7 @@ class AppRootViewModel(
     private val updates: AppUpdateRepository,
     private val today: Today,
     streaks: StreakRepository,
+    private val badges: BadgeRepository,
     homeTop: HomeTopState,
     homeMonths: HomeMonths,
     plusLook: PlusLookReset,
@@ -51,6 +53,8 @@ class AppRootViewModel(
                 .filter { it }
                 .collect { streaks.restored() }
         }
+        // 자동 백업·잠금 켜기, 즐겨찾기처럼 저장 밖에서 받은 배지를 알림
+        viewModelScope.launchSafely { badges.watchOutsideSave() }
     }
 
     /**
@@ -62,5 +66,7 @@ class AppRootViewModel(
         today.refresh()
         viewModelScope.launchSafely { restore.resumePhotos() }
         viewModelScope.launchSafely { updates.refresh() }
+        // 업데이트 뒤 첫 세기는 지난 일기로 조용히. 그 뒤로는 앱을 열 때 넘은 배지(함께한 해 등)를 점으로
+        viewModelScope.launchSafely { badges.recount() }
     }
 }

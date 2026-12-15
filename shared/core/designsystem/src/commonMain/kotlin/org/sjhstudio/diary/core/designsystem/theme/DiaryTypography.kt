@@ -49,7 +49,11 @@ data class DiaryTypography(
     /** 13/18 Medium. 시각, 요일, 작은 버튼 */
     val captionStrong: TextStyle,
     /** 12/16 Medium. 탭 이름, 날씨 이름, 사진 수 */
-    val micro: TextStyle
+    val micro: TextStyle,
+    /** 11/16 Regular. 공유 이미지의 받은 날. 앱 화면에는 쓰지 않음 */
+    val shareDate: TextStyle,
+    /** 10/14 Medium. 공유 이미지 아래 앱 표시. 앱 화면에는 쓰지 않음 */
+    val shareMark: TextStyle
 )
 
 /** UI 서체 Pretendard 네 굵기(SIL OFL 1.1) */
@@ -111,6 +115,8 @@ internal fun diaryTypography(chosen: DiaryTypeface? = null): DiaryTypography {
         label = style(14.sp, 20.sp, FontWeight.Medium),
         caption = style(13.sp, 18.sp, FontWeight.Normal),
         captionStrong = style(13.sp, 18.sp, FontWeight.Medium),
-        micro = style(12.sp, 16.sp, FontWeight.Medium)
+        micro = style(12.sp, 16.sp, FontWeight.Medium),
+        shareDate = style(11.sp, 16.sp, FontWeight.Normal),
+        shareMark = style(10.sp, 14.sp, FontWeight.Medium)
     )
 }

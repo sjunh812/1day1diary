@@ -6,7 +6,7 @@ import kotlinx.coroutines.test.runTest
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.sjhstudio.diary.core.model.StreakReminderCopy
-import org.sjhstudio.diary.core.ui.grouped
+import org.sjhstudio.diary.core.ui.groupedText
 import org.sjhstudio.diary.feature.settings.resources.Res
 import org.sjhstudio.diary.feature.settings.resources.streak_notify_first
 import org.sjhstudio.diary.feature.settings.resources.streak_notify_gentle
@@ -21,8 +21,8 @@ class StreakReminderTextTest {
     @Test
     fun title_uses_plural_with_grouped_number() = runTest {
         val text = streakReminderText(StreakReminderCopy.of(1_499))
-        assertEquals(getPluralString(Res.plurals.streak_notify_title, 1_500, 1_500.grouped()), text.title)
-        assertEquals(getPluralString(Res.plurals.streak_notify_milestone, 1_500, 1_500.grouped()), text.body)
+        assertEquals(getPluralString(Res.plurals.streak_notify_title, 1_500, 1_500.groupedText()), text.title)
+        assertEquals(getPluralString(Res.plurals.streak_notify_milestone, 1_500, 1_500.groupedText()), text.body)
     }
 
     @Test

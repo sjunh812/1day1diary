@@ -17,8 +17,10 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
 import okio.fakefilesystem.FakeFileSystem
 import org.sjhstudio.diary.core.data.photo.DefaultMediaRepository
 import org.sjhstudio.diary.core.database.EntryListRow
@@ -31,8 +33,11 @@ import org.sjhstudio.diary.core.model.EntryRow
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.MonthCount
 import org.sjhstudio.diary.core.model.Mood
+import org.sjhstudio.diary.core.model.MoodTrend
+import org.sjhstudio.diary.core.model.RecentMood
 import org.sjhstudio.diary.core.model.SearchFilter
 import org.sjhstudio.diary.core.model.StatsPeriod
+import org.sjhstudio.diary.core.model.ToneShare
 import org.sjhstudio.diary.core.testing.TestClock
 
 /** 찾은 줄을 쪽 나눔 없이 모두 읽음 */
@@ -52,6 +57,9 @@ internal suspend fun <V : Any> PagingSource<Int, V>.loadOnce(size: Int): PagingS
 
 private const val ALL_ROWS = 100_000
 private const val ROUNDS = 30
+
+// 요즘 기분을 견줄 수 있는 가장 적은 편수
+private const val RECENT_ENTRIES = 8
 
 // 달력, 찾기, 돌아보기, 휴지통, 사진 정리
 class DiaryReadRepositoryTest {
@@ -445,6 +453,26 @@ class DiaryReadRepositoryTest {
 
         val advanced = stats.advanced(AdvancedPeriod.ALL, LocalDate(2026, 11, 13)).first()
         assertEquals(3, advanced.habit.entries)
+    }
+
+    /** 요즘 기분은 최근 30일과 그 앞 30일만 보고, 그보다 오래된 일기와 앞날짜 일기는 세지 않음 */
+    @Test
+    fun recent_mood_reads_only_the_last_sixty_days() = runTest {
+        val today = LocalDate(2026, 10, 31)
+        assertNull(stats.recentMood(today).first())
+
+        fun days(from: Int, mood: Mood) = List(RECENT_ENTRIES) { i ->
+            entry("$from-$i", date = today.minus(from + i, DateTimeUnit.DAY).toString(), mood = mood)
+        }
+        db.seed(*days(0, Mood.GOOD).toTypedArray(), *days(30, Mood.SAD).toTypedArray(), *days(60, Mood.GOOD).toTypedArray())
+        db.seed(entry("tomorrow", date = "2026-11-01", mood = Mood.SAD))
+
+        val recent = stats.recentMood(today).first()
+
+        assertEquals(
+            RecentMood(MoodTrend.BETTER, ToneShare(0, RECENT_ENTRIES, RECENT_ENTRIES), ToneShare(RECENT_ENTRIES, RECENT_ENTRIES)),
+            recent
+        )
     }
 
     @Test

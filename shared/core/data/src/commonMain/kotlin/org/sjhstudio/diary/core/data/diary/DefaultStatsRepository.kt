@@ -12,6 +12,7 @@ import org.sjhstudio.diary.core.model.AdvancedStats
 import org.sjhstudio.diary.core.model.DayMood
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.MoodCounts
+import org.sjhstudio.diary.core.model.RecentMood
 import org.sjhstudio.diary.core.model.StatsEntry
 import org.sjhstudio.diary.core.model.StatsPeriod
 import org.sjhstudio.diary.core.model.Weather
@@ -38,17 +39,21 @@ class DefaultStatsRepository(private val db: DiaryDatabase) : StatsRepository {
     override fun advanced(period: AdvancedPeriod, today: LocalDate): Flow<AdvancedStats> {
         val range = period.range(today)
         val before = period.compare(today)
-        // 요즘 기분은 어느 기간을 고르든 같은 60일을 봄
-        val recent = AdvancedPeriod.RECENT.compare(today)
-        val from = listOfNotNull(before?.start, recent?.start).minOrNull()
         // 전체는 앞날짜 일기까지 셈. 돌아보기 전체와 같은 수
-        val start = if (range == null) null else from
+        val start = if (range == null) null else before?.start ?: range.start
         val end = if (range == null) null else today
         return entries.statsRows(start?.toString(), end?.toString()).map { rows ->
             val all = rows.map { it.toEntry() }
             val chosen = if (range == null) all else all.filter { it.date in range.start..range.end }
             val earlier = before?.let { window -> all.filter { it.date in window.start..window.end } }
-            advancedStats(chosen, earlier).copy(recent = recentMood(all, today))
+            advancedStats(chosen, earlier)
+        }.flowOn(Dispatchers.Default)
+    }
+
+    override fun recentMood(today: LocalDate): Flow<RecentMood?> {
+        val from = AdvancedPeriod.RECENT.compare(today)?.start
+        return entries.statsRows(from?.toString(), today.toString()).map { rows ->
+            recentMood(rows.map { it.toEntry() }, today)
         }.flowOn(Dispatchers.Default)
     }
 

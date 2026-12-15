@@ -133,27 +133,33 @@ fun AdvancedStatsRoute(onBack: () -> Unit, onMood: (Mood, DateRange?) -> Unit, m
         viewModel.refreshToday()
         onPauseOrDispose {}
     }
-    AdvancedStatsScreen(state.period, state.data, viewModel::select, onBack, {
-        onMood(it, viewModel.range())
-    }, modifier, onWrite, state.failed, viewModel::retry)
+    AdvancedStatsScreen(
+        state = state,
+        onPeriod = viewModel::select,
+        onBack = onBack,
+        onMood = { onMood(it, viewModel.range()) },
+        modifier = modifier,
+        onWrite = onWrite,
+        onRetry = viewModel::retry
+    )
 }
 
 @Composable
 internal fun AdvancedStatsScreen(
-    period: AdvancedPeriod,
-    stats: AdvancedStats?,
+    state: AdvancedState?,
     onPeriod: (AdvancedPeriod) -> Unit,
     onBack: () -> Unit,
     onMood: (Mood) -> Unit,
     modifier: Modifier = Modifier,
     onWrite: () -> Unit = {},
-    failed: Boolean = false,
     onRetry: () -> Unit = {}
 ) {
     val colors = DiaryTheme.colors
     Column(modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         DiaryTopBar(stringResource(Res.string.insight_adv_title), onBack = onBack)
         Column(
+        if (state == null) return@Column
+        val stats = state.data
             Modifier
                 .widthIn(max = DiaryWriteSize.bodyMax)
                 .fillMaxWidth()
@@ -163,6 +169,11 @@ internal fun AdvancedStatsScreen(
                 .padding(top = DiarySpacing.x2, bottom = DiarySpacing.x6)
         ) {
             // 기간 탭은 화면 전체를 거르는 줄이라 내용과 24로 가깝게, 묶음 사이는 32
+            // 고른 기간과 상관없는 카드라 기간 탭 위
+            state.recent?.let {
+                Recent(it)
+                Spacer(Modifier.height(DiarySpacing.x6))
+            }
             // 빈 한 줄은 탭 아래 칸이라 다른 묶음 사이보다 가깝게
             Column {
                 DiarySegmentedTabs(
@@ -172,7 +183,7 @@ internal fun AdvancedStatsScreen(
                             stringResource(Res.string.insight_adv_range_year),
                             stringResource(Res.string.insight_adv_range_all)
                         ),
-                    selected = period.ordinal,
+                    selected = state.period.ordinal,
                     onSelect = { onPeriod(AdvancedPeriod.entries[it]) }
                 )
                 if (stats?.enough == false) {
@@ -185,10 +196,10 @@ internal fun AdvancedStatsScreen(
                 }
             }
             Spacer(Modifier.height(DiarySpacing.x6))
-            if (failed) {
+            if (state.failed) {
                 LoadFailedLine(onRetry)
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x8)) { Sections(stats, period, onMood) }
+                Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x8)) { Sections(stats, state.period, onMood) }
             }
         }
     }
@@ -202,7 +213,6 @@ private fun Sections(stats: AdvancedStats?, period: AdvancedPeriod, onMood: (Moo
         !stats.enough -> Unit
 
         else -> {
-            stats.recent?.let { Recent(it) }
             if (!stats.moodReady) NoMoods(AdvancedStats.MIN_ENTRIES - stats.moodEntries)
             stats.change?.let { Change(period, it) }
             if (stats.moodReady) MoodTimes(stats)

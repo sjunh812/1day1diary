@@ -17,14 +17,18 @@ import org.sjhstudio.diary.core.data.diary.StatsRepository
 import org.sjhstudio.diary.core.model.AdvancedPeriod
 import org.sjhstudio.diary.core.model.AdvancedStats
 import org.sjhstudio.diary.core.model.DateRange
+import org.sjhstudio.diary.core.model.RecentMood
 import org.sjhstudio.diary.core.model.currentDate
 import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.ui.WhileUiSubscribed
 import org.sjhstudio.diary.core.ui.launchSafely
 import org.sjhstudio.diary.core.ui.stateInSafely
 
-/** 기간과 그 기간의 숫자. [data]가 null이면 읽는 중, [failed]면 다시 시도를 보임 */
-data class AdvancedState(val period: AdvancedPeriod, val data: AdvancedStats?, val failed: Boolean = false)
+/**
+ * 기간과 그 기간의 숫자. [data]가 null이면 읽는 중, [failed]면 다시 시도를 보임
+ * [recent]는 고른 기간과 상관없는 요즘 기분. 견줄 만큼 없으면 null
+ */
+data class AdvancedState(val period: AdvancedPeriod, val data: AdvancedStats?, val failed: Boolean = false, val recent: RecentMood? = null)
 
 /** 고급 통계. 차이를 찾으려면 일기가 많을수록 좋아 전체부터 보임 */
 class AdvancedStatsViewModel(private val stats: StatsRepository, private val today: () -> LocalDate = { currentDate() }) : ViewModel() {
@@ -52,14 +56,26 @@ class AdvancedStatsViewModel(private val stats: StatsRepository, private val tod
                 .catch { if (it is Exception) emit(AdvancedState(period, null, failed = true)) else throw it }
         }
 
+    private class RecentRead(val mood: RecentMood?, val failed: Boolean = false)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val recent: Flow<RecentRead> =
+        combine(day, attempt) { date, _ -> date }.flatMapLatest { date ->
+            stats.recentMood(date)
+                .map { RecentRead(it) }
+                .catch { if (it is Exception) emit(RecentRead(null, failed = true)) else throw it }
+        }
+
     /**
+     * 요즘 기분을 읽기 전에는 null. 카드가 늦게 나타나 기간 탭을 밀지 않게
      * 기간을 바꾸면 읽어 둔 값을 바로, 없으면 읽는 중. 앞 기간 숫자는 내놓지 않음
-     * 화면이 볼 때만 계산
-     * 스켈레톤은 0.3초 뒤에 나타나 짧은 읽기에서는 비어 있음
+     * 화면이 볼 때만 계산. 스켈레톤은 0.3초 뒤에 나타나 짧은 읽기에서는 비어 있음
      */
-    val state: StateFlow<AdvancedState> =
-        combine(selected, read) { period, latest -> latest.takeIf { it.period == period } ?: AdvancedState(period, cache[period]) }
-            .stateInSafely(viewModelScope, WhileUiSubscribed, AdvancedState(selected.value, null))
+    val state: StateFlow<AdvancedState?> =
+        combine(selected, read, recent) { period, latest, now ->
+            val shown = latest.takeIf { it.period == period } ?: AdvancedState(period, cache[period])
+            shown.copy(recent = now.mood, failed = shown.failed || now.failed)
+        }.stateInSafely(viewModelScope, WhileUiSubscribed, null)
 
     init {
         // 다른 기간도 미리 읽어 탭을 눌러도 바로 보이게

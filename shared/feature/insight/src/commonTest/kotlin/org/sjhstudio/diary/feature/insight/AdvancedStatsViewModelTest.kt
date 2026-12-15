@@ -4,6 +4,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -29,7 +30,10 @@ import org.sjhstudio.diary.core.model.DateRange
 import org.sjhstudio.diary.core.model.DayMood
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.MoodCounts
+import org.sjhstudio.diary.core.model.MoodTrend
+import org.sjhstudio.diary.core.model.RecentMood
 import org.sjhstudio.diary.core.model.StatsPeriod
+import org.sjhstudio.diary.core.model.ToneShare
 import org.sjhstudio.diary.core.model.advancedStats
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -49,7 +53,11 @@ class AdvancedStatsViewModelTest {
             asked += period
             return flowOf(advancedStats(emptyList()))
         }
+
+        override fun recentMood(today: LocalDate): Flow<RecentMood?> = flowOf(null)
     }
+
+    private fun AdvancedStatsViewModel.shown(): AdvancedState = assertNotNull(state.value)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
@@ -63,9 +71,9 @@ class AdvancedStatsViewModelTest {
         val viewModel = AdvancedStatsViewModel(stats) { today }
         backgroundScope.launch { viewModel.state.collect {} }
 
-        viewModel.state.first { it.data != null }
+        viewModel.state.first { it?.data != null }
 
-        assertEquals(AdvancedPeriod.ALL, viewModel.state.value.period)
+        assertEquals(AdvancedPeriod.ALL, viewModel.shown().period)
         assertNull(viewModel.range())
     }
 
@@ -81,12 +89,12 @@ class AdvancedStatsViewModelTest {
         val viewModel = AdvancedStatsViewModel(stats) { today }
         backgroundScope.launch { viewModel.state.collect {} }
         testScheduler.advanceUntilIdle()
-        assertNotNull(viewModel.state.value.data)
+        assertNotNull(viewModel.shown().data)
 
         viewModel.select(AdvancedPeriod.THIS_YEAR)
         testScheduler.advanceUntilIdle()
 
-        assertNull(viewModel.state.value.data)
+        assertNull(viewModel.shown().data)
     }
 
     /** 읽기에 실패하면 읽는 중으로 남지 않고 다시 시도를 보이고, 다시 시도하면 읽음 */
@@ -101,13 +109,13 @@ class AdvancedStatsViewModelTest {
         val viewModel = AdvancedStatsViewModel(stats) { today }
         backgroundScope.launch { viewModel.state.collect {} }
         testScheduler.advanceUntilIdle()
-        assertTrue(viewModel.state.value.failed)
+        assertTrue(viewModel.shown().failed)
 
         fail = false
         viewModel.retry()
         testScheduler.advanceUntilIdle()
 
-        assertNotNull(viewModel.state.value.data)
+        assertNotNull(viewModel.shown().data)
     }
 
     @Test
@@ -115,12 +123,12 @@ class AdvancedStatsViewModelTest {
         val viewModel = AdvancedStatsViewModel(Stats()) { today }
         backgroundScope.launch { viewModel.state.collect {} }
         testScheduler.advanceUntilIdle()
-        val first = assertNotNull(viewModel.state.value.data)
+        val first = assertNotNull(viewModel.shown().data)
 
         viewModel.select(AdvancedPeriod.ALL)
         testScheduler.advanceUntilIdle()
 
-        assertSame(first, viewModel.state.value.data)
+        assertSame(first, viewModel.shown().data)
     }
 
     /** 켜 둔 채 날이 바뀌면 최근 기간을 새 오늘로 다시 계산 */
@@ -153,9 +161,70 @@ class AdvancedStatsViewModelTest {
         backgroundScope.launch { viewModel.state.collect {} }
 
         viewModel.select(AdvancedPeriod.THIS_YEAR)
-        viewModel.state.first { it.data != null }
+        viewModel.state.first { it?.data != null }
 
         assertEquals(AdvancedPeriod.THIS_YEAR, stats.asked.last())
         assertEquals(DateRange(LocalDate(2026, 1, 1), today), viewModel.range())
+    }
+
+    /** 요즘 기분은 고른 기간과 상관없어 탭을 바꿔도 그대로 */
+    @Test
+    fun switching_keeps_the_recent_mood() = runTest {
+        val recent = RecentMood(MoodTrend.BETTER, ToneShare(3, 9), ToneShare(7, 9))
+        val stats =
+            object : StatsRepository by Stats() {
+                override fun recentMood(today: LocalDate): Flow<RecentMood?> = flowOf(recent)
+            }
+        val viewModel = AdvancedStatsViewModel(stats) { today }
+        backgroundScope.launch { viewModel.state.collect {} }
+        testScheduler.advanceUntilIdle()
+        assertEquals(recent, viewModel.shown().recent)
+
+        AdvancedPeriod.entries.forEach { period ->
+            viewModel.select(period)
+            testScheduler.advanceUntilIdle()
+            assertEquals(period, viewModel.shown().period)
+            assertEquals(recent, viewModel.shown().recent)
+        }
+    }
+
+    /** 카드가 늦게 나타나 기간 탭을 밀지 않게 요즘 기분을 읽은 뒤에 그림 */
+    @Test
+    fun nothing_is_shown_until_the_recent_mood_is_read() = runTest {
+        val slow = MutableSharedFlow<RecentMood?>()
+        val stats =
+            object : StatsRepository by Stats() {
+                override fun recentMood(today: LocalDate): Flow<RecentMood?> = slow
+            }
+        val viewModel = AdvancedStatsViewModel(stats) { today }
+        backgroundScope.launch { viewModel.state.collect {} }
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.state.value)
+
+        slow.emit(null)
+        testScheduler.advanceUntilIdle()
+
+        assertNotNull(viewModel.shown().data)
+    }
+
+    @Test
+    fun a_failed_recent_mood_offers_a_retry() = runTest {
+        var fail = true
+        val stats =
+            object : StatsRepository by Stats() {
+                override fun recentMood(today: LocalDate): Flow<RecentMood?> =
+                    if (fail) flow { throw IllegalStateException("읽지 못함") } else flowOf(null)
+            }
+        val viewModel = AdvancedStatsViewModel(stats) { today }
+        backgroundScope.launch { viewModel.state.collect {} }
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.shown().failed)
+
+        fail = false
+        viewModel.retry()
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.shown().failed)
+        assertNotNull(viewModel.shown().data)
     }
 }

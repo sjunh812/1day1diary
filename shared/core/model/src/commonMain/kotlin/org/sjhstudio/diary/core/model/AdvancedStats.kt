@@ -122,8 +122,7 @@ data class AdvancedStats(
     val weather: Map<Weather, ToneShare>,
     val places: List<Pair<String, ToneShare>>,
     val company: List<MoodCompany>,
-    val habit: RecordHabit,
-    val recent: RecentMood? = null
+    val habit: RecordHabit
 ) {
     /** 뜻이 있을 만큼 쌓였는지 */
     val enough: Boolean get() = habit.entries >= MIN_ENTRIES

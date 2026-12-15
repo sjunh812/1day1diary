@@ -66,7 +66,7 @@
     <string name="insight_adv_when_hard_weather">负面心情最多：%1$s</string>
     <string name="insight_adv_when_good_place">正面心情最多：%1$s</string>
     <string name="insight_adv_when_hard_place">负面心情最多：%1$s</string>
-    <string name="insight_adv_company">各心情的天气、星期与地点</string>
+    <string name="insight_adv_company">各心情最常见的天气、星期与地点</string>
     <string name="insight_adv_habit">日记数据</string>
     <string name="insight_adv_habit_entries">日记</string>
     <string name="insight_adv_habit_days">写日记的天数</string>

@@ -37,6 +37,7 @@ import org.sjhstudio.diary.core.model.DayMood
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.MoodCounts
 import org.sjhstudio.diary.core.model.Plan
+import org.sjhstudio.diary.core.model.RecentMood
 import org.sjhstudio.diary.core.model.StatsPeriod
 import org.sjhstudio.diary.core.model.advancedStats
 import org.sjhstudio.diary.core.testing.FakeEntryRepository
@@ -373,6 +374,8 @@ class InsightViewModelTest {
         override fun moodCounts(period: StatsPeriod): Flow<MoodCounts> = flowOf(MoodCounts(emptyMap(), 0))
 
         override fun advanced(period: AdvancedPeriod, today: LocalDate) = flowOf(advancedStats(emptyList()))
+
+        override fun recentMood(today: LocalDate): Flow<RecentMood?> = flowOf(null)
 
         override fun moodFlow(period: StatsPeriod): Flow<List<DayMood>> = flowOf(emptyList())
 

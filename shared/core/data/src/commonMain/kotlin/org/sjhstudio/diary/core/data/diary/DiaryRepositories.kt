@@ -20,6 +20,7 @@ import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.MoodCounts
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.PreviewMode
+import org.sjhstudio.diary.core.model.RecentMood
 import org.sjhstudio.diary.core.model.RemovedPhoto
 import org.sjhstudio.diary.core.model.SearchFilter
 import org.sjhstudio.diary.core.model.StatsPeriod
@@ -178,6 +179,9 @@ interface StatsRepository {
     fun moodFlow(period: StatsPeriod): Flow<List<DayMood>>
 
     fun advanced(period: AdvancedPeriod, today: LocalDate): Flow<AdvancedStats>
+
+    /** 최근 30일과 그 앞 30일의 기분. 고른 기간과 상관없음. 견줄 만큼 없으면 null */
+    fun recentMood(today: LocalDate): Flow<RecentMood?>
 
     fun yearPixels(year: Int): Flow<Map<LocalDate, Mood?>>
 }

@@ -103,12 +103,11 @@ private fun MoodRow() {
     }
 }
 
-/** 고급 통계의 자리: 요즘 기분 카드와 값 줄 묶음 */
+/** 고급 통계의 자리: 값 줄 묶음 */
 @Composable
 internal fun AdvancedSkeleton(modifier: Modifier = Modifier) {
     DiarySkeleton(modifier) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)) {
-            SkeletonBlock(Modifier.fillMaxWidth().height(DiarySpacing.x14 + DiarySpacing.x10), DiaryShapes.r16)
             repeat(VALUE_SECTIONS) {
                 Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
                     SkeletonLine(Modifier.width(DiarySpacing.x14 + DiarySpacing.x10), DiarySpacing.x4)

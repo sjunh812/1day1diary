@@ -35,7 +35,7 @@ final class ThemeFlow: DeviceTestCase {
         sleep(1)
         tapIfExists("뒤로 가기")
 
-        tap("목록 보기")
+        tapRow("목록 보기")
         sleep(1)
         app.swipeUp()
         sleep(1)

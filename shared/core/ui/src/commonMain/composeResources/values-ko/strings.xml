@@ -8,11 +8,11 @@
     <string name="mood_meh">보통</string>
     <string name="mood_bad">나쁨</string>
     <string name="mood_good">좋음</string>
-    <string name="mood_tired">피곤함</string>
+    <string name="mood_tired">피곤</string>
     <string name="mood_excited">설렘</string>
-    <string name="mood_proud">뿌듯함</string>
-    <string name="mood_calm">편안함</string>
-    <string name="mood_bored">심심함</string>
+    <string name="mood_proud">뿌듯</string>
+    <string name="mood_calm">편안</string>
+    <string name="mood_bored">심심</string>
     <string name="mood_anxious">불안</string>
     <string name="mood_annoyed">짜증</string>
     <string name="weather_sunny">맑음</string>

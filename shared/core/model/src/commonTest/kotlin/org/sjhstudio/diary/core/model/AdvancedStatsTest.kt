@@ -33,7 +33,7 @@ class AdvancedStatsTest {
         assertEquals(MoodTone.NEUTRAL, Mood.MEH.tone)
     }
 
-    /** 새 기분 묶음: 설렘·뿌듯함·편안함은 좋은 기분, 불안·짜증은 힘든 기분, 심심함은 세지 않음 */
+    /** 새 기분 묶음: 설렘·뿌듯·편안은 좋은 기분, 불안·짜증은 힘든 기분, 심심은 세지 않음 */
     @Test
     fun new_moods_fall_into_their_tone() {
         assertEquals(

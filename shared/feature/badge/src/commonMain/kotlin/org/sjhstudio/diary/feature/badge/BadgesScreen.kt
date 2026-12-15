@@ -291,16 +291,18 @@ private fun BadgeCell(view: BadgeView, today: LocalDate, formats: CellFormats, o
             )
             return@Column
         }
-        // 긴 언어·큰 글자에서 잘리지 않게 세 줄까지. 줄 길이는 고르게
+        // 긴 언어·큰 글자에서 잘리지 않게 세 줄까지. 칸보다 긴 낱말은 조금 줄임
+        val nameStyle = typography.captionStrong.copy(
+            color = if (view.earned) colors.textPrimary else colors.textSecondary,
+            textAlign = TextAlign.Center,
+            lineBreak = LineBreak.Heading
+        )
         PhraseText(
             name,
-            style = typography.captionStrong.copy(
-                color = if (view.earned) colors.textPrimary else colors.textSecondary,
-                textAlign = TextAlign.Center,
-                lineBreak = LineBreak.Heading
-            ),
+            style = nameStyle,
             maxLines = NAME_LINES,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            autoSize = shrinkToFit(nameStyle)
         )
         Spacer(Modifier.height(DiarySpacing.x0_5))
         // 날짜·진행은 큰 글자에서 넘치면 조금 줄임

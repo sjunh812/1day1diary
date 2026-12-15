@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 
 /**
- * 넘칠 때만 글자를 줄임. 들어가면 토큰 크기 그대로
+ * 넘치거나 낱말이 줄 끝에서 쪼개질 때만 글자를 줄임. 들어가면 토큰 크기 그대로
  * 줄여도 안 들어가면 말줄임과 함께 써서 잘린 것을 보임
  */
 fun shrinkToFit(style: TextStyle, minScale: Float = MIN_SCALE): TextAutoSize = ShrinkToFit(style.fontSize, minScale)
@@ -27,8 +27,26 @@ private data class ShrinkToFit(private val full: TextUnit, private val minScale:
     }
 }
 
-private fun TextLayoutResult.overflowed(): Boolean = didOverflowWidth || didOverflowHeight ||
+private fun TextLayoutResult.overflowed(): Boolean = didOverflowWidth || didOverflowHeight || splitsWord() ||
     (layoutInput.overflow == TextOverflow.Ellipsis && lineCount > 0 && isLineEllipsized(lineCount - 1))
+
+/** 줄이 낱말 안에서 바뀜. iOS는 띄어쓰기 없는 글의 최소 폭을 글 전체로 재어 폭 대신 줄 끝을 봄 */
+private fun TextLayoutResult.splitsWord(): Boolean {
+    val text = layoutInput.text.text
+    return (0 until lineCount - 1).any { line ->
+        val end = getLineEnd(line)
+        end in 1 until text.length && !canBreak(text[end - 1], text[end])
+    }
+}
+
+/** 공백·하이픈 뒤와 한자·가나 앞뒤만 줄을 바꿔도 됨 */
+private fun canBreak(before: Char, after: Char): Boolean = before in BREAK_AFTER || before.isCjk() || after.isCjk()
+
+private fun Char.isCjk(): Boolean = this in KANA || this in HAN
+
+private const val BREAK_AFTER = " \n-"
+private val KANA = '\u3040'..'\u30FF'
+private val HAN = '\u3400'..'\u9FFF'
 
 /** 12sp를 0.7까지 줄일 때 한 단계가 0.36sp */
 private const val STEPS = 10

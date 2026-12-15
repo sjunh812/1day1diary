@@ -277,6 +277,8 @@ D11은 닫혔다. 2026-11-27에 중국 본토와 러시아·벨라루스를 뺀 
   - Play: 기본 등록정보 9개 언어와 맞춤 등록정보 "1일 1일기"의 en-US·ja-JP
 - [ ] 새 장의 제목에 배지 개수가 없고, 화면 속 개수가 60개인지 본다.
 - [ ] App Store 헤더와 Play 그래픽 이미지 9개 언어를 새 그림으로 바꾸고, App Store Connect에 검색 결과 그림이 남아 있으면 뺀다.
+- [ ] 두 스토어의 홍보 문구·설명·맞춤 페이지 글을 `docs/store/copy-review-2.7.0.md`와 `docs/store/copy-translations-2.7.0.md`의 새 글로 바꾸고, `docs/store/listing.md`에 옮긴다.
+- [ ] 피처링 요청의 게시 예정일을 실제 제출 일정에 맞춘다(`docs/store/listing.md`).
 
 ### 늘 보는 것
 

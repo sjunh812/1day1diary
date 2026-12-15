@@ -1,10 +1,12 @@
 # 스토어 등록 문구
 
-두 스토어에 지금 올라가 있는 글이다. 기준은 Android 2.4.0 (53), iOS 2.4.1 (55)다. 출시 나라는 Play 116곳, App Store 123곳이다.
+두 스토어에 지금 올라가 있는 글이다. 지금 스토어 판은 Android·iOS 모두 2.6.0 (62)다. 출시 나라는 Play 116곳, App Store 123곳이다.
 아래 코드 블록은 스토어에 넣은 글 그대로다. 고치면 스토어와 이 문서를 함께 고친다. 지난 글은 git 기록에 있다.
 
+2.7.0에 넣을 홍보 문구·간단한 설명·자세한 설명·맞춤 페이지 글은 [copy-review-2.7.0.md](copy-review-2.7.0.md)와 [copy-translations-2.7.0.md](copy-translations-2.7.0.md)에 있다. 스토어에 넣을 때 아래 글을 그 글로 바꾸고 두 파일을 지운다.
+
 - 없는 기능(위젯, 동기화, 스티커)과 순위·수상·할인 표현은 쓰지 않는다(Play 메타데이터 정책).
-- 한국어·영어·일본어 말고 다섯 언어(중국어 번체·스페인어·포르투갈어·독일어·프랑스어)는 맨 아래 "다른 언어"에 모았다. 원어민 검수 전이다. 다음 업데이트에 넣을 간체 중국어도 그 아래에 있다.
+- 한국어·영어·일본어 말고 여섯 언어(중국어 번체·간체, 스페인어, 포르투갈어, 독일어, 프랑스어)는 맨 아래 "다른 언어"에 모았다. 원어민 검수 전이다.
 
 ## 이름
 
@@ -777,15 +779,15 @@ App Store Connect 앱 > 피처링 > 피처링 요청에 넣는다. Apple 에디�
 **이름**
 
 ```text
-Badges: 61 ways to celebrate your journaling
+Badges: 60 ways to celebrate your journaling
 ```
 
-뜻: 배지: 일기 쓰는 습관을 축하하는 61가지 방법
+뜻: 배지: 일기 쓰는 습관을 축하하는 60가지 방법
 
 **설명**
 
 ```text
-1Day1Diary now rewards the way you write, not just how often. Version 2.7 adds 61 badges, earned with free features only.
+1Day1Diary now rewards the way you write, not just how often. Version 2.7 adds 60 badges, earned with free features only.
 
 - Moments: write before 7 a.m., on a rainy night, on the first snow, in every season, or on Christmas and New Year's Day (limited-time badges).
 - Habits: daily-writing and entry-count badges climb from bronze to silver, gold, platinum and prism.
@@ -799,7 +801,7 @@ Open a badge and drag it to spin the metal medal, with a light sheen and a soft 
 No account, no server. Diaries stay on the device and in the user's own backup. Available in 9 languages on iPhone and iPad.
 ```
 
-뜻: 이제 1일 1일기는 얼마나 자주 썼는지뿐 아니라 어떻게 썼는지도 축하해요. 2.7에 무료 기능만으로 받는 배지 61개가 생겼어요. 아침 7시 전, 비 오는 밤, 첫눈, 계절마다, 크리스마스와 새해 첫날(기간 한정). 매일 쓰기·쌓인 일기 배지는 동 → 은 → 금 → 플래티넘 → 무지갯빛으로 올라가요. 숨은 배지 14개는 재치 있는 힌트만 보여요. 기존 사용자는 업데이트하자마자 지난 일기로 배지를 받고, 받은 날은 실제로 조건을 채운 날이에요. 받은 배지는 사라지지 않고, 기분이 좋은지 나쁜지에는 상을 주지 않아요. 배지를 열어 끌면 금속 메달이 빛과 가벼운 진동과 함께 돌아가요. 카드나 스티커로 공유해도 이미지에는 배지, 이름, 받은 날만 들어가요. 계정도 서버도 없이 일기는 기기와 사용자 본인 백업에만 있어요. 9개 언어, 아이폰과 아이패드.
+뜻: 이제 1일 1일기는 얼마나 자주 썼는지뿐 아니라 어떻게 썼는지도 축하해요. 2.7에 무료 기능만으로 받는 배지 60개가 생겼어요. 아침 7시 전, 비 오는 밤, 첫눈, 계절마다, 크리스마스와 새해 첫날(기간 한정). 매일 쓰기·쌓인 일기 배지는 동 → 은 → 금 → 플래티넘 → 무지갯빛으로 올라가요. 숨은 배지 14개는 재치 있는 힌트만 보여요. 기존 사용자는 업데이트하자마자 지난 일기로 배지를 받고, 받은 날은 실제로 조건을 채운 날이에요. 받은 배지는 사라지지 않고, 기분이 좋은지 나쁜지에는 상을 주지 않아요. 배지를 열어 끌면 금속 메달이 빛과 가벼운 진동과 함께 돌아가요. 카드나 스티커로 공유해도 이미지에는 배지, 이름, 받은 날만 들어가요. 계정도 서버도 없이 일기는 기기와 사용자 본인 백업에만 있어요. 9개 언어, 아이폰과 아이패드.
 
 **도움이 될 내용**
 
@@ -861,6 +863,67 @@ App Store 줄인 설명(구독 55자, 비소모품 45자 안): Plus는 zh 無廣
 - 리뷰 창은 적지 않는다. 스토어가 띄울지 정하므로 약속이 될 수 있다.
 - Play 출시 노트 칸에는 언어 태그째 붙여 넣는다. `<b>`는 글자로 보일 수 있어 쓰지 않는다.
 - 간체(Play `zh-CN`, App Store 중국어(간체))는 간체 화면이 든 판부터 쓴다.
+
+### 2.7.0 (아직 내지 않음)
+
+사용자 확정(2026-12-15). 배지, 카드형 목록 여백, 안정성 세 줄이다. 한국어 말고 여덟 언어는 원어민 검수 전이다.
+
+```text
+<ko-KR>
+[버전 2.7.0]
+• 배지가 생겼어요. 일기를 쓰며 하나씩 모아보세요.
+• 카드형 목록의 여백을 다듬어 보기 편해졌어요.
+• 앱 안정성을 개선했어요.
+</ko-KR>
+<en-US>
+[Version 2.7.0]
+• You can now earn badges as you write.
+• Better spacing makes the card list easier to read.
+• Improved app stability.
+</en-US>
+<ja-JP>
+[バージョン 2.7.0]
+• バッジが登場しました。日記を書きながら集めてみてください。
+• カード表示の余白を整えて、見やすくしました。
+• アプリの安定性を改善しました。
+</ja-JP>
+<zh-TW>
+[版本 2.7.0]
+• 現在寫日記就能收集徽章。
+• 調整卡片列表的間距，看起來更舒服。
+• 提升了 App 的穩定性。
+</zh-TW>
+<zh-CN>
+[版本 2.7.0]
+• 现在写日记就能收集徽章。
+• 调整卡片列表的间距，看起来更舒服。
+• 提升了应用的稳定性。
+</zh-CN>
+<es-419>
+[Versión 2.7.0]
+• Ahora ganas insignias al escribir en tu diario.
+• Ajustamos los espacios de la lista en tarjetas para que se lea mejor.
+• Mejoramos la estabilidad de la app.
+</es-419>
+<pt-BR>
+[Versão 2.7.0]
+• Agora você ganha insígnias ao escrever no diário.
+• Ajustamos os espaços da lista em cartões para facilitar a leitura.
+• Melhoramos a estabilidade do app.
+</pt-BR>
+<de-DE>
+[Version 2.7.0]
+• Beim Schreiben sammelst du jetzt Abzeichen.
+• Mehr Abstand in der Kartenansicht macht Einträge leichter lesbar.
+• Die App läuft jetzt stabiler.
+</de-DE>
+<fr-FR>
+[Version 2.7.0]
+• Gagnez désormais des badges en écrivant.
+• Espacement revu dans la liste en cartes, pour une lecture plus agréable.
+• Stabilité de l’app améliorée.
+</fr-FR>
+```
 
 ### 2.6.0 (62)
 

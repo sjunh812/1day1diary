@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -252,6 +253,8 @@ private fun LetterSheet(
     if (action != null) {
         Box(
             modifier
+                // 화면을 채운 자리에서도 편지지는 읽기 폭으로 가운데에 놓임
+                .wrapContentWidth()
                 .widthIn(max = DiaryWriteSize.bodyMax)
                 .fillMaxWidth()
                 .padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x4),

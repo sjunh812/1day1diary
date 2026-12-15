@@ -64,7 +64,7 @@ Android 값은 `sh scripts/release/set-secrets.sh <업로드 키 .jks> [Play 서
 | `docs/store/screens/ios/<언어>/iphone-1~8` | 1206×2622 | App Store iPhone 6.3" |
 | `docs/store/screens/ios/<언어>/iphone-large-1~8` | 1320×2868 | App Store iPhone 6.9"(다음 iOS 제출 때 넣음) |
 | `docs/store/screens/ios/<언어>/ipad-1~7` | 2064×2752 세로 | App Store iPad 13" |
-| `docs/store/screens/ios/<언어>/header.png`, `search.png` | 3840×1646, 3840×2560 | App Store 헤더, 검색 결과 |
+| `docs/store/screens/ios/<언어>/header.png` | 3840×1646 | App Store 헤더 |
 
 `<언어>`는 `ko`, `en`, `ja`, `zh-Hant`, `zh-Hans`, `es`, `pt`, `de`, `fr`이다. Play 한국어는 언어 폴더 없이 `screens/` 바로 아래에 둔다. 2.3.0 스크린샷은 여덟 언어 모두 두 스토어에 넣었다. 간체(`zh-Hans`)는 간체 화면이 든 2.5.0 때 같은 구성으로 찍었다.
 
@@ -276,6 +276,7 @@ D11은 닫혔다. 2026-11-27에 중국 본토와 러시아·벨라루스를 뺀 
   - App Store 2.7.0: iPhone 중형·대형과 iPad의 13개 현지화. 배지 개수나 첫눈 배지가 보이면 맞춤 페이지도 바꾼다.
   - Play: 기본 등록정보 9개 언어와 맞춤 등록정보 "1일 1일기"의 en-US·ja-JP
 - [ ] 새 장의 제목에 배지 개수가 없고, 화면 속 개수가 60개인지 본다.
+- [ ] App Store 헤더와 Play 그래픽 이미지 9개 언어를 새 그림으로 바꾸고, App Store Connect에 검색 결과 그림이 남아 있으면 뺀다.
 
 ### 늘 보는 것
 

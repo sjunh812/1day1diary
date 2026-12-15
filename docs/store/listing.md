@@ -1147,15 +1147,20 @@ Play 프로덕션(8개 언어)과 App Store 9개 현지화(영국 영어는 미�
 1. 캡처: `sh scripts/store/store_shots.sh phone|ipad <UDID> <언어> [land] <결과 폴더>`. develop 개발 빌드를 견본 전용 시뮬레이터(iPhone 17 Pro Max, iPad Pro 13")에 깔고 찍는다. 스크립트가 `seed_ios.py … mood`, `seed_extra.py`로 견본을 넣고 `seed_prefs.py`로 백업을 켜고 맥락 팁을 본 것으로 둔다. Plus 테마는 실행 인자 `-diaryPlan PLUS`로 연다. 원본은 `docs/store/source/ios/<언어>/2.3.0/{phone,ipad,ipad-land}`에 둔다. 간체는 `2.5.0/` 아래다.
 2. 합성: `swift scripts/store/compose_screens.swift <캡처> <결과> <언어> <폭> <높이> <앞이름> scripts/store/copy/<언어>-main.txt`. iPad와 Play 태블릿은 `TABLET=port|land`와 `-tab.txt` 표를 쓴다. 기분 테마 장은 폰 캡처의 달력을 잘라 쓰므로 iPad 캡처에 폰 `cal-shape`·`cal-clay`·`cal-veggie`를 더한 폴더를 넘긴다.
 
-### 가로 그림(그래픽 이미지·헤더·검색 결과)
+### 가로 그림(그래픽 이미지·헤더)
 
-Play 그래픽 이미지(1024×500), App Store 상품 페이지 맨 위 헤더(21:9, 3840×1646), 검색 결과 그림(3:2, 3840×2560)이다. 2.2.0 때 만든 그림 그대로이고, 2.3.0에서는 바꾸지 않았다.
+Play 그래픽 이미지(1024×500)와 App Store 상품 페이지 맨 위 헤더(21:9, 3840×1646)다. 2.7.0 스크린샷 첫 장에 맞춰 새로 만들었다(2026-12-15).
 
-- 1번 스크린샷 제목과 설명에 목록 화면을 둔다. 제목의 낱말 하나("한 줄", "One line", "1行", "一行", "Una línea", "Uma linha", "Eine Zeile", "Une ligne")만 브랜드색 #6550B9로 강조하고, 글자는 화면보다 무겁지 않게 줄였다.
-- 헤더는 Apple 안전 영역(가운데 1646×661)에 글만 두고, 넓은 화면에서만 보이는 양옆에 화면을 둔다. iPhone은 헤더를 화면 폭에 맞춰 줄여 보여주므로 작은 그림은 쌀알처럼 보인다. 바꾼 뒤에는 App Store Connect [미리보기]로 iPhone·iPad를 본다.
-- 그래픽 이미지와 검색 결과 그림은 글과 화면을 한 묶음으로 가로 가운데에 두고, 둘 다 세로 가운데에 맞춘다. 글 폭은 언어마다 재서 사이 간격만 바꾼다.
-- App Store 검색 결과 그림은 한국어·영어·일본어에서 뺐다(2026-11-26). 검색 결과에 미리보기가 안 보인다는 말이 있었고, 빼면 스크린샷이 뜬다.
-- 만드는 법: `swift scripts/store/make_banner.swift <캡처> <결과> <언어> feature|header|search`. 캡처는 `docs/store/source/ios/<언어>/`의 `home.png`, `detail.png`(iPhone 17 Pro, 2.2.0 화면)다.
+- 스크린샷 첫 장과 같은 짙은 보라 바탕, 문구("쓸 말이 없는 날도…"), 기울인 휴대폰을 쓴다. 글꼴은 앱과 같은 Pretendard이고, 일본어와 중국어는 기기 글꼴이다.
+- 헤더는 Apple 안전 영역(가운데 1646×661)에 글만 두고, 넓은 화면에서만 보이는 양옆에 휴대폰을 둔다. 바꾼 뒤에는 App Store Connect [미리보기]로 iPhone·iPad를 본다.
+- 휴대폰은 조금만 기울인다. 원근을 세게 넣으면 위쪽이 두꺼워 보인다.
+- App Store 검색 결과 그림은 어느 언어에도 쓰지 않는다(2026-12-15). 그림을 넣으면 검색 결과에 스크린샷이 뜨지 않는다.
+- 만드는 법: 기울인 휴대폰을 `scripts/store/mock_phone.swift`로 먼저 그리고(`header-phones.png`, `feature-phones.png`), `swift scripts/store/make_banner.swift <그림 폴더> <결과 PNG> <언어> feature|header`로 바탕과 글을 얹는다. 캡처는 스크린샷과 같은 `home.png`, `detail.png`다.
+
+```bash
+mock_phone header-phones.png 3840 1646 detail.png 600 1010 800 -10 -10 3 home.png 3240 1010 800 10 10 3
+mock_phone feature-phones.png 4096 2000 home.png 2640 1800 870 -20 -18 6 detail.png 3350 1230 870 16 18 6
+```
 
 ## 소개 영상
 

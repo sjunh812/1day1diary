@@ -121,7 +121,7 @@
     <string name="badge_same_place_year_name">En el mismo lugar</string>
     <string name="badge_same_place_year_condition">Una entrada donde escribiste hace un año</string>
     <string name="badge_same_place_year_hint">¿Aquí, un año después?</string>
-    <string name="badge_exclamations_name">¡¡¡Exclamación!!!</string>
+    <string name="badge_exclamations_name">¡¡Exclamación!!</string>
     <string name="badge_exclamations_condition">Más de 10 signos de exclamación en una entrada</string>
     <string name="badge_exclamations_hint">¿Fuerza en cada frase?</string>
     <string name="badge_emoji_rich_name">Rico en emojis</string>

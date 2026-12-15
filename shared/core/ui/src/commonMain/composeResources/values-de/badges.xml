@@ -40,7 +40,7 @@
     <string name="badge_snowy_condition">3 Einträge an Schneetagen</string>
     <string name="badge_first_snow_name">Erster Schnee</string>
     <string name="badge_first_snow_condition">Ein Eintrag am Tag des ersten Schnees im Jahr</string>
-    <string name="badge_weather_all_name">Wettersammlung</string>
+    <string name="badge_weather_all_name">Jedes Wetter</string>
     <string name="badge_weather_all_condition">Alle 7 Wetterarten</string>
     <string name="badge_all_day_name">Früh bis spät</string>
     <string name="badge_all_day_condition">Morgengrauen, Morgen, Mittag, Abend und Nacht</string>
@@ -66,9 +66,9 @@
     <string name="badge_long_story_condition">Ein Eintrag ab 1.000 Zeichen</string>
     <string name="badge_book_name">Ein ganzes Buch</string>
     <string name="badge_book_condition">100.000 Zeichen in allen Einträgen zusammen</string>
-    <string name="badge_mood_all_name">Stimmungssammlung</string>
+    <string name="badge_mood_all_name">Alle Stimmungen</string>
     <string name="badge_mood_all_condition">Alle 15 Stimmungen wählen</string>
-    <string name="badge_favorites_name">Lieblingseinträge</string>
+    <string name="badge_favorites_name">Lieblinge</string>
     <string name="badge_favorites_condition">10 Einträge als Favoriten</string>
     <string name="badge_edits_name">Feinschliff</string>
     <string name="badge_edits_condition">Einträge 10-mal bearbeiten</string>
@@ -121,7 +121,7 @@
     <string name="badge_same_place_year_name">Am selben Ort</string>
     <string name="badge_same_place_year_condition">Ein Eintrag dort, wo du vor einem Jahr geschrieben hast</string>
     <string name="badge_same_place_year_hint">Hier wieder, ein Jahr später?</string>
-    <string name="badge_exclamations_name">Ausrufezeichen!!!</string>
+    <string name="badge_exclamations_name">Ausruf!!!</string>
     <string name="badge_exclamations_condition">Über 10 Ausrufezeichen in einem Eintrag</string>
     <string name="badge_exclamations_hint">Jeden Satz richtig betonen?</string>
     <string name="badge_emoji_rich_name">Emoji-Millionär</string>

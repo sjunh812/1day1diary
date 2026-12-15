@@ -110,10 +110,10 @@
     <string name="insight_adv_recent_harder">Ces derniers temps n’ont pas été faciles ☁️</string>
     <string name="insight_adv_recent_steady">Rien de très différent ces derniers temps ⛅</string>
     <string name="insight_adv_recent_steady_body">Peu de différence avec les 30 jours précédents.</string>
-    <string name="insight_adv_recent_good_up">Plus d’humeurs positives que les 30 jours précédents. %1$d % → %2$d %</string>
-    <string name="insight_adv_recent_good_down">Moins d’humeurs positives que les 30 jours précédents. %1$d % → %2$d %</string>
-    <string name="insight_adv_recent_hard_up">Plus d’humeurs négatives que les 30 jours précédents. %1$d % → %2$d %</string>
-    <string name="insight_adv_recent_hard_down">Moins d’humeurs négatives que les 30 jours précédents. %1$d % → %2$d %</string>
+    <string name="insight_adv_recent_good_up">Plus d’humeurs positives que les 30 jours précédents.\n%1$d % → %2$d %</string>
+    <string name="insight_adv_recent_good_down">Moins d’humeurs positives que les 30 jours précédents.\n%1$d % → %2$d %</string>
+    <string name="insight_adv_recent_hard_up">Plus d’humeurs négatives que les 30 jours précédents.\n%1$d % → %2$d %</string>
+    <string name="insight_adv_recent_hard_down">Moins d’humeurs négatives que les 30 jours précédents.\n%1$d % → %2$d %</string>
     <string name="insight_adv_change_hard">Humeurs négatives</string>
     <string name="insight_adv_change_top">Humeur principale</string>
     <string name="insight_adv_change_before">%1$s →</string>

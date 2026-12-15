@@ -101,10 +101,10 @@
     <string name="insight_adv_recent_harder">最近過得不太輕鬆 ☁️</string>
     <string name="insight_adv_recent_steady">最近和之前差不多 ⛅</string>
     <string name="insight_adv_recent_steady_body">和前30天沒有太大差別。</string>
-    <string name="insight_adv_recent_good_up">正面心情比前30天多。%1$d% → %2$d%</string>
-    <string name="insight_adv_recent_good_down">正面心情比前30天少。%1$d% → %2$d%</string>
-    <string name="insight_adv_recent_hard_up">負面心情比前30天多。%1$d% → %2$d%</string>
-    <string name="insight_adv_recent_hard_down">負面心情比前30天少。%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_good_up">正面心情比前30天多。\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_good_down">正面心情比前30天少。\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_hard_up">負面心情比前30天多。\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_hard_down">負面心情比前30天少。\n%1$d% → %2$d%</string>
     <string name="insight_adv_change_hard">負面心情</string>
     <string name="insight_adv_change_top">最常見的心情</string>
     <string name="insight_adv_change_before">%1$s →</string>

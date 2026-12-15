@@ -110,10 +110,10 @@
     <string name="insight_adv_recent_harder">Os últimos dias não foram fáceis ☁️</string>
     <string name="insight_adv_recent_steady">Os últimos dias foram parecidos ⛅</string>
     <string name="insight_adv_recent_steady_body">Pouca diferença em relação aos 30 dias anteriores.</string>
-    <string name="insight_adv_recent_good_up">Mais humores positivos que nos 30 dias anteriores. %1$d% → %2$d%</string>
-    <string name="insight_adv_recent_good_down">Menos humores positivos que nos 30 dias anteriores. %1$d% → %2$d%</string>
-    <string name="insight_adv_recent_hard_up">Mais humores negativos que nos 30 dias anteriores. %1$d% → %2$d%</string>
-    <string name="insight_adv_recent_hard_down">Menos humores negativos que nos 30 dias anteriores. %1$d% → %2$d%</string>
+    <string name="insight_adv_recent_good_up">Mais humores positivos que nos 30 dias anteriores.\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_good_down">Menos humores positivos que nos 30 dias anteriores.\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_hard_up">Mais humores negativos que nos 30 dias anteriores.\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_hard_down">Menos humores negativos que nos 30 dias anteriores.\n%1$d% → %2$d%</string>
     <string name="insight_adv_change_hard">Humores negativos</string>
     <string name="insight_adv_change_top">Humor principal</string>
     <string name="insight_adv_change_before">%1$s →</string>

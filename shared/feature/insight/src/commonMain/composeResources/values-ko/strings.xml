@@ -101,10 +101,10 @@
     <string name="insight_adv_recent_harder">요즘 힘든 날이 많았네요 ☁️</string>
     <string name="insight_adv_recent_steady">요즘은 평소와 비슷해요 ⛅</string>
     <string name="insight_adv_recent_steady_body">이전 30일과 크게 다르지 않아요.</string>
-    <string name="insight_adv_recent_good_up">이전 30일보다 긍정적인 기분이 늘었어요. %1$d% → %2$d%</string>
-    <string name="insight_adv_recent_good_down">이전 30일보다 긍정적인 기분이 줄었어요. %1$d% → %2$d%</string>
-    <string name="insight_adv_recent_hard_up">이전 30일보다 부정적인 기분이 늘었어요. %1$d% → %2$d%</string>
-    <string name="insight_adv_recent_hard_down">이전 30일보다 부정적인 기분이 줄었어요. %1$d% → %2$d%</string>
+    <string name="insight_adv_recent_good_up">이전 30일보다 긍정적인 기분이 늘었어요.\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_good_down">이전 30일보다 긍정적인 기분이 줄었어요.\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_hard_up">이전 30일보다 부정적인 기분이 늘었어요.\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_hard_down">이전 30일보다 부정적인 기분이 줄었어요.\n%1$d% → %2$d%</string>
     <string name="insight_adv_change_hard">부정적인 기분</string>
     <string name="insight_adv_change_top">자주 선택한 기분</string>
     <string name="insight_adv_change_before">%1$s →</string>

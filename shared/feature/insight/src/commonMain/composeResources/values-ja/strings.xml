@@ -101,10 +101,10 @@
     <string name="insight_adv_recent_harder">最近、つらい日が多かったようです ☁️</string>
     <string name="insight_adv_recent_steady">最近はいつもどおりです ⛅</string>
     <string name="insight_adv_recent_steady_body">その前の30日と大きな違いはありません。</string>
-    <string name="insight_adv_recent_good_up">その前の30日よりポジティブな気分が増えました。%1$d% → %2$d%</string>
-    <string name="insight_adv_recent_good_down">その前の30日よりポジティブな気分が減りました。%1$d% → %2$d%</string>
-    <string name="insight_adv_recent_hard_up">その前の30日よりネガティブな気分が増えました。%1$d% → %2$d%</string>
-    <string name="insight_adv_recent_hard_down">その前の30日よりネガティブな気分が減りました。%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_good_up">その前の30日よりポジティブな気分が増えました。\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_good_down">その前の30日よりポジティブな気分が減りました。\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_hard_up">その前の30日よりネガティブな気分が増えました。\n%1$d% → %2$d%</string>
+    <string name="insight_adv_recent_hard_down">その前の30日よりネガティブな気分が減りました。\n%1$d% → %2$d%</string>
     <string name="insight_adv_change_hard">ネガティブな気分</string>
     <string name="insight_adv_change_top">一番多い気分</string>
     <string name="insight_adv_change_before">%1$s →</string>

@@ -1150,22 +1150,25 @@ Play 프로덕션(8개 언어)과 App Store 9개 현지화(영국 영어는 미�
 
 ### Remote Config 업데이트 요약
 
-홈 카드 "새 버전이 나왔어요" 아래 줄이다. 줄마다 "•"로 한 가지씩 쓴다. 2.4.0 값을 게시했다(config v6, 2026-12-04). 간체 키는 빈 값으로 더했다(config v7, 2026-12-06). 2.5.0 값을 게시했다(config v8, 2026-12-07). 아래 2.6.0 값을 게시했다(config v9, 2026-12-10). 카드는 스토어에 새 버전이 열린 기기에서만 떠서 심사 중에 게시했다(사용자 확인).
+홈 카드 "새 버전이 나왔어요" 아래 줄이다. 줄마다 "•"로 한 가지씩 쓴다. 2.4.0 값을 게시했다(config v6, 2026-12-04). 간체 키는 빈 값으로 더했다(config v7, 2026-12-06). 2.5.0 값을 게시했다(config v8, 2026-12-07). 2.6.0 값을 게시했다(config v9, 2026-12-10). 카드는 스토어에 새 버전이 열린 기기에서만 떠서 심사 중에 게시했다(사용자 확인).
+
+아래는 2.7.0 값이고 아직 게시하지 않았다(콘솔은 2.6.0 값). 두 스토어에 2.7.0이 열리면 `update_min_version`과 함께 게시한다(2026-12-15 사용자 결정, 게시 전에 한 번 더 확인받는다). 강제 카드에서는 이 두 줄 아래에 "꼭 업데이트해 주세요. 일기는 그대로 남아요."가 이어진다. 한국어 말고 여덟 언어는 원어민 검수 전이다.
 
 이 값은 이미 설치된 옛 앱도 읽으므로, 콘솔 값에 **실제 줄바꿈**을 넣는다. `\n`을 글자로 적으면 옛 앱에 "\n"이 그대로 보인다. 아래 표의 ⏎ 자리가 줄바꿈이다.
 
 | 키 | 값 |
 | --- | --- |
-| `update_note_version` | 2.6.0 |
-| `update_note_ko` | • 일기를 PDF나 텍스트 파일로 내보낼 수 있어요. ⏎ • 앱 안정성을 개선했어요. |
-| `update_note_en` | • You can export your diary as a PDF or text file. ⏎ • Improved app stability. |
-| `update_note_ja` | • 日記をPDFやテキストファイルにエクスポートできます。 ⏎ • アプリの安定性を改善しました。 |
-| `update_note_zh_Hant` | • 可以把日記匯出成 PDF 或文字檔。 ⏎ • 提升了 App 的穩定性。 |
-| `update_note_zh_Hans` | • 可以把日记导出为 PDF 或文本文件。 ⏎ • 提升了应用的稳定性。 |
-| `update_note_es` | • Puedes exportar tu diario a un archivo PDF o de texto. ⏎ • Mejoramos la estabilidad de la app. |
-| `update_note_pt` | • Você pode exportar seu diário em arquivo PDF ou de texto. ⏎ • Melhoramos a estabilidade do app. |
-| `update_note_de` | • Du kannst dein Tagebuch als PDF- oder Textdatei exportieren. ⏎ • Die App läuft jetzt stabiler. |
-| `update_note_fr` | • Vous pouvez exporter votre journal en fichier PDF ou texte. ⏎ • Stabilité de l’app améliorée. |
+| `update_note_version` | 2.7.0 |
+| `update_min_version` | 2.7.0 |
+| `update_note_ko` | • 배지가 생겼어요🏅 일기를 쓰며 하나씩 모아보세요. ⏎ • 앱 안정성을 개선했어요. |
+| `update_note_en` | • You can now earn badges🏅 as you write. ⏎ • Improved app stability. |
+| `update_note_ja` | • 日記を書いてバッジ🏅を集められます。 ⏎ • アプリの安定性を改善しました。 |
+| `update_note_zh_Hant` | • 現在寫日記就能收集徽章🏅。 ⏎ • 提升了 App 的穩定性。 |
+| `update_note_zh_Hans` | • 现在写日记就能收集徽章🏅。 ⏎ • 提升了应用的稳定性。 |
+| `update_note_es` | • Ahora ganas insignias🏅 al escribir en tu diario. ⏎ • Mejoramos la estabilidad de la app. |
+| `update_note_pt` | • Agora você ganha insígnias🏅 ao escrever no diário. ⏎ • Melhoramos a estabilidade do app. |
+| `update_note_de` | • Beim Schreiben sammelst du jetzt Abzeichen🏅. ⏎ • Die App läuft jetzt stabiler. |
+| `update_note_fr` | • Gagnez désormais des badges🏅 en écrivant. ⏎ • Stabilité de l’app améliorée. |
 
 ## 스크린샷
 

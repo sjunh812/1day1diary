@@ -70,8 +70,9 @@ fun DiaryStatusChip(
                     scaleX = scale()
                     scaleY = scale()
                 }
-                .cornerDot(colors.accent.takeIf { dot })
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
+                // 누름 효과 안쪽이라 칩과 함께 줄고, 자르기 바깥이라 모서리에 걸침
+                .cornerDot(colors.accent.takeIf { dot })
                 .clip(DiaryShapes.full)
                 .background(colors.sunken)
                 // 이모지 자체 여백이 있어 왼쪽은 10(DiaryChip 아이콘 쪽과 같음)

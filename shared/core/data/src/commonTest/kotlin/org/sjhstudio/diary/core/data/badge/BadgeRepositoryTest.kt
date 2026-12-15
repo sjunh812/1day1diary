@@ -139,8 +139,11 @@ class BadgeRepositoryTest {
 
     @Test
     fun seasons_flip_in_southern_countries() = runTest {
+        val repo = repo(region = "PE")
+        repo.recount()
         write(*IntArray(10) { it })
-        repo(region = "PE").recount()
+        val news = repo.recount()
+        assertTrue(news.single { it.badge == Badge.SUMMER }.flipped)
         val earned = store.current().earned
         assertTrue(Badge.SUMMER.id in earned)
         assertFalse(Badge.WINTER.id in earned)

@@ -55,7 +55,7 @@
     <string name="badge_winter_name">Inverno</string>
     <string name="badge_winter_condition">10 entradas de dezembro a fevereiro</string>
     <string name="badge_four_seasons_name">Quatro estações</string>
-    <string name="badge_four_seasons_condition">Os selos de primavera, verão, outono e inverno</string>
+    <string name="badge_four_seasons_condition">As insígnias de primavera, verão, outono e inverno</string>
     <string name="badge_photo_entries_name">Diário em fotos</string>
     <string name="badge_photo_entries_condition">10 entradas com fotos</string>
     <string name="badge_photos_100_name">100 fotos</string>
@@ -110,7 +110,7 @@
     <string name="badge_rainy_night_condition">Uma entrada depois das 23h em dia de chuva</string>
     <string name="badge_rainy_night_hint">Noite para se emocionar</string>
     <string name="badge_after_rain_name">Depois da chuva</string>
-    <string name="badge_after_rain_condition">Uma entrada num dia de sol depois da chuva</string>
+    <string name="badge_after_rain_condition">Uma entrada num dia de sol, no dia seguinte à chuva</string>
     <string name="badge_after_rain_hint">Hoje quero ver um arco-íris</string>
     <string name="badge_photo_full_name">Cheio de fotos</string>
     <string name="badge_photo_full_condition">10 fotos em uma entrada</string>

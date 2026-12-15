@@ -110,7 +110,7 @@
     <string name="badge_rainy_night_condition">Ein Eintrag nach 23 Uhr an einem Regentag</string>
     <string name="badge_rainy_night_hint">Eine Nacht voller Gefühle</string>
     <string name="badge_after_rain_name">Nach dem Regen</string>
-    <string name="badge_after_rain_condition">Ein Eintrag an einem klaren Tag nach Regen</string>
+    <string name="badge_after_rain_condition">Ein Eintrag an einem klaren Tag direkt nach einem Regentag</string>
     <string name="badge_after_rain_hint">Heute bitte ein Regenbogen</string>
     <string name="badge_photo_full_name">Voller Fotos</string>
     <string name="badge_photo_full_condition">10 Fotos in einem Eintrag</string>

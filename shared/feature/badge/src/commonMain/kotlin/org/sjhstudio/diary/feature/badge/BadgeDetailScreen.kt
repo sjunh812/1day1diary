@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -180,7 +181,7 @@ private fun DetailBody(state: BadgeDetailState, view: BadgeView, unknown: Boolea
         )
         Spacer(Modifier.height(DiarySpacing.x1))
         PhraseText(
-            if (unknown) stringResource(Res.string.badge_hint, badgeHint(badge)) else badgeCondition(badge, view.tier),
+            if (unknown) stringResource(Res.string.badge_hint, badgeHint(badge)) else badgeCondition(view),
             style = typography.body.copy(color = colors.textSecondary, textAlign = TextAlign.Center)
         )
         Spacer(Modifier.height(DiarySpacing.x8))
@@ -354,13 +355,9 @@ private fun tierLeft(view: BadgeView): String {
     if (view.tier >= badge.tiers.size) return stringResource(Res.string.badge_tier_done)
     val goal = view.goal
     val count = rememberDiaryCountFormat()
-    val left = count.format(goal - view.status.progress)
-    val line = if (badge == Badge.DAILY_STREAK) Res.string.badge_left_days else Res.string.badge_left_entries
-    return stringResource(
-        line,
-        count.format(goal),
-        left
-    )
+    val left = goal - view.status.progress
+    val line = if (badge == Badge.DAILY_STREAK) Res.plurals.badge_left_days else Res.plurals.badge_left_entries
+    return pluralStringResource(line, left, count.format(goal), count.format(left))
 }
 
 /**

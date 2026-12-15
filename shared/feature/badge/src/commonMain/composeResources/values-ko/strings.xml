@@ -14,14 +14,14 @@
     <string name="badges_group_hidden">숨은 배지</string>
     <string name="badges_group_count">%1$d/%2$d</string>
     <string name="badges_tier_line">%1$d/%2$d단계</string>
-    <string name="badges_years">%1$d년째</string>
+    <plurals name="badges_years"><item quantity="other">%1$d년째</item></plurals>
     <string name="badges_progress">%1$s/%2$s</string>
     <string name="badges_hidden_unknown">숨은 배지</string>
     <string name="badges_tier_days">%1$s일</string>
     <string name="badges_tier_entries">%1$s편</string>
     <string name="badge_received">받은 날</string>
-    <string name="badge_left_days">%1$s일 배지까지 %2$s일 남았어요</string>
-    <string name="badge_left_entries">%1$s편 배지까지 %2$s편 남았어요</string>
+    <plurals name="badge_left_days"><item quantity="other">%1$s일 배지까지 %2$s일 남았어요</item></plurals>
+    <plurals name="badge_left_entries"><item quantity="other">%1$s편 배지까지 %2$s편 남았어요</item></plurals>
     <string name="badge_tier_done">마지막 단계까지 받았어요</string>
     <string name="badge_progress_label">진행</string>
     <string name="badge_not_yet">아직 못 받았어요</string>

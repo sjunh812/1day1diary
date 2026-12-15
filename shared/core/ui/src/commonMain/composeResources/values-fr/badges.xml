@@ -110,7 +110,7 @@
     <string name="badge_rainy_night_condition">Une entrée après 23 h un jour de pluie</string>
     <string name="badge_rainy_night_hint">Une nuit à se noyer d’émotion</string>
     <string name="badge_after_rain_name">Après la pluie</string>
-    <string name="badge_after_rain_condition">Une entrée un jour de beau temps après la pluie</string>
+    <string name="badge_after_rain_condition">Une entrée un jour de beau temps, le lendemain d’un jour de pluie</string>
     <string name="badge_after_rain_hint">Envie d’un arc-en-ciel</string>
     <string name="badge_photo_full_name">Plein de photos</string>
     <string name="badge_photo_full_condition">10 photos dans une entrée</string>
@@ -133,7 +133,7 @@
     <string name="badge_app_lock_name">Journal secret</string>
     <string name="badge_app_lock_condition">Activer le verrouillage</string>
     <string name="badge_app_lock_hint">« Sésame », c’est mon secret</string>
-    <string name="badge_streak_shared_name">Fierté</string>
+    <string name="badge_streak_shared_name">Petite vantardise</string>
     <string name="badge_streak_shared_condition">Partager votre série</string>
     <string name="badge_streak_shared_hint">Ça mérite d’en parler, non ?</string>
 </resources>

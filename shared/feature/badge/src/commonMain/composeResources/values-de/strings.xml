@@ -14,14 +14,14 @@
     <string name="badges_group_hidden">Versteckte Abzeichen</string>
     <string name="badges_group_count">%1$d/%2$d</string>
     <string name="badges_tier_line">Stufe %1$d/%2$d</string>
-    <string name="badges_years">Jahr %1$d</string>
+    <plurals name="badges_years"><item quantity="one">%1$d Jahr</item><item quantity="other">%1$d Jahre</item></plurals>
     <string name="badges_progress">%1$s/%2$s</string>
     <string name="badges_hidden_unknown">Verstecktes Abzeichen</string>
     <string name="badges_tier_days">%1$s Tage</string>
     <string name="badges_tier_entries">%1$s Einträge</string>
     <string name="badge_received">Erhalten am</string>
-    <string name="badge_left_days">Abzeichen für %1$s Tage: noch %2$s</string>
-    <string name="badge_left_entries">Abzeichen für %1$s Einträge: noch %2$s</string>
+    <plurals name="badge_left_days"><item quantity="one">Abzeichen für %1$s Tage: noch %2$s</item><item quantity="other">Abzeichen für %1$s Tage: noch %2$s</item></plurals>
+    <plurals name="badge_left_entries"><item quantity="one">Abzeichen für %1$s Einträge: noch %2$s</item><item quantity="other">Abzeichen für %1$s Einträge: noch %2$s</item></plurals>
     <string name="badge_tier_done">Letzte Stufe erreicht</string>
     <string name="badge_progress_label">Fortschritt</string>
     <string name="badge_not_yet">Noch nicht erhalten</string>
@@ -44,6 +44,6 @@
     <string name="badge_share_title">Teilen</string>
     <string name="badge_share_card">Karte</string>
     <string name="badge_share_sticker">Sticker</string>
-    <string name="badge_share_sticker_note">Der Hintergrund ist transparent, du kannst ihn auf ein Foto setzen.</string>
+    <string name="badge_share_sticker_note">Der Hintergrund ist transparent, du kannst den Sticker auf ein Foto setzen.</string>
     <string name="badge_toast_view">Ansehen</string>
 </resources>

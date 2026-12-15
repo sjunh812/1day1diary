@@ -14,14 +14,14 @@
     <string name="badges_group_hidden">隠れバッジ</string>
     <string name="badges_group_count">%1$d/%2$d</string>
     <string name="badges_tier_line">%1$d/%2$d段階</string>
-    <string name="badges_years">%1$d年目</string>
+    <plurals name="badges_years"><item quantity="other">%1$d年</item></plurals>
     <string name="badges_progress">%1$s/%2$s</string>
     <string name="badges_hidden_unknown">隠れバッジ</string>
     <string name="badges_tier_days">%1$s日</string>
     <string name="badges_tier_entries">%1$s件</string>
     <string name="badge_received">獲得日</string>
-    <string name="badge_left_days">%1$s日バッジまであと%2$s日</string>
-    <string name="badge_left_entries">%1$s件バッジまであと%2$s件</string>
+    <plurals name="badge_left_days"><item quantity="other">%1$s日バッジまであと%2$s日</item></plurals>
+    <plurals name="badge_left_entries"><item quantity="other">%1$s件バッジまであと%2$s件</item></plurals>
     <string name="badge_tier_done">最後の段階まで獲得しました</string>
     <string name="badge_progress_label">進み具合</string>
     <string name="badge_not_yet">まだ獲得していません</string>

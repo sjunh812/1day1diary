@@ -110,7 +110,7 @@
     <string name="badge_rainy_night_condition">Una entrada después de las 11 p. m. en un día de lluvia</string>
     <string name="badge_rainy_night_hint">Una noche para emocionarse</string>
     <string name="badge_after_rain_name">Tras la lluvia</string>
-    <string name="badge_after_rain_condition">Una entrada en un día despejado después de llover</string>
+    <string name="badge_after_rain_condition">Una entrada en un día despejado, al día siguiente de llover</string>
     <string name="badge_after_rain_hint">Hoy quiero ver un arcoíris</string>
     <string name="badge_photo_full_name">Lleno de fotos</string>
     <string name="badge_photo_full_condition">10 fotos en una entrada</string>

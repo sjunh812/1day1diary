@@ -85,7 +85,7 @@ internal fun BadgeReceiveContent(badges: List<NewBadge>, onShare: (NewBadge) -> 
             style = type.title1.copy(color = colors.textPrimary, textAlign = TextAlign.Center)
         )
         PhraseText(
-            if (single != null) badgeCondition(single.badge, single.tier) else names(badges),
+            if (single != null) badgeCondition(single) else names(badges),
             modifier = Modifier.padding(top = DiarySpacing.x2),
             style = type.body.copy(color = colors.textSecondary, textAlign = TextAlign.Center)
         )

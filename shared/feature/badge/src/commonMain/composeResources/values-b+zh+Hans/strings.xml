@@ -14,14 +14,14 @@
     <string name="badges_group_hidden">隐藏徽章</string>
     <string name="badges_group_count">%1$d/%2$d</string>
     <string name="badges_tier_line">第%1$d/%2$d阶段</string>
-    <string name="badges_years">第%1$d年</string>
+    <plurals name="badges_years"><item quantity="other">%1$d年</item></plurals>
     <string name="badges_progress">%1$s/%2$s</string>
     <string name="badges_hidden_unknown">隐藏徽章</string>
     <string name="badges_tier_days">%1$s天</string>
     <string name="badges_tier_entries">%1$s篇</string>
     <string name="badge_received">获得日期</string>
-    <string name="badge_left_days">距离%1$s天徽章还有%2$s天</string>
-    <string name="badge_left_entries">距离%1$s篇徽章还有%2$s篇</string>
+    <plurals name="badge_left_days"><item quantity="other">距离%1$s天徽章还有%2$s天</item></plurals>
+    <plurals name="badge_left_entries"><item quantity="other">距离%1$s篇徽章还有%2$s篇</item></plurals>
     <string name="badge_tier_done">已获得最后阶段</string>
     <string name="badge_progress_label">进度</string>
     <string name="badge_not_yet">尚未获得</string>
@@ -37,7 +37,7 @@
     <string name="badges_chip_earned">%1$d个</string>
     <string name="badge_receive_one">获得了“%1$s”徽章</string>
     <string name="badge_receive_many">获得了%1$d个徽章</string>
-    <string name="badge_receive_names_more">%1$s等%2$d个</string>
+    <string name="badge_receive_names_more">%1$s和另外%2$d个</string>
     <string name="badge_receive_more">+%1$d</string>
     <string name="badge_receive_confirm">确定</string>
     <string name="badge_receive_go">查看徽章</string>

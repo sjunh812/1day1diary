@@ -14,14 +14,14 @@
     <string name="badges_group_hidden">Badges cachés</string>
     <string name="badges_group_count">%1$d/%2$d</string>
     <string name="badges_tier_line">Niveau %1$d/%2$d</string>
-    <string name="badges_years">Année %1$d</string>
+    <plurals name="badges_years"><item quantity="one">%1$d an</item><item quantity="other">%1$d ans</item></plurals>
     <string name="badges_progress">%1$s/%2$s</string>
     <string name="badges_hidden_unknown">Badge caché</string>
     <string name="badges_tier_days">%1$s jours</string>
     <string name="badges_tier_entries">%1$s entrées</string>
     <string name="badge_received">Obtenu le</string>
-    <string name="badge_left_days">Badge des %1$s jours : encore %2$s</string>
-    <string name="badge_left_entries">Badge des %1$s entrées : encore %2$s</string>
+    <plurals name="badge_left_days"><item quantity="one">Badge des %1$s jours : encore %2$s</item><item quantity="other">Badge des %1$s jours : encore %2$s</item></plurals>
+    <plurals name="badge_left_entries"><item quantity="one">Badge des %1$s entrées : encore %2$s</item><item quantity="other">Badge des %1$s entrées : encore %2$s</item></plurals>
     <string name="badge_tier_done">Dernier niveau atteint</string>
     <string name="badge_progress_label">Progression</string>
     <string name="badge_not_yet">Pas encore obtenu</string>

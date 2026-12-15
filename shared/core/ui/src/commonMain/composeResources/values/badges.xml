@@ -110,7 +110,7 @@
     <string name="badge_rainy_night_condition">An entry after 11 p.m. on a rainy day</string>
     <string name="badge_rainy_night_hint">A night to soak in feelings</string>
     <string name="badge_after_rain_name">After the rain</string>
-    <string name="badge_after_rain_condition">An entry on a clear day after rain</string>
+    <string name="badge_after_rain_condition">An entry on a clear day right after a rainy day</string>
     <string name="badge_after_rain_hint">I kind of want a rainbow today</string>
     <string name="badge_photo_full_name">Full of photos</string>
     <string name="badge_photo_full_condition">10 photos in one entry</string>

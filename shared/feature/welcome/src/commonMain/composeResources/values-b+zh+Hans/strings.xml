@@ -47,7 +47,7 @@
     <string name="intro_export_open">导出日记</string>
     <string name="intro_export_file_pdf">PDF</string>
     <string name="intro_export_file_text">TXT</string>
-    <plurals name="intro_badges_title"><item quantity="other">获得了 %1$d 个徽章</item></plurals>
+    <plurals name="intro_badges_title"><item quantity="other">获得了%1$d个徽章</item></plurals>
     <string name="intro_badges_title_none">写日记就能获得徽章</string>
     <string name="intro_badges_body">何时、如何写，获得的徽章也不同。</string>
     <string name="intro_badges_point_tiers">越难拿的徽章，边框越华丽</string>

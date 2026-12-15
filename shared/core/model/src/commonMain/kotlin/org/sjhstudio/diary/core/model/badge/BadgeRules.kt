@@ -14,8 +14,9 @@ import org.sjhstudio.diary.core.model.Weather
  * 배지 하나의 판정 결과
  * [achieved]는 단계(반복 배지는 해)마다 조건을 채운 날. 비면 아직 못 받음
  * [progress]·[goal]은 다음 단계까지의 진행. 다 받았으면 같음
+ * [flipped]는 남반구라 달을 뒤집어 센 계절 배지. 조건 문구의 달도 뒤집음
  */
-data class BadgeStatus(val badge: Badge, val achieved: List<LocalDate>, val progress: Int, val goal: Int) {
+data class BadgeStatus(val badge: Badge, val achieved: List<LocalDate>, val progress: Int, val goal: Int, val flipped: Boolean = false) {
     val earned: Boolean get() = achieved.isNotEmpty()
 }
 
@@ -268,7 +269,7 @@ object BadgeRules {
         // 계절
 
         private fun season(badge: Badge, season: Season): BadgeStatus =
-            countTiers(badge, byDate.filter { Season.of(it.date.month, southern) == season }.map { it.date })
+            countTiers(badge, byDate.filter { Season.of(it.date.month, southern) == season }.map { it.date }).copy(flipped = southern)
 
         private fun fourSeasons(): BadgeStatus {
             val seasons = listOf(Badge.SPRING, Badge.SUMMER, Badge.AUTUMN, Badge.WINTER).map { status(it, BadgeProgress()) }

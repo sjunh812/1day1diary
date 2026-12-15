@@ -110,7 +110,7 @@ internal fun BadgeShareScreen(
                 BadgeShareCanvas(
                     art = art.painter,
                     name = badgeName(badge),
-                    condition = badgeCondition(badge, view.tier),
+                    condition = badgeCondition(view),
                     received = rememberDiaryDateFormat().fullDate(view.achieved.last()),
                     tint = badge.tint,
                     style = state.style,

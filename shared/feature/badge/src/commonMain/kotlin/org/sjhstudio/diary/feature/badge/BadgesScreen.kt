@@ -325,7 +325,7 @@ private fun cellDetail(view: BadgeView, count: DiaryCountFormat, date: (LocalDat
     val badge = view.badge
     return when {
         badge.hidden && !view.earned -> badgeHint(badge)
-        badge == Badge.YEARS_TOGETHER && view.earned -> stringResource(Res.string.badges_years, view.tier)
+        badge == Badge.YEARS_TOGETHER && view.earned -> pluralStringResource(Res.plurals.badges_years, view.tier, view.tier)
         badge.tiered && view.earned -> stringResource(Res.string.badges_tier_line, view.tier, badge.tiers.size)
         view.earned -> date(view.achieved.last())
         status.goal > 1 -> stringResource(Res.string.badges_progress, count.format(status.progress), count.format(status.goal))

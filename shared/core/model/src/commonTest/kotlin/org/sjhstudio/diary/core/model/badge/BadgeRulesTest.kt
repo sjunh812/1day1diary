@@ -115,6 +115,9 @@ class BadgeRulesTest {
         assertTrue(status(july, Badge.SUMMER).earned)
         assertTrue(status(july, Badge.WINTER, southern = true).earned)
         assertFalse(status(july, Badge.SUMMER, southern = true).earned)
+        assertTrue(status(july, Badge.WINTER, southern = true).flipped)
+        assertFalse(status(july, Badge.SUMMER).flipped)
+        assertFalse(status(july, Badge.FIRST_ENTRY, southern = true).flipped)
     }
 
     @Test

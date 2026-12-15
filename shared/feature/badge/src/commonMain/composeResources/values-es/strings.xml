@@ -14,14 +14,14 @@
     <string name="badges_group_hidden">Insignias ocultas</string>
     <string name="badges_group_count">%1$d/%2$d</string>
     <string name="badges_tier_line">Nivel %1$d/%2$d</string>
-    <string name="badges_years">Año %1$d</string>
+    <plurals name="badges_years"><item quantity="one">%1$d año</item><item quantity="other">%1$d años</item></plurals>
     <string name="badges_progress">%1$s/%2$s</string>
     <string name="badges_hidden_unknown">Insignia oculta</string>
     <string name="badges_tier_days">%1$s días</string>
     <string name="badges_tier_entries">%1$s entradas</string>
     <string name="badge_received">Conseguida el</string>
-    <string name="badge_left_days">Insignia de %1$s días: faltan %2$s</string>
-    <string name="badge_left_entries">Insignia de %1$s entradas: faltan %2$s</string>
+    <plurals name="badge_left_days"><item quantity="one">Insignia de %1$s días: falta %2$s</item><item quantity="other">Insignia de %1$s días: faltan %2$s</item></plurals>
+    <plurals name="badge_left_entries"><item quantity="one">Insignia de %1$s entradas: falta %2$s</item><item quantity="other">Insignia de %1$s entradas: faltan %2$s</item></plurals>
     <string name="badge_tier_done">Llegaste al último nivel</string>
     <string name="badge_progress_label">Progreso</string>
     <string name="badge_not_yet">Aún no la tienes</string>

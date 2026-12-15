@@ -35,7 +35,7 @@ data class BadgeBook(val badges: List<BadgeView>) {
 }
 
 /** 이번에 새로 받은 배지(단계가 오른 것 포함) */
-data class NewBadge(val badge: Badge, val tier: Int, val day: LocalDate) {
+data class NewBadge(val badge: Badge, val tier: Int, val day: LocalDate, val flipped: Boolean = false) {
     val artNumber: Int get() = badge.artNumber(tier, firstDay = day, today = day)
 }
 

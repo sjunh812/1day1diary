@@ -120,7 +120,7 @@ class DefaultBadgeRepository(
         for (status in statuses) {
             val gain = status.gain(state.earned[status.badge.id].orEmpty(), past = past, quiet = quiet, day = day) ?: continue
             gained[status.badge.id] = gain.days
-            if (gain.added.isNotEmpty()) news += NewBadge(status.badge, gain.days.size, gain.added.last())
+            if (gain.added.isNotEmpty()) news += NewBadge(status.badge, gain.days.size, gain.added.last(), status.flipped)
         }
         if (gained.isNotEmpty()) store.earn(gained, fresh = news.mapTo(mutableSetOf()) { it.badge.id })
         if (!state.retroDone) store.retroDone()

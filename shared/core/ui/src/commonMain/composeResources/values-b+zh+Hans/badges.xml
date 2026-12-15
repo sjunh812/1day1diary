@@ -110,7 +110,7 @@
     <string name="badge_rainy_night_condition">下雨天晚上11点后写的日记</string>
     <string name="badge_rainy_night_hint">适合沉浸在感性里的夜晚</string>
     <string name="badge_after_rain_name">雨过天晴</string>
-    <string name="badge_after_rain_condition">下雨隔天放晴时写的日记</string>
+    <string name="badge_after_rain_condition">下雨第二天放晴时写的日记</string>
     <string name="badge_after_rain_hint">今天特别想看见彩虹</string>
     <string name="badge_photo_full_name">满满照片</string>
     <string name="badge_photo_full_condition">一篇放10张照片</string>

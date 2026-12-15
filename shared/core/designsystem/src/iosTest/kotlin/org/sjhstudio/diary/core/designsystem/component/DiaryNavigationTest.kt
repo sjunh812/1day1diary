@@ -60,6 +60,19 @@ class DiaryNavigationTest {
         }
     }
 
+    /** 고급 통계 기간 탭. 칸을 넘으면 글자를 줄임 */
+    @Test
+    fun segmented_tabs_are_not_clipped_at_large_text() {
+        for (names in listOf(listOf("30 Tage", "Dieses Jahr", "Alle"), listOf("30 jours", "Cette année", "Tout"))) {
+            for (fontScale in listOf(1f, 1.3f)) {
+                for (selected in names.indices) {
+                    val clipped = clippedLabels(fontScale) { DiarySegmentedTabs(names, selected, onSelect = {}) }
+                    assertEquals(emptyList(), clipped, "${names[selected]} $fontScale")
+                }
+            }
+        }
+    }
+
     /** 앱 틀은 탭 바·레일을 재지 않고 이 값만큼 비움. 실제 크기와 어긋나면 화면이 탭 바에 가리거나 뜸 */
     @Test
     fun bar_and_rail_take_the_space_the_shell_leaves() = runComposeUiTest {

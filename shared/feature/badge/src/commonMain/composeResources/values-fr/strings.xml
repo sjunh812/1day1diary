@@ -32,9 +32,8 @@
     <string name="badge_share">Partager</string>
     <string name="badge_flip">Retourner</string>
     <string name="badge_last_year">Votre entrée de ce jour l’an dernier</string>
-    <string name="badges_card_label">Badges</string>
-    <string name="badges_card_count">%2$d sur %1$d</string>
-    <string name="badges_card_empty">Écrivez votre première entrée pour en obtenir un</string>
+    <string name="badges_chip_label">Badges</string>
+    <string name="badges_chip_count">%2$d sur %1$d</string>
     <string name="badge_receive_one">Badge « %1$s » obtenu</string>
     <string name="badge_receive_many">%1$d badges obtenus</string>
     <string name="badge_receive_names_more">%1$s et %2$d de plus</string>

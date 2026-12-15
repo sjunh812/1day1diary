@@ -32,9 +32,8 @@
     <string name="badge_share">分享</string>
     <string name="badge_flip">翻面</string>
     <string name="badge_last_year">去年今天的日记</string>
-    <string name="badges_card_label">收集的徽章</string>
-    <string name="badges_card_count">%1$d个中的%2$d个</string>
-    <string name="badges_card_empty">写下第一篇日记就能获得</string>
+    <string name="badges_chip_label">收集的徽章</string>
+    <string name="badges_chip_count">%1$d个中的%2$d个</string>
     <string name="badge_receive_one">获得了“%1$s”徽章</string>
     <string name="badge_receive_many">获得了%1$d个徽章</string>
     <string name="badge_receive_names_more">%1$s等%2$d个</string>

@@ -6,14 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,22 +19,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
-import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
-import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
 /**
@@ -66,7 +49,6 @@ fun DiaryStreakChip(
     onAnimationEnd: () -> Unit = {}
 ) {
     val colors = DiaryTheme.colors
-    val interaction = remember { MutableInteractionSource() }
     val scale = remember { Animatable(1f) }
     var shownNumber by remember { mutableStateOf(previousNumber ?: number) }
     val fireAlpha = remember { Animatable(if (writtenToday && previousNumber == null) 1f else UNLIT_ALPHA) }
@@ -99,49 +81,17 @@ fun DiaryStreakChip(
     val prefix = text.substringBefore(number, missingDelimiterValue = text)
     val suffix = if (text.contains(number)) text.substringAfter(number) else ""
     val style = DiaryTheme.typography.captionStrong.copy(color = colors.textSecondary)
-    // 누르는 곳은 높이 48, 보이는 칩은 32. 폭은 칩 그대로(DiaryChip과 같음)
-    Box(
-        modifier
-            .heightIn(min = DiarySpacing.minTouchTarget)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .clearAndSetSemantics {
-                this.contentDescription = contentDescription
-                role = Role.Button
-                onClick {
-                    onClick()
-                    true
-                }
-            },
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Row(
-            Modifier
-                .heightIn(min = CHIP_HEIGHT)
-                // 그리기 단계에서만 읽어 칩을 다시 구성하지 않음
-                .graphicsLayer {
-                    scaleX = scale.value
-                    scaleY = scale.value
-                }
-                .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
-                .clip(DiaryShapes.full)
-                .background(colors.sunken)
-                // 이모지 자체 여백이 있어 왼쪽은 10(DiaryChip 아이콘 쪽과 같음)
-                .padding(start = 10.dp, end = DiarySpacing.x3),
-            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            BasicText(
-                FIRE,
-                Modifier.graphicsLayer {
-                    alpha = fireAlpha.value
-                },
-                style = style.copy(fontSize = FIRE_SIZE, lineHeight = FIRE_LINE)
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (prefix.isNotEmpty()) BasicText(prefix, style = style, maxLines = 1)
-                RollingNumber(shownNumber, style, reduceMotion)
-                if (suffix.isNotEmpty()) BasicText(suffix, style = style, maxLines = 1)
+    DiaryStatusChip(contentDescription, onClick, modifier, scale = { scale.value }) {
+        DiaryStatusChipEmoji(
+            FIRE,
+            Modifier.graphicsLayer {
+                alpha = fireAlpha.value
             }
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (prefix.isNotEmpty()) BasicText(prefix, style = style, maxLines = 1)
+            RollingNumber(shownNumber, style, reduceMotion)
+            if (suffix.isNotEmpty()) BasicText(suffix, style = style, maxLines = 1)
         }
     }
 }
@@ -174,6 +124,3 @@ private fun RollingNumber(value: String, style: TextStyle, reduceMotion: Boolean
 private const val FIRE = "🔥"
 private const val UNLIT_ALPHA = 0.4f
 private const val ROLL_MILLIS = DiaryMotion.STREAK_POP_MILLIS
-private val CHIP_HEIGHT = 32.dp
-private val FIRE_SIZE = 14.sp
-private val FIRE_LINE = 16.sp

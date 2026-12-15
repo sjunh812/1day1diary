@@ -22,7 +22,7 @@ CLAUDE.md 아키텍처 그대로(Compose Multiplatform, Room 3, DataStore, Koin,
 | `shared/app/.../backup/BackupSettingsBridge.kt` 또는 새 `BackupBadgeBridge.kt` | 백업 때 넣고 복원 때 합치기(합집합, 받은 날은 이른 쪽) |
 | `shared/app/.../scaffold/AppShellViewModel.kt`, `StreakNewsTurn.kt` | `afterAdTurn`에서 기념일 카드를 닫은 뒤 배지 카드를 차례로. 저장 밖 배지는 `DiaryToastState` 토스트 |
 | `shared/core/designsystem/.../DiaryNavigation.kt` | `DiaryNavItem.dot` 새 필드, 바·레일 `NavCell`에 점 |
-| `shared/feature/insight/InsightScreen.kt` | 제목 아래 두 줄 배지 카드 자리(`badgeSlot`) |
+| `shared/feature/insight/InsightScreen.kt` | 상단 바 왼쪽 배지 칩 자리(`badgeChip`) |
 | `shared/feature/` 새 `badge/` 모듈 | 배지 모음(묶음 격자, 계절과 기록 묶음 사이 `adSlot`), 배지 상세, 받는 카드, 화면 모델 |
 | `shared/feature/home/StreakShareViewModel.kt` → 새 공용 `ShareRewardFlow` | 광고 보고 공유하는 단계만 꺼내 연속 기록과 배지 공유 화면 모델이 같이 씀. 배지 공유 화면은 `feature/badge`에 따로(research R6) |
 | `shared/core/model/Welcome.kt` | `FeatureIntro.BADGES` |

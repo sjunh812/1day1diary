@@ -165,7 +165,7 @@ fun InsightRoute(
     onPlus: () -> Unit = {},
     onAdvanced: () -> Unit = {},
     onWrite: () -> Unit = {},
-    badgeCard: (@Composable () -> Unit)? = null,
+    badgeChip: (@Composable () -> Unit)? = null,
     adSlot: @Composable () -> Unit = {}
 ) {
     val viewModel = koinViewModel<InsightViewModel>()
@@ -203,7 +203,7 @@ fun InsightRoute(
         onAdvanced = onAdvanced,
         advancedAllowed = viewModel::advancedAllowed,
         onWrite = onWrite,
-        badgeCard = badgeCard,
+        badgeChip = badgeChip,
         adSlot = adSlot
     )
 }
@@ -228,8 +228,8 @@ internal fun InsightScreen(
     onPlus: () -> Unit = {},
     onAdvanced: () -> Unit = {},
     onWrite: () -> Unit = {},
-    /** 제목 아래 배지 카드. 배지 기능이 그림 */
-    badgeCard: (@Composable () -> Unit)? = null,
+    /** 상단 바 왼쪽 배지 칩. 배지 기능이 그림 */
+    badgeChip: (@Composable () -> Unit)? = null,
     adSlot: @Composable () -> Unit = {}
 ) {
     val colors = DiaryTheme.colors
@@ -249,6 +249,7 @@ internal fun InsightScreen(
             title = stringResource(Res.string.insight_title),
             collapsed = { titleCollapse(scroll.value, titleHeight) },
             contentMaxWidth = DiaryWriteSize.bodyMax,
+            leading = badgeChip,
             actions = {
                 DiaryButton(
                     stringResource(Res.string.insight_adv_title),
@@ -287,10 +288,6 @@ internal fun InsightScreen(
                 style = DiaryTheme.typography.display.copy(color = colors.textPrimary)
             )
             Spacer(Modifier.height(DiarySpacing.x3))
-            badgeCard?.let {
-                it()
-                Spacer(Modifier.height(DiarySpacing.x4))
-            }
             DiarySegmentedTabs(
                 labels =
                     listOf(

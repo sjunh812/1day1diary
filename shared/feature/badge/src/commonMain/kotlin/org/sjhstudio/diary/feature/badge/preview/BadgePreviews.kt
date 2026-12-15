@@ -20,12 +20,12 @@ import org.sjhstudio.diary.core.model.badge.BadgeStatus
 import org.sjhstudio.diary.core.model.badge.BadgeView
 import org.sjhstudio.diary.core.model.badge.NewBadge
 import org.sjhstudio.diary.core.ui.badge.BadgeShareStyle
+import org.sjhstudio.diary.feature.badge.BadgeChip
 import org.sjhstudio.diary.feature.badge.BadgeDetailScreen
 import org.sjhstudio.diary.feature.badge.BadgeDetailState
 import org.sjhstudio.diary.feature.badge.BadgeReceiveContent
 import org.sjhstudio.diary.feature.badge.BadgeShareScreen
 import org.sjhstudio.diary.feature.badge.BadgeShareUiState
-import org.sjhstudio.diary.feature.badge.BadgeSummaryCard
 import org.sjhstudio.diary.feature.badge.BadgeToast
 import org.sjhstudio.diary.feature.badge.BadgeToasts
 import org.sjhstudio.diary.feature.badge.BadgesScreen
@@ -105,21 +105,21 @@ private fun DetailHidden() = Detail(Badge.SAME_TIME)
 @Composable
 private fun DetailHiddenDark() = Detail(Badge.SAME_TIME, dark = true)
 
-@Preview(name = "돌아보기 배지 카드 · 라이트", locale = "ko", widthDp = 390)
+@Preview(name = "돌아보기 배지 칩 · 라이트", locale = "ko", widthDp = 390)
 @Composable
-private fun SummaryLight() = Themed(false) { BadgeSummaryCard(book, onOpen = {}) }
+private fun ChipLight() = Themed(false) { BadgeChip(book, onOpen = {}) }
 
-@Preview(name = "돌아보기 배지 카드 · 다크", locale = "ko", widthDp = 390)
+@Preview(name = "돌아보기 배지 칩 · 다크", locale = "ko", widthDp = 390)
 @Composable
-private fun SummaryDark() = Themed(true) { BadgeSummaryCard(book, onOpen = {}) }
+private fun ChipDark() = Themed(true) { BadgeChip(book, onOpen = {}) }
 
-@Preview(name = "돌아보기 배지 카드 · 없음", locale = "ko", widthDp = 390)
+@Preview(name = "돌아보기 배지 칩 · 없음", locale = "ko", widthDp = 390)
 @Composable
-private fun SummaryEmpty() = Themed(false) { BadgeSummaryCard(empty, onOpen = {}) }
+private fun ChipEmpty() = Themed(false) { BadgeChip(empty, onOpen = {}) }
 
-@Preview(name = "돌아보기 배지 카드 · 없음 · 다크", locale = "ko", widthDp = 390)
+@Preview(name = "돌아보기 배지 칩 · 없음 · 다크", locale = "ko", widthDp = 390)
 @Composable
-private fun SummaryEmptyDark() = Themed(true) { BadgeSummaryCard(empty, onOpen = {}) }
+private fun ChipEmptyDark() = Themed(true) { BadgeChip(empty, onOpen = {}) }
 
 private val one = listOf(NewBadge(Badge.NIGHT, 1, day))
 private val many = listOf(Badge.NIGHT, Badge.RAINY, Badge.PHOTO_ENTRIES, Badge.FIRST_ENTRY, Badge.CHATTY_DAY).map { NewBadge(it, 1, day) }

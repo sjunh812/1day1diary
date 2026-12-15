@@ -140,7 +140,7 @@ class BaselineProfileGenerator {
         repeat(INSIGHT_FLINGS) { flingInsight(Direction.DOWN) }
         repeat(INSIGHT_FLINGS) { flingInsight(Direction.UP) }
         // 배지 모음을 끝까지 넘기고 첫 일기 배지 상세를 열어 돌림
-        checkNotNull(device.wait(Until.findObject(By.desc(BADGE_CARD_PREFIX)), TIMEOUT)) { "배지 카드를 찾지 못했다" }.click()
+        checkNotNull(device.wait(Until.findObject(By.desc(BADGE_CHIP_PREFIX)), TIMEOUT)) { "배지 카드를 찾지 못했다" }.click()
         val grid = checkNotNull(device.wait(Until.findObject(By.scrollable(true)), TIMEOUT)) { "배지 모음을 찾지 못했다" }
         grid.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
         repeat(INSIGHT_FLINGS) { grid.fling(Direction.DOWN) }
@@ -260,8 +260,8 @@ class BaselineProfileGenerator {
         // feature/home detail_edit와 같음
         val DETAIL_EDIT: Pattern = Pattern.compile("수정하기|Edit|編集")
 
-        // feature/badge badges_card_label, core/ui badge_first_entry_name과 같음
-        val BADGE_CARD_PREFIX: Pattern = Pattern.compile("(모은 배지|Badges|集めたバッジ).*")
+        // feature/badge badges_chip_label, core/ui badge_first_entry_name과 같음
+        val BADGE_CHIP_PREFIX: Pattern = Pattern.compile("(모은 배지|Badges|集めたバッジ).*")
         val FIRST_ENTRY_BADGE: Pattern = Pattern.compile("(첫 일기|First entry|はじめての日記).*")
         const val SWIPE_FROM_DIVISOR = 3
         const val BADGE_ROW_DIVISOR = 4

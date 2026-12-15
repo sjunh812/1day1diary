@@ -32,9 +32,8 @@
     <string name="badge_share">共有する</string>
     <string name="badge_flip">裏返す</string>
     <string name="badge_last_year">去年の今日の日記</string>
-    <string name="badges_card_label">集めたバッジ</string>
-    <string name="badges_card_count">%1$d個中%2$d個</string>
-    <string name="badges_card_empty">最初の日記を書くと獲得できます</string>
+    <string name="badges_chip_label">集めたバッジ</string>
+    <string name="badges_chip_count">%1$d個中%2$d個</string>
     <string name="badge_receive_one">「%1$s」バッジを獲得しました</string>
     <string name="badge_receive_many">バッジを%1$d個獲得しました</string>
     <string name="badge_receive_names_more">%1$sほか%2$d個</string>

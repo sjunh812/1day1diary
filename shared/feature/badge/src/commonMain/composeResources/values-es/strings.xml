@@ -32,9 +32,8 @@
     <string name="badge_share">Compartir</string>
     <string name="badge_flip">Girar</string>
     <string name="badge_last_year">Tu entrada de este día el año pasado</string>
-    <string name="badges_card_label">Insignias</string>
-    <string name="badges_card_count">%2$d de %1$d</string>
-    <string name="badges_card_empty">Escribe tu primera entrada para conseguir una</string>
+    <string name="badges_chip_label">Insignias</string>
+    <string name="badges_chip_count">%2$d de %1$d</string>
     <string name="badge_receive_one">Conseguiste la insignia %1$s</string>
     <string name="badge_receive_many">Conseguiste %1$d insignias</string>
     <string name="badge_receive_names_more">%1$s y %2$d más</string>

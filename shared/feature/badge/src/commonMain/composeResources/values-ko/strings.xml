@@ -32,9 +32,8 @@
     <string name="badge_share">공유하기</string>
     <string name="badge_flip">뒤집기</string>
     <string name="badge_last_year">작년 오늘 쓴 일기</string>
-    <string name="badges_card_label">모은 배지</string>
-    <string name="badges_card_count">%1$d개 중 %2$d개</string>
-    <string name="badges_card_empty">첫 일기를 쓰면 받아요</string>
+    <string name="badges_chip_label">모은 배지</string>
+    <string name="badges_chip_count">%1$d개 중 %2$d개</string>
     <string name="badge_receive_one">%1$s 배지를 받았어요</string>
     <string name="badge_receive_many">배지 %1$d개를 받았어요</string>
     <string name="badge_receive_names_more">%1$s 외 %2$d개</string>

@@ -190,10 +190,10 @@ import org.sjhstudio.diary.feature.backup.BackupSkipNotice
 import org.sjhstudio.diary.feature.backup.BackupStatusLine
 import org.sjhstudio.diary.feature.backup.BundleStoppedNotice
 import org.sjhstudio.diary.feature.backup.RestoreResultNotice
+import org.sjhstudio.diary.feature.badge.BadgeChipRoute
 import org.sjhstudio.diary.feature.badge.BadgeDetailRoute
 import org.sjhstudio.diary.feature.badge.BadgeReceiveCard
 import org.sjhstudio.diary.feature.badge.BadgeShareRoute
-import org.sjhstudio.diary.feature.badge.BadgeSummaryRoute
 import org.sjhstudio.diary.feature.badge.BadgeToasts
 import org.sjhstudio.diary.feature.badge.BadgesRoute
 import org.sjhstudio.diary.feature.badge.freshBadgeLabel
@@ -777,7 +777,7 @@ private fun Content(
                         onPlus = { nav.push(PlusKey()) },
                         onAdvanced = { nav.push(AdvancedStatsKey) },
                         onWrite = onWrite,
-                        badgeCard = { BadgeSummaryRoute(onOpen = { nav.push(BadgesKey) }) },
+                        badgeChip = { BadgeChipRoute(onOpen = { nav.push(BadgesKey) }) },
                         adSlot = { AdSlot("insight", AdShape.Card, shell.showAds, shell.onAdClose, sheetOver) }
                     )
                 }

@@ -866,61 +866,61 @@ App Store 줄인 설명(구독 55자, 비소모품 45자 안): Plus는 zh 無廣
 
 ### 2.7.0 (아직 내지 않음)
 
-사용자 확정(2026-12-15). 배지, 카드형 목록 여백, 안정성 세 줄이다. 한국어 말고 여덟 언어는 원어민 검수 전이다.
+사용자 확정(2026-12-16). 배지, 돌아보기, 안정성 세 줄이다. 한국어 말고 여덟 언어는 원어민 검수 전이다.
 
 ```text
 <ko-KR>
 [버전 2.7.0]
 • 배지가 생겼어요. 일기를 쓰며 하나씩 모아보세요.
-• 카드형 목록의 여백을 다듬어 보기 편해졌어요.
+• 돌아보기 화면을 더 보기 편하게 바꿨어요.
 • 앱 안정성을 개선했어요.
 </ko-KR>
 <en-US>
 [Version 2.7.0]
 • You can now earn badges as you write.
-• Better spacing makes the card list easier to read.
+• The Insights tab is easier to read.
 • Improved app stability.
 </en-US>
 <ja-JP>
 [バージョン 2.7.0]
 • バッジが登場しました。日記を書きながら集めてみてください。
-• カード表示の余白を整えて、見やすくしました。
+• ふりかえりが見やすくなりました。
 • アプリの安定性を改善しました。
 </ja-JP>
 <zh-TW>
 [版本 2.7.0]
 • 現在寫日記就能收集徽章。
-• 調整卡片列表的間距，看起來更舒服。
+• 「回顧」畫面更清楚易讀。
 • 提升了 App 的穩定性。
 </zh-TW>
 <zh-CN>
 [版本 2.7.0]
 • 现在写日记就能收集徽章。
-• 调整卡片列表的间距，看起来更舒服。
+• “回顾”页面更清晰易读。
 • 提升了应用的稳定性。
 </zh-CN>
 <es-419>
 [Versión 2.7.0]
 • Ahora ganas insignias al escribir en tu diario.
-• Ajustamos los espacios de la lista en tarjetas para que se lea mejor.
+• La pestaña Resumen ahora es más fácil de leer.
 • Mejoramos la estabilidad de la app.
 </es-419>
 <pt-BR>
 [Versão 2.7.0]
 • Agora você ganha insígnias ao escrever no diário.
-• Ajustamos os espaços da lista em cartões para facilitar a leitura.
+• A aba Insights ficou mais fácil de ler.
 • Melhoramos a estabilidade do app.
 </pt-BR>
 <de-DE>
 [Version 2.7.0]
 • Beim Schreiben sammelst du jetzt Abzeichen.
-• Mehr Abstand in der Kartenansicht macht Einträge leichter lesbar.
+• Der Rückblick ist jetzt übersichtlicher.
 • Die App läuft jetzt stabiler.
 </de-DE>
 <fr-FR>
 [Version 2.7.0]
 • Gagnez désormais des badges en écrivant.
-• Espacement revu dans la liste en cartes, pour une lecture plus agréable.
+• L’onglet Bilan est plus facile à lire.
 • Stabilité de l’app améliorée.
 </fr-FR>
 ```

@@ -112,7 +112,7 @@ Plus(연·월 구독)
 
 ```text
 배지가 생겼어요. 일기를 쓰며 하나씩 모아보세요.
-카드형 목록의 여백을 다듬어 보기 편해졌어요.
+돌아보기 화면을 더 보기 편하게 바꿨어요.
 앱 안정성을 개선했어요.
 ```
 
@@ -144,11 +144,11 @@ Nothing to say? Just pick a mood. A lot to say? Add photos. A diary made easy.
 
 ```text
 You can now earn badges as you write.
-Better spacing makes the card list easier to read.
+The Insights tab is easier to read.
 Improved app stability.
 ```
 
-- 뜻: 이제 일기를 쓰면 배지를 받아요. / 카드형 목록의 여백을 다듬어 보기 편해졌어요. / 앱 안정성을 개선했어요.
+- 뜻: 이제 일기를 쓰면 배지를 받아요. / 돌아보기 화면을 더 보기 편하게 바꿨어요. / 앱 안정성을 개선했어요.
 
 ### 일본어
 
@@ -174,11 +174,11 @@ Improved app stability.
 
 ```text
 バッジが登場しました。日記を書きながら集めてみてください。
-カード表示の余白を整えて、見やすくしました。
+ふりかえりが見やすくなりました。
 アプリの安定性を改善しました。
 ```
 
-- 뜻: 배지가 생겼어요. 일기를 쓰면서 모아보세요. / 카드형 목록의 여백을 다듬어 보기 편해졌어요. / 앱 안정성을 개선했어요.
+- 뜻: 배지가 생겼어요. 일기를 쓰면서 모아보세요. / 돌아보기 화면을 더 보기 편하게 바꿨어요. / 앱 안정성을 개선했어요.
 
 ### 중국어 번체
 
@@ -204,11 +204,11 @@ Improved app stability.
 
 ```text
 現在寫日記就能收集徽章。
-調整卡片列表的間距，看起來更舒服。
+「回顧」畫面更清楚易讀。
 提升了 App 的穩定性。
 ```
 
-- 뜻: 이제 일기를 쓰면 배지를 모을 수 있어요. / 카드형 목록의 여백을 다듬어 보기 편해졌어요. / 앱 안정성을 개선했어요.
+- 뜻: 이제 일기를 쓰면 배지를 모을 수 있어요. / 돌아보기 화면을 더 보기 편하게 바꿨어요. / 앱 안정성을 개선했어요.
 
 ### 중국어 간체
 
@@ -234,7 +234,7 @@ Improved app stability.
 
 ```text
 现在写日记就能收集徽章。
-调整卡片列表的间距，看起来更舒服。
+“回顾”页面更清晰易读。
 提升了应用的稳定性。
 ```
 
@@ -264,11 +264,11 @@ Tu primera entrada, un mes perfecto, la primera nevada.
 
 ```text
 Ahora ganas insignias al escribir en tu diario.
-Ajustamos los espacios de la lista en tarjetas para que se lea mejor.
+La pestaña Resumen ahora es más fácil de leer.
 Mejoramos la estabilidad de la app.
 ```
 
-- 뜻: 이제 일기를 쓰면 배지를 받아요. / 카드형 목록의 여백을 다듬어 보기 편해졌어요. / 앱 안정성을 개선했어요.
+- 뜻: 이제 일기를 쓰면 배지를 받아요. / 돌아보기 화면을 더 보기 편하게 바꿨어요. / 앱 안정성을 개선했어요.
 
 ### 포르투갈어
 
@@ -294,11 +294,11 @@ Sem assunto? Escolha só o humor. Muito para contar? Coloque fotos também.
 
 ```text
 Agora você ganha insígnias ao escrever no diário.
-Ajustamos os espaços da lista em cartões para facilitar a leitura.
+A aba Insights ficou mais fácil de ler.
 Melhoramos a estabilidade do app.
 ```
 
-- 뜻: 이제 일기를 쓰면 배지를 받아요. / 카드형 목록의 여백을 다듬어 보기 편해졌어요. / 앱 안정성을 개선했어요.
+- 뜻: 이제 일기를 쓰면 배지를 받아요. / 돌아보기 화면을 더 보기 편하게 바꿨어요. / 앱 안정성을 개선했어요.
 
 ### 독일어
 
@@ -324,11 +324,11 @@ Nichts zu erzählen? Wähl nur deine Stimmung. Viel erlebt? Nimm Fotos dazu.
 
 ```text
 Beim Schreiben sammelst du jetzt Abzeichen.
-Mehr Abstand in der Kartenansicht macht Einträge leichter lesbar.
+Der Rückblick ist jetzt übersichtlicher.
 Die App läuft jetzt stabiler.
 ```
 
-- 뜻: 이제 일기를 쓰며 배지를 모아요. / 카드형 목록의 여백을 다듬어 보기 편해졌어요. / 앱이 더 안정적으로 돌아가요.
+- 뜻: 이제 일기를 쓰며 배지를 모아요. / 돌아보기 화면을 더 보기 편하게 바꿨어요. / 앱이 더 안정적으로 돌아가요.
 
 ### 프랑스어
 
@@ -354,8 +354,8 @@ Rien à raconter ? Choisissez une humeur. Beaucoup à dire ? Ajoutez des photos.
 
 ```text
 Gagnez désormais des badges en écrivant.
-Espacement revu dans la liste en cartes, pour une lecture plus agréable.
+L’onglet Bilan est plus facile à lire.
 Stabilité de l’app améliorée.
 ```
 
-- 뜻: 이제 일기를 쓰면 배지를 받아요. / 카드형 목록의 여백을 다듬어 보기 편해졌어요. / 앱 안정성을 개선했어요.
+- 뜻: 이제 일기를 쓰면 배지를 받아요. / 돌아보기 화면을 더 보기 편하게 바꿨어요. / 앱 안정성을 개선했어요.

@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.delete
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -287,12 +288,15 @@ internal fun rgbToHsv(rgb: Int): FloatArray {
     return floatArrayOf(sector * SIXTH, if (max == 0f) 0f else delta / max, max)
 }
 
-/** '#'은 칸 앞에 고정으로 두고 입력은 16진수 여섯 자만 */
-private val HexInput =
+/** '#'은 칸 앞에 고정으로 두고 입력은 16진수 여섯 자만. 바뀌는 글자만 고쳐 커서를 그대로 둠 */
+internal val HexInput =
     InputTransformation {
-        val typed = asCharSequence().toString()
-        val cleaned = typed.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }.take(HEX_DIGITS)
-        if (cleaned != typed) replace(0, length, cleaned)
+        for (index in length - 1 downTo 0) {
+            val typed = charAt(index)
+            val kept = typed.uppercaseChar().takeIf { it in '0'..'9' || it in 'A'..'F' }
+            if (kept != typed) replace(index, index + 1, kept?.toString().orEmpty())
+        }
+        if (length > HEX_DIGITS) delete(HEX_DIGITS, length)
     }
 
 /** 칸에 넣는 여섯 자리('#'은 칸 앞에 고정) */

@@ -50,6 +50,9 @@ internal fun artName(badge: Badge, tier: Int, face: BadgeFace, number: Int): Str
 /** 작은 그림이 칸 가운데에서 오른쪽 위로 닿는 끝(칸 폭 대비). 새 배지 점 자리에 씀 */
 fun badgeArtReach(badge: Badge, tier: Int, number: Int = 0): Float = artReach.getValue(artName(badge, tier, BadgeFace.SMALL, number))
 
+/** 작은 그림 칸 안의 투명한 옆 여백(칸 폭 대비). 그림은 좌우 대칭. 칩에서 보이는 간격을 맞출 때 씀 */
+fun badgeArtMargin(badge: Badge, tier: Int, number: Int = 0): Float = artMargin.getValue(artName(badge, tier, BadgeFace.SMALL, number))
+
 /**
  * 배지 그림 붓. Coil이 화면 스레드 밖에서 풀고, 크기 한도가 있는 캐시에 둠
  * [size]를 주면 그 크기로 줄여 풀어 작게 그려도 테가 자글거리지 않음. 없으면 원본(공유 이미지)

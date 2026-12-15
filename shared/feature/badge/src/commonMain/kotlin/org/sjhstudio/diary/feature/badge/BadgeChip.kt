@@ -16,6 +16,7 @@ import org.sjhstudio.diary.core.model.badge.BadgeBook
 import org.sjhstudio.diary.core.model.badge.BadgeView
 import org.sjhstudio.diary.core.ui.badge.LOCKED_BADGE_ALPHA
 import org.sjhstudio.diary.core.ui.badge.LockedBadgeFilter
+import org.sjhstudio.diary.core.ui.badge.badgeArtMargin
 import org.sjhstudio.diary.core.ui.badge.rememberBadgePainter
 import org.sjhstudio.diary.core.ui.rememberToday
 import org.sjhstudio.diary.feature.badge.resources.Res
@@ -38,18 +39,21 @@ internal fun BadgeChip(book: BadgeBook, onOpen: () -> Unit, modifier: Modifier =
     val label = stringResource(Res.string.badges_chip_label)
     val count = stringResource(Res.string.badges_chip_count, book.badges.size, book.earnedCount)
     val fresh = if (book.hasFresh) ", ${freshBadgeLabel()}" else ""
-    DiaryStatusChip("$label$fresh, $count", onOpen, modifier, dot = book.hasFresh, startInset = DiaryBadgeSize.chipArtInset) {
-        // 하나도 못 받았으면 처음 받을 배지를 흐리게
-        BadgeChipArt(book.latest ?: book[Badge.FIRST_ENTRY])
+    // 하나도 못 받았으면 처음 받을 배지를 흐리게
+    val view = book.latest ?: book[Badge.FIRST_ENTRY]
+    val number = view.artNumber(rememberToday())
+    val artMargin = DiaryBadgeSize.chipArt * badgeArtMargin(view.badge, view.tier, number)
+    DiaryStatusChip("$label$fresh, $count", onOpen, modifier, dot = book.hasFresh, artMargin = artMargin) {
+        BadgeChipArt(view, number)
         DiaryStatusChipText(stringResource(Res.string.badges_chip_earned, book.earnedCount))
     }
 }
 
 /** 그림이 뜨기 전에도 자리를 잡아 칩 폭이 그대로 */
 @Composable
-private fun BadgeChipArt(view: BadgeView) {
+private fun BadgeChipArt(view: BadgeView, number: Int) {
     Image(
-        rememberBadgePainter(view.badge, view.tier, number = view.artNumber(rememberToday()), size = DiaryBadgeSize.chipArt),
+        rememberBadgePainter(view.badge, view.tier, number = number, size = DiaryBadgeSize.chipArt),
         contentDescription = null,
         modifier = Modifier.size(DiaryBadgeSize.chipArt),
         alpha = if (view.earned) 1f else LOCKED_BADGE_ALPHA,

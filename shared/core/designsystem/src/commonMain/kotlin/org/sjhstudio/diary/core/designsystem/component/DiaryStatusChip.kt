@@ -34,7 +34,8 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
 /**
  * 탭 상단 바 왼쪽의 상태 칩(`docs/design.md` 상태 칩). 연속 기록 칩과 배지 칩이 같이 씀
- * 32 · 왼쪽 [startInset], 오른쪽 12 · 그림과 글 사이 4 · full · `sunken` · 터치 높이 48
+ * 32 · 보이는 좌우 여백이 같음(오른쪽 12에 글자 옆 여백 0.5) · 그림과 글 사이 5.5 · full · `sunken` · 터치 높이 48
+ * [artMargin]은 앞 그림 칸 안의 투명한 좌우 여백. 그만큼 그림 양옆을 덜 띄움
  * [dot]은 오른쪽 위 둥근 모서리에 걸친 새 소식 점. 바탕색 테두리로 칩과 나뉨. 칩 폭은 그대로
  * [scale]은 튀는 움직임용. 그리기 단계에서만 읽음
  */
@@ -44,7 +45,7 @@ fun DiaryStatusChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     dot: Boolean = false,
-    startInset: Dp = EMOJI_INSET,
+    artMargin: Dp = EMOJI_MARGIN,
     scale: () -> Float = { 1f },
     content: @Composable RowScope.() -> Unit
 ) {
@@ -77,8 +78,8 @@ fun DiaryStatusChip(
                 }
                 .clip(DiaryShapes.full)
                 .background(colors.sunken)
-                .padding(start = startInset, end = DiarySpacing.x3),
-            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1),
+                .padding(start = VISIBLE_EDGE - artMargin, end = DiarySpacing.x3),
+            horizontalArrangement = Arrangement.spacedBy(VISIBLE_GAP - artMargin),
             verticalAlignment = Alignment.CenterVertically,
             content = content
         )
@@ -89,7 +90,7 @@ fun DiaryStatusChip(
 private fun DrawScope.drawCornerDot(color: Color, ring: Color) {
     val inset = size.height / 2 * (1 - COS_45)
     val center = Offset(size.width - inset, inset)
-    val radius = DiaryBadgeSize.chipDot.toPx() / 2
+    val radius = DiaryBadgeSize.freshDot.toPx() / 2
     drawCircle(ring, radius + DiaryBadgeSize.chipDotRing.toPx(), center)
     drawCircle(color, radius, center)
 }
@@ -115,7 +116,13 @@ fun DiaryStatusChipText(text: String, modifier: Modifier = Modifier) {
 private const val COS_45 = 0.7071f
 private val CHIP_HEIGHT = 32.dp
 
-/** 이모지 자체 여백이 있어 왼쪽은 10(DiaryChip 아이콘 쪽과 같음) */
-private val EMOJI_INSET = 10.dp
+/** 오른쪽 12에 글자 옆 여백 0.5를 더한 눈에 보이는 여백 */
+private val VISIBLE_EDGE = 12.5.dp
+
+/** 그림이 보이는 끝에서 글까지 */
+private val VISIBLE_GAP = 5.5.dp
+
+/** 🔥 이모지 칸 안의 좌우 여백(갤럭시·아이폰 실측) */
+private val EMOJI_MARGIN = 1.5.dp
 private val EMOJI_SIZE = 14.sp
 private val EMOJI_LINE = 16.sp

@@ -27,10 +27,11 @@ class BadgeArtTest {
     }
 
     @Test
-    fun every_small_art_has_a_measured_reach() {
+    fun every_small_art_has_measured_edges() {
         val small = Res.allDrawableResources.keys.filter { it.startsWith("badge_") && !it.endsWith("_back") && !it.endsWith("_large") }
         // 그림을 바꾸고 scripts/badge/reach.py를 다시 돌리지 않으면 실패
         assertEquals(small.toSet(), artReach.keys)
+        assertEquals(small.toSet(), artMargin.keys)
     }
 
     private fun assertArt(name: String) = assertTrue(name in Res.allDrawableResources, name)

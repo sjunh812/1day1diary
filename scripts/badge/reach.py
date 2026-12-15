@@ -1,5 +1,5 @@
-# 배지 그림(작은 앞면)이 오른쪽 위로 닿는 끝을 재 BadgeArtReach.kt를 만든다
-# 새 배지 점을 그림 가장자리에서 같은 거리에 두려고 쓴다. 그림을 바꾸면 다시 돌린다
+# 배지 그림(작은 앞면)이 오른쪽 위로 닿는 끝과 투명한 옆 여백을 재 BadgeArtReach.kt를 만든다
+# 새 배지 점을 그림에서 같은 거리에 두고, 칩의 보이는 좌우 여백과 글 사이를 맞추려고 쓴다. 그림이 좌우 대칭이라 왼쪽만 잰다. 그림을 바꾸면 다시 돌린다
 # 쓰는 법: python3 -I scripts/badge/reach.py  (macOS sips로 WebP를 푼다)
 import math
 import os
@@ -18,7 +18,7 @@ DEGREES = range(30, 61, 2)
 EDGE_ALPHA = 128
 
 
-def reach(path, tmp):
+def measure(path, tmp):
     bmp = os.path.join(tmp, 'a.bmp')
     subprocess.run(['sips', '-s', 'format', 'bmp', path, '--out', bmp], check=True, capture_output=True)
     d = open(bmp, 'rb').read()
@@ -46,7 +46,13 @@ def reach(path, tmp):
         while r > 0 and alpha(c + r * math.cos(t), c - r * math.sin(t)) < EDGE_ALPHA:
             r -= 1
         best = max(best, r)
-    return best / w
+    left = next(x for x in range(w) if any(alpha(x, y) >= EDGE_ALPHA for y in range(h)))
+    return best / w, left / w
+
+
+def table(comment, name, rows):
+    body = [f'        "{n}" to {v:.3f}f{"," if i < len(rows) - 1 else ""}' for i, (n, v) in enumerate(rows)]
+    return ['', f'/** {comment} */', f'internal val {name}: Map<String, Float> =', '    mapOf(', *body, '    )']
 
 
 def main():
@@ -55,17 +61,14 @@ def main():
         if f.startswith('badge_') and f.endswith('.webp') and not f.endswith(('_back.webp', '_large.webp'))
     )
     with tempfile.TemporaryDirectory() as tmp:
-        rows = [(n, reach(os.path.join(ART, n + '.webp'), tmp)) for n in names]
+        rows = [(n, *measure(os.path.join(ART, n + '.webp'), tmp)) for n in names]
     lines = [
         '// scripts/badge/reach.py로 만듦. 배지 그림을 바꾸면 다시 돌림',
         'package org.sjhstudio.diary.core.ui.badge',
+        *table('그림 칸 가운데에서 오른쪽 위로 그림이 닿는 끝(칸 폭 대비). 작은 앞면 그림 이름별', 'artReach', [(n, r) for n, r, _ in rows]),
+        *table('그림 칸 안의 투명한 옆 여백(칸 폭 대비). 작은 앞면 그림 이름별', 'artMargin', [(n, m) for n, _, m in rows]),
         '',
-        '/** 그림 칸 가운데에서 오른쪽 위로 그림이 닿는 끝(칸 폭 대비). 작은 앞면 그림 이름별 */',
-        'internal val artReach: Map<String, Float> =',
-        '    mapOf(',
     ]
-    lines += [f'        "{n}" to {r:.3f}f{"," if i < len(rows) - 1 else ""}' for i, (n, r) in enumerate(rows)]
-    lines += ['    )', '']
     open(OUT, 'w').write('\n'.join(lines))
     print(f'{len(rows)}개 → {os.path.relpath(OUT, ROOT)}')
 

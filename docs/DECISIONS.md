@@ -3327,3 +3327,10 @@ Refs: https://dayoneapp.com/guides/exporting-entries/
 - 기분 막대 줄의 얼굴과 글자도 한 단계 키운다. 편수를 굵게, 비율은 작고 옅게 쓰고 사이의 가운뎃점은 뺀다.
 - 막대를 줄 전체 폭으로 길게 긋는 안은 쓰지 않는다. 편수가 많아도 막대가 넉넉하지만 줄이 높아져 한 화면에 보이는 기분이 줄어든다.
 - 근거: [토스 ListHeader](https://tossmini-docs.toss.im/tds-mobile/components/list-header/), [당근 글자](https://seed-design.io/docs/foundation/typography/overview), [당근 간격](https://seed-design.io/foundations/spacing), [Apple 글자](https://developer.apple.com/design/human-interface-guidelines/typography)
+
+## 2026-12-15 상단 칩 좌우 여백 (사용자 결정)
+
+- 홈의 연속 기록 칩과 돌아보기의 배지 칩은 눈에 보이는 좌우 여백을 12.5로 같게 맞춘다. 전에는 홈 칩이 왼쪽 11.5·오른쪽 12.5, 배지 칩이 7.8·12.5라 배지가 왼쪽에 붙어 보였다.
+- 배지 그림은 칸 안의 투명한 여백이 1.7~4.8로 저마다 다르다. 왼쪽 여백을 한 값으로 두지 않고 그림마다 잰 투명 여백을 빼서 정한다.
+- 그림과 글 사이도 눈에 보이는 간격을 5.5로 같게 맞춘다. 전에는 값이 4로 같아도 배지 쪽이 약 2.5 더 벌어져 보였다.
+- 배지 칩의 새 배지 점은 8에서 6으로 줄인다. 탭 아이콘과 배지 모음의 점이 6인데 칩만 커서 도드라졌다.

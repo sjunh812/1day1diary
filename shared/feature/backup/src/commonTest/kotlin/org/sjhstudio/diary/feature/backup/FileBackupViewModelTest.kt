@@ -31,6 +31,7 @@ import org.sjhstudio.diary.core.model.BackupEntryState
 import org.sjhstudio.diary.core.model.RestoreFailure
 import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.model.RestorePreview
+import org.sjhstudio.diary.core.testing.FakeBadgeRepository
 import org.sjhstudio.diary.core.testing.FakeRestoreRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,7 +49,7 @@ class FileBackupViewModelTest {
     }
 
     private fun viewModel(): FileBackupViewModel {
-        val factory = viewModelFactory { initializer { FileBackupViewModel(restore) } }
+        val factory = viewModelFactory { initializer { FileBackupViewModel(restore, FakeBadgeRepository()) } }
         return ViewModelProvider.create(store, factory)[FileBackupViewModel::class]
     }
 

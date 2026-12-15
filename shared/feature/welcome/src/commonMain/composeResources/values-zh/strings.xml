@@ -47,4 +47,10 @@
     <string name="intro_export_open">匯出日記</string>
     <string name="intro_export_file_pdf">PDF</string>
     <string name="intro_export_file_text">TXT</string>
+    <plurals name="intro_badges_title"><item quantity="other">獲得了 %1$d 個徽章</item></plurals>
+    <string name="intro_badges_title_none">寫日記就能獲得徽章</string>
+    <string name="intro_badges_body">何時、如何寫，獲得的徽章也不同。</string>
+    <string name="intro_badges_point_tiers">越難拿的徽章，邊框越華麗</string>
+    <string name="intro_badges_point_hidden">也有獲得後才知道的隱藏徽章</string>
+    <string name="intro_badges_open">查看徽章</string>
 </resources>

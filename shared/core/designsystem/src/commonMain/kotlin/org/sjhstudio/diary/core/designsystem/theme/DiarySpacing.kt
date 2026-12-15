@@ -189,6 +189,12 @@ object DiaryArtSize {
 
     /** 새 기능 안내 점 줄의 점 */
     val introDot: Dp = 6.dp
+
+    /** 배지 안내 띠의 배지. 사이 없이 이어 흐름 */
+    val introBadge: Dp = 68.dp
+
+    /** 배지 안내 띠 양 끝 흐림 폭 */
+    val introFade: Dp = 56.dp
 }
 
 /** 네이티브 광고 크기(Figma "네이티브 광고") */
@@ -350,4 +356,81 @@ object DiaryExportSize {
 
     /** 표지를 찍는 밀도. A4 595pt × 3 = 1,785px(216dpi), 기기와 상관없이 같은 그림 */
     const val PDF_COVER_DENSITY = 3f
+}
+
+/** 배지(스펙 018, `docs/design.md` 배지 줄) */
+object DiaryBadgeSize {
+    /** 모음 격자 배지 */
+    val grid: Dp = 88.dp
+
+    /** 격자 칸 최소 폭. 폰 3칸, 넓은 화면은 칸 수가 늘어 배지 사이가 벌어지지 않음 */
+    val gridCellMin: Dp = 100.dp
+
+    /** 모음 그림 칸과 이름 사이 */
+    val gridNameGap: Dp = DiarySpacing.x1
+
+    /** 칸 안쪽 여백. 그림과 글씨가 눌림 면 끝에 닿지 않게. 위는 무지개 그림의 투명 여백과 합쳐 아래와 비슷 */
+    val cellTop: Dp = DiarySpacing.x1_5
+    val cellBottom: Dp = DiarySpacing.x3
+    val cellSide: Dp = DiarySpacing.x1
+
+    /** 묶음 사이. 위 묶음 받은 날 글자 아래에서 묶음 머리나 광고까지, 광고 아래에서 묶음 머리까지 */
+    val groupGap: Dp = 36.dp
+
+    /** 새로 받은 배지 점. 탭 점과 같은 M3 작은 배지 6 */
+    val freshDot: Dp = 6.dp
+
+    /** 모음 점과 그림 가장자리 사이(오른쪽 위 45°). 그림마다 테 크기가 달라 칸 모서리가 아니라 그림 끝에서 잼 */
+    val freshDotGap: Dp = DiarySpacing.x3
+
+    /** 돌아보기 카드 */
+    val cardHeight: Dp = 84.dp
+    val cardRecent: Dp = 48.dp
+
+    /** 최근 배지 셋을 겹쳐 둘 때 앞 배지 왼쪽끼리 */
+    val cardRecentStep: Dp = 44.dp
+
+    /** 상세 큰 배지와 위 여백, 뒤 번짐 높이 */
+    val hero: Dp = 184.dp
+    val heroTop: Dp = 100.dp
+    val heroGlow: Dp = 400.dp
+
+    /** 상세 꼬리표 */
+    val tagHeight: Dp = 24.dp
+
+    /** 상세 단계 줄 배지 */
+    val step: Dp = 44.dp
+
+    /** 상세 관련 배지 기준 크기. 칸 수는 폭에 맞춰 정하고 크기는 이 값 가까이 */
+    val related: Dp = 56.dp
+
+    /** 관련 배지 가로·세로 간격(같게) */
+    val relatedGap: Dp = DiarySpacing.x3
+
+    /** 진행 막대 */
+    val progressBar: Dp = 8.dp
+
+    /** 토스트 앞 그림 */
+    val toast: Dp = 28.dp
+
+    /** 받는 카드 그림 칸과 배지. 여럿이면 작게 겹쳐 둠 */
+    val receiveWindow: Dp = 152.dp
+    val receiveOne: Dp = 128.dp
+    val receiveMany: Dp = 96.dp
+    val receiveManyStep: Dp = 72.dp
+
+    /** 공유 카드 배지와 뒤 빛(미리보기 288 기준) */
+    val share: Dp = 160.dp
+    val shareGlow: Dp = 290.dp
+
+    /** 공유 그림 기준 폭. 카드는 9:16, 스티커는 1:1 */
+    val shareFrame: Dp = 288.dp
+
+    /** 공유 그림 아래 앱 표시 아이콘, 모서리, 이름과 사이 */
+    val shareMarkIcon: Dp = 10.dp
+    val shareMarkIconRadius: Dp = 2.5.dp
+    val shareMarkGap: Dp = 3.dp
+
+    /** 스티커 흰 테두리 */
+    val stickerOutline: Dp = 4.dp
 }

@@ -176,7 +176,11 @@ class LegacyBackupImporter(
         return LegacyPlan(items, unchanged)
     }
 
-    suspend fun apply(plan: LegacyPlan): RestoreResult {
+    /**
+     * 사진을 먼저 옮기고 일기 DB에는 한 번에 넣음
+     * [arriving]은 DB에 넣는 짧은 순간만 감쌈. 사진 복사가 길어도 배지 세기를 막지 않게
+     */
+    suspend fun apply(plan: LegacyPlan, arriving: suspend (suspend () -> Unit) -> Unit = { it() }): RestoreResult {
         val now = clock.now().toEpochMilliseconds()
         val rows =
             plan.items.flatMap { item ->
@@ -185,25 +189,28 @@ class LegacyBackupImporter(
                         ?: missing(item, order, fragment, now)
                 }
             }
-        val added =
-            db.withWriteTransaction {
-                // 미리보기 뒤에 같은 일기가 다른 길로 들어왔을 수 있어 넣기 직전에 다시 가름
-                val items = stillNew(plan.items)
-                val ids = items.mapTo(HashSet()) { it.entry.id }
-                val marks =
-                    items.flatMap { item ->
-                        item.sameTimeAs?.let { other ->
-                            listOf(
-                                MergeMarkEntity(item.entry.id, KIND, other, SOURCE, now),
-                                MergeMarkEntity(other, KIND, item.entry.id, SOURCE, now)
-                            )
-                        }.orEmpty()
-                    }
-                db.entryDao().insertAll(items.map { it.entry })
-                db.mediaDao().insertAll(rows.filter { it.entryId in ids })
-                db.backupDao().mark(marks)
-                items
-            }
+        var added = emptyList<LegacyItem>()
+        arriving {
+            added =
+                db.withWriteTransaction {
+                    // 미리보기 뒤에 같은 일기가 다른 길로 들어왔을 수 있어 넣기 직전에 다시 가름
+                    val items = stillNew(plan.items)
+                    val ids = items.mapTo(HashSet()) { it.entry.id }
+                    val marks =
+                        items.flatMap { item ->
+                            item.sameTimeAs?.let { other ->
+                                listOf(
+                                    MergeMarkEntity(item.entry.id, KIND, other, SOURCE, now),
+                                    MergeMarkEntity(other, KIND, item.entry.id, SOURCE, now)
+                                )
+                            }.orEmpty()
+                        }
+                    db.entryDao().insertAll(items.map { it.entry })
+                    db.mediaDao().insertAll(rows.filter { it.entryId in ids })
+                    db.backupDao().mark(marks)
+                    items
+                }
+        }
         val ids = added.mapTo(HashSet()) { it.entry.id }
         val kept = rows.filter { it.entryId in ids }
         val copied = kept.count { it.status == MediaStatus.NORMAL.id }

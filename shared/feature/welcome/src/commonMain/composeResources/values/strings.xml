@@ -47,4 +47,10 @@
     <string name="intro_export_open">Export diary</string>
     <string name="intro_export_file_pdf">PDF</string>
     <string name="intro_export_file_text">TXT</string>
+    <plurals name="intro_badges_title"><item quantity="one">You've earned %1$d badge</item><item quantity="other">You've earned %1$d badges</item></plurals>
+    <string name="intro_badges_title_none">Write entries to earn badges</string>
+    <string name="intro_badges_body">The badges you get depend on when and how you write.</string>
+    <string name="intro_badges_point_tiers">The harder the badge, the fancier its rim</string>
+    <string name="intro_badges_point_hidden">Some hidden badges show up only once you earn them</string>
+    <string name="intro_badges_open">See badges</string>
 </resources>

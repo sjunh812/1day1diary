@@ -186,7 +186,7 @@ private fun HairCell(hair: ClayHair, selected: Boolean, look: MoodLook, onClick:
 private fun SkinRow(selected: ClaySkin, onSkin: (ClaySkin) -> Unit) {
     val colors = DiaryTheme.colors
     val skins = ClaySkin.entries
-    // 누르는 칸 48은 늘 지킴. 보이는 원(36)이 칸 안쪽에 있어 양끝 칸은 화면 여백 쪽으로 6 내보냄
+    // 누르는 칸 48은 늘 지킴. 보이는 원(36)이 칸 안쪽에 있어 양 끝 칸은 화면 여백 쪽으로 6 내보냄
     // 그래서 원 가장자리는 화면 여백에 맞고, 320dp 폰(가용 292)에도 48 여섯 칸(288)이 한 줄에 들어감
     val inset = (DiaryWriteSize.claySkinTouch - DiaryWriteSize.claySkinDot) / 2
     val widest = DiaryWriteSize.claySkinTouch * skins.size + DiarySpacing.x2 * (skins.size - 1)

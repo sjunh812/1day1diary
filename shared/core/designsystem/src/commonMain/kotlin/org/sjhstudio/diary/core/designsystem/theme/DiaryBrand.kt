@@ -2,6 +2,8 @@ package org.sjhstudio.diary.core.designsystem.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 
 /**
  * 테마 색이 바꾸는 브랜드색 자리 토큰 한 벌
@@ -16,7 +18,10 @@ data class BrandTokens(
     val selected: Color,
     val surfaceCard: Color,
     val paper: Color,
+    val envelopeBody: Color,
     val envelopeFlap: Color,
+    val envelopeSeal: Color,
+    val envelopeSealMark: Color,
     val lilac: Color,
     val toastAction: Color
 )
@@ -34,39 +39,39 @@ data class DiaryBrand(val light: BrandTokens, val dark: BrandTokens) {
         val Lavender =
             preset(
                 light = LightSet(0x6E56CF, 0xFFFFFF, 0x6550B9, 0xEBE4FF, 0xF8F8FF, 0xCAA6FE, 0xCAA6FE),
-                dark = DarkSet(0x6E56CF, 0xFFFFFF, 0xBAA7FF, 0x291F43, 0x433C5C, 0x3A2F63, 0xBAA7FF)
+                dark = DarkSet(0x6E56CF, 0xFFFFFF, 0xBAA7FF, 0x291F43, 0x433C5C, 0x554C77, 0x4E3E85, 0xBAA7FF)
             )
         val Plum =
             preset(
                 light = LightSet(0x88569D, 0xFFFFFF, 0x7B4F8E, 0xEFE4F4, 0xFAF8FC, 0xD0AAE0, 0xC6A1D6),
-                dark = DarkSet(0x88569D, 0xFFFFFF, 0xCCA7DC, 0x2F2035, 0x493C4F, 0x452F4E, 0xCCA7DC)
+                dark = DarkSet(0x88569D, 0xFFFFFF, 0xCCA7DC, 0x2F2035, 0x493C4F, 0x5D4C65, 0x5D3E69, 0xCCA7DC)
             )
         val Rose =
             preset(
                 light = LightSet(0xAA4A60, 0xFFFFFF, 0x9A4558, 0xFAE2E5, 0xFDF7F8, 0xEDA2AF, 0xE49BA8),
-                dark = DarkSet(0xAA4A60, 0xFFFFFF, 0xE9A0AC, 0x3A1D22, 0x54393E, 0x542B33, 0xE9A0AC)
+                dark = DarkSet(0xAA4A60, 0xFFFFFF, 0xE9A0AC, 0x3A1D22, 0x54393E, 0x6C484F, 0x713944, 0xE9A0AC)
             )
         val Maple =
             preset(
                 light = LightSet(0xA2552C, 0xFFFFFF, 0x924E2A, 0xF7E4DB, 0xFCF8F5, 0xE7AB8D, 0xDCA184),
-                dark = DarkSet(0xA2552C, 0xFFFFFF, 0xE2A78A, 0x372014, 0x513C32, 0x51301E, 0xE2A78A)
+                dark = DarkSet(0xA2552C, 0xFFFFFF, 0xE2A78A, 0x372014, 0x513C32, 0x684C3E, 0x6D4027, 0xE2A78A)
             )
         val Forest =
             preset(
                 light = LightSet(0x407552, 0xFFFFFF, 0x3C6A4B, 0xE1ECE3, 0xF7FAF7, 0x9FC5AA, 0x92B79C),
-                dark = DarkSet(0x407552, 0xFFFFFF, 0x97BDA2, 0x1C2B20, 0x38453C, 0x293F30, 0x97BDA2)
+                dark = DarkSet(0x407552, 0xFFFFFF, 0x97BDA2, 0x1C2B20, 0x38453C, 0x46584C, 0x365440, 0x97BDA2)
             )
         val Sea =
             preset(
                 light = LightSet(0x406E96, 0xFFFFFF, 0x3C6487, 0xE0EAF4, 0xF7F9FB, 0x9DBFDD, 0x91B2D0),
-                dark = DarkSet(0x406E96, 0xFFFFFF, 0x97B8D6, 0x1B2834, 0x37434E, 0x283B4D, 0x97B8D6)
+                dark = DarkSet(0x406E96, 0xFFFFFF, 0x97B8D6, 0x1B2834, 0x37434E, 0x455564, 0x354F68, 0x97B8D6)
             )
 
         /** 다크에서는 밝은 회색 버튼에 어두운 글자로 뒤집힘 */
         val Black =
             preset(
                 light = LightSet(0x2B2D33, 0xFFFFFF, 0x2B2D33, 0xDCDEE2, 0xF8F9F9, 0xB7BAC0, 0xC9CCD1),
-                dark = DarkSet(0xE6E8EB, CANVAS_DARK, 0xE6E8EB, 0x555860, 0x404243, 0x37393C, 0xE6E8EB)
+                dark = DarkSet(0xE6E8EB, CANVAS_DARK, 0xE6E8EB, 0x555860, 0x404243, 0x515455, 0x4A4C50, 0xE6E8EB)
             )
 
         /** 사용자가 고른 색(0xRRGGBB)에서 계산. 고를 때 한 번만 부름 */
@@ -83,11 +88,15 @@ data class DiaryBrand(val light: BrandTokens, val dark: BrandTokens) {
                     selected = color(light.selected),
                     surfaceCard = color(light.surfaceCard),
                     paper = color(PAPER_LIGHT),
+                    envelopeBody = color(PAPER_LIGHT),
                     envelopeFlap = color(light.selected),
+                    envelopeSeal = lerp(color(light.selected), color(light.lilac), SEAL_TINT),
+                    envelopeSealMark = color(light.accentText),
                     lilac = color(light.lilac),
                     toastAction = color(light.toastAction)
                 ),
-            dark =
+            dark = run {
+                val seal = darkSeal(color(dark.envelopeFlap), color(dark.accentText))
                 BrandTokens(
                     accent = color(dark.accent),
                     accentIcon = color(dark.accent),
@@ -96,10 +105,14 @@ data class DiaryBrand(val light: BrandTokens, val dark: BrandTokens) {
                     selected = color(dark.selected),
                     surfaceCard = color(SURFACE_CARD_DARK),
                     paper = color(dark.paper),
+                    envelopeBody = color(dark.envelopeBody),
                     envelopeFlap = color(dark.envelopeFlap),
+                    envelopeSeal = seal,
+                    envelopeSealMark = markOn(seal),
                     lilac = color(light.lilac),
                     toastAction = color(dark.toastAction)
                 )
+            }
         )
     }
 }
@@ -122,6 +135,7 @@ private class DarkSet(
     val accentText: Int,
     val selected: Int,
     val paper: Int,
+    val envelopeBody: Int,
     val envelopeFlap: Int,
     val toastAction: Int
 )
@@ -167,7 +181,10 @@ private fun lightTokens(s: Seed, accent: Int, onAccent: Int): BrandTokens {
         selected = color(selected),
         surfaceCard = color(s.tone(SURFACE_CARD)),
         paper = color(PAPER_LIGHT),
+        envelopeBody = color(PAPER_LIGHT),
         envelopeFlap = color(selected),
+        envelopeSeal = lerp(color(selected), color(s.tone(PLUM)), SEAL_TINT),
+        envelopeSealMark = color(accentText),
         lilac = color(s.tone(PLUM)),
         toastAction = color(toastAction)
     )
@@ -189,6 +206,7 @@ private fun darkTokens(s: Seed, accent: Int): BrandTokens {
         } ?: WHITE
     // 다크는 카드 면·입력 칸·고른 칸이 바탕보다 밝아 그 위 별·고리는 3:1까지 밝힘
     val icon = iconColor(darkAccent, s, listOf(SURFACE_CARD_DARK, SUNKEN_DARK, selected), toward = 1.0) ?: text
+    val seal = darkSeal(color(s.tone(FLAP_DARK)), color(text))
     return BrandTokens(
         accent = color(darkAccent),
         accentIcon = color(icon),
@@ -197,7 +215,10 @@ private fun darkTokens(s: Seed, accent: Int): BrandTokens {
         selected = color(selected),
         surfaceCard = color(SURFACE_CARD_DARK),
         paper = color(s.tone(PAPER_DARK)),
+        envelopeBody = color(s.tone(ENVELOPE_DARK)),
         envelopeFlap = color(s.tone(FLAP_DARK)),
+        envelopeSeal = seal,
+        envelopeSealMark = markOn(seal),
         lilac = color(s.tone(PLUM)),
         toastAction = color(text)
     )
@@ -236,6 +257,14 @@ private fun textHue(h: Double, neutral: Boolean): Double = when {
 
 private fun color(rgb: Int) = Color(OPAQUE or rgb.toLong())
 
+private fun darkSeal(flap: Color, accentText: Color) = lerp(flap, accentText, SEAL_TINT)
+
+/** 다크 봉인 위 펜. 흰색과 검은색 중 대비가 큰 쪽 */
+private fun markOn(seal: Color): Color {
+    val rgb = seal.toArgb() and RGB
+    return color(if (contrast(WHITE, rgb) >= contrast(INK, rgb)) WHITE else INK)
+}
+
 private val SELECTED = Tone(l = 0.932, share = 0.21, max = 0.045)
 
 /** 회색 테마의 고른 칸은 `sunken`과 구별되게 더 진하게. 고른 줄 위 회색 글자가 4.5:1을 넘는 데까지 */
@@ -247,7 +276,13 @@ private val SELECTED_DARK = Tone(l = 0.271, share = 0.36, max = 0.065)
 /** 다크는 고른 칸이 바탕과 붙어 보여 `sunken`보다 1.6:1 이상 밝게 */
 private val NEUTRAL_SELECTED_DARK = Tone(l = 0.46, share = 0.36, max = 0.065)
 private val PAPER_DARK = Tone(l = 0.377, share = 0.30, max = 0.054)
-private val FLAP_DARK = Tone(l = 0.345, share = 0.49, max = 0.088)
+
+/** 봉투는 글자가 없어 편지지([PAPER_DARK])보다 밝게. 바탕에 가라앉지 않게 */
+private val ENVELOPE_DARK = Tone(l = 0.443, share = 0.39, max = 0.070)
+private val FLAP_DARK = Tone(l = 0.418, share = 0.64, max = 0.114)
+
+/** 봉인은 덮개 색과 꾸밈색(다크는 브랜드 글자 색)의 가운데. 봉투와 같은 빛깔 안에서 색을 띰 */
+private const val SEAL_TINT = 0.5f
 
 private const val OPAQUE = 0xFF000000
 private const val RGB = 0xFFFFFF

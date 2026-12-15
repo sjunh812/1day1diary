@@ -45,6 +45,6 @@ class FeatureIntros(
 internal fun FeatureIntro.isKnown(settings: AppSettings): Boolean = when (this) {
     FeatureIntro.MOOD_THEMES -> settings.moodLook.theme != MoodTheme.DEFAULT
 
-    // 내보내기는 설정에 남는 흔적이 없어 늘 알림
-    FeatureIntro.EXPORT -> false
+    // 내보내기·배지는 설정에 남는 흔적이 없어 늘 알림
+    FeatureIntro.EXPORT, FeatureIntro.BADGES -> false
 }

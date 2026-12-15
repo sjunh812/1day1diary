@@ -116,7 +116,10 @@ internal fun CatalogColors() {
             "surfaceCard" to c.surfaceCard,
             "surface" to c.surface,
             "paper" to c.paper,
+            "envelopeBody" to c.envelopeBody,
             "envelopeFlap" to c.envelopeFlap,
+            "envelopeSeal" to c.envelopeSeal,
+            "envelopeSealMark" to c.envelopeSealMark,
             "sunken" to c.sunken,
             "raised" to c.raised,
             "selected" to c.selected,
@@ -207,7 +210,9 @@ internal fun CatalogTypography() {
             "label" to t.label,
             "caption" to t.caption,
             "captionStrong" to t.captionStrong,
-            "micro" to t.micro
+            "micro" to t.micro,
+            "shareDate" to t.shareDate,
+            "shareMark" to t.shareMark
         )
     val sample = stringResource(Res.string.ds_catalog_type_sample)
     Column(Modifier.padding(horizontal = LocalScreenGutter.current), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {

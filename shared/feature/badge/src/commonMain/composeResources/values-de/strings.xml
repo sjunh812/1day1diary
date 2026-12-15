@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="badges_title">Abzeichen</string>
+    <string name="badges_heading">%2$d von %1$d gesammelt</string>
+    <string name="badges_heading_all">Alle %1$d gesammelt</string>
+    <plurals name="badges_fresh_count"><item quantity="one">Du hast %1$d neues Abzeichen.</item><item quantity="other">Du hast %1$d neue Abzeichen.</item></plurals>
+    <string name="badges_fresh_badge">Neu</string>
+    <string name="badges_group_steady">Beständigkeit</string>
+    <string name="badges_group_moment">Besondere Momente</string>
+    <string name="badges_group_time_weather">Zeit und Wetter</string>
+    <string name="badges_group_season">Jahreszeiten</string>
+    <string name="badges_group_record">Inhalte</string>
+    <string name="badges_group_use">Alles nutzen</string>
+    <string name="badges_group_hidden">Versteckte Abzeichen</string>
+    <string name="badges_group_count">%1$d/%2$d</string>
+    <string name="badges_tier_line">Stufe %1$d/%2$d</string>
+    <string name="badges_years">Jahr %1$d</string>
+    <string name="badges_progress">%1$s/%2$s</string>
+    <string name="badges_hidden_unknown">Verstecktes Abzeichen</string>
+    <string name="badges_tier_days">%1$s Tage</string>
+    <string name="badges_tier_entries">%1$s Einträge</string>
+    <string name="badge_received">Erhalten am</string>
+    <string name="badge_left_days">Abzeichen für %1$s Tage: noch %2$s</string>
+    <string name="badge_left_entries">Abzeichen für %1$s Einträge: noch %2$s</string>
+    <string name="badge_tier_done">Letzte Stufe erreicht</string>
+    <string name="badge_progress_label">Fortschritt</string>
+    <string name="badge_not_yet">Noch nicht erhalten</string>
+    <string name="badge_not_found">Noch nicht gefunden</string>
+    <string name="badge_hint">Hinweis: %1$s</string>
+    <string name="badge_collect_together">Diese auch sammeln</string>
+    <string name="badge_related_hidden">Weitere versteckte Abzeichen</string>
+    <string name="badge_share">Teilen</string>
+    <string name="badge_flip">Umdrehen</string>
+    <string name="badge_last_year">Dein Eintrag von heute vor einem Jahr</string>
+    <string name="badges_card_label">Abzeichen</string>
+    <string name="badges_card_count">%2$d von %1$d</string>
+    <string name="badges_card_empty">Schreib deinen ersten Eintrag für dein erstes Abzeichen</string>
+    <string name="badge_receive_one">Abzeichen „%1$s“ erhalten</string>
+    <string name="badge_receive_many">%1$d Abzeichen erhalten</string>
+    <string name="badge_receive_names_more">%1$s und %2$d weitere</string>
+    <string name="badge_receive_more">+%1$d</string>
+    <string name="badge_receive_confirm">OK</string>
+    <string name="badge_receive_go">Abzeichen ansehen</string>
+    <string name="badge_share_title">Teilen</string>
+    <string name="badge_share_card">Karte</string>
+    <string name="badge_share_sticker">Sticker</string>
+    <string name="badge_share_sticker_note">Der Hintergrund ist transparent, du kannst ihn auf ein Foto setzen.</string>
+    <string name="badge_toast_view">Ansehen</string>
+</resources>

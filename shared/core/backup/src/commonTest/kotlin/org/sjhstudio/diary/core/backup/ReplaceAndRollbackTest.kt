@@ -57,9 +57,9 @@ class ReplaceAndRollbackTest {
         fs.deleteRecursively(dir)
     }
 
-    private fun manager() = RollbackManager(
+    private fun manager(arriving: suspend (suspend () -> Unit) -> Unit = { it() }) = RollbackManager(
         db, MergeApplier(db, { false }, clock), store, FreeSpace { free }, fs, dir / "backup",
-        { ManifestSettings(font = "before") }, { applied += it }, clock
+        { ManifestSettings(font = "before") }, { applied += it }, clock, arriving
     )
 
     private val T0 get() = now.toEpochMilliseconds()
@@ -127,6 +127,23 @@ class ReplaceAndRollbackTest {
         assertEquals(listOf("here"), db.backupDao().markedIds())
         assertEquals("before", applied.single().font)
         assertNull(store.current().rollbackUntil)
+    }
+
+    /** 돌아온 지난 일기와 그 설정(배지)은 복원과 같은 입구 안에서 들어옴 */
+    @Test
+    fun rollback_brings_entries_and_settings_back_inside_the_arrival_gate() = runTest {
+        seed("here")
+        manager().replace(backup("new"), "drive")
+        val seen = mutableListOf<Pair<Set<String>, Int>>()
+
+        assertTrue(
+            manager { write ->
+                write()
+                seen += ids() to applied.size
+            }.rollBack()
+        )
+
+        assertEquals(listOf(setOf("here") to 1), seen)
     }
 
     @Test

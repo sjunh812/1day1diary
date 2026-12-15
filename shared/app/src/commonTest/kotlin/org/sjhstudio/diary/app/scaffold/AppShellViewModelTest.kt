@@ -10,6 +10,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -28,6 +29,8 @@ import org.sjhstudio.diary.core.data.AfterSaveTurn
 import org.sjhstudio.diary.core.data.diary.EntryRepository
 import org.sjhstudio.diary.core.model.DayMood
 import org.sjhstudio.diary.core.model.Mood
+import org.sjhstudio.diary.core.model.badge.Badge
+import org.sjhstudio.diary.core.model.badge.NewBadge
 import org.sjhstudio.diary.core.testing.FakeEntryRepository
 import org.sjhstudio.diary.core.testing.FakePlanRepository
 
@@ -176,6 +179,47 @@ class AppShellViewModelTest {
         advanceUntilIdle()
         assertEquals(1, shown)
         assertEquals(0, fixture.reviews)
+    }
+
+    /** 띄우기 전에 잠기거나 화면이 다시 만들어져도 배지 토스트가 남음. 띄운 것만 지움 */
+    @Test
+    fun badge_toasts_stay_until_shown_in_order() = runTest(dispatcher) {
+        val earned = MutableSharedFlow<List<NewBadge>>()
+        val shell = fixture.shell(badgesEarnedOutsideSave = earned)
+        advanceUntilIdle()
+        val first = listOf(NewBadge(Badge.FIRST_ENTRY, 1, LocalDate(2026, 12, 14)))
+        earned.emit(first)
+        earned.emit(first)
+        advanceUntilIdle()
+        val queued = shell.badgeToasts.value
+        assertEquals(2, queued.size)
+        assertEquals(first, queued.first().badges)
+        shell.badgeToastShown(queued.first())
+        assertEquals(listOf(queued.last()), shell.badgeToasts.value)
+    }
+
+    @Test
+    fun badges_from_the_save_survive_a_recount_while_the_ad_shows() = runTest(dispatcher) {
+        val first = NewBadge(Badge.FIRST_ENTRY, 1, LocalDate(2026, 12, 14))
+        val resumed = mutableListOf<NewBadge>()
+        val adCoversApp =
+            object : AfterSaveAds {
+                override suspend fun prepare() = Unit
+
+                override suspend fun turn() = if (show()) AfterSaveTurn.Ad else AfterSaveTurn.None
+
+                // 광고가 닫혀 앱으로 돌아오면 앱 뿌리가 다시 셈
+                override suspend fun show(): Boolean {
+                    resumed += fixture.recount()
+                    return true
+                }
+            }
+        val shell = fixture.shell(ads = adCoversApp)
+        fixture.earnable = listOf(first)
+        shell.saved("e1")
+        advanceUntilIdle()
+        assertEquals(listOf(first), shell.streakNews.badgeCard.value)
+        assertEquals(emptyList(), resumed)
     }
 
     @Test

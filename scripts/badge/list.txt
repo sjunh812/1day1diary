@@ -1,0 +1,62 @@
+r k01 1 pen-nib purple - shape=circle
+r k02 3 flame2 orange 100 numbig=1 numdy=-0.133
+r k03 2 bookstack blue 100 shape=octagon numbig=1 numdy=-0.089
+r k04 3 cake rose 1 shape=rosette numbig=1 numdy=-0.133
+r k05 1 plant leafy - shape=squircle
+r k06 3 calendar-check teal - shape=hex
+r k07 3 sun-horizon gold - shape=circle
+r k08 2 moon-stars night - shape=hex
+r k09 2 umbrella sky - shape=shield
+r k10 3 snowflake2 snow - shape=octagon
+r k11 2 flower-tulip pink - shape=diamond
+r k12 2 sumA teal - shape=diamond isz=0.62 split=1 zstep=0.005
+r k13 2 maple autumn - shape=diamond
+r k14 2 winA blue - shape=diamond isz=0.6 split=1 zstep=0.006
+r k15 4 sparkle purple - shape=diamond plate=none ring=0 quad=1
+r k16 1 camera pink - shape=squircle
+r k17 2 footprints forest - shape=shield
+r k18 3 article indigo - shape=octagon
+r k19 3 smiley coral - shape=circle
+r k20 2 calendar-blank red 1 shape=circle numbig=1 numdy=-0.114
+r k21 2 gift xmas - shape=circle plate=none ring=0
+r k22 5 qmark m_dusk - shape=circle plate=none
+r k23 3 none green 2·2·2 shape=squircle numbig=1 tdy=0.03
+r k24 5 rabbit rose - shape=circle plate=none ring=0
+r k25 4 clock-counter-clockwise indigo - shape=hex
+r k26 2 trophy amber - shape=seal12
+r k27 3 trend-up orange - shape=shield
+r k28 4 cloud-sun sky - shape=octagon
+r k29 3 sun+moon dawn - shape=circle
+r k30 2 coffee brown - shape=squircle
+r k31 5 book-open-text purple - shape=octagon
+r k32 2 chats-circle pink - shape=circle
+r k33 2 lightning gold - shape=diamond
+r k34 2 alarm red - shape=hex
+r k35 3 storefront teal - shape=shield
+r k36 3 cloud-rain night - shape=circle
+r k37 2 week7 green - shape=octagon
+r k38 4 months12 teal - shape=squircle
+r k39 2 heart red - shape=circle
+r k41 1 pencil-simple-line blue - shape=circle
+r k42 3 cloud-snow snow - shape=diamond
+r k43 3 image amber 100 shape=octagon numbig=1 numdy=-0.114
+r k44 1 archive purple - shape=shield
+r k46 2 rainbow-cloud teal - shape=hex
+r k47 2 images coral - shape=squircle
+r k48 4 timer green - shape=octagon
+r k50 4 map-pin forest - shape=shield
+r k52 4 airplane-tilt indigo - shape=seal12
+r k53 1 exclam3 orange - shape=seal12
+r k54 2 highlighter leafy - shape=hex
+r k55 2 smiley-sticker amber - shape=rosette
+r k56 1 image pink - shape=octagon
+r k57 2 palette purple - shape=hex
+r k58 2 detective indigo - shape=shield
+r k59 1 user-circle-check sky - shape=circle
+r k60 1 cloud-check blue - shape=shield
+r k61 1 arrows-clockwise teal - shape=hex
+r k62 1 magic-wand purple - shape=squircle
+r k63 2 share-network coral - shape=octagon
+r k64 1 file-text indigo - shape=rosette
+r k65 1 bell-ringing gold - shape=seal12
+r k66 1 lock-key night - shape=circle

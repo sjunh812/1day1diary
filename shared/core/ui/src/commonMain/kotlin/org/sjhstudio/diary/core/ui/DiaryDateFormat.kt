@@ -16,6 +16,7 @@ import org.sjhstudio.diary.core.designsystem.theme.diaryLanguage
  * 달력은 기기 설정과 상관없이 양력
  */
 @Stable
+@Suppress("TooManyFunctions") // 날짜 꼴마다 함수 하나
 interface DiaryDateFormat {
     /** 11월, November, 11月 */
     fun month(date: LocalDate): String
@@ -34,6 +35,9 @@ interface DiaryDateFormat {
 
     /** 2026년 11월 1일, November 1, 2026, 2026年11月1日 */
     fun fullDate(date: LocalDate): String
+
+    /** 2026. 11. 1., 11/1/2026, 2026/11/01. 좁은 칸에 */
+    fun numericDate(date: LocalDate): String
 
     /**
      * 2026년 11월 22일~28일, November 22 – 28, 2026, 2026年11月22日～28日. 겹치는 해·달은 한 번만
@@ -85,6 +89,7 @@ internal object DateSkeleton {
     const val MONTH_DAY = "MMMMd"
     const val YEAR_MONTH = "yMMMM"
     const val FULL_DATE = "yMMMMd"
+    const val NUMERIC_DATE = "yMd"
     const val DAY_WITH_WEEKDAY = "MMMMEEEEd"
     const val WEEKDAY = "EEEE"
     const val WEEKDAY_SHORT = "EEE"

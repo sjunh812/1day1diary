@@ -25,6 +25,7 @@ class DiaryDateFormatIosTest {
         assertEquals("11월", f.month(date).plain())
         assertEquals("2026년 11월", f.yearMonth(date).plain())
         assertEquals("2026년 11월 1일", f.fullDate(date).plain())
+        assertEquals("2026. 11. 1.", f.numericDate(date).plain())
         assertEquals("일", f.weekdayShort(date).plain())
         assertEquals("오후 3:05", f.time(time).plain())
     }
@@ -35,6 +36,7 @@ class DiaryDateFormatIosTest {
         assertEquals("November", f.month(date).plain())
         assertEquals("November 2026", f.yearMonth(date).plain())
         assertEquals("November 1, 2026", f.fullDate(date).plain())
+        assertEquals("11/1/2026", f.numericDate(date).plain())
         assertEquals("Sun", f.weekdayShort(date).plain())
         assertEquals("3:05 PM", f.time(time).plain())
     }

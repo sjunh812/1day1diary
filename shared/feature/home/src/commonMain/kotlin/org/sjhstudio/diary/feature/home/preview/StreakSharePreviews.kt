@@ -20,17 +20,15 @@ private val week =
     )
 
 @Composable
-private fun Sample(state: StreakShareUiState, dark: Boolean = false) = DiaryTheme(darkTheme = dark) {
+private fun Sample(state: StreakShareUiState, dark: Boolean = false, busy: Boolean = false) = DiaryTheme(darkTheme = dark) {
     StreakShareScreen(
         state = state,
+        busy = busy,
         layer = rememberGraphicsLayer(),
         onBack = {},
         onBackground = {},
         onRatio = {},
-        onShare = {},
-        onCancelReward = {},
-        onWatch = {},
-        onRemoveAds = {}
+        onShare = {}
     )
 }
 
@@ -48,8 +46,4 @@ private fun Square() = Sample(week.copy(ratio = ShareRatio.Square))
 
 @Preview(name = "공유 화면 · 광고 받는 중", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun Preparing() = Sample(week.copy(preparing = true))
-
-@Preview(name = "공유 화면 · 광고 안내 시트", locale = "ko", widthDp = 390, heightDp = 844)
-@Composable
-private fun Reward() = Sample(week.copy(rewardSheet = true))
+private fun Preparing() = Sample(week, busy = true)

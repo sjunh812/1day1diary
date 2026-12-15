@@ -49,7 +49,9 @@ class RollbackManager(
     rootDir: Path,
     private val currentSettings: suspend () -> ManifestSettings,
     private val applySettings: suspend (ManifestSettings) -> Unit,
-    private val clock: Clock = Clock.System
+    private val clock: Clock = Clock.System,
+    /** 돌아온 지난 일기를 넣는 구간. 복원과 같은 입구라 배지를 조건 채운 날로 조용히 셈 */
+    private val arriving: suspend (suspend () -> Unit) -> Unit = { it() }
 ) {
     private val dir = rootDir / "rollback"
     private val json = Json { ignoreUnknownKeys = true }
@@ -163,27 +165,31 @@ class RollbackManager(
         val used = before.mapNotNullTo(HashSet()) { it.entry.legacyId }
         // 바꾼 뒤에 합쳐 온 일기는 시각도 기준값도 바꾸기가 넣은 일기와 같아 보임. 적어 둔 ID로 구분
         val inserted = insertedIds(slot(until))
-        // 남길 일기 고르기부터 같은 쓰기 안에서(사이에 들어온 일기 유실 방지)
-        db.withWriteTransaction {
-            val media = dao.allMedia().groupBy { it.entryId }
-            // 바꾸기가 넣은 일기는 기준값이 `updated_at`과 같음
-            // 시계가 뒤로 간 뒤에 쓰거나 고친 일기는 시각으로는 가를 수 없어 기준값으로도 봄
-            val synced = dao.bases().associate { it.entryId to it.baseUpdatedAt }
-            val newer =
-                dao.allEntries().filter { it.id !in inserted || it.updatedAt > replacedAt || synced[it.id] != it.updatedAt }.map { entry ->
-                    val legacyId = entry.legacyId?.takeUnless { it in used }
-                    MergeEntry(entry.copy(legacyId = legacyId), media[entry.id].orEmpty())
-                }
-            clearAll()
-            db.entryDao().insertAll(before.map { it.entry })
-            db.mediaDao().insertAll(before.flatMap { it.media })
-            dao.setBase(bases)
-            dao.mark(marks)
-            applier.apply(applier.plan(newer), SOURCE_ROLLBACK)
-            db.draftDao().markAllEntriesChanged()
+        arriving {
+            // 남길 일기 고르기부터 같은 쓰기 안에서(사이에 들어온 일기 유실 방지)
+            db.withWriteTransaction {
+                val media = dao.allMedia().groupBy { it.entryId }
+                // 바꾸기가 넣은 일기는 기준값이 `updated_at`과 같음
+                // 시계가 뒤로 간 뒤에 쓰거나 고친 일기는 시각으로는 가를 수 없어 기준값으로도 봄
+                val synced = dao.bases().associate { it.entryId to it.baseUpdatedAt }
+                val newer =
+                    dao.allEntries().filter {
+                        it.id !in inserted || it.updatedAt > replacedAt || synced[it.id] != it.updatedAt
+                    }.map { entry ->
+                        val legacyId = entry.legacyId?.takeUnless { it in used }
+                        MergeEntry(entry.copy(legacyId = legacyId), media[entry.id].orEmpty())
+                    }
+                clearAll()
+                db.entryDao().insertAll(before.map { it.entry })
+                db.mediaDao().insertAll(before.flatMap { it.media })
+                dao.setBase(bases)
+                dao.mark(marks)
+                applier.apply(applier.plan(newer), SOURCE_ROLLBACK)
+                db.draftDao().markAllEntriesChanged()
+            }
+            // 일기는 이미 돌아옴. 설정 쓰기와 사본 정리는 곁일이라 실패해도 되돌리기는 성공
+            quietly { applySettings(json.decodeFromString(ManifestSettings.serializer(), saved)) }
         }
-        // 일기는 이미 돌아옴. 설정 쓰기와 사본 정리는 곁일이라 실패해도 되돌리기는 성공
-        quietly { applySettings(json.decodeFromString(ManifestSettings.serializer(), saved)) }
         quietly { finish() }
         return true
     }

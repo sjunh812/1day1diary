@@ -23,8 +23,10 @@ style:
   # 화면 코드의 숫자는 designTokenCheck가 막는다.
   MagicNumber:
     ignoreAnnotated: ['Composable']
+    # enum 값은 표(배지 문턱, 그림 팔레트)라 이름 붙일 값이 아님
+    ignoreEnums: true
     # 그림 좌표는 이름 붙일 값이 아님
-    excludes: ['**/src/*Test/**', '**/src/debug/**', '**/preview/**', '**/*Preview*.kt', '**/designsystem/illustration/**']
+    excludes: ['**/src/*Test/**', '**/src/debug/**', '**/preview/**', '**/*Preview*.kt', '**/designsystem/illustration/**', '**/badge/BadgeArtReach.kt']
   MaxLineLength:
     active: false
   NewLineAtEndOfFile:

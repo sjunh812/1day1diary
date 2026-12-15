@@ -1,8 +1,13 @@
 package org.sjhstudio.diary.app.backup
 
 import kotlinx.coroutines.flow.first
+import kotlinx.datetime.LocalDate
+import org.sjhstudio.diary.core.backup.ManifestBadge
+import org.sjhstudio.diary.core.backup.ManifestBadgeProgress
+import org.sjhstudio.diary.core.backup.ManifestBadges
 import org.sjhstudio.diary.core.backup.ManifestSettings
 import org.sjhstudio.diary.core.data.SettingsRepository
+import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.model.BodyTextSize
 import org.sjhstudio.diary.core.model.ClayHair
 import org.sjhstudio.diary.core.model.ClaySkin
@@ -14,6 +19,8 @@ import org.sjhstudio.diary.core.model.ThemeChoice
 import org.sjhstudio.diary.core.model.ThemeColor
 import org.sjhstudio.diary.core.model.ThemeHex
 import org.sjhstudio.diary.core.model.ThemeMode
+import org.sjhstudio.diary.core.model.badge.BadgeBackup
+import org.sjhstudio.diary.core.model.badge.BadgeProgress
 
 /**
  * 백업에 담는 설정과 복원할 때 적용하는 설정
@@ -22,7 +29,8 @@ import org.sjhstudio.diary.core.model.ThemeMode
 class BackupSettingsBridge(
     private val settings: SettingsRepository,
     private val lockEnabled: suspend () -> Boolean,
-    private val reschedule: suspend () -> Unit
+    private val reschedule: suspend () -> Unit,
+    private val badges: BadgeRepository
 ) {
     suspend fun current(): ManifestSettings {
         val now = settings.settings.first()
@@ -46,25 +54,32 @@ class BackupSettingsBridge(
             clayHair = now.moodLook.clayHair,
             claySkin = now.moodLook.claySkin,
             clayGlasses = now.moodLook.clayGlasses,
-            shapeSticker = now.moodLook.shapeSticker
+            shapeSticker = now.moodLook.shapeSticker,
+            badges = badges.backup()?.toManifest()
         )
     }
 
     /** 모르는 값은 건너뜀. 알림은 적용 뒤 다시 예약 */
     suspend fun apply(backup: ManifestSettings) {
-        DiaryFont.fromId(backup.font)?.let { settings.setFont(it) }
-        BodyTextSize.fromId(backup.bodyTextSize)?.let { settings.setBodyTextSize(it) }
-        ThemeMode.fromId(backup.themeMode)?.let { settings.setThemeMode(it) }
-        applyTheme(backup)
-        applyMoodLook(backup)
-        ListStyle.idOrNull(backup.listStyle)?.let { settings.setListStyle(it) }
-        PreviewLength.idOrNull(backup.previewLength)?.let { settings.setPreviewLength(it) }
-        backup.showListFormatting?.let { settings.setShowListFormatting(it) }
-        backup.askLocationAgain?.let { settings.setAskLocationAgain(it) }
-        val minute = backup.reminderMinuteOfDay
-        val enabled = backup.reminderEnabled
-        if (enabled != null && minute != null) settings.setReminder(enabled, minute)
-        reschedule()
+        // 배지는 일기로 다시 셀 수 없는 진행도 담음. 설정 쓰기가 실패해도 빠지지 않게 먼저. 배지 실패는 저장소가 받음
+        backup.badges?.let { badges.mergeBackup(it.toBackup()) }
+        // 설정 하나를 못 써도 알림은 다시 예약. 빠지면 복원 뒤 알림이 오지 않음
+        try {
+            DiaryFont.fromId(backup.font)?.let { settings.setFont(it) }
+            BodyTextSize.fromId(backup.bodyTextSize)?.let { settings.setBodyTextSize(it) }
+            ThemeMode.fromId(backup.themeMode)?.let { settings.setThemeMode(it) }
+            applyTheme(backup)
+            applyMoodLook(backup)
+            ListStyle.idOrNull(backup.listStyle)?.let { settings.setListStyle(it) }
+            PreviewLength.idOrNull(backup.previewLength)?.let { settings.setPreviewLength(it) }
+            backup.showListFormatting?.let { settings.setShowListFormatting(it) }
+            backup.askLocationAgain?.let { settings.setAskLocationAgain(it) }
+            val minute = backup.reminderMinuteOfDay
+            val enabled = backup.reminderEnabled
+            if (enabled != null && minute != null) settings.setReminder(enabled, minute)
+        } finally {
+            reschedule()
+        }
     }
 
     /**
@@ -109,3 +124,27 @@ class BackupSettingsBridge(
         }
     }
 }
+
+private fun BadgeBackup.toManifest() = ManifestBadges(
+    earned = earned.map { (id, days) -> ManifestBadge(id, days.map { it.toString() }) },
+    progress = ManifestBadgeProgress(
+        searchOpenDays = progress.searchOpenDays.sorted().map { it.toString() },
+        themeColorsUsed = progress.themeColorsUsed.sorted(),
+        editSaves = progress.editSaves,
+        abroad = progress.abroad,
+        used = progress.used.sorted()
+    )
+)
+
+/** 읽지 못하는 날짜는 건너뜀 */
+private fun ManifestBadges.toBackup() = BadgeBackup(
+    earned = earned.associate { badge -> badge.id to badge.earnedAt.mapNotNull(LocalDate.Formats.ISO::parseOrNull) }
+        .filterValues { it.isNotEmpty() },
+    progress = BadgeProgress(
+        searchOpenDays = progress.searchOpenDays.mapNotNull(LocalDate.Formats.ISO::parseOrNull).toSet(),
+        themeColorsUsed = progress.themeColorsUsed.toSet(),
+        editSaves = progress.editSaves,
+        abroad = progress.abroad,
+        used = progress.used.toSet()
+    )
+)

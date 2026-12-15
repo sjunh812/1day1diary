@@ -1,8 +1,11 @@
 package org.sjhstudio.diary.app.scaffold
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import org.sjhstudio.diary.core.data.AfterSaveTurn
 import org.sjhstudio.diary.core.data.diary.EntryRepository
+import org.sjhstudio.diary.core.model.badge.NewBadge
 import org.sjhstudio.diary.core.testing.FakeEntryRepository
 import org.sjhstudio.diary.core.testing.FakePlanRepository
 import org.sjhstudio.diary.core.testing.FakeStreakRepository
@@ -46,16 +49,24 @@ internal class ShellFixture {
     var refreshed = 0
     var askDue = false
 
+    /** 다시 세면 받을 배지. 세면 가져감 */
+    var earnable: List<NewBadge> = emptyList()
+
+    /** 저장소처럼 다시 세어 아직 받지 않은 배지를 가져감 */
+    fun recount(): List<NewBadge> = earnable.also { earnable = emptyList() }
+
     fun shell(
         entries: EntryRepository = FakeEntryRepository(),
         ads: AfterSaveAds = FakeAds(),
-        screens: MutableList<String> = mutableListOf()
+        screens: MutableList<String> = mutableListOf(),
+        badgesEarnedOutsideSave: Flow<List<NewBadge>> = emptyFlow()
     ) = AppShellViewModel(
         entries,
         FakePlanRepository(),
         ads,
         removal,
         locked,
+        recountBadges = ::recount,
         streaks = streaks,
         askReview = {
             reviewDue.also {
@@ -65,6 +76,7 @@ internal class ShellFixture {
         },
         refreshReminders = { refreshed++ },
         notificationAskDue = { askDue },
-        notificationAsked = { askDue = false }
+        notificationAsked = { askDue = false },
+        badgesEarnedOutsideSave = badgesEarnedOutsideSave
     ) { screens += it }
 }

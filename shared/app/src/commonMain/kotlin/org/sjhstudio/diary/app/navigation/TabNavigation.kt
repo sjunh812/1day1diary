@@ -143,10 +143,12 @@ class TabNavigation(selected: MutableState<TabScreen>, val stacks: Map<TabScreen
     /**
      * 앱에 하나만 있어야 하는 화면
      * 쓰기는 같은 임시 저장본을 둘이 고치면 먼저 쓴 글이 덮이고, 복원 진행은 복원이 하나뿐임
+     * 배지 상세는 관련 배지를 오가도 같은 배지가 겹겹이 쌓이지 않게
      */
     private fun NavKey.singleScreen(): ((NavKey) -> Boolean)? = when (this) {
         is WriteKey -> { key -> key is WriteKey }
         RestoreProgressKey -> { key -> key == RestoreProgressKey }
+        is BadgeDetailKey -> { key -> key == this }
         else -> null
     }
 

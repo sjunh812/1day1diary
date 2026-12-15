@@ -2,8 +2,13 @@ package org.sjhstudio.diary.app.backup
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import org.sjhstudio.diary.core.backup.ManifestBadge
+import org.sjhstudio.diary.core.backup.ManifestBadges
 import org.sjhstudio.diary.core.backup.ManifestSettings
+import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.BodyTextSize
 import org.sjhstudio.diary.core.model.DiaryFont
@@ -14,14 +19,66 @@ import org.sjhstudio.diary.core.model.PreviewLength
 import org.sjhstudio.diary.core.model.ThemeChoice
 import org.sjhstudio.diary.core.model.ThemeColor
 import org.sjhstudio.diary.core.model.ThemeMode
+import org.sjhstudio.diary.core.model.badge.BadgeBackup
+import org.sjhstudio.diary.core.model.badge.BadgeProgress
+import org.sjhstudio.diary.core.testing.FakeBadgeRepository
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 
 // 백업에 담는 설정과 복원할 때 적용하는 설정(contracts/merge-rules.md "설정")
 class BackupSettingsBridgeTest {
+    private val badges = FakeBadgeRepository()
+
+    @Test
+    fun badges_round_trip_and_bad_days_are_skipped() = runTest {
+        badges.backup = BadgeBackup(
+            earned = mapOf("daily_streak" to listOf(LocalDate(2026, 1, 7), LocalDate(2026, 1, 30))),
+            progress = BadgeProgress(editSaves = 3, abroad = true)
+        )
+        val bridge = BackupSettingsBridge(FakeSettingsRepository(), lockEnabled = { false }, reschedule = {}, badges = badges)
+        val written = bridge.current()
+        assertEquals(listOf("2026-01-07", "2026-01-30"), written.badges?.earned?.single()?.earnedAt)
+
+        bridge.apply(
+            written.copy(
+                badges = written.badges?.copy(
+                    earned =
+                        written.badges!!.earned + ManifestBadge("first_entry", listOf("깨짐"))
+                )
+            )
+        )
+        val merged = badges.merged.single()
+        assertEquals(setOf("daily_streak"), merged.earned.keys)
+        assertEquals(3, merged.progress.editSaves)
+    }
+
+    /** 공간이 모자라 설정을 못 써도 배지는 들어오고 알림은 다시 예약 */
+    @Test
+    fun badges_and_reminders_survive_a_setting_that_cannot_be_written() = runTest {
+        val full = object : SettingsRepository by FakeSettingsRepository() {
+            override suspend fun setFont(font: DiaryFont) = error("공간 부족")
+        }
+        var rescheduled = 0
+        val bridge = BackupSettingsBridge(full, lockEnabled = { false }, reschedule = { rescheduled++ }, badges = badges)
+        val backup = ManifestSettings(
+            font = DiaryFont.entries.first().id,
+            badges = ManifestBadges(earned = listOf(ManifestBadge("first_entry", listOf("2026-01-07"))))
+        )
+
+        assertFails { bridge.apply(backup) }
+        assertEquals(setOf("first_entry"), badges.merged.single().earned.keys)
+        assertEquals(1, rescheduled)
+    }
+
+    @Test
+    fun old_backup_without_badges_leaves_them_alone() = runTest {
+        BackupSettingsBridge(FakeSettingsRepository(), lockEnabled = { false }, reschedule = {}, badges = badges).apply(ManifestSettings())
+        assertEquals(emptyList(), badges.merged)
+    }
+
     @Test
     fun current_settings_are_all_written() = runTest {
         val settings = FakeSettingsRepository(AppSettings(themeMode = ThemeMode.DARK, reminderEnabled = true, reminderMinuteOfDay = 1_290))
-        val bridge = BackupSettingsBridge(settings, lockEnabled = { true }, reschedule = {})
+        val bridge = BackupSettingsBridge(settings, lockEnabled = { true }, reschedule = {}, badges = badges)
 
         val written = bridge.current()
 
@@ -35,7 +92,7 @@ class BackupSettingsBridgeTest {
     fun known_values_are_applied_and_unknown_ones_skipped_then_reminders_rescheduled() = runTest {
         val settings = FakeSettingsRepository()
         var rescheduled = 0
-        val bridge = BackupSettingsBridge(settings, lockEnabled = { false }, reschedule = { rescheduled++ })
+        val bridge = BackupSettingsBridge(settings, lockEnabled = { false }, reschedule = { rescheduled++ }, badges = badges)
 
         bridge.apply(
             ManifestSettings(
@@ -61,10 +118,10 @@ class BackupSettingsBridgeTest {
     @Test
     fun theme_color_round_trips_with_the_remembered_custom_color() = runTest {
         val from = FakeSettingsRepository(AppSettings(theme = ThemeChoice(colorId = "sea", customHex = "#C2185B")))
-        val written = BackupSettingsBridge(from, lockEnabled = { false }, reschedule = {}).current()
+        val written = BackupSettingsBridge(from, lockEnabled = { false }, reschedule = {}, badges = badges).current()
         val to = FakeSettingsRepository()
 
-        BackupSettingsBridge(to, lockEnabled = { false }, reschedule = {}).apply(written)
+        BackupSettingsBridge(to, lockEnabled = { false }, reschedule = {}, badges = badges).apply(written)
 
         assertEquals(ThemeChoice(colorId = "sea", customHex = "#C2185B"), to.settings.value.theme)
     }
@@ -73,7 +130,7 @@ class BackupSettingsBridgeTest {
     fun custom_theme_color_is_restored_as_current() = runTest {
         val to = FakeSettingsRepository()
 
-        BackupSettingsBridge(to, lockEnabled = { false }, reschedule = {})
+        BackupSettingsBridge(to, lockEnabled = { false }, reschedule = {}, badges = badges)
             .apply(ManifestSettings(themeColor = "custom", customThemeColor = "#2A9D8F"))
 
         assertEquals(ThemeColor.CUSTOM, to.settings.value.theme.color)
@@ -84,10 +141,10 @@ class BackupSettingsBridgeTest {
     @Test
     fun mood_look_round_trips() = runTest {
         val look = MoodLook(themeId = "clay", clayHair = "curly", claySkin = "skin4", clayGlasses = true, shapeSticker = true)
-        val written = BackupSettingsBridge(FakeSettingsRepository(AppSettings(moodLook = look)), { false }, {}).current()
+        val written = BackupSettingsBridge(FakeSettingsRepository(AppSettings(moodLook = look)), { false }, {}, badges).current()
         val to = FakeSettingsRepository()
 
-        BackupSettingsBridge(to, { false }, {}).apply(written)
+        BackupSettingsBridge(to, { false }, {}, badges = badges).apply(written)
 
         assertEquals(look, to.settings.value.moodLook)
     }
@@ -95,7 +152,7 @@ class BackupSettingsBridgeTest {
     /** 고른 적이 없어도 기본 테마를 적음. 다른 기기에 복원하면 기본으로 돌아오게 */
     @Test
     fun the_default_mood_theme_is_written() = runTest {
-        val written = BackupSettingsBridge(FakeSettingsRepository(), { false }, {}).current()
+        val written = BackupSettingsBridge(FakeSettingsRepository(), { false }, {}, badges).current()
         assertEquals("basic", written.moodTheme)
     }
 
@@ -104,7 +161,7 @@ class BackupSettingsBridgeTest {
     fun missing_or_unknown_mood_look_keeps_the_device_values() = runTest {
         val device = MoodLook(themeId = "dot", clayHair = "bob", claySkin = "skin2", clayGlasses = false)
         val to = FakeSettingsRepository(AppSettings(moodLook = device))
-        val bridge = BackupSettingsBridge(to, { false }, {})
+        val bridge = BackupSettingsBridge(to, { false }, {}, badges = badges)
 
         bridge.apply(ManifestSettings())
         assertEquals(device, to.settings.value.moodLook)
@@ -118,7 +175,7 @@ class BackupSettingsBridgeTest {
     fun missing_or_unknown_theme_keeps_the_device_theme() = runTest {
         val device = ThemeChoice(colorId = "forest", customHex = "#123456")
         val to = FakeSettingsRepository(AppSettings(theme = device))
-        val bridge = BackupSettingsBridge(to, lockEnabled = { false }, reschedule = {})
+        val bridge = BackupSettingsBridge(to, lockEnabled = { false }, reschedule = {}, badges = badges)
 
         bridge.apply(ManifestSettings())
         bridge.apply(ManifestSettings(themeColor = "mauve", customThemeColor = "broken"))
@@ -132,7 +189,7 @@ class BackupSettingsBridgeTest {
     fun unknown_color_with_a_custom_color_keeps_the_device_color() = runTest {
         val to = FakeSettingsRepository(AppSettings(theme = ThemeChoice(colorId = "forest")))
 
-        BackupSettingsBridge(to, lockEnabled = { false }, reschedule = {})
+        BackupSettingsBridge(to, lockEnabled = { false }, reschedule = {}, badges = badges)
             .apply(ManifestSettings(themeColor = "mauve", customThemeColor = "#2A9D8F"))
 
         assertEquals(ThemeColor.FOREST, to.settings.value.theme.color)
@@ -141,7 +198,7 @@ class BackupSettingsBridgeTest {
     /** 색을 한 번도 고르지 않았어도 백업에는 라벤더를 적음. 다른 기기에 복원하면 라벤더로 돌아옴 */
     @Test
     fun the_default_color_is_written_to_the_backup() = runTest {
-        val written = BackupSettingsBridge(FakeSettingsRepository(), lockEnabled = { false }, reschedule = {}).current()
+        val written = BackupSettingsBridge(FakeSettingsRepository(), lockEnabled = { false }, reschedule = {}, badges = badges).current()
 
         assertEquals(ThemeColor.LAVENDER.id, written.themeColor)
     }
@@ -151,7 +208,7 @@ class BackupSettingsBridgeTest {
     fun unknown_list_values_keep_the_device_settings() = runTest {
         val settings =
             FakeSettingsRepository(AppSettings(list = ListPreferences(listStyle = ListStyle.CARD, previewLength = PreviewLength.FULL)))
-        val bridge = BackupSettingsBridge(settings, lockEnabled = { false }, reschedule = {})
+        val bridge = BackupSettingsBridge(settings, lockEnabled = { false }, reschedule = {}, badges = badges)
 
         bridge.apply(ManifestSettings(listStyle = "carousel", previewLength = "expanded", showListFormatting = true))
 
@@ -169,7 +226,8 @@ class BackupSettingsBridgeTest {
 
         BackupSettingsBridge(to, lockEnabled = {
             false
-        }, reschedule = {}).apply(BackupSettingsBridge(from, lockEnabled = { false }, reschedule = {}).current())
+        }, reschedule = {
+        }, badges = badges).apply(BackupSettingsBridge(from, lockEnabled = { false }, reschedule = {}, badges = badges).current())
 
         assertEquals(PreviewLength.FULL, to.settings.value.list.previewLength)
         assertEquals(true, to.settings.value.list.showFormatting)
@@ -182,7 +240,8 @@ class BackupSettingsBridgeTest {
 
         BackupSettingsBridge(to, lockEnabled = {
             false
-        }, reschedule = {}).apply(BackupSettingsBridge(from, lockEnabled = { false }, reschedule = {}).current())
+        }, reschedule = {
+        }, badges = badges).apply(BackupSettingsBridge(from, lockEnabled = { false }, reschedule = {}, badges = badges).current())
 
         assertEquals(PreviewLength.FIVE_LINES, to.settings.value.list.previewLength)
     }

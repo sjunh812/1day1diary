@@ -36,8 +36,43 @@ class MigrationFollowUpTest {
             val db = env.open(env.paths.databasePath.toString())
             try {
                 env.photo("later.jpg", byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 1, 2, 3))
-                val followUp = MigrationFollowUp(env.runner(), backgroundScope) { db }
+                var gates = 0
+                val followUp = MigrationFollowUp(
+                    env.runner(arriving = {
+                        gates++
+                        it()
+                    }),
+                    backgroundScope
+                ) { db }
                 assertEquals(FollowUpResult(entriesRecovered = 0, photosFound = 1), followUp.run())
+                // 찾은 사진을 넣을 때만 배지 입구를 지남
+                assertEquals(1, gates)
+            } finally {
+                db.close()
+            }
+        }
+    }
+
+    /** 찾은 사진이 없으면 배지 입구를 지나지 않음. 앱을 열 때마다 일기 전체를 다시 세지 않게 */
+    @Test
+    fun follow_up_with_nothing_found_skips_the_arrival_gate() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val later = dir.root / "cache" / "later.jpg"
+            LegacyFixtures.create(env.legacy.noteDb, listOf(LegacyFixtures.Row("2024-01-01 10:00:00", picture = "$later,"))).close()
+            assertIs<MigrationResult.Finished>(env.runner().run())
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                var gates = 0
+                val followUp = MigrationFollowUp(
+                    env.runner(arriving = {
+                        gates++
+                        it()
+                    }),
+                    backgroundScope
+                ) { db }
+                assertEquals(FollowUpResult(), followUp.run())
+                assertEquals(0, gates)
             } finally {
                 db.close()
             }

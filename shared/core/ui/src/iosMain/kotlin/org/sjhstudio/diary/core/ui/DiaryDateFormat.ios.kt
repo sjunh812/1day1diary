@@ -55,6 +55,7 @@ private fun platformFormat(language: String, device: String, is24Hour: Boolean):
  */
 internal fun usesTwentyFourHour(locale: NSLocale): Boolean = NSDateFormatter.dateFormatFromTemplate("j", 0u, locale)?.contains('a') == false
 
+@Suppress("TooManyFunctions") // 날짜 꼴마다 함수 하나
 internal class IosDateFormat(private val locale: NSLocale, override val is24Hour: Boolean) : DiaryDateFormat {
     private val utc = NSTimeZone.timeZoneForSecondsFromGMT(0)
     private val gregorian = NSCalendar.calendarWithIdentifier(NSCalendarIdentifierGregorian)?.also { it.timeZone = utc }
@@ -64,6 +65,7 @@ internal class IosDateFormat(private val locale: NSLocale, override val is24Hour
     private val monthDayFormat = formatter(DateSkeleton.MONTH_DAY)
     private val yearMonthFormat = formatter(DateSkeleton.YEAR_MONTH)
     private val fullDateFormat = formatter(DateSkeleton.FULL_DATE)
+    private val numericDateFormat = formatter(DateSkeleton.NUMERIC_DATE)
     private val dayWeekdayFormat = formatter(DateSkeleton.DAY_WITH_WEEKDAY)
     private val weekdayFullFormat = formatter(DateSkeleton.WEEKDAY)
     private val weekdayFormat = formatter(DateSkeleton.WEEKDAY_SHORT)
@@ -84,6 +86,8 @@ internal class IosDateFormat(private val locale: NSLocale, override val is24Hour
     override fun monthDay(date: LocalDate): String = monthDayFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
 
     override fun fullDate(date: LocalDate): String = fullDateFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
+
+    override fun numericDate(date: LocalDate): String = numericDateFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
 
     override fun dateRange(start: LocalDate, end: LocalDate, withYear: Boolean): String =
         (if (withYear) rangeFormat else monthDayRangeFormat).stringFromDate(

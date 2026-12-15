@@ -88,7 +88,9 @@ class SettingsViewModel(
     private val notifications: NotificationAllowance,
     backup: Flow<SettingsBackup?> = flowOf(null),
     adPrivacyRequired: Flow<Boolean> = flowOf(false),
-    private val telemetry: Telemetry
+    private val telemetry: Telemetry,
+    /** 기본 테마 색을 고름. 일곱 빛깔 배지 진행 */
+    private val themeColorUsed: suspend (String) -> Unit = {}
 ) : ViewModel() {
     /** 본문 글자 크기 견본이 고른 글꼴(받은 글꼴 포함)로 그림 */
     val look: StateFlow<BodyLook> = settings.bodyLookIn(viewModelScope, fonts)
@@ -163,6 +165,7 @@ class SettingsViewModel(
 
     fun setThemeColor(color: ThemeColor) {
         viewModelScope.launchWrite { settings.updateTheme { it.withPreset(color) } }
+        viewModelScope.launchSafely { themeColorUsed(color.id) }
         changed("theme_color", color.id)
     }
 

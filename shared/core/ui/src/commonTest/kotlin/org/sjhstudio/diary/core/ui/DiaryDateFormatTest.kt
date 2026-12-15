@@ -75,6 +75,8 @@ class DiaryDateFormatTest {
 
         override fun fullDate(date: LocalDate) = yearMonth(date)
 
+        override fun numericDate(date: LocalDate) = yearMonth(date)
+
         override fun dateRange(start: LocalDate, end: LocalDate, withYear: Boolean) = ""
 
         override fun dayWithWeekday(date: LocalDate) = month(date)

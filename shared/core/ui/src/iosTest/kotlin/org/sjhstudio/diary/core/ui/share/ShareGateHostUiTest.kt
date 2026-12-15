@@ -1,12 +1,12 @@
-package org.sjhstudio.diary.feature.home
+package org.sjhstudio.diary.core.ui.share
 
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -16,25 +16,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
-import org.sjhstudio.diary.core.model.Streak
 import org.sjhstudio.diary.core.testing.FakeShareRewards
-import org.sjhstudio.diary.core.testing.FakeStreakRepository
-import org.sjhstudio.diary.feature.home.resources.Res
-import org.sjhstudio.diary.feature.home.resources.streak_share_button
-import org.sjhstudio.diary.feature.home.resources.streak_share_remove_ads
-import org.sjhstudio.diary.feature.home.resources.streak_share_reward_title
-import org.sjhstudio.diary.feature.home.resources.streak_share_reward_watch
+import org.sjhstudio.diary.core.ui.resources.Res
+import org.sjhstudio.diary.core.ui.resources.share_remove_ads
+import org.sjhstudio.diary.core.ui.resources.share_reward_title
+import org.sjhstudio.diary.core.ui.resources.share_reward_watch
 
-// 공유 화면 [공유하기]: 무료는 광고 안내 시트, 광고 없는 사용자는 바로 공유
+// 공유 차례: 무료는 광고 안내 시트, 광고 없는 사용자는 바로 공유
 @OptIn(ExperimentalTestApi::class)
-class StreakShareUiTest {
-    private val streaks = FakeStreakRepository(streak = Streak(7, true, LocalDate(2026, 11, 29), 7, 7, false))
-
+class ShareGateHostUiTest {
     private class Words {
-        var button = ""
         var title = ""
         var watch = ""
         var remove = ""
@@ -42,33 +35,29 @@ class StreakShareUiTest {
 
     private var asking = false
 
+    private lateinit var gate: ShareGate
+
+    // 차례를 화면 범위에서 돌려 시험 시계가 기다리게 함
     private fun ComposeUiTest.show(rewards: FakeShareRewards, onShared: () -> Unit): Words {
         val words = Words()
-        val viewModel = StreakShareViewModel(StreakShareTarget(7), streaks, rewards)
         setContent {
-            words.button = stringResource(Res.string.streak_share_button)
-            words.title = stringResource(Res.string.streak_share_reward_title)
-            words.watch = stringResource(Res.string.streak_share_reward_watch)
-            words.remove = stringResource(Res.string.streak_share_remove_ads)
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            // 화면처럼 공유 요청을 받으면 창을 연 것으로 알림
+            val scope = rememberCoroutineScope()
+            gate = remember { ShareGate(scope, rewards) }
+            words.title = stringResource(Res.string.share_reward_title)
+            words.watch = stringResource(Res.string.share_reward_watch)
+            words.remove = stringResource(Res.string.share_remove_ads)
+            val state by gate.state.collectAsStateWithLifecycle()
+            // 공유 창 대신 연 것으로 알림
             LaunchedEffect(state.sharing) {
                 if (state.sharing) {
                     onShared()
-                    viewModel.shareOpened()
+                    gate.shareOpened(opened = true)
                 }
             }
             DiaryTheme(darkTheme = false) {
-                StreakShareScreen(
-                    state = state,
-                    layer = rememberGraphicsLayer(),
-                    onBack = {},
-                    onBackground = viewModel::pickBackground,
-                    onRatio = viewModel::pickRatio,
-                    onShare = viewModel::share,
-                    onCancelReward = viewModel::cancelReward,
-                    onWatch = viewModel::watch,
-                    onRemoveAds = viewModel::removeAds,
+                ShareGateSheets(
+                    gate,
+                    adFreeSheet = {},
                     askConsent = {
                         DisposableEffect(Unit) {
                             asking = true
@@ -86,12 +75,12 @@ class StreakShareUiTest {
     fun free_user_sees_the_reward_sheet_then_shares_after_the_ad() = runComposeUiTest {
         var shared = 0
         val words = show(FakeShareRewards()) { shared++ }
-        onNode(hasText(words.button) and hasClickAction()).performClick()
+        gate.share()
         waitForIdle()
-        onNode(hasText(words.title)).assertExists()
-        onNode(hasText(words.remove)).assertExists()
+        onNode(hasText(words.title), useUnmergedTree = true).assertExists()
+        onNode(hasText(words.remove), useUnmergedTree = true).assertExists()
         assertEquals(0, shared)
-        onNode(hasText(words.watch)).performClick()
+        onNode(hasText(words.watch), useUnmergedTree = true).performClick()
         waitForIdle()
         assertEquals(1, shared)
     }
@@ -102,13 +91,13 @@ class StreakShareUiTest {
         val loading = CompletableDeferred<Unit>()
         val words = show(FakeShareRewards().apply { this.loading = loading }) {}
         assertFalse(asking)
-        onNode(hasText(words.button) and hasClickAction()).performClick()
+        gate.share()
         waitForIdle()
         assertTrue(asking)
         loading.complete(Unit)
         waitForIdle()
         assertFalse(asking)
-        onNode(hasText(words.title)).assertExists()
+        onNode(hasText(words.title), useUnmergedTree = true).assertExists()
     }
 
     // 광고를 보지 않는 사람에게는 동의 창 자리를 열지 않음
@@ -116,9 +105,9 @@ class StreakShareUiTest {
     fun ad_free_user_shares_directly() = runComposeUiTest {
         var shared = 0
         val words = show(FakeShareRewards(freeUser = false).apply { loading = CompletableDeferred() }) { shared++ }
-        onNode(hasText(words.button) and hasClickAction()).performClick()
+        gate.share()
         waitForIdle()
-        onNode(hasText(words.title)).assertDoesNotExist()
+        onNode(hasText(words.title), useUnmergedTree = true).assertDoesNotExist()
         assertFalse(asking)
         assertEquals(1, shared)
     }
@@ -127,9 +116,9 @@ class StreakShareUiTest {
     fun an_ad_that_cannot_be_shown_still_shares() = runComposeUiTest {
         var shared = 0
         val words = show(FakeShareRewards(shows = false)) { shared++ }
-        onNode(hasText(words.button) and hasClickAction()).performClick()
+        gate.share()
         waitForIdle()
-        onNode(hasText(words.watch)).performClick()
+        onNode(hasText(words.watch), useUnmergedTree = true).performClick()
         waitForIdle()
         assertEquals(1, shared)
     }

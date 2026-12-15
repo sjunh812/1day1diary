@@ -226,7 +226,7 @@ private fun HueBar(hue: Float, label: String, onPick: (Float) -> Unit) {
                 ) { change, _ -> pickLatest(hueAt(change.position.x, size.width.toFloat(), inset)) }
             }
     ) {
-        // 손잡이가 띠 밖으로 나가지 않게 양끝 반지름 안쪽이 0~360. 띠 색도 같은 범위에 맞춤
+        // 손잡이가 띠 밖으로 나가지 않게 양 끝 반지름 안쪽이 0~360. 띠 색도 같은 범위에 맞춤
         val r = inset
         val middle = size.height / 2
         drawRoundRect(
@@ -259,7 +259,7 @@ private fun DrawScope.loupe(at: Offset, fill: Color, sideWhenTop: Boolean = fals
     drawCircle(fill, radius = r - KNOB_BORDER.toPx(), center = center)
 }
 
-/** 띠에서 [x] 자리의 색상. 양끝 [inset] 안쪽이 0~360 */
+/** 띠에서 [x] 자리의 색상. 양 끝 [inset] 안쪽이 0~360 */
 private fun hueAt(x: Float, width: Float, inset: Float): Float = ((x - inset) / (width - inset * 2)).coerceIn(0f, 1f) * FULL_TURN
 
 /** 흰 테두리 3의 손잡이 28 */

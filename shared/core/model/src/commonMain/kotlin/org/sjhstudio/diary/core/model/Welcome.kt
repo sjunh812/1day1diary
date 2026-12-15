@@ -40,5 +40,8 @@ enum class FeatureIntro(val id: String) {
     MOOD_THEMES("mood_themes"),
 
     /** 일기를 PDF·텍스트 파일로 내보내기 */
-    EXPORT("export")
+    EXPORT("export"),
+
+    /** 일기를 쓰며 모으는 배지 */
+    BADGES("badges")
 }

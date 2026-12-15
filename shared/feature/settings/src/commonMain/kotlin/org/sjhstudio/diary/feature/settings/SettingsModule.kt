@@ -7,6 +7,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.sjhstudio.diary.core.data.AdPrivacy
 import org.sjhstudio.diary.core.data.BackupRepository
+import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.data.diary.TrashRepository
 import org.sjhstudio.diary.core.migration.MigrationFollowUp
 import org.sjhstudio.diary.core.model.BackupConnection
@@ -36,7 +37,8 @@ val settingsFeatureModule =
                     .map { SettingsBackup(it.connection != BackupConnection.NotConnected, it.lastSuccessAt) }
                     .distinctUntilChanged(),
                 adPrivacyRequired = get<AdPrivacy>().choicesRequired,
-                telemetry = get()
+                telemetry = get(),
+                themeColorUsed = get<BadgeRepository>()::themeColorUsed
             )
         }
         viewModel { MoodThemeViewModel(get(), get(), telemetry = get()) }

@@ -15,9 +15,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -72,9 +72,9 @@ fun DiaryStatusChip(
                     scaleX = scale()
                     scaleY = scale()
                 }
-                .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
-                // 누름 효과 안쪽이라 칩과 함께 줄고, 자르기 바깥이라 모서리에 걸침
-                .cornerDot(colors.accent.takeIf { dot }, ring = colors.canvas)
+                .diaryPress(interaction, colors.textPrimary, DiaryShapes.full) {
+                    if (dot) drawCornerDot(colors.accent, ring = colors.canvas)
+                }
                 .clip(DiaryShapes.full)
                 .background(colors.sunken)
                 .padding(start = startInset, end = DiarySpacing.x3),
@@ -86,17 +86,12 @@ fun DiaryStatusChip(
 }
 
 /** 점 가운데를 둥근 모서리 곡선의 45도 자리에 둠. 큰 글자로 칩이 높아져도 곡선을 따라감 */
-private fun Modifier.cornerDot(color: Color?, ring: Color): Modifier = if (color == null) {
-    this
-} else {
-    drawWithContent {
-        drawContent()
-        val inset = size.height / 2 * (1 - COS_45)
-        val center = Offset(size.width - inset, inset)
-        val radius = DiaryBadgeSize.chipDot.toPx() / 2
-        drawCircle(ring, radius + DiaryBadgeSize.chipDotRing.toPx(), center)
-        drawCircle(color, radius, center)
-    }
+private fun DrawScope.drawCornerDot(color: Color, ring: Color) {
+    val inset = size.height / 2 * (1 - COS_45)
+    val center = Offset(size.width - inset, inset)
+    val radius = DiaryBadgeSize.chipDot.toPx() / 2
+    drawCircle(ring, radius + DiaryBadgeSize.chipDotRing.toPx(), center)
+    drawCircle(color, radius, center)
 }
 
 /** 상태 칩 앞 이모지. 14 */

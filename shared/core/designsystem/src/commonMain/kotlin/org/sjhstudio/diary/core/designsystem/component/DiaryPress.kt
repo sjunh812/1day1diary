@@ -57,9 +57,15 @@ private val ReleaseBounce = spring<Float>(dampingRatio = 0.5f, stiffness = Sprin
  *
  * 칠한 면까지 같이 줄도록 `clip`·`background`보다 앞에 달고, 누르기는 같은 [interactionSource]의
  * `clickable(indication = null)`이 받음
+ *
+ * [onTop]은 함께 줄지만 눌린 면에 덮이지 않는 그림(모서리에 걸친 점)
  */
-fun Modifier.diaryPress(interactionSource: InteractionSource, color: Color, shape: Shape = RectangleShape): Modifier =
-    this then DiaryPressElement(interactionSource, color, shape)
+fun Modifier.diaryPress(
+    interactionSource: InteractionSource,
+    color: Color,
+    shape: Shape = RectangleShape,
+    onTop: DrawScope.() -> Unit = {}
+): Modifier = this then DiaryPressElement(interactionSource, color, shape, onTop)
 
 /**
  * 보이는 크기대로 자리를 차지하고 누르는 곳만 넓힘
@@ -73,19 +79,27 @@ fun Modifier.diaryTouchOutset(horizontal: Dp = Dp.Hairline, vertical: Dp = Dp.Ha
     layout(placeable.width - sides * 2, placeable.height - ends * 2) { placeable.placeRelative(-sides, -ends) }
 }
 
-private data class DiaryPressElement(val interactionSource: InteractionSource, val color: Color, val shape: Shape) :
-    ModifierNodeElement<DiaryPressNode>() {
-    override fun create(): DiaryPressNode = DiaryPressNode(interactionSource, color, shape)
+private data class DiaryPressElement(
+    val interactionSource: InteractionSource,
+    val color: Color,
+    val shape: Shape,
+    val onTop: DrawScope.() -> Unit
+) : ModifierNodeElement<DiaryPressNode>() {
+    override fun create(): DiaryPressNode = DiaryPressNode(interactionSource, color, shape, onTop)
 
-    override fun update(node: DiaryPressNode) = node.update(interactionSource, color, shape)
+    override fun update(node: DiaryPressNode) = node.update(interactionSource, color, shape, onTop)
 
     override fun InspectorInfo.inspectableProperties() {
         name = "diaryPress"
     }
 }
 
-private class DiaryPressNode(private var interactionSource: InteractionSource, private var color: Color, private var shape: Shape) :
-    Modifier.Node(),
+private class DiaryPressNode(
+    private var interactionSource: InteractionSource,
+    private var color: Color,
+    private var shape: Shape,
+    private var onTop: DrawScope.() -> Unit
+) : Modifier.Node(),
     DrawModifierNode,
     CompositionLocalConsumerModifierNode {
     private var pressed = Animatable(0f)
@@ -96,9 +110,10 @@ private class DiaryPressNode(private var interactionSource: InteractionSource, p
     private var releasing: Job? = null
     private var collecting: Job? = null
 
-    fun update(source: InteractionSource, color: Color, shape: Shape) {
+    fun update(source: InteractionSource, color: Color, shape: Shape, onTop: DrawScope.() -> Unit) {
         this.color = color
         this.shape = shape
+        this.onTop = onTop
         if (source != interactionSource) {
             interactionSource = source
             if (isAttached) collect()
@@ -172,6 +187,7 @@ private class DiaryPressNode(private var interactionSource: InteractionSource, p
         if (amount == 0f && squeeze == 0f && hover == 0f) {
             drawContent()
             if (focused) drawFocusRing()
+            onTop()
             return
         }
         val ratio = min(MAX_SHRINK_RATIO, MaxShrink.toPx() / max(size.width, size.height))
@@ -180,6 +196,7 @@ private class DiaryPressNode(private var interactionSource: InteractionSource, p
             this@draw.drawContent()
             if (focused) drawFocusRing()
             drawOutline(shape.createOutline(size, layoutDirection, this), color, alpha = max(hover, DiaryStateAlpha.PRESSED * amount))
+            onTop()
         }
     }
 

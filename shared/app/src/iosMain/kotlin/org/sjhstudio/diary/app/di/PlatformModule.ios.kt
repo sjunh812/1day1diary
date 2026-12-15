@@ -40,11 +40,13 @@ import org.sjhstudio.diary.core.platform.AppFiles
 import org.sjhstudio.diary.core.platform.BackupNotifier
 import org.sjhstudio.diary.core.platform.BackupScheduler
 import org.sjhstudio.diary.core.platform.DeviceName
+import org.sjhstudio.diary.core.platform.DeviceRegion
 import org.sjhstudio.diary.core.platform.DriveAuthorizer
 import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.IosBackupNotifier
 import org.sjhstudio.diary.core.platform.IosDeviceName
+import org.sjhstudio.diary.core.platform.IosDeviceRegion
 import org.sjhstudio.diary.core.platform.IosDriveAuthorizer
 import org.sjhstudio.diary.core.platform.IosFontInstaller
 import org.sjhstudio.diary.core.platform.IosFreeSpace
@@ -88,6 +90,7 @@ internal actual val platformModule: Module =
         single<StreakReminderScheduler> { IosStreakReminderScheduler() }
         single<NotificationPermission> { IosNotificationPermission() }
         single<PlaceFinder> { BadgePlaceFinder(IosPlaceFinder(get()), get()) }
+        single<DeviceRegion> { IosDeviceRegion() }
         single<LocationState> { IosLocationState() }
         single<FontInstaller> { IosFontInstaller(get()) }
         single { DatabaseFactory(get(), get<Telemetry>()::caught) }

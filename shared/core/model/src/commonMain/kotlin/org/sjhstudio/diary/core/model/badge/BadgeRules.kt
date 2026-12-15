@@ -36,9 +36,9 @@ object BadgeRules {
         /** 저장한 차례 */
         val byWritten = entries.sortedBy { it.written }
 
-        /** 일기 날짜 차례 */
-        val byDate = entries.sortedWith(compareBy({ it.date }, { it.written }))
-        val days: List<LocalDate> = byDate.map { it.date }.filter { it <= today }.distinct()
+        /** 일기 날짜 차례. 앞날로 적은 일기는 그날이 와야 셈 */
+        val byDate = entries.filter { it.date <= today }.sortedWith(compareBy({ it.date }, { it.written }))
+        val days: List<LocalDate> = byDate.map { it.date }.distinct()
         val daySet = days.toSet()
 
         fun status(badge: Badge, progress: BadgeProgress): BadgeStatus = when (badge) {
@@ -224,8 +224,9 @@ object BadgeRules {
                 if (done == null && best >= BEST_MIN && run == target) done = day
             }
             val past = maxOf(best, if (currentRun() == 0) run else 0)
-            val goal = if (beyond) past + 1 else past
-            return result(badge, done, currentRun(), maxOf(goal, BEST_MIN))
+            // 넘을 기록이 아직 없으면 진행을 보이지 않음. 쉬지 않고 쓴 사람에게 다 채운 것처럼 보임
+            if (past < BEST_MIN) return result(badge, done, 0, 1)
+            return result(badge, done, currentRun(), if (beyond) past + 1 else past)
         }
 
         // 특별한 순간

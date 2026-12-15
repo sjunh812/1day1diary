@@ -54,9 +54,10 @@ class BadgeStore(dataStore: DataStore<Preferences>) {
 
     suspend fun themeColorUsed(id: String) = store.edit { prefs -> prefs[THEME_COLORS] = prefs[THEME_COLORS].orEmpty() + id }
 
-    suspend fun editSaved() = store.edit { prefs ->
-        val now = prefs[EDIT_SAVES] ?: 0
-        if (now < EDITS_KEPT) prefs[EDIT_SAVES] = now + 1
+    /** 늘린 값을 먼저 정함. [OverlaidPreferences]는 같은 쓰기를 두 번 반영할 수 있음 */
+    suspend fun editSaved() {
+        val next = (store.data.first()[EDIT_SAVES] ?: 0) + 1
+        if (next <= EDITS_KEPT) store.edit { prefs -> prefs[EDIT_SAVES] = maxOf(prefs[EDIT_SAVES] ?: 0, next) }
     }
 
     suspend fun abroad() = store.edit { it[ABROAD] = true }

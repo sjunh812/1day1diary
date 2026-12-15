@@ -110,6 +110,19 @@ class BadgeRepositoryTest {
         assertEquals(1, book.earnedCount)
     }
 
+    /** 예전 앱을 쓰지 않은 사람에게 받을 수 없는 배지를 세지 않음 */
+    @Test
+    fun the_legacy_badge_shows_only_after_it_is_earned() = runTest {
+        write(0)
+        val repo = repo()
+        repo.recount()
+        val fresh = repo.book.filterNotNull().first().badges
+        assertEquals(Badge.entries - Badge.LEGACY, fresh.map { it.badge })
+        db.seed(entry("old").copy(legacyId = 1))
+        repo.recount()
+        assertEquals(Badge.entries.size, repo.book.filterNotNull().first { it.badges.size > fresh.size }.badges.size)
+    }
+
     @Test
     fun seen_clears_the_new_dot() = runTest {
         write(3)

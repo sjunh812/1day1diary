@@ -61,7 +61,7 @@ class DefaultBadgeRepository(
     private val store: BadgeStore,
     private val today: Today,
     private val timeZone: () -> TimeZone = TimeZone::currentSystemDefault,
-    /** 기기 지역 나라(ISO 3166). 남반구 계절과 여권 도장에 씀 */
+    /** 사용자가 사는 나라(ISO 3166). 남반구 계절과 여권 도장에 씀 */
     private val region: () -> String? = { null },
     /** 지금 켜 둔 기능(백업 연결, 자동 백업, 잠금 등). 소급과 켜는 순간 모두 이것으로 셈 */
     private val inUse: Flow<Set<Badge>> = flowOf(emptySet()),
@@ -205,7 +205,7 @@ class DefaultBadgeRepository(
         statuses.map { status ->
             val stored = status.badge.known(state.earned[status.badge.id].orEmpty())
             BadgeView(status, stored, fresh = status.badge.id in state.fresh)
-        }
+        }.filter { it.earned || !it.badge.shownOnceEarned }
     )
 
     private fun BadgeRow.toEntry(zone: TimeZone): BadgeEntry? {

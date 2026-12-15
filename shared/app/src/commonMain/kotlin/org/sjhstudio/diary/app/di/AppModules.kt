@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.app.di
 
-import androidx.compose.ui.text.intl.Locale
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -115,6 +114,7 @@ import org.sjhstudio.diary.core.migration.MigrationFollowUp
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.platform.AppFiles
 import org.sjhstudio.diary.core.platform.DeviceName
+import org.sjhstudio.diary.core.platform.DeviceRegion
 import org.sjhstudio.diary.core.platform.DriveAuthorizer
 import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.platform.FreeSpace
@@ -305,7 +305,7 @@ private val badgeModule =
                 db = lazy { get<DiaryDatabase>() },
                 store = get(),
                 today = get(),
-                region = { Locale.current.region.ifEmpty { null } },
+                region = get<DeviceRegion>()::country,
                 inUse = badgesInUse(get(), get(), get(), get()),
                 scope = get(APP_SCOPE)
             )

@@ -9,6 +9,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
@@ -143,6 +144,20 @@ class BadgeRulesTest {
         assertFalse(status(run(start, 3) + run(start.plus(DatePeriod(days = 5)), 4), Badge.BEST_STREAK).earned)
     }
 
+    /** 끊긴 적이 없으면 넘을 기록이 없어 "7/7"처럼 다 채운 진행이 나오지 않음 */
+    @Test
+    fun best_streak_shows_no_progress_before_the_first_break() {
+        val unbroken = run(today.minus(DatePeriod(days = 29)), 30)
+        for (badge in listOf(Badge.BEST_STREAK, Badge.BEST_AGAIN)) {
+            val s = status(unbroken, badge)
+            assertFalse(s.earned)
+            assertEquals(0 to 1, s.progress to s.goal)
+        }
+        val afterBreak = run(today.minus(DatePeriod(days = 20)), 10) + run(today.minus(DatePeriod(days = 2)), 3)
+        val s = status(afterBreak, Badge.BEST_STREAK)
+        assertEquals(3 to 11, s.progress to s.goal)
+    }
+
     @Test
     fun years_together_grows_each_year() {
         val s = status(listOf(entry(LocalDate(2024, 12, 13))), Badge.YEARS_TOGETHER)
@@ -176,6 +191,16 @@ class BadgeRulesTest {
     fun after_rain_is_sunny_the_day_after_rain() {
         val pair = listOf(entry(start, weather = Weather.RAIN), entry(start.plus(DatePeriod(days = 1)), weather = Weather.SUNNY))
         assertTrue(status(pair, Badge.AFTER_RAIN).earned)
+    }
+
+    /** 앞날로 적은 일기로 받은 날이 미래가 되지 않음 */
+    @Test
+    fun entries_dated_ahead_wait_for_their_day() {
+        val rain = entry(today, weather = Weather.RAIN)
+        val sunny = entry(today.plus(DatePeriod(days = 1)), written = at(today), weather = Weather.SUNNY)
+        assertFalse(status(listOf(rain, sunny), Badge.AFTER_RAIN).earned)
+        val winter = (0 until 10).map { entry(today.plus(DatePeriod(days = it + 1)), written = at(today)) }
+        assertFalse(status(winter, Badge.WINTER).earned)
     }
 
     @Test

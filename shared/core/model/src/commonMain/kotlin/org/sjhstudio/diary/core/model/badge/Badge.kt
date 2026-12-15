@@ -96,6 +96,9 @@ enum class Badge(
 
     val hidden: Boolean get() = group == BadgeGroup.HIDDEN
 
+    /** 예전 앱을 쓴 사람만 받을 수 있어, 받기 전에는 모음과 개수에서 뺌 */
+    val shownOnceEarned: Boolean get() = this == LEGACY
+
     /** 단계가 둘 이상인 배지 */
     val tiered: Boolean get() = tiers.size > 1
 

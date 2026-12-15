@@ -45,6 +45,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -380,7 +381,7 @@ private fun Change(period: AdvancedPeriod, change: StatsChange) {
             pluralStringResource(Res.plurals.insight_adv_habit_entries_value, before.entries, before.entries.grouped()),
             pluralStringResource(Res.plurals.insight_adv_habit_entries_value, now.entries, now.entries.grouped())
         )
-        Value(stringResource(Res.string.insight_adv_habit_characters), characters(before.characters), characters(now.characters))
+        Value(stringResource(Res.string.insight_adv_habit_characters), characters(before.characters).text, characters(now.characters).text)
         Value(
             stringResource(Res.string.insight_adv_habit_photos),
             pluralStringResource(Res.plurals.insight_adv_habit_photos_value, before.photos, before.photos.grouped()),
@@ -409,25 +410,33 @@ private fun Value(label: String, before: String, now: String) {
     }
 }
 
+/** 합계 칸의 값. [number]는 [text] 안에서 크게 보일 숫자, 없으면 null */
+internal class TileValue(val text: String, number: String?) {
+    /** 크게 보일 앞부분의 끝. 자릿수 구분 글자가 언어마다 달라 넣은 숫자 그대로 찾음 */
+    val numberEnd: Int? = number?.let { text.indexOf(it) + it.length }
+}
+
 /** 글자 수. 십만부터는 묶음 단위로 줄임. 단위는 언어마다 달라 문자열에 둠 */
 @Composable
-private fun characters(value: Long): String {
+private fun characters(value: Long): TileValue {
     val small = stringResource(Res.string.insight_adv_unit_small).toLong()
     val big = stringResource(Res.string.insight_adv_unit_big).toLong()
     val numbers = rememberDiaryCountFormat()
     val compact = compactCount(value, small, big)
-    return when {
-        compact == null ->
-            pluralStringResource(
-                Res.plurals.insight_adv_habit_characters_value,
-                value.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                numbers.format(value)
-            )
-
-        compact.big -> stringResource(Res.string.insight_adv_characters_big, numbers.decimal(compact.tenths))
-
-        else -> stringResource(Res.string.insight_adv_characters_small, numbers.decimal(compact.tenths))
+    if (compact == null) {
+        val number = numbers.format(value)
+        val quantity = value.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        return TileValue(pluralStringResource(Res.plurals.insight_adv_habit_characters_value, quantity, number), number)
     }
+    val number = numbers.decimal(compact.tenths)
+    val unit = if (compact.big) Res.string.insight_adv_characters_big else Res.string.insight_adv_characters_small
+    return TileValue(stringResource(unit, number), number)
+}
+
+@Composable
+private fun counted(value: Int, unit: PluralStringResource): TileValue {
+    val number = value.grouped()
+    return TileValue(pluralStringResource(unit, value, number), number)
 }
 
 @Composable
@@ -494,16 +503,12 @@ private fun Habit(habit: RecordHabit) {
     val part = habit.topPart?.let { top -> stringResource(DayParts.first { it.first == top }.second) }.orEmpty()
     val tiles =
         listOf(
-            stringResource(Res.string.insight_adv_habit_entries) to
-                pluralStringResource(Res.plurals.insight_adv_habit_entries_value, habit.entries, habit.entries.grouped()),
-            stringResource(Res.string.insight_adv_habit_days) to
-                pluralStringResource(Res.plurals.insight_adv_habit_days_value, habit.daysWritten, habit.daysWritten.grouped()),
-            stringResource(Res.string.insight_adv_habit_run) to
-                pluralStringResource(Res.plurals.insight_adv_habit_days_value, habit.longestRun, habit.longestRun.grouped()),
+            stringResource(Res.string.insight_adv_habit_entries) to counted(habit.entries, Res.plurals.insight_adv_habit_entries_value),
+            stringResource(Res.string.insight_adv_habit_days) to counted(habit.daysWritten, Res.plurals.insight_adv_habit_days_value),
+            stringResource(Res.string.insight_adv_habit_run) to counted(habit.longestRun, Res.plurals.insight_adv_habit_days_value),
             stringResource(Res.string.insight_adv_habit_characters) to characters(habit.characters),
-            stringResource(Res.string.insight_adv_habit_photos) to
-                pluralStringResource(Res.plurals.insight_adv_habit_photos_value, habit.photos, habit.photos.grouped()),
-            stringResource(Res.string.insight_adv_habit_part) to part
+            stringResource(Res.string.insight_adv_habit_photos) to counted(habit.photos, Res.plurals.insight_adv_habit_photos_value),
+            stringResource(Res.string.insight_adv_habit_part) to TileValue(part, number = null)
         )
     Section(Res.string.insight_adv_habit) {
         tiles.chunked(2).forEach { pair ->
@@ -515,36 +520,35 @@ private fun Habit(habit: RecordHabit) {
 }
 
 @Composable
-private fun Tile(label: String, value: String, modifier: Modifier) {
+private fun Tile(label: String, value: TileValue, modifier: Modifier) {
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography
     Card(modifier.semantics(mergeDescendants = true) {}) {
         BasicText(label, style = typography.caption.copy(color = colors.textSecondary))
-        BasicText(tileValue(value), style = typography.numeral.copy(color = colors.textPrimary, fontWeight = FontWeight.SemiBold))
+        BasicText(tileText(value), style = typography.numeral.copy(color = colors.textPrimary, fontWeight = FontWeight.SemiBold))
     }
 }
 
 /** 숫자가 먼저 읽히게 단위는 작은 보조색으로. 색을 더하지 않아도 숫자가 앞에 섬(`docs/design.md` 합계 칸) */
 @Composable
-private fun tileValue(value: String): AnnotatedString {
+private fun tileText(value: TileValue): AnnotatedString {
     val colors = DiaryTheme.colors
     val unit = DiaryTheme.typography.caption
-    return remember(value, colors, unit) {
+    return remember(value.text, value.numberEnd, colors, unit) {
         val small = SpanStyle(fontSize = unit.fontSize, fontWeight = FontWeight.Medium, color = colors.textSecondary)
         buildAnnotatedString {
-            val number = NUMBER.find(value)
-            if (number == null) {
+            val end = value.numberEnd
+            if (end == null) {
                 // 숫자가 없는 값(시간대)은 그대로
-                append(value)
+                append(value.text)
             } else {
-                append(value.substring(0, number.range.last + 1))
+                append(value.text.substring(0, end))
                 // 크기가 달라 붙어 보이지 않게 숫자와 단위 사이에 작은 빈칸
                 withStyle(SpanStyle(fontSize = unit.fontSize * UNIT_GAP)) { append(' ') }
-                withStyle(small) { append(value.substring(number.range.last + 1)) }
+                withStyle(small) { append(value.text.substring(end)) }
             }
         }
     }
 }
 
-private val NUMBER = Regex("[0-9][0-9,.]*")
 private const val UNIT_GAP = 0.5f

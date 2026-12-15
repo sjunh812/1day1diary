@@ -38,6 +38,7 @@ data class TextCount(
             var emojis = 0
             var exclamations = 0
             var afterJoiner = false
+            var halfFlag = false
             var index = 0
             while (index < text.length) {
                 val code = codePointAt(text, index)
@@ -51,7 +52,10 @@ data class TextCount(
                         if (code != '\n'.code && code != '\r'.code) chars++
                         if (code == '!'.code || code == FULLWIDTH_EXCLAMATION) exclamations++
                         // 이어 붙인 이모지(가족 등)는 하나로
-                        if (isPictograph(code) && !afterJoiner) emojis++
+                        // 국기는 나라 글자 두 개가 하나
+                        val closesFlag = halfFlag && code in FLAG_LETTERS
+                        if (isPictograph(code) && !afterJoiner && !closesFlag) emojis++
+                        halfFlag = code in FLAG_LETTERS && !closesFlag
                         afterJoiner = false
                     }
                 }
@@ -81,6 +85,7 @@ data class TextCount(
         private const val ZERO_WIDTH_JOINER = 0x200D
         private const val VARIATION_SELECTOR = 0xFE0F
         private const val FULLWIDTH_EXCLAMATION = 0xFF01
+        private val FLAG_LETTERS = 0x1F1E6..0x1F1FF
         private val SKIN_TONES = 0x1F3FB..0x1F3FF
     }
 }

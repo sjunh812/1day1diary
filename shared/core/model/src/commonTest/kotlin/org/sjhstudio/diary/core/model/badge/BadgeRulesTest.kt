@@ -210,6 +210,17 @@ class BadgeRulesTest {
         assertFalse(status(winter, Badge.WINTER).earned)
     }
 
+    /** 옛 앱에서 앞날로 적은 일기는 저장한 날도 앞날. 그날이 와야 셈 */
+    @Test
+    fun entries_written_ahead_wait_for_their_day() {
+        val ahead = (1..10).map { entry(today.plus(DatePeriod(days = it))) }
+        listOf(Badge.ENTRY_COUNT, Badge.FIRST_ENTRY, Badge.YEARS_TOGETHER).forEach { badge ->
+            val s = status(ahead, badge)
+            assertFalse(s.earned, badge.id)
+            assertEquals(0, s.progress, badge.id)
+        }
+    }
+
     @Test
     fun progress_badges_use_today() {
         val s = status(emptyList(), Badge.EDITS, BadgeProgress(editSaves = 10))
@@ -223,5 +234,12 @@ class BadgeRulesTest {
         assertEquals(2, count.exclamations)
         assertEquals(3, count.emojis)
         assertTrue(count.highlighted)
+    }
+
+    /** 국기는 글자 두 개로 이어지지만 하나로 셈 */
+    @Test
+    fun text_count_counts_a_flag_once() {
+        assertEquals(1, TextCount.of("🇰🇷", highlighted = false).emojis)
+        assertEquals(3, TextCount.of("🇰🇷🇯🇵 😀", highlighted = false).emojis)
     }
 }

@@ -33,6 +33,7 @@ import org.sjhstudio.diary.core.data.diary.entry
 import org.sjhstudio.diary.core.data.diary.memoryDatabase
 import org.sjhstudio.diary.core.data.diary.seed
 import org.sjhstudio.diary.core.datastore.BadgeStore
+import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.badge.BadgeBackup
 import org.sjhstudio.diary.core.model.badge.BadgeProgress
@@ -108,6 +109,41 @@ class BadgeRepositoryTest {
         val book = repo.book.filterNotNull().first()
         assertTrue(book[Badge.FIRST_ENTRY].earned)
         assertEquals(1, book.earnedCount)
+    }
+
+    /** 일기를 지워 다시 센 수가 줄어도 다음 목표는 받은 단계 다음 */
+    @Test
+    fun the_next_goal_follows_the_kept_tier() = runTest {
+        val repo = repo()
+        write(*IntArray(10) { it })
+        repo.recount()
+        db.entryDao().setDeletedAt("d0", deletedAt = 1L, now = 1L)
+        repo.recount()
+        val view = repo.book.filterNotNull().first()[Badge.ENTRY_COUNT]
+        assertEquals(1, view.tier)
+        assertEquals(9, view.status.progress)
+        assertEquals(50, view.goal)
+    }
+
+    /** 첫 해 첫눈이 빠져 있어도 카드 햇수는 모은 해 수 */
+    @Test
+    fun a_repeating_badge_is_announced_with_every_kept_year() = runTest {
+        val repo = repo()
+        repo.recount()
+        repo.mergeBackup(BadgeBackup(earned = mapOf(Badge.FIRST_SNOW.id to listOf(LocalDate(2025, 12, 1))), progress = BadgeProgress()))
+        db.seed(entry("snow", date = today.toString(), createdAt = clock.now()).copy(weather = Weather.SNOW))
+        val news = repo.recount().single { it.badge == Badge.FIRST_SNOW }
+        assertEquals(2, news.tier)
+        assertEquals(today, news.day)
+    }
+
+    @Test
+    fun seasons_flip_in_southern_countries() = runTest {
+        write(*IntArray(10) { it })
+        repo(region = "PE").recount()
+        val earned = store.current().earned
+        assertTrue(Badge.SUMMER.id in earned)
+        assertFalse(Badge.WINTER.id in earned)
     }
 
     /** 예전 앱을 쓰지 않은 사람에게 받을 수 없는 배지를 세지 않음 */

@@ -120,7 +120,7 @@ class DefaultBadgeRepository(
         for (status in statuses) {
             val gain = status.gain(state.earned[status.badge.id].orEmpty(), past = past, quiet = quiet, day = day) ?: continue
             gained[status.badge.id] = gain.days
-            if (gain.added.isNotEmpty()) news += NewBadge(status.badge, status.achieved.size, gain.added.last())
+            if (gain.added.isNotEmpty()) news += NewBadge(status.badge, gain.days.size, gain.added.last())
         }
         if (gained.isNotEmpty()) store.earn(gained, fresh = news.mapTo(mutableSetOf()) { it.badge.id })
         if (!state.retroDone) store.retroDone()
@@ -226,8 +226,15 @@ class DefaultBadgeRepository(
     private companion object {
         const val STOP_SHARING_MS = 5_000L
 
-        /** 남반구 나라. 계절을 뒤집음 */
-        val SOUTHERN = setOf("AU", "NZ", "AR", "CL", "ZA", "BR", "UY", "PY")
+        /** 계절을 뒤집는 나라. 땅 대부분이 남위 10도 아래(브라질 포함). 더 가까운 적도 나라는 그대로 */
+        val SOUTHERN = setOf(
+            // 남아메리카
+            "AR", "BO", "BR", "CL", "PE", "PY", "UY",
+            // 아프리카
+            "AO", "BW", "KM", "LS", "MG", "MU", "MW", "MZ", "NA", "RE", "SZ", "YT", "ZA", "ZM", "ZW",
+            // 오세아니아
+            "AS", "AU", "CK", "FJ", "NC", "NU", "NZ", "PF", "TO", "VU", "WF", "WS"
+        )
     }
 }
 

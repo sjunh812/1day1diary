@@ -408,9 +408,6 @@ object DiaryBadgeSize {
     /** 관련 배지 가로·세로 간격(같게) */
     val relatedGap: Dp = DiarySpacing.x3
 
-    /** 진행 막대 */
-    val progressBar: Dp = 8.dp
-
     /** 토스트 앞 그림 */
     val toast: Dp = 28.dp
 

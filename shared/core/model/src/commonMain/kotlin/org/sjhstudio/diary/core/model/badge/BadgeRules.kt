@@ -21,7 +21,7 @@ data class BadgeStatus(val badge: Badge, val achieved: List<LocalDate>, val prog
 
 /**
  * 배지 판정. 저장·삭제·복원·자정마다 전체를 다시 셈
- * 시간 배지는 저장 시각, 연속·개근·계절·단계는 일기 날짜로 셈
+ * 연속·개근·주말·계절은 일기 날짜, 시간 배지와 쌓인 일기 등은 저장 시각으로 셈
  */
 object BadgeRules {
 
@@ -33,8 +33,8 @@ object BadgeRules {
     // 배지마다 판정 하나
     @Suppress("TooManyFunctions")
     private class Context(entries: List<BadgeEntry>, val today: LocalDate, val southern: Boolean) {
-        /** 저장한 차례 */
-        val byWritten = entries.sortedBy { it.written }
+        /** 저장한 차례. 옛 앱에서 앞날로 적은 일기는 저장한 날도 앞날이라 그날이 와야 셈 */
+        val byWritten = entries.filter { it.written.date <= today }.sortedBy { it.written }
 
         /** 일기 날짜 차례. 앞날로 적은 일기는 그날이 와야 셈 */
         val byDate = entries.filter { it.date <= today }.sortedWith(compareBy({ it.date }, { it.written }))
@@ -185,7 +185,7 @@ object BadgeRules {
 
         /** 지난 날짜로 적은 일기가 햇수를 늘리지 않게 저장한 날부터 셈. 옮겨 온 일기는 저장한 날이 일기 날짜 */
         private fun yearsTogether(): BadgeStatus {
-            val first = byWritten.firstOrNull()?.written?.date?.takeIf { it <= today }
+            val first = byWritten.firstOrNull()?.written?.date
                 ?: return BadgeStatus(Badge.YEARS_TOGETHER, emptyList(), 0, DAYS_IN_YEAR)
             val achieved = generateSequence(1) { it + 1 }
                 .map { first.plus(DatePeriod(years = it)) }

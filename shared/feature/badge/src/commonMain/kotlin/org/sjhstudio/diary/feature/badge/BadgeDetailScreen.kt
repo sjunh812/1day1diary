@@ -352,7 +352,7 @@ private fun Steps(view: BadgeView) {
 private fun tierLeft(view: BadgeView): String {
     val badge = view.badge
     if (view.tier >= badge.tiers.size) return stringResource(Res.string.badge_tier_done)
-    val goal = view.status.goal
+    val goal = view.goal
     val count = rememberDiaryCountFormat()
     val left = count.format(goal - view.status.progress)
     val line = if (badge == Badge.DAILY_STREAK) Res.string.badge_left_days else Res.string.badge_left_entries

@@ -14,6 +14,10 @@ data class BadgeView(
     val earned: Boolean get() = achieved.isNotEmpty()
     val tier: Int get() = achieved.size
 
+    /** 다음 목표. 일기를 지워 다시 센 단계가 내려가도 받은 단계 다음 */
+    val goal: Int
+        get() = if (badge.tiered) badge.tiers.getOrElse(maxOf(tier, status.achieved.size)) { badge.tiers.last() } else status.goal
+
     fun artNumber(today: LocalDate): Int = badge.artNumber(tier, achieved.firstOrNull(), today)
 }
 

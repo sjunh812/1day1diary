@@ -61,7 +61,7 @@ private fun UpdateCardContent(
 ) {
     when (notice) {
         is UpdateNotice.Available -> {
-            val first =
+            val body =
                 if (notice.failed) {
                     stringResource(Res.string.update_card_failed)
                 } else {
@@ -71,14 +71,11 @@ private fun UpdateCardContent(
             DiaryStatusBox(
                 DiaryIcons.Download,
                 stringResource(if (notice.required) Res.string.update_card_title_required else Res.string.update_card_title),
+                body,
+                modifier,
                 // 닫을 수 없는 카드만 할 일을 분명히 부탁함
                 // 일반 카드는 요약 한 줄이 업데이트할 까닭
-                if (notice.required && !notice.failed) {
-                    "$first\n${stringResource(Res.string.update_card_keep_required)}"
-                } else {
-                    first
-                },
-                modifier,
+                note = stringResource(Res.string.update_card_keep_required).takeIf { notice.required && !notice.failed },
                 actionLabel = stringResource(Res.string.update_card_update),
                 onAction = onUpdate,
                 // 꼭 필요한 업데이트는 닫을 수 없음. 앱은 그대로 씀

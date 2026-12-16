@@ -115,19 +115,19 @@ class DevStoreUpdates(private val context: Context, private val real: StoreUpdat
     /** 흉내에 맞춘 원격 값. 실제면 그대로 */
     fun remote(real: RemoteValues) = RemoteValues { key ->
         when (chosen.value) {
-            DevUpdate.REQUIRED -> if (key == AppUpdateRepository.KEY_MIN_VERSION) FAKE_VERSION_NAME else real.string(key)
-
-            DevUpdate.NOTE ->
-                when (key) {
-                    AppUpdateRepository.KEY_NOTE_VERSION -> FAKE_VERSION_NAME
-                    AppUpdateRepository.KEY_NOTE_PREFIX + "ko" -> "결제 뒤에도 광고가 보이던 문제를 고쳤어요."
-                    AppUpdateRepository.KEY_NOTE_PREFIX + "en" -> "Fixed ads showing after purchase."
-                    AppUpdateRepository.KEY_NOTE_PREFIX + "ja" -> "購入後も広告が表示される問題を修正しました。"
-                    else -> real.string(key)
-                }
-
+            DevUpdate.REQUIRED -> if (key == AppUpdateRepository.KEY_MIN_VERSION) FAKE_VERSION_NAME else note(key) ?: real.string(key)
+            DevUpdate.NOTE -> note(key) ?: real.string(key)
             else -> real.string(key)
         }
+    }
+
+    // 목록 두 줄. 실제로 올리는 요약과 같은 꼴
+    private fun note(key: String): String? = when (key) {
+        AppUpdateRepository.KEY_NOTE_VERSION -> FAKE_VERSION_NAME
+        AppUpdateRepository.KEY_NOTE_PREFIX + "ko" -> "• 배지가 생겼어요🏅 일기를 쓰며 하나씩 모아보세요.\n• 앱 안정성을 개선했어요."
+        AppUpdateRepository.KEY_NOTE_PREFIX + "en" -> "• Badges are here🏅 Collect them as you write.\n• Improved app stability."
+        AppUpdateRepository.KEY_NOTE_PREFIX + "ja" -> "• バッジが登場🏅 日記を書いて集めましょう。\n• アプリの安定性を改善しました。"
+        else -> null
     }
 
     private companion object {

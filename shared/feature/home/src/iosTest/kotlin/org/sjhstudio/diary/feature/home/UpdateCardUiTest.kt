@@ -95,6 +95,21 @@ class UpdateCardUiTest {
     }
 
     @Test
+    fun ask_line_stands_apart_from_the_note() = runComposeUiTest {
+        val note = ReleaseNote(mapOf("en" to "• One\n• Two", "ko" to "• One\n• Two"))
+        var ask = ""
+        setContent {
+            ask = stringResource(Res.string.update_card_keep_required)
+            DiaryTheme(darkTheme = false) {
+                UpdateCard(UpdateNotice.Available(required = true, note = note), onUpdate = {}, onLater = {}, onRestart = {})
+            }
+        }
+        val above = onNode(hasText("• One", substring = true)).getBoundsInRoot()
+        val below = onNode(hasText(ask)).getBoundsInRoot()
+        assertEquals(8f, (below.top - above.bottom).value, absoluteTolerance = 0.5f)
+    }
+
+    @Test
     fun required_downloaded_card_has_no_later() = runComposeUiTest {
         var restart = ""
         var later = ""

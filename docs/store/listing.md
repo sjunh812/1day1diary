@@ -1,9 +1,9 @@
 # 스토어 등록 문구
 
-두 스토어에 지금 올라가 있는 글이다. 지금 스토어 판은 Android·iOS 모두 2.6.0 (62)다. 출시 나라는 Play 116곳, App Store 123곳이다.
+두 스토어에 넣은 글이다. 지금 공개된 판은 Android·iOS 모두 2.6.0 (62)다. 출시 나라는 Play 116곳, App Store 123곳이다.
 아래 코드 블록은 스토어에 넣은 글 그대로다. 고치면 스토어와 이 문서를 함께 고친다. 지난 글은 git 기록에 있다.
 
-2.7.0에 넣을 홍보 문구·간단한 설명·자세한 설명·맞춤 페이지 글은 [copy-review-2.7.0.md](copy-review-2.7.0.md)와 [copy-translations-2.7.0.md](copy-translations-2.7.0.md)에 있다. 스토어에 넣을 때 아래 글을 그 글로 바꾸고 두 파일을 지운다.
+홍보 문구, 간단한 설명, 자세한 설명, 맞춤 페이지 글, 스크린샷은 2.7.0에 맞춘 새 글과 그림이다. 2026-12-16 두 스토어에 초안으로 넣었고 심사에는 아직 내지 않았다. 공개된 2.6.0의 글은 git 기록에 있다.
 
 - 없는 기능(위젯, 동기화, 스티커)과 순위·수상·할인 표현은 쓰지 않는다(Play 메타데이터 정책).
 - 한국어·영어·일본어 말고 여섯 언어(중국어 번체·간체, 스페인어, 포르투갈어, 독일어, 프랑스어)는 맨 아래 "다른 언어"에 모았다. 원어민 검수 전이다.
@@ -27,61 +27,62 @@
 
 Play 80자 칸이다.
 
-- 한국어: 한 줄이면 오늘 일기 끝. 그날 기분을 골라 감정 일기로 남기고, 꾸준히 쓰는 습관을 만들어보세요.
-- 영어: One line and today's diary is done. Pick a mood and build a daily diary habit.
-- 일본어: 1行で今日の日記は完了。その日の気分を選んで気分日記に残し、毎日書く習慣をつくりましょう。
+- 한국어: 쓸 말 없는 날에는 기분만, 할 말 많은 날에는 사진까지. 한 줄부터 부담 없이 쓰는 감정 일기장
+- 영어: Nothing to say? Just pick a mood. A lot to say? Add photos. A diary made easy.
+- 일본어: 書くことがない日は気分だけ。たくさんある日は写真も一緒に。1行から気軽に書ける気分日記です。
 
 정한 까닭:
 
-- 짧은 칸에는 앱을 쓰는 까닭만 둔다. 드라이브 백업은 줄여 쓰면 무엇이 어디로 가는지 흐려져 자세한 설명에서 다룬다.
-- 앞 문장은 "한 줄이면 끝"으로 쉽다는 것을, 뒤 문장은 많이 찾는 "감정 일기"(일본어 気分日記)와 습관을 말한다(2026-12-03).
-- 잠금은 자세한 설명에서 다룬다. 짧은 칸은 기분과 습관으로 끝낸다.
+- 쓸 말이 없는 날과 많은 날을 나란히 두어, 어떤 날이든 쓸 수 있다는 것을 보여준다.
+- 많이 찾는 말인 "감정 일기장"(일본어 気分日記)으로 끝낸다.
+- 드라이브 백업과 잠금은 짧게 줄이면 뜻이 흐려져 자세한 설명에서 다룬다.
 
 ## 자세한 설명
 
-Play는 목록 태그를 받지 않아 줄머리표(•)로 쓰고 묶음 제목만 `<b>`로 굵게 한다. 광고 위치는 Play의 "광고 포함" 표시가 알려주므로 빼고 Plus 혜택만 짧게 둔다. 복원 합치기, 개인정보, 예전 버전 안내도 넣지 않는다.
+Play는 목록 태그를 받지 않아 줄머리표(•)로 쓰고 묶음 제목만 `<b>`로 굵게 한다. 광고 위치는 Play의 "광고 포함" 표시가 알려주므로 뺀다. 복원 합치기와 예전 버전 안내도 넣지 않는다. 두 스토어가 같은 글이고, App Store에는 끝에 구독 안내와 약관 줄이 붙는다.
 
-기분 15가지·기분 테마·Plus 혜택을 반영한 여덟 언어 설명을 2026-11-29 검토에 보냈다. 설명을 물려받는 맞춤 등록정보 8개도 함께 바뀐다.
+설명을 물려받는 맞춤 등록정보 8개도 함께 바뀐다.
 
 ### 한국어
 
 ```text
-바쁜 날에도 한 줄이면 일기를 쓸 수 있어요.
-그날 기분을 고르면 감정 일기가 되고, 사진을 넣으면 사진 일기가 돼요.
-꼭 필요한 것만 담은 일기장으로 매일 쓰는 습관을 만들어보세요.
+며칠 쓰다 그만둔 일기장, 하나쯤 있지 않나요?
+1일 1일기는 한 줄만 써도 되는 일기장이에요.
+쓸 말이 없는 날엔 기분만 고르고, 할 말이 많은 날엔 사진과 함께 길게 써보세요.
 
-<b>일기 쓰기</b>
-• 사진, 날씨, 장소를 함께 담아 사진 일기로 남겨요. 사진은 한 편에 10장까지 넣을 수 있어요.
-• 그날 기분을 15가지 중에서 골라 감정 일기로 남겨요.
-• 글자 색과 형광펜으로 중요한 부분을 표시해요.
-• 쓰는 동안 자동으로 임시 저장돼요.
+<b>짧게 써도 되는 일기</b>
+• 오늘 기분을 15가지 중에서 골라 감정 일기로 남겨요.
+• 사진을 한 편에 10장까지 넣어 사진 일기로 간직해요.
+• 오늘 날씨와 지금 있는 장소를 자동으로 넣을 수 있어요.
+• 쓰다가 나가도 임시 저장돼요.
 
-<b>지난 일기 보기</b>
-• 목록과 달력으로 지난 일기를 한눈에 봐요.
-• 검색과 즐겨찾기로 원하는 일기를 바로 찾아요.
+<b>꾸준히 쓰는 재미</b>
+• 첫 일기부터 한 달 개근까지, 일기를 쓰며 배지를 모아요.
+• 며칠째 이어 썼는지 보고 친구에게 자랑할 수도 있어요.
+• 원하는 시간에 일기 쓰기 알림을 받아요.
+
+<b>다시 보는 지난날</b>
+• 한 달 동안의 기분을 달력 한 장으로 봐요.
 • 어떤 기분이 많았는지 주별·월별·연별로 돌아봐요.
-• 실수로 삭제한 일기도 30일 동안 휴지통에서 복원할 수 있어요.
-• 일기를 PDF나 텍스트 파일로 내보내 간직해요.
+• 예전에 쓴 일기는 검색으로 금방 찾아요.
+• 실수로 삭제한 일기도 30일 안에 복원할 수 있어요.
 
-<b>백업과 잠금</b>
-• 일기와 사진을 내 구글 드라이브에 백업해요. 드라이브 없이 파일 하나로 보관할 수도 있어요.
-• 비밀번호나 생체인증으로 잠그면 나만 보는 비밀 일기장이 돼요.
+<b>나만 보는 비밀 일기</b>
+• 비밀번호나 생체인증으로 잠가요.
+• 회원가입 없이 바로 쓰고, 일기와 사진은 내 구글 드라이브에 백업해요.
+• 기기를 바꿔도 백업을 복원해 이어서 쓸 수 있어요.
+• PDF나 텍스트 파일로 내보내 따로 보관할 수도 있어요.
 
-<b>테마와 화면</b>
-• 기분 테마 9가지 중에서 마음에 드는 그림을 골라요. 4가지는 Plus 전용이에요.
-• 테마 색은 7가지, 글꼴은 11종 중에서 골라요.
-• 글자 크기와 다크 모드도 원하는 대로 바꿀 수 있어요.
-• 목록은 피드, 카드, 사진 격자 세 가지로 볼 수 있어요.
-• 태블릿에서는 목록과 일기가 나란히 보여요.
+<b>내 취향대로</b>
+• 기분 테마 9가지, 테마 색 7가지, 글꼴 11종 중에서 골라요. 기분 테마 4가지는 Plus 전용이에요.
+• 글자 색과 형광펜으로 중요한 부분을 표시해요.
+• 태블릿에서는 목록과 일기를 나란히 봐요.
 
 <b>Plus(연·월 구독)</b>
-• 광고 없이 써요.
-• 한 편에 사진을 30장까지 넣어요.
-• 기분 테마를 4가지 더 고를 수 있어요.
-• 테마 색을 원하는 색으로 직접 골라요.
-• 체크리스트와 고급 통계를 써요.
-• 목록에서도 글자 서식이 그대로 보여요.
-• 광고만 없애고 싶다면 일회성 구매인 광고 제거도 있어요.
+• 광고 없이 쓰고, 사진은 한 편에 30장까지 넣어요.
+• 기분 테마 4가지를 더 쓰고, 테마 색도 직접 골라요.
+• 체크리스트와 고급 통계, 책처럼 꾸민 PDF를 쓸 수 있어요.
+• 광고만 없애고 싶다면 한 번만 결제하는 광고 제거도 있어요.
 
 문의: sjunh812@naver.com
 ```
@@ -89,41 +90,42 @@ Play는 목록 태그를 받지 않아 줄머리표(•)로 쓰고 묶음 제목
 ### 영어
 
 ```text
-Even on busy days, one line is all your diary needs.
-Pick a mood and it becomes a mood journal. Add photos and it becomes a photo diary.
-A simple diary with just the essentials, to help you write every day.
+Ever started a diary and given up a few days later?
+1Day1Diary is happy with a single line.
+On quiet days, just pick a mood. On big days, add photos and write as much as you like.
 
-<b>Write</b>
-• Add photos, weather, and place to keep a photo diary. Up to 10 photos per entry.
-• Pick from 15 moods to keep a simple mood journal.
-• Mark what matters with text color and highlights.
-• Your draft is saved automatically as you write.
+<b>Keep it short</b>
+• Pick from 15 moods and turn your day into a mood journal.
+• Add up to 10 photos per entry and keep a photo diary.
+• Have today's weather and your location filled in for you.
+• Leave halfway through, and your draft is saved.
+
+<b>Keep it going</b>
+• Collect badges, from your first entry to a perfect month.
+• See how many days in a row you've written, and share your streak with friends.
+• Get a reminder at the time you choose.
 
 <b>Look back</b>
-• See past entries at a glance in a list or on a calendar.
-• Find any entry quickly with search and favorites.
-• See which moods came up most by week, month, and year.
-• Deleted an entry by mistake? Restore it from Trash within 30 days.
-• Export your diary as a PDF or text file to keep it.
+• See a whole month of moods on one calendar.
+• Find out which moods came up most by week, month, and year.
+• Search for an old entry and find it in seconds.
+• Deleted something by mistake? Restore it within 30 days.
 
-<b>Backup and lock</b>
-• Back up entries and photos to your own Google Drive, or keep them in a single file without Drive.
-• Lock it with a passcode or biometrics and keep a private diary only you can read.
+<b>For your eyes only</b>
+• Lock your diary with a passcode or biometrics.
+• Start without signing up, and back up entries and photos to your own Google Drive.
+• Switching devices? Restore your backup and pick up where you left off.
+• Export your diary as a PDF or text file to keep a copy.
 
-<b>Themes and display</b>
-• Choose a look you like from 9 mood themes. 4 of them come with Plus.
-• Pick from 7 theme colors and 11 fonts.
-• Adjust text size and dark mode to suit you.
-• View your list as a feed, cards, or a photo grid.
-• On tablets, the list and entry appear side by side.
+<b>Make it yours</b>
+• Choose from 9 mood themes, 7 theme colors, and 11 fonts. 4 of the mood themes come with Plus.
+• Mark what matters with text color and highlights.
+• On tablets, see your list and entry side by side.
 
 <b>Plus (yearly or monthly subscription)</b>
-• Write without ads.
-• Add up to 30 photos per entry.
-• Choose from 4 more mood themes.
-• Pick any theme color you like.
-• Use checklists and advanced stats.
-• See text formatting in the list too.
+• Write without ads and add up to 30 photos per entry.
+• Get 4 more mood themes and pick any theme color you like.
+• Use checklists, advanced stats, and PDFs designed like a book.
 • Just want to remove ads? There's a one-time purchase too.
 
 Contact: sjunh812@naver.com
@@ -132,42 +134,43 @@ Contact: sjunh812@naver.com
 ### 일본어
 
 ```text
-忙しい日でも、1行で今日の日記が書けます。
-その日の気分を選べば気分日記に、写真を入れれば写真日記になります。
-必要なものだけを入れた日記帳で、毎日書く習慣をつくってみましょう。
+数日でやめてしまった日記帳、ひとつくらいありませんか？
+1日1日記は、1行だけでもいい日記帳です。
+書くことがない日は気分を選ぶだけ。たくさんある日は、写真と一緒にじっくり書いてみてください。
 
-<b>日記を書く</b>
-• 写真、天気、場所を一緒に残して、写真日記にできます。写真は1件に10枚までです。
-• その日の気分を15種類から選んで、気分日記として残せます。
+<b>短くてもいい日記</b>
+• 今日の気分を15種類から選んで、気分日記にできます。
+• 写真は1件に10枚まで。写真日記としても使えます。
+• 今日の天気と今いる場所を自動で入れられます。
+• 途中で閉じても、下書きが残ります。
+
+<b>続ける楽しみ</b>
+• はじめての日記からひと月皆勤まで、書きながらバッジを集められます。
+• 何日続けて書いたかを見て、友だちにシェアできます。
+• 好きな時間に、日記を書くお知らせが届きます。
+
+<b>ふりかえる</b>
+• ひと月分の気分を、カレンダー1枚で見られます。
+• どんな気分が多かったか、週・月・年ごとにわかります。
+• 昔の日記も、検索ですぐに見つかります。
+• 間違えて削除した日記も、30日以内なら復元できます。
+
+<b>自分だけの鍵付き日記</b>
+• パスコードや生体認証でロックできます。
+• 会員登録なしですぐに書けて、日記と写真は自分のGoogleドライブにバックアップできます。
+• 機種変更しても、バックアップを復元して続きから書けます。
+• PDFやテキストファイルにエクスポートして保管できます。
+
+<b>自分好みに</b>
+• 気分テーマ9種類、テーマカラー7色、フォント11種類から選べます。気分テーマのうち4種類はPlus専用です。
 • 文字色やマーカーで、大事なところを目立たせられます。
-• 書いている間は自動で下書き保存されます。
-
-<b>過去の日記を見る</b>
-• 一覧とカレンダーで過去の日記をひと目で見られます。
-• 検索とお気に入りで、読みたい日記をすぐに探せます。
-• 週・月・年ごとに、どんな気分が多かったかをふりかえれます。
-• 間違えて削除した日記も、30日間はゴミ箱から復元できます。
-• 日記をPDFやテキストファイルにエクスポートして残せます。
-
-<b>バックアップとロック</b>
-• 日記と写真を自分のGoogleドライブにバックアップできます。ドライブを使わずに1つのファイルで保管することもできます。
-• パスコードと生体認証でロックして、自分だけの鍵付き日記にできます。
-
-<b>テーマと画面</b>
-• 9種類の気分テーマから好きな絵柄を選べます。そのうち4種類はPlus専用です。
-• テーマカラーは7色、フォントは11種類から選べます。
-• 文字サイズやダークモードも好みに合わせて変えられます。
-• 一覧はフィード、カード、写真グリッドの3種類で表示できます。
-• タブレットでは一覧と日記が並んで表示されます。
+• タブレットでは、一覧と日記が並んで表示されます。
 
 <b>Plus（年額・月額サブスクリプション）</b>
-• 広告なしで使えます。
-• 1件に写真を30枚まで追加できます。
-• 気分テーマをさらに4種類選べます。
-• テーマカラーを好きな色に自由に選べます。
-• チェックリストと詳しい統計を使えます。
-• 一覧でも文字の書式がそのまま表示されます。
-• 広告だけを消せる1回の購入もあります。
+• 広告なしで使えて、写真は1件に30枚まで入れられます。
+• 気分テーマが4種類増え、テーマカラーも自由に選べます。
+• チェックリスト、詳しい統計、本のようなデザインのPDFを使えます。
+• 広告だけを消したい方には、1回の購入で使える広告削除もあります。
 
 お問い合わせ: sjunh812@naver.com
 ```
@@ -176,24 +179,24 @@ Contact: sjunh812@naver.com
 
 170자 칸이다. 심사 없이 바꿀 수 있지만 다른 버전이 심사 중이면 배포 중인 버전 칸은 잠긴다. 검색 순위에는 쓰이지 않고 제품 페이지 맨 위에 보인다([Apple 검색 안내](https://developer.apple.com/app-store/search/)). 설명 첫 줄과 화면에 이어 보이므로 같은 말이 두 번 나오지 않게 한다.
 
-2026-12-03 아홉 언어를 심사 중인 2.4.0 칸에 넣었다. 2.4.0이 출시되면 보인다. 첫 줄은 기분 하나로 시작한다는 것, 둘째 줄은 짧게도 길게도 쓸 수 있다는 것, 셋째 줄은 일기가 어디에 저장되는지다.
+일기를 쓰면 배지가 모인다는 것을 앞세운다. 다른 언어는 원어민 검수 전이다.
 
 ```text
-기분만 골라도 오늘 일기가 시작돼요.
-한 줄로 끝내도 되고, 사진과 날씨를 더해도 좋아요.
-일기와 사진은 기기와 내 구글 드라이브에만 저장돼요.
+일기를 쓰다 보면 개성 넘치는 배지가 하나둘 모여요.
+첫 일기, 한 달 개근, 첫눈 온 날.
+다음에는 어떤 배지를 받게 될까요?
 ```
 
 ```text
-Just pick a mood and today's diary begins.
-Stop at one line, or add photos and the weather.
-Your diary and photos are saved only on your device and in your Google Drive.
+Keep writing, and the badges start to add up.
+Your first entry. A perfect month. The first snow.
+Which one will you earn next?
 ```
 
 ```text
-気分を選ぶだけで、今日の日記がはじまります。
-1行で終えても、写真や天気を足してもOK。
-日記と写真は、自分の端末と自分のGoogleドライブだけに保存されます。
+日記を書いていると、バッジが少しずつ増えていきます。
+はじめての日記、ひと月皆勤、初雪の日。
+次はどんなバッジがもらえるでしょう？
 ```
 
 ## App Store 설명
@@ -206,41 +209,43 @@ Play 자세한 설명에서 `<b>`를 빼 묶음 제목을 그대로 두고, "태
 ### 한국어
 
 ```text
-바쁜 날에도 쓰기 쉽게 꼭 필요한 것만 담은 일기장이에요.
-매일 한 편씩 쓰는 습관을 만들어보세요.
+며칠 쓰다 그만둔 일기장, 하나쯤 있지 않나요?
+1일 1일기는 한 줄만 써도 되는 일기장이에요.
+쓸 말이 없는 날엔 기분만 고르고, 할 말이 많은 날엔 사진과 함께 길게 써보세요.
 
-일기 쓰기
-• 사진, 날씨, 장소를 함께 담아 사진 일기로 남겨요. 사진은 한 편에 10장까지 넣을 수 있어요.
-• 그날 기분을 15가지 중에서 골라 감정 일기로 남겨요.
-• 글자 색과 형광펜으로 중요한 부분을 표시해요.
-• 쓰는 동안 자동으로 임시 저장돼요.
+짧게 써도 되는 일기
+• 오늘 기분을 15가지 중에서 골라 감정 일기로 남겨요.
+• 사진을 한 편에 10장까지 넣어 사진 일기로 간직해요.
+• 오늘 날씨와 지금 있는 장소를 자동으로 넣을 수 있어요.
+• 쓰다가 나가도 임시 저장돼요.
 
-지난 일기 보기
-• 목록과 달력으로 지난 일기를 한눈에 봐요.
-• 검색과 즐겨찾기로 원하는 일기를 바로 찾아요.
+꾸준히 쓰는 재미
+• 첫 일기부터 한 달 개근까지, 일기를 쓰며 배지를 모아요.
+• 며칠째 이어 썼는지 보고 친구에게 자랑할 수도 있어요.
+• 원하는 시간에 일기 쓰기 알림을 받아요.
+
+다시 보는 지난날
+• 한 달 동안의 기분을 달력 한 장으로 봐요.
 • 어떤 기분이 많았는지 주별·월별·연별로 돌아봐요.
-• 실수로 삭제한 일기도 30일 동안 휴지통에서 복원할 수 있어요.
-• 일기를 PDF나 텍스트 파일로 내보내 간직해요.
+• 예전에 쓴 일기는 검색으로 금방 찾아요.
+• 실수로 삭제한 일기도 30일 안에 복원할 수 있어요.
 
-백업과 잠금
-• 일기와 사진을 내 구글 드라이브에 백업해요. 드라이브 없이 파일 하나로 보관할 수도 있어요.
-• 비밀번호나 생체인증으로 잠그면 나만 보는 비밀 일기가 돼요.
+나만 보는 비밀 일기
+• 비밀번호나 생체인증으로 잠가요.
+• 회원가입 없이 바로 쓰고, 일기와 사진은 내 구글 드라이브에 백업해요.
+• 기기를 바꿔도 백업을 복원해 이어서 쓸 수 있어요.
+• PDF나 텍스트 파일로 내보내 따로 보관할 수도 있어요.
 
-테마와 화면
-• 기분 테마 9가지 중에서 마음에 드는 그림을 골라요. 4가지는 Plus 전용이에요.
-• 테마 색은 7가지, 글꼴은 11종 중에서 골라요.
-• 글자 크기와 다크 모드도 원하는 대로 바꿀 수 있어요.
-• 목록은 피드, 카드, 사진 격자 세 가지로 볼 수 있어요.
-• iPad에서는 목록과 일기가 나란히 보여요.
+내 취향대로
+• 기분 테마 9가지, 테마 색 7가지, 글꼴 11종 중에서 골라요. 기분 테마 4가지는 Plus 전용이에요.
+• 글자 색과 형광펜으로 중요한 부분을 표시해요.
+• iPad에서는 목록과 일기를 나란히 봐요.
 
 Plus(연·월 구독)
-• 광고 없이 써요.
-• 한 편에 사진을 30장까지 넣어요.
-• 기분 테마를 4가지 더 고를 수 있어요.
-• 테마 색을 원하는 색으로 직접 골라요.
-• 체크리스트와 고급 통계를 써요.
-• 목록에서도 글자 서식이 그대로 보여요.
-• 광고만 없애고 싶다면 일회성 구매인 광고 제거도 있어요.
+• 광고 없이 쓰고, 사진은 한 편에 30장까지 넣어요.
+• 기분 테마 4가지를 더 쓰고, 테마 색도 직접 골라요.
+• 체크리스트와 고급 통계, 책처럼 꾸민 PDF를 쓸 수 있어요.
+• 광고만 없애고 싶다면 한 번만 결제하는 광고 제거도 있어요.
 
 문의: sjunh812@naver.com
 
@@ -255,40 +260,42 @@ Plus 구독 안내
 ### 영어
 
 ```text
-A diary with just what you need, so it's easy to write even on busy days.
-Build a habit of writing one entry a day.
+Ever started a diary and given up a few days later?
+1Day1Diary is happy with a single line.
+On quiet days, just pick a mood. On big days, add photos and write as much as you like.
 
-Write
-• Add photos, weather, and place to keep a photo diary. Up to 10 photos per entry.
-• Pick from 15 moods to keep a simple mood journal.
-• Mark what matters with text color and highlights.
-• Your draft is saved automatically as you write.
+Keep it short
+• Pick from 15 moods and turn your day into a mood journal.
+• Add up to 10 photos per entry and keep a photo diary.
+• Have today's weather and your location filled in for you.
+• Leave halfway through, and your draft is saved.
+
+Keep it going
+• Collect badges, from your first entry to a perfect month.
+• See how many days in a row you've written, and share your streak with friends.
+• Get a reminder at the time you choose.
 
 Look back
-• See past entries at a glance in a list or on a calendar.
-• Find any entry quickly with search and favorites.
-• See which moods came up most by week, month, and year.
-• Deleted an entry by mistake? Restore it from Trash within 30 days.
-• Export your diary as a PDF or text file to keep it.
+• See a whole month of moods on one calendar.
+• Find out which moods came up most by week, month, and year.
+• Search for an old entry and find it in seconds.
+• Deleted something by mistake? Restore it within 30 days.
 
-Backup and lock
-• Back up entries and photos to your own Google Drive, or keep them in a single file without Drive.
-• Lock it with a passcode or biometrics and keep a private diary only you can read.
+For your eyes only
+• Lock your diary with a passcode or biometrics.
+• Start without signing up, and back up entries and photos to your own Google Drive.
+• Switching devices? Restore your backup and pick up where you left off.
+• Export your diary as a PDF or text file to keep a copy.
 
-Themes and display
-• Choose a look you like from 9 mood themes. 4 of them come with Plus.
-• Pick from 7 theme colors and 11 fonts.
-• Adjust text size and dark mode to suit you.
-• View your list as a feed, cards, or a photo grid.
-• On iPad, the list and entry appear side by side.
+Make it yours
+• Choose from 9 mood themes, 7 theme colors, and 11 fonts. 4 of the mood themes come with Plus.
+• Mark what matters with text color and highlights.
+• On iPad, see your list and entry side by side.
 
 Plus (yearly or monthly subscription)
-• Write without ads.
-• Add up to 30 photos per entry.
-• Choose from 4 more mood themes.
-• Pick any theme color you like.
-• Use checklists and advanced stats.
-• See text formatting in the list too.
+• Write without ads and add up to 30 photos per entry.
+• Get 4 more mood themes and pick any theme color you like.
+• Use checklists, advanced stats, and PDFs designed like a book.
 • Just want to remove ads? There's a one-time purchase too.
 
 Contact: sjunh812@naver.com
@@ -304,41 +311,43 @@ Privacy Policy: https://sjunh812.pages.dev/en/1day1diary/privacy/
 ### 일본어
 
 ```text
-忙しい日でも書きやすいように、必要なものだけを入れた日記帳です。
-毎日1つずつ書く習慣をつくってみましょう。
+数日でやめてしまった日記帳、ひとつくらいありませんか？
+1日1日記は、1行だけでもいい日記帳です。
+書くことがない日は気分を選ぶだけ。たくさんある日は、写真と一緒にじっくり書いてみてください。
 
-日記を書く
-• 写真、天気、場所を一緒に残して、写真日記にできます。写真は1件に10枚までです。
-• その日の気分を15種類から選んで、気分日記として残せます。
+短くてもいい日記
+• 今日の気分を15種類から選んで、気分日記にできます。
+• 写真は1件に10枚まで。写真日記としても使えます。
+• 今日の天気と今いる場所を自動で入れられます。
+• 途中で閉じても、下書きが残ります。
+
+続ける楽しみ
+• はじめての日記からひと月皆勤まで、書きながらバッジを集められます。
+• 何日続けて書いたかを見て、友だちにシェアできます。
+• 好きな時間に、日記を書くお知らせが届きます。
+
+ふりかえる
+• ひと月分の気分を、カレンダー1枚で見られます。
+• どんな気分が多かったか、週・月・年ごとにわかります。
+• 昔の日記も、検索ですぐに見つかります。
+• 間違えて削除した日記も、30日以内なら復元できます。
+
+自分だけの鍵付き日記
+• パスコードや生体認証でロックできます。
+• 会員登録なしですぐに書けて、日記と写真は自分のGoogleドライブにバックアップできます。
+• 機種変更しても、バックアップを復元して続きから書けます。
+• PDFやテキストファイルにエクスポートして保管できます。
+
+自分好みに
+• 気分テーマ9種類、テーマカラー7色、フォント11種類から選べます。気分テーマのうち4種類はPlus専用です。
 • 文字色やマーカーで、大事なところを目立たせられます。
-• 書いている間は自動で下書き保存されます。
-
-過去の日記を見る
-• 一覧とカレンダーで過去の日記をひと目で見られます。
-• 検索とお気に入りで、読みたい日記をすぐに探せます。
-• 週・月・年ごとに、どんな気分が多かったかをふりかえれます。
-• 間違えて削除した日記も、30日間はゴミ箱から復元できます。
-• 日記をPDFやテキストファイルにエクスポートして残せます。
-
-バックアップとロック
-• 日記と写真を自分のGoogleドライブにバックアップできます。ドライブを使わずに1つのファイルで保管することもできます。
-• パスコードと生体認証でロックして、自分だけの鍵付き日記にできます。
-
-テーマと画面
-• 9種類の気分テーマから好きな絵柄を選べます。そのうち4種類はPlus専用です。
-• テーマカラーは7色、フォントは11種類から選べます。
-• 文字サイズやダークモードも好みに合わせて変えられます。
-• 一覧はフィード、カード、写真グリッドの3種類で表示できます。
-• iPadでは一覧と日記が並んで表示されます。
+• iPadでは、一覧と日記が並んで表示されます。
 
 Plus（年額・月額サブスクリプション）
-• 広告なしで使えます。
-• 1件に写真を30枚まで追加できます。
-• 気分テーマをさらに4種類選べます。
-• テーマカラーを好きな色に自由に選べます。
-• チェックリストと詳しい統計を使えます。
-• 一覧でも文字の書式がそのまま表示されます。
-• 広告だけを消せる1回の購入もあります。
+• 広告なしで使えて、写真は1件に30枚まで入れられます。
+• 気分テーマが4種類増え、テーマカラーも自由に選べます。
+• チェックリスト、詳しい統計、本のようなデザインのPDFを使えます。
+• 広告だけを消したい方には、1回の購入で使える広告削除もあります。
 
 お問い合わせ: sjunh812@naver.com
 
@@ -565,179 +574,171 @@ journal,humor,secreto,palavra-passe,privado,notas,app,memórias,rotina,cadeado,e
 검색어에 맞는 화면을 먼저 보여주는 페이지다. 그 키워드로 검색한 사람에게 기본 페이지 대신 뜨므로, 페이지끼리 같은 장이 겹쳐도 된다.
 
 - Apple 규칙([Apple](https://developer.apple.com/app-store/custom-product-pages/)): 앱마다 70개까지 만든다. 바꿀 수 있는 것은 스크린샷, 앱 미리보기, 홍보 문구이고 설명은 기본 페이지를 쓴다. 키워드는 승인된 최신 버전의 키워드 칸에서 고르고, 같은 키워드 조합은 한 페이지에만 이을 수 있다. 앱 업데이트와 따로 심사받는다.
-- 세 페이지(감정·사진·비밀)를 여덟 언어(한국어·영어 미국·일본어·중국어 번체·스페인어 멕시코·포르투갈어 브라질·독일어·프랑스어), iPhone·iPad로 채웠다. 영국 영어는 기본 페이지를 쓴다.
+- 세 페이지(감정·사진·비밀)는 여덟 언어(한국어·영어 미국·일본어·중국어 번체·스페인어 멕시코·포르투갈어 브라질·독일어·프랑스어)로, "일기"는 한국어로만 채웠다. 영국 영어는 기본 페이지를 쓴다.
 - 2026-11-29 세 페이지에 여덟 언어 키워드를 잇고 심사에 냈다. 아래 표는 한국어이고, 다른 언어는 같은 뜻의 낱말이다(감정 일기 mood·tracker·feelings·emotions 등, 사진 일기 photo, 비밀 일기 private·secret·lock 등).
-- 첫 장은 어느 페이지든 기본 페이지 1장("한 줄이면 오늘 일기 끝" 목록)으로 둔다.
-- iPad는 기분 고르기 장을 뺀다. iPad 쓰기 화면은 기분이 옆 칸에 작게 놓여 빈 화면처럼 보인다.
-- 그림은 `docs/store/screens/ios/<언어>/{mood,photo,secret}`, 문구 표는 `scripts/store/copy/<언어>-{mood,photo,secret}[-tab].txt`다.
+- 2.7.0에 맞춘 새 글, 스크린샷, 헤더는 네 페이지의 새 버전 초안에 넣었다. 예전 검색 결과 그림은 초안에서 뺐다. 심사에는 아직 내지 않았다.
+- 새 버전을 만들면 키워드 연결이 빠진다. 내기 전에 승인된 페이지를 보고 언어마다 다시 잇는다. 감정 일기는 승인된 페이지에도 키워드가 없어 다시 이을지 정해야 한다.
 
 | 페이지 | 이을 키워드(한국어) | iPhone 장 | iPad 장 |
 | --- | --- | --- | --- |
-| 감정 일기(예전 "기분 일기") | 감정일기, 기분일기, 감정기록, 기분기록, 감정, 기분 | 7 | 6 |
-| 사진 일기 | 사진일기, 사진 | 4 | 4 |
-| 비밀 일기 | 비밀일기, 잠금일기, 비밀일기장, 잠금, 비밀 | 3 | 3 |
+| 감정 일기(예전 "기분 일기") | 감정일기, 기분일기, 감정기록, 기분기록, 감정, 기분 | 8 | 4 |
+| 사진 일기 | 사진일기, 사진 | 5 | 3 |
+| 비밀 일기 | 비밀일기, 잠금일기, 비밀일기장, 잠금, 비밀 | 5 | 3 |
 | 일기(기본 페이지 복사) | 일기, 다이어리, 일기앱, 한줄일기, 하루일기, 일기쓰기 (2.4.1 뒤 일기장) | 8 | 7 |
 
-감정 일기 장:
-1. 한 줄 목록
-2. 기분 고르기: "그날의 기분도 함께 남겨요". 기분은 고르지 않아도 써지므로 고르는 것이 조건처럼 읽히는 말은 쓰지 않는다.
-3. 달력
-4. 돌아보기
-5. 기분 테마 목록: "기분 테마를 취향대로 바꿔요"
-6. Plus 테마 달력 세 장(비눗방울·채소·과일·클레이 얼굴): "Plus 테마로 더 다채롭게". 설명 줄에 말랑 낙서 친구까지 네 가지를 적는다.
-7. 클레이 꾸미기: "나를 닮은 얼굴로 꾸며보세요"
+iPhone 장(제목은 한국어):
+
+- 감정 일기: 기분 고르기, 달력, 돌아보기, 기분 테마, Plus 테마 달력 세 장("Plus 테마로 더 다채롭게"), 클레이 꾸미기("나를 닮은 얼굴로 꾸며보세요")
+- 사진 일기: 기본 1·2번, 사진 상세("사진과 함께 남겨요"), 사진 격자("사진으로 지난 일기를 봐요"), 백업
+- 비밀 일기: 기본 1·2번, 잠금 화면("비밀번호 잠금으로 나만 안전하게 봐요"), 생체인증("생체인증으로 빠르게 열어요"), 백업("회원가입 없이 내 드라이브에 백업해요")
+- 일기: 기본 페이지 8장 그대로
 
 - 2026-12-03 네 번째 페이지 "일기"를 기본 페이지(2.4.0) 복사로 만들어 심사에 냈다. 한국어 키워드는 일기, 다이어리, 일기앱, 한줄일기, 하루일기, 일기쓰기다. "일기"·"일기장"으로 찾아도 비밀 일기 페이지(한 줄 목록 → 잠금 → 백업 세 장)가 떠서다. 어느 페이지에도 잇지 않은 "일기"까지 그랬으니, 한국어 낱말 일부(비밀일기, 비밀일기장)로도 맞춰지는 것으로 본다. "일기장"은 2.4.1이 승인되면 키워드 칸에 생기니 그때 이 페이지에 잇는다.
-
-사진 일기는 한 줄 목록 → 사진 상세 → 사진 격자 → 백업이다. 비밀 일기는 한 줄 목록 → 잠금 화면("비밀번호 잠금으로 나만 안전하게 봐요") → 백업("회원가입 없이 내 드라이브에 백업해요")이다.
 
 홍보 문구. 한국어 말고는 원어민 검수 전이다. 다섯 언어는 중국어 번체·스페인어·포르투갈어·독일어·프랑스어 차례다.
 
 #### 감정 일기
 
 ```text
-그날의 기분도 함께 남겨요. 기분은 15가지 중에서 골라요.
-한 달 치 기분을 달력으로 보고, 어떤 기분이 많았는지 돌아봐요.
-기분 테마 9가지로 취향대로 바꿔요.
+오늘 기분은 어땠나요? 15가지 중에서 골라보세요.
+하루하루 고른 기분이 달력에 모이면, 이번 달이 어땠는지 한눈에 보여요.
 ```
 
 ```text
-Save how you felt that day, from 15 moods.
-See your month on a calendar and look back on which moods came up most.
-Make it your own with 9 mood themes.
+How did you feel today? Pick one of 15 moods.
+As your moods fill the calendar, you'll see at a glance how your month went.
 ```
 
 ```text
-その日の気分も一緒に残せます。気分は15種類から選べます。
-1か月分の気分をカレンダーで見て、どんな気分が多かったかふり返れます。
-9つの気分テーマで好みに変えられます。
+今日はどんな気分でしたか？15種類から選んでみてください。
+気分がカレンダーに並ぶと、どんなひと月だったかがひと目でわかります。
 ```
 
 ```text
-也能留下當天的心情，從15種心情中挑選。
-用月曆看一整個月的心情，回顧哪種心情最多。
-用9種心情主題換成喜歡的樣子。
+今天心情怎麼樣？從15種心情裡選一個吧。
+每天的心情排進月曆，這個月過得如何，一眼就看得出來。
 ```
 
 ```text
-Guarda también cómo te sentiste, entre 15 estados de ánimo.
-Mira tu mes en el calendario y repasa qué ánimos se repitieron más.
-Personalízalo con 9 temas de ánimo.
+¿Cómo te sentiste hoy? Elige entre 15 estados de ánimo.
+Cuando llenen el calendario, verás de un vistazo cómo fue tu mes.
 ```
 
 ```text
-Guarde também como você se sentiu, entre 15 humores.
-Veja seu mês no calendário e reveja quais humores apareceram mais.
-Deixe do seu jeito com 9 temas de humor.
+Como você se sentiu hoje? Escolha entre 15 humores.
+Com o calendário preenchido, você vê num relance como foi o mês.
 ```
 
 ```text
-Halte auch deine Stimmung fest, aus 15 Stimmungen.
-Sieh deinen Monat im Kalender und blick zurück, welche Stimmung am häufigsten war.
-Mach es mit 9 Stimmungsthemen zu deinem.
+Wie war deine Stimmung heute? Wähle aus 15 Stimmungen.
+Nach und nach füllt sich der Kalender, und du siehst sofort, wie dein Monat war.
 ```
 
 ```text
-Notez aussi votre humeur, parmi 15 humeurs.
-Voyez votre mois sur le calendrier et revoyez les humeurs qui reviennent le plus.
-Personnalisez-le avec 9 thèmes d’humeur.
+Quelle était votre humeur aujourd’hui ? Choisissez parmi 15.
+Au fil des jours, le calendrier vous montre d’un coup d’œil comment était votre mois.
 ```
 
 #### 사진 일기
 
 ```text
-한 편에 사진을 여러 장 담아요.
-사진으로 지난 일기를 봐요.
-일기와 사진은 내 기기와 내 구글 드라이브에만 남아요.
+사진 한 장만 봐도 그날이 떠오를 때가 있죠.
+오늘 찍은 사진에 한 줄만 더해보세요. 한 편에 10장까지 넣을 수 있어요.
 ```
 
 ```text
-一篇日記可以放好幾張照片。
-用照片回顧過去的日記。
-日記和照片只會留在自己的裝置和自己的Google雲端硬碟。
+Sometimes one photo brings the whole day back.
+Add a line to a photo you took today. Each entry holds up to 10.
 ```
 
 ```text
-Agrega varias fotos a una entrada.
-Repasa tus entradas por foto.
-Tus entradas y fotos quedan en tu dispositivo y en tu propio Google Drive.
+写真を1枚見ただけで、その日を思い出すことがありますよね。
+今日の写真に、ひとこと添えてみませんか。1件に10枚まで入れられます。
 ```
 
 ```text
-Coloque várias fotos em um registro.
-Reveja seus registros pelas fotos.
-Seus registros e fotos ficam no seu aparelho e no seu próprio Google Drive.
+有時候看到一張照片，就會想起那一天。
+在今天拍的照片旁寫一句話吧。每篇最多可放10張。
 ```
 
 ```text
-Füge mehrere Fotos zu einem Eintrag hinzu.
-Blick über Fotos auf frühere Einträge zurück.
-Einträge und Fotos bleiben auf deinem Gerät und in deinem eigenen Google Drive.
+A veces una sola foto te devuelve el día entero.
+Agrega una línea a una foto de hoy. Caben hasta 10 por entrada.
 ```
 
 ```text
-Ajoutez plusieurs photos à une entrée.
-Revoyez vos entrées en photos.
-Vos entrées et photos restent sur votre appareil et dans votre propre Google Drive.
+Às vezes, uma única foto traz o dia inteiro de volta.
+Escreva uma linha junto de uma foto de hoje. Cabem até 10 por entrada.
+```
+
+```text
+Manchmal reicht ein Foto, und der ganze Tag ist wieder da.
+Schreib eine Zeile zu einem Foto von heute. Bis zu 10 passen in einen Eintrag.
+```
+
+```text
+Parfois, une seule photo suffit à faire revenir toute une journée.
+Ajoutez une ligne à une photo du jour. Jusqu’à 10 par entrée.
 ```
 
 #### 비밀 일기
 
 ```text
-비밀번호 잠금으로 나만 안전하게 봐요.
-회원가입이 없어요.
-일기와 사진은 내 기기와 내 구글 드라이브에만 남아요.
+나만 보는 일기장이니 솔직하게 써도 괜찮아요.
+비밀번호나 생체인증으로 잠그고, 회원가입 없이 바로 시작하세요.
 ```
 
 ```text
-Lock your diary with a passcode and keep it safe.
-No sign-up.
-Your entries and photos stay on your device and your own Google Drive.
+No one else is reading, so you can be honest.
+Lock it with a passcode or biometrics, and start right away without signing up.
 ```
 
 ```text
-パスコードでロックして、安心して使えます。
-会員登録は不要です。
-日記と写真は、自分の端末と自分のGoogleドライブだけに残ります。
+読むのは自分だけ。だから、正直に書いても大丈夫です。
+パスコードや生体認証でロックできます。会員登録なしですぐに始められます。
 ```
 
 ```text
-用密碼鎖定，安心使用。
-不需要註冊。
-日記和照片只會留在自己的裝置和自己的Google雲端硬碟。
+只有自己會看，想寫什麼都可以。
+用密碼或生物辨識鎖定，不用註冊，馬上就能開始。
 ```
 
 ```text
-Protege tu diario con contraseña.
-Sin registro.
-Tus entradas y fotos quedan en tu dispositivo y en tu propio Google Drive.
+Solo lo lees tú, así que escribe con total sinceridad.
+Bloquéalo con un código o biometría y empieza ya, sin registrarte.
 ```
 
 ```text
-Proteja seu diário com senha.
-Sem cadastro.
-Seus registros e fotos ficam no seu aparelho e no seu próprio Google Drive.
+Só você vai ler, então escreva com sinceridade.
+Bloqueie com senha ou biometria e comece agora, sem cadastro.
 ```
 
 ```text
-Sperre dein Tagebuch sicher mit einem Code.
-Ohne Konto.
-Einträge und Fotos bleiben auf deinem Gerät und in deinem eigenen Google Drive.
+Nur du liest mit, also schreib ganz ehrlich.
+Sperre dein Tagebuch mit Code oder Biometrie und leg ohne Konto los.
 ```
 
 ```text
-Protégez votre journal par un code.
-Sans inscription.
-Vos entrées et photos restent sur votre appareil et dans votre propre Google Drive.
+Vous seul lisez ce journal : écrivez en toute franchise.
+Verrouillez-le avec un code ou la biométrie et commencez sans inscription.
+```
+
+#### 일기
+
+한국어 페이지만 있다.
+
+```text
+오늘 있었던 일, 잊기 전에 한 줄만 적어두세요.
+나중에 다시 읽으면 그날이 생생하게 떠올라요.
 ```
 
 ### Play 맞춤 스토어 등록정보
 
-검색어로 고른 사람에게 보이는 등록정보다. 모두 기본 등록정보 그룹 안에 있고, 문구와 그림은 그룹 애셋을 물려받는다. 출시 100%, 종료일 없음이다. 2.3.0 검토와 함께 냈다(2026-11-28).
+검색어로 고른 사람에게 보이는 등록정보다. 모두 기본 등록정보 그룹 안에 있고, 문구와 그림은 그룹 애셋을 물려받는다. "1일 1일기"의 영어(en-US)·일본어(ja-JP)만 자체 글과 그림을 쓴다. 출시 100%, 종료일 없음이다. 2.3.0 검토와 함께 냈다(2026-11-28).
 
 - 언어마다 하나씩 둔다. 한 등록정보에 다른 언어 검색어를 넣으면 그 언어 사용자에게 그 등록정보의 기본 언어 글이 보인다.
 - 새로 만들 때: 참조 이름 `1Day1Diary <언어 코드>`, 출시 100%, 기간 종료일 없음, 잠재고객 검색 키워드(일괄 추가), 문구·그림은 그룹 애셋 상속. 기본 등록정보에 그 언어가 게시된 뒤라야 그룹에서 그 언어를 물려받는다.
-- 기본 등록정보의 문구나 그림을 바꾸면 맞춤 등록정보도 함께 바뀐다.
+- 기본 등록정보의 문구나 그림을 바꾸면 맞춤 등록정보도 함께 바뀐다. "1일 1일기"의 영어·일본어는 따로 바꾼다.
 
 | 참조 이름 | 검색 키워드 |
 | --- | --- |
@@ -1172,46 +1173,36 @@ Play 프로덕션(8개 언어)과 App Store 9개 현지화(영국 영어는 미�
 
 ## 스크린샷
 
-### 세로 스크린샷(2.3.0)
+### 세로 스크린샷(2.7.0)
 
-- 틀: 옅은 라벤더 바탕, 두 줄 제목과 설명 한 줄, 흰 몸체에 옅은 테두리 틀이다. 상태바를 잘라 같은 그림을 App Store와 Play에 함께 쓴다. 꾸밈 그림, 띄운 패널, 기울인 카드는 넣지 않는다. 레퍼런스는 Toss, Day One, Things의 스토어 화면이다.
-- 제목의 낱말 하나만 브랜드 글자색 #6550B9로 강조한다. 문구 표에서 `[ ]`로 감싼 곳이다.
-- 장 수: 폰 8장(Play 폰 최대), iPad·Play 태블릿은 기분 고르기를 뺀 7장이다. 한국 App Store 상위 9개 앱(토스·당근·배민·하루콩·몽글하루·Day One·꼬박일기·DAILY NOTE·MOODA)은 평균 7.6장이고, 기분 일기 상위권은 2장 안에 기분 고르기나 기분 달력을 보여준다.
-- 글꼴: 제목은 한국어·영어가 창원단감둥근체다. 창원단감둥근체에 가나·한자·악센트 글자가 없어 일본어는 히라기노, 중국어는 PingFang, 유럽 네 언어는 Pretendard다. 앱 화면은 모든 언어가 앱 기본 글꼴(Pretendard)이다.
-- 맞춤형 제품 페이지 "감정 일기"는 `docs/store/screens/ios/<언어>/mood/iphone-1~7`이다. 2.5.0에서 기분 고르기(2번)를 새 배치로 바꿨다.
-- 크기는 허용 범위에서 가장 크게 만든다. 작으면 큰 화면에서 늘어나 흐려보인다.
+- 틀: 1·2번은 짙은 보라(#2C2554) 바탕을 두 장에 이어 쓰고 기울인 휴대폰 두 대를 놓는다. 나머지 장은 옅은 바탕에 똑바로 세운 흰 휴대폰 하나다. 상태바는 잘라낸다.
+- iPad와 Play 태블릿은 기기를 기울이지 않고 아래를 잘라 크게 보여준다. 기분 고르기 장을 빼고 잠금 장을 넣어 7장이다.
+- 제목에서 강조할 낱말만 브랜드색으로 쓴다. 배지 개수는 판마다 바뀌므로 제목에 적지 않는다.
+- 새 배지 점은 스크린샷에 넣지 않는다.
 
-| 스토어 | 칸 | 크기 | 파일 |
+| # | 폰 8장 | 제목 | iPad·태블릿 7장 |
 | --- | --- | --- | --- |
-| App Store | iPhone 6.3" | 1206×2622 | `docs/store/screens/ios/<언어>/iphone-1~8` |
-| App Store | iPad 13" | 2064×2752 세로 | `docs/store/screens/ios/<언어>/ipad-1~7` |
-| Play | 휴대폰 | 1620×2880 | `docs/store/screens/phone-1~8`, `<언어>/phone-1~8` |
-| Play | 7·10인치 태블릿 | 3840×2160 가로 | `docs/store/screens/tablet-1~7`, `<언어>/tablet-1~7` |
+| 1·2 | 목록과 사진 일기 | 쓸 말이 없는 날도 가볍게 써지는 일기장 | 목록 한 장 |
+| 3 | 기분 고르기 | 15가지 기분 중에서 오늘의 기분을 골라봐요 | 없음 |
+| 4 | 달력 | 하루하루 쌓인 기분, 달력에서 한눈에 | 2번 |
+| 5 | 기분 테마 | 기분 테마를 내 취향대로 바꿔요 | 3번 |
+| 6 | 배지 | 개성 넘치는 다양한 배지를 일기 쓰며 하나씩 모아요 | 4번 |
+| 7 | 돌아보기 | 어떤 기분이 많았는지 한눈에 돌아봐요 | 5번 |
+| 8 | 백업 | 사진까지 내 드라이브에 매일 자동으로 백업해요 | 6번 |
+| - | 잠금 | 비밀번호 잠금으로 나만 안전하게 봐요 | 7번 |
 
-- 한국어 Play 그림은 언어 폴더 없이 `docs/store/screens/` 바로 아래에 있다.
-- App Store는 아홉 현지화 모두 6.9" 칸을 비워 6.3" 그림이 큰 iPhone에도 쓰인다. 한국어·영어·일본어 `iphone-large-1~8`(1320×2868)은 만들어두었지만 올리지 않았다.
-- Play 태블릿은 가로다. iPad 세로 캡처를 9:16 틀에 넣으면 화면이 작고 어색하다. App Store iPad는 세로다.
-- Play 맞춤 등록정보는 모두 그룹 애셋을 물려받아 따로 올리지 않는다.
-- 2번 기분 고르기 장은 기분 칸을 고르게 나눈 배치로 다시 찍었다(2026-11-30). Play 휴대폰은 바로 바꿨고, App Store `iphone-2`(아홉 언어)는 다음 iOS 배포 때 넣는다. 원본 `mood-sheet.png`도 새 배치다.
-
-| # | 화면 | 한국어 | 영어 | 일본어 |
-| --- | --- | --- | --- | --- |
-| 1 | 목록 | **한 줄**이면 / 오늘 일기 끝 — 바쁜 날에도 쓰기 쉬운 일기장 | One line, and today is done | 1行で今日の日記は完了 |
-| 2 | 기분 고르기(iPad 없음) | 오늘 **기분**을 / 골라보세요 — 15가지 기분 중에서 골라요 | Pick today's mood | 今日の気分を選べます |
-| 3 | 달력 | 그날의 기분이 / **달력**에 남아요 — 한 달 치 기분을 한눈에 봐요 | Your moods on a calendar | その日の気分がカレンダーに |
-| 4 | 달력 세 장(도형 / 클레이 얼굴 · Plus / 채소·과일 · Plus) | **기분 테마**를 / 취향대로 바꿔요 — 개성 넘치는 테마 9가지를 만나보세요 | Make your mood theme your own | 気分テーマを好みに変えられます |
-| 5 | 사진 일기 | **사진**과 함께 / 남겨요 — 한 편에 사진 10장까지 넣을 수 있어요 | Keep your day with photos | 写真と一緒に残せます |
-| 6 | 돌아보기 | 어떤 기분이 많았는지 / **돌아봐요** — 주별·월별·연별로 나눠볼 수 있어요 | Look back on your moods | どんな気分が多かったかふり返れます |
-| 7 | 테마 색 | 좋아하는 **색**으로 / 바꿔보세요 — 테마 색 7가지 중에서 골라요 | Make it your color | 好きな色に変えられます |
-| 8 | 백업 | 사진까지 / 내 **드라이브**에 백업해요 — 회원가입 없이 하루 한 번 자동으로 올려요 | Back up photos to your own Drive | 写真まで自分のドライブに |
+| 스토어 | 칸 | 크기 | 장 수 |
+| --- | --- | --- | --- |
+| App Store | iPhone medium | 1206×2622 | 8 |
+| App Store | iPhone large | 1320×2868 | 8 |
+| App Store | iPad 13" | 2064×2752 세로 | 7 |
+| Play | 휴대폰 | 1620×2880 | 8 |
+| Play | 7·10인치 태블릿 | 3840×2160 가로 | 7 |
 
 - Plus 테마에는 이름표에 "· Plus"를 붙인다. 따로 결제해야 하는 것을 스크린샷에서 알리라는 App Store 심사 지침 2.3.2 때문이다.
-- 4장 카드는 이름표와 카드 사이를 카드끼리 사이보다 좁게 둔다(사용자 지적). Play 가로 태블릿은 세 장을 나란히 놓는다.
-- 여섯 언어 문구는 `scripts/store/copy/{zh-Hant,zh-Hans,es,pt,de,fr}-main[-tab].txt`에 있다.
-
-만드는 법:
-1. 캡처: `sh scripts/store/store_shots.sh phone|ipad <UDID> <언어> [land] <결과 폴더>`. develop 개발 빌드를 견본 전용 시뮬레이터(iPhone 17 Pro Max, iPad Pro 13")에 깔고 찍는다. 스크립트가 `seed_ios.py … mood`, `seed_extra.py`로 견본을 넣고 `seed_prefs.py`로 백업을 켜고 맥락 팁을 본 것으로 둔다. Plus 테마는 실행 인자 `-diaryPlan PLUS`로 연다. 원본은 `docs/store/source/ios/<언어>/2.3.0/{phone,ipad,ipad-land}`에 둔다. 간체는 `2.5.0/` 아래다.
-2. 합성: `swift scripts/store/compose_screens.swift <캡처> <결과> <언어> <폭> <높이> <앞이름> scripts/store/copy/<언어>-main.txt`. iPad와 Play 태블릿은 `TABLET=port|land`와 `-tab.txt` 표를 쓴다. 기분 테마 장은 폰 캡처의 달력을 잘라 쓰므로 iPad 캡처에 폰 `cal-shape`·`cal-clay`·`cal-veggie`를 더한 폴더를 넘긴다.
+- Play 맞춤 등록정보는 그룹 그림을 물려받는다. "1일 1일기"의 영어·일본어만 자체 글과 그림이라 기본 등록정보를 바꿀 때 따로 바꾼다.
+- 만든 그림은 용량이 커서 저장소에 올리지 않는다. 틀은 Figma "시안 · 스토어 스크린샷 브랜드형" 구역에 있다. `docs/store/screens/`의 그림은 2.6.0까지 쓴 예전 틀이다.
+- 캡처: `sh scripts/store/store_shots.sh phone|ipad <UDID> <언어> [land] <결과 폴더>`. 개발 빌드를 견본 전용 시뮬레이터에 깔고 아홉 언어로 찍는다.
 
 ### 가로 그림(그래픽 이미지·헤더)
 
@@ -1280,7 +1271,7 @@ X·Threads·릴스에 올릴 세로 영상이다(1080×1920, 60fps, 5.8Mbps, 20.
 ### 번체 중국어(대만, zh-TW)
 
 - Play 이름: 1日1日記 - 心情日記・私密日記本 (18자)
-- Play 간단한 설명: 一行就寫完今天的日記。選擇當天的心情寫成心情日記，養成每天寫的習慣吧。 (35자)
+- Play 간단한 설명: 沒話寫的日子，選個心情就好；想寫很多的日子，再放上照片。一行也能寫的心情日記。 (39자)
 - App Store 이름: 1日1日記 - 簡單日記本 (13자)
 - App Store 부제: 每天一句，養成寫日記的習慣 (13자)
 - App Store 키워드 (83자):
@@ -1289,94 +1280,97 @@ X·Threads·릴스에 올릴 세로 영상이다(1080×1920, 60fps, 5.8Mbps, 20.
 寫日記,心情日記,情緒日記,照片日記,私密日記,感恩日記,一行日記,每日日記,日誌,手帳,記事本,心情,情緒,紀錄,照片,私密,密碼,上鎖,備份,感恩,回顧,生活紀錄
 ```
 
-App Store 홍보 문구 (67자)
+App Store 홍보 문구 (43자)
 
 ```text
-只要選個心情，今天的日記就開始了。
-寫一行就好，也可以加上照片和天氣。
-日記和照片只會存在你的裝置和你自己的 Google 雲端硬碟。
+日記寫著寫著，徽章也慢慢變多了。
+第一篇日記、整月全勤、初雪那天。
+下一枚會是什麼呢？
 ```
 
-Play 자세한 설명 (593자)
+Play 자세한 설명 (670자)
 
 ```text
-忙碌的日子，一行也能寫完今天的日記。
-選擇當天的心情就是心情日記，放進照片就是照片日記。
-只放必要功能的日記本，陪你養成每天寫的習慣。
+是不是也有一本寫了幾天就停下來的日記？
+1日1日記，只寫一行也可以。
+沒話寫的日子，選個心情就好；想說的很多時，就放上照片慢慢寫。
 
-<b>寫日記</b>
-• 加入照片、天氣和地點。每篇最多10張照片。
-• 從15種心情中選一種，記下這一天。
+<b>短短的也是日記</b>
+• 從15種心情中選出今天的心情，留下心情日記。
+• 每篇最多放10張照片，做成照片日記。
+• 可以自動填入今天的天氣和所在地點。
+• 寫到一半離開，草稿也會保留。
+
+<b>越寫越有趣</b>
+• 從第一篇日記到整月全勤，邊寫邊收集徽章。
+• 看看自己連續寫了幾天，也能分享給朋友。
+• 在你選的時間提醒你寫日記。
+
+<b>回頭看看</b>
+• 用一張月曆，看完整個月的心情。
+• 每週、每月、每年哪種心情最多，一看就知道。
+• 以前的日記，搜尋一下就找得到。
+• 不小心刪除的日記，30天內都能還原。
+
+<b>只有你能看</b>
+• 用密碼或生物辨識鎖定。
+• 不用註冊就能開始寫，日記和照片備份到你自己的 Google 雲端硬碟。
+• 換了裝置，還原備份就能接著寫。
+• 也能匯出成 PDF 或文字檔另外保存。
+
+<b>換成喜歡的樣子</b>
+• 有9種心情主題、7種主題顏色和11種字型可選，其中4種心情主題為 Plus 專屬。
 • 用文字顏色和螢光筆標出重點。
-• 書寫時會自動儲存草稿。
-
-<b>回顧過去</b>
-• 用列表或月曆，一眼看到過去的日記。
-• 用搜尋和收藏，快速找到想看的日記。
-• 看看每週、每月、每年哪種心情最多。
-• 不小心刪除了日記？30天內都能從垃圾桶還原。
-• 可將日記匯出成 PDF 或文字檔保存。
-
-<b>備份與鎖定</b>
-• 把日記和照片備份到你自己的 Google 雲端硬碟，也可以不用雲端硬碟，存成一個檔案。
-• 用密碼或生物辨識鎖定，只有你能看。
-
-<b>主題與畫面</b>
-• 從9種心情主題中選喜歡的圖案，其中4種為 Plus 專屬。
-• 可選擇7種主題顏色和11種字型。
-• 文字大小和深色模式也能依喜好調整。
-• 列表可用動態、卡片、照片格狀三種方式檢視。
 • 在平板上，列表和日記會並排顯示。
 
 <b>Plus（年或月訂閱）</b>
-• 無廣告寫日記。
-• 每篇最多加入30張照片。
-• 可再選4種心情主題。
-• 主題顏色可自由挑選。
-• 可使用核取清單和進階統計。
-• 列表中也會保留文字格式。
+• 沒有廣告，每篇最多可放30張照片。
+• 多4種心情主題，主題顏色也能自由挑選。
+• 可使用核取清單、進階統計，以及像書一樣排版的 PDF。
 • 只想移除廣告？也有一次性購買。
 
 聯絡我們：sjunh812@naver.com
 ```
 
-App Store 설명 (743자)
+App Store 설명 (821자)
 
 ```text
-一本只放必要功能的日記，忙碌的日子也能輕鬆寫。
-養成每天寫一篇的習慣吧。
+是不是也有一本寫了幾天就停下來的日記？
+1日1日記，只寫一行也可以。
+沒話寫的日子，選個心情就好；想說的很多時，就放上照片慢慢寫。
 
-寫日記
-• 加入照片、天氣和地點。每篇最多10張照片。
-• 從15種心情中選一種，記下這一天。
+短短的也是日記
+• 從15種心情中選出今天的心情，留下心情日記。
+• 每篇最多放10張照片，做成照片日記。
+• 可以自動填入今天的天氣和所在地點。
+• 寫到一半離開，草稿也會保留。
+
+越寫越有趣
+• 從第一篇日記到整月全勤，邊寫邊收集徽章。
+• 看看自己連續寫了幾天，也能分享給朋友。
+• 在你選的時間提醒你寫日記。
+
+回頭看看
+• 用一張月曆，看完整個月的心情。
+• 每週、每月、每年哪種心情最多，一看就知道。
+• 以前的日記，搜尋一下就找得到。
+• 不小心刪除的日記，30天內都能還原。
+
+只有你能看
+• 用密碼或生物辨識鎖定。
+• 不用註冊就能開始寫，日記和照片備份到你自己的 Google 雲端硬碟。
+• 換了裝置，還原備份就能接著寫。
+• 也能匯出成 PDF 或文字檔另外保存。
+
+換成喜歡的樣子
+• 有9種心情主題、7種主題顏色和11種字型可選，其中4種心情主題為 Plus 專屬。
 • 用文字顏色和螢光筆標出重點。
-• 書寫時會自動儲存草稿。
-
-回顧過去
-• 用列表或月曆，一眼看到過去的日記。
-• 用搜尋和收藏，快速找到想看的日記。
-• 看看每週、每月、每年哪種心情最多。
-• 不小心刪除了日記？30天內都能從垃圾桶還原。
-• 可將日記匯出成 PDF 或文字檔保存。
-
-備份與鎖定
-• 把日記和照片備份到你自己的 Google 雲端硬碟，也可以不用雲端硬碟，存成一個檔案。
-• 用密碼或生物辨識鎖定，只有你能看。
-
-主題與畫面
-• 從9種心情主題中選喜歡的圖案，其中4種為 Plus 專屬。
-• 可選擇7種主題顏色和11種字型。
-• 文字大小和深色模式也能依喜好調整。
-• 列表可用動態、卡片、照片格狀三種方式檢視。
 • 在 iPad 上，列表和日記會並排顯示。
 
 Plus（年或月訂閱）
-• 無廣告寫日記。
-• 每篇最多加入30張照片。
-• 可再選4種心情主題。
-• 主題顏色可自由挑選。
-• 可使用核取清單和進階統計。
-• 列表中也會保留文字格式。
+• 沒有廣告，每篇最多可放30張照片。
+• 多4種心情主題，主題顏色也能自由挑選。
+• 可使用核取清單、進階統計，以及像書一樣排版的 PDF。
 • 只想移除廣告？也有一次性購買。
 
 聯絡我們：sjunh812@naver.com
@@ -1394,7 +1388,7 @@ Plus（年或月訂閱）
 2.5.0 판(연속 기록)과 함께 App Store "중국어(간체)" 칸과 Play "중국어(간체) – zh-CN" 등록정보를 새로 열었다(2026-12-06). App Store는 2.5.0 판에 넣었고, Play는 등록정보를 초안으로 저장해 2.5.0 출시와 함께 검토에 보낸다. 간체 화면이 2.5.0부터라 먼저 내보내지 않는다. 번체 글을 글자 변환한 뒤 본토 낱말로 바꿨다(设备, 文件, 账号, 设置, 回收站, 日历, 字体). 원어민 검수 전이다.
 
 - Play 이름: 1日1日记 - 心情日记・私密日记本 (18자)
-- Play 간단한 설명: 一行就写完今天的日记。选择当天的心情写成心情日记，养成每天写的习惯吧。 (35자)
+- Play 간단한 설명: 没话写的日子，选个心情就好；想写很多的日子，再放上照片。一行也能写的心情日记。 (39자)
 - App Store 이름: 1日1日记 - 心情日记・私密日记本 (18자). 번체 이름과 글자가 달라 따로 잡힌다.
 - App Store 부제: 选个心情，一行写完的照片日记 (14자)
 - App Store 키워드 (65자):
@@ -1403,94 +1397,97 @@ Plus（年或月訂閱）
 写日记,情绪日记,照片日记,密码日记,日记本,一行日记,每日日记,日志,手帐,记事本,情绪,记录,密码,上锁,回顾,生活记录,习惯
 ```
 
-App Store 홍보 문구 (67자)
+App Store 홍보 문구 (43자)
 
 ```text
-只要选个心情，今天的日记就开始了。
-写一行就好，也可以加上照片和天气。
-日记和照片只会存在你的设备和你自己的 Google 云端硬盘。
+日记写着写着，徽章也慢慢变多了。
+第一篇日记、整月全勤、初雪那天。
+下一枚会是什么呢？
 ```
 
-Play 자세한 설명 (594자)
+Play 자세한 설명 (671자)
 
 ```text
-忙碌的日子，一行也能写完今天的日记。
-选择当天的心情就是心情日记，放进照片就是照片日记。
-只放必要功能的日记本，陪你养成每天写的习惯。
+是不是也有一本写了几天就停下来的日记？
+1日1日记，只写一行也可以。
+没话写的日子，选个心情就好；想说的很多时，就放上照片慢慢写。
 
-<b>写日记</b>
-• 加入照片、天气和地点。每篇最多10张照片。
-• 从15种心情中选一种，记下这一天。
+<b>短短的也是日记</b>
+• 从15种心情中选出今天的心情，留下心情日记。
+• 每篇最多放10张照片，做成照片日记。
+• 可以自动填入今天的天气和所在地点。
+• 写到一半离开，草稿也会保留。
+
+<b>越写越有趣</b>
+• 从第一篇日记到整月全勤，边写边收集徽章。
+• 看看自己连续写了几天，也能分享给朋友。
+• 在你选的时间提醒你写日记。
+
+<b>回头看看</b>
+• 用一张日历，看完整个月的心情。
+• 每周、每月、每年哪种心情最多，一看就知道。
+• 以前的日记，搜索一下就找得到。
+• 不小心删除的日记，30天内都能恢复。
+
+<b>只有你能看</b>
+• 用密码或生物识别锁定。
+• 不用注册就能开始写，日记和照片备份到你自己的 Google 云端硬盘。
+• 换了设备，恢复备份就能接着写。
+• 也能导出为 PDF 或文本文件另外保存。
+
+<b>换成喜欢的样子</b>
+• 有9种心情主题、7种主题颜色和11种字体可选，其中4种心情主题为 Plus 专属。
 • 用文字颜色和荧光笔标出重点。
-• 书写时会自动保存草稿。
-
-<b>回顾过去</b>
-• 用列表或日历，一眼看到过去的日记。
-• 用搜索和收藏，快速找到想看的日记。
-• 看看每周、每月、每年哪种心情最多。
-• 不小心删除了日记？30天内都能从回收站恢复。
-• 可将日记导出为 PDF 或文本文件保存。
-
-<b>备份与锁定</b>
-• 把日记和照片备份到你自己的 Google 云端硬盘，也可以不用云端硬盘，存成一个文件。
-• 用密码或生物识别锁定，只有你能看。
-
-<b>主题与显示</b>
-• 从9种心情主题中选喜欢的图案，其中4种为 Plus 专属。
-• 可选择7种主题颜色和11种字体。
-• 文字大小和深色模式也能按喜好调整。
-• 列表可用动态、卡片、照片网格三种方式查看。
 • 在平板上，列表和日记会并排显示。
 
 <b>Plus（年或月订阅）</b>
-• 无广告写日记。
-• 每篇最多加入30张照片。
-• 可再选4种心情主题。
-• 主题颜色可自由挑选。
-• 可使用待办清单和高级统计。
-• 列表中也会保留文字格式。
+• 没有广告，每篇最多可放30张照片。
+• 多4种心情主题，主题颜色也能自由挑选。
+• 可使用待办清单、高级统计，以及像书一样排版的 PDF。
 • 只想移除广告？也有一次性购买。
 
 联系我们：sjunh812@naver.com
 ```
 
-App Store 설명 (744자)
+App Store 설명 (819자)
 
 ```text
-一本只放必要功能的日记，忙碌的日子也能轻松写。
-养成每天写一篇的习惯吧。
+是不是也有一本写了几天就停下来的日记？
+1日1日记，只写一行也可以。
+没话写的日子，选个心情就好；想说的很多时，就放上照片慢慢写。
 
-写日记
-• 加入照片、天气和地点。每篇最多10张照片。
-• 从15种心情中选一种，记下这一天。
+短短的也是日记
+• 从15种心情中选出今天的心情，留下心情日记。
+• 每篇最多放10张照片，做成照片日记。
+• 可以自动填入今天的天气和所在地点。
+• 写到一半离开，草稿也会保留。
+
+越写越有趣
+• 从第一篇日记到整月全勤，边写边收集徽章。
+• 看看自己连续写了几天，也能分享给朋友。
+• 在你选的时间提醒你写日记。
+
+回头看看
+• 用一张日历，看完整个月的心情。
+• 每周、每月、每年哪种心情最多，一看就知道。
+• 以前的日记，搜索一下就找得到。
+• 不小心删除的日记，30天内都能恢复。
+
+只有你能看
+• 用密码或生物识别锁定。
+• 不用注册就能开始写，日记和照片备份到你自己的 Google 云端硬盘。
+• 换了设备，恢复备份就能接着写。
+• 也能导出为 PDF 或文本文件另外保存。
+
+换成喜欢的样子
+• 有9种心情主题、7种主题颜色和11种字体可选，其中4种心情主题为 Plus 专属。
 • 用文字颜色和荧光笔标出重点。
-• 书写时会自动保存草稿。
-
-回顾过去
-• 用列表或日历，一眼看到过去的日记。
-• 用搜索和收藏，快速找到想看的日记。
-• 看看每周、每月、每年哪种心情最多。
-• 不小心删除了日记？30天内都能从回收站恢复。
-• 可将日记导出为 PDF 或文本文件保存。
-
-备份与锁定
-• 把日记和照片备份到你自己的 Google 云端硬盘，也可以不用云端硬盘，存成一个文件。
-• 用密码或生物识别锁定，只有你能看。
-
-主题与显示
-• 从9种心情主题中选喜欢的图案，其中4种为 Plus 专属。
-• 可选择7种主题颜色和11种字体。
-• 文字大小和深色模式也能按喜好调整。
-• 列表可用动态、卡片、照片网格三种方式查看。
 • 在 iPad 上，列表和日记会并排显示。
 
 Plus（年或月订阅）
-• 无广告写日记。
-• 每篇最多加入30张照片。
-• 可再选4种心情主题。
-• 主题颜色可自由挑选。
-• 可使用待办清单和高级统计。
-• 列表中也会保留文字格式。
+• 没有广告，每篇最多可放30张照片。
+• 多4种心情主题，主题颜色也能自由挑选。
+• 可使用待办清单、高级统计，以及像书一样排版的 PDF。
 • 只想移除广告？也有一次性购买。
 
 联系我们：sjunh812@naver.com
@@ -1509,7 +1506,7 @@ Plus（年或月订阅）
 ### 스페인어(중남미 중립, es-MX·es-419, tú)
 
 - Play 이름: 1 Day 1 Diary: Diario personal (30자)
-- Play 간단한 설명: Tu diario en una línea. Elige tu ánimo y crea tu diario de emociones día a día. (79자)
+- Play 간단한 설명: ¿Nada que contar? Elige cómo te sientes. ¿Mucho que contar? Agrega fotos. (73자)
 - App Store 이름: 1Day1Diary - Diario simple (26자)
 - App Store 부제: Crea el hábito de escribir (26자)
 - App Store 키워드 (97자):
@@ -1518,94 +1515,97 @@ Plus（年或月订阅）
 personal,íntimo,journal,ánimo,emociones,notas,fotos,privado,secreto,contraseña,gratitud,recuerdos
 ```
 
-App Store 홍보 문구 (170자)
+App Store 홍보 문구 (129자)
 
 ```text
-Elige tu ánimo y tu diario de hoy ya empezó.
-Quédate en una línea o agrega fotos y el clima.
-Tu diario y tus fotos se guardan solo en tu dispositivo y en tu Google Drive.
+Escribe y verás cómo se van sumando las insignias.
+Tu primera entrada, un mes perfecto, la primera nevada.
+¿Cuál será la próxima?
 ```
 
-Play 자세한 설명 (1686자)
+Play 자세한 설명 (1852자)
 
 ```text
-Incluso en días ocupados, una línea basta para tu diario de hoy.
-Elige tu ánimo y tendrás un diario de emociones. Agrega fotos y será un diario con fotos.
-Un diario personal con lo esencial para crear el hábito de escribir cada día.
+¿También tienes un diario que dejaste a los pocos días?
+En 1Day1Diary basta con una línea.
+Si no hay mucho que contar, elige solo tu ánimo. Si hay mucho, agrega fotos y escribe todo lo que quieras.
 
-<b>Escribe</b>
-• Agrega fotos, clima y lugar. Hasta 10 fotos por entrada.
-• Marca el día con uno de 15 estados de ánimo.
+<b>Escribe poco, también vale</b>
+• Elige entre 15 estados de ánimo y crea tu diario de emociones.
+• Agrega hasta 10 fotos por entrada y haz un diario con fotos.
+• Completa automáticamente el clima de hoy y el lugar donde estás.
+• Si sales a mitad de una entrada, el borrador se guarda.
+
+<b>Anímate a seguir</b>
+• Gana insignias, desde tu primera entrada hasta un mes perfecto.
+• Mira cuántos días seguidos llevas escribiendo y compártelo con tus amigos.
+• Recibe un recordatorio a la hora que elijas.
+
+<b>Vuelve a esos días</b>
+• Mira los ánimos de todo un mes en un solo calendario.
+• Descubre cuáles se repitieron más cada semana, mes y año.
+• Encuentra una entrada antigua en segundos con la búsqueda.
+• ¿Borraste algo por error? Tienes 30 días para restaurarlo.
+
+<b>Solo para ti</b>
+• Bloquea tu diario con un código o biometría.
+• Empieza sin registrarte y guarda una copia de tus entradas y fotos en tu propio Google Drive.
+• ¿Cambias de dispositivo? Restaura la copia y sigue donde te quedaste.
+• Exporta tu diario en PDF o archivo de texto para conservarlo.
+
+<b>A tu gusto</b>
+• Elige entre 9 temas de ánimo, 7 colores de tema y 11 fuentes. 4 de los temas de ánimo son exclusivos de Plus.
 • Destaca lo importante con color del texto y resaltado.
-• Tu borrador se guarda automáticamente mientras escribes.
-
-<b>Mira atrás</b>
-• Ve tus entradas pasadas de un vistazo, en una lista o en un calendario.
-• Encuentra cualquier entrada rápido con la búsqueda y los favoritos.
-• Descubre qué estados de ánimo predominaron cada semana, mes y año.
-• ¿Borraste una entrada por error? Restáurala desde la papelera en un plazo de 30 días.
-• Exporta tu diario en PDF o archivo de texto para guardarlo.
-
-<b>Copia de seguridad y bloqueo</b>
-• Haz una copia de seguridad de tus entradas y fotos en tu propio Google Drive, o guárdalas en un solo archivo sin Drive.
-• Bloquea la app con un código o biometría para que solo tú puedas leerla.
-
-<b>Temas y pantalla</b>
-• Elige entre 9 temas de ánimo el que más te guste. 4 son exclusivos de Plus.
-• Elige entre 7 colores de tema y 11 fuentes.
-• Ajusta el tamaño del texto y el modo oscuro a tu gusto.
-• Ve tu lista como feed, tarjetas o cuadrícula de fotos.
-• En tablets, la lista y la entrada se muestran lado a lado.
+• En tablets, ve la lista y la entrada lado a lado.
 
 <b>Plus (suscripción anual o mensual)</b>
-• Escribe sin anuncios.
-• Agrega hasta 30 fotos por entrada.
-• Elige entre 4 temas de ánimo más.
-• Elige el color de tema que quieras.
-• Usa listas de tareas y estadísticas avanzadas.
-• Conserva el formato del texto también en la lista.
+• Escribe sin anuncios y agrega hasta 30 fotos por entrada.
+• Disfruta de 4 temas de ánimo más y elige el color de tema que quieras.
+• Usa listas de tareas, estadísticas avanzadas y PDF con diseño de libro.
 • ¿Solo quieres quitar los anuncios? También hay una compra única.
 
 Contacto: sjunh812@naver.com
 ```
 
-App Store 설명 (1995자)
+App Store 설명 (2180자)
 
 ```text
-Un diario con solo lo que necesitas, para que escribir sea fácil incluso en los días ocupados.
-Crea el hábito de escribir una entrada al día.
+¿También tienes un diario que dejaste a los pocos días?
+En 1Day1Diary basta con una línea.
+Si no hay mucho que contar, elige solo tu ánimo. Si hay mucho, agrega fotos y escribe todo lo que quieras.
 
-Escribe
-• Agrega fotos, clima y lugar. Hasta 10 fotos por entrada.
-• Marca el día con uno de 15 estados de ánimo.
+Escribe poco, también vale
+• Elige entre 15 estados de ánimo y crea tu diario de emociones.
+• Agrega hasta 10 fotos por entrada y haz un diario con fotos.
+• Completa automáticamente el clima de hoy y el lugar donde estás.
+• Si sales a mitad de una entrada, el borrador se guarda.
+
+Anímate a seguir
+• Gana insignias, desde tu primera entrada hasta un mes perfecto.
+• Mira cuántos días seguidos llevas escribiendo y compártelo con tus amigos.
+• Recibe un recordatorio a la hora que elijas.
+
+Vuelve a esos días
+• Mira los ánimos de todo un mes en un solo calendario.
+• Descubre cuáles se repitieron más cada semana, mes y año.
+• Encuentra una entrada antigua en segundos con la búsqueda.
+• ¿Borraste algo por error? Tienes 30 días para restaurarlo.
+
+Solo para ti
+• Bloquea tu diario con un código o biometría.
+• Empieza sin registrarte y guarda una copia de tus entradas y fotos en tu propio Google Drive.
+• ¿Cambias de dispositivo? Restaura la copia y sigue donde te quedaste.
+• Exporta tu diario en PDF o archivo de texto para conservarlo.
+
+A tu gusto
+• Elige entre 9 temas de ánimo, 7 colores de tema y 11 fuentes. 4 de los temas de ánimo son exclusivos de Plus.
 • Destaca lo importante con color del texto y resaltado.
-• Tu borrador se guarda automáticamente mientras escribes.
-
-Mira atrás
-• Ve tus entradas pasadas de un vistazo, en una lista o en un calendario.
-• Encuentra cualquier entrada rápido con la búsqueda y los favoritos.
-• Descubre qué estados de ánimo predominaron cada semana, mes y año.
-• ¿Borraste una entrada por error? Restáurala desde la papelera en un plazo de 30 días.
-• Exporta tu diario en PDF o archivo de texto para guardarlo.
-
-Copia de seguridad y bloqueo
-• Haz una copia de seguridad de tus entradas y fotos en tu propio Google Drive, o guárdalas en un solo archivo sin Drive.
-• Bloquea la app con un código o biometría para que solo tú puedas leerla.
-
-Temas y pantalla
-• Elige entre 9 temas de ánimo el que más te guste. 4 son exclusivos de Plus.
-• Elige entre 7 colores de tema y 11 fuentes.
-• Ajusta el tamaño del texto y el modo oscuro a tu gusto.
-• Ve tu lista como feed, tarjetas o cuadrícula de fotos.
-• En iPad, la lista y la entrada se muestran lado a lado.
+• En iPad, ve la lista y la entrada lado a lado.
 
 Plus (suscripción anual o mensual)
-• Escribe sin anuncios.
-• Agrega hasta 30 fotos por entrada.
-• Elige entre 4 temas de ánimo más.
-• Elige el color de tema que quieras.
-• Usa listas de tareas y estadísticas avanzadas.
-• Conserva el formato del texto también en la lista.
+• Escribe sin anuncios y agrega hasta 30 fotos por entrada.
+• Disfruta de 4 temas de ánimo más y elige el color de tema que quieras.
+• Usa listas de tareas, estadísticas avanzadas y PDF con diseño de libro.
 • ¿Solo quieres quitar los anuncios? También hay una compra única.
 
 Contacto: sjunh812@naver.com
@@ -1621,7 +1621,7 @@ Política de privacidad: https://sjunh812.pages.dev/en/1day1diary/privacy/
 ### 브라질 포르투갈어(pt-BR, você)
 
 - Play 이름: 1 Day 1 Diary: Diário pessoal (29자)
-- Play 간단한 설명: Seu diário em uma linha. Escolha o humor e crie seu diário de emoções todo dia. (79자)
+- Play 간단한 설명: Sem assunto? Escolha só o humor. Muito para contar? Coloque fotos também. (73자)
 - App Store 이름: 1Day1Diary - Diário simples (27자)
 - App Store 부제: Crie o hábito de escrever (25자)
 - App Store 키워드 (88자):
@@ -1630,94 +1630,97 @@ Política de privacidad: https://sjunh812.pages.dev/en/1day1diary/privacy/
 pessoal,journal,humor,emoções,notas,fotos,privado,secreto,senha,gratidão,memórias,rotina
 ```
 
-App Store 홍보 문구 (168자)
+App Store 홍보 문구 (128자)
 
 ```text
-Escolha seu humor e o diário de hoje já começou.
-Fique em uma linha ou adicione fotos e o clima.
-Seu diário e suas fotos ficam só no seu aparelho e no seu Google Drive.
+Continue escrevendo e as insígnias vão se acumulando.
+A primeira entrada, um mês completo, a primeira neve.
+Qual será a próxima?
 ```
 
-Play 자세한 설명 (1573자)
+Play 자세한 설명 (1741자)
 
 ```text
-Mesmo nos dias corridos, uma linha basta para o diário de hoje.
-Escolha seu humor e ele vira um diário de emoções. Adicione fotos e vira um diário com fotos.
-Um diário pessoal só com o essencial para criar o hábito de escrever todo dia.
+Você também já começou um diário e parou dias depois?
+No 1Day1Diary, uma linha já basta.
+Sem muito para contar? Escolha só o humor. Tem muita coisa? Coloque fotos e escreva à vontade.
 
-<b>Escreva</b>
-• Adicione fotos, clima e local. Até 10 fotos por entrada.
-• Marque o dia com um dos 15 humores.
-• Realce o que importa com cor do texto e destaque.
-• Seu rascunho é salvo automaticamente enquanto você escreve.
+<b>Pode ser curtinho</b>
+• Escolha entre 15 humores e crie seu diário de emoções.
+• Coloque até 10 fotos por entrada e faça um diário com fotos.
+• Preencha automaticamente o clima de hoje e o lugar onde você está.
+• Saiu no meio da escrita? O rascunho fica salvo.
 
-<b>Relembre</b>
-• Veja entradas antigas num relance, em lista ou no calendário.
-• Encontre qualquer entrada rápido com a busca e os favoritos.
-• Veja quais humores mais apareceram em cada semana, mês e ano.
-• Apagou uma entrada sem querer? Restaure da lixeira em até 30 dias.
+<b>Vontade de continuar</b>
+• Ganhe insígnias, da primeira entrada a um mês completo.
+• Veja há quantos dias seguidos você escreve e compartilhe com os amigos.
+• Receba um lembrete no horário que escolher.
+
+<b>Reveja seus dias</b>
+• Veja os humores do mês inteiro em um só calendário.
+• Descubra quais apareceram mais em cada semana, mês e ano.
+• Encontre uma entrada antiga em segundos com a busca.
+• Apagou sem querer? Dá para restaurar em até 30 dias.
+
+<b>Só para você</b>
+• Bloqueie seu diário com senha ou biometria.
+• Comece sem cadastro e faça backup das entradas e fotos no seu próprio Google Drive.
+• Trocou de aparelho? Restaure o backup e continue de onde parou.
 • Exporte seu diário em PDF ou arquivo de texto para guardar.
 
-<b>Backup e bloqueio</b>
-• Faça backup das entradas e fotos no seu próprio Google Drive, ou guarde tudo em um único arquivo, sem o Drive.
-• Bloqueie o app com senha ou biometria para que só você possa ler.
-
-<b>Temas e tela</b>
-• Escolha entre 9 temas de humor o que mais combina com você. 4 são exclusivos do Plus.
-• Escolha entre 7 cores de tema e 11 fontes.
-• Ajuste o tamanho do texto e o modo escuro do seu jeito.
-• Veja a lista como feed, cartões ou grade de fotos.
-• Em tablets, a lista e a entrada aparecem lado a lado.
+<b>Do seu jeito</b>
+• Escolha entre 9 temas de humor, 7 cores de tema e 11 fontes. 4 dos temas de humor são exclusivos do Plus.
+• Realce o que importa com cor do texto e destaque.
+• Em tablets, veja a lista e a entrada lado a lado.
 
 <b>Plus (assinatura anual ou mensal)</b>
-• Escreva sem anúncios.
-• Adicione até 30 fotos por entrada.
-• Escolha entre mais 4 temas de humor.
-• Escolha a cor do tema que quiser.
-• Use checklists e estatísticas avançadas.
-• Veja a formatação do texto também na lista.
+• Escreva sem anúncios e coloque até 30 fotos por entrada.
+• Tenha mais 4 temas de humor e escolha a cor de tema que quiser.
+• Use checklists, estatísticas avançadas e PDF com visual de livro.
 • Só quer remover os anúncios? Também há uma compra única.
 
 Contato: sjunh812@naver.com
 ```
 
-App Store 설명 (1877자)
+App Store 설명 (2068자)
 
 ```text
-Um diário só com o que você precisa, para escrever com facilidade até nos dias corridos.
-Crie o hábito de escrever uma entrada por dia.
+Você também já começou um diário e parou dias depois?
+No 1Day1Diary, uma linha já basta.
+Sem muito para contar? Escolha só o humor. Tem muita coisa? Coloque fotos e escreva à vontade.
 
-Escreva
-• Adicione fotos, clima e local. Até 10 fotos por entrada.
-• Marque o dia com um dos 15 humores.
-• Realce o que importa com cor do texto e destaque.
-• Seu rascunho é salvo automaticamente enquanto você escreve.
+Pode ser curtinho
+• Escolha entre 15 humores e crie seu diário de emoções.
+• Coloque até 10 fotos por entrada e faça um diário com fotos.
+• Preencha automaticamente o clima de hoje e o lugar onde você está.
+• Saiu no meio da escrita? O rascunho fica salvo.
 
-Relembre
-• Veja entradas antigas num relance, em lista ou no calendário.
-• Encontre qualquer entrada rápido com a busca e os favoritos.
-• Veja quais humores mais apareceram em cada semana, mês e ano.
-• Apagou uma entrada sem querer? Restaure da lixeira em até 30 dias.
+Vontade de continuar
+• Ganhe insígnias, da primeira entrada a um mês completo.
+• Veja há quantos dias seguidos você escreve e compartilhe com os amigos.
+• Receba um lembrete no horário que escolher.
+
+Reveja seus dias
+• Veja os humores do mês inteiro em um só calendário.
+• Descubra quais apareceram mais em cada semana, mês e ano.
+• Encontre uma entrada antiga em segundos com a busca.
+• Apagou sem querer? Dá para restaurar em até 30 dias.
+
+Só para você
+• Bloqueie seu diário com senha ou biometria.
+• Comece sem cadastro e faça backup das entradas e fotos no seu próprio Google Drive.
+• Trocou de aparelho? Restaure o backup e continue de onde parou.
 • Exporte seu diário em PDF ou arquivo de texto para guardar.
 
-Backup e bloqueio
-• Faça backup das entradas e fotos no seu próprio Google Drive, ou guarde tudo em um único arquivo, sem o Drive.
-• Bloqueie o app com senha ou biometria para que só você possa ler.
-
-Temas e tela
-• Escolha entre 9 temas de humor o que mais combina com você. 4 são exclusivos do Plus.
-• Escolha entre 7 cores de tema e 11 fontes.
-• Ajuste o tamanho do texto e o modo escuro do seu jeito.
-• Veja a lista como feed, cartões ou grade de fotos.
-• No iPad, a lista e a entrada aparecem lado a lado.
+Do seu jeito
+• Escolha entre 9 temas de humor, 7 cores de tema e 11 fontes. 4 dos temas de humor são exclusivos do Plus.
+• Realce o que importa com cor do texto e destaque.
+• No iPad, veja a lista e a entrada lado a lado.
 
 Plus (assinatura anual ou mensal)
-• Escreva sem anúncios.
-• Adicione até 30 fotos por entrada.
-• Escolha entre mais 4 temas de humor.
-• Escolha a cor do tema que quiser.
-• Use checklists e estatísticas avançadas.
-• Veja a formatação do texto também na lista.
+• Escreva sem anúncios e coloque até 30 fotos por entrada.
+• Tenha mais 4 temas de humor e escolha a cor de tema que quiser.
+• Use checklists, estatísticas avançadas e PDF com visual de livro.
 • Só quer remover os anúncios? Também há uma compra única.
 
 Contato: sjunh812@naver.com
@@ -1733,7 +1736,7 @@ Política de Privacidade: https://sjunh812.pages.dev/en/1day1diary/privacy/
 ### 독일어(de-DE, du)
 
 - Play 이름: 1 Day 1 Diary – Tagebuch-App (28자)
-- Play 간단한 설명: Dein Tagebuch in einer Zeile. Wähle deine Stimmung für dein Stimmungstagebuch. (78자)
+- Play 간단한 설명: Nichts zu erzählen? Wähl nur deine Stimmung. Viel erlebt? Nimm Fotos dazu. (74자)
 - App Store 이름: 1Day1Diary: Einfaches Tagebuch (30자)
 - App Store 부제: Jeden Tag eine Zeile schreiben (30자)
 - App Store 키워드 (92자):
@@ -1742,95 +1745,98 @@ Política de Privacidade: https://sjunh812.pages.dev/en/1day1diary/privacy/
 journal,stimmung,gefühle,notizen,fotos,privat,geheim,passwort,dankbarkeit,tracker,persönlich
 ```
 
-App Store 홍보 문구 (160자)
+App Store 홍보 문구 (145자)
 
 ```text
-Wähle deine Stimmung – schon beginnt dein Tagebuch.
-Eine Zeile reicht, gern auch mit Fotos und Wetter.
-Alles bleibt auf deinem Gerät und in deinem Google Drive.
+Schreib weiter, und nach und nach kommen Abzeichen dazu.
+Der erste Eintrag, ein voller Monat, der erste Schnee.
+Welches bekommst du als Nächstes?
 ```
 
-Play 자세한 설명 (1666자)
+Play 자세한 설명 (1879자)
 
 ```text
-Auch an vollen Tagen reicht eine Zeile für dein Tagebuch.
-Wähle deine Stimmung, und es wird ein Stimmungstagebuch. Füge Fotos hinzu, und es wird ein Fototagebuch.
-Ein Tagebuch mit dem Nötigsten, damit Schreiben zur täglichen Gewohnheit wird.
+Hast du auch ein Tagebuch, das nach ein paar Tagen liegen blieb?
+Bei 1Day1Diary reicht eine einzige Zeile.
+Nichts zu erzählen? Wähl nur deine Stimmung. Viel erlebt? Nimm Fotos dazu und schreib drauflos.
 
-<b>Schreiben</b>
-• Füge Fotos, Wetter und Ort hinzu. Bis zu 10 Fotos pro Eintrag.
-• Halte den Tag mit einer von 15 Stimmungen fest.
-• Hebe Wichtiges mit Textfarbe und Markierung hervor.
-• Dein Entwurf wird beim Schreiben automatisch gespeichert.
+<b>Kurz ist völlig okay</b>
+• Wähle aus 15 Stimmungen und führe dein Stimmungstagebuch.
+• Füge bis zu 10 Fotos pro Eintrag hinzu und mach daraus ein Fototagebuch.
+• Lass das heutige Wetter und deinen Ort automatisch eintragen.
+• Mittendrin aufgehört? Dein Entwurf bleibt gespeichert.
+
+<b>Dranbleiben macht Spaß</b>
+• Sammle Abzeichen, vom ersten Eintrag bis zum vollen Monat.
+• Sieh, wie viele Tage in Folge du schon schreibst, und teile es mit Freunden.
+• Lass dich zu deiner Wunschzeit ans Schreiben erinnern.
 
 <b>Zurückblicken</b>
-• Sieh frühere Einträge auf einen Blick, als Liste oder im Kalender.
-• Finde jeden Eintrag schnell über die Suche und deine Favoriten.
-• Sieh, welche Stimmungen pro Woche, Monat und Jahr am häufigsten waren.
-• Aus Versehen gelöscht? Hol den Eintrag innerhalb von 30 Tagen aus dem Papierkorb zurück.
+• Sieh die Stimmungen eines ganzen Monats in einem Kalender.
+• Finde heraus, welche pro Woche, Monat und Jahr am häufigsten waren.
+• Alte Einträge findest du über die Suche in Sekunden.
+• Aus Versehen gelöscht? 30 Tage lang kannst du Einträge wiederherstellen.
+
+<b>Nur für dich</b>
+• Sperre dein Tagebuch mit Code oder Biometrie.
+• Leg ohne Konto los und sichere Einträge und Fotos in deinem eigenen Google Drive.
+• Neues Gerät? Stell dein Backup wieder her und schreib einfach weiter.
 • Exportiere dein Tagebuch als PDF oder Textdatei.
 
-<b>Backup und Sperre</b>
-• Sichere Einträge und Fotos in deinem eigenen Google Drive oder bewahre sie ohne Drive in einer einzigen Datei auf.
-• Sperre die App mit Code oder Biometrie, damit nur du sie lesen kannst.
-
-<b>Designs und Anzeige</b>
-• Wähle aus 9 Stimmungsthemen das, das dir gefällt. 4 davon gibt es mit Plus.
-• Wähle aus 7 Designfarben und 11 Schriften.
-• Passe Textgröße und dunklen Modus nach deinem Geschmack an.
-• Zeige deine Liste als Feed, Karten oder Fotoraster an.
+<b>Ganz nach deinem Geschmack</b>
+• Wähle aus 9 Stimmungsthemen, 7 Designfarben und 11 Schriften. 4 der Stimmungsthemen gibt es mit Plus.
+• Hebe Wichtiges mit Textfarbe und Markierung hervor.
 • Auf Tablets stehen Liste und Eintrag nebeneinander.
 
 <b>Plus (Jahres- oder Monatsabo)</b>
-• Schreib ohne Werbung.
-• Füge bis zu 30 Fotos pro Eintrag hinzu.
-• Wähle aus 4 weiteren Stimmungsthemen.
-• Wähle deine eigene Designfarbe.
-• Nutze Checklisten und die erweiterte Statistik.
-• Sieh die Textformatierung auch in der Liste.
-• Nur die Werbung loswerden? Dafür gibt es auch einen Einmalkauf.
+• Schreib ohne Werbung und füge bis zu 30 Fotos pro Eintrag hinzu.
+• Freu dich auf 4 weitere Stimmungsthemen und wähle deine eigene Designfarbe.
+• Nutze Checklisten, die erweiterte Statistik und PDFs im Buchdesign.
+• Nur die Werbung stört? Die kannst du mit einem einmaligen Kauf entfernen.
 
 Kontakt: sjunh812@naver.com
 ```
 
-App Store 설명 (1998자)
+App Store 설명 (2231자)
 
 ```text
-Ein Tagebuch mit genau dem, was du brauchst, damit das Schreiben auch an vollen Tagen leichtfällt.
-Gewöhn dir an, jeden Tag einen Eintrag zu schreiben.
+Hast du auch ein Tagebuch, das nach ein paar Tagen liegen blieb?
+Bei 1Day1Diary reicht eine einzige Zeile.
+Nichts zu erzählen? Wähl nur deine Stimmung. Viel erlebt? Nimm Fotos dazu und schreib drauflos.
 
-Schreiben
-• Füge Fotos, Wetter und Ort hinzu. Bis zu 10 Fotos pro Eintrag.
-• Halte den Tag mit einer von 15 Stimmungen fest.
-• Hebe Wichtiges mit Textfarbe und Markierung hervor.
-• Dein Entwurf wird beim Schreiben automatisch gespeichert.
+Kurz ist völlig okay
+• Wähle aus 15 Stimmungen und führe dein Stimmungstagebuch.
+• Füge bis zu 10 Fotos pro Eintrag hinzu und mach daraus ein Fototagebuch.
+• Lass das heutige Wetter und deinen Ort automatisch eintragen.
+• Mittendrin aufgehört? Dein Entwurf bleibt gespeichert.
+
+Dranbleiben macht Spaß
+• Sammle Abzeichen, vom ersten Eintrag bis zum vollen Monat.
+• Sieh, wie viele Tage in Folge du schon schreibst, und teile es mit Freunden.
+• Lass dich zu deiner Wunschzeit ans Schreiben erinnern.
 
 Zurückblicken
-• Sieh frühere Einträge auf einen Blick, als Liste oder im Kalender.
-• Finde jeden Eintrag schnell über die Suche und deine Favoriten.
-• Sieh, welche Stimmungen pro Woche, Monat und Jahr am häufigsten waren.
-• Aus Versehen gelöscht? Hol den Eintrag innerhalb von 30 Tagen aus dem Papierkorb zurück.
+• Sieh die Stimmungen eines ganzen Monats in einem Kalender.
+• Finde heraus, welche pro Woche, Monat und Jahr am häufigsten waren.
+• Alte Einträge findest du über die Suche in Sekunden.
+• Aus Versehen gelöscht? 30 Tage lang kannst du Einträge wiederherstellen.
+
+Nur für dich
+• Sperre dein Tagebuch mit Code oder Biometrie.
+• Leg ohne Konto los und sichere Einträge und Fotos in deinem eigenen Google Drive.
+• Neues Gerät? Stell dein Backup wieder her und schreib einfach weiter.
 • Exportiere dein Tagebuch als PDF oder Textdatei.
 
-Backup und Sperre
-• Sichere Einträge und Fotos in deinem eigenen Google Drive oder bewahre sie ohne Drive in einer einzigen Datei auf.
-• Sperre die App mit Code oder Biometrie, damit nur du sie lesen kannst.
-
-Designs und Anzeige
-• Wähle aus 9 Stimmungsthemen das, das dir gefällt. 4 davon gibt es mit Plus.
-• Wähle aus 7 Designfarben und 11 Schriften.
-• Passe Textgröße und dunklen Modus nach deinem Geschmack an.
-• Zeige deine Liste als Feed, Karten oder Fotoraster an.
+Ganz nach deinem Geschmack
+• Wähle aus 9 Stimmungsthemen, 7 Designfarben und 11 Schriften. 4 der Stimmungsthemen gibt es mit Plus.
+• Hebe Wichtiges mit Textfarbe und Markierung hervor.
 • Auf dem iPad stehen Liste und Eintrag nebeneinander.
 
 Plus (Jahres- oder Monatsabo)
-• Schreib ohne Werbung.
-• Füge bis zu 30 Fotos pro Eintrag hinzu.
-• Wähle aus 4 weiteren Stimmungsthemen.
-• Wähle deine eigene Designfarbe.
-• Nutze Checklisten und die erweiterte Statistik.
-• Sieh die Textformatierung auch in der Liste.
-• Nur die Werbung loswerden? Dafür gibt es auch einen Einmalkauf.
+• Schreib ohne Werbung und füge bis zu 30 Fotos pro Eintrag hinzu.
+• Freu dich auf 4 weitere Stimmungsthemen und wähle deine eigene Designfarbe.
+• Nutze Checklisten, die erweiterte Statistik und PDFs im Buchdesign.
+• Nur die Werbung stört? Die kannst du mit einem einmaligen Kauf entfernen.
 
 Kontakt: sjunh812@naver.com
 
@@ -1845,7 +1851,7 @@ Datenschutzerklärung: https://sjunh812.pages.dev/en/1day1diary/privacy/
 ### 프랑스어(fr-FR, vous)
 
 - Play 이름: 1 Day 1 Diary - Journal intime (30자)
-- Play 간단한 설명: Votre journal intime en une ligne. Notez votre humeur et écrivez chaque jour. (77자)
+- Play 간단한 설명: Rien à raconter ? Choisissez une humeur. Beaucoup à dire ? Ajoutez des photos. (78자)
 - App Store 이름: 1Day1Diary - Journal simple (27자)
 - App Store 부제: Prenez l’habitude d’écrire (26자)
 - App Store 키워드 (92자):
@@ -1854,95 +1860,98 @@ Datenschutzerklärung: https://sjunh812.pages.dev/en/1day1diary/privacy/
 intime,carnet,humeur,émotions,notes,photos,privé,secret,verrou,gratitude,personnel,souvenirs
 ```
 
-App Store 홍보 문구 (158자)
+App Store 홍보 문구 (131자)
 
 ```text
-Choisissez votre humeur : le journal du jour commence.
-Une ligne suffit, ou ajoutez photos et météo.
-Tout reste sur votre appareil et dans votre Google Drive.
+Écrivez, et les badges s’ajoutent au fil des jours.
+La première entrée, un mois complet, la première neige.
+Quel sera le prochain ?
 ```
 
-Play 자세한 설명 (1782자)
+Play 자세한 설명 (2025자)
 
 ```text
-Même les jours chargés, une ligne suffit pour le journal du jour.
-Choisissez votre humeur et c’est un journal d’humeur. Ajoutez des photos et c’est un journal photo.
-Un journal intime avec l’essentiel, pour prendre l’habitude d’écrire chaque jour.
+Vous aussi, vous avez un journal abandonné au bout de quelques jours ?
+Avec 1Day1Diary, une seule ligne suffit.
+Rien à raconter ? Choisissez juste une humeur. Beaucoup à dire ? Ajoutez des photos et écrivez autant que vous voulez.
 
-<b>Écrire</b>
-• Ajoutez photos, météo et lieu. Jusqu’à 10 photos par entrée.
-• Notez votre journée avec l’une des 15 humeurs.
-• Faites ressortir ce qui compte avec la couleur du texte et le surlignage.
-• Votre brouillon est enregistré automatiquement pendant que vous écrivez.
+<b>Écrire, même un peu</b>
+• Choisissez parmi 15 humeurs et tenez votre journal d’humeur.
+• Ajoutez jusqu’à 10 photos par entrée pour en faire un journal photo.
+• Laissez la météo du jour et votre lieu se remplir automatiquement.
+• Vous quittez en cours de route ? Votre brouillon est enregistré.
 
-<b>Revoir</b>
-• Retrouvez vos entrées passées d’un coup d’œil, en liste ou dans le calendrier.
-• Trouvez vite une entrée grâce à la recherche et aux favoris.
-• Voyez quelles humeurs reviennent le plus chaque semaine, mois et année.
-• Une entrée supprimée par erreur ? Restaurez-la depuis la corbeille pendant 30 jours.
+<b>L’envie de continuer</b>
+• Gagnez des badges, de la première entrée au mois complet.
+• Voyez depuis combien de jours vous écrivez d’affilée et partagez-le avec vos amis.
+• Recevez un rappel à l’heure de votre choix.
+
+<b>Revoir les jours passés</b>
+• Retrouvez les humeurs de tout un mois sur un seul calendrier.
+• Découvrez celles qui reviennent le plus chaque semaine, mois et année.
+• Retrouvez une ancienne entrée en quelques secondes grâce à la recherche.
+• Supprimée par erreur ? Vous avez 30 jours pour la restaurer.
+
+<b>Rien que pour vous</b>
+• Verrouillez votre journal avec un code ou la biométrie.
+• Commencez sans inscription et sauvegardez entrées et photos sur votre propre Google Drive.
+• Nouvel appareil ? Restaurez votre sauvegarde et reprenez où vous en étiez.
 • Exportez votre journal en PDF ou en fichier texte pour le garder.
 
-<b>Sauvegarde et verrouillage</b>
-• Sauvegardez vos entrées et photos sur votre propre Google Drive, ou gardez-les dans un seul fichier, sans Drive.
-• Verrouillez l’app avec un code ou la biométrie pour qu’elle reste rien qu’à vous.
-
-<b>Thèmes et affichage</b>
-• Choisissez parmi 9 thèmes d’humeur celui qui vous plaît. 4 sont réservés à Plus.
-• Choisissez parmi 7 couleurs de thème et 11 polices.
-• Réglez la taille du texte et le mode sombre à votre goût.
-• Affichez votre liste en fil, en cartes ou en grille de photos.
+<b>À votre goût</b>
+• Choisissez parmi 9 thèmes d’humeur, 7 couleurs de thème et 11 polices. 4 thèmes d’humeur sont réservés à Plus.
+• Faites ressortir ce qui compte avec la couleur du texte et le surlignage.
 • Sur tablette, la liste et l’entrée s’affichent côte à côte.
 
 <b>Plus (abonnement annuel ou mensuel)</b>
-• Écrivez sans pub.
-• Ajoutez jusqu’à 30 photos par entrée.
-• Choisissez parmi 4 thèmes d’humeur en plus.
-• Choisissez la couleur de thème de votre choix.
-• Utilisez les listes à cocher et les statistiques avancées.
-• Gardez la mise en forme du texte dans la liste aussi.
-• Vous voulez seulement retirer les pubs ? Un achat unique existe aussi.
+• Écrivez sans pub et ajoutez jusqu’à 30 photos par entrée.
+• Profitez de 4 thèmes d’humeur en plus et de la couleur de thème de votre choix.
+• Utilisez les listes à cocher, les statistiques avancées et les PDF mis en page comme un livre.
+• Envie de retirer seulement la pub ? Un achat unique suffit.
 
 Contact : sjunh812@naver.com
 ```
 
-App Store 설명 (2116자)
+App Store 설명 (2388자)
 
 ```text
-Un journal avec l’essentiel, pour écrire facilement même les jours chargés.
-Prenez l’habitude d’écrire une entrée par jour.
+Vous aussi, vous avez un journal abandonné au bout de quelques jours ?
+Avec 1Day1Diary, une seule ligne suffit.
+Rien à raconter ? Choisissez juste une humeur. Beaucoup à dire ? Ajoutez des photos et écrivez autant que vous voulez.
 
-Écrire
-• Ajoutez photos, météo et lieu. Jusqu’à 10 photos par entrée.
-• Notez votre journée avec l’une des 15 humeurs.
-• Faites ressortir ce qui compte avec la couleur du texte et le surlignage.
-• Votre brouillon est enregistré automatiquement pendant que vous écrivez.
+Écrire, même un peu
+• Choisissez parmi 15 humeurs et tenez votre journal d’humeur.
+• Ajoutez jusqu’à 10 photos par entrée pour en faire un journal photo.
+• Laissez la météo du jour et votre lieu se remplir automatiquement.
+• Vous quittez en cours de route ? Votre brouillon est enregistré.
 
-Revoir
-• Retrouvez vos entrées passées d’un coup d’œil, en liste ou dans le calendrier.
-• Trouvez vite une entrée grâce à la recherche et aux favoris.
-• Voyez quelles humeurs reviennent le plus chaque semaine, mois et année.
-• Une entrée supprimée par erreur ? Restaurez-la depuis la corbeille pendant 30 jours.
+L’envie de continuer
+• Gagnez des badges, de la première entrée au mois complet.
+• Voyez depuis combien de jours vous écrivez d’affilée et partagez-le avec vos amis.
+• Recevez un rappel à l’heure de votre choix.
+
+Revoir les jours passés
+• Retrouvez les humeurs de tout un mois sur un seul calendrier.
+• Découvrez celles qui reviennent le plus chaque semaine, mois et année.
+• Retrouvez une ancienne entrée en quelques secondes grâce à la recherche.
+• Supprimée par erreur ? Vous avez 30 jours pour la restaurer.
+
+Rien que pour vous
+• Verrouillez votre journal avec un code ou la biométrie.
+• Commencez sans inscription et sauvegardez entrées et photos sur votre propre Google Drive.
+• Nouvel appareil ? Restaurez votre sauvegarde et reprenez où vous en étiez.
 • Exportez votre journal en PDF ou en fichier texte pour le garder.
 
-Sauvegarde et verrouillage
-• Sauvegardez vos entrées et photos sur votre propre Google Drive, ou gardez-les dans un seul fichier, sans Drive.
-• Verrouillez l’app avec un code ou la biométrie pour qu’elle reste rien qu’à vous.
-
-Thèmes et affichage
-• Choisissez parmi 9 thèmes d’humeur celui qui vous plaît. 4 sont réservés à Plus.
-• Choisissez parmi 7 couleurs de thème et 11 polices.
-• Réglez la taille du texte et le mode sombre à votre goût.
-• Affichez votre liste en fil, en cartes ou en grille de photos.
+À votre goût
+• Choisissez parmi 9 thèmes d’humeur, 7 couleurs de thème et 11 polices. 4 thèmes d’humeur sont réservés à Plus.
+• Faites ressortir ce qui compte avec la couleur du texte et le surlignage.
 • Sur iPad, la liste et l’entrée s’affichent côte à côte.
 
 Plus (abonnement annuel ou mensuel)
-• Écrivez sans pub.
-• Ajoutez jusqu’à 30 photos par entrée.
-• Choisissez parmi 4 thèmes d’humeur en plus.
-• Choisissez la couleur de thème de votre choix.
-• Utilisez les listes à cocher et les statistiques avancées.
-• Gardez la mise en forme du texte dans la liste aussi.
-• Vous voulez seulement retirer les pubs ? Un achat unique existe aussi.
+• Écrivez sans pub et ajoutez jusqu’à 30 photos par entrée.
+• Profitez de 4 thèmes d’humeur en plus et de la couleur de thème de votre choix.
+• Utilisez les listes à cocher, les statistiques avancées et les PDF mis en page comme un livre.
+• Envie de retirer seulement la pub ? Un achat unique suffit.
 
 Contact : sjunh812@naver.com
 

@@ -767,9 +767,11 @@ Verrouillez-le avec un code ou la biométrie et commencez sans inscription.
 
 App Store Connect 앱 > 피처링 > 피처링 요청에 넣는다. Apple 에디터가 읽으므로 영어로 쓴다. 칸과 한도는 [Nominations template](https://developer.apple.com/help/app-store-connect/reference/nominations/nominations-template/)과 [Nominate your app for featuring](https://developer.apple.com/help/app-store-connect/manage-featuring-nominations/nominate-your-app-for-featuring/)을 따른다(이름 60자, 설명 1,000자, 도움이 될 내용 500자, 추가 자료 링크 5개까지). 제출 뒤에는 유형과 관련 앱만 못 바꾸고 나머지는 고칠 수 있다.
 
-### 배지 모으기 (2.7.0, 아직 내지 않음)
+### 배지 모으기 (2.7.0, 2026-12-15 제출)
 
-- **언제 내나:** 업데이트 예정일 2026-12-16(수)에 맞춰 바로 낸다. Apple은 3주 전을 권하는데 사흘 앞이라 뽑힐 가능성은 낮다. 그래도 게시일을 기간으로 두면 연말 이야기에 들 수 있어 낸다. 업데이트가 밀리면 게시일만 고친다.
+실제로 낸 글은 이름이 `Badges that celebrate writing, not a good mood`이고 게시일은 2026-12-18이다. 아래 초안은 내지 않았다. 낸 글에는 배지가 61개로 적혀 있는데 iOS에서 모을 수 있는 것은 60개다(옛 일기장 배지는 예전 Android 앱 사용자만 받는다).
+
+- **초안을 쓸 때 정한 때:** 업데이트 예정일 2026-12-16(수)에 맞춰 바로 낸다. Apple은 3주 전을 권하는데 사흘 앞이라 뽑힐 가능성은 낮다. 그래도 게시일을 기간으로 두면 연말 이야기에 들 수 있어 낸다. 업데이트가 밀리면 게시일만 고친다.
 - **유형:** App Enhancements
 - **게시일:** 2026-12-16 ~ 2027-01-15. 크리스마스와 새해 첫날 한정 배지가 이 기간에 있다.
 - **플랫폼:** iOS (iPhone), iOS (iPad)

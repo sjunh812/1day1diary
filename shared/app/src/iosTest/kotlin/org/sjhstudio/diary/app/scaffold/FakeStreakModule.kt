@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.app.scaffold
 
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.sjhstudio.diary.core.data.Today
 import org.sjhstudio.diary.core.data.badge.BadgeRepository
@@ -15,6 +16,7 @@ import org.sjhstudio.diary.core.testing.FakeStreakReminderPreferences
 import org.sjhstudio.diary.core.testing.FakeStreakRepository
 import org.sjhstudio.diary.core.testing.RecordingReminderScheduler
 import org.sjhstudio.diary.core.testing.RecordingStreakReminderScheduler
+import org.sjhstudio.diary.feature.badge.BadgesViewModel
 
 /** 앱 틀 화면 시험용 오늘, 연속 기록, 배지와 알림. 알림은 예약을 적기만 하고 허용된 것으로 둠 */
 internal val fakeStreakModule =
@@ -22,6 +24,7 @@ internal val fakeStreakModule =
         single { Today() }
         single<StreakRepository> { FakeStreakRepository() }
         single<BadgeRepository> { FakeBadgeRepository() }
+        viewModel { BadgesViewModel(get()) }
         single {
             StreakReminderRepository(
                 preferences = FakeStreakReminderPreferences(),

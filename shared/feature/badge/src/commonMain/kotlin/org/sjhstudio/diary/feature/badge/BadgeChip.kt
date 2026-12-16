@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -33,27 +34,39 @@ fun BadgeChipRoute(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     book?.let { BadgeChip(it, onOpen, modifier) }
 }
 
+/** 칩 그림을 미리 풀어 들고 있음. 앱 틀에 두어 돌아보기에 들어가면 그림까지 첫 장면에 그림 */
+@Composable
+fun BadgeChipArtWarmup() {
+    val book by koinViewModel<BadgesViewModel>().book.collectAsStateWithLifecycle()
+    book?.let { rememberBadgeChipPainter(it.chipView) }
+}
+
+/** 하나도 못 받았으면 처음 받을 배지 */
+private val BadgeBook.chipView: BadgeView get() = latest ?: this[Badge.FIRST_ENTRY]
+
+@Composable
+private fun rememberBadgeChipPainter(view: BadgeView): Painter =
+    rememberBadgePainter(view.badge, view.tier, number = view.artNumber(rememberToday()), size = DiaryBadgeSize.chipArt)
+
 /** 가장 최근에 받은 배지 그림과 모은 수. 새 배지가 있으면 점 */
 @Composable
 internal fun BadgeChip(book: BadgeBook, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val label = stringResource(Res.string.badges_chip_label)
     val count = stringResource(Res.string.badges_chip_count, book.badges.size, book.earnedCount)
     val fresh = if (book.hasFresh) ", ${freshBadgeLabel()}" else ""
-    // 하나도 못 받았으면 처음 받을 배지를 흐리게
-    val view = book.latest ?: book[Badge.FIRST_ENTRY]
-    val number = view.artNumber(rememberToday())
-    val artMargin = DiaryBadgeSize.chipArt * badgeArtMargin(view.badge, view.tier, number)
+    val view = book.chipView
+    val artMargin = DiaryBadgeSize.chipArt * badgeArtMargin(view.badge, view.tier, view.artNumber(rememberToday()))
     DiaryStatusChip("$label$fresh, $count", onOpen, modifier, dot = book.hasFresh, artMargin = artMargin) {
-        BadgeChipArt(view, number)
+        BadgeChipArt(view)
         DiaryStatusChipText(stringResource(Res.string.badges_chip_earned, book.earnedCount))
     }
 }
 
-/** 그림이 뜨기 전에도 자리를 잡아 칩 폭이 그대로 */
+/** 못 받은 배지는 흐리게. 그림이 뜨기 전에도 자리를 잡아 칩 폭이 그대로 */
 @Composable
-private fun BadgeChipArt(view: BadgeView, number: Int) {
+private fun BadgeChipArt(view: BadgeView) {
     Image(
-        rememberBadgePainter(view.badge, view.tier, number = number, size = DiaryBadgeSize.chipArt),
+        rememberBadgeChipPainter(view),
         contentDescription = null,
         modifier = Modifier.size(DiaryBadgeSize.chipArt),
         alpha = if (view.earned) 1f else LOCKED_BADGE_ALPHA,

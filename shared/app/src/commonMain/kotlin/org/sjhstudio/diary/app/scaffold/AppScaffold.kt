@@ -190,6 +190,7 @@ import org.sjhstudio.diary.feature.backup.BackupSkipNotice
 import org.sjhstudio.diary.feature.backup.BackupStatusLine
 import org.sjhstudio.diary.feature.backup.BundleStoppedNotice
 import org.sjhstudio.diary.feature.backup.RestoreResultNotice
+import org.sjhstudio.diary.feature.badge.BadgeChipArtWarmup
 import org.sjhstudio.diary.feature.badge.BadgeChipRoute
 import org.sjhstudio.diary.feature.badge.BadgeDetailRoute
 import org.sjhstudio.diary.feature.badge.BadgeReceiveCard
@@ -228,6 +229,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     OpenRequestedScreens(koinInject(), nav)
     val shell = koinViewModel<AppShellViewModel>()
     val freshBadges by shell.freshBadges.collectAsStateWithLifecycle()
+    BadgeChipArtWarmup()
     val items =
         listOf(
             DiaryNavItem(stringResource(Res.string.tab_home), DiaryIcons.TabHome, DiaryIcons.TabHomeSelected),

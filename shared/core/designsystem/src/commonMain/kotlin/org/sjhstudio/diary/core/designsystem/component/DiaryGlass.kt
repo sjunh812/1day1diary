@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -79,6 +80,7 @@ import dev.chrisbanes.haze.glass.RefractionProfile
 import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -275,8 +277,7 @@ internal fun Modifier.diaryGlass(
     source: HazeState? = LocalGlassSource.current
 ): Modifier {
     val colors = DiaryTheme.colors
-    val lifted =
-        dropShadow(shape, Shadow(GlassShadowBlur, colors.shadow, offset = DpOffset(0.dp, GlassShadowDrop), alpha = GLASS_SHADOW))
+    val lifted = glassShadow(shape, colors.shadow)
     if (source == null || rememberOpaqueGlass()) return lifted.clip(shape).background(color)
     val style =
         remember(shape, color, opacity, blur, colors) {
@@ -414,14 +415,16 @@ private const val PILL_LIFT = 0.15f
 private const val GLASS_TINT = 0.6f
 
 // 별도 창에 뜨는 시트와 대화상자는 현재 화면 전체를 비춘다. 창이 없으면 Haze는 화면을 기록하지 않는다.
-private class WindowGlass(val source: HazeState, val tint: Float)
+internal class WindowGlass(val source: HazeState, val dark: Boolean) {
+    val tint: Float get() = if (dark) 0.90f else 0.94f
+}
 
-private val LocalWindowGlass = staticCompositionLocalOf<WindowGlass?> { null }
+internal val LocalWindowGlass = staticCompositionLocalOf<WindowGlass?> { null }
 
 @Composable
 fun DiaryPresentationHost(darkTheme: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val source = rememberHazeState()
-    val glass = remember(source, darkTheme) { WindowGlass(source, if (darkTheme) 0.90f else 0.94f) }
+    val glass = remember(source, darkTheme) { WindowGlass(source, darkTheme) }
     CompositionLocalProvider(LocalWindowGlass provides glass) {
         Box(modifier.fillMaxSize().hazeSource(source)) { content() }
     }
@@ -432,3 +435,36 @@ internal fun Modifier.windowGlass(radius: Dp): Modifier {
     val glass = LocalWindowGlass.current
     return diaryGlass(RoundedCornerShape(radius), DiaryTheme.colors.surface, opacity = glass?.tint ?: 1f, source = glass?.source)
 }
+
+/** 넓은 시트는 뒤의 색을 부드럽게 비추고, 위쪽에 닿는 빛만 얹는다. */
+@Composable
+internal fun Modifier.sheetGlass(glass: WindowGlass?): Modifier {
+    val colors = DiaryTheme.colors
+    val shape = RoundedCornerShape(34.dp)
+    val lifted = glassShadow(shape, colors.shadow).clip(shape)
+    if (glass == null) return lifted.background(colors.surface)
+
+    // 시트가 올라오는 동안 매 프레임 뒤 화면을 읽는다. 글자와 그림은 원래 해상도로 그린다.
+    val style = remember(colors.canvas) {
+        HazeBlurStyle {
+            blurRadius(GlassBlur)
+            noiseFactor(0f)
+            backgroundColor(colors.canvas)
+        }
+    }
+    val tint = colors.sheetTint(glass.dark)
+    val highlight = Color.White.copy(alpha = if (glass.dark) 0.14f else 0.45f)
+    return lifted
+        .hazeBlur(HazeInput.Sources(glass.source), style, HazePerformanceMode.Performance)
+        .background(tint)
+        .drawWithCache {
+            val light = Brush.verticalGradient(listOf(highlight, Color.Transparent), endY = 6.dp.toPx())
+            onDrawBehind { drawRect(light) }
+        }
+}
+
+private fun Modifier.glassShadow(shape: RoundedCornerShape, color: Color): Modifier =
+    dropShadow(shape, Shadow(GlassShadowBlur, color, offset = DpOffset(0.dp, GlassShadowDrop), alpha = GLASS_SHADOW))
+
+// 흰 종이 위에서도 시트와 배경이 구분되도록 살짝 어두운 색을 섞는다.
+internal fun DiaryColors.sheetTint(dark: Boolean): Color = if (dark) sunken.copy(alpha = 0.76f) else lineStrong.copy(alpha = 0.73f)

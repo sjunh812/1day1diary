@@ -42,8 +42,8 @@ fun EntryMenu(
     onShare: () -> Unit,
     onTrash: () -> Unit
 ) {
-    val colors = DiaryTheme.colors
     DiaryBottomSheet(onDismiss = onDismiss) {
+        val colors = DiaryTheme.colors
         DiarySheetActions {
             DiarySheetAction(DiaryIcons.EditText, stringResource(Res.string.entry_menu_edit), colors.textPrimary, onClick = onEdit)
             DiarySheetAction(

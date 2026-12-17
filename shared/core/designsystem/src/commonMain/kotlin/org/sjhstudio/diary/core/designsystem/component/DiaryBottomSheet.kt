@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -40,9 +41,11 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.LocalDiaryColors
 
 /** 시트 최대 높이. 창 높이 대비 비율(`docs/design.md` 바텀 시트) */
 private const val MAX_HEIGHT_RATIO = 0.9f
@@ -81,7 +84,9 @@ fun DiaryBottomSheet(
     art: (@Composable () -> Unit)? = null,
     content: @Composable DiarySheetScope.() -> Unit
 ) {
-    val colors = DiaryTheme.colors
+    val glass = if (rememberOpaqueGlass()) null else LocalWindowGlass.current
+    val base = DiaryTheme.colors
+    val colors = remember(base, glass) { if (glass == null) base else base.sheetColors(glass.dark) }
     val maxHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * MAX_HEIGHT_RATIO
     DismissBehindKeyboard()
     var typingInside by remember { mutableStateOf(false) }
@@ -112,7 +117,7 @@ fun DiaryBottomSheet(
                         .widthIn(max = 480.dp)
                         .fillMaxWidth()
                         .heightIn(max = maxHeight)
-                        .windowGlass(34.dp)
+                        .sheetGlass(glass)
                         .padding(top = DiarySpacing.x3)
             ) {
                 Box(
@@ -122,7 +127,7 @@ fun DiaryBottomSheet(
                         .clip(DiaryShapes.full)
                         .background(colors.lineStrong)
                 )
-                CompositionLocalProvider(LocalButtonSurface provides ButtonSurface.Sheet) {
+                CompositionLocalProvider(LocalButtonSurface provides ButtonSurface.Sheet, LocalDiaryColors provides colors) {
                     Column(
                         modifier =
                             Modifier
@@ -225,4 +230,20 @@ private val CHOICE_ROW_INSET = 14.dp
 private fun Modifier.trimBottom(blank: Dp): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
     layout(placeable.width, (placeable.height - blank.roundToPx()).coerceAtLeast(0)) { placeable.place(0, 0) }
+}
+
+// 뒤 화면이 비쳐도 설명이 읽히고, 날씨 칩과 보조 버튼이 바탕에 묻히지 않게 한다.
+internal fun DiaryColors.sheetColors(dark: Boolean): DiaryColors {
+    // 사진이 검거나 흰 경우에도 바탕 위 글자의 명암비를 4.5 이상으로 유지한다.
+    val ink = if (dark) Color.White else Color.Black
+    val actionInk = if (dark) 0.65f else 0.4f
+    val descriptionInk = if (dark) 0.2f else 0.65f
+    return copy(
+        scrim = scrim.copy(alpha = if (dark) 0.48f else 0.2f),
+        lineStrong = textPrimary.copy(alpha = 0.26f),
+        sunken = raised,
+        textSecondary = lerp(textSecondary, textPrimary, descriptionInk),
+        accentText = lerp(accentText, ink, actionInk),
+        danger = lerp(danger, ink, actionInk)
+    )
 }

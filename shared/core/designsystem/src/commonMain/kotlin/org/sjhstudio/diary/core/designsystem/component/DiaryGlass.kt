@@ -1,0 +1,406 @@
+package org.sjhstudio.diary.core.designsystem.component
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazePerformanceMode
+import dev.chrisbanes.haze.HazeProgressive
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.glass.GlassOptics
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.OpticalSizeValue
+import dev.chrisbanes.haze.glass.RefractionProfile
+import dev.chrisbanes.haze.glass.hazeGlass
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
+import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+
+/** 바 뒤로 비칠 내용. 상단 바와 하단 탭이 같은 것을 읽음. 없으면 바는 불투명 */
+val LocalGlassSource = staticCompositionLocalOf<HazeState?> { null }
+
+/** 화면 위에 떠 있는 하단 탭이 가리는 높이. 스크롤 내용은 맨 아래에 이만큼 비움 */
+val LocalTabBarSpace = staticCompositionLocalOf { Dp.Hairline }
+
+/** 떠 있는 상단 바가 가리는 높이. 유리에 비치지 않는 iOS 뷰(광고)가 이 밑을 그림으로 바꿔 그림 */
+val LocalTopBarSpace = staticCompositionLocalOf { Dp.Hairline }
+
+/** 배경 흐림을 지원하지 않거나 투명 효과를 끈 경우 true. 비치면 뒤 글자가 겹쳐 읽혀 꽉 찬 면으로 그림 */
+@Composable
+expect fun rememberOpaqueGlass(): Boolean
+
+/** 바 맨 위의 흐림. 아래 끝으로 갈수록 0 */
+private val BarBlur = 6.dp
+
+/**
+ * 내용이 상단 바 밑으로 지나가는 탭 화면 틀
+ * [header]는 접히는 큰 제목([DiaryCollapsingHeader]). 바 밑으로 밀려 들어감
+ * [content]는 화면 맨 위부터 깔고, 받은 높이만큼 스크롤 안에서 위를 비움
+ */
+@Composable
+fun DiaryTopBarScaffold(
+    topBar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    contentMaxWidth: Dp = Dp.Unspecified,
+    header: @Composable () -> Unit = {},
+    content: @Composable (top: Dp) -> Unit
+) {
+    val source = LocalGlassSource.current ?: rememberHazeState()
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + DiarySpacing.tabTitleTop
+    CompositionLocalProvider(LocalGlassSource provides source, LocalTopBarSpace provides top) {
+        Box(modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {
+            Layout(
+                content = {
+                    Box(Modifier.widthIn(max = contentMaxWidth)) { content(top) }
+                    Box(Modifier.widthIn(max = contentMaxWidth)) { header() }
+                },
+                modifier = Modifier.fillMaxSize().hazeSource(source)
+            ) { (body, head), constraints ->
+                val loose = constraints.copy(minWidth = 0, minHeight = 0)
+                val title = head.measure(loose)
+                val list = body.measure(loose.copy(maxHeight = (constraints.maxHeight - title.height).coerceAtLeast(0)))
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    list.placeRelative((constraints.maxWidth - list.width) / 2, title.height)
+                    title.placeRelative((constraints.maxWidth - title.width) / 2, top.roundToPx())
+                }
+            }
+            topBar()
+        }
+    }
+}
+
+/** 바 밑으로 지나가는 스크롤을 모아 바의 면을 켤지 정함. 한 화면에 여럿이면(태블릿 옆 칸) 하나라도 올라가면 켬 */
+@Stable
+internal class PageEdge {
+    private val scrolls = mutableStateListOf<ScrollableState>()
+    val covered by derivedStateOf { scrolls.any { it.canScrollBackward } }
+
+    fun add(scroll: ScrollableState) = scrolls.add(scroll)
+
+    fun remove(scroll: ScrollableState) = scrolls.remove(scroll)
+}
+
+private val LocalPageEdge = staticCompositionLocalOf<PageEdge?> { null }
+
+/** [DiaryPageScaffold] 안의 스크롤을 바에 알림. [scroll]을 올리면 바에 면과 경계가 나타남 */
+@Composable
+fun DiaryPageEdge(scroll: ScrollableState) {
+    val edge = LocalPageEdge.current ?: return
+    DisposableEffect(edge, scroll) {
+        edge.add(scroll)
+        onDispose { edge.remove(scroll) }
+    }
+}
+
+/**
+ * 뒤로 단추가 있는 화면 틀. 내용이 [bar] 밑으로 지나가며 흐리게 비침
+ * 바의 면은 내용이 밑으로 들어갈 때만 나타남. 스크롤은 [diaryPageScroll]이나 [DiaryPageEdge]로 알림
+ * 바 높이는 글자 크기에 따라 달라져 먼저 재고, [content]는 그만큼 스크롤 안에서 위를 비움
+ * [floating]은 내용 위에 떠 있는 아래쪽 부품. 바와 함께 내용을 유리로 읽음
+ */
+@Composable
+fun DiaryPageScaffold(
+    bar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    floating: @Composable BoxScope.() -> Unit = {},
+    content: @Composable BoxScope.(top: Dp) -> Unit
+) {
+    val source = rememberHazeState()
+    val edge = remember { PageEdge() }
+    val surface = animateFloatAsState(if (edge.covered) 1f else 0f, tween(DiaryMotion.QUICK_MILLIS), label = "page edge")
+    SubcomposeLayout(modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) { constraints ->
+        val over =
+            subcompose(PageSlot.Bar) {
+                CompositionLocalProvider(LocalGlassSource provides source) {
+                    // 바의 빈 곳을 눌러 밑의 내용이 눌리지 않게
+                    Box(Modifier.fillMaxWidth().pointerInput(Unit) {}) {
+                        DiaryTopSurface({ surface.value }, Modifier.matchParentSize())
+                        Box(Modifier.fillMaxWidth().statusBarsPadding(), contentAlignment = Alignment.TopCenter) { bar() }
+                    }
+                    Box(Modifier.fillMaxSize(), content = floating)
+                }
+            }.map { it.measure(constraints.copy(minHeight = 0)) }
+        val top = over.first().height.toDp()
+        val body =
+            subcompose(PageSlot.Content) {
+                CompositionLocalProvider(LocalPageEdge provides edge) {
+                    Box(Modifier.fillMaxSize().hazeSource(source), contentAlignment = Alignment.TopCenter) { content(top) }
+                }
+            }.map { it.measure(constraints) }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            body.forEach { it.place(0, 0) }
+            over.forEach { it.place(0, 0) }
+        }
+    }
+}
+
+private enum class PageSlot { Bar, Content }
+
+/** 화면 맨 아래 Android 3버튼 자리에서 내용을 옅게 가림. 제스처 막대와 iOS는 누르는 자리가 없어 높이가 0 */
+@Composable
+fun DiarySystemButtonsVeil(modifier: Modifier = Modifier) = Spacer(
+    modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.tappableElement).background(
+        DiaryTheme.colors.canvas.copy(alpha = BUTTONS_VEIL)
+    )
+)
+
+/** [DiaryPageScaffold] 안 지연 목록의 여백. 바 아래에서 시작하고 마지막 줄이 시스템 바에 가리지 않음 */
+@Composable
+fun diaryPageContentPadding(top: Dp, horizontal: Dp = 0.dp, bottom: Dp = 0.dp): PaddingValues = WindowInsets.systemBars
+    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+    .add(WindowInsets(left = horizontal, top = top, right = horizontal, bottom = bottom))
+    .asPaddingValues()
+
+/** [DiaryPageScaffold] 안의 스크롤. 처음에는 바 아래에서 시작하고, 올리면 바 밑까지 지나감 */
+@Composable
+fun Modifier.diaryPageScroll(top: Dp, state: ScrollState = rememberScrollState()): Modifier {
+    DiaryPageEdge(state)
+    return verticalScroll(state)
+        .padding(top = top)
+        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+}
+
+/** 화면을 꽉 채운 내용(사진 크게 보기) 위에 [over]의 유리 부품을 띄우는 틀 */
+@Composable
+fun DiaryGlassStage(over: @Composable BoxScope.() -> Unit, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val source = rememberHazeState()
+    Box(modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().hazeSource(source), content = content)
+        CompositionLocalProvider(LocalGlassSource provides source) { Box(Modifier.fillMaxSize(), content = over) }
+    }
+}
+
+/** 바 밑으로 지나가는 내용이 없는 화면(공유, 비밀번호). 바탕을 유리에 이어 스크롤 화면과 같은 버튼으로 보임 */
+@Composable
+fun DiaryStillPage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    DiaryGlassStage(over = content, modifier = modifier) {
+        Box(Modifier.fillMaxSize().background(DiaryTheme.colors.canvas))
+    }
+}
+
+/** 여러 부품을 담는 알약 유리(서식 도구 줄, 사진 순서). 높이와 폭은 [modifier]로 정함 */
+@Composable
+fun DiaryGlassBar(
+    modifier: Modifier = Modifier,
+    padding: Dp = DiarySpacing.x1,
+    spacing: Dp = 0.dp,
+    content: @Composable RowScope.() -> Unit
+) {
+    Row(
+        modifier.diaryGlass(CircleShape, DiaryTheme.colors.surfaceCard).pointerInput(Unit) {}.padding(horizontal = padding),
+        horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content
+    )
+}
+
+/**
+ * 떠 있는 조작 부품의 유리 면(탭 바, 상단 버튼, 칩, 작성 버튼)
+ * 테두리 없이 옅은 그림자로 바탕과 가름. 유리 위에 유리를 겹치지 않음
+ * 읽을 층이 없거나 [rememberOpaqueGlass]면 [color]를 꽉 채운 면
+ */
+@Composable
+internal fun Modifier.diaryGlass(shape: RoundedCornerShape, color: Color, opacity: Float = GLASS_TINT, blur: Dp = GlassBlur): Modifier {
+    val colors = DiaryTheme.colors
+    val source = LocalGlassSource.current
+    val lifted =
+        dropShadow(shape, Shadow(GlassShadowBlur, colors.shadow, offset = DpOffset(0.dp, GlassShadowDrop), alpha = GLASS_SHADOW))
+    if (source == null || rememberOpaqueGlass()) return lifted.background(color, shape)
+    val style =
+        remember(shape, color, opacity, blur, colors) {
+            GlassStyle.regular.then {
+                shape(shape)
+                backgroundColor(colors.canvas)
+                // 기본값은 작은 유리에 또렷한 원본을 섞어 뒤 글자가 읽힘
+                optics(
+                    GlassOptics.regular.copy(depth = OpticalSizeValue.Fixed(1f), blurRadius = OpticalSizeValue.Fixed(blur))
+                )
+                edgeShadow(Color.Transparent)
+                edgeOutline(Color.Transparent, 0.dp)
+                rimHighlight(0f, 0.dp, 0f)
+                specularIntensity(GLASS_GLOSS)
+                tint(color.copy(alpha = opacity))
+            }
+        }
+    // 광고처럼 Haze가 읽지 못하는 뷰 위에서는 유리가 비어 같은 색을 밑에 깖
+    val base = color.copy(alpha = opacity).compositeOver(colors.canvas)
+    // 밑면이 유리의 밝은 가장자리 밖으로 새면 둘레가 점선처럼 보여 안쪽으로 들임
+    return lifted
+        .clip(shape)
+        .drawBehind { inset(GlassBaseInset.toPx()) { drawOutline(shape.createOutline(size, layoutDirection, this), base) } }
+        .hazeGlass(HazeInput.Sources(source), style)
+}
+
+/** 떠오른 알약의 면. 다크에서도 바와 구분되게 [color]를 조금 밝힘 */
+internal fun liftedPill(color: Color): Color = Color.White.copy(alpha = PILL_LIFT).compositeOver(color)
+
+/**
+ * 누르는 동안 떠오른 알약의 투명한 유리. [cells]를 비추며 가장자리에서 휘고 빛이 옅게 갈라짐(iOS 탭 바와 같음)
+ * 가운데는 비워 밑의 아이콘과 글자가 바로 보임. 렌즈는 그림으로 떠서 그려 글자까지 덮으면 번짐
+ * 떠 있을 때만 그림. 유리를 못 그리는 기기는 밑의 밝은 알약이 그대로 보임
+ */
+@Composable
+internal fun BoxScope.PillLens(slide: PillSlide, cells: HazeState, color: Color) {
+    val lifted by remember(slide) { derivedStateOf { slide.grow > 0f } }
+    if (!lifted || rememberOpaqueGlass()) return
+    val style =
+        remember(color) {
+            GlassStyle.regular.then {
+                shape(CircleShape)
+                backgroundColor(color)
+                tint(Color.Transparent)
+                optics {
+                    copy(
+                        refractionDisplacement = LensBend,
+                        refractionProfile = RefractionProfile.Edge(LensEdge),
+                        depth = OpticalSizeValue.Fixed(0f),
+                        blurRadius = OpticalSizeValue.Fixed(0.dp)
+                    )
+                }
+                specularIntensity(GLASS_GLOSS)
+                // 비친 색이 밑의 알약과 같게 색 보정을 모두 끔. 남으면 둘레만 밝은 고리로 보임
+                contrast(0f)
+                ambientResponse(0f)
+                whitePoint(0f)
+                chromaMultiplier(1f)
+                edgeShadow(Color.Transparent)
+                edgeOutline(Color.Transparent, 0.dp)
+                rimHighlight(0f, 0.dp, 0f)
+                chromaticAberrationStrength(LENS_PRISM)
+            }
+        }
+    Box(
+        Modifier
+            .matchParentSize()
+            .placeOnPill(slide)
+            .graphicsLayer { alpha = slide.grow }
+            .clip(CircleShape)
+            .clipOutCenter(LensEdge)
+            .hazeGlass(HazeInput.Sources(cells), style)
+    )
+}
+
+/** 알약 둘레를 [edge]만큼만 남기고 안쪽을 비움 */
+private fun Modifier.clipOutCenter(edge: Dp): Modifier = drawWithCache {
+    val inner = size.toRect().deflate(edge.toPx())
+    val path = Path().apply { addRoundRect(RoundRect(inner, CornerRadius(inner.minDimension / 2))) }
+    onDrawWithContent { clipPath(path, ClipOp.Difference) { this@onDrawWithContent.drawContent() } }
+}
+
+/**
+ * 내용이 밑으로 지나갈 때 상단 바에 깔리는 면. 아래 끝은 또렷하고 위로 갈수록 흐려짐
+ * 면은 바 아래 끝에서 선 없이 딱 끝남(iOS 27과 같은 꼴)
+ * 바와 같은 `Box`에 먼저 두고 `matchParentSize()`를 줌. [strength]는 그리기 단계에서만 읽는 세기
+ */
+@Composable
+internal fun DiaryTopSurface(strength: () -> Float, modifier: Modifier = Modifier) {
+    val colors = DiaryTheme.colors
+    val source = LocalGlassSource.current
+    val opaque = source == null || rememberOpaqueGlass()
+    val tint = remember(colors) { lerp(colors.canvas, colors.selected, BAR_TINT) }
+    val style =
+        remember(colors) {
+            HazeBlurStyle {
+                blurRadius(BarBlur)
+                progressive(HazeProgressive.verticalGradient(LinearEasing, startIntensity = 1f, endIntensity = 0f))
+                noiseFactor(0f)
+                backgroundColor(colors.canvas)
+            }
+        }
+    // 원본 해상도로 흐리면 스크롤이 느려짐. 흐린 면이라 낮춰도 모양은 같음
+    val blurred = if (opaque) Modifier else Modifier.hazeBlur(HazeInput.Sources(source), style, HazePerformanceMode.Performance)
+    Box(
+        modifier
+            .graphicsLayer { alpha = strength() }
+            .then(blurred)
+            .background(if (opaque) tint else tint.copy(alpha = BAR_VEIL))
+    )
+}
+
+// 가장자리만 휨. 더 넓히면 가운데 멈춘 아이콘과 이름이 위아래로 겹쳐 비침
+private val LensEdge = 12.dp
+private val LensBend = 20.dp
+private const val LENS_PRISM = 0.4f
+private const val BAR_VEIL = 0.5f
+
+/** 글자는 안 읽히고 이어지는 느낌만 남는 정도. Android 시스템 막과 같은 값 */
+private const val BUTTONS_VEIL = 0.9f
+
+// 고른 테마 색이 은은하게 보일 만큼만 섞음
+private const val BAR_TINT = 0.25f
+
+private val GlassBlur = 20.dp
+private val GlassBaseInset = 1.dp
+private val GlassShadowBlur = 12.dp
+private val GlassShadowDrop = 2.dp
+private const val GLASS_SHADOW = 0.5f
+private const val GLASS_GLOSS = 0.15f
+private const val PILL_LIFT = 0.15f
+private const val GLASS_TINT = 0.6f

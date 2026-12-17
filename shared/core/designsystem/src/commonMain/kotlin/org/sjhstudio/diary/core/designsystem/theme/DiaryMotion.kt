@@ -47,8 +47,8 @@ object DiaryMotion {
 
 /** 내용 위에 `textPrimary`를 덮는 비율 */
 object DiaryStateAlpha {
-    const val PRESSED = 0.10f
-    const val HOVERED = 0.08f
+    const val PRESSED = 0.04f
+    const val HOVERED = 0.03f
     const val DRAGGED = 0.16f
     const val DISABLED_CONTENT = 0.38f
     const val DISABLED_CONTAINER = 0.12f

@@ -7,24 +7,20 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -39,6 +35,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.sqrt
 import kotlinx.datetime.LocalDate
@@ -46,8 +43,11 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.diaryPageContentPadding
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
@@ -117,30 +117,31 @@ internal fun BadgesScreen(
     adSlot: @Composable (Modifier) -> Unit = {},
     endAdSlot: @Composable (Modifier) -> Unit = {}
 ) {
-    Column(modifier.fillMaxSize().background(DiaryTheme.colors.canvas).statusBarsPadding()) {
-        DiaryTopBar(title = stringResource(Res.string.badges_title), onBack = onBack)
-        if (book != null) BadgeGrid(book, onOpen, adSlot, endAdSlot)
+    DiaryPageScaffold(bar = { DiaryTopBar(title = stringResource(Res.string.badges_title), onBack = onBack) }, modifier = modifier) { top ->
+        if (book != null) BadgeGrid(book, top, onOpen, adSlot, endAdSlot)
     }
 }
 
 @Composable
 private fun BadgeGrid(
     book: BadgeBook,
+    top: Dp,
     onOpen: (Badge) -> Unit,
     adSlot: @Composable (Modifier) -> Unit,
     endAdSlot: @Composable (Modifier) -> Unit
 ) {
     val gutter = LocalScreenGutter.current
-    // 마지막 줄이 시스템 내비게이션에 가리지 않게 아래를 비움
-    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + DiarySpacing.x6
     val today = rememberToday()
     // 칸마다 만들지 않게 격자에서 한 번
     val formats = CellFormats(rememberDiaryDateFormat(), rememberDiaryCountFormat())
+    val grid = rememberLazyGridState()
+    DiaryPageEdge(grid)
     Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
+            state = grid,
             columns = GridCells.Adaptive(DiaryBadgeSize.gridCellMin),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = gutter, end = gutter, bottom = bottom)
+            contentPadding = diaryPageContentPadding(top, horizontal = gutter, bottom = DiarySpacing.x6)
         ) {
             item(key = "heading", span = { GridItemSpan(maxLineSpan) }, contentType = "heading") { Heading(book) }
             BadgeGroup.entries.forEachIndexed { index, group ->
@@ -274,7 +275,7 @@ private fun BadgeCell(view: BadgeView, today: LocalDate, formats: CellFormats, o
                     Modifier
                         .offset(x = half + along - dotHalf, y = half - along - dotHalf)
                         .size(DiaryBadgeSize.freshDot)
-                        .background(colors.accent, DiaryShapes.full)
+                        .background(colors.accentOnGlass, DiaryShapes.full)
                 )
             }
         }

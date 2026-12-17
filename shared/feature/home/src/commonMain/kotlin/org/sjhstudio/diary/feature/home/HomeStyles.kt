@@ -28,6 +28,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import kotlinx.datetime.LocalDate
 import org.sjhstudio.diary.core.designsystem.component.DiaryMonthHeader
+import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.theme.DiaryHomeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -46,6 +47,7 @@ import org.sjhstudio.diary.core.ui.monthHeader
  */
 @Composable
 internal fun CardList(
+    top: Dp,
     rows: LazyPagingItems<HomeItem>,
     list: LazyListState,
     selectedId: String?,
@@ -63,7 +65,7 @@ internal fun CardList(
         state = list,
         // 달 머리는 화면 여백에 맞추고 카드만 안쪽으로
         // 카드 사이 12는 카드 위에만 둠. 첫 카드 위는 백업 줄 아래 20(머리 16 + 목록 맨 위 칸 4)
-        contentPadding = PaddingValues(bottom = DiarySpacing.x14 + DiarySpacing.x6)
+        contentPadding = PaddingValues(top = top, bottom = LocalTabBarSpace.current + DiarySpacing.x14 + DiarySpacing.x6)
     ) {
         item(key = LIST_TOP_KEY, contentType = LIST_TOP_KEY) { ListTop(listTop, Modifier.padding(horizontal = DiarySpacing.x4)) }
         loadMoreFailed(rows.loadState.prepend is LoadState.Error, rows::retry, "prepend_failed")
@@ -106,6 +108,7 @@ internal fun CardList(
 /** 사진 격자. 사진 없는 일기는 첫 글을 대신 보여 일기가 빠지지 않게 */
 @Composable
 internal fun PhotoGrid(
+    top: Dp,
     rows: LazyPagingItems<HomeItem>,
     grid: LazyGridState,
     selectedId: String?,
@@ -120,7 +123,13 @@ internal fun PhotoGrid(
         columns = GridCells.Adaptive(DiaryHomeSize.gridCell),
         modifier = Modifier.fillMaxSize(),
         state = grid,
-        contentPadding = PaddingValues(start = DiarySpacing.x0_5, end = DiarySpacing.x0_5, bottom = DiarySpacing.x14 + DiarySpacing.x6),
+        contentPadding = PaddingValues(
+            start = DiarySpacing.x0_5,
+            end = DiarySpacing.x0_5,
+            top = top,
+            bottom =
+                LocalTabBarSpace.current + DiarySpacing.x14 + DiarySpacing.x6
+        ),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5),
         verticalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5)
     ) {

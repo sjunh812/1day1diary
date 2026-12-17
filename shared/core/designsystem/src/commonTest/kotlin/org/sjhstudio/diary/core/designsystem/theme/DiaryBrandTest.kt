@@ -1,6 +1,7 @@
 package org.sjhstudio.diary.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -159,6 +160,9 @@ class DiaryBrandTest {
                     else -> listOf("canvas" to c.canvas)
                 }
             for ((bg, color) in iconBackgrounds) check(name, mode, "accentIcon/$bg", c.accentIcon, color, LARGE)
+            // 고른 탭 알약은 카드 면에 textPrimary 8%. 값을 반올림해 0.05 여유
+            val pill = lerp(c.surfaceCard, c.textPrimary, 0.08f)
+            if (dark) check(name, mode, "accentOnGlass/pill", c.accentOnGlass, pill, BODY - 0.05)
             // 봉인 위 펜은 그림이라 3:1
             check(name, mode, "envelopeSealMark/envelopeSeal", c.envelopeSealMark, c.envelopeSeal, LARGE)
             // 사진 위 글자는 테마와 상관없이 흰색. 흑백·밝은 색에서 onAccent는 검정

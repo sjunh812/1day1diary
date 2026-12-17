@@ -2,19 +2,18 @@ package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -32,11 +31,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,13 +54,13 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 
 /**
  * 탭 화면 맨 위 줄(`docs/design.md` 탭 상단 바)
- * 큰 제목이 이 줄 밑으로 들어가는 만큼 왼쪽에 작은 제목이 나타나고, 다 들어가면 아래 선이 생김
- * 바탕은 화면 바탕과 같은 불투명 색
+ * 큰 제목이 이 줄 밑으로 들어가는 만큼 왼쪽에 작은 제목이 나타남
+ * 접히면 지나가는 내용이 흐리게 비치고([DiaryTopSurface]), 맨 위에서는 화면 바탕색. 상태 표시줄 자리까지 덮음
  * Apple HIG(큰 제목은 스크롤하면 보통 제목으로)와 Material 3(큰 바는 작은 바로 접히고 스크롤하면 바탕과 구분)를 따름
  *
  * [collapsed]는 0(큰 제목이 다 보임)에서 1(바 밑으로 다 들어감)까지
  * 시간이 아니라 스크롤한 만큼 바뀌어 어중간하게 움직이지 않음
- * 스크롤마다 바뀌는 값이라 그리기 단계에서만 읽고, 반을 넘었는지와 다 접혔는지가 바뀔 때만 다시 구성
+ * 스크롤마다 바뀌는 값이라 그리기 단계에서만 읽고, 반을 넘었는지가 바뀔 때만 다시 구성
  * [onTitleClick]이 있으면 작은 제목도 큰 제목처럼 눌러 고를 수 있음(홈의 달 고르기)
  * [accessory]는 접혔을 때만 작은 제목 옆에 붙음(홈의 백업 경고)
  * [leading]은 큰 제목이 보일 때 왼쪽 자리에 두고, 반쯤 접힐 때까지 흐려져 사라짐(홈의 연속 기록 칩)
@@ -78,23 +80,35 @@ fun DiaryTabTopBar(
     val colors = DiaryTheme.colors
     val progress by rememberUpdatedState(collapsed)
     val half by remember { derivedStateOf { progress() >= HALF } }
-    val full by remember { derivedStateOf { progress() >= 1f } }
-    // 선과 바탕은 창 너비 끝까지, 글과 단추는 아래 내용 칸 너비에 맞춤
-    Column(modifier.fillMaxWidth().background(colors.canvas), horizontalAlignment = Alignment.CenterHorizontally) {
+    // 바탕은 창 너비 끝까지, 글과 단추는 아래 내용 칸 너비에 맞춤
+    Box(
+        modifier
+            .fillMaxWidth()
+            // 빈 곳을 눌러도 밑을 지나는 일기와 광고에 닿지 않음
+            .pointerInput(Unit) {},
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        DiaryTopSurface({ progress().coerceIn(0f, 1f) }, Modifier.matchParentSize())
+        // 큰 제목의 색이 쉬고 있는 바에 번지지 않게 접힌 만큼만 비침
+        Box(Modifier.matchParentSize().drawBehind { drawRect(colors.canvas, alpha = 1f - progress().coerceIn(0f, 1f)) })
         TopBarRow(
             modifier = Modifier
+                .statusBarsPadding()
                 .widthIn(max = contentMaxWidth)
                 .fillMaxWidth()
                 .height(DiarySpacing.tabTitleTop)
-                .padding(start = LocalScreenGutter.current, end = DiarySpacing.x2),
+                .padding(start = LocalScreenGutter.current, end = LocalScreenGutter.current),
             start = {
                 SmallTitleRow(title, onTitleClick, half, progress, accessory)
                 if (leading != null && !half) {
                     // 작은 제목과 반대로 반까지 흐려지고, 반을 넘으면 빠져 화면 읽기와 누르기에서도 사라짐
                     Box(
-                        Modifier.fillMaxHeight().graphicsLayer {
-                            alpha = (1f - progress() / HALF).coerceIn(0f, 1f)
-                        },
+                        // 반투명은 이 크기의 판에 그려 합쳐서, 칩 그림자까지 담기게 판을 넓힘
+                        Modifier
+                            .diaryTouchOutset(horizontal = LeadingShadow, vertical = LeadingShadow)
+                            .graphicsLayer { alpha = (1f - progress() / HALF).coerceIn(0f, 1f) }
+                            .fillMaxHeight()
+                            .padding(LeadingShadow),
                         contentAlignment = Alignment.CenterStart
                     ) {
                         leading()
@@ -103,7 +117,6 @@ fun DiaryTabTopBar(
             },
             actions = actions
         )
-        Box(Modifier.fillMaxWidth().height(DiarySpacing.hairline).alpha(if (full) 1f else 0f).background(colors.line))
     }
 }
 
@@ -262,12 +275,17 @@ fun rememberDiaryCollapsingHeaderState(): DiaryCollapsingHeaderState =
 /**
  * [state]만큼 위로 밀려 접히는 머리
  * 머리 높이가 줄어드는 만큼 아래 목록이 따라 올라옴
- * 내용은 위로 밀리며 바 밑으로 사라지고, 접히는 동안 옅어지지 않음(큰 제목이 바 밑으로 들어가는 모습)
- * 접히는 동안만 자름. 펼친 동안 자르면 큰 제목의 넓힌 누름 면이 위에서 잘림
+ * 내용은 위로 밀리며 바 밑으로 사라짐(큰 제목이 바 밑으로 들어가는 모습)
+ * 접힐수록 옅어져, 다 접히면 바 밑에 얼룩으로 남지 않음
  */
 @Composable
 fun DiaryCollapsingHeader(state: DiaryCollapsingHeaderState, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Layout(content = content, modifier = modifier.fillMaxWidth().graphicsLayer { clip = state.offset < 0f }) { measurables, constraints ->
+    Layout(
+        content = content,
+        modifier = modifier.fillMaxWidth().graphicsLayer {
+            alpha = 1f - state.fraction
+        }
+    ) { measurables, constraints ->
         val placeables = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
         val full = placeables.sumOf { it.height }
         state.measured(full.toFloat())
@@ -286,13 +304,18 @@ fun DiaryCollapsingHeader(state: DiaryCollapsingHeaderState, modifier: Modifier 
  * 스크롤 안에 큰 제목이 있는 화면(돌아보기, 설정)에서 접힌 정도 측정
  * 제목이 스크롤 내용 맨 위에 있다고 보고, 스크롤한 거리를 제목 높이로 나눔
  */
-fun titleCollapse(scrolled: Int, titleHeight: Int): Float = if (titleHeight <=
-    0
-) {
-    0f
-} else {
-    (scrolled.toFloat() / titleHeight).coerceIn(0f, 1f)
-}
+fun titleCollapse(scrolled: Int, titleHeight: Int): Float =
+    if (titleHeight <= 0) 0f else (scrolled.toFloat() / titleHeight).coerceIn(0f, 1f)
+
+/**
+ * 탭 화면 큰 제목의 자리. 바와 사이를 띄우고, 띄운 만큼까지 더한 높이를 [onHeight]로 알림
+ * 다 접혔을 때가 제목이 바 밑으로 다 들어간 때와 맞음
+ */
+fun Modifier.diaryTabTitle(onHeight: (Int) -> Unit): Modifier =
+    onSizeChanged { onHeight(it.height) }.padding(top = DiarySpacing.tabTitleGap)
+
+/** 스크롤 안의 큰 제목을 접힌 만큼 옅게. 다 접히면 작은 제목 뒤에 얼룩으로 남지 않음([DiaryCollapsingHeader]와 같음) */
+fun Modifier.diaryLargeTitle(collapsed: () -> Float): Modifier = graphicsLayer { alpha = 1f - collapsed() }
 
 /**
  * 스크롤이 멈췄을 때 큰 제목이 반쯤 걸쳐 있으면 가까운 쪽으로 붙임
@@ -311,3 +334,6 @@ fun SnapTitleOnRest(scroll: ScrollState, titleHeight: Int) {
 }
 
 private const val HALF = 0.5f
+
+// 유리 그림자(흐림 12, 아래로 2)가 다 들어가는 폭
+private val LeadingShadow = DiarySpacing.x4

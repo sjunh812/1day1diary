@@ -1,20 +1,15 @@
 package org.sjhstudio.diary.feature.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -29,12 +24,14 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryPlusChip
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsChoiceRow
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsRow
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsSwitchRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryTag
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
+import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -87,13 +84,14 @@ fun MoodThemeSettingsScreen(
     val shown = look.shownTheme(canPlus == true)
     // 무료에서 Plus 테마를 누르면 먼저 그 테마로 15가지를 미리 보여 줌. 저장은 하지 않음
     var preview by rememberSaveable { mutableStateOf<String?>(null) }
-    Column(modifier.fillMaxSize().background(colors.canvas).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.settings_mood_theme), onBack = onBack)
+    }, modifier = modifier) { top ->
         Column(
             Modifier
                 .widthIn(max = DiaryWriteSize.settingsMax)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .diaryPageScroll(top)
                 .padding(top = DiarySpacing.x5, bottom = DiarySpacing.x2)
                 .selectableGroup()
         ) {

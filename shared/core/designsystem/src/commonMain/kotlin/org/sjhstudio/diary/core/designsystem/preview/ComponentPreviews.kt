@@ -32,6 +32,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryColorPicker
 import org.sjhstudio.diary.core.designsystem.component.DiaryDateSlot
 import org.sjhstudio.diary.core.designsystem.component.DiaryDateSlots
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyLine
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryIconButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryInviteCard
 import org.sjhstudio.diary.core.designsystem.component.DiaryLoadingDots
@@ -42,7 +43,6 @@ import org.sjhstudio.diary.core.designsystem.component.DiarySheetChoiceRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryStreakChip
 import org.sjhstudio.diary.core.designsystem.component.DiaryThemeModeOption
 import org.sjhstudio.diary.core.designsystem.component.DiaryThemeSwatch
-import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarTextButton
 import org.sjhstudio.diary.core.designsystem.component.MiniHomeLayout
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DarkDiaryColors
@@ -227,9 +227,9 @@ private fun TopBarTextButtonLoadingDark() = PreviewCanvas(dark = true) { TopBarT
 
 @Composable
 private fun TopBarTextButtons() = Row {
-    DiaryTopBarTextButton("저장", onClick = {})
-    DiaryTopBarTextButton("저장", onClick = {}, enabled = false)
-    DiaryTopBarTextButton("저장", onClick = {}, enabled = false, loading = true)
+    DiaryGlassTextButton("저장", onClick = {}, emphasized = true)
+    DiaryGlassTextButton("저장", onClick = {}, emphasized = true, enabled = false)
+    DiaryGlassTextButton("저장", onClick = {}, emphasized = true, enabled = false, loading = true)
 }
 
 @Preview(name = "초대 카드 · 라이트", locale = "ko")

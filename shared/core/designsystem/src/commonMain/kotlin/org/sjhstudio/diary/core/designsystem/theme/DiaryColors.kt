@@ -41,6 +41,8 @@ data class DiaryColors(
     val accent: Color,
     /** 바탕 위 브랜드색 아이콘과 선(즐겨찾기 별, 고름 고리·테두리, 켜진 스위치, 입력 커서). 바탕과 3:1 */
     val accentIcon: Color,
+    /** 유리 위 브랜드색 아이콘과 글자(고른 탭, 고급 통계, Plus), 새 소식 점. 다크에서는 4.5:1까지 밝힘 */
+    val accentOnGlass: Color,
     /** 링크, 고른 글자, 체크 */
     val accentText: Color,
     /** accent 위 글자 */
@@ -151,6 +153,7 @@ internal val LightDiaryColors =
         lilac = Color(0xFFCAA6FE),
         accent = Color(0xFF6E56CF),
         accentIcon = Color(0xFF6E56CF),
+        accentOnGlass = Color(0xFF6E56CF),
         accentText = Color(0xFF6550B9),
         toneGood = Color(0xFF6550B9),
         toneHard = Color(0xFF8F9BB3),
@@ -225,6 +228,7 @@ internal val DarkDiaryColors =
         lilac = Color(0xFFCAA6FE),
         accent = Color(0xFF6E56CF),
         accentIcon = Color(0xFF6E56CF),
+        accentOnGlass = Color(0xFF9987FF),
         accentText = Color(0xFFBAA7FF),
         toneGood = Color(0xFFBAA7FF),
         toneHard = Color(0xFF7D879C),
@@ -286,6 +290,7 @@ internal val DarkDiaryColors =
 internal fun DiaryColors.withBrand(brand: BrandTokens): DiaryColors = copy(
     accent = brand.accent,
     accentIcon = brand.accentIcon,
+    accentOnGlass = brand.accentOnGlass,
     onAccent = brand.onAccent,
     accentText = brand.accentText,
     toneGood = brand.accentText,

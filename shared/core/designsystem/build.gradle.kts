@@ -16,6 +16,10 @@ kotlin {
             api(libs.compose.ui.toolingPreview)
             // 시트·대화상자 같은 Material 컴포넌트를 우리 토큰으로 감싸는 용도로만
             implementation(libs.compose.material3)
+            // 상단 바 흐림과 유리 탭 바가 뒤 내용을 읽는 층
+            api(libs.haze)
+            implementation(libs.haze.blur)
+            implementation(libs.haze.glass)
         }
         androidMain.dependencies {
             implementation(libs.compose.ui.tooling)

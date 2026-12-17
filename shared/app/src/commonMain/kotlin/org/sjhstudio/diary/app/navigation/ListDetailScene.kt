@@ -114,7 +114,7 @@ private class ListDetailScene(
             }
             // 목록 칸 바로 끝에 가는 선을 둬 목록과 상세를 나눔
             // 고른 줄의 바탕이 선까지 닿아야 끊겨 보이지 않음. 가운데 두면 틈이 남음
-            // 레일 옆 선, 달력 두 칸의 선과 같은 `line` 1
+            // 달력 두 칸의 선과 같은 `line` 1
             // 상세 화면이 양옆에 제 여백 24를 두므로 선 뒤에 틈을 더 넣지 않음(넣으면 왼쪽만 48)
             Box(Modifier.width(DiarySpacing.hairline).fillMaxHeight().background(DiaryTheme.colors.line))
             // 오른쪽 첫 화면은 왼쪽 목록이 돌아갈 곳이라 뒤로 단추를 두지 않음

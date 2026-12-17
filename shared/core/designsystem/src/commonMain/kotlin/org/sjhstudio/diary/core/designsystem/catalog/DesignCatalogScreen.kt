@@ -128,6 +128,7 @@ internal fun CatalogColors() {
             "lilac" to c.lilac,
             "accent" to c.accent,
             "accentIcon" to c.accentIcon,
+            "accentOnGlass" to c.accentOnGlass,
             "accentText" to c.accentText,
             "onAccent" to c.onAccent,
             "textPrimary" to c.textPrimary,
@@ -211,6 +212,7 @@ internal fun CatalogTypography() {
             "caption" to t.caption,
             "captionStrong" to t.captionStrong,
             "micro" to t.micro,
+            "tabLabel" to t.tabLabel,
             "shareDate" to t.shareDate,
             "shareMark" to t.shareMark
         )

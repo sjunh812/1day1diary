@@ -23,7 +23,6 @@ import kotlinx.coroutines.launch
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import org.sjhstudio.diary.app.gate.toastBottomOverApp
 import org.sjhstudio.diary.app.navigation.BackupOptionsKey
 import org.sjhstudio.diary.app.navigation.BackupSettingsKey
 import org.sjhstudio.diary.app.navigation.ClayLookSettingsKey
@@ -59,6 +58,7 @@ import org.sjhstudio.diary.core.backup.BackupAppInfo
 import org.sjhstudio.diary.core.data.AdPrivacy
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
+import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.diaryLanguage
@@ -178,7 +178,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
             )
             DiaryToastHost(
                 toast,
-                Modifier.align(Alignment.BottomCenter).padding(bottom = toastBottomOverApp()),
+                Modifier.align(Alignment.BottomCenter).padding(bottom = LocalTabBarSpace.current + DiarySpacing.x4),
                 reduceMotion = rememberReduceMotion()
             )
         }

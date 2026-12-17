@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.feature.badge
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +29,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
+import org.sjhstudio.diary.core.designsystem.component.DiaryStillPage
 import org.sjhstudio.diary.core.designsystem.component.DiaryTextTabs
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
@@ -89,59 +89,61 @@ internal fun BadgeShareScreen(
     val colors = DiaryTheme.colors
     val view = state.view?.takeIf { it.earned }
     val art = view?.let { rememberBadgeArt(it.badge, it.tier, BadgeFace.LARGE, it.artNumber(rememberToday())) }
-    Column(
-        Modifier.fillMaxSize().background(colors.canvas).systemBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        DiaryTopBar(title = stringResource(Res.string.badge_share_title), onBack = onBack)
-        DiaryTextTabs(
-            labels = listOf(stringResource(Res.string.badge_share_card), stringResource(Res.string.badge_share_sticker)),
-            selected = state.style.ordinal,
-            onSelect = { onStyle(BadgeShareStyle.entries[it]) },
-            modifier = Modifier.padding(top = DiarySpacing.x2).padding(horizontal = gutter)
-        )
-        Box(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = gutter).padding(top = DiarySpacing.x6),
-            contentAlignment = Alignment.TopCenter
+    DiaryStillPage {
+        Column(
+            Modifier.fillMaxSize().systemBarsPadding(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (view != null && art != null) {
-                val badge = view.badge
-                val sticker = state.style == BadgeShareStyle.Sticker
-                BadgeShareCanvas(
-                    art = art.painter,
-                    name = badgeName(badge),
-                    condition = badgeCondition(view),
-                    received = rememberDiaryDateFormat().fullDate(view.achieved.last()),
-                    tint = badge.tint,
-                    style = state.style,
-                    layer = layer,
-                    modifier =
-                        Modifier
-                            .widthIn(max = DiaryBadgeSize.shareFrame)
-                            .then(if (sticker) Modifier.checkerboard(colors.canvas, colors.line) else Modifier)
+            DiaryTopBar(title = stringResource(Res.string.badge_share_title), onBack = onBack)
+            DiaryTextTabs(
+                labels = listOf(stringResource(Res.string.badge_share_card), stringResource(Res.string.badge_share_sticker)),
+                selected = state.style.ordinal,
+                onSelect = { onStyle(BadgeShareStyle.entries[it]) },
+                modifier = Modifier.padding(top = DiarySpacing.x2).padding(horizontal = gutter)
+            )
+            Box(
+                Modifier.weight(1f).fillMaxWidth().padding(horizontal = gutter).padding(top = DiarySpacing.x6),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                if (view != null && art != null) {
+                    val badge = view.badge
+                    val sticker = state.style == BadgeShareStyle.Sticker
+                    BadgeShareCanvas(
+                        art = art.painter,
+                        name = badgeName(badge),
+                        condition = badgeCondition(view),
+                        received = rememberDiaryDateFormat().fullDate(view.achieved.last()),
+                        tint = badge.tint,
+                        style = state.style,
+                        layer = layer,
+                        modifier =
+                            Modifier
+                                .widthIn(max = DiaryBadgeSize.shareFrame)
+                                .then(if (sticker) Modifier.checkerboard(colors.canvas, colors.line) else Modifier)
+                    )
+                }
+            }
+            if (state.style == BadgeShareStyle.Sticker) {
+                BasicText(
+                    stringResource(Res.string.badge_share_sticker_note),
+                    Modifier.padding(horizontal = gutter).padding(top = DiarySpacing.x4),
+                    style = DiaryTheme.typography.body.copy(color = colors.textSecondary, textAlign = TextAlign.Center)
                 )
             }
-        }
-        if (state.style == BadgeShareStyle.Sticker) {
-            BasicText(
-                stringResource(Res.string.badge_share_sticker_note),
-                Modifier.padding(horizontal = gutter).padding(top = DiarySpacing.x4),
-                style = DiaryTheme.typography.body.copy(color = colors.textSecondary, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(DiarySpacing.x2))
+            DiaryButton(
+                stringResource(Res.string.badge_share),
+                onShare,
+                Modifier
+                    .widthIn(max = DiaryWriteSize.settingsMax)
+                    .fillMaxWidth()
+                    .padding(start = gutter, end = gutter, top = DiarySpacing.x6, bottom = DiarySpacing.x6),
+                size = DiaryButtonSize.XLarge,
+                // 공유 그림은 보이는 미리보기를 그대로 담음. 배지 그림이 뜨기 전에는 담지 않음
+                enabled = art?.ready == true,
+                loading = busy
             )
         }
-        Spacer(Modifier.height(DiarySpacing.x2))
-        DiaryButton(
-            stringResource(Res.string.badge_share),
-            onShare,
-            Modifier
-                .widthIn(max = DiaryWriteSize.settingsMax)
-                .fillMaxWidth()
-                .padding(start = gutter, end = gutter, top = DiarySpacing.x6, bottom = DiarySpacing.x6),
-            size = DiaryButtonSize.XLarge,
-            // 공유 그림은 보이는 미리보기를 그대로 담음. 배지 그림이 뜨기 전에는 담지 않음
-            enabled = art?.ready == true,
-            loading = busy
-        )
     }
 }
 

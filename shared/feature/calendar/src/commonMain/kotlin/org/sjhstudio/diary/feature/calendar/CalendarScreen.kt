@@ -45,7 +45,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -74,10 +73,13 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.designsystem.component.DiaryCollapsingHeader
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyLine
-import org.sjhstudio.diary.core.designsystem.component.DiaryIconButton
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassActions
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryTabTopBar
-import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarTextButton
+import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarScaffold
+import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryCollapsingHeaderState
 import org.sjhstudio.diary.core.designsystem.component.titleCollapse
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -237,33 +239,39 @@ fun CalendarRoute(
             }
         }
     } else {
-        Column(modifier.then(canvas), horizontalAlignment = Alignment.CenterHorizontally) {
-            // 큰 달 제목이 바 밑으로 스크롤된 만큼 바에 작은 제목이 나타남(`docs/design.md` 탭 상단 바)
-            // 오늘·달 넘기기 단추는 늘 바 오른쪽. 작은 제목은 남는 폭만 써 단추와 겹치지 않음
-            DiaryTabTopBar(
-                title = dates.yearMonth(shown.onDay(1)),
-                collapsed = { titleCollapse((-header.offset).toInt(), titleHeight) },
-                contentMaxWidth = DiaryCalendarSize.pane,
-                onTitleClick = { picking = true },
-                actions = { MonthNav(shown < last, awayFromToday, onToday, onMove) }
-            )
-            // 큰 제목은 스크롤 밖 머리에 둠(홈과 같음). 스크롤 안에 두면 넓힌 누름 면이 위에서 잘림
-            DiaryCollapsingHeader(header, Modifier.widthIn(max = DiaryCalendarSize.pane)) {
-                Column(Modifier.padding(horizontal = LocalScreenGutter.current)) {
-                    DiaryTitleButton(dates.yearMonth(shown.onDay(1)), {
-                        picking = true
-                    }, Modifier.onSizeChanged { titleHeight = it.height })
-                    Spacer(Modifier.height(DiarySpacing.x4))
+        DiaryTopBarScaffold(
+            modifier = modifier,
+            contentMaxWidth = DiaryCalendarSize.pane,
+            topBar = {
+                // 큰 달 제목이 바 밑으로 스크롤된 만큼 바에 작은 제목이 나타남(`docs/design.md` 탭 상단 바)
+                // 오늘·달 넘기기 단추는 늘 바 오른쪽. 작은 제목은 남는 폭만 써 단추와 겹치지 않음
+                DiaryTabTopBar(
+                    title = dates.yearMonth(shown.onDay(1)),
+                    collapsed = { titleCollapse((-header.offset).toInt(), titleHeight) },
+                    contentMaxWidth = DiaryCalendarSize.pane,
+                    onTitleClick = { picking = true },
+                    actions = { MonthNav(shown < last, awayFromToday, onToday, onMove) }
+                )
+            },
+            header = {
+                // 큰 제목은 스크롤 밖 머리에 둠(홈과 같음). 스크롤 안에 두면 넓힌 누름 면이 위에서 잘림
+                DiaryCollapsingHeader(header) {
+                    Column(Modifier.padding(horizontal = LocalScreenGutter.current)) {
+                        DiaryTitleButton(dates.yearMonth(shown.onDay(1)), {
+                            picking = true
+                        }, Modifier.diaryTabTitle { titleHeight = it })
+                        Spacer(Modifier.height(DiarySpacing.x4))
+                    }
                 }
             }
+        ) { top ->
             // 그날 마지막 줄이 쓰기 버튼에 가리지 않게 아래 여백
             Column(
                 Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
+                    .fillMaxSize()
                     .nestedScroll(header.connection)
                     .verticalScroll(scroll)
-                    .padding(bottom = DiarySpacing.x14 + DiarySpacing.x6),
+                    .padding(top = top, bottom = LocalTabBarSpace.current + DiarySpacing.x14 + DiarySpacing.x6),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Column(Modifier.widthIn(max = DiaryCalendarSize.pane).fillMaxWidth()) {
@@ -363,13 +371,14 @@ private fun gridMoods(
 
 @Composable
 private fun MonthNav(hasNext: Boolean, showToday: Boolean, onToday: () -> Unit, onMove: (Int) -> Unit) {
-    val colors = DiaryTheme.colors
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2), verticalAlignment = Alignment.CenterVertically) {
         if (showToday) {
-            DiaryTopBarTextButton(stringResource(Res.string.calendar_today), onToday)
+            DiaryGlassTextButton(stringResource(Res.string.calendar_today), onToday)
         }
-        DiaryIconButton(DiaryIcons.ChevronLeft, stringResource(Res.string.calendar_previous_month), { onMove(-1) })
-        DiaryIconButton(DiaryIcons.ChevronRight, stringResource(Res.string.calendar_next_month), { onMove(1) }, enabled = hasNext)
+        DiaryGlassActions {
+            Action(DiaryIcons.ChevronLeft, stringResource(Res.string.calendar_previous_month), { onMove(-1) })
+            Action(DiaryIcons.ChevronRight, stringResource(Res.string.calendar_next_month), { onMove(1) }, enabled = hasNext)
+        }
     }
 }
 

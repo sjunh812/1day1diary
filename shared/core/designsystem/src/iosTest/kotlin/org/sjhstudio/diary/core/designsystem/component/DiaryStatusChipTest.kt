@@ -80,7 +80,7 @@ class DiaryStatusChipTest {
         var accent = Color.Unspecified
         setContent {
             DiaryTheme(darkTheme = false) {
-                accent = DiaryTheme.colors.accent
+                accent = DiaryTheme.colors.accentOnGlass
                 DiaryStatusChip("dotted", onClick = {}, dot = true) { DiaryStatusChipText("33개") }
             }
         }

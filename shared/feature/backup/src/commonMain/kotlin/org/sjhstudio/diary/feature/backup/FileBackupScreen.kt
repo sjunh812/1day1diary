@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.feature.backup
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,10 +15,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.delete
@@ -41,6 +39,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.component.DiaryNote
 import org.sjhstudio.diary.core.designsystem.component.DiaryNoteBox
 import org.sjhstudio.diary.core.designsystem.component.DiaryNotice
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryProgressBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryResultHeader
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
@@ -155,20 +154,18 @@ fun FileBackupScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = DiaryTheme.colors
-    Column(modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        DiaryTopBar(stringResource(Res.string.file_top), onBack = onBack)
-        Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().weight(1f)) {
+    DiaryPageScaffold(bar = { DiaryTopBar(stringResource(Res.string.file_top), onBack = onBack) }, modifier = modifier) { top ->
+        Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxSize()) {
             when (state) {
-                is FileBackupUi.Saved -> Saved(state, onDone)
-                else -> Start(estimate, state, onMake)
+                is FileBackupUi.Saved -> Saved(state, top, onDone)
+                else -> Start(estimate, state, top, onMake)
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.Start(estimate: BundleEstimate?, state: FileBackupUi, onMake: () -> Unit) {
+private fun ColumnScope.Start(estimate: BundleEstimate?, state: FileBackupUi, top: Dp, onMake: () -> Unit) {
     val busy = state is FileBackupUi.Writing || state == FileBackupUi.Reading
     DiaryActionScroll(
         bottom = {
@@ -188,7 +185,8 @@ private fun ColumnScope.Start(estimate: BundleEstimate?, state: FileBackupUi, on
                     enabled = !busy && estimate?.entries != 0
                 )
             }
-        }
+        },
+        top = top
     ) {
         DiaryResultHeader(DiaryIcons.Package, stringResource(Res.string.file_title), description = estimate?.let { bodyOf(it) }.orEmpty())
         Column(Modifier.padding(horizontal = LocalScreenGutter.current), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
@@ -221,11 +219,12 @@ private fun ColumnScope.Start(estimate: BundleEstimate?, state: FileBackupUi, on
 }
 
 @Composable
-private fun ColumnScope.Saved(saved: FileBackupUi.Saved, onDone: () -> Unit) {
+private fun ColumnScope.Saved(saved: FileBackupUi.Saved, top: Dp, onDone: () -> Unit) {
     DiaryActionScroll(
         bottom = {
             DiaryButton(stringResource(Res.string.file_done), onDone, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
-        }
+        },
+        top = top
     ) {
         Spacer(Modifier.height(DiarySpacing.x10))
         DiaryResultHeader(

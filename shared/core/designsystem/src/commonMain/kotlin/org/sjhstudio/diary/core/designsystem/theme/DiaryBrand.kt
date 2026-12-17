@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.toArgb
 data class BrandTokens(
     val accent: Color,
     val accentIcon: Color,
+    val accentOnGlass: Color,
     val onAccent: Color,
     val accentText: Color,
     val selected: Color,
@@ -39,39 +40,39 @@ data class DiaryBrand(val light: BrandTokens, val dark: BrandTokens) {
         val Lavender =
             preset(
                 light = LightSet(0x6E56CF, 0xFFFFFF, 0x6550B9, 0xEBE4FF, 0xF8F8FF, 0xCAA6FE, 0xCAA6FE),
-                dark = DarkSet(0x6E56CF, 0xFFFFFF, 0xBAA7FF, 0x291F43, 0x433C5C, 0x554C77, 0x4E3E85, 0xBAA7FF)
+                dark = DarkSet(0x6E56CF, 0xFFFFFF, 0x9987FF, 0xBAA7FF, 0x291F43, 0x433C5C, 0x554C77, 0x4E3E85, 0xBAA7FF)
             )
         val Plum =
             preset(
                 light = LightSet(0x88569D, 0xFFFFFF, 0x7B4F8E, 0xEFE4F4, 0xFAF8FC, 0xD0AAE0, 0xC6A1D6),
-                dark = DarkSet(0x88569D, 0xFFFFFF, 0xCCA7DC, 0x2F2035, 0x493C4F, 0x5D4C65, 0x5D3E69, 0xCCA7DC)
+                dark = DarkSet(0x88569D, 0xFFFFFF, 0xB984CF, 0xCCA7DC, 0x2F2035, 0x493C4F, 0x5D4C65, 0x5D3E69, 0xCCA7DC)
             )
         val Rose =
             preset(
                 light = LightSet(0xAA4A60, 0xFFFFFF, 0x9A4558, 0xFAE2E5, 0xFDF7F8, 0xEDA2AF, 0xE49BA8),
-                dark = DarkSet(0xAA4A60, 0xFFFFFF, 0xE9A0AC, 0x3A1D22, 0x54393E, 0x6C484F, 0x713944, 0xE9A0AC)
+                dark = DarkSet(0xAA4A60, 0xFFFFFF, 0xDF798E, 0xE9A0AC, 0x3A1D22, 0x54393E, 0x6C484F, 0x713944, 0xE9A0AC)
             )
         val Maple =
             preset(
                 light = LightSet(0xA2552C, 0xFFFFFF, 0x924E2A, 0xF7E4DB, 0xFCF8F5, 0xE7AB8D, 0xDCA184),
-                dark = DarkSet(0xA2552C, 0xFFFFFF, 0xE2A78A, 0x372014, 0x513C32, 0x684C3E, 0x6D4027, 0xE2A78A)
+                dark = DarkSet(0xA2552C, 0xFFFFFF, 0xD6845B, 0xE2A78A, 0x372014, 0x513C32, 0x684C3E, 0x6D4027, 0xE2A78A)
             )
         val Forest =
             preset(
                 light = LightSet(0x407552, 0xFFFFFF, 0x3C6A4B, 0xE1ECE3, 0xF7FAF7, 0x9FC5AA, 0x92B79C),
-                dark = DarkSet(0x407552, 0xFFFFFF, 0x97BDA2, 0x1C2B20, 0x38453C, 0x46584C, 0x365440, 0x97BDA2)
+                dark = DarkSet(0x407552, 0xFFFFFF, 0x6EA47F, 0x97BDA2, 0x1C2B20, 0x38453C, 0x46584C, 0x365440, 0x97BDA2)
             )
         val Sea =
             preset(
                 light = LightSet(0x406E96, 0xFFFFFF, 0x3C6487, 0xE0EAF4, 0xF7F9FB, 0x9DBFDD, 0x91B2D0),
-                dark = DarkSet(0x406E96, 0xFFFFFF, 0x97B8D6, 0x1B2834, 0x37434E, 0x455564, 0x354F68, 0x97B8D6)
+                dark = DarkSet(0x406E96, 0xFFFFFF, 0x6E9DC8, 0x97B8D6, 0x1B2834, 0x37434E, 0x455564, 0x354F68, 0x97B8D6)
             )
 
         /** 다크에서는 밝은 회색 버튼에 어두운 글자로 뒤집힘 */
         val Black =
             preset(
                 light = LightSet(0x2B2D33, 0xFFFFFF, 0x2B2D33, 0xDCDEE2, 0xF8F9F9, 0xB7BAC0, 0xC9CCD1),
-                dark = DarkSet(0xE6E8EB, CANVAS_DARK, 0xE6E8EB, 0x555860, 0x404243, 0x515455, 0x4A4C50, 0xE6E8EB)
+                dark = DarkSet(0xE6E8EB, CANVAS_DARK, 0xE6E8EB, 0xE6E8EB, 0x555860, 0x404243, 0x515455, 0x4A4C50, 0xE6E8EB)
             )
 
         /** 사용자가 고른 색(0xRRGGBB)에서 계산. 고를 때 한 번만 부름 */
@@ -83,6 +84,7 @@ data class DiaryBrand(val light: BrandTokens, val dark: BrandTokens) {
                 BrandTokens(
                     accent = color(light.accent),
                     accentIcon = color(light.accent),
+                    accentOnGlass = color(light.accent),
                     onAccent = color(light.onAccent),
                     accentText = color(light.accentText),
                     selected = color(light.selected),
@@ -100,6 +102,7 @@ data class DiaryBrand(val light: BrandTokens, val dark: BrandTokens) {
                 BrandTokens(
                     accent = color(dark.accent),
                     accentIcon = color(dark.accent),
+                    accentOnGlass = color(dark.accentOnGlass),
                     onAccent = color(dark.onAccent),
                     accentText = color(dark.accentText),
                     selected = color(dark.selected),
@@ -132,6 +135,7 @@ private class LightSet(
 private class DarkSet(
     val accent: Int,
     val onAccent: Int,
+    val accentOnGlass: Int,
     val accentText: Int,
     val selected: Int,
     val paper: Int,
@@ -176,6 +180,7 @@ private fun lightTokens(s: Seed, accent: Int, onAccent: Int): BrandTokens {
     return BrandTokens(
         accent = color(accent),
         accentIcon = color(icon),
+        accentOnGlass = color(accent),
         onAccent = color(onAccent),
         accentText = color(accentText),
         selected = color(selected),
@@ -206,10 +211,13 @@ private fun darkTokens(s: Seed, accent: Int): BrandTokens {
         } ?: WHITE
     // 다크는 카드 면·입력 칸·고른 칸이 바탕보다 밝아 그 위 별·고리는 3:1까지 밝힘
     val icon = iconColor(darkAccent, s, listOf(SURFACE_CARD_DARK, SUNKEN_DARK, selected), toward = 1.0) ?: text
+    // 유리 위에는 작은 탭 이름도 놓여 글자 기준까지 밝힘. 채도는 고른 색 그대로
+    val onGlass = iconColor(darkAccent, s, listOf(PILL_DARK), toward = 1.0, min = BODY) ?: text
     val seal = darkSeal(color(s.tone(FLAP_DARK)), color(text))
     return BrandTokens(
         accent = color(darkAccent),
         accentIcon = color(icon),
+        accentOnGlass = color(onGlass),
         onAccent = color(textOn(darkAccent)),
         accentText = color(text),
         selected = color(selected),
@@ -241,9 +249,9 @@ private fun lightAccent(start: Int, l: Double, s: Seed): Pair<Int, Int> {
  */
 private fun textOn(button: Int): Int = if (apca(WHITE, button) >= apca(INK, button)) WHITE else INK
 
-/** [start]가 [backgrounds] 모두와 3:1이면 그대로, 아니면 색상 [hue]·같은 채도로 명도를 [toward] 쪽으로 옮긴 첫 색 */
-private fun iconColor(start: Int, s: Seed, backgrounds: List<Int>, toward: Double, hue: Double = s.hue): Int? {
-    fun clear(rgb: Int) = backgrounds.all { contrast(rgb, it) >= LARGE }
+/** [start]가 [backgrounds] 모두와 [min]:1이면 그대로, 아니면 색상 [hue]·같은 채도로 명도를 [toward] 쪽으로 옮긴 첫 색 */
+private fun iconColor(start: Int, s: Seed, backgrounds: List<Int>, toward: Double, hue: Double = s.hue, min: Double = LARGE): Int? {
+    fun clear(rgb: Int) = backgrounds.all { contrast(rgb, it) >= min }
     return if (clear(start)) start else searchLightness(s.chroma, hue, start.toOkLch().l, toward, ::clear)
 }
 
@@ -300,6 +308,9 @@ private const val SUNKEN_DARK = 0x2B2E35
 private const val TOAST_LIGHT = 0x2A3038
 private const val PAPER_LIGHT = 0xFFFFFF
 private const val SURFACE_CARD_DARK = 0x1D2025
+
+/** 다크 유리 탭의 고른 알약. 카드 면에 `textPrimary` 8% */
+private const val PILL_DARK = 0x2E3136
 
 private const val BODY = 4.5
 private const val LARGE = 3.0

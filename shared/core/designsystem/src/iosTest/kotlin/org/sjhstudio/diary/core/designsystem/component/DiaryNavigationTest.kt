@@ -1,31 +1,41 @@
 package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
-// 하단 탭·레일 이름이 기기 글자 크기 200%에서도 칸 80 안에서 잘리지 않음(docs/design.md 하단 탭)
+// 하단 탭·레일 이름이 기기 글자 크기 200%에서도 칸 안에서 잘리지 않음(docs/design.md 하단 탭)
 // 글이 긴 언어까지 이름을 직접 넣어 시뮬레이터 언어와 상관없이 봄
 @OptIn(ExperimentalTestApi::class)
 class DiaryNavigationTest {
@@ -43,9 +53,11 @@ class DiaryNavigationTest {
     @Test
     fun bar_labels_are_not_clipped_at_large_text() {
         for ((language, names) in labels) {
-            for (fontScale in listOf(1f, 1.3f, 2f)) {
-                val clipped = clippedLabels(fontScale) { DiaryNavigationBar(items(names), selected = 0, onSelect = {}) }
-                assertEquals(emptyList(), clipped, "$language $fontScale")
+            for (width in listOf(320.dp, 360.dp)) {
+                for (fontScale in listOf(1f, 1.3f, 2f)) {
+                    val clipped = clippedLabels(fontScale, width) { GlassBar(items(names)) }
+                    assertEquals(emptyList(), clipped, "$language $width $fontScale")
+                }
             }
         }
     }
@@ -73,34 +85,72 @@ class DiaryNavigationTest {
         }
     }
 
-    /** 앱 틀은 탭 바·레일을 재지 않고 이 값만큼 비움. 실제 크기와 어긋나면 화면이 탭 바에 가리거나 뜸 */
+    /** 앱 틀은 레일을 재지 않고 이 값만큼 비움. 실제 크기와 어긋나면 화면이 레일에 가리거나 뜸 */
     @Test
-    fun bar_and_rail_take_the_space_the_shell_leaves() = runComposeUiTest {
-        var barHeight = 0.dp
+    fun rail_takes_the_space_the_shell_leaves() = runComposeUiTest {
         setContent {
-            barHeight = diaryNavigationBarHeight()
             DiaryTheme(darkTheme = false) {
                 Box(Modifier.width(360.dp).height(640.dp)) {
-                    DiaryNavigationBar(items(labels.getValue("ko")), selected = 0, onSelect = {}, Modifier.testTag(BAR))
                     DiaryNavigationRail(items(labels.getValue("ko")), selected = 0, onSelect = {}, Modifier.testTag(RAIL))
                 }
             }
         }
 
-        onNodeWithTag(BAR).assertHeightIsEqualTo(barHeight)
         onNodeWithTag(RAIL).assertWidthIsEqualTo(DiaryRailWidth)
     }
 
+    /** 낮은 가로 화면에서도 쓰기 버튼을 둔 채 네 칸을 각각 눌러 고를 수 있음 */
+    @Test
+    fun rail_cells_are_picked_on_low_screens() {
+        for (height in listOf(280.dp, 304.dp, 320.dp, 400.dp)) {
+            runComposeUiTest {
+                var picked by mutableIntStateOf(0)
+                setContent {
+                    DiaryTheme(darkTheme = false) {
+                        Box(Modifier.width(800.dp).height(height)) {
+                            DiaryNavigationRail(items(labels.getValue("ko")), picked, { picked = it }) { Box(Modifier.size(56.dp)) }
+                        }
+                    }
+                }
+                val tabs = onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+                for (cell in listOf(3, 2, 1, 0)) {
+                    tabs[cell].performTouchInput { click() }
+                    waitForIdle()
+                    assertEquals(cell, picked, "$height")
+                }
+            }
+        }
+    }
+
+    /** 화면 읽기는 손가락이 아니라 접근성 누르기로 탭을 고름 */
+    @Test
+    fun tabs_are_picked_by_screen_readers() = runComposeUiTest {
+        var picked by mutableIntStateOf(0)
+        setContent {
+            DiaryTheme(darkTheme = false) { DiaryGlassTabs(items(labels.getValue("ko")), picked, { picked = it }) }
+        }
+        val tabs = onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+        for (cell in listOf(3, 1, 0)) {
+            tabs[cell].performSemanticsAction(SemanticsActions.OnClick)
+            waitForIdle()
+            assertEquals(cell, picked)
+        }
+    }
+
+    /** Android 하단 탭과 같은 크기와 자리 */
+    @Composable
+    private fun GlassBar(items: List<DiaryNavItem>) =
+        DiaryGlassTabs(items, selected = 0, onSelect = {}, Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(64.dp))
+
     private fun items(names: List<String>) = names.map { DiaryNavItem(it, DiaryIcons.TabHome, DiaryIcons.TabHomeSelected) }
 
-    private fun clippedLabels(fontScale: Float, content: @Composable () -> Unit): List<String> {
+    private fun clippedLabels(fontScale: Float, width: Dp = 360.dp, content: @Composable () -> Unit): List<String> {
         var clipped = emptyList<String>()
         runComposeUiTest {
             setContent {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                    // 가장 좁은 폰(360)과 레일이 서는 높이
-                    DiaryTheme(darkTheme = false) { Box(Modifier.width(360.dp).height(640.dp)) { content() } }
+                    DiaryTheme(darkTheme = false) { Box(Modifier.width(width).height(640.dp)) { content() } }
                 }
             }
             clipped = layouts().filter { it.isClipped() }.map { "${it.layoutInput.text.text} ${it.layoutInput.style.fontSize}" }
@@ -121,5 +171,4 @@ class DiaryNavigationTest {
     private fun TextLayoutResult.isClipped() = didOverflowHeight || multiParagraph.maxIntrinsicWidth > size.width + 0.5f
 }
 
-private const val BAR = "bar"
 private const val RAIL = "rail"

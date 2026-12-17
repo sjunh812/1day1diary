@@ -6,20 +6,16 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +40,8 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyArea
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyState
 import org.sjhstudio.diary.core.designsystem.component.DiaryNotice
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryPreviewText
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetAction
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetActions
@@ -51,6 +49,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarAction
+import org.sjhstudio.diary.core.designsystem.component.diaryPageContentPadding
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
@@ -168,35 +167,44 @@ internal fun TrashScreen(
     onRetry: () -> Unit = {}
 ) {
     val colors = DiaryTheme.colors
-    Column(Modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        DiaryTopBar(
-            title = stringResource(Res.string.trash_title),
-            onBack = onBack,
-            action =
-                if (items.isNullOrEmpty()) {
-                    null
-                } else {
-                    DiaryTopBarAction(stringResource(Res.string.trash_empty), danger = true, onClick = onEmpty)
-                }
-        )
+    DiaryPageScaffold(
+        bar = {
+            DiaryTopBar(
+                title = stringResource(Res.string.trash_title),
+                onBack = onBack,
+                action =
+                    if (items.isNullOrEmpty()) {
+                        null
+                    } else {
+                        DiaryTopBarAction(stringResource(Res.string.trash_empty), danger = true, onClick = onEmpty)
+                    }
+            )
+        }
+    ) { top ->
         when {
-            items == null -> if (failed) LoadFailed(onRetry)
+            items == null -> if (failed) Box(Modifier.padding(top = top)) { LoadFailed(onRetry) }
 
             items.isEmpty() ->
-                DiaryEmptyArea {
-                    DiaryEmptyState(
-                        DiaryIcons.Trash,
-                        stringResource(Res.string.trash_empty_title),
-                        description = stringResource(Res.string.trash_empty_body)
-                    )
+                Column(Modifier.fillMaxSize().padding(top = top), horizontalAlignment = Alignment.CenterHorizontally) {
+                    DiaryEmptyArea {
+                        DiaryEmptyState(
+                            DiaryIcons.Trash,
+                            stringResource(Res.string.trash_empty_title),
+                            description = stringResource(Res.string.trash_empty_body)
+                        )
+                    }
                 }
 
             else -> {
-                // 마지막 줄이 시스템 내비게이션에 가리지 않게 아래를 비움
-                val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + DiarySpacing.x6
                 val thisYear = rememberToday().year
                 val dates = rememberDiaryDateFormat()
-                LazyColumn(Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth(), contentPadding = PaddingValues(bottom = bottom)) {
+                val list = rememberLazyListState()
+                DiaryPageEdge(list)
+                LazyColumn(
+                    Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxSize(),
+                    state = list,
+                    contentPadding = diaryPageContentPadding(top, bottom = DiarySpacing.x6)
+                ) {
                     item {
                         DiaryNotice(
                             stringResource(Res.string.trash_notice),

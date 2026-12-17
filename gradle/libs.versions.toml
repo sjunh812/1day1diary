@@ -53,6 +53,7 @@ androidxTestRunner = "1.7.0"
 desugarJdkLibs = "2.1.5"
 androidxUiautomator = "2.4.0"
 coil = "3.6.3"
+haze = "2.2.0"
 compottie = "2.3.3"
 playServicesAds = "25.5.0"
 # 광고 동의 창(EEA·영국·스위스). 무료
@@ -140,6 +141,9 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 
 # 스펙 002·006이 쓴다. 버전은 R2 표에 함께 고정해 둔다.
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
+haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
+haze-glass = { module = "dev.chrisbanes.haze:haze-glass", version.ref = "haze" }
 compottie = { module = "io.github.alexzhirkevich:compottie", version.ref = "compottie" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }

@@ -2,6 +2,23 @@ import XCTest
 
 /** 유리 탭 바 실기기 시험. 보기만 하고 일기는 바꾸지 않음 */
 final class GlassFlow: DeviceTestCase {
+    func testFilterSheets() {
+        let before = XCUIDevice.shared.appearance
+        addTeardownBlock { XCUIDevice.shared.appearance = before }
+        for (look, name) in [(XCUIDevice.Appearance.light, "light"), (.dark, "dark")] {
+            XCUIDevice.shared.appearance = look
+            app.launch()
+            guard tap("검색") else { return }
+            for filter in ["날씨", "기분"] {
+                guard tap(filter) else { return }
+                XCTAssertTrue(element("여러 개 선택할 수 있어요.").waitForExistence(timeout: 4))
+                shot("\(name)-\(filter)")
+                guard tap("완료") else { return }
+                XCTAssertTrue(element("완료").waitForNonExistence(timeout: 4))
+            }
+        }
+    }
+
     func testGlass() {
         app.launch()
         sleep(4)

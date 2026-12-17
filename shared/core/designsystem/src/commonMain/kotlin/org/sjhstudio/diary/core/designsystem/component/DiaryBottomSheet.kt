@@ -28,7 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,13 +47,6 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 /** 시트 최대 높이. 창 높이 대비 비율(`docs/design.md` 바텀 시트) */
 private const val MAX_HEIGHT_RATIO = 0.9f
 
-/**
- * 시트 안 두 버튼이 스스로 더 띄우는 위 여백
- * 시트 기본 간격 12에 더해 글과 버튼 사이가 24.
- * 시트마다 버튼을 슬롯으로 넘기지 않게 버튼 쪽에서 판단
- */
-internal val LocalSheetButtonGap = staticCompositionLocalOf { 0.dp }
-
 /** [DiaryBottomSheet] 내용이 받는 범위 */
 interface DiarySheetScope : ColumnScope {
     /**
@@ -72,7 +64,7 @@ private class SheetScope(column: ColumnScope, private val onClose: () -> Unit) :
 
 /**
  * 떠 있는 바텀 시트(`docs/design.md` 바텀 시트, TDS BottomSheet, SEED 최대 폭 480)
- * 좌우·아래 10 띄움 · 모서리 28 · 손잡이 48×4 · 안쪽 24, 아래 32 · 제목 title2 · 폭 최대 480 · 높이 최대 90%.
+ * 좌우·아래 10 띄움 · 모서리 34 · 손잡이 48×4 · 안쪽 24, 아래 32 · 제목 title2 · 폭 최대 480 · 높이 최대 90%.
  * 아래는 내용 사이(12~20)보다 넓어야 내용이 끝난 게 보임
  * 내용이 90%를 넘으면 손잡이는 두고 내용만 스크롤. 낮은 폰과 가로 화면에서 아래 버튼이 잘리지 않음
  * 내용 사이 12, 글과 두 버튼 사이 24.
@@ -120,8 +112,7 @@ fun DiaryBottomSheet(
                         .widthIn(max = 480.dp)
                         .fillMaxWidth()
                         .heightIn(max = maxHeight)
-                        .clip(DiaryShapes.r28)
-                        .background(colors.surface)
+                        .windowGlass(34.dp)
                         .padding(top = DiarySpacing.x3)
             ) {
                 Box(
@@ -131,7 +122,7 @@ fun DiaryBottomSheet(
                         .clip(DiaryShapes.full)
                         .background(colors.lineStrong)
                 )
-                CompositionLocalProvider(LocalSheetButtonGap provides DiarySpacing.x3) {
+                CompositionLocalProvider(LocalButtonSurface provides ButtonSurface.Sheet) {
                     Column(
                         modifier =
                             Modifier

@@ -88,6 +88,63 @@ class PillSlideTest {
         assertEquals(0, selected)
     }
 
+    @Test
+    fun quick_tap_moves_through_the_middle_without_lifting() = runComposeUiTest {
+        lateinit var slide: PillSlide
+        val picks = mutableListOf<Int>()
+        setContent {
+            slide = rememberPillSlide(4, selected, 7.dp, { picks.add(it) }, reduceMotion = false)
+            Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
+        }
+        mainClock.autoAdvance = false
+        val bar = onNodeWithTag(TABS)
+        val size = bar.fetchSemanticsNode().size.toSize()
+        fun centerX() = slide.bounds(size, LayoutDirection.Ltr, density).center.x / size.width
+        bar.performTouchInput { down(at(3)) }
+        mainClock.advanceTimeBy(64)
+        assertEquals(0f, slide.grow)
+        assertEquals(0, selected)
+        bar.performTouchInput { up() }
+        // 새 탭 화면이 아직 준비되지 않은 동안에는 출발하지 않는다.
+        mainClock.advanceTimeBy(160)
+        assertEquals(listOf(3), picks)
+        assertTrue(centerX() < 0.2f)
+        selected = picks.single()
+        mainClock.advanceTimeBy(128)
+        assertTrue(centerX() in 0.25f..0.75f)
+        assertEquals(0f, slide.grow)
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(3, selected)
+        assertTrue(centerX() > 0.8f)
+    }
+
+    @Test
+    fun long_press_lifts_then_cancel_restores_the_previous_tab() = runComposeUiTest {
+        lateinit var slide: PillSlide
+        var visible by mutableStateOf(true)
+        setContent {
+            slide = rememberPillSlide(4, selected, 7.dp, { selected = it }, reduceMotion = false)
+            if (visible) Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
+        }
+        mainClock.autoAdvance = false
+        val bar = onNodeWithTag(TABS)
+        bar.performTouchInput { down(at(2)) }
+        mainClock.advanceTimeBy(350)
+        assertTrue(slide.grow > 0.9f)
+        bar.performTouchInput { moveTo(at(3)) }
+        // 화면 전환으로 터치 영역이 사라지면 제스처도 함께 취소된다.
+        visible = false
+        mainClock.advanceTimeBy(650)
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(0f, slide.grow)
+        assertEquals(0, selected)
+        assertEquals(0, slide.rest)
+        val bounds = slide.bounds(androidx.compose.ui.geometry.Size(360f, 64f), LayoutDirection.Ltr, density)
+        assertTrue(bounds.center.x < 90f)
+    }
+
     /** 꾹 누른 채 프레임마다 움직여도 표시가 멈추지 않고 손가락을 따라옴 */
     @Test
     fun pill_keeps_up_while_the_finger_keeps_moving() = runComposeUiTest {

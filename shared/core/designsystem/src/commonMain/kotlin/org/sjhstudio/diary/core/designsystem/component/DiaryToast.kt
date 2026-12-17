@@ -85,7 +85,7 @@ class DiaryToastState {
 
 /**
  * 토스트(`docs/design.md` 토스트, TDS Toast, SEED Snackbar)
- * 폭 화면 - 40, 최대 400 · 높이 48 · 한 줄 full, 여러 줄 20 · bodyStrong.
+ * 폭 화면 - 40, 최대 400 · 높이 52 · 한 줄 full, 여러 줄 20 · bodyStrong.
  * 버튼이 있으면 5초, 없으면 3초 보이고(TDS Toast), 누르는 동안은 사라지지 않음
  * 탭과 쓰기 버튼 위에 오도록 부르는 쪽이 자리를 잡음
  */
@@ -130,9 +130,9 @@ fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduce
                     .padding(horizontal = DiarySpacing.x5)
                     .widthIn(max = MaxWidth)
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = 52.dp)
                     .clip(if (multiline) DiaryShapes.r20 else DiaryShapes.full)
-                    .background(colors.toast)
+                    .background(if (rememberOpaqueGlass()) colors.toast else colors.toast.copy(alpha = 0.94f))
                     .pointerInput(shown) {
                         awaitEachGesture {
                             awaitFirstDown(requireUnconsumed = false)

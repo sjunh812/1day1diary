@@ -54,7 +54,7 @@ class DiaryComponentLayoutTest {
     }
 
     @Test
-    fun toast_with_action_stays_48_tall_and_action_touch_is_48() = runComposeUiTest {
+    fun toast_with_action_stays_52_tall_and_action_touch_is_48() = runComposeUiTest {
         mainClock.autoAdvance = false
         setContent {
             DiaryTheme(darkTheme = false) {
@@ -64,7 +64,7 @@ class DiaryComponentLayoutTest {
             }
         }
         mainClock.advanceTimeBy(500)
-        onNodeWithTag("toast").assertHeightIsEqualTo(48.dp)
+        onNodeWithTag("toast").assertHeightIsEqualTo(52.dp)
         onNodeWithText("되돌리기").assertHeightIsEqualTo(48.dp)
         assertTrue(onNodeWithText("되돌리기").getBoundsInRoot().let { it.right - it.left } >= 48.dp)
     }

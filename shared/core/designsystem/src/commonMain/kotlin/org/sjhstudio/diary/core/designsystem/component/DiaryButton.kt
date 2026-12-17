@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -56,7 +57,11 @@ enum class DiaryButtonSize {
 }
 
 /** 버튼 종류(TDS 버튼 색 종류). 한 화면에 [Primary]는 하나만 */
-enum class DiaryButtonKind { Primary, Secondary, Weak, Text, QuietText, Danger }
+enum class DiaryButtonKind { Primary, Secondary, Weak, Text, QuietText, Danger, DangerSecondary }
+
+internal enum class ButtonSurface { Page, Sheet, Dialog }
+
+internal val LocalButtonSurface = staticCompositionLocalOf { ButtonSurface.Page }
 
 private class ButtonSpec(val height: Dp, val horizontal: Dp, val shape: Shape)
 
@@ -89,6 +94,7 @@ fun DiaryButton(
     loading: Boolean = false
 ) {
     val colors = DiaryTheme.colors
+    val pill = LocalButtonSurface.current != ButtonSurface.Page && (size == DiaryButtonSize.Large || size == DiaryButtonSize.XLarge)
     val (container, content) =
         when (kind) {
             DiaryButtonKind.Primary -> colors.accent to colors.onAccent
@@ -97,6 +103,7 @@ fun DiaryButton(
             DiaryButtonKind.Text -> Color.Transparent to colors.accentText
             DiaryButtonKind.QuietText -> Color.Transparent to colors.textSecondary
             DiaryButtonKind.Danger -> colors.danger to colors.onDanger
+            DiaryButtonKind.DangerSecondary -> colors.sunken to colors.danger
         }
     val style: TextStyle =
         when (size) {
@@ -106,6 +113,7 @@ fun DiaryButton(
             DiaryButtonSize.Header -> DiaryTheme.typography.label
         }
     val spec = size.spec()
+    val shape = if (pill) DiaryShapes.full else spec.shape
     val interaction = remember { MutableInteractionSource() }
     val touch = ((DiarySpacing.minTouchTarget - spec.height) / 2).coerceAtLeast(Dp.Hairline)
     // 바깥 칸 48이 누르기를 받고 안쪽 칸이 보이는 버튼을 그림
@@ -128,8 +136,8 @@ fun DiaryButton(
                 Modifier
                     .heightIn(min = spec.height)
                     .alpha(if (enabled || loading) 1f else DiaryStateAlpha.DISABLED_CONTENT)
-                    .diaryPress(interaction, colors.textPrimary, spec.shape)
-                    .clip(spec.shape)
+                    .diaryPress(interaction, colors.textPrimary, shape)
+                    .clip(shape)
                     .background(container)
                     .padding(horizontal = spec.horizontal, vertical = DiarySpacing.x1),
             horizontalArrangement = Arrangement.Center,
@@ -178,7 +186,8 @@ fun DiaryButtonPair(
     secondaryKind: DiaryButtonKind = DiaryButtonKind.Secondary,
     primaryKind: DiaryButtonKind = DiaryButtonKind.Primary,
     primaryEnabled: Boolean = true,
-    primaryLoading: Boolean = false
+    primaryLoading: Boolean = false,
+    stacked: Boolean = false
 ) {
     Layout(
         content = {
@@ -193,11 +202,12 @@ fun DiaryButtonPair(
                 loading = primaryLoading
             )
         },
-        modifier = modifier.padding(top = LocalSheetButtonGap.current).fillMaxWidth()
+        modifier = modifier.padding(top = if (LocalButtonSurface.current == ButtonSurface.Sheet) DiarySpacing.x3 else 0.dp).fillMaxWidth()
     ) { (second, first), constraints ->
         val gap = DiarySpacing.x2.roundToPx()
         val half = (constraints.maxWidth - gap) / 2
-        val sideBySide = maxOf(second.maxIntrinsicWidth(Constraints.Infinity), first.maxIntrinsicWidth(Constraints.Infinity)) <= half
+        val sideBySide =
+            !stacked && maxOf(second.maxIntrinsicWidth(Constraints.Infinity), first.maxIntrinsicWidth(Constraints.Infinity)) <= half
         val width = if (sideBySide) half else constraints.maxWidth
         val fixed = Constraints.fixedWidth(width)
         val left = second.measure(fixed)

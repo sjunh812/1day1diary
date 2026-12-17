@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionDivider
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyArea
@@ -121,6 +122,7 @@ fun TrashRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     pickedId = null
                     viewModel.restore(id)
                 }
+                DiaryActionDivider()
                 DiarySheetAction(DiaryIcons.Trash, stringResource(Res.string.trash_delete_forever), DiaryTheme.colors.danger) {
                     pickedId = null
                     confirmOne = id

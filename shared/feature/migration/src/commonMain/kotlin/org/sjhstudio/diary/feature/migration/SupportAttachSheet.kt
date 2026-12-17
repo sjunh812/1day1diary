@@ -63,7 +63,8 @@ fun SupportAttachSheet(onDismiss: () -> Unit, onContactWithout: () -> Unit, onCo
             onContactWithout,
             stringResource(Res.string.support_with),
             onContactWith,
-            size = DiaryButtonSize.XLarge
+            size = DiaryButtonSize.XLarge,
+            stacked = true
         )
     }
 }

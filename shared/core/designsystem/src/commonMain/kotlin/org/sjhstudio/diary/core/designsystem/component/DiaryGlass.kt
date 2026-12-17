@@ -267,12 +267,17 @@ fun DiaryGlassBar(
  * 읽을 층이 없거나 [rememberOpaqueGlass]면 [color]를 꽉 채운 면
  */
 @Composable
-internal fun Modifier.diaryGlass(shape: RoundedCornerShape, color: Color, opacity: Float = GLASS_TINT, blur: Dp = GlassBlur): Modifier {
+internal fun Modifier.diaryGlass(
+    shape: RoundedCornerShape,
+    color: Color,
+    opacity: Float = GLASS_TINT,
+    blur: Dp = GlassBlur,
+    source: HazeState? = LocalGlassSource.current
+): Modifier {
     val colors = DiaryTheme.colors
-    val source = LocalGlassSource.current
     val lifted =
         dropShadow(shape, Shadow(GlassShadowBlur, colors.shadow, offset = DpOffset(0.dp, GlassShadowDrop), alpha = GLASS_SHADOW))
-    if (source == null || rememberOpaqueGlass()) return lifted.background(color, shape)
+    if (source == null || rememberOpaqueGlass()) return lifted.clip(shape).background(color)
     val style =
         remember(shape, color, opacity, blur, colors) {
             GlassStyle.regular.then {
@@ -404,3 +409,23 @@ private const val GLASS_SHADOW = 0.5f
 private const val GLASS_GLOSS = 0.15f
 private const val PILL_LIFT = 0.15f
 private const val GLASS_TINT = 0.6f
+
+// 별도 창에 뜨는 시트와 대화상자는 현재 화면 전체를 비춘다. 창이 없으면 Haze는 화면을 기록하지 않는다.
+private class WindowGlass(val source: HazeState, val tint: Float)
+
+private val LocalWindowGlass = staticCompositionLocalOf<WindowGlass?> { null }
+
+@Composable
+fun DiaryPresentationHost(darkTheme: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val source = rememberHazeState()
+    val glass = remember(source, darkTheme) { WindowGlass(source, if (darkTheme) 0.90f else 0.94f) }
+    CompositionLocalProvider(LocalWindowGlass provides glass) {
+        Box(modifier.fillMaxSize().hazeSource(source)) { content() }
+    }
+}
+
+@Composable
+internal fun Modifier.windowGlass(radius: Dp): Modifier {
+    val glass = LocalWindowGlass.current
+    return diaryGlass(RoundedCornerShape(radius), DiaryTheme.colors.surface, opacity = glass?.tint ?: 1f, source = glass?.source)
+}

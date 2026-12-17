@@ -139,7 +139,7 @@ private fun TabCells(slide: PillSlide, modifier: Modifier = Modifier, cell: @Com
     }
 }
 
-/** 고른 칸 표시. 쉴 때는 옅은 회색, 누르는 동안은 떠오른 밝은 알약. 그 위에 [PillLens]가 얹힘 */
+/** 고른 칸 표시. 쉴 때는 옅은 회색, 이동하거나 누르는 동안은 떠오른 밝은 알약. 그 위에 [PillLens]가 얹힘 */
 @Composable
 private fun BoxScope.Pill(slide: PillSlide) {
     val colors = DiaryTheme.colors
@@ -151,7 +151,7 @@ private fun BoxScope.Pill(slide: PillSlide) {
             .placeOnPill(slide)
             // 그림자는 그대로 두고 층의 투명도만 바꿈. 층 밖으로 번지는 그림자가 잘리지 않게 그림마다 곱함
             .graphicsLayer {
-                alpha = slide.grow
+                alpha = slide.glass
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }
             .dropShadow(CircleShape, Shadow(PillShadow, colors.shadow))
@@ -162,8 +162,8 @@ private fun BoxScope.Pill(slide: PillSlide) {
             .placeOnPill(slide)
             .drawBehind {
                 val radius = CornerRadius(size.minDimension / 2)
-                drawRoundRect(liftedPill(colors.surfaceCard), cornerRadius = radius, alpha = slide.grow)
-                drawRoundRect(colors.textPrimary, cornerRadius = radius, alpha = PILL_ALPHA * (1f - slide.grow))
+                drawRoundRect(liftedPill(colors.surfaceCard), cornerRadius = radius, alpha = slide.glass)
+                drawRoundRect(colors.textPrimary, cornerRadius = radius, alpha = PILL_ALPHA * (1f - slide.glass))
             }
     )
 }

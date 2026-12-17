@@ -307,13 +307,13 @@ internal fun Modifier.diaryGlass(
 internal fun liftedPill(color: Color): Color = Color.White.copy(alpha = PILL_LIFT).compositeOver(color)
 
 /**
- * 누르는 동안 떠오른 알약의 투명한 유리. [cells]를 비추며 가장자리에서 휘고 빛이 옅게 갈라짐(iOS 탭 바와 같음)
+ * 이동하거나 누르는 동안 떠오른 알약의 투명한 유리. [cells]를 비추며 가장자리에서 휘고 빛이 옅게 갈라짐(iOS 탭 바와 같음)
  * 가운데는 비워 밑의 아이콘과 글자가 바로 보임. 렌즈는 그림으로 떠서 그려 글자까지 덮으면 번짐
  * 떠 있을 때만 그림. 유리를 못 그리는 기기는 밑의 밝은 알약이 그대로 보임
  */
 @Composable
 internal fun BoxScope.PillLens(slide: PillSlide, cells: HazeState, color: Color) {
-    val lifted by remember(slide) { derivedStateOf { slide.grow > 0f } }
+    val lifted by remember(slide) { derivedStateOf { slide.lens > 0f } }
     if (!lifted || rememberOpaqueGlass()) return
     val style =
         remember(color) {
@@ -345,16 +345,19 @@ internal fun BoxScope.PillLens(slide: PillSlide, cells: HazeState, color: Color)
         Modifier
             .matchParentSize()
             .placeOnPill(slide)
-            .graphicsLayer { alpha = slide.grow }
+            .graphicsLayer { alpha = slide.lens }
             .clip(CircleShape)
-            .clipOutCenter(LensEdge)
+            .clipOutCenter(LensEdge, slide)
             .hazeGlass(HazeInput.Sources(cells), style)
     )
 }
 
 /** 알약 둘레를 [edge]만큼만 남기고 안쪽을 비움 */
-private fun Modifier.clipOutCenter(edge: Dp): Modifier = drawWithCache {
-    val inner = size.toRect().deflate(edge.toPx())
+private fun Modifier.clipOutCenter(edge: Dp, slide: PillSlide): Modifier = drawWithCache {
+    // 짧은 탭은 높이가 그대로라 위아래까지 굴절시키면 아이콘과 글자가 겹쳐 보인다.
+    val rim = edge.toPx()
+    val inset = rim * slide.grow
+    val inner = size.toRect().deflate(rim).copy(top = inset, bottom = size.height - inset)
     val path = Path().apply { addRoundRect(RoundRect(inner, CornerRadius(inner.minDimension / 2))) }
     onDrawWithContent { clipPath(path, ClipOp.Difference) { this@onDrawWithContent.drawContent() } }
 }

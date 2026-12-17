@@ -89,7 +89,7 @@ class PillSlideTest {
     }
 
     @Test
-    fun quick_tap_moves_through_the_middle_without_lifting() = runComposeUiTest {
+    fun quick_tap_lights_the_pill_only_while_travelling() = runComposeUiTest {
         lateinit var slide: PillSlide
         val picks = mutableListOf<Int>()
         setContent {
@@ -109,14 +109,46 @@ class PillSlideTest {
         mainClock.advanceTimeBy(160)
         assertEquals(listOf(3), picks)
         assertTrue(centerX() < 0.2f)
+        assertEquals(0f, slide.glass)
+        val width = slide.bounds(size, LayoutDirection.Ltr, density).width
         selected = picks.single()
         mainClock.advanceTimeBy(128)
-        assertTrue(centerX() in 0.25f..0.75f)
+        assertTrue(centerX() in 0.45f..0.75f)
+        assertTrue(slide.glass > 0.8f)
+        assertTrue(slide.bounds(size, LayoutDirection.Ltr, density).width > width)
+        mainClock.advanceTimeBy(128)
+        assertTrue(centerX() > 0.8f)
+        assertTrue(slide.glass in 0.1f..0.95f)
+        assertTrue(slide.lens < slide.glass)
         assertEquals(0f, slide.grow)
         mainClock.autoAdvance = true
         waitForIdle()
         assertEquals(3, selected)
         assertTrue(centerX() > 0.8f)
+        assertEquals(0f, slide.glass)
+        assertEquals(width, slide.bounds(size, LayoutDirection.Ltr, density).width, 0.01f)
+    }
+
+    @Test
+    fun tapping_back_mid_slide_keeps_the_lens_until_the_new_tab_settles() = runComposeUiTest {
+        lateinit var slide: PillSlide
+        setContent {
+            slide = rememberPillSlide(4, selected, 7.dp, { selected = it }, reduceMotion = false)
+            Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
+        }
+        mainClock.autoAdvance = false
+        val bar = onNodeWithTag(TABS)
+        bar.performTouchInput { click(at(3)) }
+        mainClock.advanceTimeBy(144)
+        assertTrue(slide.glass > 0.8f)
+        bar.performTouchInput { click(at(0)) }
+        mainClock.advanceTimeBy(48)
+        assertTrue(slide.glass > 0.8f)
+        assertEquals(0f, slide.grow)
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(0, slide.rest)
+        assertEquals(0f, slide.glass)
     }
 
     @Test
@@ -218,6 +250,12 @@ class PillSlideTest {
             slide = rememberPillSlide(4, selected, 7.dp, { selected = it }, reduceMotion = true)
             Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
         }
+        mainClock.autoAdvance = false
+        onNodeWithTag(TABS).performTouchInput { click(at(1)) }
+        mainClock.advanceTimeBy(128)
+        assertEquals(1, slide.rest)
+        assertEquals(0f, slide.glass)
+        mainClock.autoAdvance = true
         touch { down(at(2)) }
         assertEquals(0f, slide.grow)
         touch { up() }

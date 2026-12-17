@@ -228,7 +228,8 @@
     <string name="file_read_no_space_plain">No hay espacio suficiente para abrir este archivo. Libera algo de espacio y vuelve a intentarlo.</string>
     <string name="file_read_needs_update">Actualiza la app para restaurar esta copia.</string>
     <string name="file_saved_title">Archivo guardado</string>
-    <string name="file_saved_body">Pásalo a tu nuevo dispositivo y toca Restaurar desde un archivo.</string>
+    <string name="file_saved_body">Guárdalo tal cual, sin descomprimirlo. Para restaurar, toca Restaurar desde un archivo y elige este archivo.</string>
+    <string name="file_readme_body">El texto de tu diario está en snapshot.db y tus fotos, en la carpeta media. Para restaurar necesitas el archivo zip original, sin descomprimir. En la app, toca Restaurar desde un archivo y elige ese archivo zip.\n\nYour diary text is in snapshot.db and your photos are in the media folder. To restore, you need the original zip file from before it was unzipped. In the app, tap Restore from a file and choose that zip file.</string>
     <string name="file_done">OK</string>
     <string name="file_name">1Day1Diary-backup-%1$s</string>
     <string name="backup_group_backup">Copia de seguridad</string>

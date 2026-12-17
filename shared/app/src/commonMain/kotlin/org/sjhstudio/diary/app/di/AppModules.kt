@@ -131,6 +131,7 @@ import org.sjhstudio.diary.feature.backup.backupAlertText
 import org.sjhstudio.diary.feature.backup.backupFeatureModule
 import org.sjhstudio.diary.feature.backup.backupFolderText
 import org.sjhstudio.diary.feature.backup.backupReadme
+import org.sjhstudio.diary.feature.backup.fileBackupReadme
 import org.sjhstudio.diary.feature.badge.badgeFeatureModule
 import org.sjhstudio.diary.feature.calendar.calendarFeatureModule
 import org.sjhstudio.diary.feature.export.exportFeatureModule
@@ -485,7 +486,7 @@ private val backupModule =
                             mediaDir = media,
                             workDir = work,
                             app = appInfo,
-                            readme = { backupReadme() },
+                            readme = { fileBackupReadme() },
                             settings = { bridge.current() }
                         )
                     },

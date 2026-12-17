@@ -227,7 +227,8 @@
     <string name="file_read_no_space_plain">空间不足，无法打开这个文件。请释放一些空间后再试一次。</string>
     <string name="file_read_needs_update">请更新 App 以恢复这份备份。</string>
     <string name="file_saved_title">已保存文件</string>
-    <string name="file_saved_body">移到新设备后，请点“从文件恢复”。</string>
+    <string name="file_saved_body">请不要解压，直接保留原文件。恢复时，请点“从文件恢复”并选择这个文件。</string>
+    <string name="file_readme_body">日记文字在 snapshot.db，照片在 media 文件夹。恢复时需要解压前的 zip 文件。请在 App 中点“从文件恢复”，再选择那个文件。\n\nYour diary text is in snapshot.db and your photos are in the media folder. To restore, you need the original zip file from before it was unzipped. In the app, tap Restore from a file and choose that zip file.</string>
     <string name="file_done">确定</string>
     <string name="file_name">1日1日记-备份-%1$s</string>
     <string name="backup_group_backup">备份</string>

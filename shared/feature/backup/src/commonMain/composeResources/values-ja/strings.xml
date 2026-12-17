@@ -226,7 +226,8 @@
     <string name="file_read_no_space_plain">ファイルを読み込む空き容量が足りません。空き容量を増やしてからもう一度お試しください。</string>
     <string name="file_read_needs_update">アプリをアップデートすると復元できます。</string>
     <string name="file_saved_title">ファイルを保存しました</string>
-    <string name="file_saved_body">新しいデバイスに移してから［ファイルから復元］をタップしてください。</string>
+    <string name="file_saved_body">解凍せずにそのまま保管してください。復元するときは［ファイルから復元］でこのファイルを選んでください。</string>
+    <string name="file_readme_body">日記の本文は snapshot.db に、写真は media フォルダに入っています。復元するには、解凍する前の zip ファイルが必要です。アプリの［ファイルから復元］でそのファイルを選んでください。\n\nYour diary text is in snapshot.db and your photos are in the media folder. To restore, you need the original zip file from before it was unzipped. In the app, tap Restore from a file and choose that zip file.</string>
     <string name="file_done">OK</string>
     <string name="file_name">1日1日記-バックアップ-%1$s</string>
     <string name="backup_group_backup">バックアップ</string>

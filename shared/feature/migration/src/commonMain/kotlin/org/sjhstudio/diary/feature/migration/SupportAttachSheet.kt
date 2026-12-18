@@ -38,12 +38,12 @@ import org.sjhstudio.diary.feature.migration.resources.support_without
  */
 @Composable
 fun SupportAttachSheet(onDismiss: () -> Unit, onContactWithout: () -> Unit, onContactWith: () -> Unit) {
-    val colors = DiaryTheme.colors
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(Res.string.support_sheet_title),
         description = stringResource(Res.string.support_sheet_body)
     ) {
+        val colors = DiaryTheme.colors
         // 아이콘 줄 목록(`docs/design.md` 상태 상자): 아이콘 16, 사이 12, 줄 사이 16
         Column(
             modifier =

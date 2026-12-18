@@ -33,7 +33,7 @@ data class DiaryColors(
     val selected: Color,
     /** 구분선 */
     val line: Color,
-    /** 시트 손잡이 */
+    /** 밝은 시트 바탕과 색 견본의 테두리 */
     val lineStrong: Color,
     /** 꾸밈(그림, 장식). 글자·버튼에는 쓰지 않음 */
     val lilac: Color,

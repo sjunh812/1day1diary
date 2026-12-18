@@ -1,11 +1,13 @@
 package org.sjhstudio.diary.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.sjhstudio.diary.core.designsystem.component.TOAST_OPACITY
 
 // 테마 색 토큰
 class DiaryBrandTest {
@@ -151,6 +153,9 @@ class DiaryBrandTest {
             val lc = apca(c.onAccent.rgb(), c.accent.rgb())
             assertTrue(lc >= BUTTON_LC, "$name $mode onAccent/accent: Lc ${lc.toInt()} < $BUTTON_LC")
             check(name, mode, "toastAction/toast", c.toastAction, c.toast, BODY)
+            val overPhoto = c.toast.copy(alpha = TOAST_OPACITY).compositeOver(Color.White)
+            check(name, mode, "toastAction/photo", c.toastAction, overPhoto, BODY)
+            check(name, mode, "onToast/photo", c.onToast, overPhoto, BODY)
             if (dark) check(name, mode, "accent/canvas", c.accent, c.canvas, LARGE)
             // 별·고리·커서는 놓이는 바탕과 3:1. 정한 색 다크는 지금 값(버튼과 같은 색)이라 다크 바탕만 봄
             val iconBackgrounds =

@@ -66,6 +66,7 @@ class ColorContrastTest {
             }
             assertReadable(mode, "날씨 칩", sheet.textPrimary, sheet.sunken)
             assertReadable(mode, "선택한 날씨", sheet.accentText, sheet.selected)
+            assertReadable(mode, "기간 선택", sheet.textSecondary, sheet.sunken)
         }
     }
 

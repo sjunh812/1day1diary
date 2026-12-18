@@ -19,6 +19,25 @@ final class GlassFlow: DeviceTestCase {
         }
     }
 
+    func testDateRangeSheet() {
+        let before = XCUIDevice.shared.appearance
+        addTeardownBlock { XCUIDevice.shared.appearance = before }
+        for (look, name) in [(XCUIDevice.Appearance.light, "light"), (.dark, "dark")] {
+            XCUIDevice.shared.appearance = look
+            app.launch()
+            guard tap("검색"), tap("기간"), tap("직접 선택") else { return }
+            XCTAssertTrue(contains("시작일").waitForExistence(timeout: 4))
+            XCTAssertTrue(contains("종료일").exists)
+            shot("\(name)-기간")
+            guard tap("12") else { return }
+            shot("\(name)-시작")
+            guard tap("18") else { return }
+            shot("\(name)-선택")
+            guard tap("닫기") else { return }
+            XCTAssertTrue(contains("시작일").waitForNonExistence(timeout: 4))
+        }
+    }
+
     func testGlass() {
         app.launch()
         sleep(4)

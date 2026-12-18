@@ -42,8 +42,6 @@ fun DiaryChip(
     // 체크박스면 "체크박스, 선택됨"으로 읽혀 무엇이 열리는지 알 수 없음(M3 거르는 칩·동작 칩)
     role: Role = if (trailingIcon != null || trailing != null) Role.Button else Role.Checkbox
 ) {
-    val colors = DiaryTheme.colors
-    val content = if (selected) colors.accentText else colors.textPrimary
     val interaction = remember { MutableInteractionSource() }
     // 누르는 곳은 높이 48, 보이는 칩은 32. 폭은 칩 그대로
     // 최소 터치 폭까지 넓히면 짧은 칩이 칸 가운데로 밀려 줄 왼쪽이 어긋남
@@ -53,28 +51,53 @@ fun DiaryChip(
             .selectable(selected = selected, role = role, interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.CenterStart
     ) {
-        Row(
-            Modifier
-                .heightIn(min = 32.dp)
-                .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
-                .clip(DiaryShapes.full)
-                .background(if (selected) colors.selected else colors.sunken)
-                // 아이콘 자체 여백이 있어 아이콘 쪽은 10으로 줄여 좌우를 눈으로 맞춤(이 칩 전용 값)
-                .padding(start = if (leadingIcon != null || leading != null) 10.dp else DiarySpacing.x3, end = DiarySpacing.x3),
-            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            leading?.invoke()
-            if (leadingIcon != null) DiaryIcon(leadingIcon, contentDescription = null, tint = content, size = DiaryIconSize.i16)
-            // 칩은 LazyRow처럼 폭이 끝없는 곳에도 놓여 weight를 쓰지 않음. 쓰면 글자 폭이 0이 됨
-            BasicText(
-                text = text,
-                style = DiaryTheme.typography.label.copy(color = content),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (trailingIcon != null) DiaryIcon(trailingIcon, contentDescription = null, tint = content, size = DiaryIconSize.i16)
-            trailing?.invoke()
-        }
+        DiaryChipLabel(
+            text,
+            selected,
+            interaction,
+            leadingIcon = leadingIcon,
+            leading = leading,
+            trailingIcon = trailingIcon,
+            trailing = trailing
+        )
+    }
+}
+
+/** 줄 전체를 누를 수 있을 때는 칩에 별도의 클릭 동작을 붙이지 않는다. */
+@Composable
+fun DiaryChipLabel(
+    text: String,
+    selected: Boolean,
+    interaction: MutableInteractionSource,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailingIcon: ImageVector? = null,
+    trailing: (@Composable () -> Unit)? = null
+) {
+    val colors = DiaryTheme.colors
+    val content = if (selected) colors.accentText else colors.textPrimary
+    Row(
+        modifier
+            .heightIn(min = 32.dp)
+            .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
+            .clip(DiaryShapes.full)
+            .background(if (selected) colors.selected else colors.sunken)
+            // 아이콘 자체 여백이 있어 아이콘 쪽은 10으로 줄여 좌우를 눈으로 맞춤(이 칩 전용 값)
+            .padding(start = if (leadingIcon != null || leading != null) 10.dp else DiarySpacing.x3, end = DiarySpacing.x3),
+        horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        leading?.invoke()
+        if (leadingIcon != null) DiaryIcon(leadingIcon, contentDescription = null, tint = content, size = DiaryIconSize.i16)
+        // 칩은 LazyRow처럼 폭이 끝없는 곳에도 놓여 weight를 쓰지 않음. 쓰면 글자 폭이 0이 됨
+        BasicText(
+            text = text,
+            style = DiaryTheme.typography.label.copy(color = content),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (trailingIcon != null) DiaryIcon(trailingIcon, contentDescription = null, tint = content, size = DiaryIconSize.i16)
+        trailing?.invoke()
     }
 }

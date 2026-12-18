@@ -26,13 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -66,14 +63,14 @@ import org.sjhstudio.diary.core.designsystem.theme.putsLargerUnitFirst
 
 /** 휠 한 칸 높이. 다섯 칸이 보이고 가운데가 고른 값(`docs/design.md` 시각 고르기) */
 private val WheelRow: Dp = 40.dp
-private const val VISIBLE_ROWS = 5
-private const val COMPACT_ROWS = 3
 
-/**
- * 달력과 한 시트에 놓여도 바퀴 다섯 칸이 스크롤 없이 들어가는 창 높이
- * 384×832dp 폰은 들어가고, 360×780dp 폰은 스크롤됨
- */
-private val RoomyWindowHeight: Dp = 820.dp
+@Composable
+private fun WheelSelection() {
+    val tint = DiaryTheme.colors.textPrimary.copy(alpha = 0.08f)
+    Box(Modifier.fillMaxWidth().height(WheelRow).background(tint, DiaryShapes.r12))
+}
+
+private const val VISIBLE_ROWS = 5
 private val WheelColumnWidth: Dp = 72.dp
 
 /** 달 이름이 긴 언어(September)도 줄지 않는 폭 */
@@ -82,16 +79,6 @@ private const val MONTHS = 12
 
 /** 시·분은 끝에서 처음으로 이어짐. 이만큼 되풀이해 두고 가운데에서 시작 */
 private const val LOOP_REPEAT = 400
-
-/**
- * 달력 아래에 바퀴를 둘 때의 칸 수
- * 창이 넉넉하면 다섯 칸, 낮으면 세 칸으로 줄여 시트가 스크롤되지 않게 함
- */
-@Composable
-fun rememberCalendarWheelRows(): Int {
-    val height = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    return if (height >= RoomyWindowHeight) VISIBLE_ROWS else COMPACT_ROWS
-}
 
 /**
  * 시각 고르기 휠(`docs/design.md` 시각 고르기, HIG 피커의 휠)
@@ -123,10 +110,9 @@ fun DiaryTimeWheel(minuteOfDay: Int, onChange: (Int) -> Unit, is24Hour: Boolean,
                 emit()
             }
         }
-    val colors = DiaryTheme.colors
     Box(modifier.fillMaxWidth().height(WheelRow * rows), contentAlignment = Alignment.Center) {
         // 가운데 고른 칸 띠
-        Box(Modifier.fillMaxWidth().height(WheelRow).clip(DiaryShapes.r12).background(colors.sunken))
+        WheelSelection()
         Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
             if (!is24Hour && ampmFirst) ampm()
             WheelColumn(
@@ -201,7 +187,7 @@ fun DiaryMonthWheel(
             }
         }
     Box(modifier.fillMaxWidth().height(WheelRow * VISIBLE_ROWS), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxWidth().height(WheelRow).clip(DiaryShapes.r12).background(DiaryTheme.colors.sunken))
+        WheelSelection()
         Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
             if (putsLargerUnitFirst(diaryLanguage())) {
                 yearColumn()

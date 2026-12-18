@@ -69,11 +69,11 @@ fun StreakSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = DiaryTheme.colors
     val type = DiaryTheme.typography
     val streak = state.streak
     val count = streak.current.grouped()
     DiaryBottomSheet(onDismiss = onDismiss, modifier = modifier) {
+        val colors = DiaryTheme.colors
         // 숫자가 길거나 글자가 크면 뒤 문구가 다음 줄로
         FlowRow(horizontalArrangement = Arrangement.spacedBy(DiaryStreakSize.headGap), itemVerticalAlignment = Alignment.Bottom) {
             BasicText(

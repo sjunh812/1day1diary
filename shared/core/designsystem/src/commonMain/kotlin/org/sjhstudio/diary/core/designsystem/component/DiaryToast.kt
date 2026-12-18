@@ -90,7 +90,7 @@ class DiaryToastState {
  * 탭과 쓰기 버튼 위에 오도록 부르는 쪽이 자리를 잡음
  */
 @Composable
-fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduceMotion: Boolean = false) {
+fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduceMotion: Boolean = LocalReduceMotion.current) {
     val data = state.current
     // 사라지는 동안에도 마지막 글을 그려 페이드가 보이게. 비자마자 그리기를 멈추면 뚝 끊김
     var last by remember { mutableStateOf<DiaryToastData?>(null) }
@@ -132,7 +132,7 @@ fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduce
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
                     .clip(if (multiline) DiaryShapes.r20 else DiaryShapes.full)
-                    .background(if (rememberOpaqueGlass()) colors.toast else colors.toast.copy(alpha = 0.94f))
+                    .background(if (rememberOpaqueGlass()) colors.toast else colors.toast.copy(alpha = TOAST_OPACITY))
                     .pointerInput(shown) {
                         awaitEachGesture {
                             awaitFirstDown(requireUnconsumed = false)
@@ -183,6 +183,9 @@ fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduce
 
 // 태블릿에서도 폰과 같은 크기로 보이게 막음(M3 스낵바 344~672, 안드로이드 태블릿 스낵바 576 안쪽)
 private val MaxWidth = 400.dp
+
+// 흰 사진 위에서도 토스트의 동작 글자와 바탕의 명암비가 4.5 이상이어야 한다.
+internal const val TOAST_OPACITY = 0.96f
 private const val ACTION_MILLIS = 5_000L
 private const val PLAIN_MILLIS = 3_000L
 

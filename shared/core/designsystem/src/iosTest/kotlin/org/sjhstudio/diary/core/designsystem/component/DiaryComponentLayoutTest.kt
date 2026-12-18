@@ -17,6 +17,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -29,7 +33,10 @@ import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
+import org.sjhstudio.diary.core.designsystem.resources.Res
+import org.sjhstudio.diary.core.designsystem.resources.ds_close
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
@@ -37,6 +44,23 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 // 공통 부품의 크기와 배치가 `docs/design.md` 규격을 지키는지 확인
 @OptIn(ExperimentalTestApi::class)
 class DiaryComponentLayoutTest {
+    @Test
+    fun range_starts_with_only_the_start_date_available() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Box(Modifier.width(292.dp)) {
+                    DiaryDateSlots("시작일", null, "종료일", null, "날짜 선택", DiaryDateSlot.Start, {}, null)
+                }
+            }
+        }
+        val slot = onNodeWithText("시작일").assertIsSelected().assertIsEnabled().getBoundsInRoot()
+        val label = onNodeWithText("시작일", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals(16.dp, label.left - slot.left)
+        assertEquals(16.dp, label.top - slot.top)
+        assertEquals(8.dp, onNodeWithText("종료일").getBoundsInRoot().left - slot.right)
+        onNodeWithText("종료일").assertIsNotSelected().assertIsNotEnabled()
+    }
+
     @Test
     fun search_clear_touch_is_48_without_growing_the_field() = runComposeUiTest {
         val text = TextFieldState("일기")
@@ -183,31 +207,43 @@ class DiaryComponentLayoutTest {
 
     @Test
     fun sheet_stops_at_90_percent_and_scrolls_to_the_buttons() = runComposeUiTest {
+        var dismissed = 0
+        lateinit var label: String
         setContent {
             DiaryTheme(darkTheme = false) {
+                label = stringResource(Res.string.ds_close)
                 Box(Modifier.fillMaxSize().testTag("window")) {
-                    DiaryBottomSheet(onDismiss = {}, title = "제목") {
-                        BasicText("내용", Modifier.testTag("first"))
+                    DiaryBottomSheet(onDismiss = { dismissed++ }, title = "제목", description = "설명") {
                         Box(Modifier.fillMaxWidth().height(3000.dp))
-                        DiaryButtonPair("닫기", {}, "완료", {})
+                        DiaryButtonPair("초기화", {}, "완료", {})
                     }
                 }
             }
         }
         waitForIdle()
         val windowHeight = onNodeWithTag("window").getBoundsInRoot().let { it.bottom - it.top }
-        val first = onNodeWithTag("first").getBoundsInRoot()
-        // 시트 맨 위 안쪽(손잡이 위 12 + 손잡이 4 + 아래 20)을 빼면 시트 위 끝
-        assertTrue(windowHeight - (first.top - 36.dp) <= windowHeight * 0.9f + 11.dp, "sheet top ${first.top} of $windowHeight")
+        val close = onNodeWithContentDescription(label).assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp)
+        val before = close.getBoundsInRoot()
+        val title = onNodeWithText("제목").getBoundsInRoot()
+        val description = onNodeWithText("설명").getBoundsInRoot()
+        assertTrue(windowHeight - (before.top - 12.dp) <= windowHeight * 0.9f + 11.dp)
+        assertTrue(title.right <= before.left)
+        assertEquals(title.left, description.left)
+        assertTrue(description.top >= before.bottom)
         onNodeWithText("완료").performScrollTo().assertIsDisplayed()
+        assertEquals(before, close.getBoundsInRoot())
+        close.performClick()
+        runOnIdle { assertEquals(1, dismissed) }
     }
 
     @Test
     fun sheet_puts_24_above_the_buttons_and_12_between_contents() = runComposeUiTest {
+        lateinit var close: String
         setContent {
             DiaryTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize()) {
-                    DiaryBottomSheet(onDismiss = {}) {
+                    close = stringResource(Res.string.ds_close)
+                    DiaryBottomSheet(onDismiss = {}, title = "직접 선택") {
                         BasicText("하나", Modifier.testTag("one"))
                         BasicText("둘", Modifier.testTag("two"))
                         DiaryButtonPair("닫기", {}, "완료", {})
@@ -219,6 +255,7 @@ class DiaryComponentLayoutTest {
         val one = onNodeWithTag("one").getBoundsInRoot()
         val two = onNodeWithTag("two").getBoundsInRoot()
         val button = onNodeWithText("닫기").getBoundsInRoot()
+        assertEquals(16.dp, one.top - onNodeWithContentDescription(close).getBoundsInRoot().bottom)
         assertEquals(12.dp, two.top - one.bottom)
         assertEquals(24.dp, button.top - two.bottom)
     }

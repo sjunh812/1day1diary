@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
@@ -39,6 +41,38 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 @OptIn(ExperimentalTestApi::class)
 class PillSlideTest {
     private var selected by mutableIntStateOf(0)
+
+    @Test
+    fun size_slider_previews_while_dragging_and_saves_only_on_release() = runComposeUiTest {
+        val saved = mutableListOf<Int>()
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                DiaryStepSlider(
+                    labels = listOf("작게", "보통", "크게", "더 크게", "가장 크게"),
+                    selected = selected,
+                    onSelect = {
+                        selected = it
+                        saved.add(it)
+                    },
+                    preview = { BasicText("견본 $it") },
+                    modifier = Modifier.width(320.dp).testTag(TABS)
+                ) { _, _ -> }
+            }
+        }
+        touch {
+            down(centerLeft)
+            moveTo(center)
+            moveTo(centerRight)
+        }
+        onNodeWithText("견본 4").assertExists()
+        assertTrue(saved.isEmpty())
+        touch { up() }
+        assertEquals(listOf(4), saved)
+        touch { click(center) }
+        assertEquals(listOf(4, 2), saved)
+        touch { click(center) }
+        assertEquals(listOf(4, 2), saved)
+    }
 
     @Test
     fun segmented_tab_is_picked_by_tap() = runComposeUiTest {

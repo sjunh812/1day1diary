@@ -61,7 +61,7 @@ fun DiaryRangeSheet(
             DiaryMonthDays(
                 month = shown,
                 isPicked = { it == start || it == end },
-                inRange = { day -> start?.let { from -> end?.let { to -> day in from..to } } ?: false },
+                range = start?.let { from -> end?.let { to -> DateRange(from, to) } },
                 onPick = { day ->
                     val first = start
                     when {

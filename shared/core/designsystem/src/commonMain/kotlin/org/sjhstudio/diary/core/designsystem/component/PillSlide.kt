@@ -92,6 +92,7 @@ internal class PillSlide(
         private set
     private var finger by mutableStateOf<Float?>(null)
     private val goal: Float get() = finger ?: rest.toFloat()
+    val previewIndex: Int get() = goal.roundToInt()
     private var pendingTap: Int? = null
     private var slidingTap = false
     private val glide = Animatable(0f)

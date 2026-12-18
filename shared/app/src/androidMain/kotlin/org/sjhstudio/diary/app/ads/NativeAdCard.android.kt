@@ -64,18 +64,20 @@ internal actual fun NativeAdCard(key: String, shape: AdShape, covered: Boolean, 
         player.onScreen += key
         onDispose { player.onScreen -= key }
     }
+    val card = shape == AdShape.Card
+    val minHeight = if (card) DiaryAdSize.media else DiaryAdSize.icon + DiaryAdSize.adChoices * 2
     frame {
         Box(
             // 오른쪽은 앱의 × 자리. 광고 뷰가 그 밑까지 오면 ×가 광고를 덮음(AdMob: 앱 콘텐츠가 네이티브 광고와 겹치면 안 됨)
-            // 광고 뷰가 면 안쪽 16에 있어 SDK가 구석에 넣는 AdChoices가 모서리 곡선에 잘리지 않음
             Modifier
                 .fillMaxWidth()
                 .clip(DiaryShapes.r16)
                 .background(DiaryTheme.colors.sunken)
-                .padding(start = DiarySpacing.x4, top = DiarySpacing.x4, end = DiarySpacing.minTouchTarget, bottom = DiarySpacing.x4)
+                .padding(start = DiarySpacing.x4, end = DiarySpacing.minTouchTarget)
+                .then(if (card) Modifier.padding(vertical = DiarySpacing.x4) else Modifier)
         ) {
-            NativeAdFrame(ad, minHeight = if (shape == AdShape.Card) DiaryAdSize.media else DiaryAdSize.icon) { adView ->
-                if (shape == AdShape.Card) AdCard(ad, adView) else AdRow(ad, adView)
+            NativeAdFrame(ad, minHeight) { adView ->
+                if (card) AdCard(ad, adView) else AdRow(ad, adView)
             }
         }
     }
@@ -159,12 +161,12 @@ private fun AdIcon(ad: NativeAd, adView: NativeAdView) {
 /**
  * 얇은 줄: 아이콘, 제목과 "광고", 행동 버튼을 한 줄에 세로 가운데로 둠
  * 앱 목록 줄과 같은 꼴이라 일기 사이에서 튀지 않음
- * SDK가 오른쪽 아래 구석에 AdChoices를 얹어 그 자리를 비움(AdMob: AdChoices를 가리면 안 됨)
+ * 오른쪽 아래 AdChoices는 버튼 아래 여백에 둬서 제목이 쓸 수 있는 폭을 확보한다.
  */
 @Composable
 private fun AdRow(ad: NativeAd, adView: NativeAdView) {
     Row(
-        Modifier.padding(end = DiaryAdSize.adChoices),
+        Modifier.padding(vertical = DiaryAdSize.adChoices),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3),
         verticalAlignment = Alignment.CenterVertically
     ) {

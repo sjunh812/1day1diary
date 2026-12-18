@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,7 +35,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
 /**
  * 찾기 입력 칸(`docs/design.md` 검색 칸, Figma "찾기 (S1-a)")
- * 높이 44, 모서리 12, 글이 있으면 지우기 버튼이 나옴
+ * 떠 있는 유리 알약. 높이 44, 글이 있으면 지우기 버튼이 나옴
  * 지우기는 원 16에 누르는 곳 48.
  * 누르는 곳이 칸 높이 44보다 커 칸을 `clip`하지 않고 모양은 바탕으로만 그림
  */
@@ -46,8 +47,8 @@ fun DiarySearchField(state: TextFieldState, hint: String, clearLabel: String, mo
     Row(
         modifier
             .heightIn(min = FIELD_HEIGHT)
-            .background(colors.sunken, DiaryShapes.r12)
-            .padding(horizontal = DiarySpacing.x3),
+            .diaryGlass(CircleShape, colors.surface)
+            .padding(horizontal = DiarySpacing.x3_5),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
     ) {

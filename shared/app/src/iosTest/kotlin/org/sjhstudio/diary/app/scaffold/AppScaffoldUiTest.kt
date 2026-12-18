@@ -191,17 +191,18 @@ class AppScaffoldUiTest {
             shell(width = width) {
                 val tabs = tabBounds()
                 assertEquals(4, tabs.size)
-                // 왼쪽 80 안에 위에서 아래로 쌓임
-                assertTrue(tabs.all { it.left == tabs.first().left && it.right <= 80.dp }, "$width $tabs")
+                // 왼쪽 84 안에 위에서 아래로 쌓임
+                assertTrue(tabs.all { it.left == tabs.first().left && it.right <= 84.dp }, "$width $tabs")
                 assertTrue(tabs.zipWithNext().all { (a, b) -> a.bottom <= b.top }, "$width $tabs")
             }
         }
     }
 
     @Test
-    fun large_text_keeps_tabs_apart_in_light_and_dark() {
+    fun large_text_keeps_rail_tabs_apart_in_light_and_dark() {
+        // 하단 탭 칸은 DiaryNavigationTest가 봄
         for (dark in listOf(false, true)) {
-            for (width in listOf(400.dp, 700.dp)) {
+            for (width in listOf(600.dp, 700.dp)) {
                 shell(width = width, fontScale = 2f, dark = dark) {
                     val tabs = tabBounds()
                     assertTrue(tabs.zipWithNext().all { (a, b) -> !a.overlaps(b) }, "$width dark=$dark $tabs")
@@ -313,7 +314,7 @@ class AppScaffoldUiTest {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 DiaryTheme(darkTheme = dark) {
-                    Box(Modifier.size(width, HEIGHT).testTag(FRAME)) { AppScaffold() }
+                    Box(Modifier.size(width, HEIGHT).testTag(FRAME)) { AppScaffold(tabBar = TestTabBar) }
                 }
             }
         }

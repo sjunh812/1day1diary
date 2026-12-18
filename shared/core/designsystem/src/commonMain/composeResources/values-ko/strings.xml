@@ -3,6 +3,7 @@
     <string name="ds_language">ko</string>
     <string name="ds_in_progress">진행 중</string>
     <string name="ds_close">닫기</string>
+    <string name="ds_cancel">취소</string>
     <string name="ds_back">뒤로 가기</string>
     <string name="ds_delete">삭제</string>
     <string name="ds_pin_progress">%2$d자리 중 %1$d자리를 입력했어요</string>

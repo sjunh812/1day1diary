@@ -7,19 +7,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import kotlin.math.roundToInt
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -35,6 +43,7 @@ import org.koin.compose.koinInject
 import org.sjhstudio.diary.app.resources.Res
 import org.sjhstudio.diary.app.resources.ad_label
 import org.sjhstudio.diary.core.data.AdPlayer
+import org.sjhstudio.diary.core.designsystem.component.LocalTopBarSpace
 import org.sjhstudio.diary.core.designsystem.theme.DiaryRadius
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.diaryLanguage
@@ -141,23 +150,42 @@ private fun rememberAdFonts(): AdFonts? {
  * 폭에 맞춰 Swift가 잰 높이로 둠
  * UIKitView는 처음 만든 뷰만 들고 있어 글꼴·색이 바뀌어 새로 만든 뷰를 붙이려면 자리를 나눔
  * 화면이 밀리는 동안은 찍어 둔 모습을 그림. UIKit 뷰는 전환의 흐림 층에서 숨어 그 자리가 검게 뚫림
+ * 상단 바 밑에 든 부분도 찍은 모습으로 그림. UIKit 뷰는 바의 흐림에 잡히지 않아 글자가 또렷이 겹침
  */
 @Composable
 private fun AdView(player: IosAdPlayer, view: UIView) {
     val transition = LocalNavAnimatedContentScope.current.transition
     val settled = transition.targetState == EnterExitState.Visible &&
         (transition.currentState == EnterExitState.Visible || !transition.isRunning)
+    val bar = LocalTopBarSpace.current
+    val hidden = remember { mutableIntStateOf(0) }
+    val underBar by remember { derivedStateOf { hidden.intValue > 0 } }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = maxWidth.value.toDouble()
         val height = remember(view, width) { player.fittingHeight(view, width) }
         val modifier = Modifier.fillMaxWidth().height(height.dp)
-        val still = remember(view, width, settled) { if (settled) null else view.snapshot(width, height) }
-        if (still == null) {
-            key(view) { UIKitView(factory = { view }, modifier = modifier) }
-        } else {
-            Image(still, contentDescription = null, modifier = modifier, contentScale = ContentScale.FillBounds)
+        val still = remember(view, width, settled, underBar) { if (settled && !underBar) null else view.snapshot(width, height) }
+        if (still != null) Image(still, contentDescription = null, modifier = modifier, contentScale = ContentScale.FillBounds)
+        if (settled || still == null) {
+            key(view) { UIKitView(factory = { view }, modifier = modifier.cutAbove(bar, hidden)) }
         }
     }
+}
+
+/**
+ * 화면 위에서 [line]까지 든 부분을 잘라 냄. 자른 높이는 [hidden]에 둠
+ * UIKit 뷰에는 모양 자르기가 닿지 않아 자르는 틀을 내리고 내용은 그만큼 올려 제자리에 둠
+ */
+private fun Modifier.cutAbove(line: Dp, hidden: MutableIntState): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) {
+        val y = coordinates?.positionInRoot()?.y ?: line.toPx()
+        hidden.intValue = (line.toPx() - y).roundToInt().coerceIn(0, placeable.height)
+        placeable.place(0, hidden.intValue)
+    }
+}.clipToBounds().layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) { placeable.place(0, -hidden.intValue) }
 }
 
 /**

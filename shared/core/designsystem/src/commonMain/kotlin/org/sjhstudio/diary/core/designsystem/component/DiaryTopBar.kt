@@ -1,23 +1,14 @@
 package org.sjhstudio.diary.core.designsystem.component
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -26,9 +17,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.resources.Res
 import org.sjhstudio.diary.core.designsystem.resources.ds_back
-import org.sjhstudio.diary.core.designsystem.resources.ds_in_progress
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
-import org.sjhstudio.diary.core.designsystem.theme.DiaryStateAlpha
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 
@@ -43,7 +32,7 @@ class DiaryTopBarAction(val label: String, val enabled: Boolean = true, val dang
 
 /**
  * 상단 바(`docs/design.md` 컴포넌트 규격, SEED TopNavigation 56)
- * 높이 56(글자가 커지면 늘어남), 가운데 제목 headline, 왼쪽 뒤로 가기 칸 48, 오른쪽은 글자 동작
+ * 높이 56(글자가 커지면 늘어남), 가운데 제목 headline, 왼쪽 유리 뒤로 단추 44, 오른쪽은 유리 글자 동작
  * 앱 틀 맨 위 화면(설정 같은)은 상단 바 대신 큰 제목을 씀
  */
 @Composable
@@ -53,7 +42,15 @@ fun DiaryTopBar(title: String, modifier: Modifier = Modifier, onBack: (() -> Uni
         modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = DiarySpacing.x14).padding(vertical = DiarySpacing.x0_5),
         content = {
             Box {
-                if (onBack != null && !LocalTopBarBackHidden.current) TopBarBack(onBack)
+                if (onBack != null && !LocalTopBarBackHidden.current) {
+                    // 유리는 누르는 곳 48보다 2씩 안쪽이라 그만큼 당겨 화면 여백에 맞춤
+                    DiaryGlassIconButton(
+                        DiaryIcons.ChevronLeft,
+                        stringResource(Res.string.ds_back),
+                        onBack,
+                        Modifier.padding(start = LocalScreenGutter.current - DiarySpacing.x0_5)
+                    )
+                }
             }
             BasicText(
                 text = title,
@@ -64,13 +61,13 @@ fun DiaryTopBar(title: String, modifier: Modifier = Modifier, onBack: (() -> Uni
             )
             Box {
                 if (action != null) {
-                    // 글자 버튼 안쪽이 12라 글자 끝이 화면 여백에 맞음
-                    DiaryTopBarTextButton(
+                    DiaryGlassTextButton(
                         action.label,
                         action.onClick,
-                        Modifier.padding(end = LocalScreenGutter.current - DiarySpacing.x3),
-                        enabled = action.enabled,
-                        danger = action.danger
+                        Modifier.padding(end = LocalScreenGutter.current),
+                        tint = if (action.danger) colors.danger else colors.accentText,
+                        emphasized = true,
+                        enabled = action.enabled
                     )
                 }
             }
@@ -88,61 +85,5 @@ fun DiaryTopBar(title: String, modifier: Modifier = Modifier, onBack: (() -> Uni
             middle.placeRelative((constraints.maxWidth - middle.width) / 2, (height - middle.height) / 2)
             end.placeRelative(constraints.maxWidth - end.width, (height - end.height) / 2)
         }
-    }
-}
-
-@Composable
-private fun TopBarBack(onBack: () -> Unit) {
-    val colors = DiaryTheme.colors
-    val back = remember { MutableInteractionSource() }
-    Box(
-        modifier =
-            Modifier
-                .padding(start = DiarySpacing.x1)
-                .size(DiarySpacing.minTouchTarget)
-                .diaryPress(back, colors.textPrimary, CircleShape)
-                .clip(CircleShape)
-                .clickable(interactionSource = back, indication = null, role = Role.Button, onClick = onBack),
-        contentAlignment = Alignment.Center
-    ) {
-        DiaryIcon(DiaryIcons.ChevronLeft, contentDescription = stringResource(Res.string.ds_back), tint = colors.textPrimary)
-    }
-}
-
-/**
- * 맨 위 줄 오른쪽의 글자 버튼(저장, 건너뛰기, 달력의 오늘 같은)
- * `headline` · `accentText` · 좌우·위아래 12 · 알약 모양 누름 면, 할 수 없으면 38%. 기다리는 중이면 흐리지 않고 점
- * 상단 바, 쓰기 화면, 탭 상단 바가 모두 이것을 써 위 줄 글자 버튼이 한 모양
- * 글자 끝을 화면 여백에 맞추는 바깥 여백은 부르는 쪽이 정함
- */
-@Composable
-fun DiaryTopBarTextButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    danger: Boolean = false,
-    loading: Boolean = false
-) {
-    val colors = DiaryTheme.colors
-    val press = remember { MutableInteractionSource() }
-    Box(
-        modifier
-            .alpha(if (enabled || loading) 1f else DiaryStateAlpha.DISABLED_CONTENT)
-            .diaryPress(press, colors.textPrimary, CircleShape)
-            .clip(CircleShape)
-            .clickable(interactionSource = press, indication = null, enabled = enabled && !loading, role = Role.Button, onClick = onClick)
-            .loadingSemantics(loading, stringResource(Res.string.ds_in_progress))
-            .padding(DiarySpacing.x3),
-        contentAlignment = Alignment.Center
-    ) {
-        // 기다리는 동안 글 자리는 그대로 두고 점만 보임. 버튼 너비가 바뀌지 않게
-        BasicText(
-            text = label,
-            style = DiaryTheme.typography.headline.copy(color = if (danger) colors.danger else colors.accentText),
-            maxLines = 1,
-            modifier = Modifier.alpha(if (loading) 0f else 1f)
-        )
-        if (loading) DiaryLoadingDots(colors.accentIcon)
     }
 }

@@ -11,18 +11,13 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,9 +48,11 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyLine
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.DiaryIconButton
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiarySegmentedTabs
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryTouchOutset
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -157,16 +154,14 @@ internal fun AdvancedStatsScreen(
     onRetry: () -> Unit = {}
 ) {
     val colors = DiaryTheme.colors
-    Column(modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        DiaryTopBar(stringResource(Res.string.insight_adv_title), onBack = onBack)
-        if (state == null) return@Column
+    DiaryPageScaffold(bar = { DiaryTopBar(stringResource(Res.string.insight_adv_title), onBack = onBack) }, modifier = modifier) { top ->
+        if (state == null) return@DiaryPageScaffold
         val stats = state.data
         Column(
             Modifier
                 .widthIn(max = DiaryWriteSize.bodyMax)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
+                .diaryPageScroll(top)
                 .padding(horizontal = LocalScreenGutter.current)
                 .padding(top = DiarySpacing.x2, bottom = DiarySpacing.x6)
         ) {

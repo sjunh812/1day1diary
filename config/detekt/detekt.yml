@@ -55,7 +55,7 @@ Compose:
   # 새 CompositionLocal은 여기에 더하기 전에 매개변수로 넘길 수 없는지 본다.
   CompositionLocalAllowlist:
     active: true
-    allowedCompositionLocals: LocalDiaryColors,LocalDiaryTypography,LocalDiaryBrand,LocalInListDetail,LocalTopBarBackHidden,LocalRailWidth,LocalScreenGutter,LocalSheetButtonGap,LocalTabBarHeight,LocalRootChrome,LocalChosenFont,LocalMoodLook
+    allowedCompositionLocals: LocalDiaryColors,LocalDiaryTypography,LocalDiaryBrand,LocalInListDetail,LocalTopBarBackHidden,LocalRailWidth,LocalScreenGutter,LocalButtonSurface,LocalWindowGlass,LocalConfirmation,LocalTabBarHeight,LocalRootChrome,LocalRootPlace,LocalChosenFont,LocalMoodLook,LocalGlassSource,LocalTabBarSpace,LocalTopBarSpace,LocalPageEdge,LocalReduceMotion
   CompositionLocalNaming:
     active: true
   ContentEmitterReturningValues:

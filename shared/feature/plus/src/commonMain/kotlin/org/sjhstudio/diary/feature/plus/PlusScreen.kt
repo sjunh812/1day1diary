@@ -18,17 +18,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -74,13 +76,17 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassIconButton
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
-import org.sjhstudio.diary.core.designsystem.component.DiaryIconButton
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryTag
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -272,42 +278,47 @@ internal fun PaywallScreen(
     onSeeAll: () -> Unit = {}
 ) {
     val colors = DiaryTheme.colors
-    Column(
-        modifier.fillMaxSize().background(colors.canvas).statusBarsPadding().navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = DiarySpacing.x14).padding(horizontal = DiarySpacing.x1),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            DiaryIconButton(DiaryIcons.Close, stringResource(Res.string.plus_close), onClose)
-            Spacer(Modifier.weight(1f))
-            DiaryButton(
-                stringResource(Res.string.plus_restore),
-                onRestore,
-                Modifier.padding(end = DiarySpacing.x0_5),
-                kind = DiaryButtonKind.QuietText,
-                size = DiaryButtonSize.Header
-            )
-        }
+    DiaryPageScaffold(
+        bar = {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = DiarySpacing.x14).padding(
+                    start = LocalScreenGutter.current - DiarySpacing.x0_5,
+                    end = LocalScreenGutter.current
+                ),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DiaryGlassIconButton(DiaryIcons.Close, stringResource(Res.string.plus_close), onClose)
+                DiaryGlassTextButton(stringResource(Res.string.plus_restore), onRestore, tint = colors.textSecondary)
+            }
+        },
+        modifier = modifier
+    ) { barHeight ->
         val column = Modifier.widthIn(max = DiaryArtSize.paywallMax).fillMaxWidth().padding(horizontal = LocalScreenGutter.current)
         val scroll = rememberScrollState()
         val top: @Composable (Dp) -> Unit = { fit -> PaywallTop(adFreeOwned, from, newBenefits, onSeeAll, fit) }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        val buy: @Composable (Modifier) -> Unit = { PaywallBuy(state, onRetry, onSelect, onBuy, adFreeOwned, onAdFree, onLink, it) }
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             // 글자가 커지면 결제 칸도 커지므로 기준 높이를 글자 배율만큼 늘림
             val fixedMin = DiaryArtSize.paywallFixedMin * LocalDensity.current.fontScale
-            if (maxHeight < fixedMin) {
+            if (maxHeight - barHeight - navigation < fixedMin) {
                 // 가로나 큰 글자처럼 짧은 화면은 결제 칸까지 함께 스크롤. 고정하면 혜택 칸이 0까지 줄고 고지·약관이 잘림
                 LaunchedEffect(Unit) { onBuyHeight(0) }
                 Column(
-                    column.diaryScrollFade(scroll, colors.canvas).verticalScroll(scroll),
+                    Modifier.fillMaxWidth().diaryPageScroll(barHeight, scroll),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    top(Dp.Infinity)
-                    PaywallBuy(state, onRetry, onSelect, onBuy, adFreeOwned, onAdFree, onLink, Modifier.padding(bottom = DiarySpacing.x3))
+                    Column(column, horizontalAlignment = Alignment.CenterHorizontally) {
+                        top(Dp.Infinity)
+                        buy(Modifier.padding(bottom = DiarySpacing.x3))
+                    }
                 }
             } else {
-                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    Modifier.fillMaxSize().padding(top = barHeight, bottom = navigation),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     // 남는 높이가 있으면 위쪽 묶음을 그 칸 가운데에 둠. 키 큰 폰에서 위로 쏠리고 아래만 비지 않게
                     BoxWithConstraints(column.weight(1f)) {
                         val room = maxHeight
@@ -317,16 +328,7 @@ internal fun PaywallScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) { top(room) }
                     }
-                    PaywallBuy(
-                        state,
-                        onRetry,
-                        onSelect,
-                        onBuy,
-                        adFreeOwned,
-                        onAdFree,
-                        onLink,
-                        column.onSizeChanged { onBuyHeight(it.height) }.padding(bottom = DiarySpacing.x3)
-                    )
+                    buy(column.onSizeChanged { onBuyHeight(it.height) }.padding(bottom = DiarySpacing.x3))
                 }
             }
         }
@@ -870,15 +872,18 @@ internal fun PlusManageScreen(
 ) {
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography
-    Column(modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        DiaryTopBar(stringResource(Res.string.plus_manage_top), onBack = onBack)
+    DiaryPageScaffold(bar = { DiaryTopBar(stringResource(Res.string.plus_manage_top), onBack = onBack) }, modifier = modifier) { top ->
         // 남는 높이가 있으면 가운데에 둠. 위로 쏠리고 아래만 비지 않게
-        BoxWithConstraints(Modifier.weight(1f).widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth().navigationBarsPadding()) {
+        val scroll = rememberScrollState()
+        DiaryPageEdge(scroll)
+        BoxWithConstraints(Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxSize()) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
                     .heightIn(min = maxHeight)
+                    .padding(top = top)
+                    .navigationBarsPadding()
                     .padding(horizontal = LocalScreenGutter.current)
                     .padding(top = DiarySpacing.x3, bottom = DiarySpacing.x6),
                 verticalArrangement = Arrangement.Center,

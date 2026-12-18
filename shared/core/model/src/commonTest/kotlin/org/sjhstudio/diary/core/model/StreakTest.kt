@@ -166,10 +166,12 @@ class StreakTest {
         assertNull(anniversaryToShow(streak(6), ShownMilestones()))
     }
 
-    /** 빈 날을 메워 7과 30을 한 번에 넘으면 30만 */
     @Test
-    fun several_milestones_at_once_show_the_biggest() {
-        assertEquals(Anniversary.StreakDays(30, day(30)), anniversaryToShow(streak(31), ShownMilestones()))
+    fun streak_cards_match_the_final_count_even_when_earlier_cards_were_not_shown() {
+        val unseen = ShownMilestones()
+        assertNull(anniversaryToShow(streak(14), unseen))
+        assertEquals(Anniversary.StreakDays(30, day(29)), anniversaryToShow(streak(30), unseen))
+        assertNull(anniversaryToShow(streak(31), unseen))
     }
 
     /** 지웠다 다시 써 같은 숫자가 되어도 다시 띄우지 않음 */

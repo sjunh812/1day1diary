@@ -480,9 +480,12 @@ class WriteViewModelTest {
         advanceUntilIdle()
         assertEquals("쓰던 글", vm.state.value.resume?.preview)
 
+        assertFalse(vm.state.value.startsWriting)
         vm.continueDraft()
         advanceUntilIdle()
 
+        assertFalse(vm.state.value.startsWriting)
+        assertTrue(vm.state.value.canDiscard)
         assertNull(vm.state.value.resume)
         assertEquals("<p>쓰던 글</p>", vm.currentBody())
         assertEquals(1, vm.state.value.bodyVersion)
@@ -516,6 +519,8 @@ class WriteViewModelTest {
         advanceUntilIdle()
 
         vm.startFresh()
+        assertTrue(vm.state.value.startsWriting)
+        assertFalse(vm.state.value.canDiscard)
         val editor = FakeEditor(vm)
         editor.type("<p>새 글</p>")
         advanceUntilIdle()

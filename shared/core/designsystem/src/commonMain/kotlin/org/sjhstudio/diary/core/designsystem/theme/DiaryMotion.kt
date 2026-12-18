@@ -10,6 +10,10 @@ object DiaryMotion {
     /** 누름, 켜고 끄기 같은 반응 */
     const val QUICK_MILLIS = 200
 
+    /** 더보기 버튼 쪽에서 펼쳐지는 메뉴 */
+    const val MENU_MILLIS = 140
+    const val MENU_FROM = 0.96f
+
     /** 화면 전환, 시트 */
     const val STANDARD_MILLIS = 300
 
@@ -47,8 +51,8 @@ object DiaryMotion {
 
 /** 내용 위에 `textPrimary`를 덮는 비율 */
 object DiaryStateAlpha {
-    const val PRESSED = 0.10f
-    const val HOVERED = 0.08f
+    const val PRESSED = 0.04f
+    const val HOVERED = 0.03f
     const val DRAGGED = 0.16f
     const val DISABLED_CONTENT = 0.38f
     const val DISABLED_CONTAINER = 0.12f

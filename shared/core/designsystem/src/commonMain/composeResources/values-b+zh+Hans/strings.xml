@@ -3,6 +3,7 @@
     <string name="ds_language">zh-Hans</string>
     <string name="ds_in_progress">进行中</string>
     <string name="ds_close">关闭</string>
+    <string name="ds_cancel">取消</string>
     <string name="ds_back">返回</string>
     <string name="ds_delete">删除</string>
     <string name="ds_pin_progress">已输入%1$d位，共%2$d位</string>

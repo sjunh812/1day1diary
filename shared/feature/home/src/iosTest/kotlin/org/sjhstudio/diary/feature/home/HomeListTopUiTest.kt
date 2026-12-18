@@ -72,7 +72,7 @@ class HomeListTopUiTest {
                         onToggleFavorites = {},
                         onPickMonth = {},
                         onOpen = {},
-                        onMenu = {},
+                        menu = { _, _ -> },
                         onWrite = {},
                         onSearch = {},
                         listTop = {

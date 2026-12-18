@@ -1,10 +1,8 @@
 package org.sjhstudio.diary.feature.migration
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -15,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import org.jetbrains.compose.resources.stringResource
@@ -23,7 +20,10 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyState
 import org.sjhstudio.diary.core.designsystem.component.DiaryEntryRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryMonthHeader
 import org.sjhstudio.diary.core.designsystem.component.DiaryNotice
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
+import org.sjhstudio.diary.core.designsystem.component.diaryPageContentPadding
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -66,9 +66,15 @@ fun LegacyReaderScreen(
     LaunchedEffect(nearEnd, state.entries.size) { if (nearEnd && !state.end && !state.failed) onLoadMore() }
     val dates = rememberDiaryDateFormat()
     val colors = DiaryTheme.colors
-    Column(modifier.fillMaxSize().background(colors.canvas).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.legacy_reader_title), onBack = onBack)
-        LazyColumn(state = listState, modifier = Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxSize()) {
+    }, modifier = modifier) { top ->
+        DiaryPageEdge(listState)
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxSize(),
+            contentPadding = diaryPageContentPadding(top)
+        ) {
             item(key = "notice") {
                 DiaryNotice(
                     stringResource(Res.string.legacy_reader_notice),

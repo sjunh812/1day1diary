@@ -1,19 +1,15 @@
 package org.sjhstudio.diary.feature.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,17 +17,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyLine
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsHeader
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.diaryPageContentPadding
+import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
@@ -66,9 +65,16 @@ fun LicensesScreen(
     onRetry: () -> Unit = {}
 ) {
     val colors = DiaryTheme.colors
-    Column(modifier.fillMaxSize().background(colors.canvas).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.settings_licenses), onBack = onBack)
-        LazyColumn(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth()) {
+    }, modifier = modifier) { top ->
+        val list = rememberLazyListState()
+        DiaryPageEdge(list)
+        LazyColumn(
+            Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxSize(),
+            state = list,
+            contentPadding = diaryPageContentPadding(top)
+        ) {
             // 날씨 자동 입력의 출처 표기(CC BY 4.0)
             item(key = "data") {
                 val uri = LocalUriHandler.current
@@ -129,15 +135,13 @@ fun LicenseTextScreen(
     failed: Boolean = false
 ) {
     val colors = DiaryTheme.colors
-    Column(modifier.fillMaxSize().background(colors.canvas).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        DiaryTopBar(title = title, onBack = onBack)
+    DiaryPageScaffold(bar = { DiaryTopBar(title = title, onBack = onBack) }, modifier = modifier) { top ->
         Column(
             Modifier
                 .widthIn(max = DiaryWriteSize.settingsMax)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x2)
-                .navigationBarsPadding(),
+                .diaryPageScroll(top)
+                .padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x2),
             verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
         ) {
             BasicText(licenseName, style = DiaryTheme.typography.bodyStrong.copy(color = colors.textPrimary))

@@ -1,39 +1,31 @@
 package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -47,32 +39,35 @@ import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
  * 하단 탭·레일 한 칸. 고른 칸은 [selectedIcon](채운 아이콘)을 씀
  * [dot]은 새 소식 점(테마 색, M3 작은 배지 6)과 화면 읽기가 읽을 뜻. null이면 점 없음
  */
-class DiaryNavItem(val label: String, val icon: ImageVector, val selectedIcon: ImageVector, val dot: String? = null)
+data class DiaryNavItem(val label: String, val icon: ImageVector, val selectedIcon: ImageVector, val dot: String? = null)
 
 /** 이 폭부터 하단 탭 대신 레일(`docs/design.md` 넓은 화면, M3 medium 600dp) */
 val DiaryRailMinWidth: Dp = 600.dp
 
-private val NavEdge = 1.dp
 private val NavDot = 6.dp
 
 // 칸 모서리에 두면 아이콘 그림에 붙어 보여 밖으로 조금
 private val NavDotOffset = DiarySpacing.x0_5
-private val BarRowHeight = 64.dp
-private val RailColumnWidth = 80.dp
+private val RailEdge = DiarySpacing.x3
+private val RailBarWidth = 72.dp
+internal val RailCell = 72.dp
 
-// 긴 이름이 칸 끝과 경계선에 붙지 않게
+// 긴 이름이 칸 끝에 붙지 않게
 private val LabelInset = 2.dp
 private const val LABEL_MIN_SCALE = 0.6f
 
-/** 레일이 차지하는 폭. 칸 80 + 오른쪽 경계선 */
-val DiaryRailWidth: Dp = RailColumnWidth + NavEdge
+/** 레일이 차지하는 폭. 알약 양옆을 같게 비워 그림자와 누를 때 커진 알약이 잘리지 않음 */
+val DiaryRailWidth: Dp = RailBarWidth + RailEdge * 2
 
 /**
- * 하단 탭이 차지하는 높이. 위 경계선 + 64 + 시스템 내비게이션
+ * 하단 탭이 차지하는 높이. 시스템 내비게이션까지
  * 재지 않고 바로 셈. 재면 다시 그린 첫 장면에 0이라 화면이 튐
  */
 @Composable
-fun diaryNavigationBarHeight(): Dp = NavEdge + BarRowHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+expect fun diaryNavigationBarHeight(): Dp
+
+/** 하단 탭이 화면 그림 위의 별도 층이면 true. 새 화면이 덮지 못해 전환 때 가려진 만큼 잘라 냄 */
+expect val DiaryNavigationBarFloatsAbove: Boolean
 
 /**
  * 창 폭에 맞는 화면 좌우 여백을 안쪽 화면에 줌(`docs/design.md` 간격)
@@ -87,36 +82,23 @@ fun ProvideScreenGutter(content: @Composable () -> Unit) {
 }
 
 /**
- * 하단 탭(`docs/design.md` 하단 탭, M3 내비 바 64, Figma "설정 (S6)" tab-bar)
- * 64 + 안전 영역 · 칸은 폭을 고르게 나누고 높이 56 · 아이콘 24 · 이름 `micro` · 위 경계선 `line`
- * 고른 탭은 보라가 아니라 `textPrimary`와 채운 아이콘, 나머지는 `textSecondary`
+ * 하단 탭(`docs/design.md` 하단 탭). 내용 위에 떠 있고 뒤가 비침
+ * iOS는 시스템 탭 바(iOS 26부터 리퀴드 글래스), Android는 같은 꼴로 그린 유리 알약
+ * 고른 탭은 채운 아이콘과 이름에 테마 색(`accentOnGlass`), 뒤에 회색 알약. 나머지는 `textPrimary`
  */
 @Composable
-fun DiaryNavigationBar(items: List<DiaryNavItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val colors = DiaryTheme.colors
-    Column(modifier.fillMaxWidth().background(colors.canvas)) {
-        Box(Modifier.fillMaxWidth().height(NavEdge).background(colors.line))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .height(BarRowHeight)
-                .padding(start = DiarySpacing.x3, end = DiarySpacing.x3, top = 8.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            items.forEachIndexed { index, item ->
-                NavCell(item, index == selected, Modifier.weight(1f).height(56.dp)) { onSelect(index) }
-            }
-        }
-    }
-}
+expect fun DiaryNavigationBar(
+    items: List<DiaryNavItem>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    reduceMotion: Boolean = false
+)
 
 /**
- * 레일(600dp 이상, `docs/design.md` 레일, M3 narrow rail 80)
- * 칸 80×64, 오른쪽 경계선 `line`
- * 맨 위 쓰기 버튼 자리는 [header]로 채움
- * 버튼 아래 여백은 부르는 쪽이 정함
- * 낮은 가로 화면에서 칸이 넘치면 스크롤
+ * 레일(600dp 이상, `docs/design.md` 레일). 하단 탭을 세로로 세운 유리 알약이 화면 왼쪽에 떠 있음
+ * 알약 폭 72, 칸 높이 72. 맨 위 쓰기 버튼 자리는 [header]로 채움
+ * 낮은 가로 화면에서는 칸 높이를 줄여 네 칸을 모두 보임
  */
 @Composable
 fun DiaryNavigationRail(
@@ -124,57 +106,58 @@ fun DiaryNavigationRail(
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    header: @Composable () -> Unit = {}
+    header: (@Composable () -> Unit)? = null
 ) {
-    val colors = DiaryTheme.colors
-    Row(modifier.fillMaxHeight().background(colors.canvas)) {
+    // 밑으로 지나가는 내용이 없어 바탕을 비춤
+    DiaryStillPage(modifier.width(DiaryRailWidth)) {
         Column(
-            Modifier.width(
-                RailColumnWidth
-            ).fillMaxHeight().systemBarsPadding().verticalScroll(rememberScrollState()).padding(top = DiarySpacing.x5),
-            horizontalAlignment = Alignment.CenterHorizontally
+            Modifier
+                .padding(start = RailEdge)
+                .width(RailBarWidth)
+                .fillMaxHeight()
+                .systemBarsPadding()
+                .padding(top = DiarySpacing.x5, bottom = DiarySpacing.x3),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
         ) {
-            header()
-            // 칸 사이 12(Figma 내비게이션 레일)
-            Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
-                items.forEachIndexed { index, item ->
-                    NavCell(item, index == selected, Modifier.width(RailColumnWidth).height(64.dp)) { onSelect(index) }
-                }
-            }
+            header?.invoke()
+            DiaryGlassTabs(
+                items,
+                selected,
+                onSelect,
+                Modifier.weight(1f, fill = false).heightIn(max = RailCell * items.size + DiarySpacing.x1 * 2).fillMaxSize(),
+                vertical = true
+            )
         }
-        Box(Modifier.width(NavEdge).fillMaxHeight().background(colors.line))
     }
 }
 
+/** 칸 안의 아이콘과 이름. [filled]면 채운 아이콘 */
 @Composable
-private fun NavCell(item: DiaryNavItem, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun NavCellContent(item: DiaryNavItem, filled: Boolean, tint: Color, modifier: Modifier) {
     val colors = DiaryTheme.colors
-    val tint = if (selected) colors.textPrimary else colors.textSecondary
-    val interaction = remember { MutableInteractionSource() }
     Column(
-        modifier =
-            modifier
-                .diaryPress(interaction, colors.textPrimary, DiaryShapes.r16)
-                .selectable(selected = selected, role = Role.Tab, interactionSource = interaction, indication = null, onClick = onClick),
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Box {
-            DiaryIcon(if (selected) item.selectedIcon else item.icon, contentDescription = null, tint = tint)
+            DiaryIcon(if (filled) item.selectedIcon else item.icon, contentDescription = null, tint = tint)
             if (item.dot != null) {
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
                         .offset(x = NavDotOffset, y = -NavDotOffset)
                         .size(NavDot)
-                        .background(colors.accent, DiaryShapes.full)
+                        .background(colors.accentOnGlass, DiaryShapes.full)
                 )
             }
         }
-        Spacer(Modifier.height(DiarySpacing.x1))
+        Spacer(Modifier.height(DiarySpacing.x0_5))
         // 이름은 기기 글자 크기를 1.3배까지만 따르고, 그래도 칸을 넘는 긴 언어는 글자를 줄임
         // 화면 읽기는 이름 다음에 점 뜻
-        val style = DiaryTheme.typography.micro.limitFontScale().copy(color = tint)
+        // 누르는 동안 커지는 글자라 배율이 바뀌어도 픽셀에 맞춰 튀지 않게 그림
+        val style = DiaryTheme.typography.tabLabel.limitFontScale().copy(color = tint, textMotion = TextMotion.Animated)
         BasicText(
             item.label,
             Modifier.padding(horizontal = LabelInset).semantics { item.dot?.let { contentDescription = "${item.label}, $it" } },

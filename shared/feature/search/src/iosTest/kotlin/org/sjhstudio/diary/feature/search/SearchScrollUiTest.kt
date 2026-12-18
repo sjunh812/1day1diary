@@ -11,8 +11,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.getString
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.module.dsl.viewModel
@@ -39,6 +42,9 @@ import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.testing.FakeEntryRepository
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 import org.sjhstudio.diary.core.testing.fakeEntryRow
+import org.sjhstudio.diary.feature.search.resources.Res
+import org.sjhstudio.diary.feature.search.resources.search_chip_period
+import org.sjhstudio.diary.feature.search.resources.search_period_custom
 
 private object NoFonts : FontInstaller {
     override fun installedPath(id: String): String? = null
@@ -135,6 +141,25 @@ class SearchScrollUiTest {
 
         waitShown(ROWS - 1)
         assertEquals(0, onAllNodes(hasText(label(0), substring = true)).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun custom_period_stays_open_when_search_is_restored() = runComposeUiTest {
+        val period = getString(Res.string.search_chip_period)
+        val custom = getString(Res.string.search_period_custom)
+        var visible by mutableStateOf(true)
+        search { visible }
+
+        onNode(hasText(period) and hasClickAction()).performClick()
+        onNode(hasText(custom) and hasClickAction()).performClick()
+        val title = hasText(custom) and !hasClickAction()
+        onNode(title).assertExists()
+
+        visible = false
+        waitForIdle()
+        visible = true
+        waitForIdle()
+        onNode(title).assertExists()
     }
 
     private companion object {

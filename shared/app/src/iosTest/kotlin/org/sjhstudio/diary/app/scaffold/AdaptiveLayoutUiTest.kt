@@ -184,7 +184,7 @@ class AdaptiveLayoutUiTest {
     @Test
     fun two_panes_start_at_840() = runComposeUiTest {
         var width by mutableStateOf<Dp>(839.dp)
-        setContent { DiaryTheme(darkTheme = false) { Box(Modifier.size(width, 700.dp)) { AppScaffold() } } }
+        setContent { DiaryTheme(darkTheme = false) { Box(Modifier.size(width, 700.dp)) { AppScaffold(tabBar = TestTabBar) } } }
         waitForIdle()
         assertEquals(0, onAllNodes(hasText(hint)).fetchSemanticsNodes().size)
 
@@ -198,7 +198,7 @@ class AdaptiveLayoutUiTest {
     @Test
     fun rail_space_is_kept_from_the_first_frame() = runComposeUiTest {
         mainClock.autoAdvance = false
-        setContent { DiaryTheme(darkTheme = false) { Box(Modifier.size(840.dp, 700.dp)) { AppScaffold() } } }
+        setContent { DiaryTheme(darkTheme = false) { Box(Modifier.size(840.dp, 700.dp)) { AppScaffold(tabBar = TestTabBar) } } }
         val first = onNode(hasText(hint)).getBoundsInRoot().left
 
         mainClock.autoAdvance = true
@@ -220,7 +220,7 @@ class AdaptiveLayoutUiTest {
         setContent {
             if (running) {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides kept) {
-                    DiaryTheme(darkTheme = false) { Box(Modifier.size(360.dp, 700.dp)) { AppScaffold() } }
+                    DiaryTheme(darkTheme = false) { Box(Modifier.size(360.dp, 700.dp)) { AppScaffold(tabBar = TestTabBar) } }
                 }
             }
         }
@@ -241,7 +241,7 @@ class AdaptiveLayoutUiTest {
     @Test
     fun hint_stays_when_there_are_no_entries() = runComposeUiTest {
         moods = emptyMap()
-        setContent { DiaryTheme(darkTheme = false) { Box(Modifier.size(840.dp, 700.dp)) { AppScaffold() } } }
+        setContent { DiaryTheme(darkTheme = false) { Box(Modifier.size(840.dp, 700.dp)) { AppScaffold(tabBar = TestTabBar) } } }
         waitForIdle()
 
         assertEquals(1, onAllNodes(hasText(hint)).fetchSemanticsNodes().size)
@@ -250,7 +250,7 @@ class AdaptiveLayoutUiTest {
     @Test
     fun selected_tab_survives_width_changes() = runComposeUiTest {
         var width by mutableStateOf<Dp>(1280.dp)
-        setContent { DiaryTheme(darkTheme = false) { Box(Modifier.size(width, 700.dp)) { AppScaffold() } } }
+        setContent { DiaryTheme(darkTheme = false) { Box(Modifier.size(width, 700.dp)) { AppScaffold(tabBar = TestTabBar) } } }
         waitForIdle()
         onAllNodes(tabs)[1].performClick()
         waitForIdle()
@@ -317,7 +317,7 @@ class AdaptiveLayoutUiTest {
     @Composable
     private fun TwoPanes() {
         CompositionLocalProvider(LocalUIViewController provides UIViewController(null, null)) {
-            DiaryTheme(darkTheme = false) { Box(Modifier.size(1000.dp, 700.dp)) { AppScaffold() } }
+            DiaryTheme(darkTheme = false) { Box(Modifier.size(1000.dp, 700.dp)) { AppScaffold(tabBar = TestTabBar) } }
         }
     }
 

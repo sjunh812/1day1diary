@@ -67,6 +67,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryDecoratedPage
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.component.DiaryNote
 import org.sjhstudio.diary.core.designsystem.component.DiaryNoteBox
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageStack
 import org.sjhstudio.diary.core.designsystem.component.DiaryProgressBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryResultHeader
@@ -360,9 +361,8 @@ fun ExportScreen(
     val period = exportTitle(choice.range, text, today, titlePeriod)
     val accent = DiaryTheme.brand.light.accent
     val sample = rememberSample(choice, preview, count, period, text, today)
-    Column(modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        DiaryTopBar(stringResource(Res.string.export_top), onBack = onBack)
-        Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().weight(1f)) {
+    DiaryPageScaffold(bar = { DiaryTopBar(stringResource(Res.string.export_top), onBack = onBack) }, modifier = modifier) { top ->
+        Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxSize()) {
             DiaryActionScroll(
                 bottom = {
                     DiaryButton(
@@ -378,7 +378,8 @@ fun ExportScreen(
                         size = DiaryButtonSize.XLarge,
                         enabled = !busy && (count ?: 0) > 0
                     )
-                }
+                },
+                top = top
             ) {
                 Preview(
                     choice,
@@ -735,50 +736,48 @@ fun ExportDoneScreen(
     modifier: Modifier = Modifier
 ) {
     val file = done.file
-    Column(
-        modifier.fillMaxSize().background(DiaryTheme.colors.canvas).statusBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        DiaryTopBar(stringResource(Res.string.export_top), onBack = onBack)
-        DiaryActionScroll(
-            bottom = {
-                DiaryButton(
-                    stringResource(if (done.saved == null) Res.string.export_save else Res.string.export_saved),
-                    onSave,
-                    Modifier.fillMaxWidth(),
-                    size = DiaryButtonSize.XLarge,
-                    enabled = !busy && done.saved == null
+    DiaryPageScaffold(bar = { DiaryTopBar(stringResource(Res.string.export_top), onBack = onBack) }, modifier = modifier) { top ->
+        Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxSize()) {
+            DiaryActionScroll(
+                bottom = {
+                    DiaryButton(
+                        stringResource(if (done.saved == null) Res.string.export_save else Res.string.export_saved),
+                        onSave,
+                        Modifier.fillMaxWidth(),
+                        size = DiaryButtonSize.XLarge,
+                        enabled = !busy && done.saved == null
+                    )
+                    DiaryButton(
+                        stringResource(Res.string.export_share),
+                        onShare,
+                        Modifier.fillMaxWidth(),
+                        kind = DiaryButtonKind.Secondary,
+                        size = DiaryButtonSize.XLarge
+                    )
+                },
+                top = top,
+                gap = DiarySpacing.x2
+            ) {
+                // 진행 화면과 머리 자리를 맞춰 바뀔 때 튀지 않게
+                Spacer(Modifier.height(DiarySpacing.x14 - DiarySpacing.x6))
+                DiaryResultHeader(
+                    DiaryIcons.CircleCheck,
+                    stringResource(if (file.format == ExportFormat.PDF) Res.string.export_done_pdf else Res.string.export_done_text)
                 )
-                DiaryButton(
-                    stringResource(Res.string.export_share),
-                    onShare,
-                    Modifier.fillMaxWidth(),
-                    kind = DiaryButtonKind.Secondary,
-                    size = DiaryButtonSize.XLarge
+                DiaryNoteBox(
+                    listOfNotNull(
+                        DiaryNote(DiaryIcons.Download, file.name, savedText(done)),
+                        file.skippedPhotos.takeIf { it > 0 }?.let {
+                            DiaryNote(
+                                DiaryIcons.ImageOff,
+                                pluralStringResource(Res.plurals.export_skipped_photos, it, it.grouped()),
+                                stringResource(Res.string.export_skipped_photos_body)
+                            )
+                        }
+                    ),
+                    Modifier.padding(horizontal = LocalScreenGutter.current)
                 )
-            },
-            modifier = Modifier.widthIn(max = DiaryWriteSize.settingsMax),
-            gap = DiarySpacing.x2
-        ) {
-            // 진행 화면과 머리 자리를 맞춰 바뀔 때 튀지 않게
-            Spacer(Modifier.height(DiarySpacing.x14 - DiarySpacing.x6))
-            DiaryResultHeader(
-                DiaryIcons.CircleCheck,
-                stringResource(if (file.format == ExportFormat.PDF) Res.string.export_done_pdf else Res.string.export_done_text)
-            )
-            DiaryNoteBox(
-                listOfNotNull(
-                    DiaryNote(DiaryIcons.Download, file.name, savedText(done)),
-                    file.skippedPhotos.takeIf { it > 0 }?.let {
-                        DiaryNote(
-                            DiaryIcons.ImageOff,
-                            pluralStringResource(Res.plurals.export_skipped_photos, it, it.grouped()),
-                            stringResource(Res.string.export_skipped_photos_body)
-                        )
-                    }
-                ),
-                Modifier.padding(horizontal = LocalScreenGutter.current)
-            )
+            }
         }
     }
 }

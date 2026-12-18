@@ -1,17 +1,11 @@
 package org.sjhstudio.diary.feature.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,8 +14,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.data.autofill.AutoField
 import org.sjhstudio.diary.core.designsystem.component.DiaryNoteLine
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsSwitchRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
+import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
@@ -58,16 +54,16 @@ fun ConvenienceSettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = DiaryTheme.colors
-    Column(modifier.fillMaxSize().background(colors.canvas).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.settings_convenience), onBack = onBack)
+    }, modifier = modifier) { top ->
         // 읽기 전에는 상단 바만
-        if (state == null) return@Column
+        if (state == null) return@DiaryPageScaffold
         Column(
             Modifier
                 .widthIn(max = DiaryWriteSize.settingsMax)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(top = DiarySpacing.x2)
+                .diaryPageScroll(top)
         ) {
             val notice = NoticeActions(canAskLocation, onAllowLocation, onOpenSettings)
             AutoRow(AutoField.WEATHER, Res.string.auto_weather, Res.string.auto_weather_body, state, onToggle, notice)

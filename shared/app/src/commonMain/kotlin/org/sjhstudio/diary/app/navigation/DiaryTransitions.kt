@@ -20,7 +20,9 @@ import androidx.navigationevent.NavigationEvent
 // 그래서 화면 바탕은 늘 불투명. 두 화면을 같이 흐리게 하는 전환은 쓰지 않음
 
 private const val SLIDE_MILLIS = 300
-private const val PARALLAX_DIVISOR = 4
+
+/** 아래 화면은 새 화면이 움직인 거리의 이 몫만큼만 밀림 */
+internal const val PARALLAX_DIVISOR = 4
 
 // 들고 나는 곡선 하나. 천천히 출발하면 나가는 화면이 굼떠 보임
 private val SlideEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)

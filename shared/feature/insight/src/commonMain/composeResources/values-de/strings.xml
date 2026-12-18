@@ -122,7 +122,7 @@
     <string name="insight_adv_characters_small">%1$s Tsd. Zeichen</string>
     <string name="insight_adv_characters_big">%1$s Mio. Zeichen</string>
     <string name="insight_adv_tone_info">So werden Stimmungen eingeteilt</string>
-    <string name="insight_adv_tone_sheet_body">Von den Einträgen mit Stimmung zeigt dies den Anteil mit positiver oder negativer Stimmung. Andere Stimmungen sind der graue Teil des Balkens.</string>
+    <string name="insight_adv_tone_sheet_body">Deine Stimmungen in drei Gruppen, in Prozent.</string>
     <string name="insight_adv_tone_neutral">Andere Stimmungen</string>
     <string name="insight_adv_tone_ok">OK</string>
 </resources>

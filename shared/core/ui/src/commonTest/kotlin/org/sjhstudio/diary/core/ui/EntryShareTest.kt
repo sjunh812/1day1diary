@@ -23,6 +23,8 @@ class EntryShareTest {
             override fun numericDate(date: LocalDate) = "2026. 11. 4."
             override fun dateRange(start: LocalDate, end: LocalDate, withYear: Boolean) = ""
             override fun dayWithWeekday(date: LocalDate) = ""
+
+            override fun dayWithWeekdayCompact(date: LocalDate) = ""
             override fun weekday(date: LocalDate) = "수요일"
             override fun weekdayShort(date: LocalDate) = ""
             override fun time(time: LocalTime) = "오후 9:09"

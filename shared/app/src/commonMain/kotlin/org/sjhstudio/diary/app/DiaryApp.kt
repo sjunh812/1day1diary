@@ -24,6 +24,8 @@ import org.sjhstudio.diary.app.scaffold.AppScaffold
 import org.sjhstudio.diary.core.data.PlanRepository
 import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.data.photo.ThumbnailRepository
+import org.sjhstudio.diary.core.designsystem.component.DiaryPresentationHost
+import org.sjhstudio.diary.core.designsystem.component.LocalReduceMotion
 import org.sjhstudio.diary.core.designsystem.component.ProvideScreenGutter
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTypeface
@@ -36,6 +38,7 @@ import org.sjhstudio.diary.core.ui.LocalMoodLook
 import org.sjhstudio.diary.core.ui.ProvideDiaryImageLoader
 import org.sjhstudio.diary.core.ui.ShownMoodLook
 import org.sjhstudio.diary.core.ui.diaryBodyTypeface
+import org.sjhstudio.diary.core.ui.observeReduceMotion
 import org.sjhstudio.diary.core.ui.rememberFileFontFamily
 import org.sjhstudio.diary.core.ui.rememberThemeBrand
 
@@ -80,20 +83,26 @@ fun DiaryApp() {
         ApplyPlatformTheme(settings.themeMode, darkTheme)
         val moodLook = settings.moodLook
         val shownMood = remember(moodLook, plan.moodThemes) { ShownMoodLook.of(moodLook, plan.moodThemes) }
-        CompositionLocalProvider(LocalChosenFont provides settings.font, LocalMoodLook provides shownMood) {
-            ProvideScreenGutter {
-                ProvideTabViewModelStores {
-                    LockGate {
-                        MigrationGate {
-                            // 일기 DB는 이전 관문을 지난 뒤에만 열어 정리와 백업 확인도 여기서 시작
-                            val root = koinViewModel<AppRootViewModel>()
-                            LifecycleResumeEffect(root) {
-                                root.resumed()
-                                onPauseOrDispose {}
-                            }
-                            WelcomeGate {
-                                FirstScreenShown()
-                                AppScaffold()
+        CompositionLocalProvider(
+            LocalChosenFont provides settings.font,
+            LocalMoodLook provides shownMood,
+            LocalReduceMotion provides observeReduceMotion()
+        ) {
+            DiaryPresentationHost(darkTheme) {
+                ProvideScreenGutter {
+                    ProvideTabViewModelStores {
+                        LockGate {
+                            MigrationGate {
+                                // 일기 DB는 이전 관문을 지난 뒤에만 열어 정리와 백업 확인도 여기서 시작
+                                val root = koinViewModel<AppRootViewModel>()
+                                LifecycleResumeEffect(root) {
+                                    root.resumed()
+                                    onPauseOrDispose {}
+                                }
+                                WelcomeGate {
+                                    FirstScreenShown()
+                                    AppScaffold()
+                                }
                             }
                         }
                     }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
@@ -49,6 +51,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.FirstLineIcon
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
@@ -165,13 +169,15 @@ fun LetterScreen(entries: Int?, onStart: () -> Unit, modifier: Modifier = Modifi
  */
 @Composable
 fun FullLetterScreen(entries: Int?, onBack: () -> Unit, modifier: Modifier = Modifier, onFeedback: (() -> Unit)? = null) {
-    Column(modifier.fillMaxSize().letterBackdrop().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        DiaryTopBar(stringResource(Res.string.letter_title), onBack = onBack)
-        LetterSheet(
-            Modifier.weight(1f).navigationBarsPadding(),
-            centered = false,
-            footer = { onFeedback?.let { FeedbackInvite(it) } }
-        ) { LetterBody(entries) }
+    DiaryPageScaffold(bar = { DiaryTopBar(stringResource(Res.string.letter_title), onBack = onBack) }, modifier = modifier) { top ->
+        Box(Modifier.fillMaxSize().letterBackdrop(), contentAlignment = Alignment.TopCenter) {
+            LetterSheet(
+                Modifier.fillMaxHeight(),
+                top = top,
+                centered = false,
+                footer = { onFeedback?.let { FeedbackInvite(it) } }
+            ) { LetterBody(entries) }
+        }
     }
 }
 
@@ -237,6 +243,7 @@ private fun LetterSheet(
     modifier: Modifier,
     cardModifier: Modifier = Modifier,
     rises: Boolean = true,
+    top: Dp = Dp.Hairline,
     centered: Boolean = true,
     footer: @Composable ColumnScope.() -> Unit = {},
     action: (@Composable () -> Unit)? = null,
@@ -264,12 +271,16 @@ private fun LetterSheet(
     }
     // 다시 읽는 편지는 위에 바만 있어 가운데에 두면 처져 보여 바 바로 아래부터 놓음
     // 길면 스크롤
+    val scroll = rememberScrollState()
+    DiaryPageEdge(scroll)
     BoxWithConstraints(modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth()) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .heightIn(min = maxHeight)
+                .padding(top = top)
+                .navigationBarsPadding()
                 .padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x4),
             verticalArrangement = if (centered) Arrangement.Center else Arrangement.Top
         ) {

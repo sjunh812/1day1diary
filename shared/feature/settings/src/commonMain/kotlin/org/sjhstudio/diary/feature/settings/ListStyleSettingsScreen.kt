@@ -7,13 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -21,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
@@ -34,6 +29,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsChoiceRow
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsHeader
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsRow
@@ -41,6 +37,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiarySettingsSwitchRow
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetChoiceRow
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetChoices
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
+import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
@@ -99,13 +96,11 @@ fun ListStyleSettingsScreen(
     var askPlus by rememberSaveable { mutableStateOf(false) }
     var lengthSheet by rememberSaveable { mutableStateOf(false) }
     val formatting = list.showFormatting && canFormat != false
-    Column(
-        modifier.fillMaxSize().background(DiaryTheme.colors.canvas).systemBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.settings_list_style), onBack = onBack)
+    }, modifier = modifier) { top ->
         // 글자를 키우거나 가로로 두면 줄이 화면을 넘을 수 있음
-        Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().verticalScroll(rememberScrollState())) {
+        Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().diaryPageScroll(top)) {
             ListPreview(
                 list,
                 formatting = formatting,
@@ -256,7 +251,7 @@ private val SAMPLE_TIME = LocalTime(9, 0)
 /** 본문 길이 고르기. 고르면 닫히고 위 미리보기가 바뀜 */
 @Composable
 private fun LengthSheet(selected: PreviewLength, onDismiss: () -> Unit, onSelect: (PreviewLength) -> Unit) {
-    DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(Res.string.list_group_length)) {
+    DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(Res.string.list_group_length), listContent = true) {
         DiarySheetChoices {
             for (length in PreviewLength.entries) {
                 DiarySheetChoiceRow(stringResource(length.label()), selected = length == selected, onClick = { onSelect(length) })

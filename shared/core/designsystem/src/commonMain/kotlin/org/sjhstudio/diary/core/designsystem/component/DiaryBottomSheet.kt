@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.core.designsystem.component
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -8,13 +7,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -28,12 +28,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -41,19 +42,20 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
+import org.sjhstudio.diary.core.designsystem.resources.Res
+import org.sjhstudio.diary.core.designsystem.resources.ds_close
+import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.LocalDiaryColors
+import org.sjhstudio.diary.core.designsystem.theme.okLchToRgb
+import org.sjhstudio.diary.core.designsystem.theme.toOkLch
 
 /** 시트 최대 높이. 창 높이 대비 비율(`docs/design.md` 바텀 시트) */
 private const val MAX_HEIGHT_RATIO = 0.9f
-
-/**
- * 시트 안 두 버튼이 스스로 더 띄우는 위 여백
- * 시트 기본 간격 12에 더해 글과 버튼 사이가 24.
- * 시트마다 버튼을 슬롯으로 넘기지 않게 버튼 쪽에서 판단
- */
-internal val LocalSheetButtonGap = staticCompositionLocalOf { 0.dp }
 
 /** [DiaryBottomSheet] 내용이 받는 범위 */
 interface DiarySheetScope : ColumnScope {
@@ -72,11 +74,13 @@ private class SheetScope(column: ColumnScope, private val onClose: () -> Unit) :
 
 /**
  * 떠 있는 바텀 시트(`docs/design.md` 바텀 시트, TDS BottomSheet, SEED 최대 폭 480)
- * 좌우·아래 10 띄움 · 모서리 28 · 손잡이 48×4 · 안쪽 24, 아래 32 · 제목 title2 · 폭 최대 480 · 높이 최대 90%.
+ * 좌우·아래 10 띄움 · 모서리 34 · 오른쪽 위 닫기 버튼 · 안쪽 24, 아래 32 · 제목 title2 · 폭 최대 480 · 높이 최대 90%.
  * 아래는 내용 사이(12~20)보다 넓어야 내용이 끝난 게 보임
- * 내용이 90%를 넘으면 손잡이는 두고 내용만 스크롤. 낮은 폰과 가로 화면에서 아래 버튼이 잘리지 않음
+ * 높이가 한 단계라 손잡이는 없다. 내용이 길어도 닫기 버튼은 제자리에 남는다.
  * 내용 사이 12, 글과 두 버튼 사이 24.
  * 내용에 지연 목록이나 세로 `weight`를 넣지 않음
+ * [header]는 제목 대신 연월 선택처럼 닫기 버튼 옆에 놓을 조작부다.
+ * [listContent]는 첫 줄에 이미 위쪽 여백이 있는 선택·동작 목록에 쓴다.
  * [art]는 제목 위 그림. 그림과 제목 사이는 24(결제 화면과 같음)
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,9 +91,14 @@ fun DiaryBottomSheet(
     title: String? = null,
     description: String? = null,
     art: (@Composable () -> Unit)? = null,
+    header: (@Composable () -> Unit)? = null,
+    listContent: Boolean = false,
+    topPadding: Dp = DiarySpacing.x3,
     content: @Composable DiarySheetScope.() -> Unit
 ) {
-    val colors = DiaryTheme.colors
+    val glass = if (rememberOpaqueGlass()) null else LocalWindowGlass.current
+    val base = DiaryTheme.colors
+    val colors = remember(base, glass) { if (glass == null) base else base.sheetColors(glass.dark) }
     val maxHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * MAX_HEIGHT_RATIO
     DismissBehindKeyboard()
     var typingInside by remember { mutableStateOf(false) }
@@ -120,44 +129,64 @@ fun DiaryBottomSheet(
                         .widthIn(max = 480.dp)
                         .fillMaxWidth()
                         .heightIn(max = maxHeight)
-                        .clip(DiaryShapes.r28)
-                        .background(colors.surface)
-                        .padding(top = DiarySpacing.x3)
+                        .modalGlass(glass, 34.dp, base.sheetTint(glass?.dark == true))
+                        .padding(top = topPadding)
             ) {
-                Box(
-                    Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .size(width = 48.dp, height = 4.dp)
-                        .clip(DiaryShapes.full)
-                        .background(colors.lineStrong)
-                )
-                CompositionLocalProvider(LocalSheetButtonGap provides DiarySpacing.x3) {
+                CompositionLocalProvider(LocalButtonSurface provides ButtonSurface.Sheet, LocalDiaryColors provides colors) {
+                    SheetHeader(if (art == null) title else null, header, onDismiss)
+                    // 설명은 제목에 가깝게 두고, 입력칸과 그림은 닫기 버튼에서 충분히 띄운다.
+                    val gap = when {
+                        art != null -> DiarySpacing.x4
+                        header != null -> DiarySpacing.x2
+                        description != null || listContent -> 0.dp
+                        else -> DiarySpacing.x2_5
+                    }
+                    Spacer(Modifier.height(gap))
                     Column(
                         modifier =
                             Modifier
                                 .weight(1f, fill = false)
                                 .verticalScroll(rememberScrollState())
-                                .padding(start = DiarySpacing.x6, end = DiarySpacing.x6, top = DiarySpacing.x5, bottom = DiarySpacing.x8),
+                                .graphicsLayer()
+                                .padding(start = DiarySpacing.x6, end = DiarySpacing.x6, bottom = DiarySpacing.x8),
                         verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)
                     ) {
                         if (art != null) {
                             Box(Modifier.padding(bottom = DiarySpacing.x3)) { art() }
+                            if (title != null) SheetTitle(title)
                         }
-                        // 제목과 설명은 한 묶음이라 다른 내용보다 가깝게
-                        if (title != null) {
-                            Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
-                                PhraseText(text = title, style = DiaryTheme.typography.title2.copy(color = colors.textPrimary))
-                                if (description != null) {
-                                    PhraseText(text = description, style = DiaryTheme.typography.body.copy(color = colors.textSecondary))
-                                }
-                            }
+                        if (description != null) {
+                            PhraseText(text = description, style = DiaryTheme.typography.body.copy(color = colors.textSecondary))
                         }
-                        SheetScope(this, onDismiss).content()
+                        remember(this, onDismiss) { SheetScope(this, onDismiss) }.content()
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun SheetHeader(title: String?, header: (@Composable () -> Unit)?, onDismiss: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = DiarySpacing.x6, end = DiarySpacing.x3),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (header != null) {
+            Box(Modifier.weight(1f).padding(end = DiarySpacing.x2)) { header() }
+        } else if (title != null) {
+            Box(Modifier.weight(1f).padding(end = DiarySpacing.x3, top = DiarySpacing.x2, bottom = DiarySpacing.x2)) {
+                SheetTitle(title)
+            }
+        }
+        DiaryGlassIconButton(DiaryIcons.Close, stringResource(Res.string.ds_close), onDismiss)
+    }
+}
+
+@Composable
+private fun SheetTitle(title: String) {
+    PhraseText(text = title, style = DiaryTheme.typography.title2.copy(color = DiaryTheme.colors.textPrimary))
 }
 
 /**
@@ -192,7 +221,7 @@ fun DiarySheetAction(icon: ImageVector, label: String, tint: Color, modifier: Mo
  * 시트 맨 아래 글자 버튼(`docs/design.md` 바텀 시트)
  * 누르는 칸 48은 그대로 두고 글자 아래 빈칸만큼 자리를 덜 차지해, 글자 아래 보이는 여백이 시트 아래 32와 같음.
  * 빈칸까지 자리를 차지하면 글자 아래가 44로 벌어져 버튼이 따로 떨어져 보임
- * 다른 길로 가는 버튼은 [DiaryButtonKind.Text], 지우거나 물러서는 버튼은 [DiaryButtonKind.QuietText]
+ * 다른 길로 가는 버튼은 [DiaryButtonKind.Text], 선택을 해제할 때는 [DiaryButtonKind.QuietText], 글을 버릴 때는 [DiaryButtonKind.DangerText]
  */
 @Composable
 fun DiarySheetTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: DiaryButtonKind = DiaryButtonKind.Text) {
@@ -234,4 +263,30 @@ private val CHOICE_ROW_INSET = 14.dp
 private fun Modifier.trimBottom(blank: Dp): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
     layout(placeable.width, (placeable.height - blank.roundToPx()).coerceAtLeast(0)) { placeable.place(0, 0) }
+}
+
+// 뒤 화면이 비쳐도 설명이 읽히고, 날씨 칩과 보조 버튼이 바탕에 묻히지 않게 한다.
+internal fun DiaryColors.sheetColors(dark: Boolean): DiaryColors {
+    // 사진이 검거나 흰 경우에도 바탕 위 글자의 명암비를 4.5 이상으로 유지한다.
+    val descriptionInk = if (dark) 0.2f else 0.65f
+    return copy(
+        scrim = scrim.copy(alpha = if (dark) 0.48f else 0.2f),
+        line = modalLine,
+        lineStrong = textPrimary.copy(alpha = 0.26f),
+        sunken = raised,
+        textSecondary = lerp(textSecondary, textPrimary, descriptionInk),
+        accentIcon = accentText.sheetTone(dark, icon = true),
+        accentText = accentText.sheetTone(dark)
+    )
+}
+
+// 테마 색과 채도는 두고 명도만 조절한다. 체크는 3:1, 글자는 4.5:1을 기준으로 한다.
+private fun Color.sheetTone(dark: Boolean, icon: Boolean = false): Color {
+    val tone = toArgb().toOkLch()
+    val lightness = if (dark) {
+        maxOf(tone.l, if (icon) 0.80 else 0.93)
+    } else {
+        minOf(tone.l, if (icon) 0.42 else 0.32)
+    }
+    return Color(Color.Black.toArgb() or okLchToRgb(lightness, tone.c, tone.h))
 }

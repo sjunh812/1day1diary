@@ -4,6 +4,7 @@ import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
 import org.koin.mp.KoinPlatform
 import org.sjhstudio.diary.app.lock.DismissPresentedOnLock
+import org.sjhstudio.diary.core.designsystem.component.ProvideSystemConfirmation
 import platform.UIKit.UIViewController
 
 // iosApp의 ContentView가 이 화면을 띄움
@@ -18,6 +19,6 @@ fun MainViewController(): UIViewController {
         configure = { onFocusBehavior = OnFocusBehavior.DoNothing }
     ) {
         DismissPresentedOnLock()
-        DiaryApp()
+        ProvideSystemConfirmation { DiaryApp() }
     }
 }

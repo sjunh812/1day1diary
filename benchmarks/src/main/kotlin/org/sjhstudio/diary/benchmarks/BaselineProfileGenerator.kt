@@ -164,13 +164,23 @@ class BaselineProfileGenerator {
         open(HOME_TAB)
     }
 
-    /** 검색 화면을 열고 글을 넣어 결과 목록까지 그림 */
+    /** 검색에서 기분과 기간 시트를 열어 본 뒤 검색어를 입력해 결과 목록까지 그린다. */
     @Test
     fun searchEntries() = rule.collect(packageName = PACKAGE_NAME) {
         pressHome()
         startActivityAndWait()
         waitForTabs()
         checkNotNull(device.wait(Until.findObject(By.desc(SEARCH_BUTTON)), TIMEOUT)) { "검색 버튼을 찾지 못했다" }.click()
+        open(MOOD_CHIP)
+        check(device.wait(Until.hasObject(By.text(GOOD_MOOD)), TIMEOUT)) { "검색 기분 시트가 열리지 않았다" }
+        device.pressBack()
+        check(device.wait(Until.gone(By.text(GOOD_MOOD)), TIMEOUT)) { "검색 기분 시트가 닫히지 않았다" }
+        open(PERIOD_CHIP)
+        open(CUSTOM_PERIOD)
+        check(device.wait(Until.hasObject(By.text(RANGE_START)), TIMEOUT)) { "기간 달력이 열리지 않았다" }
+        device.waitForIdle()
+        device.pressBack()
+        check(device.wait(Until.gone(By.text(RANGE_START)), TIMEOUT)) { "기간 달력이 닫히지 않았다" }
         val field = checkNotNull(device.wait(Until.findObject(By.clazz(EDIT_TEXT)), TIMEOUT)) { "검색 칸을 찾지 못했다" }
         field.text = SEARCH_TEXT
         device.waitForIdle()
@@ -253,6 +263,9 @@ class BaselineProfileGenerator {
         val WRITE_BUTTON: Pattern = Pattern.compile("일기 쓰기|New entry|日記を書く")
         val NEW_ENTRY: Pattern = Pattern.compile("새로 쓰기|New entry|新しく書く")
         val MOOD_CHIP: Pattern = Pattern.compile("기분|Mood|気分")
+        val PERIOD_CHIP: Pattern = Pattern.compile("기간|Period|期間")
+        val CUSTOM_PERIOD: Pattern = Pattern.compile("직접 선택|Custom|期間を指定")
+        val RANGE_START: Pattern = Pattern.compile("시작일|Start|開始日")
         val GOOD_MOOD: Pattern = Pattern.compile("좋음|Good|良い")
         val CLOSE: Pattern = Pattern.compile("닫기|Close|閉じる")
 

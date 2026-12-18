@@ -69,23 +69,13 @@ fun StreakSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = DiaryTheme.colors
-    val type = DiaryTheme.typography
     val streak = state.streak
-    val count = streak.current.grouped()
-    DiaryBottomSheet(onDismiss = onDismiss, modifier = modifier) {
-        // 숫자가 길거나 글자가 크면 뒤 문구가 다음 줄로
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(DiaryStreakSize.headGap), itemVerticalAlignment = Alignment.Bottom) {
-            BasicText(
-                "$FIRE ${pluralStringResource(Res.plurals.streak_chip, streak.current, count)}",
-                style = type.display.copy(color = colors.textPrimary)
-            )
-            BasicText(
-                stringResource(Res.string.streak_every_day),
-                Modifier.padding(bottom = DiarySpacing.x1),
-                style = type.body.copy(color = colors.textSecondary)
-            )
-        }
+    DiaryBottomSheet(
+        onDismiss = onDismiss,
+        modifier = modifier,
+        header = { StreakHeader(streak.current) },
+        topPadding = DiarySpacing.x5
+    ) {
         streak.start?.let { start -> StartedLine(start, today) }
         RecentDays(state.recent, onOpen, onWrite)
         Row(Modifier.fillMaxWidth().padding(top = DiarySpacing.x1), horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
@@ -94,6 +84,24 @@ fun StreakSheet(
         }
         // 다른 시트 끝 버튼처럼 폭을 채워 가운데. 누르는 곳도 줄 전체
         if (state.shareable) DiarySheetTextButton(stringResource(Res.string.detail_share), onShare, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun StreakHeader(current: Int) {
+    val type = DiaryTheme.typography
+    val colors = DiaryTheme.colors
+    // 숫자가 길거나 글자가 크면 뒤 문구가 다음 줄로
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(DiaryStreakSize.headGap), itemVerticalAlignment = Alignment.Bottom) {
+        BasicText(
+            "$FIRE ${pluralStringResource(Res.plurals.streak_chip, current, current.grouped())}",
+            style = type.display.copy(color = colors.textPrimary)
+        )
+        BasicText(
+            stringResource(Res.string.streak_every_day),
+            Modifier.padding(bottom = DiarySpacing.x1),
+            style = type.body.copy(color = colors.textSecondary)
+        )
     }
 }
 

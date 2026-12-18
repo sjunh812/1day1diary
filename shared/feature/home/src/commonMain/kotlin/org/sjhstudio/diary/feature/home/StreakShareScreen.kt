@@ -45,6 +45,7 @@ import org.koin.core.parameter.parametersOf
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryChip
+import org.sjhstudio.diary.core.designsystem.component.DiaryStillPage
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryTouchOutset
@@ -114,62 +115,67 @@ internal fun StreakShareScreen(
     onShare: () -> Unit
 ) {
     val gutter = LocalScreenGutter.current
-    Column(
-        Modifier.fillMaxSize().background(DiaryTheme.colors.canvas).systemBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        DiaryTopBar(title = stringResource(Res.string.streak_share_title), onBack = onBack)
-        PreviewAndOptions(
-            modifier = Modifier.weight(1f),
-            preview = {
-                Box(Modifier.fillMaxSize().padding(horizontal = gutter, vertical = DiarySpacing.x4), contentAlignment = Alignment.Center) {
-                    val anniversary = state.anniversary
-                    if (anniversary != null) StreakShareCanvas(anniversary, state.art, state.background, state.ratio, layer)
-                }
-            },
-            options = {
-                // 이름 아래 12보다 묶음 사이 24를 넓게 둬 이름이 제 묶음에 붙어 보임
-                Column(
-                    Modifier.widthIn(
-                        max = DiaryWriteSize.settingsMax
-                    ).fillMaxWidth().padding(horizontal = gutter, vertical = DiarySpacing.x2),
-                    verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)
-                ) {
-                    OptionGroup(stringResource(Res.string.streak_share_background)) {
-                        // 아래 칩처럼 왼쪽부터. 사이 16은 고리 자리, 좁은 폰은 다음 줄로
-                        FlowRow(
-                            Modifier.selectableGroup(),
-                            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x4),
-                            verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
-                        ) {
-                            DiaryShareBackground.entries.forEach { background ->
-                                Swatch(background, selected = background == state.background, onClick = { onBackground(background) })
+    DiaryStillPage {
+        Column(
+            Modifier.fillMaxSize().systemBarsPadding(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            DiaryTopBar(title = stringResource(Res.string.streak_share_title), onBack = onBack)
+            PreviewAndOptions(
+                modifier = Modifier.weight(1f),
+                preview = {
+                    Box(
+                        Modifier.fillMaxSize().padding(horizontal = gutter, vertical = DiarySpacing.x4),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val anniversary = state.anniversary
+                        if (anniversary != null) StreakShareCanvas(anniversary, state.art, state.background, state.ratio, layer)
+                    }
+                },
+                options = {
+                    // 이름 아래 12보다 묶음 사이 24를 넓게 둬 이름이 제 묶음에 붙어 보임
+                    Column(
+                        Modifier.widthIn(
+                            max = DiaryWriteSize.settingsMax
+                        ).fillMaxWidth().padding(horizontal = gutter, vertical = DiarySpacing.x2),
+                        verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)
+                    ) {
+                        OptionGroup(stringResource(Res.string.streak_share_background)) {
+                            // 아래 칩처럼 왼쪽부터. 사이 16은 고리 자리, 좁은 폰은 다음 줄로
+                            FlowRow(
+                                Modifier.selectableGroup(),
+                                horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x4),
+                                verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
+                            ) {
+                                DiaryShareBackground.entries.forEach { background ->
+                                    Swatch(background, selected = background == state.background, onClick = { onBackground(background) })
+                                }
+                            }
+                        }
+                        OptionGroup(stringResource(Res.string.streak_share_ratio)) {
+                            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
+                                ShareRatio.entries.forEach { ratio ->
+                                    DiaryChip(stringResource(ratio.label()), selected = ratio == state.ratio, onClick = {
+                                        onRatio(ratio)
+                                    }, role = Role.RadioButton)
+                                }
                             }
                         }
                     }
-                    OptionGroup(stringResource(Res.string.streak_share_ratio)) {
-                        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
-                            ShareRatio.entries.forEach { ratio ->
-                                DiaryChip(stringResource(ratio.label()), selected = ratio == state.ratio, onClick = {
-                                    onRatio(ratio)
-                                }, role = Role.RadioButton)
-                            }
-                        }
-                    }
                 }
-            }
-        )
-        DiaryButton(
-            stringResource(Res.string.streak_share_button),
-            onShare,
-            Modifier
-                .widthIn(max = DiaryWriteSize.settingsMax)
-                .fillMaxWidth()
-                .padding(start = gutter, end = gutter, top = DiarySpacing.x8, bottom = DiarySpacing.x6),
-            size = DiaryButtonSize.XLarge,
-            enabled = state.anniversary != null,
-            loading = busy
-        )
+            )
+            DiaryButton(
+                stringResource(Res.string.streak_share_button),
+                onShare,
+                Modifier
+                    .widthIn(max = DiaryWriteSize.settingsMax)
+                    .fillMaxWidth()
+                    .padding(start = gutter, end = gutter, top = DiarySpacing.x8, bottom = DiarySpacing.x6),
+                size = DiaryButtonSize.XLarge,
+                enabled = state.anniversary != null,
+                loading = busy
+            )
+        }
     }
 }
 

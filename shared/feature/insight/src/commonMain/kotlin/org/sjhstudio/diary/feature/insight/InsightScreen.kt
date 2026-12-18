@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -53,7 +52,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -82,17 +80,19 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.sjhstudio.diary.core.designsystem.component.DiaryButton
-import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
-import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyLine
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.DiaryIconButton
 import org.sjhstudio.diary.core.designsystem.component.DiarySegmentedTabs
 import org.sjhstudio.diary.core.designsystem.component.DiaryTabTopBar
+import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarScaffold
+import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.component.SnapTitleOnRest
+import org.sjhstudio.diary.core.designsystem.component.diaryLargeTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryTouchOutset
 import org.sjhstudio.diary.core.designsystem.component.titleCollapse
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -244,49 +244,56 @@ internal fun InsightScreen(
     var titleHeight by remember { mutableIntStateOf(0) }
     SnapTitleOnRest(scroll, titleHeight)
     var picking by rememberSaveable { mutableStateOf(false) }
-    Column(modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        // 큰 제목이 바 밑으로 스크롤된 만큼 바에 작은 제목이 나타남(`docs/design.md` 탭 상단 바)
-        // 고급 통계 단추는 탭마다 같아 어느 탭에서나 보이는 바 오른쪽에
-        DiaryTabTopBar(
-            title = stringResource(Res.string.insight_title),
-            collapsed = { titleCollapse(scroll.value, titleHeight) },
-            contentMaxWidth = DiaryWriteSize.bodyMax,
-            leading = badgeChip,
-            actions = {
-                DiaryButton(
-                    stringResource(Res.string.insight_adv_title),
-                    {
-                        if (!deciding) {
-                            deciding = true
-                            scope.launch {
-                                try {
-                                    if (advancedAllowed()) onAdvanced() else onPlus()
-                                } finally {
-                                    deciding = false
+    DiaryTopBarScaffold(
+        modifier = modifier,
+        contentMaxWidth = DiaryWriteSize.bodyMax,
+        topBar = {
+            // 큰 제목이 바 밑으로 스크롤된 만큼 바에 작은 제목이 나타남(`docs/design.md` 탭 상단 바)
+            // 고급 통계 단추는 탭마다 같아 어느 탭에서나 보이는 바 오른쪽에
+            DiaryTabTopBar(
+                title = stringResource(Res.string.insight_title),
+                collapsed = { titleCollapse(scroll.value, titleHeight) },
+                contentMaxWidth = DiaryWriteSize.bodyMax,
+                leading = badgeChip,
+                actions = {
+                    DiaryGlassTextButton(
+                        stringResource(Res.string.insight_adv_title),
+                        {
+                            if (!deciding) {
+                                deciding = true
+                                scope.launch {
+                                    try {
+                                        if (advancedAllowed()) onAdvanced() else onPlus()
+                                    } finally {
+                                        deciding = false
+                                    }
                                 }
                             }
-                        }
-                    },
-                    modifier = Modifier.padding(end = LocalScreenGutter.current - DiarySpacing.x1),
-                    size = DiaryButtonSize.Small,
-                    kind = DiaryButtonKind.Weak,
-                    leadingIcon = DiaryIcons.SparklesSolid,
-                    // 요금제를 기다리는 동안 누른 것이 보이게
-                    loading = deciding
-                )
-            }
-        )
+                        },
+                        icon = DiaryIcons.SparklesSolid,
+                        tint = DiaryTheme.colors.accentOnGlass,
+                        // 요금제를 기다리는 동안 누른 것이 보이게
+                        loading = deciding
+                    )
+                }
+            )
+        }
+    ) { top ->
         Column(
             Modifier
                 .widthIn(max = DiaryWriteSize.bodyMax)
                 .fillMaxWidth()
                 .verticalScroll(scroll)
                 .padding(horizontal = LocalScreenGutter.current)
-                .padding(bottom = DiarySpacing.x14 + DiarySpacing.x6)
+                .padding(top = top, bottom = LocalTabBarSpace.current + DiarySpacing.x14 + DiarySpacing.x6)
         ) {
             BasicText(
                 stringResource(Res.string.insight_title),
-                modifier = Modifier.onSizeChanged { titleHeight = it.height }.semantics { heading() },
+                modifier =
+                    Modifier
+                        .diaryTabTitle { titleHeight = it }
+                        .diaryLargeTitle { titleCollapse(scroll.value, titleHeight) }
+                        .semantics { heading() },
                 style = DiaryTheme.typography.display.copy(color = colors.textPrimary)
             )
             Spacer(Modifier.height(DiarySpacing.x3))

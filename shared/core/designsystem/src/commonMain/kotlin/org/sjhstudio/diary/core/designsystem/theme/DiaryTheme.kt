@@ -49,6 +49,14 @@ fun DiaryPaperColors(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalDiaryColors provides colors, content = content)
 }
 
+/** 바탕이 늘 검은 사진 화면 위 부품은 앱이 라이트여도 어두운 색으로. 테마 색은 그대로 */
+@Composable
+fun DiaryNightColors(content: @Composable () -> Unit) {
+    val brand = LocalDiaryBrand.current
+    val colors = remember(brand) { diaryColors(dark = true, brand) }
+    CompositionLocalProvider(LocalDiaryColors provides colors, content = content)
+}
+
 /**
  * 사용자가 고른 글꼴은 [typeface]로 받아 앱 전체 글자에 씀. null이면 기본 글꼴
  * 글자 크기·굵기는 글꼴과 상관없이 같은 토큰. 글자 크기와 세로 자리만 글꼴 메트릭에 맞춤

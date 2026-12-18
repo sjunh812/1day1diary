@@ -6,7 +6,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,8 +37,8 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.component.DiaryCellPress
 import org.sjhstudio.diary.core.designsystem.component.DiaryChip
-import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -88,7 +87,7 @@ fun DiaryMoodGrid(
             for (row in group.moods.chunked(GRID_COLUMNS)) {
                 Row(Modifier.fillMaxWidth()) {
                     for (mood in row) {
-                        Box(Modifier.weight(1f)) { MoodCell(mood, isSelected(mood), pop) { onToggle(mood) } }
+                        MoodCell(mood, isSelected(mood), pop, { onToggle(mood) }, Modifier.weight(1f))
                     }
                     repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -134,24 +133,24 @@ private fun MoodGroup.label(): StringResource = when (this) {
 }
 
 @Composable
-private fun MoodCell(mood: Mood, selected: Boolean, pop: Boolean, onClick: () -> Unit) {
+private fun MoodCell(mood: Mood, selected: Boolean, pop: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
-    val interaction = remember { MutableInteractionSource() }
+    val press = DiaryCellPress({ colors.textPrimary }, DiaryShapes.r16, horizontalPadding = DiarySpacing.x0_5)
     val haptic = LocalHapticFeedback.current
-    val scale = remember { Animatable(1f) }
+    // 검색과 동작 줄이기에서는 얼굴마다 확대용 레이어를 만들 필요가 없다.
+    val scale = if (pop) remember { Animatable(1f) } else null
     val scope = rememberCoroutineScope()
     // 누르는 곳은 칸 전체, 칠하는 바탕만 양옆 2 안으로
     // 찾기에서 여러 개를 고를 때 칠한 칸끼리 하나로 붙어 보이지 않게
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             .semantics { this.selected = selected }
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
+            .clickable(interactionSource = null, indication = press, role = Role.Button) {
                 haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 // 고르기는 바로 알리고 튀는 움직임은 따로. 시트를 바로 닫아도 고른 기분이 남음
-                val popping = pop && !selected
                 onClick()
-                if (popping) {
+                if (scale != null && !selected) {
                     scope.launch {
                         scale.animateTo(POP_SCALE, tween(DiaryMotion.EXIT_MILLIS, easing = DiaryMotion.decelerate))
                         scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
@@ -165,7 +164,6 @@ private fun MoodCell(mood: Mood, selected: Boolean, pop: Boolean, onClick: () ->
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = DiaryWriteSize.moodCellHeight)
-                    .diaryPress(interaction, colors.textPrimary, DiaryShapes.r16)
                     .clip(DiaryShapes.r16)
                     // 시트와 쓰기 옆 칸 어디서나 바탕 위에 그대로 놓이게 고른 칸만 칠함
                     .then(if (selected) Modifier.background(colors.selected) else Modifier)
@@ -176,9 +174,13 @@ private fun MoodCell(mood: Mood, selected: Boolean, pop: Boolean, onClick: () ->
             MoodFace(
                 mood,
                 DiaryWriteSize.moodFace,
-                Modifier.graphicsLayer {
-                    scaleX = scale.value
-                    scaleY = scale.value
+                if (scale == null) {
+                    Modifier
+                } else {
+                    Modifier.graphicsLayer {
+                        scaleX = scale.value
+                        scaleY = scale.value
+                    }
                 }
             )
             FaceLabel(moodName(mood), selected)

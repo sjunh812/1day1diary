@@ -45,7 +45,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -74,10 +73,13 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.designsystem.component.DiaryCollapsingHeader
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyLine
-import org.sjhstudio.diary.core.designsystem.component.DiaryIconButton
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassActions
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryTabTopBar
-import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarTextButton
+import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarScaffold
+import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryCollapsingHeaderState
 import org.sjhstudio.diary.core.designsystem.component.titleCollapse
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -95,6 +97,8 @@ import org.sjhstudio.diary.core.ui.DiaryEntryLine
 import org.sjhstudio.diary.core.ui.DiaryFirstMonth
 import org.sjhstudio.diary.core.ui.DiaryMonthSheet
 import org.sjhstudio.diary.core.ui.DiaryTitleButton
+import org.sjhstudio.diary.core.ui.EntryMenuAnchor
+import org.sjhstudio.diary.core.ui.EntryMenuContent
 import org.sjhstudio.diary.core.ui.EntryMenuEvents
 import org.sjhstudio.diary.core.ui.EntryMenuFor
 import org.sjhstudio.diary.core.ui.LoadFailedLine
@@ -142,7 +146,6 @@ fun CalendarRoute(
     val scope = rememberCoroutineScope()
     val dates = rememberDiaryDateFormat()
     var picking by rememberSaveable { mutableStateOf(false) }
-    var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
     // 넘김이 멈춘 달의 날을 고름. 지나가는 달마다 고르면 [오늘]로 여러 달을 건널 때 아래 목록이 여러 번 바뀜
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { viewModel.showMonth(monthOfPage(it)) } }
     // 넘어가는 중인 달 기준이라 화살표를 연타하면 그만큼 쌓임
@@ -200,7 +203,7 @@ fun CalendarRoute(
                     previewStyle = diaryPreviewTextStyle(look.font, look.size) { family },
                     twoPane = twoPane,
                     onOpen = onOpen,
-                    onMenu = { menuFor = it },
+                    menu = { row, dismiss -> EntryMenuFor(row.id, row.isFavorite, viewModel.menu, dismiss, onEdit) },
                     onWrite = { onWriteOn(date) }
                 )
             }
@@ -237,33 +240,39 @@ fun CalendarRoute(
             }
         }
     } else {
-        Column(modifier.then(canvas), horizontalAlignment = Alignment.CenterHorizontally) {
-            // 큰 달 제목이 바 밑으로 스크롤된 만큼 바에 작은 제목이 나타남(`docs/design.md` 탭 상단 바)
-            // 오늘·달 넘기기 단추는 늘 바 오른쪽. 작은 제목은 남는 폭만 써 단추와 겹치지 않음
-            DiaryTabTopBar(
-                title = dates.yearMonth(shown.onDay(1)),
-                collapsed = { titleCollapse((-header.offset).toInt(), titleHeight) },
-                contentMaxWidth = DiaryCalendarSize.pane,
-                onTitleClick = { picking = true },
-                actions = { MonthNav(shown < last, awayFromToday, onToday, onMove) }
-            )
-            // 큰 제목은 스크롤 밖 머리에 둠(홈과 같음). 스크롤 안에 두면 넓힌 누름 면이 위에서 잘림
-            DiaryCollapsingHeader(header, Modifier.widthIn(max = DiaryCalendarSize.pane)) {
-                Column(Modifier.padding(horizontal = LocalScreenGutter.current)) {
-                    DiaryTitleButton(dates.yearMonth(shown.onDay(1)), {
-                        picking = true
-                    }, Modifier.onSizeChanged { titleHeight = it.height })
-                    Spacer(Modifier.height(DiarySpacing.x4))
+        DiaryTopBarScaffold(
+            modifier = modifier,
+            contentMaxWidth = DiaryCalendarSize.pane,
+            topBar = {
+                // 큰 달 제목이 바 밑으로 스크롤된 만큼 바에 작은 제목이 나타남(`docs/design.md` 탭 상단 바)
+                // 오늘·달 넘기기 단추는 늘 바 오른쪽. 작은 제목은 남는 폭만 써 단추와 겹치지 않음
+                DiaryTabTopBar(
+                    title = dates.yearMonth(shown.onDay(1)),
+                    collapsed = { titleCollapse((-header.offset).toInt(), titleHeight) },
+                    contentMaxWidth = DiaryCalendarSize.pane,
+                    onTitleClick = { picking = true },
+                    actions = { MonthNav(shown < last, awayFromToday, onToday, onMove) }
+                )
+            },
+            header = {
+                // 큰 제목은 스크롤 밖 머리에 둠(홈과 같음). 스크롤 안에 두면 넓힌 누름 면이 위에서 잘림
+                DiaryCollapsingHeader(header) {
+                    Column(Modifier.padding(horizontal = LocalScreenGutter.current)) {
+                        DiaryTitleButton(dates.yearMonth(shown.onDay(1)), {
+                            picking = true
+                        }, Modifier.diaryTabTitle { titleHeight = it })
+                        Spacer(Modifier.height(DiarySpacing.x4))
+                    }
                 }
             }
+        ) { top ->
             // 그날 마지막 줄이 쓰기 버튼에 가리지 않게 아래 여백
             Column(
                 Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
+                    .fillMaxSize()
                     .nestedScroll(header.connection)
                     .verticalScroll(scroll)
-                    .padding(bottom = DiarySpacing.x14 + DiarySpacing.x6),
+                    .padding(top = top, bottom = LocalTabBarSpace.current + DiarySpacing.x14 + DiarySpacing.x6),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Column(Modifier.widthIn(max = DiaryCalendarSize.pane).fillMaxWidth()) {
@@ -273,15 +282,6 @@ fun CalendarRoute(
                 }
             }
         }
-    }
-    menuFor?.let { id ->
-        EntryMenuFor(
-            id,
-            favorite = day.rows?.firstOrNull { it.id == id }?.isFavorite == true,
-            work = viewModel.menu,
-            onDismiss = { menuFor = null },
-            onEdit = onEdit
-        )
     }
     EntryMenuEvents(viewModel.menu, onTrash)
     if (picking) {
@@ -363,13 +363,14 @@ private fun gridMoods(
 
 @Composable
 private fun MonthNav(hasNext: Boolean, showToday: Boolean, onToday: () -> Unit, onMove: (Int) -> Unit) {
-    val colors = DiaryTheme.colors
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2), verticalAlignment = Alignment.CenterVertically) {
         if (showToday) {
-            DiaryTopBarTextButton(stringResource(Res.string.calendar_today), onToday)
+            DiaryGlassTextButton(stringResource(Res.string.calendar_today), onToday)
         }
-        DiaryIconButton(DiaryIcons.ChevronLeft, stringResource(Res.string.calendar_previous_month), { onMove(-1) })
-        DiaryIconButton(DiaryIcons.ChevronRight, stringResource(Res.string.calendar_next_month), { onMove(1) }, enabled = hasNext)
+        DiaryGlassActions {
+            Action(DiaryIcons.ChevronLeft, stringResource(Res.string.calendar_previous_month), { onMove(-1) })
+            Action(DiaryIcons.ChevronRight, stringResource(Res.string.calendar_next_month), { onMove(1) }, enabled = hasNext)
+        }
     }
 }
 
@@ -559,7 +560,7 @@ internal fun DayPanel(
     previewStyle: TextStyle,
     twoPane: Boolean,
     onOpen: (String) -> Unit,
-    onMenu: (String) -> Unit,
+    menu: EntryMenuContent,
     onWrite: () -> Unit,
     failed: Boolean = false,
     onRetry: () -> Unit = {}
@@ -603,24 +604,26 @@ internal fun DayPanel(
         } else {
             rows.forEachIndexed { index, row ->
                 val interaction = remember(row.id) { MutableInteractionSource() }
-                DiaryEntryLine(
-                    row = row,
-                    dates = dates,
-                    showDate = false,
-                    dividerAbove = index > 0,
-                    dateColumn = false,
-                    previewStyle = previewStyle,
-                    modifier =
-                        Modifier
-                            .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-                            .combinedClickable(
-                                interactionSource = interaction,
-                                indication = null,
-                                role = Role.Button,
-                                onLongClick = { onMenu(row.id) },
-                                onClick = { onOpen(row.id) }
-                            )
-                )
+                EntryMenuAnchor(row, menu) { openMenu ->
+                    DiaryEntryLine(
+                        row = row,
+                        dates = dates,
+                        showDate = false,
+                        dividerAbove = index > 0,
+                        dateColumn = false,
+                        previewStyle = previewStyle,
+                        modifier =
+                            Modifier
+                                .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
+                                .combinedClickable(
+                                    interactionSource = interaction,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onLongClick = openMenu,
+                                    onClick = { onOpen(row.id) }
+                                )
+                    )
+                }
             }
         }
     }

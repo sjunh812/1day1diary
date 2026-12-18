@@ -15,6 +15,7 @@ import platform.Foundation.NSTimeZone
 import platform.Foundation.componentsFromLocaleIdentifier
 import platform.Foundation.currentLocale
 import platform.Foundation.dateWithTimeIntervalSince1970
+import platform.Foundation.languageCode
 import platform.Foundation.localeIdentifier
 import platform.Foundation.localeIdentifierFromComponents
 import platform.Foundation.timeZoneForSecondsFromGMT
@@ -67,6 +68,7 @@ internal class IosDateFormat(private val locale: NSLocale, override val is24Hour
     private val fullDateFormat = formatter(DateSkeleton.FULL_DATE)
     private val numericDateFormat = formatter(DateSkeleton.NUMERIC_DATE)
     private val dayWeekdayFormat = formatter(DateSkeleton.DAY_WITH_WEEKDAY)
+    private val compactDayFormat = formatter(DateSkeleton.compactDay(locale.languageCode))
     private val weekdayFullFormat = formatter(DateSkeleton.WEEKDAY)
     private val weekdayFormat = formatter(DateSkeleton.WEEKDAY_SHORT)
     private val timeFormat = formatter(if (is24Hour) DateSkeleton.TIME_24 else DateSkeleton.TIME_12)
@@ -96,6 +98,8 @@ internal class IosDateFormat(private val locale: NSLocale, override val is24Hour
         ).keepRangeTogether()
 
     override fun dayWithWeekday(date: LocalDate): String = dayWeekdayFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
+
+    override fun dayWithWeekdayCompact(date: LocalDate): String = compactDayFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
 
     override fun weekdayShort(date: LocalDate): String = weekdayFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
 

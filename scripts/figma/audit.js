@@ -12,6 +12,8 @@ const spacing = new Set([0, 1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32
 const radii = new Set([0, 8, 10, 12, 14, 16, 20, 28, 999]);
 const types = new Set(['28/38/Bold', '22/30/Bold', '20/28/Bold', '22/28/Medium', '28/34/Regular', '17/24/SemiBold', '17/28/Regular',
   '15/22/Regular', '15/22/SemiBold', '14/20/Medium', '13/18/Regular', '13/18/Medium', '12/16/Medium',
+  // 안드로이드 하단 탭·레일 이름(`tabLabel`)
+  '11/14/Medium',
   // 합계 칸 숫자(`docs/design.md` 합계 칸)
   '22/28/SemiBold']);
 // 값을 일부러 다르게 둔 자리: 기분 묶음 이름은 첫 얼굴 선에 맞춘 계산값, 글꼴·글자 크기 견본은 그 크기를 그대로 보임,
@@ -88,7 +90,8 @@ for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended
     // 합계 칸 숫자는 `numeral` 굵기만 바꾼 값이라 글자 스타일이 따로 없음
     if (!n.textStyleId && key !== '22/28/SemiBold') report('글자 스타일 없음', n, key);
   }
-  if ('layoutMode' in n && n.layoutMode !== 'NONE') {
+  // 하단 탭 칸은 알약이 넘치는 폭을 더한 계산값(화면 20 + 7, 바 위 13 + 4)
+  if ('layoutMode' in n && n.layoutMode !== 'NONE' && n.name !== 'tab-bar') {
     // 40 넘는 값은 상단바·홈 표시줄·닫기 버튼 자리를 비우는 값이라 간격 단계로 보지 않음
     for (const v of [n.paddingLeft, n.paddingRight, n.paddingTop, n.paddingBottom]) if (v <= 40 && !spacing.has(v)) report('안쪽 여백', n, v);
   }

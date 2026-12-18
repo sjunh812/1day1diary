@@ -28,6 +28,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 import kotlinx.datetime.LocalDate
 import org.sjhstudio.diary.core.designsystem.component.DiaryMonthHeader
+import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.theme.DiaryHomeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -36,6 +37,8 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.ui.DiaryDateFormat
 import org.sjhstudio.diary.core.ui.DiaryEntryCard
 import org.sjhstudio.diary.core.ui.DiaryGridCellContent
+import org.sjhstudio.diary.core.ui.EntryMenuAnchor
+import org.sjhstudio.diary.core.ui.EntryMenuContent
 import org.sjhstudio.diary.core.ui.entryMarks
 import org.sjhstudio.diary.core.ui.loadMoreFailed
 import org.sjhstudio.diary.core.ui.monthHeader
@@ -46,6 +49,7 @@ import org.sjhstudio.diary.core.ui.monthHeader
  */
 @Composable
 internal fun CardList(
+    top: Dp,
     rows: LazyPagingItems<HomeItem>,
     list: LazyListState,
     selectedId: String?,
@@ -53,7 +57,7 @@ internal fun CardList(
     previewStyle: TextStyle,
     dates: DiaryDateFormat,
     onOpen: (String) -> Unit,
-    onMenu: (String) -> Unit,
+    menu: EntryMenuContent,
     listTop: @Composable () -> Unit,
     adSlot: @Composable (Int, Modifier) -> Unit,
     onOpenClippedRow: () -> Unit
@@ -63,7 +67,7 @@ internal fun CardList(
         state = list,
         // 달 머리는 화면 여백에 맞추고 카드만 안쪽으로
         // 카드 사이 12는 카드 위에만 둠. 첫 카드 위는 백업 줄 아래 20(머리 16 + 목록 맨 위 칸 4)
-        contentPadding = PaddingValues(bottom = DiarySpacing.x14 + DiarySpacing.x6)
+        contentPadding = PaddingValues(top = top, bottom = LocalTabBarSpace.current + DiarySpacing.x14 + DiarySpacing.x6)
     ) {
         item(key = LIST_TOP_KEY, contentType = LIST_TOP_KEY) { ListTop(listTop, Modifier.padding(horizontal = DiarySpacing.x4)) }
         loadMoreFailed(rows.loadState.prepend is LoadState.Error, rows::retry, "prepend_failed")
@@ -82,18 +86,20 @@ internal fun CardList(
                     }
                     Column(Modifier.padding(horizontal = DiarySpacing.x4), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
                         val clipped = remember(row.id) { ClippedFlag() }
-                        DiaryEntryCard(
-                            row,
-                            previewStyle,
-                            dates,
-                            selected = row.id == selectedId,
-                            onClick = {
-                                if (row.previewCut || clipped.value) onOpenClippedRow()
-                                onOpen(row.id)
-                            },
-                            onLongClick = { onMenu(row.id) },
-                            onPreviewClip = { clipped.value = it }
-                        )
+                        EntryMenuAnchor(row, menu) { openMenu ->
+                            DiaryEntryCard(
+                                row,
+                                previewStyle,
+                                dates,
+                                selected = row.id == selectedId,
+                                onClick = {
+                                    if (row.previewCut || clipped.value) onOpenClippedRow()
+                                    onOpen(row.id)
+                                },
+                                onLongClick = openMenu,
+                                onPreviewClip = { clipped.value = it }
+                            )
+                        }
                         if (isAdSlot(index)) adSlot(adOrder(index), Modifier)
                     }
                 }
@@ -106,13 +112,14 @@ internal fun CardList(
 /** 사진 격자. 사진 없는 일기는 첫 글을 대신 보여 일기가 빠지지 않게 */
 @Composable
 internal fun PhotoGrid(
+    top: Dp,
     rows: LazyPagingItems<HomeItem>,
     grid: LazyGridState,
     selectedId: String?,
     today: LocalDate,
     dates: DiaryDateFormat,
     onOpen: (String) -> Unit,
-    onMenu: (String) -> Unit,
+    menu: EntryMenuContent,
     listTop: @Composable () -> Unit
 ) {
     val colors = DiaryTheme.colors
@@ -120,7 +127,13 @@ internal fun PhotoGrid(
         columns = GridCells.Adaptive(DiaryHomeSize.gridCell),
         modifier = Modifier.fillMaxSize(),
         state = grid,
-        contentPadding = PaddingValues(start = DiarySpacing.x0_5, end = DiarySpacing.x0_5, bottom = DiarySpacing.x14 + DiarySpacing.x6),
+        contentPadding = PaddingValues(
+            start = DiarySpacing.x0_5,
+            end = DiarySpacing.x0_5,
+            top = top,
+            bottom =
+                LocalTabBarSpace.current + DiarySpacing.x14 + DiarySpacing.x6
+        ),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5),
         verticalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5)
     ) {
@@ -131,22 +144,24 @@ internal fun PhotoGrid(
         items(count = rows.itemCount, key = rows.itemKey { it.key }, contentType = { "photo" }) { index ->
             val row = rows.rowAt(index)
             val interaction = remember { MutableInteractionSource() }
-            Box(
-                Modifier
-                    .aspectRatio(1f)
-                    .diaryPress(interaction, colors.textPrimary)
-                    .background(if (row?.id == selectedId) colors.selected else colors.sunken)
-                    .combinedClickable(
-                        interactionSource = interaction,
-                        indication = null,
-                        role = Role.Button,
-                        onLongClick = { row?.let { onMenu(it.id) } },
-                        onClick = { row?.let { onOpen(it.id) } }
-                    )
-            ) {
-                when {
-                    row == null -> Unit
-                    else -> DiaryGridCellContent(row, today, dates)
+            EntryMenuAnchor(row, menu) { openMenu ->
+                Box(
+                    Modifier
+                        .aspectRatio(1f)
+                        .diaryPress(interaction, colors.textPrimary)
+                        .background(if (row?.id == selectedId) colors.selected else colors.sunken)
+                        .combinedClickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            role = Role.Button,
+                            onLongClick = if (row == null) null else openMenu,
+                            onClick = { row?.let { onOpen(it.id) } }
+                        )
+                ) {
+                    when {
+                        row == null -> Unit
+                        else -> DiaryGridCellContent(row, today, dates)
+                    }
                 }
             }
         }

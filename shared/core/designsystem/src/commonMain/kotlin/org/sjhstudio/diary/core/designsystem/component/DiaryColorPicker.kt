@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -147,15 +148,19 @@ fun DiaryColorPicker(
 
 /**
  * 채도(가로)와 밝기(세로). 스크린 리더에서는 채도를 조절
- * 끄는 동안 손가락에 가리지 않게 손잡이 위에 고른 색을 크게 띄움(iOS 색 고르기 돋보기와 같은 방식)
  */
 @Composable
 private fun SaturationPad(hue: Float, saturation: Float, value: Float, label: String, onPick: (Float, Float) -> Unit) {
     // 손짓 감지는 한 번 걸어 두므로 늘 마지막 콜백을 부름
     val pickLatest by rememberUpdatedState(onPick)
+    val inset = with(LocalDensity.current) { KNOB.toPx() / 2 }
     val pure = Color(hsvToRgb(hue, 1f, 1f).toLong() or OPAQUE)
     val current = Color(hsvToRgb(hue, saturation, value).toLong() or OPAQUE)
-    var dragging by remember { mutableStateOf(false) }
+    fun pick(at: Offset, size: IntSize) = pickLatest(
+        colorFraction(at.x, size.width.toFloat(), inset),
+        1f - colorFraction(at.y, size.height.toFloat(), inset)
+    )
+
     Canvas(
         Modifier
             .fillMaxWidth()
@@ -168,30 +173,20 @@ private fun SaturationPad(hue: Float, saturation: Float, value: Float, label: St
                     onPick(target.coerceIn(0f, 1f), value)
                     true
                 }
-            }.pointerInput(Unit) {
-                fun pick(at: Offset) = pickLatest((at.x / size.width).coerceIn(0f, 1f), 1f - (at.y / size.height).coerceIn(0f, 1f))
-                detectTapGestures { pick(it) }
-            }.pointerInput(Unit) {
-                fun pick(at: Offset) = pickLatest((at.x / size.width).coerceIn(0f, 1f), 1f - (at.y / size.height).coerceIn(0f, 1f))
-                detectDragGestures(
-                    onDragStart = { at ->
-                        dragging = true
-                        pick(at)
-                    },
-                    onDragEnd = { dragging = false },
-                    onDragCancel = { dragging = false }
-                ) { change, _ -> pick(change.position) }
+            }.pointerInput(inset) {
+                detectTapGestures { pick(it, size) }
+            }.pointerInput(inset) {
+                detectDragGestures(onDragStart = { pick(it, size) }) { change, _ -> pick(change.position, size) }
             }
     ) {
-        // 돋보기가 판 밖으로 나가야 해서 판만 둥글게 잘라 그림
+        // 손잡이는 판 안에서만 움직인다. 색이 바뀌는 구간과 손가락의 이동 구간을 맞춘다.
         clipPath(Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(PAD_RADIUS.toPx()))) }) {
             drawRect(pure)
-            drawRect(Brush.horizontalGradient(listOf(Color.White, Color.White.copy(alpha = 0f))))
-            drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0f), Color.Black)))
+            drawRect(Brush.horizontalGradient(listOf(Color.White, Color.White.copy(alpha = 0f)), startX = inset, endX = size.width - inset))
+            drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0f), Color.Black), startY = inset, endY = size.height - inset))
         }
-        val at = Offset(saturation * size.width, (1f - value) * size.height)
+        val at = Offset(inset + saturation * (size.width - 2 * inset), inset + (1f - value) * (size.height - 2 * inset))
         knob(at, current)
-        if (dragging) loupe(at, current, sideWhenTop = true)
     }
 }
 
@@ -201,6 +196,7 @@ private fun HueBar(hue: Float, label: String, onPick: (Float) -> Unit) {
     val current = Color(hsvToRgb(hue, 1f, 1f).toLong() or OPAQUE)
     var dragging by remember { mutableStateOf(false) }
     val pickLatest by rememberUpdatedState(onPick)
+    val opaque = rememberOpaqueGlass()
     val inset = with(LocalDensity.current) { BAR_HEIGHT.toPx() / 2 }
     Canvas(
         Modifier
@@ -237,31 +233,21 @@ private fun HueBar(hue: Float, label: String, onPick: (Float) -> Unit) {
             cornerRadius = CornerRadius(r)
         )
         val at = Offset(r + hue / FULL_TURN * (size.width - r * 2), middle)
-        knob(at, current)
-        if (dragging) loupe(at, current)
+        if (opaque) {
+            knob(at, current)
+        } else {
+            val width = if (dragging) DiarySpacing.minTouchTarget.toPx() else DiarySpacing.x10.toPx()
+            val height = if (dragging) DiarySpacing.x10.toPx() else DiarySpacing.x8.toPx()
+            glassHandle(at, Size(width, height), Color.White.copy(alpha = 0.28f))
+        }
     }
 }
 
-/**
- * 손가락 위에 띄우는 고른 색 원. 흰 테두리 밖 가는 선으로 판과 떨어져 보이게(그림자 원은 딤처럼 보여 쓰지 않음)
- * 위에 자리가 없으면(판 맨 위) 손가락 옆, 화면 가운데 쪽에 띄움
- */
-private fun DrawScope.loupe(at: Offset, fill: Color, sideWhenTop: Boolean = false) {
-    val r = LOUPE.toPx() / 2
-    val lift = LOUPE_LIFT.toPx()
-    val center =
-        if (sideWhenTop && at.y < lift) {
-            Offset(if (at.x > size.width / 2) at.x - lift else at.x + lift, at.y.coerceAtLeast(r))
-        } else {
-            Offset(at.x.coerceIn(r, size.width - r), at.y - lift)
-        }
-    drawCircle(Color.Black.copy(alpha = LOUPE_OUTLINE), radius = r + LOUPE_OUTLINE_WIDTH.toPx(), center = center)
-    drawCircle(Color.White, radius = r, center = center)
-    drawCircle(fill, radius = r - KNOB_BORDER.toPx(), center = center)
-}
-
 /** 띠에서 [x] 자리의 색상. 양 끝 [inset] 안쪽이 0~360 */
-private fun hueAt(x: Float, width: Float, inset: Float): Float = ((x - inset) / (width - inset * 2)).coerceIn(0f, 1f) * FULL_TURN
+private fun hueAt(x: Float, width: Float, inset: Float): Float = colorFraction(x, width, inset) * FULL_TURN
+
+internal fun colorFraction(position: Float, length: Float, inset: Float): Float =
+    ((position - inset) / (length - inset * 2)).coerceIn(0f, 1f)
 
 /** 흰 테두리 3의 손잡이 28 */
 private fun DrawScope.knob(center: Offset, fill: Color) {
@@ -315,11 +301,6 @@ private val KNOB_BORDER = 3.dp
 private val PAD_RADIUS = 12.dp
 private val PREVIEW = 24.dp
 
-// 손가락(약 48) 위로 비켜 보이는 크기와 거리
-private val LOUPE = 48.dp
-private val LOUPE_LIFT = 56.dp
-private val LOUPE_OUTLINE_WIDTH = 1.dp
-private const val LOUPE_OUTLINE = 0.12f
 private const val FULL_TURN = 360f
 private const val SIXTH = 60f
 private const val SECTORS = 6f

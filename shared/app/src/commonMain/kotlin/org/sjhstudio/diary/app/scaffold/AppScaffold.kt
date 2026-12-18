@@ -813,7 +813,7 @@ private fun Content(
                     )
                 }
                 // 내보내기에는 광고가 없어 넓은 화면에서도 옆 목록(광고 자리)과 함께 두지 않음
-                entry<EntryExportKey>(clazzContentKey = { it.entryId }, metadata = FullScreenEntry) { key ->
+                entry<EntryExportKey>(clazzContentKey = { it.contentKey }, metadata = FullScreenEntry) { key ->
                     ExportRoute(
                         onBack = pop,
                         onPlus = { nav.push(PlusKey()) },

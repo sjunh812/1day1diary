@@ -98,6 +98,8 @@ data class PhotoViewerKey(val entryId: String, val index: Int) : Screen {
 /** 일기 한 편 내보내기. [date]는 `yyyy-MM-dd` */
 @Serializable
 data class EntryExportKey(val entryId: String, val date: String) : Screen {
+    val contentKey: String get() = "export:$entryId"
+
     override fun toString(): String = "EntryExportKey"
 }
 

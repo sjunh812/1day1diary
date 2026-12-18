@@ -3,6 +3,7 @@ package org.sjhstudio.diary.app.navigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.descriptors.elementDescriptors
 import org.sjhstudio.diary.core.platform.AnalyticsEvents
@@ -15,6 +16,7 @@ class ScreenKeysPrivacyTest {
         listOf(
             SearchKey(listOf(secret), secret, secret),
             EntryDetailKey(secret),
+            EntryExportKey(secret, "2026-12-18"),
             PhotoViewerKey(secret, 3),
             WriteKey(secret, secret),
             FontLicenseKey(secret),
@@ -22,6 +24,14 @@ class ScreenKeysPrivacyTest {
             RestorePreviewKey(secret),
             StreakShareKey(1000, start = "2024-01-01")
         )
+
+    @Test
+    fun export_is_a_separate_destination_from_the_same_entry() {
+        val detail = EntryDetailKey(secret)
+        val export = EntryExportKey(secret, "2026-12-18")
+        assertNotEquals(detail.entryId, export.contentKey)
+        assertNotEquals(export.contentKey, export.copy(entryId = "other").contentKey)
+    }
 
     /** `Screen` 아래 모든 키의 이름. 키를 추가하면 저절로 여기 들어옴 */
     @OptIn(ExperimentalSerializationApi::class)

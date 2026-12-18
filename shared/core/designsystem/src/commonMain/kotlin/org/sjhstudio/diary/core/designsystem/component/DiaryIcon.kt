@@ -28,12 +28,17 @@ fun DiaryIcon(
     modifier: Modifier = Modifier,
     size: Dp = DiaryIconSize.i24
 ) {
-    val shapes = remember(imageVector) { imageVector.root.filterIsInstance<VectorPath>().map(::IconShape) }
     Image(
-        painter = remember(shapes, tint) { IconPainter(shapes, imageVector.viewportWidth, tint) },
+        painter = rememberDiaryIconPainter(imageVector, tint),
         contentDescription = contentDescription,
         modifier = modifier.size(size)
     )
+}
+
+@Composable
+internal fun rememberDiaryIconPainter(imageVector: ImageVector, tint: Color): Painter {
+    val shapes = remember(imageVector) { imageVector.root.filterIsInstance<VectorPath>().map(::IconShape) }
+    return remember(shapes, tint) { IconPainter(shapes, imageVector.viewportWidth, tint) }
 }
 
 private class IconShape(source: VectorPath) {

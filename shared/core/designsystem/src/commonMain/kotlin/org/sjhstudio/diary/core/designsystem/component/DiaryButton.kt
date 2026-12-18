@@ -57,7 +57,7 @@ enum class DiaryButtonSize {
 }
 
 /** 버튼 종류(TDS 버튼 색 종류). 한 화면에 [Primary]는 하나만 */
-enum class DiaryButtonKind { Primary, Secondary, Weak, Text, QuietText, Danger, DangerSecondary }
+enum class DiaryButtonKind { Primary, Secondary, Weak, Text, QuietText, DangerText, Danger, DangerSecondary }
 
 internal enum class ButtonSurface { Page, Sheet, Dialog }
 
@@ -102,6 +102,7 @@ fun DiaryButton(
             DiaryButtonKind.Weak -> colors.selected to colors.accentText
             DiaryButtonKind.Text -> Color.Transparent to colors.accentText
             DiaryButtonKind.QuietText -> Color.Transparent to colors.textSecondary
+            DiaryButtonKind.DangerText -> Color.Transparent to colors.danger
             DiaryButtonKind.Danger -> colors.danger to colors.onDanger
             DiaryButtonKind.DangerSecondary -> colors.sunken to colors.danger
         }

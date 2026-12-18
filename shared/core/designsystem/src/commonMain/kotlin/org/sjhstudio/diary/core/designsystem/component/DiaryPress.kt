@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.InteractionSource
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.CompositingStrategy
@@ -132,6 +134,30 @@ fun Modifier.diaryTouchOutset(horizontal: Dp = Dp.Hairline, vertical: Dp = Dp.Ha
     layout(placeable.width - sides * 2, placeable.height - ends * 2) { placeable.placeRelative(-sides, -ends) }
 }
 
+/** 누르는 칸 전체가 터치를 받고, 누른 칸에만 효과를 만든다. */
+data class DiaryCellPress(
+    val ink: () -> Color,
+    val shape: Shape,
+    val horizontalPadding: Dp = Dp.Hairline,
+    val diameter: Dp = Dp.Unspecified
+) : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatingNode =
+        DiaryPressNode(interactionSource, Color.Unspecified, shape, PressLook.Solid, {}, this)
+}
+
+private inline fun DrawScope.pressArea(cell: DiaryCellPress?, draw: DrawScope.() -> Unit) {
+    when {
+        cell == null -> draw()
+
+        cell.diameter == Dp.Unspecified -> inset(cell.horizontalPadding.roundToPx().toFloat(), 0f, draw)
+
+        else -> {
+            val side = minOf(cell.diameter.roundToPx().toFloat(), size.minDimension)
+            inset((size.width - side) / 2, (size.height - side) / 2, draw)
+        }
+    }
+}
+
 private data class DiaryPressElement(
     val interactionSource: InteractionSource,
     val color: Color,
@@ -233,11 +259,13 @@ private class DiaryPressNode(
     private var color: Color,
     private var shape: Shape,
     private var look: PressLook,
-    private var onTop: DrawScope.() -> Unit
+    private var onTop: DrawScope.() -> Unit,
+    private val cell: DiaryCellPress? = null
 ) : DelegatingNode(),
     DrawModifierNode,
     CompositionLocalConsumerModifierNode {
-    private var motion = PressMotion()
+    // 달력의 42칸처럼 한꺼번에 뜨는 버튼은 실제로 누른 칸만 애니메이션을 만든다.
+    private var motion: PressMotion? = null
     private var hovered = false
     private var focused = false
 
@@ -245,7 +273,7 @@ private class DiaryPressNode(
     private var touch = Offset.Unspecified
     private var collecting: Job? = null
     private val picture = PressPicture()
-    private val spreadPath = Path()
+    private val spreadPath by lazy(LazyThreadSafetyMode.NONE) { Path() }
 
     // 누른 위치가 밝아지는 유리만 터치를 봄. 나머지까지 보면 겹쳐 둔 그림이 아래 칸의 터치를 막음
     private var finger: FingerNode? = fingerFor(look)
@@ -254,7 +282,7 @@ private class DiaryPressNode(
 
     private fun follow(position: Offset) {
         touch = position
-        if (motion.isMoving) invalidateDraw()
+        if (motion?.isMoving == true) invalidateDraw()
     }
 
     fun update(source: InteractionSource, color: Color, shape: Shape, look: PressLook, onTop: DrawScope.() -> Unit) {
@@ -276,7 +304,7 @@ private class DiaryPressNode(
     // 화면을 바꿔 옮겨 붙으면(탭 바) 도중에 멈춘 효과를 마저 끝냄
     override fun onAttach() {
         collect()
-        if (motion.isMoving) motion.release(coroutineScope, ::invalidateDraw)
+        motion?.takeIf { it.isMoving }?.release(coroutineScope, ::invalidateDraw)
     }
 
     override fun onDetach() {
@@ -287,7 +315,7 @@ private class DiaryPressNode(
 
     // 목록에서 다른 줄로 다시 쓰일 때 줄어든 채로 나오지 않게 되돌림
     override fun onReset() {
-        motion = PressMotion()
+        motion = null
     }
 
     private fun collect() {
@@ -295,24 +323,31 @@ private class DiaryPressNode(
         collecting =
             coroutineScope.launch {
                 val presses = mutableListOf<PressInteraction.Press>()
+                fun release(press: PressInteraction.Press) {
+                    presses.remove(press)
+                    if (presses.isEmpty()) motion?.release(coroutineScope, ::invalidateDraw)
+                }
                 interactionSource.interactions.collect { interaction ->
                     when (interaction) {
-                        is PressInteraction.Press -> presses += interaction
-                        is PressInteraction.Release -> presses -= interaction.press
-                        is PressInteraction.Cancel -> presses -= interaction.press
+                        is PressInteraction.Press -> {
+                            presses += interaction
+                            val active = motion ?: PressMotion().also { motion = it }
+                            active.press(coroutineScope, ::invalidateDraw)
+                        }
+
+                        is PressInteraction.Release -> release(interaction.press)
+
+                        is PressInteraction.Cancel -> release(interaction.press)
+
                         is HoverInteraction.Enter -> hovered = true
+
                         is HoverInteraction.Exit -> hovered = false
+
                         is FocusInteraction.Focus -> focused = true
+
                         is FocusInteraction.Unfocus -> focused = false
+
                         else -> return@collect
-                    }
-                    if (presses.isNotEmpty()) {
-                        motion.press(
-                            coroutineScope,
-                            ::invalidateDraw
-                        )
-                    } else {
-                        motion.release(coroutineScope, ::invalidateDraw)
                     }
                     invalidateDraw()
                 }
@@ -320,13 +355,13 @@ private class DiaryPressNode(
     }
 
     override fun ContentDrawScope.draw() {
-        val amount = motion.pressed
-        val squeeze = motion.stretch
+        val amount = motion?.pressed ?: 0f
+        val squeeze = motion?.stretch ?: 0f
         val hover = if (hovered) DiaryStateAlpha.HOVERED else 0f
         if (amount == 0f && squeeze == 0f && hover == 0f) {
             picture.release(requireGraphicsContext())
             drawContent()
-            if (focused) drawFocusRing()
+            if (focused) pressArea(cell) { drawFocusRing() }
             onTop()
             return
         }
@@ -347,13 +382,16 @@ private class DiaryPressNode(
         val still = currentValueOf(LocalReduceMotion)
         scale(if (still) 1f else 1f - SHRINK_RATIO * squeeze, pivot = center) {
             picture.draw(this@drawShrunk, requireGraphicsContext())
-            if (focused) drawFocusRing()
-            val outline = shape.createOutline(size, layoutDirection, this)
-            // 누르는 동안 가리킴 면은 누름 면으로 바뀜
-            if (hover > 0f) drawOutline(outline, color, alpha = hover * (1f - amount))
-            spreadPath.rewind()
-            spreadPath.addOval(Rect(center, hypot(size.width, size.height) / 2 * if (still) 1f else motion.spread))
-            clipPath(spreadPath) { drawOutline(outline, color, alpha = DiaryStateAlpha.PRESSED * amount) }
+            pressArea(cell) {
+                val color = cell?.ink?.invoke() ?: color
+                if (focused) drawFocusRing()
+                val outline = shape.createOutline(size, layoutDirection, this)
+                // 누르는 동안 가리킴 면은 누름 면으로 바뀜
+                if (hover > 0f) drawOutline(outline, color, alpha = hover * (1f - amount))
+                spreadPath.rewind()
+                spreadPath.addOval(Rect(center, hypot(size.width, size.height) / 2 * if (still) 1f else motion?.spread ?: 1f))
+                clipPath(spreadPath) { drawOutline(outline, color, alpha = DiaryStateAlpha.PRESSED * amount) }
+            }
             onTop()
         }
     }

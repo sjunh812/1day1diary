@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -51,6 +52,7 @@ import kotlinx.datetime.number
 import kotlinx.datetime.onDay
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.component.DiaryCellPress
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.DiaryMonthWheel
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
@@ -334,23 +336,19 @@ private fun DayCell(
             else -> colors.textPrimary
         }
     val highlight = if (selected) Modifier.background(colors.accent, DiaryShapes.full) else Modifier
-    val interaction = remember { MutableInteractionSource() }
-    // 고른 원은 40, 누르는 곳은 칸 전체(높이 48)
+    val ink = rememberUpdatedState(if (selected) colors.onAccent else colors.textPrimary)
+    val press = remember { DiaryCellPress({ ink.value }, DiaryShapes.full, diameter = DiaryWriteSize.dayCell) }
+    // 누르는 곳은 칸 전체, 선택과 누름 효과는 안쪽 원에만 표시
     Box(
         modifier
             .height(DiarySpacing.minTouchTarget)
-            .clickable(enabled = enabled, interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, interactionSource = null, indication = press, role = Role.Button, onClick = onClick)
+            .wrapContentSize()
+            .size(DiaryWriteSize.dayCell)
+            .then(highlight),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            Modifier
-                .size(DiaryWriteSize.dayCell)
-                .diaryPress(interaction, if (selected) colors.onAccent else colors.textPrimary, DiaryShapes.full)
-                .then(highlight),
-            contentAlignment = Alignment.Center
-        ) {
-            BasicText(date.day.toString(), style = DiaryTheme.typography.body.copy(color = color))
-        }
+        BasicText(date.day.toString(), style = DiaryTheme.typography.body.copy(color = color))
     }
 }
 

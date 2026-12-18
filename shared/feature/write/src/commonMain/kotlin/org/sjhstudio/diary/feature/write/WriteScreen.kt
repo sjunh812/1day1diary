@@ -309,7 +309,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     LaunchedEffect(covered) {
         if (covered) memory.drop()
     }
-    val wantsFocus = !covered && (memory.waiting || (!autoFocused && !state.isEdit))
+    val wantsFocus = !covered && (memory.waiting || (!autoFocused && state.startsWriting))
     val onAutoFocus = {
         memory.settle()
         autoFocused = true
@@ -808,13 +808,11 @@ private fun Editor(
 ) {
     val colors = DiaryTheme.colors
     // 편집기는 화면 배치 단계에 만들어져 바깥에서 초점을 주면 붙기 전일 수 있음
-    // 그려진 뒤 여기서 줌
-    val keyboard = LocalSoftwareKeyboardController.current
+    // 본문 입력칸은 초점을 받으면 키보드를 열므로 따로 열기를 요청하지 않는다.
     val currentOnAutoFocus by rememberUpdatedState(onAutoFocus)
     LaunchedEffect(wantsFocus) {
         if (wantsFocus) {
             focus.requestFocus()
-            keyboard?.show()
             currentOnAutoFocus()
         }
     }

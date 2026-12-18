@@ -8,6 +8,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.sjhstudio.diary.core.designsystem.component.TOAST_OPACITY
+import org.sjhstudio.diary.core.designsystem.component.WRITE_TINT
+import org.sjhstudio.diary.core.designsystem.component.selectedFilterGlass
+import org.sjhstudio.diary.core.designsystem.component.sheetColors
+import org.sjhstudio.diary.core.designsystem.component.sheetTint
+import org.sjhstudio.diary.core.designsystem.component.writePen
 
 // 테마 색 토큰
 class DiaryBrandTest {
@@ -153,6 +158,16 @@ class DiaryBrandTest {
             val lc = apca(c.onAccent.rgb(), c.accent.rgb())
             assertTrue(lc >= BUTTON_LC, "$name $mode onAccent/accent: Lc ${lc.toInt()} < $BUTTON_LC")
             check(name, mode, "toastAction/toast", c.toastAction, c.toast, BODY)
+            check(name, mode, "검색 필터", c.accentText, c.selectedFilterGlass(), BODY)
+            val sheet = c.sheetColors(dark)
+            for (photo in listOf(Color.White, Color.Black)) {
+                val glass = c.sheetTint(dark).compositeOver(photo)
+                check(name, mode, "시트 체크", sheet.accentIcon, glass, LARGE)
+                check(name, mode, "시트 동작", sheet.accentText, glass, BODY)
+                check(name, mode, "시트 삭제", sheet.danger, glass, BODY)
+                val button = c.accent.copy(alpha = WRITE_TINT).compositeOver(photo)
+                check(name, mode, "쓰기 버튼", c.writePen(), button, LARGE)
+            }
             val overPhoto = c.toast.copy(alpha = TOAST_OPACITY).compositeOver(Color.White)
             check(name, mode, "toastAction/photo", c.toastAction, overPhoto, BODY)
             check(name, mode, "onToast/photo", c.onToast, overPhoto, BODY)

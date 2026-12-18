@@ -284,7 +284,7 @@ fun DiarySettingsSwitchRow(
 
 /**
  * 하나만 고르는 목록의 줄(`docs/design.md` 고르기 목록)
- * 고른 줄 오른쪽에 체크 24.
+ * 고른 줄 오른쪽에 체크 20.
  */
 @Composable
 fun DiarySettingsChoiceRow(
@@ -292,7 +292,8 @@ fun DiarySettingsChoiceRow(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    description: String? = null
+    description: String? = null,
+    checkTint: Color = DiaryTheme.colors.accentText
 ) {
     val interaction = remember { MutableInteractionSource() }
     RowFrame(
@@ -311,7 +312,7 @@ fun DiarySettingsChoiceRow(
             DiaryIcon(
                 DiaryIcons.CheckSelected,
                 contentDescription = null,
-                tint = DiaryTheme.colors.accentText,
+                tint = checkTint,
                 size = DiaryIconSize.i20
             )
         }
@@ -414,6 +415,7 @@ fun DiarySheetChoiceRow(title: String, selected: Boolean, onClick: () -> Unit, m
             selected = selected,
             onClick = onClick,
             description = description,
+            checkTint = DiaryTheme.colors.accentIcon,
             modifier =
                 modifier.layout { measurable, constraints ->
                     val outset = DiarySpacing.x3.roundToPx()

@@ -36,12 +36,12 @@ private val Items =
 
 @Preview(name = "휴지통 · 라이트", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun TrashLight() = DiaryTheme(darkTheme = false) { TrashScreen(Items, {}, {}, {}) }
+private fun TrashLight() = DiaryTheme(darkTheme = false) { TrashScreen(Items, {}, {}, {}, {}) }
 
 @Preview(name = "휴지통 · 다크", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun TrashDark() = DiaryTheme(darkTheme = true) { TrashScreen(Items, {}, {}, {}) }
+private fun TrashDark() = DiaryTheme(darkTheme = true) { TrashScreen(Items, {}, {}, {}, {}) }
 
 @Preview(name = "휴지통 · 빈 상태", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun TrashEmpty() = DiaryTheme(darkTheme = false) { TrashScreen(emptyList(), {}, {}, {}) }
+private fun TrashEmpty() = DiaryTheme(darkTheme = false) { TrashScreen(emptyList(), {}, {}, {}, {}) }

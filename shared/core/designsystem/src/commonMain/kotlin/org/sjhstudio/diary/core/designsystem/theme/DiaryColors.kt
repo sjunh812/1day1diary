@@ -33,6 +33,8 @@ data class DiaryColors(
     val selected: Color,
     /** 구분선 */
     val line: Color,
+    /** 유리 메뉴와 시트의 구분선 */
+    val modalLine: Color,
     /** 밝은 시트 바탕과 색 견본의 테두리 */
     val lineStrong: Color,
     /** 꾸밈(그림, 장식). 글자·버튼에는 쓰지 않음 */
@@ -135,6 +137,14 @@ data class DiaryInkColors(
 @Immutable
 data class DiaryMarkColors(val yellow: Color, val green: Color, val blue: Color, val purple: Color, val pink: Color)
 
+// iOS 기본 시트와 확인창을 같은 흰 배경 위에서 비교해 정한 라이트 모드 색.
+internal val LightSheetTint = Color(0xFFF8F8F8).copy(alpha = 0.97f)
+internal val LightDialogTint = Color(0xFFFCFCFC).copy(alpha = 0.95f)
+internal val LightDialogButton = Color(0xFFEFEFEF)
+
+private val LightInk = Color(0xFF1A1C20)
+private val DarkInk = Color(0xFFF3F4F5)
+
 internal val LightDiaryColors =
     DiaryColors(
         canvas = Color(0xFFFFFFFF),
@@ -159,7 +169,8 @@ internal val LightDiaryColors =
         toneHard = Color(0xFF8F9BB3),
         toneNeutral = Color(0xFFDCDEE3),
         onAccent = Color(0xFFFFFFFF),
-        textPrimary = Color(0xFF1A1C20),
+        textPrimary = LightInk,
+        modalLine = LightInk.copy(alpha = 0.08f),
         textSecondary = Color(0xFF555D6D),
         textTertiary = Color(0xFF868B94),
         placeholder = Color(0xFFB0B3BA),
@@ -234,7 +245,8 @@ internal val DarkDiaryColors =
         toneHard = Color(0xFF7D879C),
         toneNeutral = Color(0xFF4D525C),
         onAccent = Color(0xFFFFFFFF),
-        textPrimary = Color(0xFFF3F4F5),
+        textPrimary = DarkInk,
+        modalLine = DarkInk.copy(alpha = 0.12f),
         textSecondary = Color(0xFFDCDEE3),
         textTertiary = Color(0xFFB0B3BA),
         placeholder = Color(0xFF868B94),

@@ -34,6 +34,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -50,6 +51,8 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LocalDiaryColors
+import org.sjhstudio.diary.core.designsystem.theme.okLchToRgb
+import org.sjhstudio.diary.core.designsystem.theme.toOkLch
 
 /** 시트 최대 높이. 창 높이 대비 비율(`docs/design.md` 바텀 시트) */
 private const val MAX_HEIGHT_RATIO = 0.9f
@@ -77,6 +80,7 @@ private class SheetScope(column: ColumnScope, private val onClose: () -> Unit) :
  * 내용 사이 12, 글과 두 버튼 사이 24.
  * 내용에 지연 목록이나 세로 `weight`를 넣지 않음
  * [header]는 제목 대신 연월 선택처럼 닫기 버튼 옆에 놓을 조작부다.
+ * [listContent]는 첫 줄에 이미 위쪽 여백이 있는 선택·동작 목록에 쓴다.
  * [art]는 제목 위 그림. 그림과 제목 사이는 24(결제 화면과 같음)
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -88,6 +92,8 @@ fun DiaryBottomSheet(
     description: String? = null,
     art: (@Composable () -> Unit)? = null,
     header: (@Composable () -> Unit)? = null,
+    listContent: Boolean = false,
+    topPadding: Dp = DiarySpacing.x3,
     content: @Composable DiarySheetScope.() -> Unit
 ) {
     val glass = if (rememberOpaqueGlass()) null else LocalWindowGlass.current
@@ -123,16 +129,17 @@ fun DiaryBottomSheet(
                         .widthIn(max = 480.dp)
                         .fillMaxWidth()
                         .heightIn(max = maxHeight)
-                        .sheetGlass(glass)
-                        .padding(top = DiarySpacing.x3)
+                        .modalGlass(glass, 34.dp, base.sheetTint(glass?.dark == true))
+                        .padding(top = topPadding)
             ) {
                 CompositionLocalProvider(LocalButtonSurface provides ButtonSurface.Sheet, LocalDiaryColors provides colors) {
                     SheetHeader(if (art == null) title else null, header, onDismiss)
                     // 설명은 제목에 가깝게 두고, 입력칸과 그림은 닫기 버튼에서 충분히 띄운다.
                     val gap = when {
-                        header != null -> DiarySpacing.x3
-                        description != null && art == null -> DiarySpacing.x1
-                        else -> DiarySpacing.x4
+                        art != null -> DiarySpacing.x4
+                        header != null -> DiarySpacing.x2
+                        description != null || listContent -> 0.dp
+                        else -> DiarySpacing.x2_5
                     }
                     Spacer(Modifier.height(gap))
                     Column(
@@ -214,7 +221,7 @@ fun DiarySheetAction(icon: ImageVector, label: String, tint: Color, modifier: Mo
  * 시트 맨 아래 글자 버튼(`docs/design.md` 바텀 시트)
  * 누르는 칸 48은 그대로 두고 글자 아래 빈칸만큼 자리를 덜 차지해, 글자 아래 보이는 여백이 시트 아래 32와 같음.
  * 빈칸까지 자리를 차지하면 글자 아래가 44로 벌어져 버튼이 따로 떨어져 보임
- * 다른 길로 가는 버튼은 [DiaryButtonKind.Text], 지우거나 물러서는 버튼은 [DiaryButtonKind.QuietText]
+ * 다른 길로 가는 버튼은 [DiaryButtonKind.Text], 선택을 해제할 때는 [DiaryButtonKind.QuietText], 글을 버릴 때는 [DiaryButtonKind.DangerText]
  */
 @Composable
 fun DiarySheetTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: DiaryButtonKind = DiaryButtonKind.Text) {
@@ -261,15 +268,25 @@ private fun Modifier.trimBottom(blank: Dp): Modifier = layout { measurable, cons
 // 뒤 화면이 비쳐도 설명이 읽히고, 날씨 칩과 보조 버튼이 바탕에 묻히지 않게 한다.
 internal fun DiaryColors.sheetColors(dark: Boolean): DiaryColors {
     // 사진이 검거나 흰 경우에도 바탕 위 글자의 명암비를 4.5 이상으로 유지한다.
-    val ink = if (dark) Color.White else Color.Black
-    val actionInk = if (dark) 0.65f else 0.4f
     val descriptionInk = if (dark) 0.2f else 0.65f
     return copy(
         scrim = scrim.copy(alpha = if (dark) 0.48f else 0.2f),
+        line = modalLine,
         lineStrong = textPrimary.copy(alpha = 0.26f),
         sunken = raised,
         textSecondary = lerp(textSecondary, textPrimary, descriptionInk),
-        accentText = lerp(accentText, ink, actionInk),
-        danger = lerp(danger, ink, actionInk)
+        accentIcon = accentText.sheetTone(dark, icon = true),
+        accentText = accentText.sheetTone(dark)
     )
+}
+
+// 테마 색과 채도는 두고 명도만 조절한다. 체크는 3:1, 글자는 4.5:1을 기준으로 한다.
+private fun Color.sheetTone(dark: Boolean, icon: Boolean = false): Color {
+    val tone = toArgb().toOkLch()
+    val lightness = if (dark) {
+        maxOf(tone.l, if (icon) 0.80 else 0.93)
+    } else {
+        minOf(tone.l, if (icon) 0.42 else 0.32)
+    }
+    return Color(Color.Black.toArgb() or okLchToRgb(lightness, tone.c, tone.h))
 }

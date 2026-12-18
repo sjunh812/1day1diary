@@ -50,7 +50,7 @@ private val NavDot = 6.dp
 private val NavDotOffset = DiarySpacing.x0_5
 private val RailEdge = DiarySpacing.x3
 private val RailBarWidth = 72.dp
-private val RailCell = 64.dp
+internal val RailCell = 72.dp
 
 // 긴 이름이 칸 끝에 붙지 않게
 private val LabelInset = 2.dp
@@ -97,7 +97,7 @@ expect fun DiaryNavigationBar(
 
 /**
  * 레일(600dp 이상, `docs/design.md` 레일). 하단 탭을 세로로 세운 유리 알약이 화면 왼쪽에 떠 있음
- * 알약 폭 72, 칸 64. 맨 위 쓰기 버튼 자리는 [header]로 채움
+ * 알약 폭 72, 칸 높이 72. 맨 위 쓰기 버튼 자리는 [header]로 채움
  * 낮은 가로 화면에서는 칸 높이를 줄여 네 칸을 모두 보임
  */
 @Composable

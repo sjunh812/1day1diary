@@ -37,6 +37,8 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.ui.DiaryDateFormat
 import org.sjhstudio.diary.core.ui.DiaryEntryCard
 import org.sjhstudio.diary.core.ui.DiaryGridCellContent
+import org.sjhstudio.diary.core.ui.EntryMenuAnchor
+import org.sjhstudio.diary.core.ui.EntryMenuContent
 import org.sjhstudio.diary.core.ui.entryMarks
 import org.sjhstudio.diary.core.ui.loadMoreFailed
 import org.sjhstudio.diary.core.ui.monthHeader
@@ -55,7 +57,7 @@ internal fun CardList(
     previewStyle: TextStyle,
     dates: DiaryDateFormat,
     onOpen: (String) -> Unit,
-    onMenu: (String) -> Unit,
+    menu: EntryMenuContent,
     listTop: @Composable () -> Unit,
     adSlot: @Composable (Int, Modifier) -> Unit,
     onOpenClippedRow: () -> Unit
@@ -84,18 +86,20 @@ internal fun CardList(
                     }
                     Column(Modifier.padding(horizontal = DiarySpacing.x4), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
                         val clipped = remember(row.id) { ClippedFlag() }
-                        DiaryEntryCard(
-                            row,
-                            previewStyle,
-                            dates,
-                            selected = row.id == selectedId,
-                            onClick = {
-                                if (row.previewCut || clipped.value) onOpenClippedRow()
-                                onOpen(row.id)
-                            },
-                            onLongClick = { onMenu(row.id) },
-                            onPreviewClip = { clipped.value = it }
-                        )
+                        EntryMenuAnchor(row, menu) { openMenu ->
+                            DiaryEntryCard(
+                                row,
+                                previewStyle,
+                                dates,
+                                selected = row.id == selectedId,
+                                onClick = {
+                                    if (row.previewCut || clipped.value) onOpenClippedRow()
+                                    onOpen(row.id)
+                                },
+                                onLongClick = openMenu,
+                                onPreviewClip = { clipped.value = it }
+                            )
+                        }
                         if (isAdSlot(index)) adSlot(adOrder(index), Modifier)
                     }
                 }
@@ -115,7 +119,7 @@ internal fun PhotoGrid(
     today: LocalDate,
     dates: DiaryDateFormat,
     onOpen: (String) -> Unit,
-    onMenu: (String) -> Unit,
+    menu: EntryMenuContent,
     listTop: @Composable () -> Unit
 ) {
     val colors = DiaryTheme.colors
@@ -140,22 +144,24 @@ internal fun PhotoGrid(
         items(count = rows.itemCount, key = rows.itemKey { it.key }, contentType = { "photo" }) { index ->
             val row = rows.rowAt(index)
             val interaction = remember { MutableInteractionSource() }
-            Box(
-                Modifier
-                    .aspectRatio(1f)
-                    .diaryPress(interaction, colors.textPrimary)
-                    .background(if (row?.id == selectedId) colors.selected else colors.sunken)
-                    .combinedClickable(
-                        interactionSource = interaction,
-                        indication = null,
-                        role = Role.Button,
-                        onLongClick = { row?.let { onMenu(it.id) } },
-                        onClick = { row?.let { onOpen(it.id) } }
-                    )
-            ) {
-                when {
-                    row == null -> Unit
-                    else -> DiaryGridCellContent(row, today, dates)
+            EntryMenuAnchor(row, menu) { openMenu ->
+                Box(
+                    Modifier
+                        .aspectRatio(1f)
+                        .diaryPress(interaction, colors.textPrimary)
+                        .background(if (row?.id == selectedId) colors.selected else colors.sunken)
+                        .combinedClickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            role = Role.Button,
+                            onLongClick = if (row == null) null else openMenu,
+                            onClick = { row?.let { onOpen(it.id) } }
+                        )
+                ) {
+                    when {
+                        row == null -> Unit
+                        else -> DiaryGridCellContent(row, today, dates)
+                    }
                 }
             }
         }

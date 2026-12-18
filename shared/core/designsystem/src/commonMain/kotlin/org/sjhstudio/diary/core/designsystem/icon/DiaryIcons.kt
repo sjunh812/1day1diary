@@ -24,6 +24,8 @@ object DiaryIcons {
     private const val HOME =
         "M 4 10.5 L 12 4 L 20 10.5 L 20 20 C 20 20.265 19.895 20.52 19.707 20.707 C 19.52 20.895 19.265 21 19 21 L 14.5 21 L 14.5 15 " +
             "L 9.5 15 L 9.5 21 L 5 21 C 4.735 21 4.48 20.895 4.293 20.707 C 4.105 20.52 4 20.265 4 20 L 4 10.5 Z"
+    private const val TRANSFER_SHAFT = "M12 15V3"
+    private const val TRANSFER_TRAY = "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
     private const val SLASH = "M 3.5 3.5 L 20.5 20.5"
     private const val CIRCLE = "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0"
 
@@ -78,7 +80,7 @@ object DiaryIcons {
             "m9 15 2 2 4-4"
         )
     }
-    val Download: ImageVector by lazy { lucide("download", "M12 15V3", "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "m7 10 5 5 5-5") }
+    val Download: ImageVector by lazy { lucide("download", TRANSFER_SHAFT, TRANSFER_TRAY, "m7 10 5 5 5-5") }
 
     /** 다시 시작. 받은 새 버전으로 바꿀 때 */
     val RotateCw: ImageVector by lazy { lucide("rotate-cw", "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", "M21 3v5h-5") }
@@ -333,12 +335,7 @@ object DiaryIcons {
             "M 19.2 12 C 19.2 12.66 18.66 13.2 18 13.2 C 17.34 13.2 16.8 12.66 16.8 12 C 16.8 11.34 17.34 10.8 18 10.8 C 18.66 10.8 19.2 11.34 19.2 12 Z"
         )
     }
-    val Share: ImageVector by lazy {
-        lucide(
-            "share",
-            "M 12 4 L 12 15 M 12 4 L 8 8 M 12 4 L 16 8 M 6 13 L 6 18.5 C 6 18.9 6.16 19.28 6.44 19.56 C 6.72 19.84 7.1 20 7.5 20 L 16.5 20 C 16.9 20 17.28 19.84 17.56 19.56 C 17.84 19.28 18 18.9 18 18.5 L 18 13"
-        )
-    }
+    val Share: ImageVector by lazy { lucide("share", TRANSFER_SHAFT, TRANSFER_TRAY, "m7 8 5-5 5 5") }
     val Image: ImageVector by lazy {
         lucide(
             "image",

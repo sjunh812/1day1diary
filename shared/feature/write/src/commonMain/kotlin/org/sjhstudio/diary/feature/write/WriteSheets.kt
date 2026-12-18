@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -54,6 +53,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.data.autofill.AutoFillFailure
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionDivider
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
@@ -422,7 +422,7 @@ internal fun ResumeSheet(offer: ResumeOffer, onContinue: () -> Unit, onFresh: ()
             )
         }
         SheetButtons(stringResource(Res.string.write_new_entry), onFresh, stringResource(Res.string.write_resume_continue), onContinue)
-        DiarySheetTextButton(stringResource(Res.string.write_discard), onDiscard, Modifier.fillMaxWidth(), DiaryButtonKind.QuietText)
+        DiarySheetTextButton(stringResource(Res.string.write_discard), onDiscard, Modifier.fillMaxWidth(), DiaryButtonKind.DangerText)
     }
 }
 
@@ -480,7 +480,7 @@ private fun TimePickerRow(label: String, expanded: Boolean, onToggle: () -> Unit
     val interaction = remember { MutableInteractionSource() }
     val motion = if (rememberReduceMotion()) Modifier else Modifier.animateContentSize(tween(DiaryMotion.QUICK_MILLIS))
     Column(Modifier.fillMaxWidth().then(motion)) {
-        Box(Modifier.fillMaxWidth().height(DiarySpacing.hairline).background(colors.line))
+        DiaryActionDivider()
         Row(
             Modifier.fillMaxWidth().heightIn(min = DiarySpacing.minTouchTarget)
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onToggle)

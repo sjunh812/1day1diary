@@ -175,7 +175,7 @@ fun EntryDetailRoute(
                                         onExport(current.entry)
                                     }
                                     DiaryActionDivider()
-                                    DiarySheetAction(DiaryIcons.Trash, stringResource(Res.string.detail_trash), colors.danger) {
+                                    DiarySheetAction(DiaryIcons.Trash, stringResource(Res.string.detail_trash), DiaryTheme.colors.danger) {
                                         more = false
                                         viewModel.moveToTrash()
                                     }

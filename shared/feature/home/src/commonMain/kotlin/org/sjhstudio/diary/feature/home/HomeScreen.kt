@@ -75,6 +75,8 @@ import org.sjhstudio.diary.core.ui.DiaryDismissSlot
 import org.sjhstudio.diary.core.ui.DiaryEntryLine
 import org.sjhstudio.diary.core.ui.DiaryMonthSheet
 import org.sjhstudio.diary.core.ui.DiaryTitleButton
+import org.sjhstudio.diary.core.ui.EntryMenuAnchor
+import org.sjhstudio.diary.core.ui.EntryMenuContent
 import org.sjhstudio.diary.core.ui.EntryMenuEvents
 import org.sjhstudio.diary.core.ui.EntryMenuFor
 import org.sjhstudio.diary.core.ui.LoadFailed
@@ -163,7 +165,6 @@ fun HomeRoute(
     val dates = rememberDiaryDateFormat()
     val today = rememberToday()
     var picking by rememberSaveable { mutableStateOf(false) }
-    var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
     // 스크롤마다 다시 그리지 않게 맨 위 줄의 달이 바뀔 때만 값이 바뀜
     val shown by remember(rows, list, grid, monthCounts, today) {
         derivedStateOf {
@@ -191,7 +192,7 @@ fun HomeRoute(
         onPickMonth = { picking = true },
         onOpen = onOpen,
         onOpenClippedRow = viewModel::clippedOpened,
-        onMenu = { menuFor = it },
+        menu = { row, dismiss -> EntryMenuFor(row.id, row.isFavorite, viewModel.menu, dismiss, onEdit) },
         onWrite = onWrite,
         onSearch = onSearch,
         modifier = modifier,
@@ -228,15 +229,6 @@ fun HomeRoute(
         },
         adSlot = adSlot
     )
-    menuFor?.let { id ->
-        EntryMenuFor(
-            id,
-            favorite = rows.itemSnapshotList.items.any { it is HomeItem.Entry && it.row.id == id && it.row.isFavorite },
-            work = viewModel.menu,
-            onDismiss = { menuFor = null },
-            onEdit = onEdit
-        )
-    }
     EntryMenuEvents(viewModel.menu, onTrashed)
     LaunchedEffect(viewModel, style) {
         viewModel.jumps.collect { position ->
@@ -286,7 +278,7 @@ internal fun HomeScreen(
     onToggleFavorites: () -> Unit,
     onPickMonth: () -> Unit,
     onOpen: (String) -> Unit,
-    onMenu: (String) -> Unit,
+    menu: EntryMenuContent,
     onWrite: () -> Unit,
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
@@ -343,7 +335,7 @@ internal fun HomeScreen(
                     val dates = rememberDiaryDateFormat()
                     when (style) {
                         ListStyle.FEED ->
-                            Feed(top, rows, list, selectedId, today, previewStyle, dates, onOpen, onMenu, listTop, adSlot, onOpenClippedRow)
+                            Feed(top, rows, list, selectedId, today, previewStyle, dates, onOpen, menu, listTop, adSlot, onOpenClippedRow)
 
                         ListStyle.CARD ->
                             CardList(
@@ -355,13 +347,13 @@ internal fun HomeScreen(
                                 previewStyle,
                                 dates,
                                 onOpen,
-                                onMenu,
+                                menu,
                                 listTop,
                                 adSlot,
                                 onOpenClippedRow
                             )
 
-                        ListStyle.PHOTO_GRID -> PhotoGrid(top, rows, grid, selectedId, today, dates, onOpen, onMenu, listTop)
+                        ListStyle.PHOTO_GRID -> PhotoGrid(top, rows, grid, selectedId, today, dates, onOpen, menu, listTop)
 
                         null -> Unit
                     }
@@ -453,7 +445,7 @@ private fun Feed(
     previewStyle: TextStyle,
     dates: DiaryDateFormat,
     onOpen: (String) -> Unit,
-    onMenu: (String) -> Unit,
+    menu: EntryMenuContent,
     listTop: @Composable () -> Unit,
     adSlot: @Composable (Int, Modifier) -> Unit,
     onOpenClippedRow: () -> Unit
@@ -486,28 +478,30 @@ private fun Feed(
                 val interaction = remember { MutableInteractionSource() }
                 // 글을 그려 봐야 잘렸는지 앎. 그리는 데만 쓰여 다시 그리지 않음
                 val clipped = remember(row.id) { ClippedFlag() }
-                DiaryEntryLine(
-                    row = row,
-                    dates = dates,
-                    showDate = newDay,
-                    dividerAbove = index > 0 && !newMonth,
-                    previewStyle = previewStyle,
-                    onPreviewClip = { clipped.value = it },
-                    modifier =
-                        Modifier
-                            .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-                            .background(if (row.id == selectedId) colors.selected else colors.canvas)
-                            .combinedClickable(
-                                interactionSource = interaction,
-                                indication = null,
-                                role = Role.Button,
-                                onLongClick = { onMenu(row.id) },
-                                onClick = {
-                                    if (row.previewCut || clipped.value) onOpenClippedRow()
-                                    onOpen(row.id)
-                                }
-                            )
-                )
+                EntryMenuAnchor(row, menu) { openMenu ->
+                    DiaryEntryLine(
+                        row = row,
+                        dates = dates,
+                        showDate = newDay,
+                        dividerAbove = index > 0 && !newMonth,
+                        previewStyle = previewStyle,
+                        onPreviewClip = { clipped.value = it },
+                        modifier =
+                            Modifier
+                                .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
+                                .background(if (row.id == selectedId) colors.selected else colors.canvas)
+                                .combinedClickable(
+                                    interactionSource = interaction,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onLongClick = openMenu,
+                                    onClick = {
+                                        if (row.previewCut || clipped.value) onOpenClippedRow()
+                                        onOpen(row.id)
+                                    }
+                                )
+                    )
+                }
                 // 광고 없는 사람에게 빈 틈이 남지 않게 여백은 광고에만
                 if (isAdSlot(index)) {
                     adSlot(adOrder(index), Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x3))

@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.designsystem.component
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,10 +61,20 @@ fun DiaryStepSlider(
         ) {
             labels.forEachIndexed { index, label ->
                 val active = index == current
+                val interaction = remember { MutableInteractionSource() }
                 Column(
-                    Modifier.weight(1f).selectable(selected == index, role = Role.RadioButton) {
-                        if (index != selected) onSelect(index)
-                    },
+                    Modifier
+                        .weight(1f)
+                        .diaryPress(interaction, colors.textPrimary)
+                        .selectable(
+                            selected = selected == index,
+                            interactionSource = interaction,
+                            indication = null,
+                            role = Role.RadioButton
+                        ) {
+                            if (index != selected) onSelect(index)
+                        }
+                        .padding(horizontal = DiarySpacing.x2, vertical = StepPadding),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box(Modifier.height(DiarySpacing.x10).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
@@ -83,9 +94,11 @@ fun DiaryStepSlider(
     }
 }
 
+private val StepPadding = DiarySpacing.x2
+
 private fun DrawScope.drawSteps(slide: PillSlide, count: Int, colors: DiaryColors, opaque: Boolean) {
     val step = (size.width - slide.inset.toPx() * 2) / count
-    val y = DiarySpacing.x14.toPx()
+    val y = (StepPadding + DiarySpacing.x10 + DiarySpacing.x8 / 2).toPx()
     val left = slide.inset.toPx() + step / 2
     val right = size.width - left
     val rtl = layoutDirection == LayoutDirection.Rtl
@@ -95,13 +108,17 @@ private fun DrawScope.drawSteps(slide: PillSlide, count: Int, colors: DiaryColor
     drawLine(colors.accent, Offset(if (rtl) right else left, y), handle, line, StrokeCap.Round)
     repeat(count) {
         val x = left + it * step
-        val filled = if (rtl) x >= handle.x else x <= handle.x
+        val filled = stepFilled(x, handle.x, line, rtl)
         drawCircle(if (filled) colors.accent else colors.lineStrong, line, Offset(x, y))
     }
     val width = DiarySpacing.x10.toPx() + slide.grow * DiarySpacing.x2.toPx()
     val height = DiarySpacing.x6.toPx() + slide.grow * DiarySpacing.x1.toPx()
     glassHandle(handle, Size(width, height), if (opaque) colors.raised else colors.raised.copy(alpha = 0.62f))
 }
+
+// 손잡이가 점의 중심을 살짝 지나갔다 돌아와도 닿은 점은 계속 칠한다.
+internal fun stepFilled(x: Float, handle: Float, radius: Float, rtl: Boolean): Boolean =
+    if (rtl) x + radius >= handle else x - radius <= handle
 
 /** 색상 띠와 글자 크기 막대 위에 놓는 손잡이. 가운데는 비워 두고 가장자리에만 빛을 그린다. */
 internal fun DrawScope.glassHandle(center: Offset, extent: Size, tint: Color) {

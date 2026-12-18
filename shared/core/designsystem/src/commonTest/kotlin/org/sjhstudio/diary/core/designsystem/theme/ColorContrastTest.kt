@@ -6,7 +6,11 @@ import androidx.compose.ui.graphics.luminance
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.sjhstudio.diary.core.designsystem.component.dialogColors
+import org.sjhstudio.diary.core.designsystem.component.dialogTint
+import org.sjhstudio.diary.core.designsystem.component.menuTint
 import org.sjhstudio.diary.core.designsystem.component.sheetColors
 import org.sjhstudio.diary.core.designsystem.component.sheetTint
 
@@ -22,6 +26,37 @@ class ColorContrastTest {
     private fun assertReadable(mode: String, name: String, fg: Color, bg: Color) {
         val ratio = contrast(fg, bg)
         assertTrue(ratio >= 4.5, "$mode $name: ${(ratio * 100).toInt() / 100.0}:1")
+    }
+
+    @Test
+    fun light_sheets_and_dialogs_keep_their_controls_distinct_on_white() {
+        val base = diaryColors(false)
+        val sheet = base.sheetTint(false).compositeOver(Color.White)
+        val dialog = base.dialogTint(false).compositeOver(Color.White)
+        assertEquals(sheet.red, sheet.blue)
+        assertEquals(sheet.red, sheet.green)
+        assertTrue(sheet.luminance() < dialog.luminance())
+        assertTrue(dialog.luminance() < base.menuTint(false).compositeOver(Color.White).luminance())
+        assertTrue(base.sheetColors(false).sunken.luminance() > sheet.luminance())
+        assertTrue(base.dialogColors(false).sunken.luminance() < dialog.luminance())
+    }
+
+    @Test
+    fun dialog_text_and_actions_are_readable_on_glass() {
+        for (dark in listOf(false, true)) {
+            val base = diaryColors(dark)
+            val dialog = base.dialogColors(dark)
+            assertEquals(base.danger, dialog.danger)
+            val mode = if (dark) "다크" else "라이트"
+            for (photo in listOf(Color.Black, Color.White)) {
+                val background = base.dialogTint(dark).compositeOver(photo)
+                assertReadable(mode, "확인창 제목", dialog.textPrimary, background)
+                assertReadable(mode, "확인창 설명", dialog.textSecondary, background)
+                assertReadable(mode, "배지 보러 가기", dialog.accentText, background)
+            }
+            assertReadable(mode, "취소", dialog.textPrimary, dialog.sunken)
+            assertReadable(mode, "버리기", dialog.danger, dialog.sunken)
+        }
     }
 
     @Test
@@ -56,9 +91,19 @@ class ColorContrastTest {
         for (dark in listOf(false, true)) {
             val base = diaryColors(dark)
             val sheet = base.sheetColors(dark)
+            assertEquals(base.danger, sheet.danger)
+            assertEquals(base.textPrimary.copy(alpha = if (dark) 0.12f else 0.08f), base.modalLine)
+            assertEquals(base.modalLine, sheet.line)
             val mode = if (dark) "다크" else "라이트"
             for (photo in listOf(Color.Black, Color.White)) {
+                val menu = base.menuTint(dark).compositeOver(photo)
                 val background = base.sheetTint(dark).compositeOver(photo)
+                if (dark) assertEquals(background, menu) else assertTrue(menu.luminance() > background.luminance())
+                assertReadable(mode, "메뉴", sheet.textPrimary, menu)
+                assertReadable(mode, "메뉴 삭제", sheet.danger, menu)
+                val divider = sheet.line.compositeOver(background)
+                assertTrue(if (dark) divider.luminance() > background.luminance() else divider.luminance() < background.luminance())
+                assertTrue(contrast(sheet.accentIcon, background) >= 3.0)
                 assertReadable(mode, "시트 제목", sheet.textPrimary, background)
                 assertReadable(mode, "시트 설명", sheet.textSecondary, background)
                 assertReadable(mode, "삭제", sheet.danger, background)

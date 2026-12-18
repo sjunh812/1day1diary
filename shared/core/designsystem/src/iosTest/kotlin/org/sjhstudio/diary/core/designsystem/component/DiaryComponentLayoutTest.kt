@@ -206,6 +206,29 @@ class DiaryComponentLayoutTest {
     }
 
     @Test
+    fun text_size_step_has_room_around_the_label_and_selects_once() = runComposeUiTest {
+        val choices = mutableListOf<Int>()
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                DiaryStepSlider(
+                    labels = listOf("작게", "보통", "크게"),
+                    selected = 1,
+                    onSelect = { choices.add(it) },
+                    preview = {},
+                    modifier = Modifier.width(320.dp)
+                ) { _, _ -> BasicText("가") }
+            }
+        }
+        val step = onNodeWithText("크게")
+        val label = onNodeWithText("크게", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals(8.dp, step.getBoundsInRoot().bottom - label.bottom)
+        assertTrue(label.left - step.getBoundsInRoot().left >= 8.dp)
+        onNodeWithText("보통").assertIsSelected().performClick()
+        step.performClick()
+        runOnIdle { assertEquals(listOf(2), choices) }
+    }
+
+    @Test
     fun sheet_stops_at_90_percent_and_scrolls_to_the_buttons() = runComposeUiTest {
         var dismissed = 0
         lateinit var label: String
@@ -229,11 +252,47 @@ class DiaryComponentLayoutTest {
         assertTrue(windowHeight - (before.top - 12.dp) <= windowHeight * 0.9f + 11.dp)
         assertTrue(title.right <= before.left)
         assertEquals(title.left, description.left)
-        assertTrue(description.top >= before.bottom)
+        assertEquals(before.bottom, description.top)
         onNodeWithText("완료").performScrollTo().assertIsDisplayed()
         assertEquals(before, close.getBoundsInRoot())
         close.performClick()
         runOnIdle { assertEquals(1, dismissed) }
+    }
+
+    @Test
+    fun write_button_keeps_its_accessible_label_and_tap_target() = runComposeUiTest {
+        var taps = 0
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                DiaryWriteButton("일기 쓰기", { taps++ })
+            }
+        }
+        onNodeWithContentDescription("일기 쓰기")
+            .assertWidthIsEqualTo(56.dp)
+            .assertHeightIsEqualTo(56.dp)
+            .performClick()
+        runOnIdle { assertEquals(1, taps) }
+    }
+
+    @Test
+    fun choice_sheet_uses_the_first_row_padding_below_the_header() = runComposeUiTest {
+        lateinit var close: String
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                close = stringResource(Res.string.ds_close)
+                DiaryBottomSheet(onDismiss = {}, title = "기간", listContent = true) {
+                    DiarySheetChoices {
+                        DiarySheetChoiceRow("이번 주", selected = true, onClick = {}, modifier = Modifier.testTag("week"))
+                        DiarySheetChoiceRow("이번 달", selected = false, onClick = {})
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        val first = onNodeWithTag("week")
+        first.assertIsSelected()
+        assertEquals(onNodeWithContentDescription(close).getBoundsInRoot().bottom, first.getBoundsInRoot().top)
+        onNodeWithText("이번 달").assertIsNotSelected()
     }
 
     @Test
@@ -255,7 +314,7 @@ class DiaryComponentLayoutTest {
         val one = onNodeWithTag("one").getBoundsInRoot()
         val two = onNodeWithTag("two").getBoundsInRoot()
         val button = onNodeWithText("닫기").getBoundsInRoot()
-        assertEquals(16.dp, one.top - onNodeWithContentDescription(close).getBoundsInRoot().bottom)
+        assertEquals(10.dp, one.top - onNodeWithContentDescription(close).getBoundsInRoot().bottom)
         assertEquals(12.dp, two.top - one.bottom)
         assertEquals(24.dp, button.top - two.bottom)
     }

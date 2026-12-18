@@ -10,6 +10,10 @@ object DiaryMotion {
     /** 누름, 켜고 끄기 같은 반응 */
     const val QUICK_MILLIS = 200
 
+    /** 더보기 버튼 쪽에서 펼쳐지는 메뉴 */
+    const val MENU_MILLIS = 140
+    const val MENU_FROM = 0.96f
+
     /** 화면 전환, 시트 */
     const val STANDARD_MILLIS = 300
 

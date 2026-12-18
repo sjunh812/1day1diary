@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,6 +38,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryCellPress
 import org.sjhstudio.diary.core.designsystem.component.DiaryChip
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -206,14 +206,7 @@ fun FaceLabel(name: String, selected: Boolean, modifier: Modifier = Modifier, co
         style = style,
         maxLines = if (oneWord) 1 else NAME_LINES,
         overflow = if (oneWord) TextOverflow.Clip else TextOverflow.Ellipsis,
-        autoSize = if (oneWord) {
-            TextAutoSize.StepBased(
-                minFontSize = style.fontSize * MIN_NAME_SCALE,
-                maxFontSize = style.fontSize
-            )
-        } else {
-            null
-        }
+        autoSize = if (oneWord) shrinkToFit(style, MIN_NAME_SCALE) else null
     )
 }
 

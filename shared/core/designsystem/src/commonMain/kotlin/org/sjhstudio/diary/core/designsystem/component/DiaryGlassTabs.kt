@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -24,6 +27,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -41,12 +45,21 @@ private const val TABS_TINT = 0.7f
 // 순정 탭 바처럼 누르는 동안 알약이 바보다 조금 커짐
 private val PillOutset = 7.dp
 
-// 쉬는 알약은 칸보다 넓음(iOS 알약은 칸의 1.17배). 세로는 칸 높이 그대로라 동그람
+// 쉬는 알약은 칸보다 넓음(iOS 알약은 칸의 1.17배). 세로는 칸 높이를 그대로 쓴다
 private val PillOverhang = 6.dp
 private val PillShadow = 12.dp
 private const val HELD_BAR_SCALE = 0.02f
 private const val HELD_ICON_SCALE = 0.1f
 private const val PILL_ALPHA = 0.08f
+
+// 낮은 화면에서 칸이 납작해져도 양 끝의 유리와 선택 표시가 같은 중심을 쓰도록 한다.
+internal data class RailCorner(val count: Int) : CornerSize {
+    override fun toPx(shapeSize: Size, density: Density): Float = with(density) {
+        val edge = DiarySpacing.x1.toPx()
+        val cell = (shapeSize.height - edge * 2) / count
+        minOf(shapeSize.width / 2, cell / 2 + edge)
+    }
+}
 
 /**
  * 떠 있는 유리 탭. Android 하단 탭과 두 플랫폼의 레일([vertical])이 함께 씀
@@ -71,6 +84,7 @@ internal fun DiaryGlassTabs(
             overhang = if (vertical) Dp.Hairline else PillOverhang,
             vertical = vertical
         )
+    val shape = if (vertical) remember(items.size) { RoundedCornerShape(RailCorner(items.size)) } else CircleShape
     val colors = DiaryTheme.colors
     val cells = rememberHazeState()
     val interactions = remember(items.size) { List(items.size) { MutableInteractionSource() } }
@@ -83,7 +97,7 @@ internal fun DiaryGlassTabs(
             .pressAndSlide(slide, LocalLayoutDirection.current == LayoutDirection.Rtl)
     ) {
         // 유리는 모양대로 잘려 알약과 겹쳐 둠
-        Box(Modifier.matchParentSize().diaryGlass(CircleShape, colors.surfaceCard, TABS_TINT, TabsBlur))
+        Box(Modifier.matchParentSize().diaryGlass(shape, colors.surface, TABS_TINT, TabsBlur))
         Pill(slide)
         Box(Modifier.matchParentSize().hazeSource(cells)) {
             TabCells(slide, Modifier.clipToPill(slide, ClipOp.Difference).selectableGroup()) {
@@ -113,7 +127,7 @@ internal fun DiaryGlassTabs(
                 }
             }
         }
-        PillLens(slide, cells, liftedPill(colors.surfaceCard))
+        PillLens(slide, cells, liftedPill(colors.surface))
         // 포커스 테두리가 알약 모양에 잘리지 않게 맨 위에 그림
         TabCells(slide) { interactions.forEach { Box(Modifier.diaryGlassPartFocus(it, Color.Transparent, DiaryShapes.full)) } }
     }
@@ -139,7 +153,7 @@ private fun TabCells(slide: PillSlide, modifier: Modifier = Modifier, cell: @Com
     }
 }
 
-/** 고른 칸 표시. 쉴 때는 옅은 회색, 누르는 동안은 떠오른 밝은 알약. 그 위에 [PillLens]가 얹힘 */
+/** 고른 칸 표시. 쉴 때는 옅은 회색, 이동하거나 누르는 동안은 떠오른 밝은 알약. 그 위에 [PillLens]가 얹힘 */
 @Composable
 private fun BoxScope.Pill(slide: PillSlide) {
     val colors = DiaryTheme.colors
@@ -151,7 +165,7 @@ private fun BoxScope.Pill(slide: PillSlide) {
             .placeOnPill(slide)
             // 그림자는 그대로 두고 층의 투명도만 바꿈. 층 밖으로 번지는 그림자가 잘리지 않게 그림마다 곱함
             .graphicsLayer {
-                alpha = slide.grow
+                alpha = slide.glass
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }
             .dropShadow(CircleShape, Shadow(PillShadow, colors.shadow))
@@ -162,8 +176,8 @@ private fun BoxScope.Pill(slide: PillSlide) {
             .placeOnPill(slide)
             .drawBehind {
                 val radius = CornerRadius(size.minDimension / 2)
-                drawRoundRect(liftedPill(colors.surfaceCard), cornerRadius = radius, alpha = slide.grow)
-                drawRoundRect(colors.textPrimary, cornerRadius = radius, alpha = PILL_ALPHA * (1f - slide.grow))
+                drawRoundRect(liftedPill(colors.surface), cornerRadius = radius, alpha = slide.glass)
+                drawRoundRect(colors.textPrimary, cornerRadius = radius, alpha = PILL_ALPHA * (1f - slide.glass))
             }
     )
 }

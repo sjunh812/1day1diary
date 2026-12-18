@@ -47,7 +47,7 @@ fun DiarySearchField(state: TextFieldState, hint: String, clearLabel: String, mo
     Row(
         modifier
             .heightIn(min = FIELD_HEIGHT)
-            .diaryGlass(CircleShape, colors.surfaceCard)
+            .diaryGlass(CircleShape, colors.surface)
             .padding(horizontal = DiarySpacing.x3_5),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)

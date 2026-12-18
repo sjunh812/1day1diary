@@ -113,6 +113,17 @@ class StreakRepositoryTest {
         assertEquals(3, streak.daysWritten)
     }
 
+    @Test
+    fun filling_yesterday_after_thirteen_days_does_not_celebrate_seven() = runTest {
+        write(*(14 downTo 2).toList().toIntArray())
+        val repo = repo()
+        assertNull(repo.anniversary())
+
+        write(1)
+        assertEquals(14, repo.streak.filterNotNull().first().current)
+        assertNull(repo.anniversary())
+    }
+
     /** 지난 날짜로 빈 날을 메우면 바로 늘어난 숫자로 */
     @Test
     fun back_filling_updates_the_running_count() = runTest {

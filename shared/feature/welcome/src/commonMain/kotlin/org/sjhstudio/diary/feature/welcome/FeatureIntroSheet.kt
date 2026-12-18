@@ -148,7 +148,6 @@ fun FeatureIntroSheet(
     earnedBadges: Int = 0
 ) {
     val content = remember(intro, earnedBadges) { intro.content(earnedBadges) }
-    val colors = DiaryTheme.colors
     val type = DiaryTheme.typography
     DiaryBottomSheet(
         onDismiss = onDismiss,
@@ -157,6 +156,7 @@ fun FeatureIntroSheet(
         description = stringResource(content.body),
         art = content.art
     ) {
+        val colors = DiaryTheme.colors
         val line = with(LocalDensity.current) { type.body.lineHeight.toDp() }
         // 제목·설명과 점 줄은 다른 묶음이라 사이를 24로 넓히고, 점 줄끼리는 8로 붙임
         Column(Modifier.padding(top = DiarySpacing.x3), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {

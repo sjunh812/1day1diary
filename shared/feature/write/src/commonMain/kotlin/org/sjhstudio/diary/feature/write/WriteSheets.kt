@@ -1,6 +1,10 @@
 package org.sjhstudio.diary.feature.write
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +36,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,25 +48,24 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
-import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.data.autofill.AutoFillFailure
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionDivider
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryChip
+import org.sjhstudio.diary.core.designsystem.component.DiaryChipLabel
 import org.sjhstudio.diary.core.designsystem.component.DiaryLoadingDots
 import org.sjhstudio.diary.core.designsystem.component.DiaryNoteLine
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryTimeWheel
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
-import org.sjhstudio.diary.core.designsystem.component.rememberCalendarWheelRows
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -71,17 +77,18 @@ import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.model.currentDate
 import org.sjhstudio.diary.core.platform.PlaceLookup
 import org.sjhstudio.diary.core.ui.DaySaver
+import org.sjhstudio.diary.core.ui.DiaryMonthBody
 import org.sjhstudio.diary.core.ui.DiaryMonthDays
-import org.sjhstudio.diary.core.ui.DiaryMonthPicker
+import org.sjhstudio.diary.core.ui.DiaryMonthHeader
 import org.sjhstudio.diary.core.ui.DiaryMoodGrid
 import org.sjhstudio.diary.core.ui.DiaryWeatherGrid
 import org.sjhstudio.diary.core.ui.MonthSaver
 import org.sjhstudio.diary.core.ui.diaryLastMonth
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
+import org.sjhstudio.diary.core.ui.rememberDiaryMonthPicker
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.write.resources.Res
 import org.sjhstudio.diary.feature.write.resources.write_auto_offline
-import org.sjhstudio.diary.feature.write.resources.write_close
 import org.sjhstudio.diary.feature.write.resources.write_discard
 import org.sjhstudio.diary.feature.write.resources.write_done
 import org.sjhstudio.diary.feature.write.resources.write_mood_body
@@ -396,13 +403,13 @@ private fun SheetButtons(secondary: String, onSecondary: () -> Unit, primary: St
  */
 @Composable
 internal fun ResumeSheet(offer: ResumeOffer, onContinue: () -> Unit, onFresh: () -> Unit, onDiscard: () -> Unit, onDismiss: () -> Unit) {
-    val colors = DiaryTheme.colors
     val dates = rememberDiaryDateFormat()
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(Res.string.write_resume_title),
         description = stringResource(Res.string.write_resume_body, dates.fullDate(offer.date), dates.time(offer.time))
     ) {
+        val colors = DiaryTheme.colors
         // 기분이나 사진만 남긴 글은 미리 보여 줄 글자가 없음
         if (offer.preview.isNotBlank()) {
             BasicText(
@@ -415,37 +422,86 @@ internal fun ResumeSheet(offer: ResumeOffer, onContinue: () -> Unit, onFresh: ()
             )
         }
         SheetButtons(stringResource(Res.string.write_new_entry), onFresh, stringResource(Res.string.write_resume_continue), onContinue)
-        DiarySheetTextButton(stringResource(Res.string.write_discard), onDiscard, Modifier.fillMaxWidth(), DiaryButtonKind.QuietText)
+        DiarySheetTextButton(stringResource(Res.string.write_discard), onDiscard, Modifier.fillMaxWidth(), DiaryButtonKind.DangerText)
     }
 }
+
+private const val CALENDAR_TIME_ROWS = 3
 
 /** 날짜와 시각 고르기. 과거·미래 어느 날이든 고를 수 있음 */
 @Composable
 internal fun DateTimeSheet(date: LocalDate, time: LocalTime, onDone: (LocalDate, LocalTime) -> Unit, onDismiss: () -> Unit) {
     val dates = rememberDiaryDateFormat()
-    val colors = DiaryTheme.colors
     // 화면을 돌려도 고르던 날짜와 시각이 처음 값으로 돌아가지 않게
     var picked by rememberSaveable(stateSaver = DaySaver) { mutableStateOf(date) }
-    var month by rememberSaveable(stateSaver = MonthSaver) { mutableStateOf(YearMonth(date.year, date.month.number)) }
+    var month by rememberSaveable(stateSaver = MonthSaver) { mutableStateOf(date.yearMonth) }
     var minute by rememberSaveable { mutableIntStateOf(time.hour * 60 + time.minute) }
-    // 고르는 날짜는 뒤 상단 바와 달력의 동그라미가 이미 보여 시트 제목을 따로 두지 않음
-    DiaryBottomSheet(onDismiss = onDismiss) {
-        // 10년 뒤보다 먼 날의 일기도 그 달까지 넘김
-        DiaryMonthPicker(month, onChange = { month = it }, last = diaryLastMonth(currentDate(), date.yearMonth)) { shown ->
+    var showTime by rememberSaveable { mutableStateOf(false) }
+    val calendar = rememberDiaryMonthPicker(month, onChange = { month = it }, last = diaryLastMonth(currentDate(), date.yearMonth))
+    val pickedTime = LocalTime(minute / 60, minute % 60)
+    DiaryBottomSheet(
+        onDismiss = onDismiss,
+        header = {
+            DiaryMonthHeader(calendar, titleStyle = DiaryTheme.typography.title2) {
+                showTime = false
+                calendar.choosingMonth = !calendar.choosingMonth
+            }
+        }
+    ) {
+        DiaryMonthBody(calendar) { shown ->
             DiaryMonthDays(shown, isPicked = { it == picked }, onPick = { picked = it })
         }
-        BasicText(stringResource(Res.string.write_time), style = DiaryTheme.typography.label.copy(color = colors.textSecondary))
-        // 창이 낮은 폰에서는 6주인 달과 바퀴 다섯 칸이 한 시트에 들어가지 않아 세 칸으로 줄임
-        // 스크롤이 생기면 달력과 바퀴의 끌기가 시트 스크롤과 엉킴
-        DiaryTimeWheel(minuteOfDay = minute, onChange = { minute = it }, is24Hour = dates.is24Hour, rows = rememberCalendarWheelRows())
-        SheetButtons(
-            stringResource(Res.string.write_close),
-            ::close,
-            stringResource(Res.string.write_done),
-            {
-                onDone(picked, LocalTime(minute / 60, minute % 60))
-                close()
+        TimePickerRow(
+            label = dates.time(pickedTime),
+            expanded = showTime,
+            onToggle = {
+                calendar.choosingMonth = false
+                showTime = !showTime
             }
+        ) {
+            DiaryTimeWheel(minuteOfDay = minute, onChange = { minute = it }, is24Hour = dates.is24Hour, rows = CALENDAR_TIME_ROWS)
+        }
+        DiaryButton(
+            stringResource(Res.string.write_done),
+            onClick = {
+                onDone(picked, pickedTime)
+                close()
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = DiarySpacing.x3),
+            size = DiaryButtonSize.XLarge
         )
+    }
+}
+
+@Composable
+private fun TimePickerRow(label: String, expanded: Boolean, onToggle: () -> Unit, wheel: @Composable () -> Unit) {
+    val colors = DiaryTheme.colors
+    val type = DiaryTheme.typography
+    val interaction = remember { MutableInteractionSource() }
+    val motion = if (rememberReduceMotion()) Modifier else Modifier.animateContentSize(tween(DiaryMotion.QUICK_MILLIS))
+    Column(Modifier.fillMaxWidth().then(motion)) {
+        DiaryActionDivider()
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = DiarySpacing.minTouchTarget)
+                .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onToggle)
+                .semantics {
+                    val toggle = {
+                        onToggle()
+                        true
+                    }
+                    if (expanded) collapse(action = toggle) else expand(action = toggle)
+                }
+                .padding(top = DiarySpacing.x2),
+            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BasicText(
+                stringResource(Res.string.write_time),
+                Modifier.weight(1f),
+                style = type.body.copy(color = colors.textPrimary)
+            )
+            DiaryChipLabel(label, expanded, interaction)
+        }
+        if (expanded) wheel()
     }
 }

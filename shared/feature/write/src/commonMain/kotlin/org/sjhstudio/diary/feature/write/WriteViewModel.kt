@@ -158,7 +158,7 @@ data class WriteUiState(
     /** 고른 사진을 넣는 중 */
     val addingPhotos: Boolean = false,
     /** 남겨 둔 임시 저장본을 이어 열기. 그때만 버리는 길을 보임 */
-    val canDiscard: Boolean = false,
+    val resumed: Boolean = false,
     /**
      * 쓰고 있는 새 일기 임시 저장본의 키
      * 화면이 저장해 두었다가 화면 모델이 다시 만들어져도 같은 글을 이음
@@ -175,6 +175,10 @@ data class WriteUiState(
     /** 칩 줄 아래 자동 입력 팁 */
     val autoTip: AutoTip? = null
 ) {
+    /** 새 글만 바로 입력하고, 이어 쓰기와 수정은 본문을 먼저 보여줌 */
+    val startsWriting: Boolean get() = !loading && !openFailed && !isEdit && !resumed
+    val canDiscard: Boolean get() = resumed
+
     override fun toString(): String = "WriteUiState"
 }
 
@@ -347,9 +351,6 @@ class WriteViewModel(
 
     private var checklistWait: Job? = null
 
-    /** 전에 남겨 둔 임시 저장본을 이어 열기 */
-    private var resumed = false
-
     /** 저장본에 쓴 뒤로 바뀐 것이 있는가 */
     private var dirty = false
 
@@ -387,7 +388,7 @@ class WriteViewModel(
         restoredKey?.let { value ->
             val restored = DraftKey.New(value)
             val draft = drafts.draft(restored).first()
-            if (draft != null) load(draft, isEdit = false) else startBlank(new.date, restored)
+            if (draft != null) load(draft, isEdit = false, resumed = false) else startBlank(new.date, restored)
             return
         }
         val existing = drafts.latestNew()
@@ -425,8 +426,7 @@ class WriteViewModel(
             closed(keptDraft = false)
             return
         }
-        resumed = edit.resumed
-        load(edit.draft, isEdit = true)
+        load(edit.draft, isEdit = true, resumed = edit.resumed)
         _state.update { it.copy(entryChanged = edit.entryChanged) }
     }
 
@@ -435,8 +435,7 @@ class WriteViewModel(
         viewModelScope.launchSafely {
             // 읽지 못하면 [이어 쓰기] 안내를 그대로 둬 다시 누를 수 있게
             val draft = orElseOnFailure(null) { drafts.latestNew() } ?: return@launchSafely
-            resumed = true
-            load(draft, isEdit = false)
+            load(draft, isEdit = false, resumed = true)
         }
     }
 
@@ -457,7 +456,7 @@ class WriteViewModel(
         viewModelScope.launchSafely { closed(keptDraft = false) }
     }
 
-    private fun load(draft: Draft, isEdit: Boolean) {
+    private fun load(draft: Draft, isEdit: Boolean, resumed: Boolean) {
         // 수정과 이어 쓰기에서는 위치를 읽지 않음
         auto.end()
         key = draft.key
@@ -469,6 +468,7 @@ class WriteViewModel(
             it.copy(
                 loading = false,
                 isEdit = isEdit,
+                resumed = resumed,
                 date = draft.date,
                 time = draft.time,
                 mood = draft.mood,
@@ -918,7 +918,7 @@ class WriteViewModel(
     private fun refreshCanSave() {
         val draft = currentDraft()
         val canSave = if (editorChanged) draft.canSave(hasText = editorHasText) else draft.canSave()
-        _state.update { it.copy(canSave = canSave && !it.openFailed, canDiscard = resumed) }
+        _state.update { it.copy(canSave = canSave && !it.openFailed) }
     }
 
     private suspend fun flush(force: Boolean = false) {

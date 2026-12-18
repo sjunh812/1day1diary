@@ -51,7 +51,8 @@ import coil3.compose.AsyncImage
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionDivider
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionMenu
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyArea
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyState
 import org.sjhstudio.diary.core.designsystem.component.DiaryGlassActions
@@ -60,7 +61,6 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetAction
-import org.sjhstudio.diary.core.designsystem.component.DiarySheetActions
 import org.sjhstudio.diary.core.designsystem.component.DiaryStatusBox
 import org.sjhstudio.diary.core.designsystem.component.FirstLineIcon
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
@@ -162,7 +162,26 @@ fun EntryDetailRoute(
                             tint = if (favorite) colors.accentIcon else colors.textPrimary
                         )
                         Action(DiaryIcons.EditText, stringResource(Res.string.detail_edit), onEdit)
-                        Action(DiaryIcons.More, stringResource(Res.string.detail_more), { more = true })
+                        Box {
+                            this@DiaryGlassActions.Action(DiaryIcons.More, stringResource(Res.string.detail_more), { more = true })
+                            if (more) {
+                                DiaryActionMenu(onDismiss = { more = false }) {
+                                    DiarySheetAction(DiaryIcons.Share, stringResource(Res.string.detail_share), colors.textPrimary) {
+                                        more = false
+                                        share(shareText(current.entry))
+                                    }
+                                    DiarySheetAction(DiaryIcons.Download, stringResource(Res.string.detail_export), colors.textPrimary) {
+                                        more = false
+                                        onExport(current.entry)
+                                    }
+                                    DiaryActionDivider()
+                                    DiarySheetAction(DiaryIcons.Trash, stringResource(Res.string.detail_trash), DiaryTheme.colors.danger) {
+                                        more = false
+                                        viewModel.moveToTrash()
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -189,24 +208,6 @@ fun EntryDetailRoute(
             state == EntryDetailState.Missing -> Box(Modifier.padding(top = top)) { EntryMissing() }
 
             state == EntryDetailState.Failed -> Box(Modifier.padding(top = top)) { LoadFailed(viewModel::retry) }
-        }
-    }
-    if (more && current != null) {
-        DiaryBottomSheet(onDismiss = { more = false }) {
-            DiarySheetActions {
-                DiarySheetAction(DiaryIcons.Share, stringResource(Res.string.detail_share), colors.textPrimary) {
-                    more = false
-                    share(shareText(current.entry))
-                }
-                DiarySheetAction(DiaryIcons.Download, stringResource(Res.string.detail_export), colors.textPrimary) {
-                    more = false
-                    onExport(current.entry)
-                }
-                DiarySheetAction(DiaryIcons.Trash, stringResource(Res.string.detail_trash), colors.danger) {
-                    more = false
-                    viewModel.moveToTrash()
-                }
-            }
         }
     }
 }

@@ -20,10 +20,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -56,24 +54,24 @@ fun DiaryMonthSheet(
     onPick: (YearMonth) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = DiaryTheme.colors
     val dates = rememberDiaryDateFormat()
     var year by rememberSaveable { mutableIntStateOf(initialYear) }
     DiaryBottomSheet(onDismiss = onDismiss, title = title) {
+        val colors = DiaryTheme.colors
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val previous = years.lastOrNull { it < year }
             val next = years.firstOrNull { it > year }
+            BasicText(
+                year.toString(),
+                modifier = Modifier.weight(1f),
+                style = DiaryTheme.typography.headline.copy(color = colors.textPrimary)
+            )
             YearArrow(DiaryIcons.ChevronLeft, stringResource(Res.string.ui_previous_year), enabled = previous != null) {
                 previous?.let {
                     year =
                         it
                 }
             }
-            BasicText(
-                year.toString(),
-                modifier = Modifier.weight(1f),
-                style = DiaryTheme.typography.headline.copy(color = colors.textPrimary, textAlign = TextAlign.Center)
-            )
             YearArrow(DiaryIcons.ChevronRight, stringResource(Res.string.ui_next_year), enabled = next != null) { next?.let { year = it } }
         }
         Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
@@ -131,7 +129,7 @@ private fun YearArrow(icon: ImageVector, label: String, enabled: Boolean, onClic
         DiaryIcon(
             icon,
             contentDescription = label,
-            tint = if (enabled) colors.textPrimary else colors.placeholder,
+            tint = if (enabled) colors.accentText else colors.placeholder,
             size = DiaryIconSize.i20
         )
     }
@@ -144,23 +142,14 @@ private fun MonthCell(label: String, selected: Boolean, enabled: Boolean, modifi
     Box(
         modifier
             .height(DiarySpacing.minTouchTarget)
-            .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-            .clip(DiaryShapes.r12)
-            // 못 고르는 달은 칠하지 않음
-            // canvas로 칠하면 다크 시트 위에서 구멍처럼 보임
-            .then(
-                when {
-                    selected -> Modifier.background(colors.selected)
-                    enabled -> Modifier.background(colors.sunken)
-                    else -> Modifier
-                }
-            )
+            .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
+            .then(if (selected) Modifier.background(colors.accent, DiaryShapes.full) else Modifier)
             .clickable(enabled = enabled, interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         val color =
             when {
-                selected -> colors.accentText
+                selected -> colors.onAccent
                 enabled -> colors.textPrimary
                 else -> colors.placeholder
             }

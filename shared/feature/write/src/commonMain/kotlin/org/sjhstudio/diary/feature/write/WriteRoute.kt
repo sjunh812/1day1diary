@@ -70,7 +70,7 @@ fun WriteRoute(
     val editor =
         remember(state.bodyVersion) {
             val rich = RichTextState()
-            if (state.bodyVersion > 0) rich.loadBody(colors.toEditor(viewModel.currentBody()), caret, writing = !state.isEdit)
+            if (state.bodyVersion > 0) rich.loadBody(colors.toEditor(viewModel.currentBody()), caret, writing = state.startsWriting)
             LoadedEditor(rich, state.bodyVersion, colors)
         }
     val rich = editor.rich
@@ -150,7 +150,7 @@ private fun WriteTarget.viewModelKey(): String = when (this) {
 
 /**
  * 본문을 넣고 커서를 [caret]에 둠. 저장한 자리가 없으면(-1) [writing]으로 정함
- * 바로 쓰는 새 글·이어 쓰기([writing])는 글 끝에서 이어 씀
+ * 바로 입력할 때만 글 끝에 두고, 이어 쓰기와 수정은 처음부터 보여줌
  * 먼저 읽는 수정은 글 맨 앞. 글 끝이면 처음 누를 때 입력칸이 누른 자리보다 옛 커서를 먼저 보이려고 맨 아래까지 스크롤함
  */
 internal fun RichTextState.loadBody(html: String, caret: Int, writing: Boolean) {

@@ -450,7 +450,7 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
             return nil
         }
         guard let ad = natives[key] else { return nil }
-        let view = NativeAdPage(NativeAdFrame(ad: NativeAdCardView(ad: ad, card: card, style: style), style: style), style: style)
+        let view = NativeAdPage(NativeAdFrame(ad: ad, card: card, style: style), style: style)
         nativeViews[key] = WeakView(view)
         return view
     }
@@ -539,14 +539,16 @@ private final class NativeAdPage: UIView {
     required init?(coder: NSCoder) { nil }
 }
 
-/// 둥근 면. 광고 뷰를 안쪽 8에 두고 오른쪽은 앱의 × 자리(48)만큼 비움
+/// 오른쪽은 앱의 × 자리(48)만큼 비우고, 줄 광고는 아래 여백까지 광고 뷰에 포함한다.
 /// 광고 뷰가 × 밑까지 오면 앱 콘텐츠가 광고를 덮음(AdMob 네이티브 정책)
 /// SDK가 광고 뷰 구석에 넣는 AdChoices가 모서리 곡선에 잘리지 않음(AdMob 정책: 잘 보여야 함)
 private final class NativeAdFrame: UIView {
     static let inset: CGFloat = 8
     static let closeColumn: CGFloat = 48
 
-    init(ad: NativeAdCardView, style: IosAdStyle) {
+    init(ad native: NativeAd, card: Bool, style: IosAdStyle) {
+        let ad = NativeAdCardView(ad: native, card: card, style: style)
+        let verticalInset = card ? Self.inset : 0
         super.init(frame: .zero)
         backgroundColor = UIColor(argb: style.surface)
         layer.cornerRadius = CGFloat(style.corner)
@@ -554,10 +556,10 @@ private final class NativeAdFrame: UIView {
         ad.translatesAutoresizingMaskIntoConstraints = false
         addSubview(ad)
         NSLayoutConstraint.activate([
-            ad.topAnchor.constraint(equalTo: topAnchor, constant: Self.inset),
+            ad.topAnchor.constraint(equalTo: topAnchor, constant: verticalInset),
             ad.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.inset),
             ad.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.closeColumn),
-            ad.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Self.inset)
+            ad.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -verticalInset)
         ])
     }
 
@@ -565,7 +567,7 @@ private final class NativeAdFrame: UIView {
     required init?(coder: NSCoder) { nil }
 }
 
-/// Android NativeAdCard와 같은 꼴: 면 안쪽 16(면 8 + 광고 뷰 8), 오른쪽 여백은 광고 뷰 밖의 × 자리
+/// Android와 같은 간격으로 배치한다. 카드는 안쪽 16, 줄 광고는 위아래 20이다.
 /// 글자는 앱 글꼴과 글자 단계, 행동 버튼은 앱의 작은 연보라 버튼 모양
 private final class NativeAdCardView: NativeAdView {
     private enum Size {
@@ -666,17 +668,16 @@ private final class NativeAdCardView: NativeAdView {
             row.axis = .horizontal
             row.alignment = .center
             row.spacing = Size.gap
-            row.isLayoutMarginsRelativeArrangement = true
-            row.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 0, bottom: 0, trailing: Size.adChoices)
             content = row
         }
+        let verticalPadding = card ? Size.padding : Size.adChoices
         content.translatesAutoresizingMaskIntoConstraints = false
         addSubview(content)
         NSLayoutConstraint.activate([
-            content.topAnchor.constraint(equalTo: topAnchor, constant: Size.padding),
+            content.topAnchor.constraint(equalTo: topAnchor, constant: verticalPadding),
             content.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Size.padding),
             content.trailingAnchor.constraint(equalTo: trailingAnchor),
-            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Size.padding)
+            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -verticalPadding)
         ])
         headlineView = headline
         callToActionView = action

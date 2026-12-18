@@ -63,7 +63,7 @@ private fun Home(
         onToggleFavorites = {},
         onPickMonth = {},
         onOpen = {},
-        onMenu = {},
+        menu = { _, _ -> },
         onWrite = {},
         onSearch = {}
     )

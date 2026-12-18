@@ -1,5 +1,7 @@
 package org.sjhstudio.diary.core.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -39,6 +41,14 @@ fun DiaryRangeSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    DiaryBottomSheet(onDismiss = onDismiss, modifier = modifier, title = title) {
+        DiaryRangePicker(initial, today, onDone = onDone)
+    }
+}
+
+/** 검색에서는 기간 목록과 같은 시트 안에서 날짜를 고른다. */
+@Composable
+fun DiaryRangePicker(initial: DateRange?, today: LocalDate, onDone: (DateRange) -> Unit, modifier: Modifier = Modifier) {
     // 회전·다크 전환 뒤에도 고르던 날짜가 남게
     var month by rememberSaveable(stateSaver = MonthSaver) { mutableStateOf((initial?.end ?: today).yearMonth) }
     var start by rememberSaveable(stateSaver = OptionalDaySaver) { mutableStateOf(initial?.start) }
@@ -46,7 +56,7 @@ fun DiaryRangeSheet(
     var active by rememberSaveable { mutableStateOf<DiaryDateSlot?>(if (initial == null) DiaryDateSlot.Start else null) }
     val dates = rememberDiaryDateFormat()
     val label: (LocalDate) -> String = { if (it.year == today.year) dates.monthDay(it) else dates.fullDate(it) }
-    DiaryBottomSheet(onDismiss = onDismiss, modifier = modifier, title = title) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
         DiaryDateSlots(
             startLabel = stringResource(Res.string.range_start),
             start = start?.let(label),
@@ -61,7 +71,7 @@ fun DiaryRangeSheet(
             DiaryMonthDays(
                 month = shown,
                 isPicked = { it == start || it == end },
-                inRange = { day -> start?.let { from -> end?.let { to -> day in from..to } } ?: false },
+                range = start?.let { from -> end?.let { to -> DateRange(from, to) } },
                 onPick = { day ->
                     val first = start
                     when {

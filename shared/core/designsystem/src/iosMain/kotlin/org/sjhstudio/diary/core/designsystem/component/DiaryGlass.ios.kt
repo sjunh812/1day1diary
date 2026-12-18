@@ -6,13 +6,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.UIKit.UIAccessibilityIsReduceTransparencyEnabled
 import platform.UIKit.UIAccessibilityReduceTransparencyStatusDidChangeNotification
 
 @Composable
-actual fun rememberOpaqueGlass(): Boolean {
+internal actual fun observeOpaqueGlass(): Boolean {
     var reduced by remember { mutableStateOf(UIAccessibilityIsReduceTransparencyEnabled()) }
     DisposableEffect(Unit) {
         val center = NSNotificationCenter.defaultCenter
@@ -24,3 +25,5 @@ actual fun rememberOpaqueGlass(): Boolean {
     }
     return reduced
 }
+
+actual fun Modifier.glassBarLayer(covered: () -> Boolean): Modifier = this

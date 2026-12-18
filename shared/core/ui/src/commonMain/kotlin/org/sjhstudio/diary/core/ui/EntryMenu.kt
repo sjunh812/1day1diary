@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -7,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -14,18 +16,31 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.data.diary.EntryRepository
-import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionDivider
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionMenu
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetAction
-import org.sjhstudio.diary.core.designsystem.component.DiarySheetActions
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.Entry
+import org.sjhstudio.diary.core.model.EntryRow
 import org.sjhstudio.diary.core.ui.resources.Res
 import org.sjhstudio.diary.core.ui.resources.entry_menu_edit
 import org.sjhstudio.diary.core.ui.resources.entry_menu_favorite
 import org.sjhstudio.diary.core.ui.resources.entry_menu_share
 import org.sjhstudio.diary.core.ui.resources.entry_menu_trash
 import org.sjhstudio.diary.core.ui.resources.entry_menu_unfavorite
+
+typealias EntryMenuContent = @Composable (EntryRow, () -> Unit) -> Unit
+
+/** 메뉴를 연 일기가 목록에서 빠지면 메뉴도 함께 사라진다. */
+@Composable
+fun EntryMenuAnchor(row: EntryRow?, menu: EntryMenuContent, modifier: Modifier = Modifier, content: @Composable (() -> Unit) -> Unit) {
+    var expanded by remember(row?.id) { mutableStateOf(false) }
+    Box(modifier) {
+        content { expanded = true }
+        if (expanded && row != null) menu(row) { expanded = false }
+    }
+}
 
 /**
  * 일기 줄을 길게 눌렀을 때의 메뉴
@@ -41,19 +56,18 @@ fun EntryMenu(
     onShare: () -> Unit,
     onTrash: () -> Unit
 ) {
-    val colors = DiaryTheme.colors
-    DiaryBottomSheet(onDismiss = onDismiss) {
-        DiarySheetActions {
-            DiarySheetAction(DiaryIcons.EditText, stringResource(Res.string.entry_menu_edit), colors.textPrimary, onClick = onEdit)
-            DiarySheetAction(
-                if (favorite) DiaryIcons.StarOff else DiaryIcons.StarOutline,
-                stringResource(if (favorite) Res.string.entry_menu_unfavorite else Res.string.entry_menu_favorite),
-                colors.textPrimary,
-                onClick = onFavorite
-            )
-            DiarySheetAction(DiaryIcons.Share, stringResource(Res.string.entry_menu_share), colors.textPrimary, onClick = onShare)
-            DiarySheetAction(DiaryIcons.Trash, stringResource(Res.string.entry_menu_trash), colors.danger, onClick = onTrash)
-        }
+    DiaryActionMenu(onDismiss = onDismiss) {
+        val colors = DiaryTheme.colors
+        DiarySheetAction(DiaryIcons.EditText, stringResource(Res.string.entry_menu_edit), colors.textPrimary, onClick = onEdit)
+        DiarySheetAction(
+            if (favorite) DiaryIcons.StarOff else DiaryIcons.StarOutline,
+            stringResource(if (favorite) Res.string.entry_menu_unfavorite else Res.string.entry_menu_favorite),
+            colors.textPrimary,
+            onClick = onFavorite
+        )
+        DiarySheetAction(DiaryIcons.Share, stringResource(Res.string.entry_menu_share), colors.textPrimary, onClick = onShare)
+        DiaryActionDivider()
+        DiarySheetAction(DiaryIcons.Trash, stringResource(Res.string.entry_menu_trash), colors.danger, onClick = onTrash)
     }
 }
 

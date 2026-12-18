@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.feature.calendar
 
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
@@ -23,7 +24,6 @@ class DayPanelUiTest {
     @Test
     fun long_press_asks_for_the_menu_and_does_not_open() = runComposeUiTest {
         val opened = mutableListOf<String>()
-        val menu = mutableListOf<String>()
         setContent {
             DiaryTheme(darkTheme = false) {
                 DayPanel(
@@ -33,7 +33,7 @@ class DayPanelUiTest {
                     DiaryTheme.typography.body,
                     false,
                     { opened += it },
-                    { menu += it },
+                    { row, _ -> BasicText("메뉴 ${row.id}") },
                     {}
                 )
             }
@@ -42,14 +42,13 @@ class DayPanelUiTest {
         onNode(hasText(text, substring = true)).performTouchInput { longClick() }
         waitForIdle()
 
-        assertEquals(listOf("a"), menu)
+        onNode(hasText("메뉴 a")).assertExists()
         assertTrue(opened.isEmpty())
     }
 
     @Test
     fun tap_opens_and_does_not_ask_for_the_menu() = runComposeUiTest {
         val opened = mutableListOf<String>()
-        val menu = mutableListOf<String>()
         setContent {
             DiaryTheme(darkTheme = false) {
                 DayPanel(
@@ -59,7 +58,7 @@ class DayPanelUiTest {
                     DiaryTheme.typography.body,
                     false,
                     { opened += it },
-                    { menu += it },
+                    { row, _ -> BasicText("메뉴 ${row.id}") },
                     {}
                 )
             }
@@ -69,6 +68,6 @@ class DayPanelUiTest {
         waitForIdle()
 
         assertEquals(listOf("a"), opened)
-        assertTrue(menu.isEmpty())
+        onNode(hasText("메뉴 a")).assertDoesNotExist()
     }
 }

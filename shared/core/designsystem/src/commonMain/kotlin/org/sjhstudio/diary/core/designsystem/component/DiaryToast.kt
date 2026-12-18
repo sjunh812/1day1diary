@@ -85,12 +85,12 @@ class DiaryToastState {
 
 /**
  * 토스트(`docs/design.md` 토스트, TDS Toast, SEED Snackbar)
- * 폭 화면 - 40, 최대 400 · 높이 48 · 한 줄 full, 여러 줄 20 · bodyStrong.
+ * 폭 화면 - 40, 최대 400 · 높이 52 · 한 줄 full, 여러 줄 20 · bodyStrong.
  * 버튼이 있으면 5초, 없으면 3초 보이고(TDS Toast), 누르는 동안은 사라지지 않음
  * 탭과 쓰기 버튼 위에 오도록 부르는 쪽이 자리를 잡음
  */
 @Composable
-fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduceMotion: Boolean = false) {
+fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduceMotion: Boolean = LocalReduceMotion.current) {
     val data = state.current
     // 사라지는 동안에도 마지막 글을 그려 페이드가 보이게. 비자마자 그리기를 멈추면 뚝 끊김
     var last by remember { mutableStateOf<DiaryToastData?>(null) }
@@ -130,9 +130,9 @@ fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduce
                     .padding(horizontal = DiarySpacing.x5)
                     .widthIn(max = MaxWidth)
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = 52.dp)
                     .clip(if (multiline) DiaryShapes.r20 else DiaryShapes.full)
-                    .background(colors.toast)
+                    .background(if (rememberOpaqueGlass()) colors.toast else colors.toast.copy(alpha = TOAST_OPACITY))
                     .pointerInput(shown) {
                         awaitEachGesture {
                             awaitFirstDown(requireUnconsumed = false)
@@ -183,6 +183,9 @@ fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduce
 
 // 태블릿에서도 폰과 같은 크기로 보이게 막음(M3 스낵바 344~672, 안드로이드 태블릿 스낵바 576 안쪽)
 private val MaxWidth = 400.dp
+
+// 흰 사진 위에서도 토스트의 동작 글자와 바탕의 명암비가 4.5 이상이어야 한다.
+internal const val TOAST_OPACITY = 0.96f
 private const val ACTION_MILLIS = 5_000L
 private const val PLAIN_MILLIS = 3_000L
 

@@ -13,7 +13,9 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.TrashedEntry
 import org.sjhstudio.diary.core.testing.fakeEntryRow
 import org.sjhstudio.diary.feature.trash.resources.Res
+import org.sjhstudio.diary.feature.trash.resources.trash_delete_forever
 import org.sjhstudio.diary.feature.trash.resources.trash_empty
+import org.sjhstudio.diary.feature.trash.resources.trash_restore
 
 // 잘못 누르면 일기를 영영 잃는 화면이라 시험을 둠
 @OptIn(ExperimentalTestApi::class)
@@ -24,20 +26,35 @@ class TrashScreenUiTest {
         TrashedEntry(fakeEntryRow(id, day, text, false), Instant.fromEpochSeconds(1_800_000_000), 12)
 
     @Test
-    fun picking_a_line_only_opens_its_choices() = runComposeUiTest {
-        val picked = mutableListOf<String>()
-        var emptied = 0
+    fun row_menu_routes_only_the_chosen_action_to_the_tapped_entry() = runComposeUiTest {
+        val restored = mutableListOf<String>()
+        val confirmations = mutableListOf<String>()
+        var restore = ""
+        var delete = ""
+        val items = listOf(item("a", "첫 일기"), item("b", "두 번째 일기"))
         setContent {
             DiaryTheme(darkTheme = false) {
-                TrashScreen(listOf(item("a", "지운 일기")), {}, { emptied++ }, { picked += it })
+                restore = stringResource(Res.string.trash_restore)
+                delete = stringResource(Res.string.trash_delete_forever)
+                TrashScreen(items, {}, { error("전체 삭제") }, { restored += it }, { confirmations += it })
             }
         }
 
-        onNode(hasText("지운 일기", substring = true)).performClick()
+        onNode(hasText("두 번째 일기", substring = true)).performClick()
         waitForIdle()
+        assertEquals(emptyList(), restored)
+        assertEquals(emptyList(), confirmations)
+        onNode(hasText(restore)).performClick()
+        waitForIdle()
+        assertEquals(listOf("b"), restored)
+        assertEquals(0, onAllNodes(hasText(delete)).fetchSemanticsNodes().size)
 
-        assertEquals(listOf("a"), picked)
-        assertEquals(0, emptied)
+        onNode(hasText("첫 일기", substring = true)).performClick()
+        onNode(hasText(delete)).performClick()
+        waitForIdle()
+        assertEquals(listOf("a"), confirmations)
+        assertEquals(listOf("b"), restored)
+        assertEquals(0, onAllNodes(hasText(restore)).fetchSemanticsNodes().size)
     }
 
     @Test
@@ -47,7 +64,7 @@ class TrashScreenUiTest {
         setContent {
             DiaryTheme(darkTheme = false) {
                 action = stringResource(Res.string.trash_empty)
-                TrashScreen(listOf(item("a", "지운 일기")), {}, { emptied++ }, {})
+                TrashScreen(listOf(item("a", "지운 일기")), {}, { emptied++ }, {}, {})
             }
         }
 
@@ -63,7 +80,7 @@ class TrashScreenUiTest {
         setContent {
             DiaryTheme(darkTheme = false) {
                 action = stringResource(Res.string.trash_empty)
-                TrashScreen(emptyList(), {}, {}, {})
+                TrashScreen(emptyList(), {}, {}, {}, {})
             }
         }
         waitForIdle()

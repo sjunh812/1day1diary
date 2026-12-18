@@ -3,6 +3,7 @@ package org.sjhstudio.diary.feature.search
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -40,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -47,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
@@ -60,6 +63,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyArea
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyState
 import org.sjhstudio.diary.core.designsystem.component.DiaryGlassChip
@@ -71,6 +75,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiarySearchField
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.glassBarLayer
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -78,11 +83,12 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+import org.sjhstudio.diary.core.model.DateRange
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.SearchFilter
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.ui.DiaryEntryLine
-import org.sjhstudio.diary.core.ui.DiaryRangeSheet
+import org.sjhstudio.diary.core.ui.DiaryRangePicker
 import org.sjhstudio.diary.core.ui.LoadFailed
 import org.sjhstudio.diary.core.ui.SkeletonEntryRows
 import org.sjhstudio.diary.core.ui.diaryPreviewTextStyle
@@ -113,8 +119,7 @@ import org.sjhstudio.diary.feature.search.resources.search_idle
 import org.sjhstudio.diary.feature.search.resources.search_period_custom
 import org.sjhstudio.diary.feature.search.resources.search_result_count
 
-/** 어느 칩의 시트가 열렸는지 */
-private enum class Sheet { Mood, Weather, Period, Range }
+private val SheetSaver = Saver<SheetRequest?, String>(save = { it?.name }, restore = SheetRequest::valueOf)
 
 /** 조건을 바꾼 뒤 결과가 자리 잡을 때까지 맨 위를 지키는 시간. 그 뒤로는 사용자 스크롤을 따름 */
 private const val RESULTS_SETTLE_MILLIS = 1_000L
@@ -131,7 +136,7 @@ fun SearchRoute(initial: SearchFilter, selectedId: String?, onBack: () -> Unit, 
     val results = viewModel.results.collectAsLazyPagingItems()
     val look by viewModel.look.collectAsStateWithLifecycle()
     val family = rememberFileFontFamily(look.fontPath)
-    var sheet by rememberSaveable { mutableStateOf<String?>(null) }
+    var sheet by rememberSaveable(stateSaver = SheetSaver) { mutableStateOf<SheetRequest?>(null) }
     val list = rememberLazyListState()
     // 상세에 다녀오면 이 화면을 다시 그려, 조건이 그대로면 보던 자리에 두려고 마지막 조건을 저장
     // hashCode는 기분·날씨(enum) 값이 앱을 다시 띄우면 바뀌어 화면 모델이 저장하는 꼴로 비교
@@ -170,41 +175,72 @@ fun SearchRoute(initial: SearchFilter, selectedId: String?, onBack: () -> Unit, 
             viewModel.opened()
             onOpen(it)
         },
-        onSheet = { sheet = Sheet.valueOf(it.name).name },
+        onSheet = { sheet = it },
+        sheetOpen = { sheet != null },
         onPhoto = viewModel::togglePhoto,
         onFavorites = viewModel::toggleFavorites,
         onClear = viewModel::clearConditions,
         modifier = modifier
     )
-    val today = rememberToday()
     when (sheet) {
-        Sheet.Mood.name -> MoodSheet(filter.moods, viewModel::setMoods) { sheet = null }
+        SheetRequest.Mood -> MoodSheet(filter.moods, viewModel::setMoods) { sheet = null }
 
-        Sheet.Weather.name -> WeatherSheet(filter.weathers, viewModel::setWeathers) { sheet = null }
+        SheetRequest.Weather -> WeatherSheet(filter.weathers, viewModel::setWeathers) { sheet = null }
 
-        Sheet.Period.name ->
+        SheetRequest.Period ->
             PeriodSheet(
                 selected = period,
-                customRange = filter.period?.let { rangeLabel(it, today) },
-                onPick = {
-                    viewModel.setPeriod(it)
-                    sheet = null
-                },
-                onCustom = { sheet = Sheet.Range.name },
+                range = filter.period,
+                onPick = viewModel::setPeriod,
+                onDone = viewModel::setCustomPeriod,
                 onDismiss = { sheet = null }
             )
 
-        Sheet.Range.name ->
-            DiaryRangeSheet(
-                title = stringResource(Res.string.search_period_custom),
-                initial = filter.period,
-                today = today,
+        null -> Unit
+    }
+}
+
+@Composable
+private fun PeriodSheet(
+    selected: SearchPeriod?,
+    range: DateRange?,
+    onPick: (SearchPeriod?) -> Unit,
+    onDone: (DateRange) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var custom by rememberSaveable { mutableStateOf(false) }
+    // 유리 바탕은 한 번만 배치하고 달력만 부드럽게 나타낸다.
+    val reveal = animateFloatAsState(
+        targetValue = if (custom) 1f else 0f,
+        animationSpec = tween(DiaryMotion.QUICK_MILLIS, easing = DiaryMotion.decelerate)
+    )
+    val title = if (custom) Res.string.search_period_custom else Res.string.search_chip_period
+    DiaryBottomSheet(
+        onDismiss = onDismiss,
+        title = stringResource(title),
+        listContent = !custom
+    ) {
+        if (custom) {
+            DiaryRangePicker(
+                initial = range,
+                today = rememberToday(),
                 onDone = {
-                    viewModel.setCustomPeriod(it)
-                    sheet = null
+                    onDone(it)
+                    close()
                 },
-                onDismiss = { sheet = null }
+                modifier = if (rememberReduceMotion()) Modifier else Modifier.graphicsLayer { alpha = reveal.value }
             )
+        } else {
+            PeriodChoices(
+                selected = selected,
+                customRange = range?.takeIf { selected == SearchPeriod.Custom }?.let { rangeLabel(it, rememberToday()) },
+                onPick = {
+                    onPick(it)
+                    close()
+                },
+                onCustom = { custom = true }
+            )
+        }
     }
 }
 
@@ -224,12 +260,15 @@ internal fun SearchScreen(
     onPhoto: () -> Unit,
     onFavorites: () -> Unit,
     onClear: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    sheetOpen: () -> Boolean = { false }
 ) {
     DiaryPageScaffold(
         bar = {
             // 칩 아래 안쪽 여백을 검색창과 칩 사이와 같은 12로. 칩의 누르는 곳이 이미 6을 차지함
-            Column(Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth().padding(bottom = DiarySpacing.x1_5)) {
+            Column(
+                Modifier.glassBarLayer(sheetOpen).widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth().padding(bottom = DiarySpacing.x1_5)
+            ) {
                 Row(
                     Modifier
                         .heightIn(min = DiarySpacing.x14)

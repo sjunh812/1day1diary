@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -79,9 +80,11 @@ import dev.chrisbanes.haze.glass.RefractionProfile
 import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.LightSheetTint
 
 /** 바 뒤로 비칠 내용. 상단 바와 하단 탭이 같은 것을 읽음. 없으면 바는 불투명 */
 val LocalGlassSource = staticCompositionLocalOf<HazeState?> { null }
@@ -94,7 +97,10 @@ val LocalTopBarSpace = staticCompositionLocalOf { Dp.Hairline }
 
 /** 배경 흐림을 지원하지 않거나 투명 효과를 끈 경우 true. 비치면 뒤 글자가 겹쳐 읽혀 꽉 찬 면으로 그림 */
 @Composable
-expect fun rememberOpaqueGlass(): Boolean
+fun rememberOpaqueGlass(): Boolean = LocalWindowGlass.current?.opaque ?: observeOpaqueGlass()
+
+@Composable
+internal expect fun observeOpaqueGlass(): Boolean
 
 /** 바 맨 위의 흐림. 아래 끝으로 갈수록 0 */
 private val BarBlur = 6.dp
@@ -267,12 +273,16 @@ fun DiaryGlassBar(
  * 읽을 층이 없거나 [rememberOpaqueGlass]면 [color]를 꽉 채운 면
  */
 @Composable
-internal fun Modifier.diaryGlass(shape: RoundedCornerShape, color: Color, opacity: Float = GLASS_TINT, blur: Dp = GlassBlur): Modifier {
+internal fun Modifier.diaryGlass(
+    shape: RoundedCornerShape,
+    color: Color,
+    opacity: Float = GLASS_TINT,
+    blur: Dp = GlassBlur,
+    source: HazeState? = LocalGlassSource.current
+): Modifier {
     val colors = DiaryTheme.colors
-    val source = LocalGlassSource.current
-    val lifted =
-        dropShadow(shape, Shadow(GlassShadowBlur, colors.shadow, offset = DpOffset(0.dp, GlassShadowDrop), alpha = GLASS_SHADOW))
-    if (source == null || rememberOpaqueGlass()) return lifted.background(color, shape)
+    val lifted = glassShadow(shape, colors.shadow)
+    if (source == null || rememberOpaqueGlass()) return lifted.clip(shape).background(color)
     val style =
         remember(shape, color, opacity, blur, colors) {
             GlassStyle.regular.then {
@@ -298,17 +308,38 @@ internal fun Modifier.diaryGlass(shape: RoundedCornerShape, color: Color, opacit
         .hazeGlass(HazeInput.Sources(source), style)
 }
 
+// 테마 색이 진한 쓰기 버튼은 유리와 밑면의 경계가 겹치지 않도록 한 번만 자른다.
+@Composable
+internal fun Modifier.writeGlass(): Modifier {
+    val colors = DiaryTheme.colors
+    val source = LocalGlassSource.current
+    val lifted = glassShadow(CircleShape, colors.shadow).clip(CircleShape)
+    if (source == null || rememberOpaqueGlass()) return lifted.background(colors.accent)
+
+    val style = remember(colors.canvas) {
+        HazeBlurStyle {
+            blurRadius(DiarySpacing.x2)
+            noiseFactor(0f)
+            backgroundColor(colors.canvas)
+        }
+    }
+    return lifted
+        .hazeBlur(HazeInput.Sources(source), style, HazePerformanceMode.Performance)
+        .background(colors.accent.copy(alpha = WRITE_TINT))
+        .writeHighlight()
+}
+
 /** 떠오른 알약의 면. 다크에서도 바와 구분되게 [color]를 조금 밝힘 */
 internal fun liftedPill(color: Color): Color = Color.White.copy(alpha = PILL_LIFT).compositeOver(color)
 
 /**
- * 누르는 동안 떠오른 알약의 투명한 유리. [cells]를 비추며 가장자리에서 휘고 빛이 옅게 갈라짐(iOS 탭 바와 같음)
+ * 이동하거나 누르는 동안 떠오른 알약의 투명한 유리. [cells]를 비추며 가장자리에서 휘고 빛이 옅게 갈라짐(iOS 탭 바와 같음)
  * 가운데는 비워 밑의 아이콘과 글자가 바로 보임. 렌즈는 그림으로 떠서 그려 글자까지 덮으면 번짐
  * 떠 있을 때만 그림. 유리를 못 그리는 기기는 밑의 밝은 알약이 그대로 보임
  */
 @Composable
 internal fun BoxScope.PillLens(slide: PillSlide, cells: HazeState, color: Color) {
-    val lifted by remember(slide) { derivedStateOf { slide.grow > 0f } }
+    val lifted by remember(slide) { derivedStateOf { slide.lens > 0f } }
     if (!lifted || rememberOpaqueGlass()) return
     val style =
         remember(color) {
@@ -340,16 +371,19 @@ internal fun BoxScope.PillLens(slide: PillSlide, cells: HazeState, color: Color)
         Modifier
             .matchParentSize()
             .placeOnPill(slide)
-            .graphicsLayer { alpha = slide.grow }
+            .graphicsLayer { alpha = slide.lens }
             .clip(CircleShape)
-            .clipOutCenter(LensEdge)
+            .clipOutCenter(LensEdge, slide)
             .hazeGlass(HazeInput.Sources(cells), style)
     )
 }
 
 /** 알약 둘레를 [edge]만큼만 남기고 안쪽을 비움 */
-private fun Modifier.clipOutCenter(edge: Dp): Modifier = drawWithCache {
-    val inner = size.toRect().deflate(edge.toPx())
+private fun Modifier.clipOutCenter(edge: Dp, slide: PillSlide): Modifier = drawWithCache {
+    // 짧은 탭은 높이가 그대로라 위아래까지 굴절시키면 아이콘과 글자가 겹쳐 보인다.
+    val rim = edge.toPx()
+    val inset = rim * slide.grow
+    val inner = size.toRect().deflate(rim).copy(top = inset, bottom = size.height - inset)
     val path = Path().apply { addRoundRect(RoundRect(inner, CornerRadius(inner.minDimension / 2))) }
     onDrawWithContent { clipPath(path, ClipOp.Difference) { this@onDrawWithContent.drawContent() } }
 }
@@ -400,7 +434,58 @@ private val GlassBlur = 20.dp
 private val GlassBaseInset = 1.dp
 private val GlassShadowBlur = 12.dp
 private val GlassShadowDrop = 2.dp
+internal val GlassShadowSpace = GlassShadowBlur + GlassShadowDrop
 private const val GLASS_SHADOW = 0.5f
 private const val GLASS_GLOSS = 0.15f
 private const val PILL_LIFT = 0.15f
 private const val GLASS_TINT = 0.6f
+
+// 별도 창에 뜨는 시트와 대화상자는 현재 화면 전체를 비춘다. 창이 없으면 Haze는 화면을 기록하지 않는다.
+internal class WindowGlass(val source: HazeState, val dark: Boolean, val opaque: Boolean)
+
+internal val LocalWindowGlass = staticCompositionLocalOf<WindowGlass?> { null }
+
+expect fun Modifier.glassBarLayer(covered: () -> Boolean): Modifier
+
+@Composable
+fun DiaryPresentationHost(darkTheme: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val source = rememberHazeState()
+    // 투명도 설정은 유리 버튼마다 구독하지 않고 창에서 한 번만 관찰
+    val opaque = observeOpaqueGlass()
+    val glass = remember(source, darkTheme, opaque) { WindowGlass(source, darkTheme, opaque) }
+    CompositionLocalProvider(LocalWindowGlass provides glass) {
+        Box(modifier.fillMaxSize().hazeSource(source)) { content() }
+    }
+}
+
+/** 시트와 확인창, 메뉴는 뒤의 색을 부드럽게 비추고, 위쪽에 닿는 빛만 얹는다. */
+@Composable
+internal fun Modifier.modalGlass(glass: WindowGlass?, radius: Dp, tint: Color): Modifier {
+    val colors = DiaryTheme.colors
+    val shape = RoundedCornerShape(radius)
+    val lifted = glassShadow(shape, colors.shadow).clip(shape)
+    if (glass == null) return lifted.background(colors.surface)
+
+    // 시트가 올라오는 동안 매 프레임 뒤 화면을 읽는다. 글자와 그림은 원래 해상도로 그린다.
+    val style = remember(colors.canvas) {
+        HazeBlurStyle {
+            blurRadius(GlassBlur)
+            noiseFactor(0f)
+            backgroundColor(colors.canvas)
+        }
+    }
+    val highlight = Color.White.copy(alpha = if (glass.dark) 0.14f else 0.45f)
+    return lifted
+        .hazeBlur(HazeInput.Sources(glass.source), style, HazePerformanceMode.Performance)
+        .background(tint)
+        .drawWithCache {
+            val light = Brush.verticalGradient(listOf(highlight, Color.Transparent), endY = 6.dp.toPx())
+            onDrawBehind { drawRect(light) }
+        }
+}
+
+private fun Modifier.glassShadow(shape: RoundedCornerShape, color: Color): Modifier =
+    dropShadow(shape, Shadow(GlassShadowBlur, color, offset = DpOffset(0.dp, GlassShadowDrop), alpha = GLASS_SHADOW))
+
+// 흰 종이 위에서도 시트와 배경이 구분되도록 살짝 어두운 색을 섞는다.
+internal fun DiaryColors.sheetTint(dark: Boolean): Color = if (dark) sunken.copy(alpha = 0.90f) else LightSheetTint

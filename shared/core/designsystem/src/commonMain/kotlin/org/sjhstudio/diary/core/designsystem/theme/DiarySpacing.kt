@@ -52,8 +52,8 @@ object DiarySpacing {
      */
     val tabTitleTop: Dp = x14
 
-    /** 바와 큰 제목 사이. 유리 단추 아래 끝에서는 14 */
-    val tabTitleGap: Dp = x2
+    /** 바와 큰 제목 사이. 유리 단추 아래 끝에서는 12 */
+    val tabTitleGap: Dp = x1_5
 
     /** 구분선 두께 */
     val hairline: Dp = 1.dp
@@ -208,7 +208,7 @@ object DiaryAdSize {
     /** 얇은 줄의 광고 아이콘 */
     val icon: Dp = 40.dp
 
-    /** 얇은 줄 오른쪽 끝의 AdChoices 자리(아이콘 15 + 여백). 행동 버튼이 그 밑에 깔리지 않음 */
+    /** 얇은 광고 줄의 위아래 여백. 오른쪽 아래에 AdChoices 아이콘이 들어간다. */
     val adChoices: Dp = 20.dp
 }
 

@@ -97,6 +97,8 @@ import org.sjhstudio.diary.core.ui.DiaryEntryLine
 import org.sjhstudio.diary.core.ui.DiaryFirstMonth
 import org.sjhstudio.diary.core.ui.DiaryMonthSheet
 import org.sjhstudio.diary.core.ui.DiaryTitleButton
+import org.sjhstudio.diary.core.ui.EntryMenuAnchor
+import org.sjhstudio.diary.core.ui.EntryMenuContent
 import org.sjhstudio.diary.core.ui.EntryMenuEvents
 import org.sjhstudio.diary.core.ui.EntryMenuFor
 import org.sjhstudio.diary.core.ui.LoadFailedLine
@@ -144,7 +146,6 @@ fun CalendarRoute(
     val scope = rememberCoroutineScope()
     val dates = rememberDiaryDateFormat()
     var picking by rememberSaveable { mutableStateOf(false) }
-    var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
     // 넘김이 멈춘 달의 날을 고름. 지나가는 달마다 고르면 [오늘]로 여러 달을 건널 때 아래 목록이 여러 번 바뀜
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { viewModel.showMonth(monthOfPage(it)) } }
     // 넘어가는 중인 달 기준이라 화살표를 연타하면 그만큼 쌓임
@@ -202,7 +203,7 @@ fun CalendarRoute(
                     previewStyle = diaryPreviewTextStyle(look.font, look.size) { family },
                     twoPane = twoPane,
                     onOpen = onOpen,
-                    onMenu = { menuFor = it },
+                    menu = { row, dismiss -> EntryMenuFor(row.id, row.isFavorite, viewModel.menu, dismiss, onEdit) },
                     onWrite = { onWriteOn(date) }
                 )
             }
@@ -281,15 +282,6 @@ fun CalendarRoute(
                 }
             }
         }
-    }
-    menuFor?.let { id ->
-        EntryMenuFor(
-            id,
-            favorite = day.rows?.firstOrNull { it.id == id }?.isFavorite == true,
-            work = viewModel.menu,
-            onDismiss = { menuFor = null },
-            onEdit = onEdit
-        )
     }
     EntryMenuEvents(viewModel.menu, onTrash)
     if (picking) {
@@ -568,7 +560,7 @@ internal fun DayPanel(
     previewStyle: TextStyle,
     twoPane: Boolean,
     onOpen: (String) -> Unit,
-    onMenu: (String) -> Unit,
+    menu: EntryMenuContent,
     onWrite: () -> Unit,
     failed: Boolean = false,
     onRetry: () -> Unit = {}
@@ -612,24 +604,26 @@ internal fun DayPanel(
         } else {
             rows.forEachIndexed { index, row ->
                 val interaction = remember(row.id) { MutableInteractionSource() }
-                DiaryEntryLine(
-                    row = row,
-                    dates = dates,
-                    showDate = false,
-                    dividerAbove = index > 0,
-                    dateColumn = false,
-                    previewStyle = previewStyle,
-                    modifier =
-                        Modifier
-                            .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-                            .combinedClickable(
-                                interactionSource = interaction,
-                                indication = null,
-                                role = Role.Button,
-                                onLongClick = { onMenu(row.id) },
-                                onClick = { onOpen(row.id) }
-                            )
-                )
+                EntryMenuAnchor(row, menu) { openMenu ->
+                    DiaryEntryLine(
+                        row = row,
+                        dates = dates,
+                        showDate = false,
+                        dividerAbove = index > 0,
+                        dateColumn = false,
+                        previewStyle = previewStyle,
+                        modifier =
+                            Modifier
+                                .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
+                                .combinedClickable(
+                                    interactionSource = interaction,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onLongClick = openMenu,
+                                    onClick = { onOpen(row.id) }
+                                )
+                    )
+                }
             }
         }
     }

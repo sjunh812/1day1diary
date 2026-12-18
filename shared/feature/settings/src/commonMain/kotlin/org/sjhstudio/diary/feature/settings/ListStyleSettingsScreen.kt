@@ -251,7 +251,7 @@ private val SAMPLE_TIME = LocalTime(9, 0)
 /** 본문 길이 고르기. 고르면 닫히고 위 미리보기가 바뀜 */
 @Composable
 private fun LengthSheet(selected: PreviewLength, onDismiss: () -> Unit, onSelect: (PreviewLength) -> Unit) {
-    DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(Res.string.list_group_length)) {
+    DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(Res.string.list_group_length), listContent = true) {
         DiarySheetChoices {
             for (length in PreviewLength.entries) {
                 DiarySheetChoiceRow(stringResource(length.label()), selected = length == selected, onClick = { onSelect(length) })

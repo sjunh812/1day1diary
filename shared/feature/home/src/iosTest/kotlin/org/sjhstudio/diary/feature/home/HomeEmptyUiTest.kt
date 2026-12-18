@@ -60,7 +60,7 @@ class HomeEmptyUiTest {
                     onToggleFavorites = {},
                     onPickMonth = {},
                     onOpen = {},
-                    onMenu = {},
+                    menu = { _, _ -> },
                     onWrite = onWrite,
                     onSearch = {}
                 )

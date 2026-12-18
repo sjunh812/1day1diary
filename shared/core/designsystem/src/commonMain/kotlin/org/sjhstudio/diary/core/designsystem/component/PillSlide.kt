@@ -2,6 +2,7 @@ package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FloatSpringSpec
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -40,6 +41,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -50,6 +54,18 @@ private val LiftSpring = spring<Float>(stiffness = 1500f)
 // 잡고 있는 동안은 손가락에 바짝 붙고, 놓으면 살짝 여유 있게 칸에 앉음
 private val HeldSpring = FloatSpringSpec(dampingRatio = 1f, stiffness = 2500f)
 private val RestSpring = FloatSpringSpec(dampingRatio = 0.9f, stiffness = 600f)
+
+// 짧은 탭은 칸 사이를 미끄러지고, 길게 누르거나 밀면 손가락을 따라감
+private const val LIFT_DELAY_MILLIS = 120L
+private val TapSpring = FloatSpringSpec(dampingRatio = 0.91f, stiffness = 340f)
+
+// iPhone에서 알약은 이동 중에 밝아지고, 도착한 뒤 천천히 회색으로 돌아온다.
+private val TapGlass = keyframes {
+    durationMillis = 390
+    1f at 100
+    1f at 185
+}
+private const val TAP_STRETCH = 0.24f
 private const val ARRIVED = 0.001f
 private const val STOPPED = 0.01f
 
@@ -72,29 +88,45 @@ internal class PillSlide(
     private var position by mutableFloatStateOf(start.toFloat())
     private var velocity = 0f
     private val lift = Animatable(0f)
-    private var rest by mutableIntStateOf(start)
+    var rest by mutableIntStateOf(start)
+        private set
     private var finger by mutableStateOf<Float?>(null)
     private val goal: Float get() = finger ?: rest.toFloat()
+    val previewIndex: Int get() = goal.roundToInt()
+    private var pendingTap: Int? = null
+    private var slidingTap = false
+    private val glide = Animatable(0f)
+
     var onSelect: (Int) -> Unit = {}
 
     val grow: Float get() = lift.value
+    val glass: Float get() = maxOf(grow, glide.value)
+
+    // 회색으로 돌아오기 전에 굴절부터 걷어야 알약 안에 테두리가 남지 않는다.
+    val lens: Float get() = maxOf(grow, (glide.value - 0.5f) * 2f)
 
     /** 칸 줄의 앞뒤 안쪽 여백 */
     val inset: Dp = DiarySpacing.x1 + overhang
 
-    fun restsOn(cell: Int): Boolean = cell == rest
-
     fun hold(at: Float) {
+        pendingTap = null
+        slidingTap = false
         finger = at.coerceIn(0f, count - 1f)
     }
 
-    fun settle(at: Int) {
+    suspend fun settle(at: Int, reduceMotion: Boolean) {
+        slidingTap = pendingTap == at && rest != at
+        pendingTap = null
         rest = at
+        if (slidingTap && !reduceMotion) glide.animateTo(0f, TapGlass) else glide.snapTo(0f)
     }
 
     /** 손을 떼면 [pick] 칸을 고름. null이면 취소라 원래 칸으로 */
     fun release(pick: Int?) {
-        if (pick != null) rest = pick
+        // 탭은 새 화면이 선택을 반영한 뒤 settle에서 출발한다.
+        // 그리기 전에 출발하면 첫 화면을 만드는 동안 이동 시간이 지나 중간 칸을 건너뛴다.
+        pendingTap = if (finger == null && !vertical && pick != rest) pick else null
+        if (pick != null && pendingTap == null) rest = pick
         finger = null
         if (pick != null) onSelect(pick)
     }
@@ -122,7 +154,11 @@ internal class PillSlide(
 
     private fun step(nanos: Long) {
         val goal = goal
-        val spring = if (finger != null) HeldSpring else RestSpring
+        val spring = when {
+            finger != null -> HeldSpring
+            slidingTap -> TapSpring
+            else -> RestSpring
+        }
         val nextVelocity = spring.getVelocityFromNanos(nanos, position, goal, velocity)
         val next = spring.getValueFromNanos(nanos, position, goal, velocity)
         val arrived = abs(next - goal) < ARRIVED && abs(nextVelocity) < STOPPED
@@ -145,7 +181,9 @@ internal class PillSlide(
         val length = cell + overhang.toPx() * 2
         val thickness = ((if (vertical) bar.width else bar.height) - edge * 2).coerceAtLeast(0f)
         val pill = if (vertical) Rect(Offset(edge, start), Size(thickness, length)) else Rect(Offset(start, edge), Size(length, thickness))
-        pill.inflate(outset.toPx() * grow)
+        // 짧은 탭은 알약만 가로로 늘린다. 꾹 누를 때의 확대와 겹치지 않게 한다.
+        val stretch = length * TAP_STRETCH * glide.value * (1f - grow) / 2
+        pill.copy(left = pill.left - stretch, right = pill.right + stretch).inflate(outset.toPx() * grow)
     }
 
     /** 손가락 자리([at])를 칸 번호로. 칸 가운데가 정수 */
@@ -177,7 +215,7 @@ internal fun rememberPillSlide(
 ): PillSlide {
     val slide = remember(count, vertical) { PillSlide(count, selected, outset, overhang, vertical) }
     SideEffect { slide.onSelect = onSelect }
-    LaunchedEffect(slide, selected) { slide.settle(selected) }
+    LaunchedEffect(slide, selected, reduceMotion) { slide.settle(selected, reduceMotion) }
     LaunchedEffect(slide, reduceMotion) {
         launch { slide.move(reduceMotion) }
         launch { slide.rise(reduceMotion) }
@@ -203,31 +241,45 @@ internal fun Modifier.clipToPill(slide: PillSlide, op: ClipOp): Modifier = drawW
     }
 }
 
-/** 누르는 즉시 표시가 옮겨 옴(탭 바, 레일). 바 밖으로 벗어나도 뗄 때 가장 가까운 칸을 고름(UITabBar와 같음) */
+/** 짧게 누르면 새 탭으로 이동하고 길게 누르면 표시가 떠오름. 바 밖으로 벗어나도 뗄 때 가장 가까운 칸을 고름(UITabBar와 같음) */
 internal fun Modifier.pressAndSlide(slide: PillSlide, rtl: Boolean): Modifier = pointerInput(slide, rtl) {
-    awaitEachGesture {
-        // 칸이 따로 눌리지 않게 먼저 받음. 화면 읽기와 키보드는 칸의 클릭을 씀
-        val down = awaitFirstDown(pass = PointerEventPass.Initial)
-        down.consume()
-        slide.hold(slide.cellAt(down.position, size, this, rtl).toFloat())
-        var pick: Int? = null
-        // 화면 전환으로 제스처가 취소되면 기존 선택을 복원
-        try {
-            pick = followFinger(down.id, down.position, slide, rtl)
-        } finally {
-            slide.release(pick)
+    coroutineScope {
+        awaitEachGesture {
+            // 화면 읽기와 키보드는 칸의 클릭을 그대로 쓴다.
+            val down = awaitFirstDown(pass = PointerEventPass.Initial)
+            down.consume()
+            val cell = slide.cellAt(down.position, size, this, rtl)
+            val lift = if (slide.vertical) {
+                slide.hold(cell.toFloat())
+                null
+            } else {
+                launch {
+                    delay(LIFT_DELAY_MILLIS)
+                    slide.hold(cell.toFloat())
+                }
+            }
+            var pick: Int? = null
+            try {
+                pick = followFinger(down.id, down.position, slide, rtl, lift)
+            } finally {
+                lift?.cancel()
+                slide.release(pick)
+            }
         }
     }
 }
 
 /** 누르기만 했으면 처음 누른 칸, 밀었으면 손을 뗀 칸. 시스템이 손가락을 가져가면 null */
-private suspend fun AwaitPointerEventScope.followFinger(id: PointerId, start: Offset, slide: PillSlide, rtl: Boolean): Int? {
+private suspend fun AwaitPointerEventScope.followFinger(id: PointerId, start: Offset, slide: PillSlide, rtl: Boolean, lift: Job?): Int? {
     var sliding = false
     while (true) {
         val changes = awaitPointerEvent(PointerEventPass.Initial).changes
         val finger = changes.firstOrNull { it.id == id } ?: return null
         if (!finger.pressed) return if (finger.isConsumed) null else slide.cellAt(if (sliding) finger.position else start, size, this, rtl)
-        sliding = sliding || abs(slide.along(finger.position - start)) > viewConfiguration.touchSlop
+        if (!sliding && abs(slide.along(finger.position - start)) > viewConfiguration.touchSlop) {
+            lift?.cancel()
+            sliding = true
+        }
         if (sliding) slide.hold(slide.positionAt(finger.position, size, this, rtl))
         // 끄는 동안 다른 손가락은 받지 않음
         changes.forEach { it.consume() }
@@ -241,7 +293,7 @@ private suspend fun AwaitPointerEventScope.followFinger(id: PointerId, start: Of
 internal fun Modifier.slideSideways(slide: PillSlide, rtl: Boolean): Modifier = pointerInput(slide, rtl) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        slide.cellAt(down.position, size, this, rtl).let { if (slide.restsOn(it)) slide.hold(it.toFloat()) }
+        slide.cellAt(down.position, size, this, rtl).let { if (slide.rest == it) slide.hold(it.toFloat()) }
         var pick: Int? = null
         try {
             pick = dragSideways(down.id, slide, rtl)

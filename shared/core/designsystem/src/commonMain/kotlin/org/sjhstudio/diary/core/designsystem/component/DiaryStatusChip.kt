@@ -74,7 +74,7 @@ fun DiaryStatusChip(
                 .diaryGlassPress(interaction, CircleShape) {
                     if (dot) drawCornerDot(colors.accentOnGlass)
                 }
-                .diaryGlass(CircleShape, colors.surfaceCard)
+                .diaryGlass(CircleShape, colors.surface)
                 .padding(start = DiarySpacing.x3_5 - artMargin, end = DiarySpacing.x4),
             horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5 - artMargin),
             verticalAlignment = Alignment.CenterVertically,

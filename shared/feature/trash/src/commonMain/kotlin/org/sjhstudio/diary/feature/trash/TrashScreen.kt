@@ -35,7 +35,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionDivider
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionMenu
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyArea
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyState
@@ -44,7 +45,6 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryPreviewText
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetAction
-import org.sjhstudio.diary.core.designsystem.component.DiarySheetActions
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
@@ -98,7 +98,6 @@ fun TrashRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel = koinViewModel<TrashViewModel>()
     val items by viewModel.items.collectAsStateWithLifecycle()
     val failed by viewModel.failed.collectAsStateWithLifecycle()
-    var pickedId by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmOne by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmAll by rememberSaveable { mutableStateOf(false) }
     val toast = remember { DiaryToastState() }
@@ -107,26 +106,20 @@ fun TrashRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
     LaunchedEffect(viewModel) { viewModel.restored.collect { scope.launch { toast.show(restored) } } }
     val list = items
     Box(modifier.fillMaxSize()) {
-        TrashScreen(list, onBack, onEmpty = { confirmAll = true }, onPick = { pickedId = it }, failed = failed, onRetry = viewModel::retry)
+        TrashScreen(
+            list,
+            onBack,
+            onEmpty = { confirmAll = true },
+            onRestore = viewModel::restore,
+            onDelete = { confirmOne = it },
+            failed = failed,
+            onRetry = viewModel::retry
+        )
         DiaryToastHost(
             toast,
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = DiarySpacing.x4),
             reduceMotion = rememberReduceMotion()
         )
-    }
-    pickedId?.let { id ->
-        DiaryBottomSheet(onDismiss = { pickedId = null }) {
-            DiarySheetActions {
-                DiarySheetAction(DiaryIcons.Restore, stringResource(Res.string.trash_restore), DiaryTheme.colors.textPrimary) {
-                    pickedId = null
-                    viewModel.restore(id)
-                }
-                DiarySheetAction(DiaryIcons.Trash, stringResource(Res.string.trash_delete_forever), DiaryTheme.colors.danger) {
-                    pickedId = null
-                    confirmOne = id
-                }
-            }
-        }
     }
     confirmOne?.let { id ->
         DiaryDialog(
@@ -162,7 +155,8 @@ internal fun TrashScreen(
     items: List<TrashedEntry>?,
     onBack: () -> Unit,
     onEmpty: () -> Unit,
-    onPick: (String) -> Unit,
+    onRestore: (String) -> Unit,
+    onDelete: (String) -> Unit,
     failed: Boolean = false,
     onRetry: () -> Unit = {}
 ) {
@@ -213,10 +207,31 @@ internal fun TrashScreen(
                         )
                     }
                     itemsIndexed(items, key = { _, item -> item.row.id }) { index, item ->
-                        TrashRow(item, dividerAbove = index > 0, thisYear, dates) { onPick(item.row.id) }
+                        var expanded by remember { mutableStateOf(false) }
+                        Box {
+                            TrashRow(item, dividerAbove = index > 0, thisYear, dates) { expanded = true }
+                            if (expanded) {
+                                TrashMenu(item.row.id, onRestore, onDelete, onDismiss = { expanded = false })
+                            }
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TrashMenu(id: String, onRestore: (String) -> Unit, onDelete: (String) -> Unit, onDismiss: () -> Unit) {
+    DiaryActionMenu(onDismiss, endInset = LocalScreenGutter.current) {
+        DiarySheetAction(DiaryIcons.Restore, stringResource(Res.string.trash_restore), DiaryTheme.colors.textPrimary) {
+            onDismiss()
+            onRestore(id)
+        }
+        DiaryActionDivider()
+        DiarySheetAction(DiaryIcons.Trash, stringResource(Res.string.trash_delete_forever), DiaryTheme.colors.danger) {
+            onDismiss()
+            onDelete(id)
         }
     }
 }

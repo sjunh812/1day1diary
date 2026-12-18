@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.resources.Res
 import org.sjhstudio.diary.core.designsystem.resources.ds_in_progress
+import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryStateAlpha
@@ -53,7 +55,7 @@ fun DiaryGlassIconButton(
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(DiarySpacing.x0_5)
             .diaryGlassPress(interaction, CircleShape)
-            .diaryGlass(CircleShape, DiaryTheme.colors.surfaceCard),
+            .diaryGlass(CircleShape, DiaryTheme.colors.surface),
         contentAlignment = Alignment.Center
     ) {
         DiaryIcon(
@@ -76,7 +78,7 @@ fun DiaryGlassActions(modifier: Modifier = Modifier, content: @Composable DiaryG
         modifier
             .padding(vertical = DiarySpacing.x0_5)
             .diaryGlassPress(press, CircleShape)
-            .diaryGlass(CircleShape, DiaryTheme.colors.surfaceCard),
+            .diaryGlass(CircleShape, DiaryTheme.colors.surface),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val scope = remember(this) { DiaryGlassActionsScope(press, this) }
@@ -150,7 +152,7 @@ fun DiaryGlassTextButton(
             .loadingSemantics(loading, stringResource(Res.string.ds_in_progress))
             .padding(vertical = DiarySpacing.x0_5)
             .diaryGlassPress(interaction, CircleShape)
-            .diaryGlass(CircleShape, colors.surfaceCard)
+            .diaryGlass(CircleShape, colors.surface)
             .heightIn(min = GlassHeight)
             .padding(
                 start = if (icon != null) DiarySpacing.x3_5 else DiarySpacing.x5,
@@ -201,8 +203,7 @@ fun DiaryGlassChip(
     val colors = DiaryTheme.colors
     val content = if (selected) colors.accentText else colors.textPrimary
     GlassChipFrame(
-        color = if (selected) colors.selected else colors.surfaceCard,
-        opacity = if (selected) CHIP_SELECTED_TINT else CHIP_TINT,
+        color = if (selected) colors.selectedFilterGlass() else colors.surfaceCard,
         modifier = modifier,
         touch = {
             // 아래 화살표가 붙은 칩은 시트를 여는 단추로 읽힘
@@ -227,7 +228,6 @@ fun DiaryGlassIconChip(icon: ImageVector, contentDescription: String, onClick: (
     val colors = DiaryTheme.colors
     GlassChipFrame(
         color = colors.surfaceCard,
-        opacity = CHIP_TINT,
         modifier = modifier,
         touch = { Modifier.clickable(interactionSource = it, indication = null, role = Role.Button, onClick = onClick) }
     ) {
@@ -238,7 +238,6 @@ fun DiaryGlassIconChip(icon: ImageVector, contentDescription: String, onClick: (
 @Composable
 private fun GlassChipFrame(
     color: Color,
-    opacity: Float,
     touch: (MutableInteractionSource) -> Modifier,
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit
@@ -248,7 +247,7 @@ private fun GlassChipFrame(
         Row(
             Modifier
                 .diaryGlassPress(interaction, CircleShape)
-                .diaryGlass(CircleShape, color, opacity)
+                .diaryGlass(CircleShape, color, CHIP_TINT)
                 .heightIn(min = GlassChipHeight)
                 .padding(start = DiarySpacing.x2_5, end = DiarySpacing.x3),
             horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1),
@@ -260,7 +259,10 @@ private fun GlassChipFrame(
 
 private val GlassChipHeight = 36.dp
 private const val CHIP_TINT = 0.6f
-private const val CHIP_SELECTED_TINT = 0.8f
+private const val FILTER_SELECTION_WEIGHT = 0.7f
+
+// 고른 칩도 옆 칩과 같은 만큼 비치도록 유리의 바탕색만 바꾼다.
+internal fun DiaryColors.selectedFilterGlass(): Color = lerp(surfaceCard, selected, FILTER_SELECTION_WEIGHT)
 
 /** 묶음 안 버튼 하나의 폭. 아이콘 사이가 한 칸만큼 벌어짐(iOS 툴바 묶음과 같음) */
 private val GlassActionWidth = 52.dp

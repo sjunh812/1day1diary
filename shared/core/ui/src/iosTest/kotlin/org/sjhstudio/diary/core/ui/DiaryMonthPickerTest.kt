@@ -43,8 +43,8 @@ class DiaryMonthPickerTest {
         onNodeWithText("days").assertExists()
         onAllNodes(hasClickAction()).assertCountEquals(3)
 
-        // 화살표 둘 사이의 가운데가 제목
-        onAllNodes(hasClickAction())[1].performClick()
+        // 첫 번째 버튼이 연월 제목
+        onAllNodes(hasClickAction())[0].performClick()
         onAllNodesWithText("days").assertCountEquals(0)
         onAllNodes(hasClickAction()).assertCountEquals(1)
 
@@ -82,7 +82,7 @@ class DiaryMonthPickerTest {
         setContent {
             DiaryTheme(darkTheme = false) { DiaryMonthPicker(month, { month = it }) { BasicText("days") } }
         }
-        onAllNodes(hasClickAction())[1].performClick()
+        onAllNodes(hasClickAction())[0].performClick()
 
         // 기기 언어와 상관없이 올해를 보이는 열이 연 휠, 동작은 [이전, 다음] 순서
         val yearColumn =

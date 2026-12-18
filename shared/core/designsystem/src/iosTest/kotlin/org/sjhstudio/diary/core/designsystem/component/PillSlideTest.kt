@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -13,6 +14,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
@@ -22,10 +24,12 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -38,7 +42,50 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 /** 기간 탭과 하단 탭이 함께 쓰는 고른 칸 표시: 누르기, 밀기, 취소 */
 @OptIn(ExperimentalTestApi::class)
 class PillSlideTest {
+    @Test
+    fun selected_step_stays_filled_as_the_handle_settles_from_either_side() {
+        for (rtl in listOf(false, true)) {
+            for (offset in listOf(-1f, 0f, 1f)) {
+                assertTrue(stepFilled(100f, 100f + offset, 4f, rtl))
+            }
+            assertEquals(rtl, stepFilled(120f, 100f, 4f, rtl))
+            assertEquals(!rtl, stepFilled(80f, 100f, 4f, rtl))
+        }
+    }
+
     private var selected by mutableIntStateOf(0)
+
+    @Test
+    fun size_slider_previews_while_dragging_and_saves_only_on_release() = runComposeUiTest {
+        val saved = mutableListOf<Int>()
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                DiaryStepSlider(
+                    labels = listOf("작게", "보통", "크게", "더 크게", "가장 크게"),
+                    selected = selected,
+                    onSelect = {
+                        selected = it
+                        saved.add(it)
+                    },
+                    preview = { BasicText("견본 $it") },
+                    modifier = Modifier.width(320.dp).testTag(TABS)
+                ) { _, _ -> }
+            }
+        }
+        touch {
+            down(centerLeft)
+            moveTo(center)
+            moveTo(centerRight)
+        }
+        onNodeWithText("견본 4").assertExists()
+        assertTrue(saved.isEmpty())
+        touch { up() }
+        assertEquals(listOf(4), saved)
+        touch { click(center) }
+        assertEquals(listOf(4, 2), saved)
+        touch { click(center) }
+        assertEquals(listOf(4, 2), saved)
+    }
 
     @Test
     fun segmented_tab_is_picked_by_tap() = runComposeUiTest {
@@ -88,6 +135,95 @@ class PillSlideTest {
         assertEquals(0, selected)
     }
 
+    @Test
+    fun quick_tap_lights_the_pill_only_while_travelling() = runComposeUiTest {
+        lateinit var slide: PillSlide
+        val picks = mutableListOf<Int>()
+        setContent {
+            slide = rememberPillSlide(4, selected, 7.dp, { picks.add(it) }, reduceMotion = false)
+            Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
+        }
+        mainClock.autoAdvance = false
+        val bar = onNodeWithTag(TABS)
+        val size = bar.fetchSemanticsNode().size.toSize()
+        fun centerX() = slide.bounds(size, LayoutDirection.Ltr, density).center.x / size.width
+        bar.performTouchInput { down(at(3)) }
+        mainClock.advanceTimeBy(64)
+        assertEquals(0f, slide.grow)
+        assertEquals(0, selected)
+        bar.performTouchInput { up() }
+        // 새 탭 화면이 아직 준비되지 않은 동안에는 출발하지 않는다.
+        mainClock.advanceTimeBy(160)
+        assertEquals(listOf(3), picks)
+        assertTrue(centerX() < 0.2f)
+        assertEquals(0f, slide.glass)
+        val width = slide.bounds(size, LayoutDirection.Ltr, density).width
+        selected = picks.single()
+        mainClock.advanceTimeBy(128)
+        assertTrue(centerX() in 0.45f..0.75f)
+        assertTrue(slide.glass > 0.8f)
+        assertTrue(slide.bounds(size, LayoutDirection.Ltr, density).width > width)
+        mainClock.advanceTimeBy(128)
+        assertTrue(centerX() > 0.8f)
+        assertTrue(slide.glass in 0.1f..0.95f)
+        assertTrue(slide.lens < slide.glass)
+        assertEquals(0f, slide.grow)
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(3, selected)
+        assertTrue(centerX() > 0.8f)
+        assertEquals(0f, slide.glass)
+        assertEquals(width, slide.bounds(size, LayoutDirection.Ltr, density).width, 0.01f)
+    }
+
+    @Test
+    fun tapping_back_mid_slide_keeps_the_lens_until_the_new_tab_settles() = runComposeUiTest {
+        lateinit var slide: PillSlide
+        setContent {
+            slide = rememberPillSlide(4, selected, 7.dp, { selected = it }, reduceMotion = false)
+            Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
+        }
+        mainClock.autoAdvance = false
+        val bar = onNodeWithTag(TABS)
+        bar.performTouchInput { click(at(3)) }
+        mainClock.advanceTimeBy(144)
+        assertTrue(slide.glass > 0.8f)
+        bar.performTouchInput { click(at(0)) }
+        mainClock.advanceTimeBy(48)
+        assertTrue(slide.glass > 0.8f)
+        assertEquals(0f, slide.grow)
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(0, slide.rest)
+        assertEquals(0f, slide.glass)
+    }
+
+    @Test
+    fun long_press_lifts_then_cancel_restores_the_previous_tab() = runComposeUiTest {
+        lateinit var slide: PillSlide
+        var visible by mutableStateOf(true)
+        setContent {
+            slide = rememberPillSlide(4, selected, 7.dp, { selected = it }, reduceMotion = false)
+            if (visible) Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
+        }
+        mainClock.autoAdvance = false
+        val bar = onNodeWithTag(TABS)
+        bar.performTouchInput { down(at(2)) }
+        mainClock.advanceTimeBy(350)
+        assertTrue(slide.grow > 0.9f)
+        bar.performTouchInput { moveTo(at(3)) }
+        // 화면 전환으로 터치 영역이 사라지면 제스처도 함께 취소된다.
+        visible = false
+        mainClock.advanceTimeBy(650)
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(0f, slide.grow)
+        assertEquals(0, selected)
+        assertEquals(0, slide.rest)
+        val bounds = slide.bounds(androidx.compose.ui.geometry.Size(360f, 64f), LayoutDirection.Ltr, density)
+        assertTrue(bounds.center.x < 90f)
+    }
+
     /** 꾹 누른 채 프레임마다 움직여도 표시가 멈추지 않고 손가락을 따라옴 */
     @Test
     fun pill_keeps_up_while_the_finger_keeps_moving() = runComposeUiTest {
@@ -114,6 +250,25 @@ class PillSlideTest {
         mainClock.autoAdvance = true
         waitForIdle()
         assertEquals(3, selected)
+    }
+
+    @Test
+    fun rail_ends_follow_the_selected_tab_at_every_height() {
+        val density = Density(2f)
+        val gap = with(density) { 4.dp.toPx() }
+        for (height in listOf(RailCell, 64.dp, 56.dp, 44.dp)) {
+            val bar = with(density) { Size(72.dp.toPx(), height.toPx() * 4 + gap * 2) }
+            val radius = RailCorner(4).toPx(bar, density)
+            for (index in listOf(0, 3)) {
+                val slide = PillSlide(4, index, 7.dp, 0.dp, vertical = true)
+                val pill = slide.bounds(bar, LayoutDirection.Ltr, density)
+                assertEquals(gap, pill.left)
+                assertEquals(gap, bar.width - pill.right)
+                assertEquals(gap, if (index == 0) pill.top else bar.height - pill.bottom)
+                assertEquals(radius - gap, pill.size.minDimension / 2)
+                if (height == RailCell) assertTrue(pill.height > pill.width)
+            }
+        }
     }
 
     /** 레일은 세로로 밀어 고름 */
@@ -161,6 +316,12 @@ class PillSlideTest {
             slide = rememberPillSlide(4, selected, 7.dp, { selected = it }, reduceMotion = true)
             Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
         }
+        mainClock.autoAdvance = false
+        onNodeWithTag(TABS).performTouchInput { click(at(1)) }
+        mainClock.advanceTimeBy(128)
+        assertEquals(1, slide.rest)
+        assertEquals(0f, slide.glass)
+        mainClock.autoAdvance = true
         touch { down(at(2)) }
         assertEquals(0f, slide.grow)
         touch { up() }

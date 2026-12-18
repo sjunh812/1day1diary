@@ -153,26 +153,27 @@ private fun MoodThemePreviewSheet(theme: MoodTheme, look: MoodLook, onPlus: () -
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(theme.label()),
-        description = stringResource(Res.string.mood_theme_preview_body)
-    ) {
-        // 클레이는 꾸미기도 Plus에서 됨을 짚어 줌
-        if (theme == MoodTheme.CLAY) DiaryTag(stringResource(Res.string.mood_theme_clay_tag))
-        CompositionLocalProvider(LocalMoodLook provides ShownMoodLook(theme, look.sticker, look.hair, look.skin, look.glasses)) {
-            // 그림 기준으로 위 글과 24, 그림끼리 12, 아래 버튼과 32. 시트 안 사이 12와 넘치는 그림 몫을 뺌
-            val face = DiaryWriteSize.moodPreviewFace
-            val edge = moodArtBleed(face) * 2
-            Column(
-                Modifier.fillMaxWidth().padding(top = DiarySpacing.x3 + edge / 2, bottom = DiarySpacing.x5 + edge / 2),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(PREVIEW_GAP + edge)
-            ) {
-                for (row in Mood.ordered.chunked(PREVIEW_COLUMNS)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(PREVIEW_GAP + edge)) {
-                        for (mood in row) MoodFace(mood, face)
+        description = stringResource(Res.string.mood_theme_preview_body),
+        art = {
+            CompositionLocalProvider(LocalMoodLook provides ShownMoodLook(theme, look.sticker, look.hair, look.skin, look.glasses)) {
+                val face = DiaryWriteSize.moodPreviewFace
+                val edge = moodArtBleed(face) * 2
+                Column(
+                    Modifier.fillMaxWidth().padding(vertical = edge / 2),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(PREVIEW_GAP + edge)
+                ) {
+                    for (row in Mood.ordered.chunked(PREVIEW_COLUMNS)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(PREVIEW_GAP + edge)) {
+                            for (mood in row) MoodFace(mood, face)
+                        }
                     }
                 }
             }
         }
+    ) {
+        // 클레이는 꾸미기도 Plus에서 됨을 짚어 줌
+        if (theme == MoodTheme.CLAY) DiaryTag(stringResource(Res.string.mood_theme_clay_tag))
         DiaryButton(stringResource(Res.string.settings_plus_action), onPlus, Modifier.fillMaxWidth())
     }
 }

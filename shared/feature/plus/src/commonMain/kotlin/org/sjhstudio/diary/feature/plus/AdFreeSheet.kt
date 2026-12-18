@@ -9,7 +9,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
@@ -110,8 +109,7 @@ internal fun AdFreeSheetContent(
                 if (onDayOff != null) {
                     DiarySheetTextButton(
                         stringResource(Res.string.adfree_day_off),
-                        onDayOff,
-                        Modifier.align(Alignment.CenterHorizontally)
+                        onDayOff
                     )
                 }
             }

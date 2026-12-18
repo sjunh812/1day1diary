@@ -129,7 +129,7 @@ fun DiaryBottomSheet(
                         .widthIn(max = 480.dp)
                         .fillMaxWidth()
                         .heightIn(max = maxHeight)
-                        .modalGlass(glass, 34.dp, base.sheetTint(glass?.dark == true))
+                        .modalGlass(glass, 34.dp, base.sheetTint(glass?.dark == true), topOnly = true)
                         .padding(top = topPadding)
             ) {
                 CompositionLocalProvider(LocalButtonSurface provides ButtonSurface.Sheet, LocalDiaryColors provides colors) {
@@ -229,7 +229,7 @@ fun DiarySheetTextButton(text: String, onClick: () -> Unit, modifier: Modifier =
     DiaryButton(
         text,
         onClick,
-        modifier.layout { measurable, constraints ->
+        modifier.fillMaxWidth().layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
             val blank = ((DiarySpacing.minTouchTarget.toPx() - line.toPx()) / 2).toInt().coerceAtLeast(0)
             layout(placeable.width, placeable.height - blank) { placeable.place(0, 0) }

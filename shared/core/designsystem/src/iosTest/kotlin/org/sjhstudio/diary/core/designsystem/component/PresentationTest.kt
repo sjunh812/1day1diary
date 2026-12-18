@@ -1,12 +1,16 @@
 package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -17,13 +21,107 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.rememberHazeState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
 @OptIn(ExperimentalTestApi::class)
 class PresentationTest {
+    @Test
+    fun dark_close_buttons_reflect_the_same_light_on_every_surface() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = true) {
+                val glass = WindowGlass(rememberHazeState(), dark = true, opaque = false)
+                CompositionLocalProvider(LocalWindowGlass provides glass) {
+                    Row {
+                        for (surface in ButtonSurface.entries) {
+                            CompositionLocalProvider(LocalButtonSurface provides surface) {
+                                DiaryGlassIconButton(DiaryIcons.Close, "닫기", {}, Modifier.testTag(surface.name))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val page = onNodeWithTag(ButtonSurface.Page.name).captureToImage().toPixelMap()
+        for (surface in listOf(ButtonSurface.Sheet, ButtonSurface.Dialog)) {
+            val close = onNodeWithTag(surface.name).captureToImage().toPixelMap()
+            assertEquals(page.width, close.width)
+            assertEquals(page.height, close.height)
+            // 아이콘과 이웃 버튼의 그림자를 제외하고 위아래 반사광을 비교한다.
+            for (x in page.width / 4 until page.width * 3 / 4) {
+                for (y in 0 until page.height / 4) {
+                    val bottom = page.height - 1 - y
+                    assertEquals(page[x, y].green, close[x, y].green, 0.01f)
+                    assertEquals(page[x, bottom].green, close[x, bottom].green, 0.01f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun dark_controls_reflect_light_inside_both_edges() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = true) {
+                val glass = WindowGlass(rememberHazeState(), dark = true, opaque = false)
+                CompositionLocalProvider(LocalWindowGlass provides glass) {
+                    Box(
+                        Modifier.size(104.dp, 44.dp).testTag("control")
+                            .diaryGlass(CircleShape, DiaryTheme.colors.surface, source = null)
+                    )
+                }
+            }
+        }
+        val pixels = onNodeWithTag("control").captureToImage().toPixelMap()
+        val x = pixels.width / 2
+        val center = pixels[x, pixels.height / 2].green
+        // 왼쪽 위 원호의 45도 지점에서도 반사가 이어져야 한다.
+        val corner = pixels.height * 15 / 100
+        assertTrue((corner - 1..corner + 1).any { pixels[it, corner].green > center + 0.03f })
+        assertTrue(pixels[x, 0].green > center)
+        assertTrue(pixels[x, pixels.height - 1].green > center)
+        assertTrue(pixels[0, pixels.height / 2].green <= center + 0.02f)
+    }
+
+    @Test
+    fun sheet_reflection_follows_only_the_upper_corners() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = true) {
+                val glass = WindowGlass(rememberHazeState(), dark = true, opaque = false)
+                Box(
+                    Modifier.size(160.dp, 120.dp).testTag("sheet")
+                        .modalGlass(glass, 34.dp, DiaryTheme.colors.surface, topOnly = true)
+                )
+            }
+        }
+        val pixels = onNodeWithTag("sheet").captureToImage().toPixelMap()
+        // 반지름 34dp인 모서리에서 윗면을 기준으로 30도와 45도의 밝기를 비교한다.
+        val scale = pixels.width / 160f
+        val x = (17f * scale).toInt()
+        val y = (4.56f * scale).toInt()
+        val corner = (10f * scale).toInt()
+        val near = (y - 1..y + 1).maxOf { pixels[x, it].green }
+        val far = (corner - 1..corner + 1).maxOf { pixels[it, corner].green }
+        val bottom = (y - 1..y + 1).maxOf { pixels[x, pixels.height - 1 - it].green }
+        assertTrue(near > bottom + 0.03f, "위쪽과 아래쪽 모서리 밝기 $near, $bottom")
+        assertTrue(near > far, "30도와 45도 밝기 $near, $far")
+    }
+
+    @Test
+    fun sheet_text_action_uses_the_full_content_width() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Box(Modifier.width(320.dp)) { DiarySheetTextButton("광고 없애기", {}) }
+            }
+        }
+        val action = onNodeWithText("광고 없애기").getBoundsInRoot()
+        assertEquals(320.dp, action.right - action.left)
+        assertTrue(action.bottom - action.top >= 48.dp)
+    }
+
     @Test
     fun menu_opens_from_the_top_right_without_moving_the_anchor() = runComposeUiTest {
         mainClock.autoAdvance = false

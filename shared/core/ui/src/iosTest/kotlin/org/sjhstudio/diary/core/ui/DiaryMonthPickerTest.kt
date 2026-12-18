@@ -2,6 +2,7 @@ package org.sjhstudio.diary.core.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +14,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -35,6 +37,18 @@ private const val TAP_GAP_MS = 60L
 
 @OptIn(ExperimentalTestApi::class)
 class DiaryMonthPickerTest {
+    @Test
+    fun month_button_extends_into_the_start_padding() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                DiaryMonthHeader(rememberDiaryMonthPicker(YearMonth(2026, 7), {}), Modifier.padding(horizontal = 24.dp))
+            }
+        }
+        val button = onAllNodes(hasClickAction())[0].getBoundsInRoot()
+        assertEquals(16.dp, button.left)
+        assertEquals(48.dp, button.bottom - button.top)
+    }
+
     @Test
     fun title_swaps_the_days_for_the_wheel_and_back() = runComposeUiTest {
         setContent {

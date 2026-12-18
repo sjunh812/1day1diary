@@ -138,8 +138,9 @@ data class DiaryInkColors(
 data class DiaryMarkColors(val yellow: Color, val green: Color, val blue: Color, val purple: Color, val pink: Color)
 
 // iOS 기본 시트와 확인창을 같은 흰 배경 위에서 비교해 정한 라이트 모드 색.
-internal val LightSheetTint = Color(0xFFF8F8F8).copy(alpha = 0.97f)
-internal val LightDialogTint = Color(0xFFFCFCFC).copy(alpha = 0.95f)
+internal val LightSheetTint = Color(0xFFF5F5F5).copy(alpha = 0.98f)
+internal val LightDialogTint = Color(0xFFF7F7F7).copy(alpha = 0.97f)
+internal val DarkModalTint = Color(0xFF242426).copy(alpha = 0.90f)
 internal val LightDialogButton = Color(0xFFEFEFEF)
 
 private val LightInk = Color(0xFF1A1C20)

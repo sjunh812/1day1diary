@@ -44,11 +44,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -80,6 +81,7 @@ import dev.chrisbanes.haze.glass.RefractionProfile
 import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import org.sjhstudio.diary.core.designsystem.theme.DarkModalTint
 import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -268,9 +270,9 @@ fun DiaryGlassBar(
 }
 
 /**
- * 떠 있는 조작 부품의 유리 면(탭 바, 상단 버튼, 칩, 작성 버튼)
- * 테두리 없이 옅은 그림자로 바탕과 가름. 유리 위에 유리를 겹치지 않음
- * 읽을 층이 없거나 [rememberOpaqueGlass]면 [color]를 꽉 채운 면
+ * 탭 바, 상단 버튼, 칩에 쓰는 유리
+ * 가장자리의 빛과 짧은 그림자로 바탕과 구분. 유리 위에 유리를 겹치지 않음
+ * 배경을 읽을 수 없으면 단색 위에 반사만 남긴다. 투명 효과를 끄면 반사도 뺀다.
  */
 @Composable
 internal fun Modifier.diaryGlass(
@@ -281,8 +283,35 @@ internal fun Modifier.diaryGlass(
     source: HazeState? = LocalGlassSource.current
 ): Modifier {
     val colors = DiaryTheme.colors
-    val lifted = glassShadow(shape, colors.shadow)
-    if (source == null || rememberOpaqueGlass()) return lifted.clip(shape).background(color)
+    val lifted = dropShadow(shape, Shadow(5.dp, colors.shadow, offset = DpOffset(0.dp, 1.dp), alpha = 0.34f))
+    if (rememberOpaqueGlass()) return lifted.clip(shape).background(color)
+    val dark = LocalWindowGlass.current?.dark == true
+    val edgeAlpha = when {
+        !dark -> 0.25f
+
+        source == null -> 0.43f
+
+        // 어두운 화면 위에서는 유리 양옆이 배경에 묻혀 같은 두께로 음영만 강화
+        else -> 0.60f
+    }
+    val surface = lifted.controlEdge(shape, dark, edgeAlpha).clip(shape)
+    val face = if (dark) color else Color.Black.copy(alpha = 0.022f).compositeOver(color)
+    val base = if (source == null) {
+        surface.background(face)
+    } else {
+        surface.controlBackdrop(shape, face, opacity, blur, source)
+    }
+    // 어두운 화면에서 위아래만 밝으면 원이 길어 보여 곡선을 따라 빛을 분산한다.
+    return base.glassReflection(
+        shape,
+        Color.White.copy(alpha = if (dark) 0.215f else 0.82f),
+        reachFraction = if (dark) 0.75f else 0.55f
+    )
+}
+
+@Composable
+private fun Modifier.controlBackdrop(shape: RoundedCornerShape, color: Color, opacity: Float, blur: Dp, source: HazeState): Modifier {
+    val colors = DiaryTheme.colors
     val style =
         remember(shape, color, opacity, blur, colors) {
             GlassStyle.regular.then {
@@ -295,17 +324,71 @@ internal fun Modifier.diaryGlass(
                 edgeShadow(Color.Transparent)
                 edgeOutline(Color.Transparent, 0.dp)
                 rimHighlight(0f, 0.dp, 0f)
-                specularIntensity(GLASS_GLOSS)
+                // 반사는 아래에서 한 번만 그린다. 두 반사가 겹치면 곡선에 흰 점이 생긴다.
+                specularIntensity(0f)
                 tint(color.copy(alpha = opacity))
             }
         }
     // 광고처럼 Haze가 읽지 못하는 뷰 위에서는 유리가 비어 같은 색을 밑에 깖
     val base = color.copy(alpha = opacity).compositeOver(colors.canvas)
     // 밑면이 유리의 밝은 가장자리 밖으로 새면 둘레가 점선처럼 보여 안쪽으로 들임
-    return lifted
-        .clip(shape)
-        .drawBehind { inset(GlassBaseInset.toPx()) { drawOutline(shape.createOutline(size, layoutDirection, this), base) } }
+    return this
+        .drawWithCache {
+            val margin = GlassBaseInset.toPx()
+            val inner = Size(size.width - margin * 2, size.height - margin * 2)
+            val outline = shape.createOutline(inner, layoutDirection, this)
+            onDrawBehind { inset(margin) { drawOutline(outline, base) } }
+        }
         .hazeGlass(HazeInput.Sources(source), style)
+}
+
+// Apple 일기처럼 위아래로 빛이 들고 양옆에서만 음영이 짙어진다.
+// 같은 윤곽을 써서 둥근 버튼과 세로 탭 모두 모서리에서 반사가 끊기지 않는다.
+private fun Modifier.controlEdge(shape: RoundedCornerShape, dark: Boolean, edgeAlpha: Float): Modifier = drawWithCache {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val edge = Color.Black.copy(alpha = edgeAlpha)
+    val cap = Color.Black.copy(alpha = if (dark) 0.036f else 0.09f)
+    // 양 끝 한 점에 음영이 몰리지 않게 곡선 가운데는 농도를 일정하게 둔다.
+    val shade = Brush.verticalGradient(0f to cap, 0.44f to edge, 0.56f to edge, 1f to cap)
+    val rim = Stroke(0.5.dp.toPx())
+    onDrawWithContent {
+        drawContent()
+        drawOutline(outline, shade, style = rim)
+    }
+}
+
+// 빛이 모서리를 따라 옅어지도록 면을 채우지 않고 유리 안쪽 윤곽에만 그린다.
+private fun Modifier.glassReflection(
+    shape: RoundedCornerShape,
+    light: Color,
+    topOnly: Boolean = false,
+    reachFraction: Float = 0.55f
+): Modifier = drawWithCache {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val radius = shape.topStart.toPx(size, this).coerceAtMost(size.minDimension / 2)
+    val reach = radius * reachFraction
+    val dim = light.copy(alpha = light.alpha * 0.22f)
+    val clear = light.copy(alpha = 0f)
+    val reflection = if (topOnly) {
+        Brush.verticalGradient(listOf(light, dim, clear), endY = reach)
+    } else {
+        val fade = reach / size.height
+        Brush.verticalGradient(
+            0f to light,
+            fade / 2 to dim,
+            fade to clear,
+            1f - fade to clear,
+            1f - fade / 2 to dim,
+            1f to light
+        )
+    }
+    // 모서리에 가느다란 빛이 맺히고 안쪽으로 옅게 번진다. 블러 없이 같은 윤곽을 쓴다.
+    val glow = Stroke(6.dp.toPx())
+    val line = Stroke(1.6.dp.toPx())
+    onDrawBehind {
+        drawOutline(outline, reflection, alpha = 0.18f, style = glow)
+        drawOutline(outline, reflection, alpha = 0.82f, style = line)
+    }
 }
 
 // 테마 색이 진한 쓰기 버튼은 유리와 밑면의 경계가 겹치지 않도록 한 번만 자른다.
@@ -458,9 +541,9 @@ fun DiaryPresentationHost(darkTheme: Boolean, modifier: Modifier = Modifier, con
     }
 }
 
-/** 시트와 확인창, 메뉴는 뒤의 색을 부드럽게 비추고, 위쪽에 닿는 빛만 얹는다. */
+/** 시트는 위쪽에만, 확인창과 메뉴는 위아래에 반사광을 더한다. */
 @Composable
-internal fun Modifier.modalGlass(glass: WindowGlass?, radius: Dp, tint: Color): Modifier {
+internal fun Modifier.modalGlass(glass: WindowGlass?, radius: Dp, tint: Color, topOnly: Boolean = false): Modifier {
     val colors = DiaryTheme.colors
     val shape = RoundedCornerShape(radius)
     val lifted = glassShadow(shape, colors.shadow).clip(shape)
@@ -474,18 +557,15 @@ internal fun Modifier.modalGlass(glass: WindowGlass?, radius: Dp, tint: Color): 
             backgroundColor(colors.canvas)
         }
     }
-    val highlight = Color.White.copy(alpha = if (glass.dark) 0.14f else 0.45f)
-    return lifted
+    val highlight = Color.White.copy(alpha = if (glass.dark) 0.10f else 0.45f)
+    val surface = lifted
         .hazeBlur(HazeInput.Sources(glass.source), style, HazePerformanceMode.Performance)
         .background(tint)
-        .drawWithCache {
-            val light = Brush.verticalGradient(listOf(highlight, Color.Transparent), endY = 6.dp.toPx())
-            onDrawBehind { drawRect(light) }
-        }
+    return surface.glassReflection(shape, highlight, topOnly = topOnly)
 }
 
 private fun Modifier.glassShadow(shape: RoundedCornerShape, color: Color): Modifier =
     dropShadow(shape, Shadow(GlassShadowBlur, color, offset = DpOffset(0.dp, GlassShadowDrop), alpha = GLASS_SHADOW))
 
 // 흰 종이 위에서도 시트와 배경이 구분되도록 살짝 어두운 색을 섞는다.
-internal fun DiaryColors.sheetTint(dark: Boolean): Color = if (dark) sunken.copy(alpha = 0.90f) else LightSheetTint
+internal fun DiaryColors.sheetTint(dark: Boolean): Color = if (dark) DarkModalTint else LightSheetTint

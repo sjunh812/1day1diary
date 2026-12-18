@@ -141,11 +141,15 @@ private fun DialogSurface(content: @Composable (Modifier) -> Unit) {
     val base = DiaryTheme.colors
     val glass = if (rememberOpaqueGlass()) null else LocalWindowGlass.current
     val colors = remember(base, glass) { if (glass == null) base else base.dialogColors(glass.dark) }
+    ApplyDialogDim(colors.scrim.alpha)
     val surface = Modifier.modalGlass(glass, 28.dp, base.dialogTint(glass?.dark == true))
     CompositionLocalProvider(LocalButtonSurface provides ButtonSurface.Dialog, LocalDiaryColors provides colors) {
         content(surface)
     }
 }
+
+@Composable
+internal expect fun ApplyDialogDim(amount: Float)
 
 internal fun DiaryColors.dialogTint(dark: Boolean) = if (dark) sheetTint(true) else LightDialogTint
 

@@ -42,6 +42,16 @@ class ColorContrastTest {
     }
 
     @Test
+    fun dialog_and_sheet_dim_the_background_equally() {
+        for (dark in listOf(false, true)) {
+            val base = diaryColors(dark)
+            val dialog = base.dialogColors(dark)
+            assertEquals(base.sheetColors(dark).scrim, dialog.scrim)
+            assertEquals(if (dark) 0.48f else 0.20f, dialog.scrim.alpha, 0.002f)
+        }
+    }
+
+    @Test
     fun dialog_text_and_actions_are_readable_on_glass() {
         for (dark in listOf(false, true)) {
             val base = diaryColors(dark)

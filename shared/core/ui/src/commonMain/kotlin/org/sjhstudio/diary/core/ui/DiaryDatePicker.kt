@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -170,10 +171,12 @@ private fun MonthTitle(text: String, open: Boolean, style: TextStyle, modifier: 
     Box(modifier, contentAlignment = Alignment.CenterStart) {
         Row(
             Modifier
+                // 글자는 본문과 맞추고 눌림 영역만 시작선 밖으로 넓힌다.
+                .offset(x = -DiarySpacing.x2)
                 .heightIn(min = DiarySpacing.minTouchTarget)
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-                .padding(end = DiarySpacing.x2),
+                .padding(DiarySpacing.x2),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1)
         ) {

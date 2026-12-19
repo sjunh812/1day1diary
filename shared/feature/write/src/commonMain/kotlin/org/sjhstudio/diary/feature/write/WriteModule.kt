@@ -2,7 +2,6 @@ package org.sjhstudio.diary.feature.write
 
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
-import org.sjhstudio.diary.core.data.PlanRepository
 import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.platform.FontInstaller
 
@@ -15,7 +14,7 @@ val writeFeatureModule =
                 mediaPath = get<WriteMediaPath>()::resolve,
                 settings = get(),
                 fonts = get<FontInstaller>(),
-                plans = get<PlanRepository>().forDiaryFiles,
+                plans = get(),
                 places = get(),
                 autoFill = get(),
                 autoFillPreferences = get(),

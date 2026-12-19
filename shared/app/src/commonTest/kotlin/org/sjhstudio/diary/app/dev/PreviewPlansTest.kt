@@ -21,12 +21,12 @@ class PreviewPlansTest {
         val real = FakePlanRepository(Plan.FREE)
         val plans = PreviewPlans(real, backgroundScope, null)
         plans.choose(Plan.PLUS)
-        assertEquals(Plan.PLUS, plans.confirmedNow)
-        assertEquals(Plan.FREE, plans.forDiaryFiles.awaitConfirmed())
+        assertEquals(Plan.PLUS, plans.forPreview.confirmedNow)
+        assertEquals(Plan.FREE, plans.awaitConfirmed())
         real.plan.value = Plan.PLUS
         plans.choose(Plan.FREE)
-        assertEquals(Plan.PLUS, plans.forDiaryFiles.confirmed.first())
-        assertEquals(Plan.PLUS, plans.forDiaryFiles.confirmedNow)
+        assertEquals(Plan.PLUS, plans.confirmed.first())
+        assertEquals(Plan.PLUS, plans.confirmedNow)
     }
 
     @Test
@@ -34,16 +34,26 @@ class PreviewPlansTest {
         val real = FakePlanRepository(Plan.FREE)
         val plans = PreviewPlans(real, backgroundScope, null)
         plans.choose(Plan.PLUS)
-        assertEquals(Plan.FREE.photoLimit, plans.forDiaryFiles.awaitConfirmed().photoLimit)
+        assertEquals(Plan.FREE.photoLimit, plans.awaitConfirmed().photoLimit)
         real.plan.value = Plan.PLUS
-        assertEquals(Plan.PLUS.photoLimit, plans.forDiaryFiles.awaitConfirmed().photoLimit)
+        assertEquals(Plan.PLUS.photoLimit, plans.awaitConfirmed().photoLimit)
+    }
+
+    @Test
+    fun explicit_free_launch_still_resets_paid_settings() = runTest {
+        val plans = PreviewPlans(FakePlanRepository(Plan.PLUS), backgroundScope, Plan.FREE)
+        plans.choose(Plan.PLUS)
+        assertEquals(Plan.PLUS, plans.forPreview.confirmedNow)
+        assertEquals(Plan.FREE, plans.confirmed.first())
+        assertEquals(Plan.FREE, plans.confirmedNow)
+        assertEquals(Plan.FREE, plans.awaitConfirmed())
     }
 
     @Test
     fun explicit_export_test_plan_survives_menu_changes() = runTest {
         val plans = PreviewPlans(FakePlanRepository(Plan.FREE), backgroundScope, Plan.PLUS)
         plans.choose(Plan.FREE)
-        assertEquals(Plan.PLUS, plans.forDiaryFiles.awaitConfirmed())
+        assertEquals(Plan.PLUS, plans.awaitConfirmed())
     }
 
     @Test
@@ -96,13 +106,13 @@ class PreviewPlansTest {
         real.plan.value = Plan.PLUS
         real.known.value = true
         runCurrent()
-        assertEquals(Plan.PLUS, plans.planForLookReset.first())
+        assertEquals(Plan.PLUS, plans.confirmed.first())
         plans.choose(Plan.FREE)
         runCurrent()
-        assertEquals(Plan.FREE, plans.confirmedNow)
-        assertEquals(Plan.PLUS, plans.planForLookReset.first())
+        assertEquals(Plan.FREE, plans.forPreview.confirmedNow)
+        assertEquals(Plan.PLUS, plans.confirmed.first())
         plans.choose(Plan.PLUS)
         real.plan.value = Plan.FREE
-        assertEquals(Plan.FREE, plans.planForLookReset.first())
+        assertEquals(Plan.FREE, plans.confirmed.first())
     }
 }

@@ -35,7 +35,7 @@ internal fun applyDebugTools() {
             single<RemoteValues> { updates.values }
             single<DeveloperTools> {
                 object : BaseDeveloperTools(
-                    plans.plan,
+                    plans.forPreview.plan,
                     updates.mode,
                     plans::choose,
                     {

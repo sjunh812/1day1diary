@@ -38,15 +38,12 @@ interface PlanRepository {
      */
     val confirmed: Flow<Plan?> get() = combine(plan, known) { plan, known -> plan.takeIf { known } }
 
-    /** 일기 작성과 파일 내보내기는 메뉴 미리보기와 별도로 권한을 확인한다. */
-    val forDiaryFiles: PlanRepository get() = this
+    /** 개발용 요금제는 홈 목록과 돌아보기 화면을 미리 볼 때만 선택한다. */
+    val forPreview: PlanRepository get() = this
 
     /** 임시 요금제로 실제 광고 요청을 허용하지 않도록 별도로 판단 */
     val allowsAds: Flow<Boolean> get() = confirmed.map { it?.showsAds == true }
     val allowsAdsNow: Boolean get() = confirmedNow?.showsAds == true
-
-    /** 저장된 꾸미기를 지워도 되는 요금제. 임시 선택은 저장값을 바꾸지 않는다. */
-    val planForLookReset: Flow<Plan?> get() = confirmed
 
     /** 지금 확정된 요금제. 모르면 null */
     val confirmedNow: Plan? get() = plan.value.takeIf { known.value }

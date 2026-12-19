@@ -12,7 +12,7 @@ import org.sjhstudio.diary.core.model.withoutCustom
  */
 class PlusLookReset(private val settings: SettingsRepository, private val plans: PlanRepository) {
     suspend fun watch() {
-        combine(plans.planForLookReset, settings.settings) { plan, current ->
+        combine(plans.confirmed, settings.settings) { plan, current ->
             if (plan == null) return@combine false to false
             val theme = !plan.customTheme && current.theme != current.theme.withoutCustom()
             val mood = !plan.moodThemes && current.moodLook != current.moodLook.withoutPlusTheme()

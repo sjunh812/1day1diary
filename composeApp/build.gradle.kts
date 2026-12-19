@@ -199,6 +199,8 @@ dependencies {
     androidTestImplementation(projects.shared.core.model)
     // 잠금 키(Android Keystore) 시험은 기기에서만 돌아감
     androidTestImplementation(projects.shared.core.platform)
+    androidTestImplementation(projects.shared.core.migration)
+    androidTestImplementation(libs.androidx.exifinterface)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
 

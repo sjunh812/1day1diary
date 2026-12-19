@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -114,7 +115,7 @@ actual fun rememberMigrationActions(onMessage: MigrationMessage): MigrationActio
                             summary.unreadableBucket
                         )
                     val intent =
-                        Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
+                        Intent(Intent.ACTION_SENDTO, "mailto:".toUri()).apply {
                             putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPPORT_EMAIL))
                             putExtra(Intent.EXTRA_SUBJECT, getString(Res.string.migration_mail_subject))
                             putExtra(Intent.EXTRA_TEXT, body)
@@ -153,7 +154,7 @@ actual fun rememberMigrationActions(onMessage: MigrationMessage): MigrationActio
                             putExtra(Intent.EXTRA_STREAM, uri)
                             clipData = ClipData.newRawUri(null, uri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            selector = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                            selector = Intent(Intent.ACTION_SENDTO, "mailto:".toUri())
                         }
                     try {
                         context.startActivity(intent)

@@ -28,7 +28,6 @@ reviews:
     - "!.specify/**"
     - "!.claude/skills/speckit-*/**"
     - "!config/detekt/baseline.xml"
-    - "!composeApp/lint-baseline.xml"
     - "!iosApp/iosApp.xcodeproj/**"
     - "!**/aboutlibraries.json"
   path_instructions:

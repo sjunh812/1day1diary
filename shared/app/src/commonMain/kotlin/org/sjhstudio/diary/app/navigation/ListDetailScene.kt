@@ -91,17 +91,16 @@ class ListDetailSceneStrategy(private val wide: Boolean, private val placeholder
         val split = paneSplit(entries.map { it.metadata })?.takeIf { wide } ?: return null
         val list = entries[split.list]
         val detail = if (split.details > 0) entries.last() else null
-        val placeholder: @Composable () -> Unit = { placeholder(list.listId) }
         return ListDetailScene(list, detail, firstDetail = split.details == 1, entries.dropLast(1), placeholder)
     }
 }
 
-private class ListDetailScene(
+private data class ListDetailScene(
     private val list: NavEntry<NavKey>,
     private val detail: NavEntry<NavKey>?,
     private val firstDetail: Boolean,
     override val previousEntries: List<NavEntry<NavKey>>,
-    private val placeholder: @Composable () -> Unit
+    private val placeholder: @Composable (listId: String?) -> Unit
 ) : Scene<NavKey> {
     // 상세가 바뀌어도 같은 장면이라 왼쪽 목록이 새로 그려지지 않음
     override val key: Any = list.contentKey
@@ -123,7 +122,7 @@ private class ListDetailScene(
                     if (detail != null) {
                         key(detail.contentKey) { detail.Content() }
                     } else {
-                        placeholder()
+                        placeholder(list.listId)
                     }
                 }
             }

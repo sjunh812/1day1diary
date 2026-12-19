@@ -79,17 +79,17 @@ val MoodFaceLine = Color(0xFF1A1C20)
  */
 @Composable
 fun MoodFace(mood: Mood, size: Dp, modifier: Modifier = Modifier, contentDescription: String? = null) {
-    MoodFaceContent(mood, size, size * MOOD_ART_SCALE, contentDescription, modifier)
+    MoodFaceContent(mood, size, size * MOOD_ART_SCALE, modifier, contentDescription)
 }
 
 /** 밖으로 그림이 넘치면 잘리는 곳에서는 붓 자국과 장식까지 칸 안에 담는다. */
 @Composable
 fun FramedMoodFace(mood: Mood, size: Dp) {
-    MoodFaceContent(mood, size, size, null)
+    MoodFaceContent(mood, size, size)
 }
 
 @Composable
-private fun MoodFaceContent(mood: Mood, size: Dp, artSize: Dp, contentDescription: String?, modifier: Modifier = Modifier) {
+private fun MoodFaceContent(mood: Mood, size: Dp, artSize: Dp, modifier: Modifier = Modifier, contentDescription: String? = null) {
     val colors = DiaryTheme.colors
     val dark = colors.canvas.luminance() < DARK_LUMINANCE
     val look = LocalMoodLook.current

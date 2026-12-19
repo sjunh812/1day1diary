@@ -20,6 +20,7 @@ kotlin {
             // 현재 위치 가져오기(AndroidPlaceFinder)
             implementation(libs.play.services.location)
             implementation(libs.androidx.core.ktx)
+            implementation(libs.androidx.exifinterface)
         }
     }
 }

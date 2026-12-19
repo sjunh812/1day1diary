@@ -6,9 +6,10 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ImageDecoder as PlatformImageDecoder
 import android.graphics.Matrix
-import android.media.ExifInterface
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.core.graphics.createBitmap
+import androidx.exifinterface.media.ExifInterface
 import java.io.File
 import java.io.IOException
 import kotlin.math.max
@@ -94,7 +95,7 @@ actual object ImageDecoder {
     }
 
     private fun onWhite(image: Bitmap): Bitmap {
-        val flat = Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888)
+        val flat = createBitmap(image.width, image.height)
         Canvas(flat).apply {
             drawColor(Color.WHITE)
             drawBitmap(image, 0f, 0f, null)

@@ -21,6 +21,9 @@ kotlin {
             implementation(projects.shared.core.data)
             implementation(libs.okio)
         }
+        androidMain.dependencies {
+            implementation(libs.androidx.exifinterface)
+        }
         commonTest.dependencies {
             implementation(projects.shared.core.testing)
         }

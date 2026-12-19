@@ -17,6 +17,7 @@ import androidx.compose.ui.node.SemanticsModifierNode
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.invalidateMeasurement
 import androidx.compose.ui.node.invalidateSemantics
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -103,6 +104,11 @@ private data class PreviewTextElement(
     val measurer: TextMeasurer,
     val onClip: ((Boolean) -> Unit)?
 ) : ModifierNodeElement<PreviewTextNode>() {
+    override fun InspectorInfo.inspectableProperties() {
+        name = "diaryPreviewText"
+        properties["maxLines"] = maxLines
+    }
+
     override fun create() = PreviewTextNode(text, style, maxLines, measurer, onClip)
 
     override fun update(node: PreviewTextNode) = node.update(text, style, maxLines, measurer, onClip)

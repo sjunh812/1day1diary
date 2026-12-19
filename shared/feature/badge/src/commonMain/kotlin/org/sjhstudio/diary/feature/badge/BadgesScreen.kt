@@ -193,17 +193,15 @@ private fun Heading(book: BadgeBook) {
 }
 
 internal fun badgeGridStart(groups: Map<BadgeGroup, List<BadgeView>>, target: Badge?): Int {
-    if (target != null) {
-        var index = 1 // 목록 제목
-        for (group in BadgeGroup.entries) {
-            index++ // 묶음 제목과 광고는 한 칸을 쓴다.
-            val views = groups[group].orEmpty()
-            val offset = views.indexOfFirst { it.badge == target }
-            if (offset >= 0) return index + offset
-            index += views.size
-        }
+    if (target == null) return 0
+    val offset = groups[target.group].orEmpty().indexOfFirst { it.badge == target }
+    var index = 1 // 목록 제목
+    for (group in BadgeGroup.entries) {
+        index++ // 묶음 제목과 광고는 한 칸을 쓴다.
+        if (group == target.group) break
+        index += groups[group].orEmpty().size
     }
-    return 0
+    return if (offset < 0) 0 else index + offset
 }
 
 private fun LazyGridScope.badgeGroup(

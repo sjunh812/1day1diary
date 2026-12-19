@@ -16,7 +16,7 @@
     <string name="onboarding_drive_title">Votre journal vous suit</string>
     <string name="onboarding_drive_body">Sur un nouveau téléphone, vous pouvez restaurer vos entrées et photos depuis Google Drive.</string>
     <string name="onboarding_backup_title">Vos photos aussi</string>
-    <string name="onboarding_backup_body">La sauvegarde automatique enregistre vos entrées et photos sur Google Drive une fois par jour.</string>
+    <string name="onboarding_backup_body">Vous pouvez sauvegarder automatiquement vos entrées et vos photos sur Google Drive.</string>
     <string name="onboarding_updated_album_title">Plusieurs photos à la fois</string>
     <string name="onboarding_updated_album_body">Vous pouvez désormais ajouter plusieurs photos à une même entrée.</string>
     <string name="onboarding_weather_title">La météo et le lieu</string>

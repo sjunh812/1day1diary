@@ -16,7 +16,7 @@
     <string name="onboarding_drive_title">Seu diário no celular novo</string>
     <string name="onboarding_drive_body">Você pode recuperar as entradas e fotos do backup do Google Drive.</string>
     <string name="onboarding_backup_title">Agora o backup inclui fotos</string>
-    <string name="onboarding_backup_body">O backup automático salva suas entradas e fotos no Google Drive uma vez por dia.</string>
+    <string name="onboarding_backup_body">Você pode fazer backup automático das suas entradas e fotos no Google Drive.</string>
     <string name="onboarding_updated_album_title">Várias fotos de uma vez</string>
     <string name="onboarding_updated_album_body">Agora você pode adicionar várias fotos à mesma entrada.</string>
     <string name="onboarding_weather_title">Clima e local</string>

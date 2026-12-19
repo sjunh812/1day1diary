@@ -16,7 +16,7 @@
     <string name="onboarding_drive_title">Dein Tagebuch zieht mit um</string>
     <string name="onboarding_drive_body">Auf einem neuen Handy kannst du Einträge und Fotos aus Google Drive wiederherstellen.</string>
     <string name="onboarding_backup_title">Jetzt auch mit Fotos</string>
-    <string name="onboarding_backup_body">Die automatische Sicherung speichert deine Einträge und Fotos einmal täglich in Google Drive.</string>
+    <string name="onboarding_backup_body">Du kannst Einträge und Fotos automatisch in Google Drive sichern.</string>
     <string name="onboarding_updated_album_title">Mehrere Fotos auf einmal</string>
     <string name="onboarding_updated_album_body">Du kannst jetzt mehrere Fotos zu einem Eintrag hinzufügen.</string>
     <string name="onboarding_weather_title">Wetter und Ort</string>

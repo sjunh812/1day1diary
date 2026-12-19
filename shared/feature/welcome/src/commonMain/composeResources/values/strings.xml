@@ -16,7 +16,7 @@
     <string name="onboarding_drive_title">Your diary on a new phone</string>
     <string name="onboarding_drive_body">You can restore entries and photos from your Google Drive backup.</string>
     <string name="onboarding_backup_title">Photos are backed up too</string>
-    <string name="onboarding_backup_body">With automatic backup on, entries and photos are saved to Google Drive once a day.</string>
+    <string name="onboarding_backup_body">You can automatically back up entries and photos to Google Drive.</string>
     <string name="onboarding_updated_album_title">Several photos at once</string>
     <string name="onboarding_updated_album_body">You can now add several photos to one entry.</string>
     <string name="onboarding_weather_title">Weather and location</string>

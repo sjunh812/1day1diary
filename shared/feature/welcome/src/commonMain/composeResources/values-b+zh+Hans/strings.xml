@@ -16,7 +16,7 @@
     <string name="onboarding_drive_title">换手机也能接着写</string>
     <string name="onboarding_drive_body">可以在新手机上恢复备份到 Google 云端硬盘的日记和照片。</string>
     <string name="onboarding_backup_title">照片也能一起备份</string>
-    <string name="onboarding_backup_body">开启自动备份后，每天会将日记和照片备份到 Google 云端硬盘一次。</string>
+    <string name="onboarding_backup_body">可以将日记和照片自动备份到 Google 云端硬盘。</string>
     <string name="onboarding_updated_album_title">一次选择多张照片</string>
     <string name="onboarding_updated_album_body">现在可以在同一篇日记里添加多张照片。</string>
     <string name="onboarding_weather_title">自动记录天气和地点</string>

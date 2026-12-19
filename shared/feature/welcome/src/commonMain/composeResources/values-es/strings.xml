@@ -16,7 +16,7 @@
     <string name="onboarding_drive_title">Tu diario en tu nuevo móvil</string>
     <string name="onboarding_drive_body">Puedes recuperar tus entradas y fotos desde la copia de Google Drive.</string>
     <string name="onboarding_backup_title">Ahora también tus fotos</string>
-    <string name="onboarding_backup_body">La copia automática guarda tus entradas y fotos en Google Drive una vez al día.</string>
+    <string name="onboarding_backup_body">Puedes hacer una copia de seguridad automática de tus entradas y fotos en Google Drive.</string>
     <string name="onboarding_updated_album_title">Varias fotos a la vez</string>
     <string name="onboarding_updated_album_body">Ahora puedes añadir varias fotos a una misma entrada.</string>
     <string name="onboarding_weather_title">El tiempo y el lugar</string>

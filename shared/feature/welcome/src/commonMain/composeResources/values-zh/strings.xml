@@ -16,7 +16,7 @@
     <string name="onboarding_drive_title">換手機也能接著寫</string>
     <string name="onboarding_drive_body">可以在新手機上還原備份到 Google 雲端硬碟的日記和照片。</string>
     <string name="onboarding_backup_title">照片也能一起備份</string>
-    <string name="onboarding_backup_body">開啟自動備份後，每天會將日記和照片備份到 Google 雲端硬碟一次。</string>
+    <string name="onboarding_backup_body">可以將日記和照片自動備份到 Google 雲端硬碟。</string>
     <string name="onboarding_updated_album_title">一次選取多張照片</string>
     <string name="onboarding_updated_album_body">現在可以在同一篇日記裡加入多張照片。</string>
     <string name="onboarding_weather_title">自動記下天氣和地點</string>

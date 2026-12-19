@@ -59,6 +59,21 @@ class LegacySnapshotterTest {
     }
 
     @Test
+    fun retries_replace_a_damaged_copy_even_if_its_size_matches() {
+        TempDir().use { dir ->
+            dir.write("databases/note.db", "abcd")
+            val snapshotter = LegacySnapshotter(dir.fs, TestClock())
+            val target = dir.root / "legacy-snapshot"
+            snapshotter.snapshot(legacy(dir), target)
+            for (damage in listOf("", "dcba")) {
+                dir.write("legacy-snapshot/note.db", damage)
+                snapshotter.snapshot(legacy(dir), target)
+                assertEquals("abcd", dir.fs.read(target / "note.db") { readUtf8() })
+            }
+        }
+    }
+
+    @Test
     fun no_originals_means_fresh_install() {
         TempDir().use { dir -> assertFalse(legacy(dir).exist(dir.fs)) }
     }

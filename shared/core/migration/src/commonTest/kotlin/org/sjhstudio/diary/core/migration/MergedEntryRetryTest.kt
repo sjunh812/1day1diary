@@ -8,6 +8,8 @@ import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.sjhstudio.diary.core.database.DraftEntity
+import org.sjhstudio.diary.core.database.DraftMediaEntity
 import org.sjhstudio.diary.core.database.asEntity
 import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.MigrationOutcome
@@ -76,6 +78,38 @@ class MergedEntryRetryTest {
                 assertEquals(first.report.entriesUnreadable, added)
                 assertNull(db.entryDao().getByLegacyId(1))
                 assertEquals(1_999, db.entryDao().countAll())
+            } finally {
+                db.close()
+            }
+        }
+    }
+
+    @Test
+    fun an_unwritten_deferral_preserves_a_draft_and_its_photo_without_saved_entries() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            LegacyFixtures.create(env.legacy.noteDb, listOf(LegacyFixtures.Row("2024-01-01 10:00:00", contents = "옛 일기"))).close()
+            assertIs<MigrationResult.Failed>(env.runner(events = env.failAtVerifying()).run())
+            val draft = DraftEntity("new", "2026-01-01", "08:00", "임시 저장", null, null, null, false, false, 1)
+            val photos = listOf(DraftMediaEntity("new", "a.jpg", "hash", 1, 1, 6, 0))
+            val path = env.paths.databasePath.toString()
+            val written = env.open(path)
+            try {
+                written.draftDao().upsert(draft)
+                written.draftDao().insertMedia(photos)
+            } finally {
+                written.close()
+            }
+
+            env.runner().run()
+
+            val db = env.open(path)
+            try {
+                assertEquals(draft, db.draftDao().get("new"))
+                assertIs<MigrationResult.Finished>(env.runner().retryDeferred(db))
+                assertEquals(1, db.entryDao().countAll())
+                assertEquals(draft, db.draftDao().get("new"))
+                assertEquals(photos, db.draftDao().media("new"))
             } finally {
                 db.close()
             }
@@ -165,6 +199,43 @@ class MergedEntryRetryTest {
         }
     }
 
+    @Test
+    fun a_merged_number_does_not_hide_an_unreadable_entry_on_the_next_retry() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val healthy = dir.root / "healthy.db"
+            val rows = LegacyFixtures.manyRows(500, contentLength = 300)
+            LegacyFixtures.create(healthy, rows).close()
+            dir.fs.createDirectories(env.legacy.noteDb.parent!!)
+            dir.fs.copy(healthy, env.legacy.noteDb)
+            LegacyFixtures.corruptMiddlePages(env.legacy.noteDb)
+            val readable = mutableSetOf<Int>()
+            LegacyDbReader.open(env.legacy.noteDb.toString()).use { reader -> reader.readAll { readable += it.id.toInt() } }
+            val number = (1..500).first { it !in readable }
+            assertIs<MigrationResult.Failed>(env.runner(events = env.failAtVerifying()).run())
+            env.runner().defer()
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                val other = env.mergedFromOtherPhone(number, "1999-05-05 08:00:00", "다른 기기 일기")
+                val first = rows.first()
+                val same = env.mergedFromOtherPhone(1, first.createDate, first.contents)
+                db.entryDao().insertAll(listOf(other.asEntity(), same.asEntity()))
+                assertIs<MigrationResult.Finished>(env.runner().retryDeferred(db))
+                assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
+
+                db.entryDao().deletePermanently(same.id)
+                dir.fs.copy(healthy, env.paths.snapshotDir / "note.db")
+                assertEquals(500 - readable.size, env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(500, db.entryDao().countAll())
+                assertNull(db.entryDao().getByLegacyId(1))
+                assertNull(db.entryDao().get(other.id)?.legacyId)
+                assertNotNull(db.entryDao().getByLegacyId(number))
+            } finally {
+                db.close()
+            }
+        }
+    }
+
     /** 같은 옛 기록을 나눠 가진 두 기기: 같은 시각, 같은 글이면 같은 일기라 두 번 넣지 않음 */
     @Test
     fun deferred_retry_does_not_add_what_a_merged_backup_already_brought() = runTest {
@@ -233,6 +304,10 @@ class MergedEntryRetryTest {
                 db.entryDao().insertAll(listOf(env.mergedFromOtherPhone(2, "2020-05-05 08:00:00", "다른 기기 일기").asEntity()))
                 db.backupDao().updateEntry(moved.copy(plainText = "고친 글", bodyHtml = "<p>고친 글</p>"))
 
+                env.free = 0
+                assertEquals(0, env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
+                env.free = Long.MAX_VALUE
                 assertEquals(1, env.runner(versionCode = 38).retryPartial(db))
 
                 assertEquals(3, db.entryDao().countAll())

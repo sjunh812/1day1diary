@@ -7,6 +7,7 @@ plugins {
 
 kotlin {
     sourceSets {
+        getByName("androidHostTest").resources.srcDir("../database/schemas")
         commonMain.dependencies {
             implementation(projects.shared.core.model)
             implementation(projects.shared.core.database)

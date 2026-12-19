@@ -26,6 +26,9 @@ data class EditDraftRows(val draft: DraftEntity, val media: List<DraftMediaEntit
 
 @Dao
 interface DraftDao {
+    @Query("SELECT EXISTS(SELECT 1 FROM draft)")
+    suspend fun hasDrafts(): Boolean
+
     @Query("SELECT * FROM draft WHERE `key` = :key")
     fun observe(key: String): Flow<DraftEntity?>
 

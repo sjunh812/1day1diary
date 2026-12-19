@@ -36,7 +36,12 @@ ORIGINALS="databases/note.db shared_prefs/pref.xml shared_prefs/pref2.xml cache/
 # 원본 다섯 파일의 SHA-256. API 24는 기기에 sha256sum이 없어 파일을 꺼내 이 컴퓨터에서 계산
 hash_originals() {
   for f in $ORIGINALS; do
-    printf '%s  %s\n' "$(adb exec-out run-as $PKG cat "$f" | shasum -a 256 | cut -d' ' -f1)" "$f"
+    # 연결이 끊기면 빈 파일의 해시를 원본과 비교하지 않고 시험 중단
+    adb shell -T run-as "$PKG" cat "$f" > "$WORK/original" || {
+      echo "원본을 읽지 못했어요: $f" >&2
+      return 1
+    }
+    printf '%s  %s\n' "$(shasum -a 256 < "$WORK/original" | cut -d' ' -f1)" "$f"
   done
 }
 

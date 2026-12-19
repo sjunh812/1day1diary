@@ -31,6 +31,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiarySettingsRow
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsSwitchRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryTag
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
+import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
@@ -150,31 +151,39 @@ private fun ThemeOptions(theme: MoodTheme, look: MoodLook, onSticker: (Boolean) 
 /** Plus 테마 미리보기 시트. 그 테마로 기분 15가지와 [Plus 알아보기] */
 @Composable
 private fun MoodThemePreviewSheet(theme: MoodTheme, look: MoodLook, onPlus: () -> Unit, onDismiss: () -> Unit) {
-    DiaryBottomSheet(
-        onDismiss = onDismiss,
-        title = stringResource(theme.label()),
-        description = stringResource(Res.string.mood_theme_preview_body),
-        art = {
+    DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(theme.label())) {
+        // 제목 줄 아래 기본 여백 10에 6을 더해 그림까지 16을 띄운다.
+        Column(Modifier.fillMaxWidth().padding(top = DiarySpacing.x1_5), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
             CompositionLocalProvider(LocalMoodLook provides ShownMoodLook(theme, look.sticker, look.hair, look.skin, look.glasses)) {
-                val face = DiaryWriteSize.moodPreviewFace
-                val edge = moodArtBleed(face) * 2
-                Column(
-                    Modifier.fillMaxWidth().padding(vertical = edge / 2),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(PREVIEW_GAP + edge)
-                ) {
-                    for (row in Mood.ordered.chunked(PREVIEW_COLUMNS)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(PREVIEW_GAP + edge)) {
-                            for (mood in row) MoodFace(mood, face)
-                        }
-                    }
-                }
+                MoodThemeFaces(Modifier.align(Alignment.CenterHorizontally).padding(bottom = DiarySpacing.x2))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
+                PhraseText(
+                    stringResource(Res.string.mood_theme_preview_body),
+                    style = DiaryTheme.typography.body.copy(color = DiaryTheme.colors.textSecondary)
+                )
+                if (theme == MoodTheme.CLAY) DiaryTag(stringResource(Res.string.mood_theme_clay_tag))
+            }
+            DiaryButton(stringResource(Res.string.settings_plus_action), onPlus, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun MoodThemeFaces(modifier: Modifier = Modifier) {
+    val face = DiaryWriteSize.moodPreviewFace
+    val bleed = moodArtBleed(face)
+    val rowWidth = (face + bleed * 2) * PREVIEW_COLUMNS + PREVIEW_GAP * (PREVIEW_COLUMNS - 1)
+    // 좁은 화면에서는 얼굴 크기를 유지하고 그림 사이의 가로 간격만 줄인다.
+    Column(
+        modifier.widthIn(max = rowWidth).fillMaxWidth().padding(bleed),
+        verticalArrangement = Arrangement.spacedBy(PREVIEW_GAP + bleed * 2)
+    ) {
+        for (row in Mood.ordered.chunked(PREVIEW_COLUMNS)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                for (mood in row) MoodFace(mood, face)
             }
         }
-    ) {
-        // 클레이는 꾸미기도 Plus에서 됨을 짚어 줌
-        if (theme == MoodTheme.CLAY) DiaryTag(stringResource(Res.string.mood_theme_clay_tag))
-        DiaryButton(stringResource(Res.string.settings_plus_action), onPlus, Modifier.fillMaxWidth())
     }
 }
 

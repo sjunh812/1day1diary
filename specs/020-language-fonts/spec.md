@@ -9,7 +9,7 @@
 일기를 쓰는 사람은 설정에서 자신의 언어로 쓴 예문을 보고 글꼴을 고른다. 지원하지 않는 문자가 많으면 글꼴을 바꿔도 일기가 비슷하게 보이므로 먼저 해결한다.
 
 1. 해외에서 한국어로 앱을 열면 한국어 목록이 보인다. 같은 기기에서 영어로 바꾸면 기존 11종이 보인다.
-2. 번체와 간체에서 각각 해당 자형을 쓰고, 유럽 네 언어에서는 악센트가 들어간 예문과 메뉴를 확인한다.
+2. 중국어는 문자 체계를 우선한다. 이를 생략한 zh-CN·zh-SG는 간체, zh-TW·zh-HK·zh-MO와 zh는 번체로 표시한다. 번체와 간체에서 각각 해당 자형을 쓰고, 유럽 네 언어에서는 악센트가 들어간 예문과 메뉴를 확인한다.
 3. 선택 후 설정, 목록, 작성, 상세, 꾸민 PDF에서 한자, 라틴 문자, 숫자, 이모지가 섞여도 사라지는 글자가 없다. PDF는 허가된 글꼴만 사용한다.
 
 ### 2. 원하는 글꼴만 받기 (P1)
@@ -49,7 +49,7 @@
 | 한국어 | 12 | 기존 11종과 학교안심 그림일기 |
 | 영어 | 11 | 기존 11종 그대로 |
 | 일본어 | 7 | Zen Maru Gothic, Klee One, Shippori Mincho, Yomogi, Zen Kurenaido, Hachi Maru Pop, Zen Old Mincho |
-| 중국어 번체 | 6 | Huninn, ChenYuluoyan, Iansui, LXGW WenKai TC, Noto Serif TC, Noto Sans TC |
+| 중국어 번체 | 6 | Huninn, 清松手寫體 1, Iansui, LXGW WenKai TC, Noto Serif TC, Noto Sans TC |
 | 중국어 간체 | 8 | ChillRound F, LXGW WenKai GB, LXGW Marker Gothic, ZCOOL KuaiLe, Noto Serif SC, Noto Sans SC, Xiaolai Regular, Yozai Light |
 | 스페인어·포르투갈어·독일어·프랑스어 | 각각 11 | Pretendard, 부산단디명조, 고운바탕과 공통 8종인 Nunito, Quicksand, Caveat, Patrick Hand, Shadows Into Light, Indie Flower, Kalam, Handlee |
 
@@ -79,7 +79,7 @@
 
 - [My Diary](https://play.google.com/store/apps/details?id=com.uvdev.my_diary)는 여러 손글씨를 제공한다. [10年日記](https://apps.apple.com/jp/app/id6746846382)는 설정에서 Klee One과 Zen Maru Gothic을 고를 수 있다. 이들 앱의 설치 실패 처리나 유료 범위는 확인하지 못했다.
 - [Android](https://developer.android.com/guide/playcore/feature-delivery/ux-guidelines)와 [Apple](https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/On_Demand_Resources_Guide/Tagging.html)의 필요할 때 받는 방식을 따른다. 설치 전에는 기기에서 읽을 수 있어야 한다.
-- [OFL 안내](https://openfontlicense.org/ofl-faq/)에 따라 앱 배포와 문서 삽입을 구분한다. ChenYuluoyan 원본은 견본 생성 중 오류가 있어 실제 기기 확인 전 수정본을 배포하지 않는다. Yozai는 일부 일본식 자형을 확인한다.
+- [OFL 안내](https://openfontlicense.org/ofl-faq/)에 따라 앱 배포와 문서 삽입을 구분한다. 清松手寫體 1은 원본과 저작권·이용허락 문구를 함께 제공한다. Yozai는 일부 일본식 자형을 확인한다.
 
 ## Clarifications
 

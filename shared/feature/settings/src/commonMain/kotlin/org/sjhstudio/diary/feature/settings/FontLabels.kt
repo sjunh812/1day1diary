@@ -11,8 +11,6 @@ import org.sjhstudio.diary.feature.settings.resources.font_name_busan_dandi_myeo
 import org.sjhstudio.diary.feature.settings.resources.font_name_caveat
 import org.sjhstudio.diary.feature.settings.resources.font_name_caveat_sample
 import org.sjhstudio.diary.feature.settings.resources.font_name_changwon_round
-import org.sjhstudio.diary.feature.settings.resources.font_name_chen_yuluoyan
-import org.sjhstudio.diary.feature.settings.resources.font_name_chen_yuluoyan_sample
 import org.sjhstudio.diary.feature.settings.resources.font_name_chill_round
 import org.sjhstudio.diary.feature.settings.resources.font_name_chill_round_sample
 import org.sjhstudio.diary.feature.settings.resources.font_name_gowun_batang
@@ -31,6 +29,8 @@ import org.sjhstudio.diary.feature.settings.resources.font_name_iansui
 import org.sjhstudio.diary.feature.settings.resources.font_name_iansui_sample
 import org.sjhstudio.diary.feature.settings.resources.font_name_indie_flower
 import org.sjhstudio.diary.feature.settings.resources.font_name_indie_flower_sample
+import org.sjhstudio.diary.feature.settings.resources.font_name_jason_handwriting_1
+import org.sjhstudio.diary.feature.settings.resources.font_name_jason_handwriting_1_sample
 import org.sjhstudio.diary.feature.settings.resources.font_name_kalam
 import org.sjhstudio.diary.feature.settings.resources.font_name_kalam_sample
 import org.sjhstudio.diary.feature.settings.resources.font_name_klee_one
@@ -106,7 +106,7 @@ internal fun fontDownloadSize(font: DiaryFont): String = when (font) {
     DiaryFont.HACHI_MARU_POP -> "4.2MB"
     DiaryFont.ZEN_OLD_MINCHO -> "5.2MB"
     DiaryFont.HUNINN -> "4.5MB"
-    DiaryFont.CHEN_YULUOYAN -> "9.1MB"
+    DiaryFont.JASON_HANDWRITING_1 -> "8.5MB"
     DiaryFont.IANSUI -> "9.0MB"
     DiaryFont.LXGW_WENKAI_TC -> "12.5MB"
     DiaryFont.NOTO_SERIF_TC -> "16.1MB"
@@ -162,7 +162,7 @@ internal fun DiaryFont.label(): StringResource = when (this) {
     DiaryFont.HACHI_MARU_POP -> Res.string.font_name_hachi_maru_pop
     DiaryFont.ZEN_OLD_MINCHO -> Res.string.font_name_zen_old_mincho
     DiaryFont.HUNINN -> Res.string.font_name_huninn
-    DiaryFont.CHEN_YULUOYAN -> Res.string.font_name_chen_yuluoyan
+    DiaryFont.JASON_HANDWRITING_1 -> Res.string.font_name_jason_handwriting_1
     DiaryFont.IANSUI -> Res.string.font_name_iansui
     DiaryFont.LXGW_WENKAI_TC -> Res.string.font_name_lxgw_wenkai_tc
     DiaryFont.NOTO_SERIF_TC -> Res.string.font_name_noto_serif_tc
@@ -222,7 +222,7 @@ internal fun DiaryFont.namePreview(korean: Boolean): DrawableResource? = when (t
 
     DiaryFont.HUNINN -> Res.drawable.font_name_huninn_sample
 
-    DiaryFont.CHEN_YULUOYAN -> Res.drawable.font_name_chen_yuluoyan_sample
+    DiaryFont.JASON_HANDWRITING_1 -> Res.drawable.font_name_jason_handwriting_1_sample
 
     DiaryFont.IANSUI -> Res.drawable.font_name_iansui_sample
 

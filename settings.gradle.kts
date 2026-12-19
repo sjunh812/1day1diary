@@ -46,7 +46,7 @@ include(":benchmarks")
 include(
     ":fonts:busan_dandi_myeongjo",
     ":fonts:caveat",
-    ":fonts:chen_yuluoyan",
+    ":fonts:jason_handwriting_1",
     ":fonts:chill_round",
     ":fonts:gowun_batang",
     ":fonts:hachi_maru_pop",

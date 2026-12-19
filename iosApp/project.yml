@@ -60,9 +60,9 @@ targets:
       - path: ../fonts/caveat/src/main/assets/fonts/caveat.ttf
         buildPhase: resources
         resourceTags: [caveat]
-      - path: ../fonts/chen_yuluoyan/src/main/assets/fonts/chen_yuluoyan.ttf
+      - path: ../fonts/jason_handwriting_1/src/main/assets/fonts/jason_handwriting_1.ttf
         buildPhase: resources
-        resourceTags: [chen_yuluoyan]
+        resourceTags: [jason_handwriting_1]
       - path: ../fonts/chill_round/src/main/assets/fonts/chill_round.ttf
         buildPhase: resources
         resourceTags: [chill_round]

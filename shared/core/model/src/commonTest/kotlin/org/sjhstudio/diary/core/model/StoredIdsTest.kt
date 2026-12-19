@@ -7,6 +7,12 @@ import kotlin.test.assertEquals
 // 바뀌면 이미 저장된 기록을 읽지 못해 시험으로 묶어 둠(헌법 I)
 class StoredIdsTest {
     @Test
+    fun traditional_chinese_preview_font_uses_its_replacement() {
+        assertEquals(DiaryFont.JASON_HANDWRITING_1, DiaryFont.fromId("chen_yuluoyan"))
+        assertEquals(DiaryFont.JASON_HANDWRITING_1, DiaryFont.fromId("jason_handwriting_1"))
+    }
+
+    @Test
     fun mood_ids_and_legacy_codes() {
         assertEquals(
             listOf(
@@ -116,7 +122,7 @@ class StoredIdsTest {
                 "hachi_maru_pop",
                 "zen_old_mincho",
                 "huninn",
-                "chen_yuluoyan",
+                "jason_handwriting_1",
                 "iansui",
                 "lxgw_wenkai_tc",
                 "noto_serif_tc",

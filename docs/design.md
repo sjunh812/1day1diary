@@ -357,7 +357,8 @@ Figma 부품은 같은 `종류`마다 `테마=라이트`·`테마=다크` 변형
 
 - **문자열**: 모듈마다 `composeResources/values`(영어), `values-ko`, `values-ja`, `values-zh`(번체), `values-b+zh+Hans`(간체), `values-es`, `values-pt`, `values-de`, `values-fr`에 같은 이름으로 둔다.
   Android 앱 껍데기(`composeApp/src/main/res`, 번체는 `values-b+zh+Hant`)와 iOS 앱 이름(`iosApp/iosApp/*.lproj/InfoPlist.strings`, 중국어는 `zh-Hant.lproj`·`zh-Hans.lproj`)도 같다. 빌드의 `stringResourceCheck`가 빠진 이름, 남는 이름, `%1$s` 자리가 다른 것을 잡는다.
-- **중국어 두 벌**: 간체 기기(`zh-Hans-*`)는 간체, 대만·홍콩·마카오와 문자 체계가 없는 중국어 기기(iOS 홍콩 `zh-HK`)는 번체다. Compose 리소스는 문자 체계 없는 기기 언어를 문자 체계 달린 폴더로 잇지 않고, 두 폴더가 다 문자 체계를 달면 그런 기기에서 두 폴더가 함께 걸려 앱이 꺼진다. 그래서 번체는 `values-zh`(문자 체계 없음), 간체는 `values-b+zh+Hans`에 둔다. Android 앱 껍데기와 iOS는 운영체제가 문자 체계를 채워 `b+zh+Hant`·`b+zh+Hans`, `zh-Hant.lproj`·`zh-Hans.lproj`로 둔다. 중국 본토에는 내지 않는다(`docs/release.md` 출시 국가).
+- **중국어 두 벌**. 앱 언어에 문자 체계가 있으면 지역과 관계없이 `Hans`는 간체, `Hant`는 번체로 표시한다. 문자 체계 없이 지역만 있는 `zh-CN`과 `zh-SG`는 간체로 표시한다. 대만·홍콩·마카오와 지역 없는 `zh`는 번체를 유지한다. 화면 문구, 날짜와 글꼴 목록에 같은 기준을 쓴다.
+  번역 원본은 번체 `values-zh`와 간체 `values-b+zh+Hans`에만 둔다. Compose가 문자 체계가 없는 중국어에서도 한 벌을 고를 수 있도록 빌드할 때 간체에서 `values-zh-rCN`과 `values-zh-rSG`를 만든다. 번체에서 `values-b+zh+Hant`도 만들어 `zh-Hant-CN`처럼 문자 체계를 명시하면 번체가 우선한다. Android 앱 껍데기와 iOS 앱 이름은 운영체제의 언어 판별을 따른다. 중국 본토에는 출시하지 않는다(`docs/release.md` 출시 국가).
 - **개수 문구**는 `plurals`로 둔다. 영어·스페인어·포르투갈어·독일어·프랑스어는 `one`·`other`, 한국어·일본어·중국어는 `other` 하나다. 없는 꼴(프랑스어 `many` 등)은 `other`를 쓴다. 숫자 둘이 든 문장은 앞 숫자로 꼴을 고른다. 다만 "N / M편"처럼 진행을 세는 문구는 낱말이 전체에 붙으므로 전체 수(M)로 고른다.
 - **숫자**: 자릿수 묶음과 소수점은 화면 언어를 따른다(1,284 · 1.284 · 1 284). 코드에서 쉼표를 직접 넣지 않고 `rememberDiaryCountFormat()`, `grouped()`, 화면 밖에서는 `groupedText()`를 쓴다. 파일 크기는 `sizeText()`다(2026-12-16).
 - **말투와 표기**

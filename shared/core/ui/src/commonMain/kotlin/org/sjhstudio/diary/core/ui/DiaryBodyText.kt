@@ -98,7 +98,7 @@ private val DiaryFont.metrics: DiaryFontMetrics?
         DiaryFont.HACHI_MARU_POP -> DiaryFontMetrics(1.160f, 0.288f, 0.720f, -0.122f)
         DiaryFont.ZEN_OLD_MINCHO -> DiaryFontMetrics(1.160f, 0.288f, 0.775f, -0.033f)
         DiaryFont.HUNINN -> DiaryFontMetrics(0.940f, 0.180f, 0.787f, -0.031f)
-        DiaryFont.CHEN_YULUOYAN -> DiaryFontMetrics(0.800f, 0.200f, 0.651f, 0.022f)
+        DiaryFont.JASON_HANDWRITING_1 -> DiaryFontMetrics(0.903f, 0.377f, 0.706f, -0.113f)
         DiaryFont.IANSUI -> DiaryFontMetrics(0.940f, 0.180f, 0.758f, -0.059f)
         DiaryFont.LXGW_WENKAI_TC -> DiaryFontMetrics(1.032f, 0.285f, 0.758f, -0.059f)
         DiaryFont.NOTO_SERIF_TC -> DiaryFontMetrics(1.151f, 0.286f, 0.806f, -0.042f)

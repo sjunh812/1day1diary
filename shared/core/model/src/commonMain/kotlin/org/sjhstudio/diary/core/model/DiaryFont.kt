@@ -29,7 +29,7 @@ enum class DiaryFont(val id: String, val exportable: Boolean = true) {
     HACHI_MARU_POP("hachi_maru_pop"),
     ZEN_OLD_MINCHO("zen_old_mincho"),
     HUNINN("huninn"),
-    CHEN_YULUOYAN("chen_yuluoyan"),
+    JASON_HANDWRITING_1("jason_handwriting_1"),
     IANSUI("iansui"),
     LXGW_WENKAI_TC("lxgw_wenkai_tc"),
     NOTO_SERIF_TC("noto_serif_tc"),
@@ -85,7 +85,7 @@ enum class DiaryFont(val id: String, val exportable: Boolean = true) {
         private val traditional = listOf(
             SYSTEM,
             HUNINN,
-            CHEN_YULUOYAN,
+            JASON_HANDWRITING_1,
             IANSUI,
             LXGW_WENKAI_TC,
             NOTO_SERIF_TC,
@@ -133,6 +133,7 @@ enum class DiaryFont(val id: String, val exportable: Boolean = true) {
         private val RENAMED =
             listOf("cafe24_surround", "line_seed", "binggrae", "hyemin").associateWith { "changwon_round" } +
                 mapOf(
+                    "chen_yuluoyan" to "jason_handwriting_1",
                     "gowun_dodum" to "hakgyoansim_badasseugi",
                     "gmarket_sans" to "hakgyoansim_badasseugi",
                     "maru_buri" to "busan_dandi_myeongjo",

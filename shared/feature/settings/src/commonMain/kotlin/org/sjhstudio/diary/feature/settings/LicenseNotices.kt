@@ -59,7 +59,7 @@ internal val FONT_NOTICES: List<FontLicenseNotice> =
         FontLicenseNotice(DiaryFont.HACHI_MARU_POP, FontLicense.OFL, "hachi_maru_pop.txt"),
         FontLicenseNotice(DiaryFont.ZEN_OLD_MINCHO, FontLicense.OFL, "zen_old_mincho.txt"),
         FontLicenseNotice(DiaryFont.HUNINN, FontLicense.OFL, "huninn.txt"),
-        FontLicenseNotice(DiaryFont.CHEN_YULUOYAN, FontLicense.OFL, "chen_yuluoyan.txt"),
+        FontLicenseNotice(DiaryFont.JASON_HANDWRITING_1, FontLicense.OFL, "jason_handwriting_1.txt"),
         FontLicenseNotice(DiaryFont.IANSUI, FontLicense.OFL, "iansui.txt"),
         FontLicenseNotice(DiaryFont.LXGW_WENKAI_TC, FontLicense.OFL, "lxgw_wenkai_tc.txt"),
         FontLicenseNotice(DiaryFont.NOTO_SERIF_TC, FontLicense.OFL, "noto_serif_tc.txt"),

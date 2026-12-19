@@ -56,6 +56,9 @@ class DeviceTestCase: XCTestCase {
         var tries = 0
         while !target.waitForExistence(timeout: tries == 0 ? 5 : 1), tries < 12 { dragUp(); tries += 1 }
         guard target.exists else { XCTFail("못 찾음: \(prefix)"); shot("missing-\(prefix)"); return }
+        // 떠 있는 탭 뒤에 걸친 줄은 눌러도 탭이 선택되므로 먼저 위로 올림
+        let home = element("홈")
+        if home.exists, target.frame.midY >= home.frame.minY { dragUp() }
         while !target.isHittable, tries < 20 { dragUp(); tries += 1 }
         target.tap()
     }

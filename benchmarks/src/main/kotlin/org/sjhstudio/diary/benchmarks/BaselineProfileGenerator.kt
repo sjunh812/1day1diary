@@ -56,14 +56,7 @@ class BaselineProfileGenerator {
         pressHome()
         startActivityAndWait()
         waitForTabs()
-        // 태블릿은 오른쪽 상세 칸도 스크롤되어 가장 긴 칸을 목록으로 봄
-        val list = checkNotNull(device.wait(Until.findObjects(By.scrollable(true)), TIMEOUT)?.maxByOrNull { it.visibleBounds.height() }) {
-            "목록을 찾지 못했다"
-        }
-        // 가장자리에서 시작하면 시스템 뒤로 가기 몸짓이 됨
-        list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
-        repeat(FLINGS) { list.fling(Direction.DOWN) }
-        repeat(FLINGS) { list.fling(Direction.UP) }
+        device.scrollHomeList(FLINGS, TIMEOUT)
         checkNotNull(device.wait(Until.findObject(By.textContains(SAMPLE_ENTRY)), TIMEOUT)) { "견본 일기를 찾지 못했다" }.click()
         check(device.wait(Until.hasObject(By.desc(DETAIL_EDIT)), TIMEOUT)) { "상세가 열리지 않았다" }
         device.waitForIdle()

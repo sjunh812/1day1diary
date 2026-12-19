@@ -34,5 +34,7 @@ class StartupBenchmark {
     ) {
         pressHome()
         startActivityAndWait()
+        // 첫 화면이 뜬 직후 추적을 끝내면 reportFullyDrawn 이후의 프레임이 빠질 수 있음
+        device.waitForIdle()
     }
 }

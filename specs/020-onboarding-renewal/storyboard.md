@@ -5,7 +5,7 @@
 | 장면과 파일 | 첫 화면 | 동작과 마무리 | 재생 시간 |
 |---|---|---|---|
 | 신규 1 [기분 일기](../../shared/feature/welcome/src/commonMain/composeResources/files/onboarding_journal.json) | 동그란 기분 네 가지 | 26~33프레임에 노란 눈웃음이 살짝 눌린다. 33~67프레임에 같은 그림이 곡선을 그리며 펼친 일기장 오른쪽 페이지에 내려앉는다. 74~91프레임에 표정 옆에 저장 표시가 그려진다. | 3.70초 |
-| 신규 2·이전 2 [여러 사진](../../shared/feature/welcome/src/commonMain/composeResources/files/onboarding_album.json) | 양끝에 다음 사진 일부가 보인다. 사진은 액자 여백만 남기고 사진과 선택 표시에 외곽선을 두지 않는다 | 배와 나무 사진을 고른 뒤 31~49프레임에 한 칸 밀어 노을 사진도 고른다. 68~93프레임에 선택한 사진들이 부채꼴로 포개진다. | 3.67초 |
+| 신규 2·이전 2 [여러 사진](../../shared/feature/welcome/src/commonMain/composeResources/files/onboarding_album.json) | 양끝에 다음 사진 일부가 보인다. 사진에는 얇은 액자 선을 두고 선택 표시에는 외곽선을 두지 않는다 | 배와 나무 사진을 고른 뒤 31~49프레임에 한 칸 밀어 노을 사진도 고른다. 68~93프레임에 선택한 사진들이 부채꼴로 포개진다. | 3.67초 |
 | 신규 3 [기분 달력](../../shared/feature/welcome/src/commonMain/composeResources/files/onboarding_month.json) | 고리 두 개와 일곱 열, 다섯 주가 보이는 달력 | 6프레임부터 기록한 날에만 0.1초 간격으로 표정이 나타난다. 마지막 표정이 자리를 잡으면 한 달 전체를 1.3초간 보여준다. | 3.53초 |
 | 신규 4·이전 1 [사진 백업](../../shared/feature/welcome/src/commonMain/composeResources/files/onboarding_backup.json) | 기분, 사진, 본문 순으로 배치한 휴대폰과 구름 | 글과 사진 사본이 호를 그리며 날아간다. 원본은 남기고 백업 완료 표시는 생략한다. | 3.20초 |
 | 이전 3 [날씨와 장소](../../shared/feature/welcome/src/commonMain/composeResources/files/onboarding_weather.json) | 해와 구름, 위치 핀과 두 입력칸 | 구름은 두 모드 모두 테두리 없이 흰색으로 채운다. 처음부터 두 아이콘 뒤에 입력칸이 보인다. 날씨와 장소 순으로 칸이 좁아지며 내용이 채워진다. 실제 위치는 읽지 않는다. | 3.30초 |

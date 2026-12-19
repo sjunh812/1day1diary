@@ -404,7 +404,7 @@ def album():
             scale1 = static([100, 100, 100])
         c.layer(
             "사진",
-            picture([0, 2, 1, 3][i]) + [box(0, 0, 96, 104, 11, "line")],
+            picture([0, 2, 1, 3][i]) + [card(0, 0, 96, 104, 11)],
             pos=p,
             scale=scale1,
             rotation=keys([(68, 0), (93, angle)], EASE),
@@ -468,11 +468,11 @@ def weather():
     # 아이콘에서 줄로 시선을 옮긴다.
     cloud = group([path(CLOUD, 1.5, -14, -8), fill("@weatherCloud")])
     c.layer(
-        "날씨", [cloud, disc(-4, -5, 12, "moodB")], pos=xy((9, 68, 69), (30, 85, 69)), scale=scale((9, 110), (30, 100))
+        "날씨", [cloud, disc(-3, -4, 9.5, "moodB")], pos=xy((9, 68, 69), (30, 85, 69)), scale=scale((9, 110), (30, 100))
     )
     pin = [
         disc(0, -4, 4, "sunken"),
-        area("M 0 15 C -3 11 -11 3 -11 -4 C -11 -19 11 -19 11 -4 C 11 3 3 11 0 15 Z", "accentText", 82),
+        area("M -1 13.6 C -4 9.8 -11 2.5 -11 -4 C -11 -19 11 -19 11 -4 C 11 2.5 4 9.8 1 13.6 C 0.5 14.2 -0.5 14.2 -1 13.6 Z", "accentText", 82),
     ]
     c.layer("장소", pin, pos=xy((40, 71, 139), (60, 88, 135), (66, 88, 139)), scale=scale((40, 110), (60, 100)))
     for y, a, w, start, end in [(69, 28, 72, 9, 30), (139, 63, 92, 40, 60)]:

@@ -171,37 +171,43 @@ class StoreBilling(
     private val currentPlusKnown: Boolean
         get() = state.known.value && (state.plan.value != Plan.PLUS || _plusProduct.value != null)
 
-    override suspend fun buy(id: ProductId): PurchaseResult = try {
-        // 재설치 직후면 계정 구매부터 가져오고, Plus인데 상품을 모르면 스토어에 물음
-        if (!state.known.value) recover()
-        if (!currentPlusKnown) refresh()
-        // 월 구독자가 1년을 사면 월 구독을 바꿈
-        val upgrade = id == ProductId.PLUS_YEARLY && _plusProduct.value == ProductId.PLUS_MONTHLY
-        when {
-            // 지금 구독을 모르면 사지 않음. 바꾸기 없이 사면 두 구독이 함께 결제될 수 있음
-            !currentPlusKnown -> PurchaseResult.FAILED
-
-            // 이미 그 혜택이 있으면 다시 결제하지 않음. 1년 구독자가 1개월이나 광고 제거를 또 사지 않게
-            state.plan.value.includes(id) && !upgrade -> PurchaseResult.DONE
-
-            else -> {
-                val replacing = StoreIds.productOf(ProductId.PLUS_MONTHLY).takeIf { upgrade }
-                onUpdate(client.purchase(StoreIds.productOf(id), replacing))
-                // 산 상품이 실제로 켜졌을 때만 성공. Plus는 요금제가 이미 Plus여도 그 상품으로 바뀌었는지 봄
-                val done = if (id != ProductId.AD_FREE) _plusProduct.value == id else state.plan.value.includes(id)
-                if (done) PurchaseResult.DONE else PurchaseResult.FAILED
-            }
+    override suspend fun buy(id: ProductId): PurchaseResult {
+        // 월간에서 연간으로 바꿀 때는 Plus 권한만으로 구독 변경을 확인할 수 없음
+        fun purchaseResult(): PurchaseResult {
+            val active = if (id == ProductId.AD_FREE) state.plan.value.includes(id) else _plusProduct.value == id
+            return if (active) PurchaseResult.DONE else PurchaseResult.FAILED
         }
-    } catch (e: StoreFailure) {
-        when (e.reason) {
-            StoreFailure.Reason.CANCELLED -> PurchaseResult.CANCELLED
 
-            StoreFailure.Reason.PENDING -> PurchaseResult.PENDING
+        return try {
+            // 재설치 직후면 계정 구매부터 가져오고, Plus인데 상품을 모르면 스토어에 물음
+            if (!state.known.value) recover()
+            if (!currentPlusKnown) refresh()
+            // 월 구독자가 1년을 사면 월 구독을 바꿈
+            val upgrade = id == ProductId.PLUS_YEARLY && _plusProduct.value == ProductId.PLUS_MONTHLY
+            when {
+                // 지금 구독을 모르면 사지 않음. 바꾸기 없이 사면 두 구독이 함께 결제될 수 있음
+                !currentPlusKnown -> PurchaseResult.FAILED
 
-            // 재설치 뒤 구매를 못 가져온 채 다시 산 경우. 돈을 또 받지 않고 구매를 가져옴
-            StoreFailure.Reason.ALREADY_OWNED -> restore().takeIf { it == PurchaseResult.DONE } ?: PurchaseResult.FAILED
+                // 이미 그 혜택이 있으면 다시 결제하지 않음. 1년 구독자가 1개월이나 광고 제거를 또 사지 않게
+                state.plan.value.includes(id) && !upgrade -> PurchaseResult.DONE
 
-            StoreFailure.Reason.OTHER -> PurchaseResult.FAILED
+                else -> {
+                    val replacing = StoreIds.productOf(ProductId.PLUS_MONTHLY).takeIf { upgrade }
+                    onUpdate(client.purchase(StoreIds.productOf(id), replacing))
+                    purchaseResult()
+                }
+            }
+        } catch (e: StoreFailure) {
+            when (e.reason) {
+                StoreFailure.Reason.CANCELLED -> PurchaseResult.CANCELLED
+
+                StoreFailure.Reason.PENDING -> PurchaseResult.PENDING
+
+                // 재설치 뒤 구매를 못 가져온 채 다시 산 경우. 돈을 또 받지 않고 구매를 가져옴
+                StoreFailure.Reason.ALREADY_OWNED -> if (restore() == PurchaseResult.DONE) purchaseResult() else PurchaseResult.FAILED
+
+                StoreFailure.Reason.OTHER -> PurchaseResult.FAILED
+            }
         }
     }
 

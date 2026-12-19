@@ -204,6 +204,39 @@ class StoreBillingTest {
     }
 
     @Test
+    fun restoring_only_ad_free_does_not_confirm_a_yearly_purchase() = runTest {
+        val billing = billing(Plan.AD_FREE)
+        store.accountOwned = setOf(StoreIds.AD_FREE_ENTITLEMENT)
+        store.failNext = StoreFailure.Reason.ALREADY_OWNED
+
+        assertEquals(PurchaseResult.FAILED, billing.buy(ProductId.PLUS_YEARLY))
+        assertEquals(Plan.AD_FREE, billing.plan.value)
+    }
+
+    @Test
+    fun restoring_monthly_does_not_confirm_a_yearly_upgrade() = runTest {
+        val billing = billing()
+        store.owned = setOf(StoreIds.PLUS_ENTITLEMENT)
+        store.plusFrom = StoreIds.PLUS_MONTHLY_PRODUCT
+        billing.refresh()
+        store.failNext = StoreFailure.Reason.ALREADY_OWNED
+
+        assertEquals(PurchaseResult.FAILED, billing.buy(ProductId.PLUS_YEARLY))
+        assertEquals(ProductId.PLUS_MONTHLY, billing.plusProduct.value)
+    }
+
+    @Test
+    fun restoring_the_requested_yearly_product_confirms_the_purchase() = runTest {
+        val billing = billing()
+        store.accountOwned = setOf(StoreIds.PLUS_ENTITLEMENT)
+        store.plusFrom = StoreIds.PLUS_PRODUCT
+        store.failNext = StoreFailure.Reason.ALREADY_OWNED
+
+        assertEquals(PurchaseResult.DONE, billing.buy(ProductId.PLUS_YEARLY))
+        assertEquals(ProductId.PLUS_YEARLY, billing.plusProduct.value)
+    }
+
+    @Test
     fun already_owned_but_nothing_to_restore_is_a_failure() = runTest {
         val billing = billing()
         store.failNext = StoreFailure.Reason.ALREADY_OWNED

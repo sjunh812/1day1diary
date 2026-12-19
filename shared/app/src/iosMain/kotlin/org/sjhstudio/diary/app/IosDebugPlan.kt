@@ -47,7 +47,7 @@ internal fun applyDebugTools() {
                                 setTitle(title)
                                 setBody(body)
                             }
-                            val request = UNNotificationRequest.requestWithIdentifier("dev." + tool.name, content, null)
+                            val request = UNNotificationRequest.requestWithIdentifier(tool.notificationId(), content, null)
                             UNUserNotificationCenter.currentNotificationCenter().addNotificationRequest(request) { error ->
                                 continuation.resume(if (error == null) ToolResult.SENT else ToolResult.FAILED)
                             }
@@ -56,4 +56,11 @@ internal fun applyDebugTools() {
             }
         }
     )
+}
+
+internal fun DevTool.notificationId(): String = "dev.$name"
+
+internal fun isPreviewWriteReminder(identifier: String): Boolean = when (identifier) {
+    DevTool.REMINDER.notificationId(), DevTool.REMINDER_WRITTEN.notificationId(), DevTool.STREAK.notificationId() -> true
+    else -> false
 }

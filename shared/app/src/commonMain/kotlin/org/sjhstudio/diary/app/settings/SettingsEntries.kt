@@ -144,7 +144,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     entry<WriteConvenienceKey>(metadata = FullScreenEntry) { ConvenienceSettingsRoute(onBack = pop) }
     entry<LockSettingsKey>(metadata = SettingsDetailPane) { LockSettingsRoute(onBack = pop) }
     entry<MigrationReportKey>(metadata = SettingsDetailPane) { MigrationReportPage(onBack = pop) }
-    entry<DeveloperKey> {
+    entry<DeveloperKey>(metadata = FullScreenEntry) {
         val tools = getKoin().getOrNull<DeveloperTools>()
         if (tools != null) DeveloperScreen(tools, pop) else LaunchedEffect(Unit) { pop() }
     }

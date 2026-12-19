@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.model.ProductId
@@ -36,6 +37,10 @@ interface PlanRepository {
      * 그래야 산 사람에게 광고나 Plus 권유가 스치지 않음
      */
     val confirmed: Flow<Plan?> get() = combine(plan, known) { plan, known -> plan.takeIf { known } }
+
+    /** 임시 요금제로 실제 광고 요청을 허용하지 않도록 별도로 판단 */
+    val allowsAds: Flow<Boolean> get() = confirmed.map { it?.showsAds == true }
+    val allowsAdsNow: Boolean get() = confirmedNow?.showsAds == true
 
     /** 저장된 꾸미기를 지워도 되는 요금제. 임시 선택은 저장값을 바꾸지 않는다. */
     val planForLookReset: Flow<Plan?> get() = confirmed

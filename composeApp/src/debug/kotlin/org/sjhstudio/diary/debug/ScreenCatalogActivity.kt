@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,10 +22,12 @@ import org.sjhstudio.diary.app.navigation.SettingsKey
 import org.sjhstudio.diary.app.scaffold.AppScaffold
 import org.sjhstudio.diary.core.data.photo.ThumbnailRepository
 import org.sjhstudio.diary.core.designsystem.component.DiaryEntryRow
+import org.sjhstudio.diary.core.designsystem.component.LocalReduceMotion
 import org.sjhstudio.diary.core.designsystem.component.ProvideScreenGutter
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.ui.DiaryPhotoCell
 import org.sjhstudio.diary.core.ui.ProvideDiaryImageLoader
+import org.sjhstudio.diary.core.ui.observeReduceMotion
 import org.sjhstudio.diary.feature.lock.LockSettingsRoute
 import org.sjhstudio.diary.feature.welcome.OnboardingScreen
 
@@ -47,13 +50,15 @@ class ScreenCatalogActivity : ComponentActivity() {
         val screen = intent.getStringExtra(EXTRA_SCREEN)
         setContent {
             DiaryTheme(darkTheme = isSystemInDarkTheme()) {
-                when (screen) {
-                    PHOTO_CELL -> PhotoCellSample()
-                    LOCK_SETTINGS -> LockSettingsRoute(onBack = ::finish)
-                    SETTINGS -> ProvideScreenGutter { AppScaffold(startTab = SettingsKey) }
-                    ONBOARDING_NEW, ONBOARDING_UPDATED -> OnboardingScreen(updated = screen == ONBOARDING_UPDATED, onFinish = ::finish)
-                    null -> finish()
-                    else -> DevSamples.Show(screen, intent.getStringExtra(EXTRA_INTRO), ::finish)
+                CompositionLocalProvider(LocalReduceMotion provides observeReduceMotion()) {
+                    when (screen) {
+                        PHOTO_CELL -> PhotoCellSample()
+                        LOCK_SETTINGS -> LockSettingsRoute(onBack = ::finish)
+                        SETTINGS -> ProvideScreenGutter { AppScaffold(startTab = SettingsKey) }
+                        ONBOARDING_NEW, ONBOARDING_UPDATED -> OnboardingScreen(updated = screen == ONBOARDING_UPDATED, onFinish = ::finish)
+                        null -> finish()
+                        else -> DevSamples.Show(screen, intent.getStringExtra(EXTRA_INTRO), ::finish)
+                    }
                 }
             }
         }

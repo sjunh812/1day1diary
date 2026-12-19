@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -149,7 +149,7 @@ private fun Options(title: String, labels: List<String>, selected: Int, choose: 
         PhraseText(
             title,
             DiaryTheme.typography.body.copy(color = DiaryTheme.colors.textSecondary),
-            Modifier.width(DiarySpacing.x10 * 2).align(Alignment.CenterVertically)
+            Modifier.widthIn(min = DiarySpacing.x10 * 2).align(Alignment.CenterVertically)
         )
         labels.forEachIndexed { index, label -> DiaryChip(label, index == selected, { choose(index) }, role = Role.RadioButton) }
     }

@@ -17,6 +17,8 @@ internal class PreviewPlans(private val real: PlanRepository, scope: CoroutineSc
         .stateInSafely(scope, SharingStarted.Eagerly, initial != null || real.known.value)
     override val confirmed = combine(real.confirmed, selected) { original, forced -> forced ?: original }
     override val confirmedNow get() = selected.value ?: real.confirmedNow
+    override val allowsAds = combine(real.allowsAds, selected) { allowed, forced -> allowed && forced?.showsAds != false }
+    override val allowsAdsNow get() = real.allowsAdsNow && selected.value?.showsAds != false
     override val planForLookReset = combine(real.planForLookReset, selected) { original, forced -> original.takeIf { forced == null } }
 
     fun choose(value: Plan) {

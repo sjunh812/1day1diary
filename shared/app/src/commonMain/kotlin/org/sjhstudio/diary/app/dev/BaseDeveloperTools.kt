@@ -22,6 +22,8 @@ abstract class BaseDeveloperTools(
     override fun choosePlan(value: Plan) = setPlan(value)
 
     override suspend fun chooseUpdate(value: DevUpdate): ToolResult {
+        // 같은 스토어를 다시 골라도 이미 받은 업데이트와 재시작 안내를 유지
+        if (value == DevUpdate.REAL && update.value == value) return ToolResult.DONE
         val checked = koin.get<AppUpdateRepository>().switchSource { setUpdate(value) }
         return if (checked) ToolResult.DONE else ToolResult.FAILED
     }

@@ -5,8 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +21,7 @@ import org.sjhstudio.diary.core.data.PlanRepository
 import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.designsystem.component.DiaryPresentationHost
+import org.sjhstudio.diary.core.designsystem.component.LocalReduceMotion
 import org.sjhstudio.diary.core.designsystem.component.ProvideScreenGutter
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.AppSettings
@@ -28,8 +29,8 @@ import org.sjhstudio.diary.core.model.ReminderText
 import org.sjhstudio.diary.core.model.ThemeMode
 import org.sjhstudio.diary.core.platform.AppFiles
 import org.sjhstudio.diary.core.platform.BackupAlertPoster
+import org.sjhstudio.diary.core.ui.observeReduceMotion
 import org.sjhstudio.diary.core.ui.rememberThemeBrand
-import org.sjhstudio.diary.feature.welcome.title
 import org.sjhstudio.diary.helper.AlarmReceiver
 import org.sjhstudio.diary.helper.StreakReminderReceiver
 
@@ -68,7 +69,9 @@ class DevModeActivity : ComponentActivity() {
                 brand = rememberThemeBrand(settings.theme, customAllowed = plan.customTheme)
             ) {
                 DiaryPresentationHost(dark) {
-                    ProvideScreenGutter { DeveloperScreen(tools, ::finish) }
+                    CompositionLocalProvider(LocalReduceMotion provides observeReduceMotion()) {
+                        ProvideScreenGutter { DeveloperScreen(tools, ::finish) }
+                    }
                 }
             }
         }

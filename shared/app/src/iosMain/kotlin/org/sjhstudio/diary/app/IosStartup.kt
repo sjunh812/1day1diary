@@ -158,11 +158,16 @@ fun systemPromptEnded() = SystemPrompt.ended()
  * 사용자가 알림을 누름
  * 쓰기 알림·연속 알림이면 쓰기 화면 열기. 잠겨 있으면 잠금을 푼 뒤에 열림
  */
+@OptIn(ExperimentalNativeApi::class)
 fun onNotificationTapped(identifier: String) {
-    if (IosReminderScheduler.isWriteReminder(identifier) || identifier == IosStreakReminderScheduler.REQUEST_ID) {
+    if (opensWriteScreen(identifier, Platform.isDebugBinary)) {
         KoinPlatform.getKoin().get<AppLaunch>().requestWrite()
     }
 }
+
+internal fun opensWriteScreen(identifier: String, debug: Boolean): Boolean = IosReminderScheduler.isWriteReminder(identifier) ||
+    identifier == IosStreakReminderScheduler.REQUEST_ID ||
+    (debug && isPreviewWriteReminder(identifier))
 
 /** 시스템의 남은 시간이 끝날 때 Swift가 멈출 수 있게 돌려줌 */
 class BackupTaskHandle internal constructor(private val job: Job) {

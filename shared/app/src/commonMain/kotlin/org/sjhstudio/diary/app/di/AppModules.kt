@@ -345,7 +345,7 @@ private val diaryDataModule =
         // 개발 빌드가 요금제를 바꿔 끼울 수 있게 부를 때마다 찾음
         single<DraftRepository> {
             val koin = getKoin()
-            DefaultDraftRepository(get(), get(), photoLimit = { koin.get<PlanRepository>().awaitConfirmed().photoLimit })
+            DefaultDraftRepository(get(), get(), photoLimit = { koin.get<PlanRepository>().forDiaryFiles.awaitConfirmed().photoLimit })
         }
         single<StatsRepository> { DefaultStatsRepository(get()) }
         single<TrashRepository> { DefaultTrashRepository(get(), get<AppFiles>().mediaDirectory.toPath()) }

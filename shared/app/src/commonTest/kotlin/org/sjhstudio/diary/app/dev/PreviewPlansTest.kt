@@ -22,18 +22,28 @@ class PreviewPlansTest {
         val plans = PreviewPlans(real, backgroundScope, null)
         plans.choose(Plan.PLUS)
         assertEquals(Plan.PLUS, plans.confirmedNow)
-        assertEquals(Plan.FREE, plans.forExport.awaitConfirmed())
+        assertEquals(Plan.FREE, plans.forDiaryFiles.awaitConfirmed())
         real.plan.value = Plan.PLUS
         plans.choose(Plan.FREE)
-        assertEquals(Plan.PLUS, plans.forExport.confirmed.first())
-        assertEquals(Plan.PLUS, plans.forExport.confirmedNow)
+        assertEquals(Plan.PLUS, plans.forDiaryFiles.confirmed.first())
+        assertEquals(Plan.PLUS, plans.forDiaryFiles.confirmedNow)
+    }
+
+    @Test
+    fun menu_preview_cannot_increase_the_draft_photo_limit() = runTest {
+        val real = FakePlanRepository(Plan.FREE)
+        val plans = PreviewPlans(real, backgroundScope, null)
+        plans.choose(Plan.PLUS)
+        assertEquals(Plan.FREE.photoLimit, plans.forDiaryFiles.awaitConfirmed().photoLimit)
+        real.plan.value = Plan.PLUS
+        assertEquals(Plan.PLUS.photoLimit, plans.forDiaryFiles.awaitConfirmed().photoLimit)
     }
 
     @Test
     fun explicit_export_test_plan_survives_menu_changes() = runTest {
         val plans = PreviewPlans(FakePlanRepository(Plan.FREE), backgroundScope, Plan.PLUS)
         plans.choose(Plan.FREE)
-        assertEquals(Plan.PLUS, plans.forExport.awaitConfirmed())
+        assertEquals(Plan.PLUS, plans.forDiaryFiles.awaitConfirmed())
     }
 
     @Test
@@ -78,7 +88,7 @@ class PreviewPlansTest {
     }
 
     @Test
-    fun an_unconfirmed_store_and_a_temporary_choice_do_not_reset_settings() = runTest {
+    fun look_reset_follows_store_expiry_even_during_a_menu_preview() = runTest {
         val real = FakePlanRepository(known = false)
         val plans = PreviewPlans(real, backgroundScope, null)
         assertEquals(false, plans.known.value)
@@ -90,7 +100,9 @@ class PreviewPlansTest {
         plans.choose(Plan.FREE)
         runCurrent()
         assertEquals(Plan.FREE, plans.confirmedNow)
-        assertNull(plans.planForLookReset.first())
-        assertEquals(Plan.PLUS, real.confirmedNow)
+        assertEquals(Plan.PLUS, plans.planForLookReset.first())
+        plans.choose(Plan.PLUS)
+        real.plan.value = Plan.FREE
+        assertEquals(Plan.FREE, plans.planForLookReset.first())
     }
 }

@@ -17,7 +17,7 @@ val exportFeatureModule =
             val fonts = get<FontInstaller>()
             ExportViewModel(
                 repository = get(),
-                plans = get<PlanRepository>().forExport,
+                plans = get<PlanRepository>().forDiaryFiles,
                 font = { settings.settings.first().bodyLook(settings.fontPreferences.language.value ?: "en", fonts::knownPath).font },
                 today = ::currentDate,
                 page = ::devicePageSize,

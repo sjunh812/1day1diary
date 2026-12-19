@@ -38,8 +38,8 @@ interface PlanRepository {
      */
     val confirmed: Flow<Plan?> get() = combine(plan, known) { plan, known -> plan.takeIf { known } }
 
-    /** 실제 파일을 만드는 내보내기에는 메뉴 미리보기의 권한을 쓰지 않는다. */
-    val forExport: PlanRepository get() = this
+    /** 일기 작성과 파일 내보내기는 메뉴 미리보기와 별도로 권한을 확인한다. */
+    val forDiaryFiles: PlanRepository get() = this
 
     /** 임시 요금제로 실제 광고 요청을 허용하지 않도록 별도로 판단 */
     val allowsAds: Flow<Boolean> get() = confirmed.map { it?.showsAds == true }

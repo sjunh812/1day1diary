@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.sjhstudio.diary.core.data.PlanRepository
 import org.sjhstudio.diary.core.model.Plan
@@ -14,8 +15,8 @@ internal class PreviewPlans(private val real: PlanRepository, scope: CoroutineSc
     // 실행 인자로 시작한 시험과 메뉴에서 고른 무료 미리보기는 광고 허용 조건이 다르다.
     private data class Selection(val plan: Plan?, val launchArgument: Boolean)
 
-    // 기존 iOS 자동화 시험은 실행 인자로 시작하고, 메뉴 선택은 내보내기 권한을 바꾸지 않는다.
-    override val forExport: PlanRepository = if (initial == null) {
+    // 기존 iOS 자동화 시험은 실행 인자로 시작하고, 메뉴 선택으로 사진 한도나 내보내기 권한을 바꾸지 않는다.
+    override val forDiaryFiles: PlanRepository = if (initial == null) {
         real
     } else {
         object : PlanRepository {
@@ -33,7 +34,9 @@ internal class PreviewPlans(private val real: PlanRepository, scope: CoroutineSc
     override val confirmedNow get() = choice.value.plan ?: real.confirmedNow
     override val allowsAds = combine(real.allowsAds, choice) { allowed, selection -> selection.allowsAds(allowed) }
     override val allowsAdsNow get() = choice.value.allowsAds(real.allowsAdsNow)
-    override val planForLookReset = combine(real.planForLookReset, selected) { original, forced -> original.takeIf { forced == null } }
+
+    // 실행 인자로 요금제를 지정한 경우를 제외하면 메뉴와 무관하게 실제 만료를 반영한다.
+    override val planForLookReset = if (initial == null) real.planForLookReset else flowOf(null)
 
     private fun Selection.allowsAds(allowed: Boolean) = (launchArgument || allowed) && plan?.showsAds != false
 

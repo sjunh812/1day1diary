@@ -417,30 +417,32 @@ def month():
     c = Comp("onboarding_month", 106)
     days = {
         0: "happy",
-        2: "good",
-        3: "quiet",
-        6: "good",
-        7: "good",
-        8: "calm",
+        1: "good",
+        4: "quiet",
+        5: "good",
+        7: "calm",
         10: "happy",
-        12: "calm",
+        13: "quiet",
         14: "good",
-        16: "quiet",
+        15: "happy",
+        16: "calm",
         17: "good",
         19: "happy",
-        21: "good",
-        22: "quiet",
-        23: "calm",
-        25: "happy",
-        26: "good",
+        22: "good",
+        24: "quiet",
+        25: "good",
+        26: "calm",
+        27: "good",
         29: "happy",
     }
+    next_frame = 6
     for j in range(30):
         idx = j + 2
         x = 54 + 30 * (idx % 7)
         y = 66 + 26 * (idx // 7)
         if j in days:
-            a = 6 + round(j * 2.48)
+            a = next_frame
+            next_frame += 3
             c.layer(
                 "기분",
                 mood(10, days[j]),

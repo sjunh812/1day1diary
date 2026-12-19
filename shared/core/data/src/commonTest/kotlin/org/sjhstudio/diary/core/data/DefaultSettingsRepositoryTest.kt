@@ -21,6 +21,21 @@ class DefaultSettingsRepositoryTest {
     private val repository = DefaultSettingsRepository(SettingsStore(InMemoryDataStore<Preferences>(emptyPreferences())))
 
     @Test
+    fun languages_sharing_a_catalogue_keep_separate_choices() = runTest {
+        repository.setFont(DiaryFont.GOWUN_BATANG)
+        repository.fontPreferences.select("de", DiaryFont.SYSTEM)
+        repository.fontPreferences.select("es", DiaryFont.DEFAULT)
+        repository.fontPreferences.select("ja", DiaryFont.KLEE_ONE)
+        repository.fontPreferences.select("es", DiaryFont.KLEE_ONE)
+
+        val now = repository.settings.first()
+        assertEquals(DiaryFont.SYSTEM, now.fontFor("de"))
+        assertEquals(DiaryFont.DEFAULT, now.fontFor("es"))
+        assertEquals(DiaryFont.GOWUN_BATANG, now.fontFor("fr"))
+        assertEquals(DiaryFont.KLEE_ONE, now.fontFor("ja"))
+    }
+
+    @Test
     fun each_setter_changes_only_its_value() = runTest {
         repository.setFont(DiaryFont.NANUM_CHEER)
         repository.setBodyTextSize(BodyTextSize.LARGE)

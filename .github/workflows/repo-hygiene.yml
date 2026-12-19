@@ -16,7 +16,7 @@ concurrency:
 env:
   GITLEAKS_VERSION: 8.30.1
   GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
-  # 지금 저장소에서 가장 큰 글꼴이 12.3MB다. 이보다 큰 파일은 저장소에 넣기 전에 다시 생각한다.
+  # 15MiB를 넘는 중국어 글꼴 5개만 check-large-files.py에서 경로와 원본 해시를 확인한다.
   MAX_FILE_KB: 15360
 
 jobs:

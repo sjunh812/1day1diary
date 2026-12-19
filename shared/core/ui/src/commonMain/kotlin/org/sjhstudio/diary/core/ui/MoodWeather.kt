@@ -85,11 +85,11 @@ fun MoodFace(mood: Mood, size: Dp, modifier: Modifier = Modifier, contentDescrip
 /** 밖으로 그림이 넘치면 잘리는 곳에서는 붓 자국과 장식까지 칸 안에 담는다. */
 @Composable
 fun FramedMoodFace(mood: Mood, size: Dp) {
-    MoodFaceContent(mood, size, size, Modifier, null)
+    MoodFaceContent(mood, size, size)
 }
 
 @Composable
-private fun MoodFaceContent(mood: Mood, size: Dp, artSize: Dp, modifier: Modifier, contentDescription: String?) {
+private fun MoodFaceContent(mood: Mood, size: Dp, artSize: Dp, modifier: Modifier = Modifier, contentDescription: String? = null) {
     val colors = DiaryTheme.colors
     val dark = colors.canvas.luminance() < DARK_LUMINANCE
     val look = LocalMoodLook.current
@@ -118,7 +118,7 @@ private fun MoodFaceContent(mood: Mood, size: Dp, artSize: Dp, modifier: Modifie
 
 /** 클레이 얼굴은 겹을 쌓아 그림. 머리는 기분 색, 얼굴과 코는 고른 피부톤을 흰 그림에 곱함 */
 @Composable
-private fun ClayFace(look: ShownMoodLook, mood: Mood, artSize: Dp, contentDescription: String?, modifier: Modifier) {
+private fun ClayFace(look: ShownMoodLook, mood: Mood, artSize: Dp, contentDescription: String?, modifier: Modifier = Modifier) {
     val hair = DiaryTheme.colors.mood.of(mood)
     val small = smallArt(artSize)
     val layers = remember(look, mood, small) { look.clayLayers(mood, small) }

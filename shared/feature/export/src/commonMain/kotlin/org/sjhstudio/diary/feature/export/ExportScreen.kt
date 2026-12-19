@@ -111,7 +111,6 @@ import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.core.ui.rememberShareFile
 import org.sjhstudio.diary.core.ui.rememberSystemDialog
-import org.sjhstudio.diary.core.ui.rememberToday
 import org.sjhstudio.diary.feature.export.resources.Res
 import org.sjhstudio.diary.feature.export.resources.export_action
 import org.sjhstudio.diary.feature.export.resources.export_action_one
@@ -189,7 +188,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
     val plus by viewModel.plus.collectAsStateWithLifecycle()
     val plusSheet by viewModel.plusSheet.collectAsStateWithLifecycle()
     val text = rememberExportText()
-    val today = rememberToday()
+    val today = choice.referenceDate
     val period = exportTitle(choice.range, text, today, summary?.period)
     // PDF는 종이라 다크에서도 라이트 테마 색
     val accent = DiaryTheme.brand.light.accent

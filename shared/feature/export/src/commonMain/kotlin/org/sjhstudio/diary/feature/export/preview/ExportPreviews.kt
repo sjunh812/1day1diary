@@ -51,12 +51,12 @@ private fun Screen(choice: ExportChoice, count: Int?, plus: Boolean = false, fon
 
 @Composable
 private fun Export(dark: Boolean, count: Int?, format: ExportFormat = ExportFormat.PDF) = DiaryTheme(darkTheme = dark) {
-    Screen(ExportChoice(format = format), count)
+    Screen(ExportChoice(Today, format = format), count)
 }
 
 @Composable
 private fun Decorated(dark: Boolean, fontLeftOut: Boolean = false) = DiaryTheme(darkTheme = dark) {
-    Screen(ExportChoice(decorated = true, cover = ExportCover("바다 보러 간 겨울")), 12, plus = true, fontLeftOut = fontLeftOut)
+    Screen(ExportChoice(Today, decorated = true, cover = ExportCover("바다 보러 간 겨울")), 12, plus = true, fontLeftOut = fontLeftOut)
 }
 
 @Composable
@@ -79,7 +79,7 @@ private fun Working(dark: Boolean) = DiaryTheme(darkTheme = dark) { ExportWorkin
 
 @Composable
 private fun Single(dark: Boolean) = DiaryTheme(darkTheme = dark) {
-    Screen(ExportChoice(range = ExportRange.Single("a", Today)), 1)
+    Screen(ExportChoice(Today, range = ExportRange.Single("a", Today)), 1)
 }
 
 @Composable
@@ -135,7 +135,7 @@ private fun FontConfirm(dark: Boolean) = DiaryTheme(darkTheme = dark) {
 /** 무료 사용자가 책처럼 꾸미기를 누르면 뜨는 Plus 안내 */
 @Composable
 private fun PlusSheet(dark: Boolean) = DiaryTheme(darkTheme = dark) {
-    Screen(ExportChoice(decorated = true), 12, plusSheet = true)
+    Screen(ExportChoice(Today, decorated = true), 12, plusSheet = true)
 }
 
 @Preview(locale = "ko")

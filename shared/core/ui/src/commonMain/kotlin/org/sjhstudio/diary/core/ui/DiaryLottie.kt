@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalInspectionMode
 import io.github.alexzhirkevich.compottie.LottieCompositionSpec
 import io.github.alexzhirkevich.compottie.rememberLottieComposition
@@ -68,7 +69,9 @@ fun DiaryLottie(read: suspend () -> ByteArray, millis: Int, active: Boolean, mod
 @Composable
 private fun lottiePalette(): Map<String, Color> {
     val colors = DiaryTheme.colors
+    val dark = colors.canvas.luminance() < colors.textPrimary.luminance()
     return mapOf(
+        "@weatherCloud" to if (dark) colors.textSecondary else colors.surface,
         "@surface" to colors.surface,
         "@raised" to colors.raised,
         "@sunken" to colors.sunken,

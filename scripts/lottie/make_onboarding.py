@@ -464,7 +464,7 @@ def month():
 def weather():
     c = Comp("onboarding_weather", 99)
     # 아이콘에서 줄로 시선을 옮긴다.
-    cloud = group([path(CLOUD, 1.5, -14, -8), fill("@surface"), stroke("@textTertiary", 1.5, 66)])
+    cloud = group([path(CLOUD, 1.5, -14, -8), fill("@weatherCloud"), stroke("@textTertiary", 1.5, 66)])
     c.layer(
         "날씨", [cloud, disc(-4, -5, 12, "moodB")], pos=xy((9, 47, 69), (30, 85, 69)), scale=scale((9, 142), (30, 100))
     )

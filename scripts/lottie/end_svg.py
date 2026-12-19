@@ -12,7 +12,7 @@ import sys
 
 # 토큰별 표시 색. 겹치지 않게 첫 자리만 변경
 MARK = ["@surface", "@sunken", "@selected", "@line", "@accent", "@onAccent", "@textTertiary",
-        "@face", "@moodA", "@moodB", "@moodC", "@faceLine", "@textPrimary"]
+        "@face", "@moodA", "@moodB", "@moodC", "@faceLine", "@textPrimary", "@accentText", "@weatherCloud"]
 
 
 def mark_hex(token):

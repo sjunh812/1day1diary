@@ -177,6 +177,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastResult
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.DiaryWriteButton
+import org.sjhstudio.diary.core.designsystem.component.GlassBackdrop
 import org.sjhstudio.diary.core.designsystem.component.LocalGlassSource
 import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
@@ -555,7 +556,7 @@ private fun tabBarSpace(covers: MutableSet<Any>) = NavEntryDecorator<NavKey>(dec
                     drawRect(colors.line, topLeft = Offset(size.width, 0f), size = Size(edge, size.height))
                 }.background(colors.canvas)
         ) {
-            val glass = if (root != null && chrome != null) rememberHazeState() else null
+            val glass = if (root != null && chrome != null) GlassBackdrop.Content(rememberHazeState()) else null
             CompositionLocalProvider(LocalGlassSource provides glass, LocalTabBarSpace provides bottom) {
                 Box(Modifier.fillMaxSize().consumeWindowInsets(PaddingValues(bottom = bottom))) {
                     entry.Content()

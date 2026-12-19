@@ -38,6 +38,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -158,7 +160,11 @@ fun SearchRoute(initial: SearchFilter, selectedId: String?, onBack: () -> Unit, 
     val focus = remember { FocusRequester() }
     var focused by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (!focused && initial.isEmpty) focus.requestFocus()
+        if (!focused && initial.isEmpty) {
+            // 검색창을 먼저 그리고 키보드 요청은 다음 프레임으로 분리
+            withFrameNanos {}
+            focus.requestFocus()
+        }
         focused = true
     }
     SearchScreen(
@@ -263,7 +269,10 @@ internal fun SearchScreen(
     modifier: Modifier = Modifier,
     sheetOpen: () -> Boolean = { false }
 ) {
+    // 안내 문구와 로딩 화면은 검색창 아래에 고정된다. 결과 목록만 바 뒤로 스크롤된다.
+    val hasResults by remember(results) { derivedStateOf { results.itemCount > 0 } }
     DiaryPageScaffold(
+        contentBehindBar = !filter.isEmpty && hasResults,
         bar = {
             // 칩 아래 안쪽 여백을 검색창과 칩 사이와 같은 12로. 칩의 누르는 곳이 이미 6을 차지함
             Column(
@@ -311,7 +320,7 @@ internal fun SearchScreen(
                         icon = DiaryIcons.Search
                     )
 
-                results.itemCount > 0 -> Results(results, selectedId, previewStyle, list, top, onOpen)
+                hasResults -> Results(results, selectedId, previewStyle, list, top, onOpen)
 
                 refresh is LoadState.Error -> Box(Modifier.padding(top = top)) { LoadFailed(results::retry) }
 

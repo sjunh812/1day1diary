@@ -88,8 +88,16 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LightSheetTint
 
-/** 바 뒤로 비칠 내용. 상단 바와 하단 탭이 같은 것을 읽음. 없으면 바는 불투명 */
-val LocalGlassSource = staticCompositionLocalOf<HazeState?> { null }
+/** 단색 바탕은 화면을 복사해 흐리지 않고 같은 색을 바로 합성한다. */
+sealed interface GlassBackdrop {
+    data class Content(val state: HazeState) : GlassBackdrop
+    data object Canvas : GlassBackdrop
+}
+
+/** 상단 바와 하단 탭이 함께 읽는 배경. 없으면 유리를 불투명하게 그린다. */
+val LocalGlassSource = staticCompositionLocalOf<GlassBackdrop?> { null }
+
+private val GlassBackdrop?.haze: HazeState? get() = (this as? GlassBackdrop.Content)?.state
 
 /** 화면 위에 떠 있는 하단 탭이 가리는 높이. 스크롤 내용은 맨 아래에 이만큼 비움 */
 val LocalTabBarSpace = staticCompositionLocalOf { Dp.Hairline }
@@ -120,9 +128,9 @@ fun DiaryTopBarScaffold(
     header: @Composable () -> Unit = {},
     content: @Composable (top: Dp) -> Unit
 ) {
-    val source = LocalGlassSource.current ?: rememberHazeState()
+    val source = LocalGlassSource.current.haze ?: rememberHazeState()
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + DiarySpacing.tabTitleTop
-    CompositionLocalProvider(LocalGlassSource provides source, LocalTopBarSpace provides top) {
+    CompositionLocalProvider(LocalGlassSource provides GlassBackdrop.Content(source), LocalTopBarSpace provides top) {
         Box(modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {
             Layout(
                 content = {
@@ -172,15 +180,17 @@ fun DiaryPageEdge(scroll: ScrollableState) {
  * 바의 면은 내용이 밑으로 들어갈 때만 나타남. 스크롤은 [diaryPageScroll]이나 [DiaryPageEdge]로 알림
  * 바 높이는 글자 크기에 따라 달라져 먼저 재고, [content]는 그만큼 스크롤 안에서 위를 비움
  * [floating]은 내용 위에 떠 있는 아래쪽 부품. 바와 함께 내용을 유리로 읽음
+ * [contentBehindBar]는 내용이 바 뒤로 지나갈 수 있는 화면에서만 켠다.
  */
 @Composable
 fun DiaryPageScaffold(
     bar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     floating: @Composable BoxScope.() -> Unit = {},
+    contentBehindBar: Boolean = true,
     content: @Composable BoxScope.(top: Dp) -> Unit
 ) {
-    val source = rememberHazeState()
+    val source = if (contentBehindBar) GlassBackdrop.Content(rememberHazeState()) else GlassBackdrop.Canvas
     val edge = remember { PageEdge() }
     val surface = animateFloatAsState(if (edge.covered) 1f else 0f, tween(DiaryMotion.QUICK_MILLIS), label = "page edge")
     SubcomposeLayout(modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) { constraints ->
@@ -199,7 +209,8 @@ fun DiaryPageScaffold(
         val body =
             subcompose(PageSlot.Content) {
                 CompositionLocalProvider(LocalPageEdge provides edge) {
-                    Box(Modifier.fillMaxSize().hazeSource(source), contentAlignment = Alignment.TopCenter) { content(top) }
+                    val backdrop = if (source is GlassBackdrop.Content) Modifier.hazeSource(source.state) else Modifier
+                    Box(Modifier.fillMaxSize().then(backdrop), contentAlignment = Alignment.TopCenter) { content(top) }
                 }
             }.map { it.measure(constraints) }
         layout(constraints.maxWidth, constraints.maxHeight) {
@@ -241,7 +252,7 @@ fun DiaryGlassStage(over: @Composable BoxScope.() -> Unit, modifier: Modifier = 
     val source = rememberHazeState()
     Box(modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().hazeSource(source), content = content)
-        CompositionLocalProvider(LocalGlassSource provides source) { Box(Modifier.fillMaxSize(), content = over) }
+        CompositionLocalProvider(LocalGlassSource provides GlassBackdrop.Content(source)) { Box(Modifier.fillMaxSize(), content = over) }
     }
 }
 
@@ -280,7 +291,7 @@ internal fun Modifier.diaryGlass(
     color: Color,
     opacity: Float = GLASS_TINT,
     blur: Dp = GlassBlur,
-    source: HazeState? = LocalGlassSource.current
+    source: GlassBackdrop? = LocalGlassSource.current
 ): Modifier {
     val colors = DiaryTheme.colors
     val lifted = dropShadow(shape, Shadow(5.dp, colors.shadow, offset = DpOffset(0.dp, 1.dp), alpha = 0.34f))
@@ -296,10 +307,10 @@ internal fun Modifier.diaryGlass(
     }
     val surface = lifted.controlEdge(shape, dark, edgeAlpha).clip(shape)
     val face = if (dark) color else Color.Black.copy(alpha = 0.022f).compositeOver(color)
-    val base = if (source == null) {
-        surface.background(face)
-    } else {
-        surface.controlBackdrop(shape, face, opacity, blur, source)
+    val base = when (source) {
+        is GlassBackdrop.Content -> surface.controlBackdrop(shape, face, opacity, blur, source.state)
+        GlassBackdrop.Canvas -> surface.background(face.copy(alpha = opacity).compositeOver(colors.canvas))
+        null -> surface.background(face)
     }
     // 어두운 화면에서 위아래만 밝으면 원이 길어 보여 곡선을 따라 빛을 분산한다.
     return base.glassReflection(
@@ -395,7 +406,7 @@ private fun Modifier.glassReflection(
 @Composable
 internal fun Modifier.writeGlass(): Modifier {
     val colors = DiaryTheme.colors
-    val source = LocalGlassSource.current
+    val source = LocalGlassSource.current.haze
     val lifted = glassShadow(CircleShape, colors.shadow).clip(CircleShape)
     if (source == null || rememberOpaqueGlass()) return lifted.background(colors.accent)
 
@@ -479,7 +490,7 @@ private fun Modifier.clipOutCenter(edge: Dp, slide: PillSlide): Modifier = drawW
 @Composable
 internal fun DiaryTopSurface(strength: () -> Float, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
-    val source = LocalGlassSource.current
+    val source = LocalGlassSource.current.haze
     val opaque = source == null || rememberOpaqueGlass()
     val tint = remember(colors) { lerp(colors.canvas, colors.selected, BAR_TINT) }
     val style =

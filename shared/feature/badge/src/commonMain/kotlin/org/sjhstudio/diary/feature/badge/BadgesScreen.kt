@@ -101,11 +101,12 @@ fun BadgesRoute(
     onOpen: (Badge) -> Unit,
     modifier: Modifier = Modifier,
     adSlot: @Composable (Modifier) -> Unit = {},
-    endAdSlot: @Composable (Modifier) -> Unit = {}
+    endAdSlot: @Composable (Modifier) -> Unit = {},
+    initialBadge: Badge? = null
 ) {
     val viewModel = koinViewModel<BadgesViewModel>()
     val book by viewModel.book.collectAsStateWithLifecycle()
-    BadgesScreen(book, onBack, onOpen, modifier, adSlot, endAdSlot)
+    BadgesScreen(book, onBack, onOpen, modifier, adSlot, endAdSlot, initialBadge)
 }
 
 @Composable
@@ -115,10 +116,11 @@ internal fun BadgesScreen(
     onOpen: (Badge) -> Unit,
     modifier: Modifier = Modifier,
     adSlot: @Composable (Modifier) -> Unit = {},
-    endAdSlot: @Composable (Modifier) -> Unit = {}
+    endAdSlot: @Composable (Modifier) -> Unit = {},
+    initialBadge: Badge? = null
 ) {
     DiaryPageScaffold(bar = { DiaryTopBar(title = stringResource(Res.string.badges_title), onBack = onBack) }, modifier = modifier) { top ->
-        if (book != null) BadgeGrid(book, top, onOpen, adSlot, endAdSlot)
+        if (book != null) BadgeGrid(book, top, onOpen, adSlot, endAdSlot, initialBadge)
     }
 }
 
@@ -128,13 +130,16 @@ private fun BadgeGrid(
     top: Dp,
     onOpen: (Badge) -> Unit,
     adSlot: @Composable (Modifier) -> Unit,
-    endAdSlot: @Composable (Modifier) -> Unit
+    endAdSlot: @Composable (Modifier) -> Unit,
+    initialBadge: Badge?
 ) {
     val gutter = LocalScreenGutter.current
     val today = rememberToday()
     // 칸마다 만들지 않게 격자에서 한 번
     val formats = CellFormats(rememberDiaryDateFormat(), rememberDiaryCountFormat())
-    val grid = rememberLazyGridState()
+    val groups = remember(book.badges) { book.badges.groupBy { it.badge.group } }
+    val start = remember(groups, initialBadge) { badgeGridStart(groups, initialBadge) }
+    val grid = rememberLazyGridState(initialFirstVisibleItemIndex = start)
     DiaryPageEdge(grid)
     Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
@@ -147,7 +152,7 @@ private fun BadgeGrid(
             BadgeGroup.entries.forEachIndexed { index, group ->
                 // 숨은 배지까지 내려야 보이지 않게 계절 다음에 둠. 광고가 없으면 여백도 없게 묶음 제목과 한 칸
                 val adAbove = BadgeGroup.entries.getOrNull(index - 1) == BadgeGroup.SEASON
-                badgeGroup(book, group, first = index == 0, today, formats, onOpen) {
+                badgeGroup(groups[group].orEmpty(), group, first = index == 0, today, formats, onOpen) {
                     if (adAbove) {
                         adSlot(
                             Modifier.padding(top = DiaryBadgeSize.groupGap - DiaryBadgeSize.cellBottom, bottom = DiaryBadgeSize.cellBottom)
@@ -187,8 +192,21 @@ private fun Heading(book: BadgeBook) {
     }
 }
 
+internal fun badgeGridStart(groups: Map<BadgeGroup, List<BadgeView>>, target: Badge?): Int {
+    if (target == null) return 0
+    var index = 1 // 목록 제목
+    for (group in BadgeGroup.entries) {
+        index++ // 묶음 제목과 광고는 한 칸을 쓴다.
+        for (view in groups[group].orEmpty()) {
+            if (view.badge == target) return index
+            index++
+        }
+    }
+    return 0
+}
+
 private fun LazyGridScope.badgeGroup(
-    book: BadgeBook,
+    views: List<BadgeView>,
     group: BadgeGroup,
     first: Boolean,
     today: LocalDate,
@@ -196,7 +214,6 @@ private fun LazyGridScope.badgeGroup(
     onOpen: (Badge) -> Unit,
     above: @Composable () -> Unit
 ) {
-    val views = book.badges.filter { it.badge.group == group }
     item(key = "group:${group.name}", span = { GridItemSpan(maxLineSpan) }, contentType = "group") {
         Column {
             above()

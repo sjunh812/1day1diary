@@ -25,8 +25,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.zIndex
 import org.jetbrains.compose.resources.stringResource
-import org.sjhstudio.diary.core.designsystem.component.DiaryButton
-import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialogFrame
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
@@ -47,27 +45,21 @@ import org.sjhstudio.diary.feature.badge.resources.badge_receive_many
 import org.sjhstudio.diary.feature.badge.resources.badge_receive_more
 import org.sjhstudio.diary.feature.badge.resources.badge_receive_names_more
 import org.sjhstudio.diary.feature.badge.resources.badge_receive_one
-import org.sjhstudio.diary.feature.badge.resources.badge_share
+import org.sjhstudio.diary.feature.badge.resources.badge_receive_one_go
 
 /**
  * 저장 뒤 배지 받는 카드(`docs/design.md` 배지 받는 카드)
- * 기념일 카드와 같은 대화상자. 하나면 [공유하기][확인], 여럿이면 [확인]만
+ * 그림과 배지 보기 버튼은 같은 화면을 연다. 공유는 배지 상세에서 한다.
  */
 @Composable
-fun BadgeReceiveCard(
-    badges: List<NewBadge>,
-    onShare: (NewBadge) -> Unit,
-    onOpen: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun BadgeReceiveCard(badges: List<NewBadge>, onOpen: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     DiaryDialogFrame(onDismiss, modifier, width = DiaryStreakSize.card) {
-        BadgeReceiveContent(badges, onShare, onOpen, onDismiss)
+        BadgeReceiveContent(badges, onOpen, onDismiss)
     }
 }
 
 @Composable
-internal fun BadgeReceiveContent(badges: List<NewBadge>, onShare: (NewBadge) -> Unit, onOpen: () -> Unit, onConfirm: () -> Unit) {
+internal fun BadgeReceiveContent(badges: List<NewBadge>, onOpen: () -> Unit, onConfirm: () -> Unit) {
     val colors = DiaryTheme.colors
     val type = DiaryTheme.typography
     val single = badges.singleOrNull()
@@ -89,19 +81,13 @@ internal fun BadgeReceiveContent(badges: List<NewBadge>, onShare: (NewBadge) -> 
             modifier = Modifier.padding(top = DiarySpacing.x2),
             style = type.body.copy(color = colors.textSecondary, textAlign = TextAlign.Center)
         )
-        val buttons = Modifier.fillMaxWidth().padding(top = DiaryStreakSize.artPadding)
-        if (single != null) {
-            DiaryButtonPair(
-                secondary = stringResource(Res.string.badge_share),
-                onSecondary = { onShare(single) },
-                primary = stringResource(Res.string.badge_receive_confirm),
-                onPrimary = onConfirm,
-                modifier = buttons
-            )
-        } else {
-            DiaryButton(stringResource(Res.string.badge_receive_confirm), onConfirm, buttons)
-        }
-        DiaryButton(stringResource(Res.string.badge_receive_go), onOpen, Modifier.fillMaxWidth(), kind = DiaryButtonKind.Text)
+        DiaryButtonPair(
+            secondary = stringResource(if (single == null) Res.string.badge_receive_go else Res.string.badge_receive_one_go),
+            onSecondary = onOpen,
+            primary = stringResource(Res.string.badge_receive_confirm),
+            onPrimary = onConfirm,
+            modifier = Modifier.fillMaxWidth().padding(top = DiarySpacing.x6)
+        )
     }
 }
 
@@ -115,7 +101,7 @@ private fun Art(badges: List<NewBadge>, onOpen: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .height(DiaryBadgeSize.receiveWindow)
-            .background(DiaryTheme.colors.surfaceCard, DiaryShapes.r20)
+            .background(DiaryTheme.colors.celebrationArt, DiaryShapes.r20)
             .clickable(interactionSource = interaction, indication = null, onClick = onOpen),
         contentAlignment = Alignment.Center
     ) {

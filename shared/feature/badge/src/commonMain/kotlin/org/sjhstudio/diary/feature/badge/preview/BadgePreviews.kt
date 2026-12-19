@@ -136,19 +136,19 @@ private val many = listOf(Badge.NIGHT, Badge.RAINY, Badge.PHOTO_ENTRIES, Badge.F
 
 @Preview(name = "받는 카드 · 하나", locale = "ko", widthDp = 320)
 @Composable
-private fun ReceiveOne() = Themed(false) { BadgeReceiveContent(one, onShare = {}, onOpen = {}, onConfirm = {}) }
+private fun ReceiveOne() = Themed(false) { BadgeReceiveContent(one, onOpen = {}, onConfirm = {}) }
 
 @Preview(name = "받는 카드 · 하나 · 다크", locale = "ko", widthDp = 320)
 @Composable
-private fun ReceiveOneDark() = Themed(true) { BadgeReceiveContent(one, onShare = {}, onOpen = {}, onConfirm = {}) }
+private fun ReceiveOneDark() = Themed(true) { BadgeReceiveContent(one, onOpen = {}, onConfirm = {}) }
 
 @Preview(name = "받는 카드 · 여럿", locale = "ko", widthDp = 320)
 @Composable
-private fun ReceiveMany() = Themed(false) { BadgeReceiveContent(many, onShare = {}, onOpen = {}, onConfirm = {}) }
+private fun ReceiveMany() = Themed(false) { BadgeReceiveContent(many, onOpen = {}, onConfirm = {}) }
 
 @Preview(name = "받는 카드 · 여럿 · 다크", locale = "ko", widthDp = 320)
 @Composable
-private fun ReceiveManyDark() = Themed(true) { BadgeReceiveContent(many, onShare = {}, onOpen = {}, onConfirm = {}) }
+private fun ReceiveManyDark() = Themed(true) { BadgeReceiveContent(many, onOpen = {}, onConfirm = {}) }
 
 @Composable
 private fun Share(style: BadgeShareStyle, dark: Boolean = false) = Themed(dark) {

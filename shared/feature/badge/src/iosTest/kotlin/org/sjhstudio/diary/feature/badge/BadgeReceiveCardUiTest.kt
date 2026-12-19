@@ -18,14 +18,16 @@ import org.sjhstudio.diary.feature.badge.resources.badge_receive_confirm
 import org.sjhstudio.diary.feature.badge.resources.badge_receive_go
 import org.sjhstudio.diary.feature.badge.resources.badge_receive_many
 import org.sjhstudio.diary.feature.badge.resources.badge_receive_one
+import org.sjhstudio.diary.feature.badge.resources.badge_receive_one_go
 import org.sjhstudio.diary.feature.badge.resources.badge_share
 
 // 배지 받는 카드를 실제 대화상자째 띄워 제목과 버튼이 나오는지
 @OptIn(ExperimentalTestApi::class)
 class BadgeReceiveCardUiTest {
     @Test
-    fun one_badge_opens_in_the_dialog_with_share() = runComposeUiTest {
-        val shared = mutableListOf<NewBadge>()
+    fun one_badge_has_open_and_confirm_actions() = runComposeUiTest {
+        var opens = 0
+        var go = ""
         var confirms = 0
         var title = ""
         var share = ""
@@ -33,19 +35,20 @@ class BadgeReceiveCardUiTest {
         setContent {
             title = stringResource(Res.string.badge_receive_one, badgeName(Badge.NIGHT))
             share = stringResource(Res.string.badge_share)
+            go = stringResource(Res.string.badge_receive_one_go)
             confirm = stringResource(Res.string.badge_receive_confirm)
             DiaryTheme(darkTheme = false) {
-                BadgeReceiveCard(badges(Badge.NIGHT), onShare = { shared += it }, onOpen = {}, onDismiss = { confirms++ })
+                BadgeReceiveCard(badges(Badge.NIGHT), onOpen = { opens++ }, onDismiss = { confirms++ })
             }
         }
         onNode(hasText(title)).assertExists()
-        onNode(hasText(share)).performScrollTo().performClick()
+        onNode(hasText(share)).assertDoesNotExist()
+        onNode(hasText(go)).performScrollTo().performClick()
         onNode(hasText(confirm)).performScrollTo().performClick()
-        assertEquals(badges(Badge.NIGHT), shared.toList())
+        assertEquals(1, opens)
         assertEquals(1, confirms)
     }
 
-    /** 여럿이면 공유 없이 [확인]과 배지 보러 가기만 */
     @Test
     fun many_badges_open_in_the_dialog_without_share() = runComposeUiTest {
         var opens = 0
@@ -58,7 +61,7 @@ class BadgeReceiveCardUiTest {
             share = stringResource(Res.string.badge_share)
             go = stringResource(Res.string.badge_receive_go)
             DiaryTheme(darkTheme = false) {
-                BadgeReceiveCard(many, onShare = {}, onOpen = { opens++ }, onDismiss = {})
+                BadgeReceiveCard(many, onOpen = { opens++ }, onDismiss = {})
             }
         }
         onNode(hasText(title)).assertExists()

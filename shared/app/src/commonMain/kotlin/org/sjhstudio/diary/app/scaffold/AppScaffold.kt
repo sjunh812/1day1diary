@@ -141,6 +141,7 @@ import org.sjhstudio.diary.app.navigation.isSwipe
 import org.sjhstudio.diary.app.navigation.popTransition
 import org.sjhstudio.diary.app.navigation.predictivePopTransition
 import org.sjhstudio.diary.app.navigation.pushTransition
+import org.sjhstudio.diary.app.navigation.receivedBadgeDestination
 import org.sjhstudio.diary.app.navigation.rememberTabNavigation
 import org.sjhstudio.diary.app.navigation.rootParallax
 import org.sjhstudio.diary.app.navigation.tabRoot
@@ -302,7 +303,7 @@ fun AppScaffold(
     StreakNewsHost(shell.streakNews, toast)
     val badgeToasts by shell.badgeToasts.collectAsStateWithLifecycle()
     BadgeToasts(badgeToasts.firstOrNull(), toast, quiet = fullScreen, onDone = shell::badgeToastShown) { badges ->
-        nav.openInTab(InsightKey, badges.singleOrNull()?.let { BadgeDetailKey(it.badge) } ?: BadgesKey)
+        nav.openInTab(InsightKey, receivedBadgeDestination(badges))
     }
     // 홈 칩과 연속 토스트가 함께 엶. 상세가 앞에 있어도 열려 앱 틀에 둠
     // 공유 화면이 앞에 있는 동안만 숨겨 뒤로 가면 시트·카드로 돌아옴
@@ -331,14 +332,13 @@ fun AppScaffold(
             onFillEnd = { cardFilled = true }
         )
     }
-    // 기념일 카드를 닫은 뒤 차례로 뜸. 공유 화면에서 돌아오면 다시 보임
+    // 기념일 카드를 닫은 뒤 차례로 뜸
     badgeCard?.takeUnless { sharing }?.let { badges ->
         BadgeReceiveCard(
             badges,
-            onShare = { nav.push(BadgeShareKey(it.badge)) },
             onOpen = {
                 shell.streakNews.badgeCardClosed()
-                nav.openInTab(InsightKey, BadgesKey)
+                nav.openInTab(InsightKey, receivedBadgeDestination(badges))
             },
             onDismiss = shell.streakNews::badgeCardClosed
         )
@@ -363,7 +363,7 @@ fun AppScaffold(
         when (intro) {
             FeatureIntro.MOOD_THEMES -> nav.openInTab(SettingsKey, MoodThemeSettingsKey)
             FeatureIntro.EXPORT -> nav.openInTab(SettingsKey, ExportKey)
-            FeatureIntro.BADGES -> nav.openInTab(InsightKey, BadgesKey)
+            FeatureIntro.BADGES -> nav.openInTab(InsightKey, BadgesKey())
         }
     }
     // 광고를 볼 사람이 홈에 처음 오면 앱 추적 허용(iOS)을 물음. 새 기능 시트·광고 안내가 떠 있지 않을 때만
@@ -863,12 +863,13 @@ private fun Content(
                         onPlus = { nav.push(PlusKey()) },
                         onAdvanced = { nav.push(AdvancedStatsKey) },
                         onWrite = onWrite,
-                        badgeChip = { BadgeChipRoute(onOpen = { nav.push(BadgesKey) }) },
+                        badgeChip = { BadgeChipRoute(onOpen = { nav.push(BadgesKey()) }) },
                         adSlot = { AdSlot("insight", AdShape.Card, shell.showAds, shell.onAdClose, sheetOver) }
                     )
                 }
-                entry<BadgesKey> {
+                entry<BadgesKey> { key ->
                     BadgesRoute(
+                        initialBadge = key.initialBadge,
                         onBack = pop,
                         onOpen = { nav.push(BadgeDetailKey(it)) },
                         adSlot = { AdSlot("badges", AdShape.Card, shell.showAds, shell.onAdClose, sheetOver, it) },

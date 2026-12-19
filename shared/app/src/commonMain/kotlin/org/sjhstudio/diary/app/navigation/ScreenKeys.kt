@@ -9,6 +9,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import org.sjhstudio.diary.core.model.Anniversary
 import org.sjhstudio.diary.core.model.badge.Badge
+import org.sjhstudio.diary.core.model.badge.NewBadge
 import org.sjhstudio.diary.feature.home.StreakShareTarget
 import org.sjhstudio.diary.feature.plus.PlusBenefit
 
@@ -178,7 +179,12 @@ data class PlusKey(val from: PlusBenefit? = null) : Screen {
 data object AdvancedStatsKey : Screen
 
 @Serializable
-data object BadgesKey : Screen
+data class BadgesKey(val initialBadge: Badge? = null) : Screen {
+    override fun toString(): String = "BadgesKey"
+}
+
+internal fun receivedBadgeDestination(badges: List<NewBadge>): Screen =
+    badges.singleOrNull()?.let { BadgeDetailKey(it.badge) } ?: BadgesKey(badges.first().badge)
 
 @Serializable
 data class BadgeDetailKey(val badge: Badge) : Screen {

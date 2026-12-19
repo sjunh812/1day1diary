@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -37,6 +38,6 @@ fun DiarySwitchMark(checked: Boolean, modifier: Modifier = Modifier, enabled: Bo
                 .background(if (checked) colors.accentIcon else colors.textTertiary)
                 .padding(3.dp)
     ) {
-        Box(Modifier.offset(x = knobOffset).size(26.dp).clip(DiaryShapes.full).background(colors.surface))
+        Box(Modifier.offset { IntOffset(knobOffset.roundToPx(), 0) }.size(26.dp).clip(DiaryShapes.full).background(colors.surface))
     }
 }

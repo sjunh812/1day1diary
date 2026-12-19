@@ -2,8 +2,8 @@
 <!-- 시작 화면 연필(Figma "SP 시작 화면"의 splash-pencil 208, 움직임 없음, research R14).
      Android 12 시작 화면 아이콘 칸(바탕 없음 288dp, 지름 192dp 원 안)에 Figma와 같은 크기로 오게 가운데에 둔다. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="288dp"
-    android:height="288dp"
+    android:width="192dp"
+    android:height="192dp"
     android:viewportWidth="288"
     android:viewportHeight="288">
     <group

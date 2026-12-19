@@ -49,63 +49,30 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.feature.welcome.resources.Res
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_album_body
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_album_title
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_backup_body
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_backup_title
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_drive_body
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_drive_title
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_insight_body
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_insight_title
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_journal_body
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_journal_title
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_month_body
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_month_title
 import org.sjhstudio.diary.feature.welcome.resources.onboarding_next
 import org.sjhstudio.diary.feature.welcome.resources.onboarding_skip
 import org.sjhstudio.diary.feature.welcome.resources.onboarding_start
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_tablet_body
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_tablet_title
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_trash_body
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_trash_title
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_updated_album_body
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_updated_album_title
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_weather_body
-import org.sjhstudio.diary.feature.welcome.resources.onboarding_weather_title
-
-private enum class Page(val title: StringResource, val body: StringResource, val art: OnboardingArt) {
-    JOURNAL(Res.string.onboarding_journal_title, Res.string.onboarding_journal_body, OnboardingArt.JOURNAL),
-    ALBUM(Res.string.onboarding_album_title, Res.string.onboarding_album_body, OnboardingArt.ALBUM),
-    MONTH(Res.string.onboarding_month_title, Res.string.onboarding_month_body, OnboardingArt.MONTH),
-    DRIVE(Res.string.onboarding_drive_title, Res.string.onboarding_drive_body, OnboardingArt.BACKUP),
-    BACKUP(Res.string.onboarding_backup_title, Res.string.onboarding_backup_body, OnboardingArt.BACKUP),
-    UPDATED_ALBUM(Res.string.onboarding_updated_album_title, Res.string.onboarding_updated_album_body, OnboardingArt.ALBUM),
-    WEATHER(Res.string.onboarding_weather_title, Res.string.onboarding_weather_body, OnboardingArt.WEATHER),
-    INSIGHT(Res.string.onboarding_insight_title, Res.string.onboarding_insight_body, OnboardingArt.INSIGHT),
-    TRASH(Res.string.onboarding_trash_title, Res.string.onboarding_trash_body, OnboardingArt.TRASH),
-    TABLET(Res.string.onboarding_tablet_title, Res.string.onboarding_tablet_body, OnboardingArt.TABLET)
-}
-
-private val UpdatedPages = listOf(Page.BACKUP, Page.UPDATED_ALBUM, Page.WEATHER, Page.INSIGHT, Page.TRASH)
-private val NewPages = listOf(Page.JOURNAL, Page.ALBUM, Page.MONTH, Page.DRIVE)
 
 /** 처음 설치하거나 기존 기록을 옮긴 뒤 한 번 보여주는 소개 */
 @Composable
-fun OnboardingScreen(updated: Boolean, onFinish: () -> Unit, modifier: Modifier = Modifier) {
+fun OnboardingScreen(
+    updated: Boolean,
+    onFinish: () -> Unit,
+    modifier: Modifier = Modifier,
+    initialPage: Int = 0,
+    includeTablet: Boolean? = null
+) {
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val wide = maxWidth >= DiaryWriteSize.twoPaneMin
-        val pages = remember(updated, wide) {
-            val base = if (updated) UpdatedPages else NewPages
-            if (wide) base + Page.TABLET else base
-        }
-        OnboardingPager(pages, onFinish)
+        val wide = includeTablet ?: (maxWidth >= DiaryWriteSize.twoPaneMin)
+        val pages = remember(updated, wide) { onboardingPages(updated, wide) }
+        OnboardingPager(pages, initialPage, onFinish)
     }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun OnboardingPager(pages: List<Page>, onFinish: () -> Unit) {
-    val pager = rememberPagerState { pages.size }
+private fun OnboardingPager(pages: List<OnboardingPage>, initialPage: Int, onFinish: () -> Unit) {
+    val pager = rememberPagerState(initialPage = initialPage.coerceIn(pages.indices)) { pages.size }
     val scope = rememberCoroutineScope()
     val current = pager.currentPage.coerceAtMost(pages.lastIndex)
     val last = current == pages.lastIndex

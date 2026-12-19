@@ -32,10 +32,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 isCoreLibraryDesugaringEnabled = true
             }
 
-            // 기존 지적은 composeApp/lint-baseline.xml에 묶고 새 코드만 막음
-            // 다시 만들기: `./gradlew :composeApp:updateLintBaseline`
             lint {
-                baseline = file("lint-baseline.xml")
                 checkDependencies = true
                 warningsAsErrors = true
                 // 새 버전 알림은 Dependabot 담당. 시간이 지나면 이유 없이 CI가 깨지는 것도 막음

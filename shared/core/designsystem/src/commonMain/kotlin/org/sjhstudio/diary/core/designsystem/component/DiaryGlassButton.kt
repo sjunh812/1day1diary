@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.resources.Res
@@ -206,14 +208,11 @@ fun DiaryGlassChip(
         color = if (selected) colors.selectedFilterGlass() else colors.surface,
         modifier = modifier,
         touch = {
-            // 아래 화살표가 붙은 칩은 시트를 여는 단추로 읽힘
-            Modifier.selectable(
-                selected = selected,
-                role = if (trailingIcon != null) Role.Button else Role.Checkbox,
-                interactionSource = it,
-                indication = null,
-                onClick = onClick
-            )
+            if (trailingIcon == null) {
+                Modifier.toggleable(value = selected, role = Role.Checkbox, interactionSource = it, indication = null) { onClick() }
+            } else {
+                Modifier.selectable(selected = selected, role = Role.Button, interactionSource = it, indication = null, onClick = onClick)
+            }
         }
     ) {
         DiaryIcon(leadingIcon, contentDescription = null, tint = content, size = DiaryIconSize.i16)
@@ -229,6 +228,7 @@ fun DiaryGlassIconChip(icon: ImageVector, contentDescription: String, onClick: (
     GlassChipFrame(
         color = colors.surface,
         modifier = modifier,
+        endPadding = DiarySpacing.x2_5,
         touch = { Modifier.clickable(interactionSource = it, indication = null, role = Role.Button, onClick = onClick) }
     ) {
         DiaryIcon(icon, contentDescription = contentDescription, tint = colors.textPrimary, size = DiaryIconSize.i16)
@@ -240,6 +240,7 @@ private fun GlassChipFrame(
     color: Color,
     touch: (MutableInteractionSource) -> Modifier,
     modifier: Modifier = Modifier,
+    endPadding: Dp = DiarySpacing.x3,
     content: @Composable RowScope.() -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -249,7 +250,7 @@ private fun GlassChipFrame(
                 .diaryGlassPress(interaction, CircleShape)
                 .diaryGlass(CircleShape, color)
                 .heightIn(min = GlassChipHeight)
-                .padding(start = DiarySpacing.x2_5, end = DiarySpacing.x3),
+                .padding(start = DiarySpacing.x2_5, end = endPadding),
             horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1),
             verticalAlignment = Alignment.CenterVertically,
             content = content

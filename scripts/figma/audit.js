@@ -100,7 +100,8 @@ for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended
       const left = shown[0] && shown[0].type === 'TEXT' ? 12 : 10;
       // 아이콘만 있는 칩(초기화)은 양옆 10
       const right = shown.some((c) => c.type === 'TEXT') ? 12 : 10;
-      if (n.paddingLeft !== left || n.paddingRight !== right || Math.round(n.height) !== 32) report('칩 규격', n, `${n.paddingLeft}/${n.paddingRight}`);
+      const height = n.parent.name === 'filters' ? 36 : 32;
+      if (n.paddingLeft !== left || n.paddingRight !== right || Math.round(n.height) !== height) report('칩 규격', n, `${n.paddingLeft}/${n.paddingRight} 높이 ${n.height}`);
     }
     if (main && main.name.includes('테마=') && main.name.includes('다크') !== dark(n)) report('테마가 다른 부품', n, main.name);
   }

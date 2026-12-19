@@ -130,6 +130,11 @@ Android 값은 `sh scripts/release/set-secrets.sh <업로드 키 .jks> [Play 서
 
 날씨·장소 자동 입력(스펙 012)이 나가는 업데이트부터는 켠 사람에 한해 소수 둘째 자리(약 1km)로 뭉갠 좌표를 해외(노르웨이) 날씨 서비스 MET Norway에 보낸다. 우리 위치정보시스템은 아니지만 사업자 앱이 위치를 밖으로 보내는 일이라, 센터에는 문의하지 않기로 했다(2026-11-30 사용자 결정, `docs/DECISIONS.md`). 같은 업데이트에서 처리방침(사이트·노션·영어판), Play 데이터 보안의 위치 줄, App Store 개인정보 라벨을 함께 고친다. 문구는 사용자 확인을 받는다.
 
+## Android 글꼴 설치
+
+개발용과 측정용 APK에는 `:fonts` 아래에 등록한 글꼴을 모두 넣는다. Google Play를 거치지 않고 설치해도 설정에서 바로 쓸 수 있다.
+정식 출시 빌드는 사용자가 고른 글꼴만 Google Play에서 받는다. 이 과정을 시험할 때는 `./gradlew :composeApp:bundleBenchmarkRelease -PtestPlayFontDelivery=true`로 번들을 만든다.
+
 ## 글꼴 라이선스
 
 - 설정 > 앱 정보 > "오픈소스 라이선스"에 글꼴 11종 고지를 둔다. 순서와 갈래는 `LicenseNotices.kt`, 받은 원문 그대로의 전문은 `shared/core/designsystem/src/commonMain/composeResources/files/licenses/`에 있다.

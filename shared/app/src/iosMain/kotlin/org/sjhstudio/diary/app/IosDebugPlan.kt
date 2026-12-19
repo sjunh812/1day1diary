@@ -38,7 +38,10 @@ internal fun applyDebugTools() {
                     plans.plan,
                     updates.mode,
                     plans::choose,
-                    { updates.mode.value = it },
+                    {
+                        updates.mode.value = it
+                        true
+                    },
                     android = false
                 ) {
                     override suspend fun send(tool: DevTool, title: String, body: String): ToolResult =

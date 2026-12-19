@@ -15,7 +15,7 @@ abstract class BaseDeveloperTools(
     override val plan: StateFlow<Plan>,
     override val update: StateFlow<DevUpdate>,
     private val setPlan: (Plan) -> Unit,
-    private val setUpdate: (DevUpdate) -> Unit,
+    private val setUpdate: suspend (DevUpdate) -> Boolean,
     override val android: Boolean,
     private val updates: () -> AppUpdateRepository = { KoinPlatform.getKoin().get() }
 ) : DeveloperTools {

@@ -23,15 +23,20 @@ class DevUpdateTest {
         val prompts = PromptStore(InMemoryDataStore(emptyPreferences()))
         val repo = AppUpdateRepository(store, { "" }, prompts, "2.0.1", backgroundScope)
         val mode = MutableStateFlow(DevUpdate.AVAILABLE)
-        var changes = 0
+        var attempts = 0
         val tools = object : BaseDeveloperTools(
             MutableStateFlow(Plan.FREE),
             mode,
             {},
             {
-                changes++
-                mode.value = it
-                store.previewInstalls = null
+                attempts++
+                if (attempts == 1) {
+                    false
+                } else {
+                    mode.value = it
+                    store.previewInstalls = null
+                    true
+                }
             },
             android = true,
             updates = { repo }
@@ -39,11 +44,15 @@ class DevUpdateTest {
             override suspend fun send(tool: DevTool, title: String, body: String) = ToolResult.FAILED
         }
         assertEquals(ToolResult.FAILED, tools.chooseUpdate(DevUpdate.REAL))
+        assertEquals(DevUpdate.AVAILABLE, mode.value)
+        assertEquals(0, store.checks)
+        assertEquals(ToolResult.FAILED, tools.chooseUpdate(DevUpdate.REAL))
+        assertEquals(DevUpdate.REAL, mode.value)
         assertEquals(ToolResult.FAILED, tools.chooseUpdate(DevUpdate.REAL))
         store.answer = StoreCheck.Downloaded("45")
         assertEquals(ToolResult.DONE, tools.chooseUpdate(DevUpdate.REAL))
         assertEquals(ToolResult.DONE, tools.chooseUpdate(DevUpdate.REAL))
         assertEquals(3, store.checks)
-        assertEquals(1, changes)
+        assertEquals(2, attempts)
     }
 }

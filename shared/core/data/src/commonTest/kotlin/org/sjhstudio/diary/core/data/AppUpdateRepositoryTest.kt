@@ -53,6 +53,7 @@ class AppUpdateRepositoryTest {
             repo.switchSource(real = false) {
                 store.previewInstalls = MutableSharedFlow()
                 store.answer = StoreCheck.Available("99.0")
+                true
             }
         )
         assertEquals(false, repo.notice.value == UpdateNotice.None)
@@ -61,6 +62,7 @@ class AppUpdateRepositoryTest {
             repo.switchSource(real = true) {
                 store.previewInstalls = null
                 store.answer = null
+                true
             }
         )
         assertEquals(UpdateNotice.None, repo.notice.value)
@@ -75,12 +77,14 @@ class AppUpdateRepositoryTest {
         repo.switchSource(real = false) {
             store.previewInstalls = steps
             store.answer = StoreCheck.Available("99")
+            true
         }
         steps.emit(InstallStep.Downloading(0.5f))
         assertEquals(UpdateNotice.Downloading(0.5f), repo.notice.value)
         repo.switchSource(real = true) {
             store.previewInstalls = null
             store.answer = null
+            true
         }
         steps.emit(InstallStep.Failed)
         assertEquals(UpdateNotice.Downloaded(false), repo.notice.value)
@@ -96,6 +100,7 @@ class AppUpdateRepositoryTest {
         repo.switchSource(real = true) {
             store.previewInstalls = null
             store.answer = null
+            true
         }
         assertEquals(UpdateNotice.Downloaded(false), repo.notice.value)
     }
@@ -112,6 +117,7 @@ class AppUpdateRepositoryTest {
             repo.switchSource(real = false) {
                 store.previewInstalls = MutableSharedFlow()
                 store.answer = StoreCheck.Downloaded("99")
+                true
             }
             assertEquals(UpdateNotice.Downloaded(), repo.homeCard.first())
             repo.dismiss()
@@ -121,6 +127,7 @@ class AppUpdateRepositoryTest {
         repo.switchSource(real = true) {
             store.previewInstalls = null
             store.answer = StoreCheck.Downloaded("45")
+            true
         }
         assertNull(repo.homeCard.first())
         assertEquals(UpdateNotice.Downloaded(), repo.notice.value)

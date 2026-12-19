@@ -3,10 +3,11 @@ package org.sjhstudio.diary.debug
 import android.content.Context
 import android.content.Intent
 import android.os.Process
-import androidx.core.content.edit
 import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -14,12 +15,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.sjhstudio.diary.app.dev.DevUpdate
 import org.sjhstudio.diary.core.data.AppUpdateRepository
 import org.sjhstudio.diary.core.data.RemoteValues
 import org.sjhstudio.diary.core.data.StoreUpdates
 import org.sjhstudio.diary.core.model.InstallStep
 import org.sjhstudio.diary.core.model.StoreCheck
+import org.sjhstudio.diary.core.model.orElseOnFailure
+import org.sjhstudio.diary.core.ui.launchSafely
 
 /**
  * 개발 빌드에서 Play 없이 새 버전 흐름을 끝까지 돌아 봄
@@ -32,6 +38,7 @@ class DevStoreUpdates(private val context: Context, private val real: StoreUpdat
     // 고를 때마다 새 버전 번호. 하나로 두면 카드에서 [나중에]로 닫은 번호라 다시 골라도 안 뜸
     private var fakeCode = prefs.getInt(KEY_CODE, FAKE_VERSION_CODE_START).toString()
     val mode: StateFlow<DevUpdate> = chosen.asStateFlow()
+    private val changing = Mutex()
     private var download: Job? = null
     private var steps = MutableSharedFlow<InstallStep>(extraBufferCapacity = 16)
     override val previewInstalls get() = steps.takeUnless { chosen.value == DevUpdate.REAL }
@@ -39,19 +46,28 @@ class DevStoreUpdates(private val context: Context, private val real: StoreUpdat
     // 흉내 받기 상태. 실제 Play처럼 받는 동안 물으면 받는 중, 다 받으면 받음
     private var faked: StoreCheck? = null
 
-    fun choose(mode: DevUpdate) {
-        // 다시 시작하며 프로세스를 끝내도 남게 바로 씀
+    suspend fun choose(mode: DevUpdate): Boolean = changing.withLock { saveSelection(mode) }
+
+    // 저장과 메모리 반영 사이에 화면이 닫혀도 두 값이 일치해야 한다.
+    private suspend fun saveSelection(mode: DevUpdate): Boolean = withContext(NonCancellable) {
         val next = fakeCode.toInt() + 1
-        prefs.edit(commit = true) {
-            putString(KEY, mode.name)
-            putInt(KEY_CODE, next)
+        val saved = withContext(Dispatchers.IO) {
+            val ok = orElseOnFailure(false) { persist(mode, next) }
+            // commit 실패 시에도 SharedPreferences의 메모리 값은 이미 바뀔 수 있다.
+            if (!ok) orElseOnFailure(false) { persist(chosen.value, fakeCode.toInt()) }
+            ok
         }
+        if (!saved) return@withContext false
         download?.cancel()
         steps = MutableSharedFlow(extraBufferCapacity = 16)
         fakeCode = next.toString()
-        chosen.value = mode
         faked = null
+        chosen.value = mode
+        true
     }
+
+    private fun persist(mode: DevUpdate, code: Int): Boolean =
+        prefs.edit().putString(KEY, mode.name).putInt(KEY_CODE, code).commit()
 
     override val installed: String get() = real.installed
 
@@ -99,11 +115,15 @@ class DevStoreUpdates(private val context: Context, private val real: StoreUpdat
     override fun restart() {
         if (chosen.value == DevUpdate.REAL) return real.restart()
         // 새 버전으로 바뀐 것처럼 흉내를 끄고 다시 켬
-        choose(DevUpdate.REAL)
-        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-            context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        val restarting = fakeCode
+        scope.launchSafely {
+            changing.withLock {
+                val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return@withLock
+                if (fakeCode != restarting || !saveSelection(DevUpdate.REAL)) return@withLock
+                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                Process.killProcess(Process.myPid())
+            }
         }
-        Process.killProcess(Process.myPid())
     }
 
     override fun openStorePage() = real.openStorePage()

@@ -142,9 +142,9 @@ class AppUpdateRepository(
     }
 
     /** 예시를 바꿔도 실제 설치 진행과 완료 알림은 계속 받는다. */
-    suspend fun switchSource(real: Boolean, change: () -> Unit): Boolean = refreshing.withLock {
+    suspend fun switchSource(real: Boolean, change: suspend () -> Boolean): Boolean = refreshing.withLock {
         if (real && !installs.previewing) return@withLock !retryNeeded || refreshLocked()
-        change()
+        if (!orElseOnFailure(false) { change() }) return@withLock false
         installs.select(store.previewInstalls)
         refreshLocked()
     }

@@ -52,19 +52,22 @@ class DevStoreUpdates(private val context: Context, private val real: StoreUpdat
     // 저장과 메모리 반영 사이에 화면이 닫혀도 두 값이 일치해야 한다.
     private suspend fun saveSelection(mode: DevUpdate): Boolean = withContext(NonCancellable) {
         val next = fakeCode.toInt() + 1
-        val saved = withContext(Dispatchers.IO) {
-            val ok = orElseOnFailure(false) { persist(mode, next) }
-            // commit 실패 시에도 SharedPreferences의 메모리 값은 이미 바뀔 수 있다.
-            if (!ok) orElseOnFailure(false) { persist(chosen.value, fakeCode.toInt()) }
-            ok
-        }
-        if (!saved) return@withContext false
+        if (!persistNext(mode, next)) return@withContext false
         download?.cancel()
         steps = MutableSharedFlow(extraBufferCapacity = 16)
         fakeCode = next.toString()
         faked = null
         chosen.value = mode
         true
+    }
+
+    // 저장에 실패해도 SharedPreferences의 메모리 값은 바뀔 수 있어 이전 선택을 다시 쓴다.
+    private suspend fun persistNext(mode: DevUpdate, code: Int, afterSave: () -> Unit = {}): Boolean = withContext(Dispatchers.IO) {
+        val saved = orElseOnFailure(false) {
+            persist(mode, code).also { if (it) afterSave() }
+        }
+        if (!saved) orElseOnFailure(false) { persist(chosen.value, fakeCode.toInt()) }
+        saved
     }
 
     // KTX의 edit(commit = true)는 commit()의 성공 여부를 돌려주지 않는다.
@@ -121,9 +124,12 @@ class DevStoreUpdates(private val context: Context, private val real: StoreUpdat
         scope.launchSafely {
             changing.withLock {
                 val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return@withLock
-                if (fakeCode != restarting || !saveSelection(DevUpdate.REAL)) return@withLock
-                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-                Process.killProcess(Process.myPid())
+                if (fakeCode != restarting) return@withLock
+                // 실제 Play는 새 프로세스에서만 선택한다. 재실행이 실패하면 현재 예시와 받기 상태를 유지한다.
+                persistNext(DevUpdate.REAL, restarting.toInt() + 1) {
+                    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                    Process.killProcess(Process.myPid())
+                }
             }
         }
     }

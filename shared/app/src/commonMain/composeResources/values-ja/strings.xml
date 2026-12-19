@@ -35,4 +35,5 @@
     </plurals>
     <string name="streak_toast_action">記録を見る</string>
     <string name="streak_toast_restart">🌱 今日からまた1日目です</string>
+    <string name="ad_privacy_failed">広告のプライバシー設定を開けませんでした。しばらくしてからもう一度お試しください。</string>
 </resources>

@@ -94,9 +94,12 @@ class AdConsent(private val app: Application, private val current: CurrentActivi
         )
     }
 
-    override fun showChoices() {
-        val screen = current.value ?: return
-        UserMessagingPlatform.showPrivacyOptionsForm(screen) { refresh() }
+    override fun showChoices(onFailed: () -> Unit) {
+        val screen = current.value ?: return onFailed()
+        UserMessagingPlatform.showPrivacyOptionsForm(screen) { error ->
+            refresh()
+            if (error != null) onFailed()
+        }
     }
 
     private fun refresh() {

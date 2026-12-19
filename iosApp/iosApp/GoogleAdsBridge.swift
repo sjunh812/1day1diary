@@ -189,11 +189,14 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
         }
     }
 
-    func showPrivacyChoices() {
+    func showPrivacyChoices(onFailed: @escaping () -> Void) {
         onMain { [self] in
-            guard let screen = UIApplication.shared.topViewController else { return }
-            ConsentForm.presentPrivacyOptionsForm(from: screen) { _ in
-                DispatchQueue.main.async { [weak self] in self?.notifyConsent() }
+            guard let screen = UIApplication.shared.topViewController else { return onFailed() }
+            ConsentForm.presentPrivacyOptionsForm(from: screen) { error in
+                DispatchQueue.main.async { [weak self] in
+                    self?.notifyConsent()
+                    if error != nil { onFailed() }
+                }
             }
         }
     }

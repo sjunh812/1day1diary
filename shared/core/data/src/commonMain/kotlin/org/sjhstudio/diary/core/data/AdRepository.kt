@@ -4,9 +4,11 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -81,14 +84,14 @@ interface AdPrivacy {
     val choicesRequired: StateFlow<Boolean>
 
     /** 광고 동의를 다시 고르는 창 */
-    fun showChoices()
+    fun showChoices(onFailed: () -> Unit)
 }
 
 /** 광고가 없는 빌드와 시험 */
 object NoAdPrivacy : AdPrivacy {
     override val choicesRequired: StateFlow<Boolean> = MutableStateFlow(false)
 
-    override fun showChoices() = Unit
+    override fun showChoices(onFailed: () -> Unit) = onFailed()
 }
 
 /** 받아 둔 보상 광고 */
@@ -133,8 +136,18 @@ class AdRepository(
     private val clock: Clock = Clock.System,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() }
 ) {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val rewardActive = store.prefs.transformLatest { prefs ->
+        val until = prefs.rewardUntil
+        if (until != null && rewarded(until)) {
+            emit(true)
+            delay(until - clock.now())
+        }
+        emit(rewarded(until))
+    }
+
     val showAds: Flow<Boolean> =
-        combine(plans.confirmed, store.prefs) { plan, prefs -> plan?.showsAds == true && adsAllowed(prefs) }
+        combine(plans.confirmed, rewardActive) { plan, active -> plan?.showsAds == true && player.available && !active }
             // 기록을 읽지 못하면 덜 보이는 쪽으로 판단
             .catch { if (it is Exception) emit(false) else throw it }
             .distinctUntilChanged()

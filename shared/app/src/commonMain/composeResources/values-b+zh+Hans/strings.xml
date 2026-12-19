@@ -34,4 +34,5 @@
     </plurals>
     <string name="streak_toast_action">查看记录</string>
     <string name="streak_toast_restart">🌱 从今天起重新开始第1天</string>
+    <string name="ad_privacy_failed">无法打开广告隐私设置。请稍后再试。</string>
 </resources>

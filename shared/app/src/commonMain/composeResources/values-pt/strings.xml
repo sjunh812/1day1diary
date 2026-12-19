@@ -35,4 +35,5 @@
     </plurals>
     <string name="streak_toast_action">Ver sequência</string>
     <string name="streak_toast_restart">🌱 Hoje você recomeça: dia 1</string>
+    <string name="ad_privacy_failed">Não foi possível abrir as configurações de privacidade dos anúncios. Tente novamente mais tarde.</string>
 </resources>

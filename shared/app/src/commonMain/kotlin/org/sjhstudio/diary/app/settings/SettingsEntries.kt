@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -52,6 +53,8 @@ import org.sjhstudio.diary.app.navigation.ThemeSettingsKey
 import org.sjhstudio.diary.app.navigation.TrashKey
 import org.sjhstudio.diary.app.navigation.WriteConvenienceKey
 import org.sjhstudio.diary.app.navigation.tabRoot
+import org.sjhstudio.diary.app.resources.Res
+import org.sjhstudio.diary.app.resources.ad_privacy_failed
 import org.sjhstudio.diary.app.scaffold.FeedbackCardViewModel
 import org.sjhstudio.diary.app.scaffold.UpdateCardViewModel
 import org.sjhstudio.diary.core.backup.BackupAppInfo
@@ -139,6 +142,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
         val language = diaryLanguage()
         val updates = koinViewModel<UpdateCardViewModel>()
         val adPrivacy = koinInject<AdPrivacy>()
+        val privacyFailed = stringResource(Res.string.ad_privacy_failed)
         // 개발 빌드에만 있음
         val koin = getKoin()
         val devMenu = remember(koin) { koin.getOrNull<DevMenu>() }
@@ -172,7 +176,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
                 onLetter = { push(LetterKey) },
                 onTerms = { openWeb(LegalLinks.terms(language)) },
                 onPrivacy = { openWeb(LegalLinks.privacy(language)) },
-                onAdPrivacy = adPrivacy::showChoices,
+                onAdPrivacy = { adPrivacy.showChoices { scope.launch { toast.show(privacyFailed) } } },
                 onPlus = { push(PlusKey()) },
                 selected = opened()?.let(::settingsPane)
             )

@@ -16,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
@@ -232,6 +233,19 @@ class AdRepositoryTest {
 
         unknown.known.value = true
         assertTrue(repository.showAds.first())
+    }
+
+    @Test
+    fun a_continuous_collector_sees_the_reward_expire() = runTest {
+        store.rewardUntil(now + 24.hours)
+        val states = mutableListOf<Boolean>()
+        backgroundScope.launch { repo().showAds.collect { states += it } }
+        runCurrent()
+        assertEquals(listOf(false), states)
+        now += 24.hours
+        advanceTimeBy(24.hours)
+        runCurrent()
+        assertEquals(listOf(false, true), states)
     }
 
     @Test

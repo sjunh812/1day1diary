@@ -247,7 +247,7 @@ private fun GlassChipFrame(
         Row(
             Modifier
                 .diaryGlassPress(interaction, CircleShape)
-                .diaryGlass(CircleShape, color, CHIP_TINT)
+                .diaryGlass(CircleShape, color)
                 .heightIn(min = GlassChipHeight)
                 .padding(start = DiarySpacing.x2_5, end = DiarySpacing.x3),
             horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1),
@@ -258,7 +258,6 @@ private fun GlassChipFrame(
 }
 
 private val GlassChipHeight = 36.dp
-private const val CHIP_TINT = 0.6f
 private const val FILTER_SELECTION_WEIGHT = 0.7f
 
 // 고른 칩도 옆 칩과 같은 만큼 비치도록 유리의 바탕색만 바꾼다.

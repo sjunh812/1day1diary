@@ -318,9 +318,10 @@ internal fun Modifier.diaryGlass(
     }
     val surface = lifted.controlEdge(shape, dark, edgeAlpha).clip(shape)
     val face = if (dark) color else Color.Black.copy(alpha = 0.022f).compositeOver(color)
+    val backdrop = if (dark) ControlGlassTone.Dark else ControlGlassTone.Light
     val base = when (source) {
-        is GlassBackdrop.Content -> surface.controlBackdrop(shape, face, opacity, blur, source.state)
-        GlassBackdrop.Canvas -> surface.background(face.copy(alpha = opacity).compositeOver(colors.canvas))
+        is GlassBackdrop.Content -> surface.controlBackdrop(shape, face, opacity, blur, source.state, backdrop)
+        GlassBackdrop.Canvas -> surface.background(backdrop.fill(colors.canvas, face, opacity))
         null -> surface.background(face)
     }
     // 어두운 화면에서 위아래만 밝으면 원이 길어 보여 곡선을 따라 빛을 분산한다.
@@ -331,14 +332,39 @@ internal fun Modifier.diaryGlass(
     )
 }
 
+// 배경을 직접 합성할 때도 Haze와 같은 순서로 흰점과 대비를 조절한 뒤 유리 색을 얹는다.
+internal enum class ControlGlassTone(val whitePoint: Float, val contrast: Float) {
+    Light(0.55f, 0f),
+    Dark(-0.23f, -0.31f);
+
+    fun fill(canvas: Color, face: Color, opacity: Float = GLASS_TINT): Color {
+        fun channel(value: Float): Float {
+            val adjusted = value * (1f - kotlin.math.abs(whitePoint)) + whitePoint.coerceAtLeast(0f)
+            return (adjusted - 0.5f) * (1f + contrast) + 0.5f
+        }
+        val background = Color(channel(canvas.red), channel(canvas.green), channel(canvas.blue))
+        return face.copy(alpha = opacity).compositeOver(background)
+    }
+}
+
 @Composable
-private fun Modifier.controlBackdrop(shape: RoundedCornerShape, color: Color, opacity: Float, blur: Dp, source: HazeState): Modifier {
+private fun Modifier.controlBackdrop(
+    shape: RoundedCornerShape,
+    color: Color,
+    opacity: Float,
+    blur: Dp,
+    source: HazeState,
+    tone: ControlGlassTone
+): Modifier {
     val colors = DiaryTheme.colors
     val style =
-        remember(shape, color, opacity, blur, colors) {
+        remember(shape, color, opacity, blur, colors, tone) {
             GlassStyle.regular.then {
                 shape(shape)
                 backgroundColor(colors.canvas)
+                whitePoint(tone.whitePoint)
+                contrast(tone.contrast)
+                chromaMultiplier(1f)
                 // 기본값은 작은 유리에 또렷한 원본을 섞어 뒤 글자가 읽힘
                 optics(
                     GlassOptics.regular.copy(depth = OpticalSizeValue.Fixed(1f), blurRadius = OpticalSizeValue.Fixed(blur))
@@ -352,7 +378,7 @@ private fun Modifier.controlBackdrop(shape: RoundedCornerShape, color: Color, op
             }
         }
     // 광고처럼 Haze가 읽지 못하는 뷰 위에서는 유리가 비어 같은 색을 밑에 깖
-    val base = color.copy(alpha = opacity).compositeOver(colors.canvas)
+    val base = tone.fill(colors.canvas, color, opacity)
     // 밑면이 유리의 밝은 가장자리 밖으로 새면 둘레가 점선처럼 보여 안쪽으로 들임
     return this
         .drawWithCache {

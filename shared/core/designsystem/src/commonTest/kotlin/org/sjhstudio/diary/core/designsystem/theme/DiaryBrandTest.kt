@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.toArgb
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.sjhstudio.diary.core.designsystem.component.ControlGlassTone
 import org.sjhstudio.diary.core.designsystem.component.TOAST_OPACITY
 import org.sjhstudio.diary.core.designsystem.component.WRITE_TINT
 import org.sjhstudio.diary.core.designsystem.component.dialogColors
@@ -33,6 +34,18 @@ class DiaryBrandTest {
     fun lavender_is_exactly_the_current_tokens() {
         assertEquals(LightDiaryColors, diaryColors(dark = false, brand = DiaryBrand.Lavender))
         assertEquals(DarkDiaryColors, diaryColors(dark = true, brand = DiaryBrand.Lavender))
+    }
+
+    @Test
+    fun empty_search_matches_the_dark_home_controls_for_every_theme() {
+        // 홈 상단 버튼의 평평한 부분을 S26과 iOS에서 측정한 색
+        for (brand in presets.values) {
+            val colors = diaryColors(dark = true, brand = brand)
+            val idle = ControlGlassTone.Dark.fill(colors.canvas, colors.surface)
+            assertEquals(Color(0xFF26282C), idle)
+            val selected = ControlGlassTone.Dark.fill(colors.canvas, colors.selectedFilterGlass())
+            assertTrue(selected != idle)
+        }
     }
 
     @Test

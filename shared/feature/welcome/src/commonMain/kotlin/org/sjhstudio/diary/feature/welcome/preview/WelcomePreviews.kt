@@ -46,3 +46,7 @@ private fun NewDark() = DiaryTheme(darkTheme = true) { OnboardingScreen(updated 
 @Preview(locale = "ko", widthDp = 1024, heightDp = 720)
 @Composable
 private fun NewTablet() = DiaryTheme(darkTheme = false) { OnboardingScreen(updated = false, onFinish = {}) }
+
+@Preview(locale = "ko", widthDp = 1024, heightDp = 720)
+@Composable
+private fun UpdatedTabletDark() = DiaryTheme(darkTheme = true) { OnboardingScreen(updated = true, onFinish = {}) }

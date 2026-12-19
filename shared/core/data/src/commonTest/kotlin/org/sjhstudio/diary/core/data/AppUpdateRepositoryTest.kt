@@ -101,6 +101,32 @@ class AppUpdateRepositoryTest {
     }
 
     @Test
+    fun downloaded_card_stays_dismissed_only_for_its_source() = runTest {
+        val store = FakeStoreUpdates().apply { answer = StoreCheck.Downloaded("45") }
+        val repo = repo(store)
+        repo.refresh()
+        repo.dismiss()
+        assertNull(repo.homeCard.first())
+
+        repeat(2) {
+            repo.switchSource(real = false) {
+                store.previewInstalls = MutableSharedFlow()
+                store.answer = StoreCheck.Downloaded("99")
+            }
+            assertEquals(UpdateNotice.Downloaded(), repo.homeCard.first())
+            repo.dismiss()
+            assertNull(repo.homeCard.first())
+        }
+
+        repo.switchSource(real = true) {
+            store.previewInstalls = null
+            store.answer = StoreCheck.Downloaded("45")
+        }
+        assertNull(repo.homeCard.first())
+        assertEquals(UpdateNotice.Downloaded(), repo.notice.value)
+    }
+
+    @Test
     fun versions_compare_by_number_parts() {
         assertEquals(true, AppVersion.isNewer("2.0.10", "2.0.9"))
         assertEquals(true, AppVersion.isNewer("2.1", "2.0.9"))

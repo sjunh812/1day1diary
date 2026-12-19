@@ -1,12 +1,17 @@
 package org.sjhstudio.diary.feature.welcome
 
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -99,6 +104,30 @@ class OnboardingScreenUiTest {
 
     @Test
     fun newWide() = goesThrough(updated = false, wide = true)
+
+    @Test
+    fun large_text_keeps_title_and_button_in_place() = runComposeUiTest {
+        var journal = ""
+        var album = ""
+        var next = ""
+        setContent {
+            journal = stringResource(Res.string.onboarding_journal_title)
+            album = stringResource(Res.string.onboarding_album_title)
+            next = stringResource(Res.string.onboarding_next)
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.3f)) {
+                DiaryTheme(darkTheme = false) {
+                    OnboardingScreen(false, {}, Modifier.requiredSize(320.dp, 560.dp))
+                }
+            }
+        }
+        val titleTop = onNode(hasText(journal)).getUnclippedBoundsInRoot().top
+        val buttonTop = onNode(hasText(next)).getUnclippedBoundsInRoot().top
+        onNode(hasText(next)).performClick()
+        waitForIdle()
+        assertEquals(titleTop, onNode(hasText(album)).getUnclippedBoundsInRoot().top)
+        assertEquals(buttonTop, onNode(hasText(next)).getUnclippedBoundsInRoot().top)
+    }
 
     @Test
     fun skip_finishes_at_once() = runComposeUiTest {

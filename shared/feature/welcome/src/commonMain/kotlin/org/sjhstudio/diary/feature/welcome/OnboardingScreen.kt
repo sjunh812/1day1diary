@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +31,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -157,57 +157,52 @@ private fun OnboardingPager(pages: List<Page>, onFinish: () -> Unit) {
     }
 }
 
-/**
- * 장 내용을 가운데에 둠
- * 낮은 화면이나 큰 글자에서 넘치면 장 안에서 스크롤
- */
-@Composable
-private fun PageColumn(content: @Composable ColumnScope.() -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val scroll = rememberScrollState()
-        // 짧은 화면에서 점·버튼 위로 잘린 글이 더 있음을 보임
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .diaryScrollFade(scroll, DiaryTheme.colors.canvas)
-                .verticalScroll(scroll)
-                .heightIn(min = maxHeight)
-                .padding(horizontal = LocalScreenGutter.current),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            content = content
-        )
-    }
-}
-
-/**
- * 그림 하나, 제목 한 줄, 설명
- * 그림 칸 높이가 같아 장을 넘겨도 제목이 움직이지 않음
- */
+/** 장마다 글 길이가 달라도 그림과 제목은 같은 높이에서 시작한다. */
 @Composable
 private fun ArtPage(title: StringResource, body: StringResource, art: @Composable () -> Unit) {
     val colors = DiaryTheme.colors
-    PageColumn {
-        Box(Modifier.height(DiaryArtSize.height), contentAlignment = Alignment.Center) { art() }
-        Spacer(Modifier.height(DiarySpacing.x10))
-        PhraseText(
-            stringResource(title),
-            style = DiaryTheme.typography.title1.copy(
-                color = colors.textPrimary,
-                textAlign = TextAlign.Center,
-                lineBreak = CenteredLineBreak
+    val typography = DiaryTheme.typography
+    BoxWithConstraints(Modifier.fillMaxSize().padding(vertical = DiarySpacing.x4)) {
+        // 제목 한 줄과 설명 두 줄을 가운데에 맞추되, 줄이 바뀔 때를 위해 아래 한 줄을 더 비워 둔다.
+        val density = LocalDensity.current
+        val bodyLine = with(density) { typography.body.lineHeight.toDp() }
+        val copyHeight = with(density) { typography.title1.lineHeight.toDp() } + DiarySpacing.x2 + bodyLine * 2
+        val available = maxHeight - copyHeight - bodyLine - DiarySpacing.x8
+        val gap = (available - DiaryArtSize.height).coerceIn(DiarySpacing.x4, DiarySpacing.x10)
+        val artHeight = (available - gap).coerceIn(DiaryArtSize.height / 2, DiaryArtSize.height)
+        val centered = (maxHeight - copyHeight - gap - artHeight) / 2
+        val top = minOf(centered, available - gap - artHeight).coerceAtLeast(DiarySpacing.x1)
+        val scroll = rememberScrollState()
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .diaryScrollFade(scroll, colors.canvas)
+                .verticalScroll(scroll)
+                .padding(horizontal = LocalScreenGutter.current)
+                .padding(top = top),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(Modifier.height(artHeight), contentAlignment = Alignment.Center) { art() }
+            Spacer(Modifier.height(gap))
+            PhraseText(
+                stringResource(title),
+                style = typography.title1.copy(
+                    color = colors.textPrimary,
+                    textAlign = TextAlign.Center,
+                    lineBreak = CenteredLineBreak
+                )
             )
-        )
-        Spacer(Modifier.height(DiarySpacing.x2))
-        PhraseText(
-            stringResource(body),
-            style = DiaryTheme.typography.body.copy(
-                color = colors.textSecondary,
-                textAlign = TextAlign.Center,
-                lineBreak = CenteredLineBreak
-            ),
-            modifier = Modifier.widthIn(max = DiaryWriteSize.bodyMax)
-        )
+            Spacer(Modifier.height(DiarySpacing.x2))
+            PhraseText(
+                stringResource(body),
+                style = typography.body.copy(
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    lineBreak = CenteredLineBreak
+                ),
+                modifier = Modifier.widthIn(max = DiaryWriteSize.bodyMax)
+            )
+        }
     }
 }
 

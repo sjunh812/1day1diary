@@ -47,8 +47,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
@@ -305,18 +307,16 @@ internal fun Modifier.diaryGlass(
     } else {
         this
     }
-    val lifted = layer.dropShadow(shape, Shadow(5.dp, colors.shadow, offset = DpOffset(0.dp, 1.dp), alpha = 0.34f))
-    if (rememberOpaqueGlass()) return lifted.clip(shape).background(color)
     val dark = LocalWindowGlass.current?.dark == true
-    val edgeAlpha = when {
-        !dark -> 0.25f
-
-        source == null -> 0.43f
-
-        // 어두운 화면 위에서는 유리 양옆이 배경에 묻혀 같은 두께로 음영만 강화
-        else -> 0.60f
-    }
-    val surface = lifted.controlEdge(shape, dark, edgeAlpha).clip(shape)
+    val shadow = Shadow(
+        radius = if (dark) 5.dp else 6.dp,
+        color = colors.shadow,
+        offset = DpOffset(0.dp, 1.dp),
+        alpha = if (dark) 0.34f else 0.40f
+    )
+    val lifted = layer.dropShadow(shape, shadow)
+    if (rememberOpaqueGlass()) return lifted.clip(shape).background(color)
+    val surface = lifted.controlEdge(shape, dark).clip(shape)
     val face = if (dark) color else Color.Black.copy(alpha = 0.022f).compositeOver(color)
     val backdrop = if (dark) ControlGlassTone.Dark else ControlGlassTone.Light
     val base = when (source) {
@@ -324,23 +324,18 @@ internal fun Modifier.diaryGlass(
         GlassBackdrop.Canvas -> surface.background(backdrop.fill(colors.canvas, face, opacity))
         null -> surface.background(face)
     }
-    // 어두운 화면에서 위아래만 밝으면 원이 길어 보여 곡선을 따라 빛을 분산한다.
-    return base.glassReflection(
-        shape,
-        Color.White.copy(alpha = if (dark) 0.215f else 0.82f),
-        reachFraction = if (dark) 0.75f else 0.55f
-    )
+    return base.controlReflection(shape, dark)
 }
 
 // 배경을 직접 합성할 때도 Haze와 같은 순서로 흰점과 대비를 조절한 뒤 유리 색을 얹는다.
 internal enum class ControlGlassTone(val whitePoint: Float, val contrast: Float) {
     Light(0.55f, 0f),
-    Dark(-0.23f, -0.31f);
+    Dark(-0.23f, -0.10f);
 
     fun fill(canvas: Color, face: Color, opacity: Float = GLASS_TINT): Color {
         fun channel(value: Float): Float {
             val adjusted = value * (1f - kotlin.math.abs(whitePoint)) + whitePoint.coerceAtLeast(0f)
-            return (adjusted - 0.5f) * (1f + contrast) + 0.5f
+            return (adjusted - CONTRAST_MIDPOINT) * (1f + contrast) + CONTRAST_MIDPOINT
         }
         val background = Color(channel(canvas.red), channel(canvas.green), channel(canvas.blue))
         return face.copy(alpha = opacity).compositeOver(background)
@@ -390,14 +385,12 @@ private fun Modifier.controlBackdrop(
         .hazeGlass(HazeInput.Sources(source), style)
 }
 
-// Apple 일기처럼 위아래로 빛이 들고 양옆에서만 음영이 짙어진다.
-// 같은 윤곽을 써서 둥근 버튼과 세로 탭 모두 모서리에서 반사가 끊기지 않는다.
-private fun Modifier.controlEdge(shape: RoundedCornerShape, dark: Boolean, edgeAlpha: Float): Modifier = drawWithCache {
+// 양옆은 옅은 음영으로 구분하고 빛이 맺히는 위아래에서는 음영을 줄인다.
+private fun Modifier.controlEdge(shape: RoundedCornerShape, dark: Boolean): Modifier = drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
-    val edge = Color.Black.copy(alpha = edgeAlpha)
-    val cap = Color.Black.copy(alpha = if (dark) 0.036f else 0.09f)
-    // 양 끝 한 점에 음영이 몰리지 않게 곡선 가운데는 농도를 일정하게 둔다.
-    val shade = Brush.verticalGradient(0f to cap, 0.44f to edge, 0.56f to edge, 1f to cap)
+    val cap = Color.Black.copy(alpha = if (dark) 0.025f else 0.015f)
+    val edge = Color.Black.copy(alpha = if (dark) 0.32f else 0.095f)
+    val shade = Brush.verticalGradient(listOf(cap, edge, cap))
     val rim = Stroke(0.5.dp.toPx())
     onDrawWithContent {
         drawContent()
@@ -405,16 +398,33 @@ private fun Modifier.controlEdge(shape: RoundedCornerShape, dark: Boolean, edgeA
     }
 }
 
+// 왼쪽 위와 오른쪽 아래에 빛이 맺히도록 한다. 긴 검색창과 세로 레일도 같은 비율로 비춘다.
+private fun Modifier.controlReflection(shape: RoundedCornerShape, dark: Boolean): Modifier = drawWithCache {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    // 가로로 길어져도 옆면에는 빛의 가운데 구간만 닿도록 좌표를 정규화한다.
+    val slope = Offset(0.15f / size.width, 0.85f / size.height)
+    val halfSpan = slope * (0.5f / slope.getDistanceSquared())
+    val reflection = Brush.linearGradient(
+        colors = if (dark) DarkReflection else LightReflection,
+        start = size.center - halfSpan,
+        end = size.center + halfSpan
+    )
+    val glow = Stroke(4.dp.toPx())
+    val line = Stroke(1.6.dp.toPx())
+    onDrawBehind {
+        drawOutline(outline, reflection, alpha = 0.14f, style = glow)
+        drawOutline(outline, reflection, alpha = 0.86f, style = line)
+    }
+}
+
+private val DarkReflection = listOf(0.165f, 0.08f, 0.028f, 0.01f, 0.045f, 0.135f).map { Color.White.copy(alpha = it) }
+private val LightReflection = listOf(0.95f, 0.68f, 0.22f, 0.08f, 0.25f, 0.53f).map { Color.White.copy(alpha = it) }
+
 // 빛이 모서리를 따라 옅어지도록 면을 채우지 않고 유리 안쪽 윤곽에만 그린다.
-private fun Modifier.glassReflection(
-    shape: RoundedCornerShape,
-    light: Color,
-    topOnly: Boolean = false,
-    reachFraction: Float = 0.55f
-): Modifier = drawWithCache {
+private fun Modifier.glassReflection(shape: RoundedCornerShape, light: Color, topOnly: Boolean): Modifier = drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
     val radius = shape.topStart.toPx(size, this).coerceAtMost(size.minDimension / 2)
-    val reach = radius * reachFraction
+    val reach = radius * 0.55f
     val dim = light.copy(alpha = light.alpha * 0.22f)
     val clear = light.copy(alpha = 0f)
     val reflection = if (topOnly) {
@@ -570,6 +580,7 @@ private const val GLASS_SHADOW = 0.5f
 private const val GLASS_GLOSS = 0.15f
 private const val PILL_LIFT = 0.15f
 private const val GLASS_TINT = 0.6f
+private const val CONTRAST_MIDPOINT = 0.5f
 
 // 별도 창에 뜨는 시트와 대화상자는 현재 화면 전체를 비춘다. 창이 없으면 Haze는 화면을 기록하지 않는다.
 internal class WindowGlass(val source: HazeState, val dark: Boolean, val opaque: Boolean)

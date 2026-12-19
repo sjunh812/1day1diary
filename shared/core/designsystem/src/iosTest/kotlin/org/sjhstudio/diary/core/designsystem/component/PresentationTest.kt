@@ -1,6 +1,7 @@
 package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -64,26 +65,34 @@ class PresentationTest {
 
     @Test
     fun dark_controls_reflect_light_inside_both_edges() = runComposeUiTest {
+        val widths = listOf(44, 104, 300)
         setContent {
             DiaryTheme(darkTheme = true) {
                 val glass = WindowGlass(rememberHazeState(), dark = true, opaque = false)
                 CompositionLocalProvider(LocalWindowGlass provides glass) {
-                    Box(
-                        Modifier.size(104.dp, 44.dp).testTag("control")
-                            .diaryGlass(CircleShape, DiaryTheme.colors.surface, source = null)
-                    )
+                    Column {
+                        for (width in widths) {
+                            Box(
+                                Modifier.size(width.dp, 44.dp).testTag("control-$width")
+                                    .diaryGlass(CircleShape, DiaryTheme.colors.surface, source = null)
+                            )
+                        }
+                    }
                 }
             }
         }
-        val pixels = onNodeWithTag("control").captureToImage().toPixelMap()
-        val x = pixels.width / 2
-        val center = pixels[x, pixels.height / 2].green
-        // 왼쪽 위 원호의 45도 지점에서도 반사가 이어져야 한다.
-        val corner = pixels.height * 15 / 100
-        assertTrue((corner - 1..corner + 1).any { pixels[it, corner].green > center + 0.03f })
-        assertTrue(pixels[x, 0].green > center)
-        assertTrue(pixels[x, pixels.height - 1].green > center)
-        assertTrue(pixels[0, pixels.height / 2].green <= center + 0.02f)
+        for (width in widths) {
+            val pixels = onNodeWithTag("control-$width").captureToImage().toPixelMap()
+            val x = pixels.width / 2
+            val center = pixels[x, pixels.height / 2].green
+            // 왼쪽 위 원호의 45도 지점에서도 반사가 이어져야 한다.
+            val corner = pixels.height * 15 / 100
+            assertTrue((corner - 1..corner + 1).any { pixels[it, corner].green > center + 0.03f })
+            assertTrue(pixels[x, 0].green > center)
+            assertTrue(pixels[x, pixels.height - 1].green > center)
+            assertTrue(pixels[0, pixels.height / 2].green <= center + 0.02f)
+            assertTrue(pixels[pixels.width - 1, pixels.height / 2].green <= center + 0.02f)
+        }
     }
 
     @Test

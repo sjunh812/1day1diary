@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.debug
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.os.Process
@@ -66,8 +67,9 @@ class DevStoreUpdates(private val context: Context, private val real: StoreUpdat
         true
     }
 
-    private fun persist(mode: DevUpdate, code: Int): Boolean =
-        prefs.edit().putString(KEY, mode.name).putInt(KEY_CODE, code).commit()
+    // KTX의 edit(commit = true)는 commit()의 성공 여부를 돌려주지 않는다.
+    @SuppressLint("UseKtx")
+    private fun persist(mode: DevUpdate, code: Int): Boolean = prefs.edit().putString(KEY, mode.name).putInt(KEY_CODE, code).commit()
 
     override val installed: String get() = real.installed
 

@@ -134,7 +134,8 @@ private const val RESULTS_SETTLE_MILLIS = 1_000L
 fun SearchRoute(initial: SearchFilter, selectedId: String?, onBack: () -> Unit, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     val viewModel = koinViewModel<SearchViewModel> { parametersOf(initial) }
     val filter by viewModel.filter.collectAsStateWithLifecycle()
-    val period by viewModel.period.collectAsStateWithLifecycle()
+    val selectedPeriod by viewModel.period.collectAsStateWithLifecycle()
+    val period = selectedPeriod?.displayedAs(filter.period, rememberToday())
     val results = viewModel.results.collectAsLazyPagingItems()
     val look by viewModel.look.collectAsStateWithLifecycle()
     val family = rememberFileFontFamily(look.fontPath)

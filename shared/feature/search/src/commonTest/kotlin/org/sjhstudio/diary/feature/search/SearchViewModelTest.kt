@@ -55,6 +55,14 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun an_old_month_is_shown_as_its_actual_dates() {
+        val range = DateRange(LocalDate(2026, 10, 1), today)
+        assertEquals(SearchPeriod.Month, SearchPeriod.Month.displayedAs(range, today))
+        assertEquals(SearchPeriod.Custom, SearchPeriod.Month.displayedAs(range, LocalDate(2026, 11, 1)))
+        assertEquals(SearchPeriod.Custom, SearchPeriod.Custom.displayedAs(range, today))
+    }
+
+    @Test
     fun preset_periods_follow_today() {
         val model = viewModel()
 

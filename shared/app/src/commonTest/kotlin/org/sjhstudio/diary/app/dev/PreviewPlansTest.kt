@@ -17,6 +17,26 @@ import org.sjhstudio.diary.core.testing.InMemoryDataStore
 
 class PreviewPlansTest {
     @Test
+    fun menu_selection_does_not_grant_or_remove_pdf_access() = runTest {
+        val real = FakePlanRepository(Plan.FREE)
+        val plans = PreviewPlans(real, backgroundScope, null)
+        plans.choose(Plan.PLUS)
+        assertEquals(Plan.PLUS, plans.confirmedNow)
+        assertEquals(Plan.FREE, plans.forExport.awaitConfirmed())
+        real.plan.value = Plan.PLUS
+        plans.choose(Plan.FREE)
+        assertEquals(Plan.PLUS, plans.forExport.confirmed.first())
+        assertEquals(Plan.PLUS, plans.forExport.confirmedNow)
+    }
+
+    @Test
+    fun explicit_export_test_plan_survives_menu_changes() = runTest {
+        val plans = PreviewPlans(FakePlanRepository(Plan.FREE), backgroundScope, Plan.PLUS)
+        plans.choose(Plan.FREE)
+        assertEquals(Plan.PLUS, plans.forExport.awaitConfirmed())
+    }
+
+    @Test
     fun explicit_free_launch_argument_allows_test_ads_only_until_a_menu_choice() = runTest {
         val real = FakePlanRepository(Plan.PLUS, known = false)
         val plans = PreviewPlans(real, backgroundScope, Plan.FREE)

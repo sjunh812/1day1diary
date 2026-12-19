@@ -14,6 +14,15 @@ internal class PreviewPlans(private val real: PlanRepository, scope: CoroutineSc
     // 실행 인자로 시작한 시험과 메뉴에서 고른 무료 미리보기는 광고 허용 조건이 다르다.
     private data class Selection(val plan: Plan?, val launchArgument: Boolean)
 
+    // 기존 iOS 자동화 시험은 실행 인자로 시작하고, 메뉴 선택은 내보내기 권한을 바꾸지 않는다.
+    override val forExport: PlanRepository = if (initial == null) {
+        real
+    } else {
+        object : PlanRepository {
+            override val plan = MutableStateFlow<Plan>(initial)
+        }
+    }
+
     private val choice = MutableStateFlow(Selection(initial, initial != null))
     private val selected = choice.map { it.plan }
     override val plan = combine(real.plan, selected) { original, forced -> forced ?: original }

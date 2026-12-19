@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -53,7 +54,8 @@ class DevStoreUpdates(private val context: Context, private val real: StoreUpdat
     private suspend fun saveSelection(mode: DevUpdate): Boolean = withContext(NonCancellable) {
         val next = fakeCode.toInt() + 1
         if (!persistNext(mode, next)) return@withContext false
-        download?.cancel()
+        download?.cancelAndJoin()
+        download = null
         steps = MutableSharedFlow(extraBufferCapacity = 16)
         fakeCode = next.toString()
         faked = null
@@ -85,19 +87,12 @@ class DevStoreUpdates(private val context: Context, private val real: StoreUpdat
 
     override val installs: Flow<InstallStep> = real.installs
 
-    override suspend fun start(): Boolean {
+    override suspend fun start(): Boolean = changing.withLock {
         val mode = chosen.value
-        return when {
-            mode == DevUpdate.REAL -> real.start()
-
-            // Play처럼 이미 받는 중이면 새로 받지 않음
-            faked != null -> true
-
-            else -> {
-                fakeDownload(mode)
-                true
-            }
-        }
+        if (mode == DevUpdate.REAL) return@withLock real.start()
+        // 첫 진행 알림 전에 다시 눌러도 받기는 한 번만 시작한다.
+        if (download?.isActive != true && faked == null) fakeDownload(mode)
+        true
     }
 
     private fun fakeDownload(mode: DevUpdate) {

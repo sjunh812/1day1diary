@@ -93,7 +93,7 @@ data class DiaryColors(
     /** 쓰기 버튼 그림자 */
     val shadow: Color,
     /** 사진 크게 보기 바탕. 두 테마 모두 검정 */
-    val photoBackdrop: Color = Color(0xFF000000),
+    val photoBackdrop: Color = Color.Black,
     /** [onPhoto]·[photoBackdrop] 위 글자와 아이콘. 테마 색과 상관없이 흰색 */
     val onPhotoContent: Color = Color.White,
     /** 기분 15색. 면과 점으로만 쓰고 글자색으로 쓰지 않음 */

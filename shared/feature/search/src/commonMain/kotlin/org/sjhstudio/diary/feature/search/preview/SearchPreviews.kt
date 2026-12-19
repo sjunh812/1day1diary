@@ -22,7 +22,7 @@ import org.sjhstudio.diary.feature.search.SearchHit
 import org.sjhstudio.diary.feature.search.SearchScreen
 
 private val Done = LoadState.NotLoading(endOfPaginationReached = true)
-private val Failed = LoadStates(refresh = LoadState.Error(IllegalStateException()), prepend = Done, append = Done)
+private val Failed = LoadStates(refresh = LoadState.Error(IllegalStateException("Preview refresh failure")), prepend = Done, append = Done)
 
 private val Rows =
     listOf(

@@ -69,7 +69,7 @@ internal fun CardList(
         // 카드 사이 12는 카드 위에만 둠. 첫 카드 위는 백업 줄 아래 20(머리 16 + 목록 맨 위 칸 4)
         contentPadding = PaddingValues(top = top, bottom = LocalTabBarSpace.current + DiarySpacing.x14 + DiarySpacing.x6)
     ) {
-        item(key = LIST_TOP_KEY, contentType = LIST_TOP_KEY) { ListTop(listTop, Modifier.padding(horizontal = DiarySpacing.x4)) }
+        item(key = LIST_TOP_KEY, contentType = LIST_TOP_KEY) { ListTop(Modifier.padding(horizontal = DiarySpacing.x4), listTop) }
         loadMoreFailed(rows.loadState.prepend is LoadState.Error, rows::retry, "prepend_failed")
         items(count = rows.itemCount, key = rows.itemKey { it.key }, contentType = { "card" }) { index ->
             val row = rows.rowAt(index)
@@ -138,7 +138,7 @@ internal fun PhotoGrid(
         verticalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5)
     ) {
         item(key = LIST_TOP_KEY, span = { GridItemSpan(maxLineSpan) }, contentType = LIST_TOP_KEY) {
-            ListTop(listTop, Modifier.padding(horizontal = LocalScreenGutter.current - DiarySpacing.x0_5))
+            ListTop(Modifier.padding(horizontal = LocalScreenGutter.current - DiarySpacing.x0_5), listTop)
         }
         loadMoreFailed(rows.loadState.prepend is LoadState.Error, rows::retry, "prepend_failed")
         items(count = rows.itemCount, key = rows.itemKey { it.key }, contentType = { "photo" }) { index ->

@@ -48,7 +48,7 @@ fun LockFlow(
     resetting: Boolean,
     biometricEnabled: Boolean,
     returnedLocked: Flow<Unit>,
-    onUnlocked: () -> Unit,
+    onUnlock: () -> Unit,
     onKeyMissing: () -> Unit,
     onKeepLock: () -> Unit,
     onVerifyOwner: () -> Unit,
@@ -75,6 +75,9 @@ fun LockFlow(
         )
     val ownerPrompt = AuthPrompt(stringResource(Res.string.forgot_prompt_title), stringResource(DsRes.string.ds_close))
     val turnedOff = stringResource(Res.string.lock_turned_off)
+    val unlock by rememberUpdatedState(onUnlock)
+    val keyMissing by rememberUpdatedState(onKeyMissing)
+    val lockTurnedOff by rememberUpdatedState(onLockTurnedOff)
     val keepLocked by rememberUpdatedState(onKeepLock)
     val lockDots = rememberDiaryPinDotsState()
     val setupDots = rememberDiaryPinDotsState()
@@ -82,16 +85,16 @@ fun LockFlow(
     LaunchedEffect(lock) {
         lock.events.collect { event ->
             when (event) {
-                LockEvent.Unlocked -> onUnlocked()
+                LockEvent.Unlocked -> unlock()
                 LockEvent.Wrong -> launch { lockDots.shake() }
-                LockEvent.KeyMissing -> onKeyMissing()
+                LockEvent.KeyMissing -> keyMissing()
             }
         }
     }
     LaunchedEffect(setup) {
         setup.events.collect { event ->
             when (event) {
-                PinSetupEvent.Saved -> onUnlocked()
+                PinSetupEvent.Saved -> unlock()
                 PinSetupEvent.Mismatch -> launch { setupDots.shake() }
             }
         }
@@ -106,7 +109,7 @@ fun LockFlow(
         if (result == AuthResult.Success) {
             // 누르다 만 숫자가 다음 잠금에 남으면 틀린 번호로 처리
             lock.start(PinCheck.Verify)
-            onUnlocked()
+            unlock()
         }
     }
     LaunchedEffect(showBiometric, returnedLocked) {
@@ -119,7 +122,7 @@ fun LockFlow(
         if (authenticator.isDeviceSecure()) {
             asking = true
         } else if (lock.turnOffWithoutPin()) {
-            onLockTurnedOff(turnedOff)
+            lockTurnedOff(turnedOff)
         } else {
             keepLocked()
         }
@@ -145,7 +148,7 @@ fun LockFlow(
             onDigit = lock::onDigit,
             onDelete = lock::onDelete,
             onBiometric = { scope.launch { unlockWithBiometric() } },
-            onForgot = { asking = true },
+            onForgotPin = { asking = true },
             dots = lockDots
         )
     }

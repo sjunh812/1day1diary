@@ -165,7 +165,7 @@ fun InsightRoute(
     modifier: Modifier = Modifier,
     onPeriod: (DateRange) -> Unit = {},
     onPlus: () -> Unit = {},
-    onAdvanced: () -> Unit = {},
+    onOpenAdvancedStats: () -> Unit = {},
     onWrite: () -> Unit = {},
     badgeChip: (@Composable () -> Unit)? = null,
     adSlot: @Composable () -> Unit = {}
@@ -202,7 +202,7 @@ fun InsightRoute(
         },
         advancedOpen = advancedOpen,
         onPlus = onPlus,
-        onAdvanced = onAdvanced,
+        onOpenAdvancedStats = onOpenAdvancedStats,
         advancedAllowed = viewModel::advancedAllowed,
         onWrite = onWrite,
         badgeChip = badgeChip,
@@ -228,7 +228,7 @@ internal fun InsightScreen(
     advancedOpen: Boolean = false,
     advancedAllowed: suspend () -> Boolean = { advancedOpen },
     onPlus: () -> Unit = {},
-    onAdvanced: () -> Unit = {},
+    onOpenAdvancedStats: () -> Unit = {},
     onWrite: () -> Unit = {},
     /** 상단 바 왼쪽 배지 칩. 배지 기능이 그림 */
     badgeChip: (@Composable () -> Unit)? = null,
@@ -263,7 +263,7 @@ internal fun InsightScreen(
                                 deciding = true
                                 scope.launch {
                                     try {
-                                        if (advancedAllowed()) onAdvanced() else onPlus()
+                                        if (advancedAllowed()) onOpenAdvancedStats() else onPlus()
                                     } finally {
                                         deciding = false
                                     }
@@ -345,7 +345,7 @@ internal fun InsightScreen(
                         DiaryEmptyLine(stringResource(Res.string.insight_empty), stringResource(Res.string.insight_write), onWrite)
                     }
 
-                    else -> Column(hidden) { Content(period, shown.counts, shown.days, shown.pixels, today, onMood, onPeriod) }
+                    else -> Content(period, shown.counts, shown.days, shown.pixels, today, onMood, onPeriod, hidden)
                 }
                 when {
                     data != null -> Unit
@@ -493,58 +493,64 @@ private fun Content(
     pixels: Map<LocalDate, Mood?>,
     today: LocalDate,
     onMood: (Mood) -> Unit,
-    onPeriod: (DateRange) -> Unit
+    onPeriod: (DateRange) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val colors = DiaryTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
-        // 가장 많았던 기분 이름 앞에 글자 크기만 한 얼굴을 붙여 문장 안에서 먼저 읽히게
-        // 굵기나 색으로 나누면 굵기가 하나뿐인 글꼴에서 강조가 사라지거나 문장이 흐려짐
-        val title = DiaryTheme.typography.title2
-        // 두 줄이면 줄 길이를 고르게(Android)
-        // iOS는 이 설정이 없고 일본어는 아무 글자에서나 끊겨 마지막 줄에 "す"만 남아, 일본어 문구에 끊을 자리를 넣음
-        // 아래 기분 막대와 같은 순서
-        val top = Mood.ordered.filter { it in counts.top }
-        BasicText(
-            summary(period, top, today),
-            style = title.copy(color = colors.textPrimary, lineBreak = CenteredLineBreak),
-            inlineContent = moodFaces(top, title.lineHeight)
-        )
-        BasicText(countLine(counts), style = DiaryTheme.typography.caption.copy(color = colors.textSecondary))
-    }
-    Spacer(Modifier.height(InsightSectionGap))
-    // 기분을 누를 수 있다는 걸 처음 한 번 알림
-    // 주별 기분 칸과 자주 고른 기분 줄이 모두 눌려, 처음 만나는 주별 기분 위에 두고 두 곳에 맞는 문구로
-    // 안내가 닫히면 자리가 남지 않게 아래 여백은 안내에 붙임
-    ContextTipBar(ContextTip.INSIGHT_OPEN, stringResource(Res.string.tip_insight_open), Modifier.padding(bottom = InsightSectionGap))
-    MoodFlow(period, days, rememberDiaryDateFormat(), onPeriod)
-    Spacer(Modifier.height(InsightSectionGap - FlowCellPadding))
-    if (period is StatsPeriod.Year) {
-        SectionTitle(stringResource(Res.string.insight_section_days))
-        Spacer(Modifier.height(DiarySpacing.x1))
-        PhraseText(stringResource(Res.string.insight_map_hint), style = DiaryTheme.typography.caption.copy(color = colors.textSecondary))
-        Spacer(Modifier.height(DiarySpacing.x4))
-        YearMap(period.year, pixels, today)
+    Column(modifier) {
+        val colors = DiaryTheme.colors
+        Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
+            // 가장 많았던 기분 이름 앞에 글자 크기만 한 얼굴을 붙여 문장 안에서 먼저 읽히게
+            // 굵기나 색으로 나누면 굵기가 하나뿐인 글꼴에서 강조가 사라지거나 문장이 흐려짐
+            val title = DiaryTheme.typography.title2
+            // 두 줄이면 줄 길이를 고르게(Android)
+            // iOS는 이 설정이 없고 일본어는 아무 글자에서나 끊겨 마지막 줄에 "す"만 남아, 일본어 문구에 끊을 자리를 넣음
+            // 아래 기분 막대와 같은 순서
+            val top = Mood.ordered.filter { it in counts.top }
+            BasicText(
+                summary(period, top, today),
+                style = title.copy(color = colors.textPrimary, lineBreak = CenteredLineBreak),
+                inlineContent = moodFaces(top, title.lineHeight)
+            )
+            BasicText(countLine(counts), style = DiaryTheme.typography.caption.copy(color = colors.textSecondary))
+        }
         Spacer(Modifier.height(InsightSectionGap))
-    }
-    // 쓴 적 없는 기분은 줄을 차지하지 않게. 주 보기에서는 0인 줄이 대부분
-    val rows = counts.sorted().filter { (_, count) -> count > 0 }
-    if (rows.isEmpty()) return
-    SectionTitle(stringResource(Res.string.insight_section_moods))
-    // 막대 줄 안쪽 위 10까지 합쳐 제목과 얼굴 사이 16
-    Spacer(Modifier.height(DiarySpacing.x1_5))
-    val most = counts.counts.values.maxOrNull() ?: 0
-    // 이름·숫자 칸은 언어와 일기 수로 길이가 달라 가장 긴 글에 맞춰 줄마다 같은 폭
-    val names = rows.map { (mood, _) -> moodName(mood) }
-    val amounts = rows.map { (_, count) -> stringResource(Res.string.insight_mood_count, count.grouped()) }
-    val shares = rows.map { (_, count) -> stringResource(Res.string.insight_adv_share, percentOf(count, counts.total)) }
-    // 글자가 아주 커져도 막대 자리가 남게 이름 칸 최대 폭 제한
-    val widths = MoodBarWidths(
-        name = widestText(names, DiaryTheme.typography.body).coerceAtMost(DiarySpacing.x14 * 2),
-        amount = widestText(amounts, DiaryTheme.typography.bodyStrong),
-        share = widestText(shares, DiaryTheme.typography.caption)
-    )
-    rows.forEachIndexed { index, (mood, count) ->
-        MoodBar(mood, count.toFloat() / most, names[index], amounts[index], shares[index], widths, onMood)
+        // 기분을 누를 수 있다는 걸 처음 한 번 알림
+        // 주별 기분 칸과 자주 고른 기분 줄이 모두 눌려, 처음 만나는 주별 기분 위에 두고 두 곳에 맞는 문구로
+        // 안내가 닫히면 자리가 남지 않게 아래 여백은 안내에 붙임
+        ContextTipBar(ContextTip.INSIGHT_OPEN, stringResource(Res.string.tip_insight_open), Modifier.padding(bottom = InsightSectionGap))
+        MoodFlow(period, days, rememberDiaryDateFormat(), onPeriod)
+        Spacer(Modifier.height(InsightSectionGap - FlowCellPadding))
+        if (period is StatsPeriod.Year) {
+            SectionTitle(stringResource(Res.string.insight_section_days))
+            Spacer(Modifier.height(DiarySpacing.x1))
+            PhraseText(
+                stringResource(Res.string.insight_map_hint),
+                style = DiaryTheme.typography.caption.copy(color = colors.textSecondary)
+            )
+            Spacer(Modifier.height(DiarySpacing.x4))
+            YearMap(period.year, pixels, today)
+            Spacer(Modifier.height(InsightSectionGap))
+        }
+        // 쓴 적 없는 기분은 줄을 차지하지 않게. 주 보기에서는 0인 줄이 대부분
+        val rows = counts.sorted().filter { (_, count) -> count > 0 }
+        if (rows.isEmpty()) return@Column
+        SectionTitle(stringResource(Res.string.insight_section_moods))
+        // 막대 줄 안쪽 위 10까지 합쳐 제목과 얼굴 사이 16
+        Spacer(Modifier.height(DiarySpacing.x1_5))
+        val most = counts.counts.values.maxOrNull() ?: 0
+        // 이름·숫자 칸은 언어와 일기 수로 길이가 달라 가장 긴 글에 맞춰 줄마다 같은 폭
+        val names = rows.map { (mood, _) -> moodName(mood) }
+        val amounts = rows.map { (_, count) -> stringResource(Res.string.insight_mood_count, count.grouped()) }
+        val shares = rows.map { (_, count) -> stringResource(Res.string.insight_adv_share, percentOf(count, counts.total)) }
+        // 글자가 아주 커져도 막대 자리가 남게 이름 칸 최대 폭 제한
+        val widths = MoodBarWidths(
+            name = widestText(names, DiaryTheme.typography.body).coerceAtMost(DiarySpacing.x14 * 2),
+            amount = widestText(amounts, DiaryTheme.typography.bodyStrong),
+            share = widestText(shares, DiaryTheme.typography.caption)
+        )
+        rows.forEachIndexed { index, (mood, count) ->
+            MoodBar(mood, count.toFloat() / most, names[index], amounts[index], shares[index], widths, onMood)
+        }
     }
 }
 

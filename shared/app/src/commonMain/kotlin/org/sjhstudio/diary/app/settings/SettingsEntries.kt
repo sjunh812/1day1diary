@@ -130,68 +130,97 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     opened: () -> NavKey? = { null }
 ) {
     entry<SettingsKey>(metadata = SettingsListPane + tabRoot(SettingsKey)) {
-        val viewModel = koinViewModel<SettingsViewModel>()
-        val state by viewModel.state.collectAsStateWithLifecycle()
-        LifecycleResumeEffect(viewModel) {
-            viewModel.refreshNotifications()
-            onPauseOrDispose {}
-        }
-        val app = koinInject<BackupAppInfo>()
-        val toast = remember { DiaryToastState() }
-        val openWeb = rememberOpenWebLink(toast)
-        val scope = rememberCoroutineScope()
-        val device = remember { deviceInfo() }
-        val feedback = rememberFeedbackLink(app.versionName, device.os, device.model)
-        val openLink = rememberOpenLink()
-        val language = diaryLanguage()
-        val updates = koinViewModel<UpdateCardViewModel>()
-        val adPrivacy = koinInject<AdPrivacy>()
-        val privacyFailed = stringResource(Res.string.ad_privacy_failed)
-        // 개발 빌드에만 있음
-        val koin = getKoin()
-        val devTools = remember(koin) { koin.getOrNull<DeveloperTools>() }
-        val devMenu = remember(koin) { koin.getOrNull<DevMenu>() }
-        val update by updates.notice.collectAsStateWithLifecycle()
-        Box(Modifier.fillMaxSize()) {
-            SettingsScreen(
-                state,
-                appVersion = app.versionName,
-                update = update,
-                onUpdate = updates::act,
-                onFeedback = {
-                    // 메일 앱이 없는 기기에서도 보낼 곳을 알 수 있게
-                    if (!openLink(feedback.url)) scope.launch { toast.show(feedback.noMail) }
-                },
-                onRate = storeReviewUrl(app.platform)?.let { url -> { openWeb(url) } },
-                onDevMode = developerAction(devMenu, devTools, push),
-                onFont = { open(FontSettingsKey) },
-                onTextSize = { open(TextSizeSettingsKey) },
-                onTheme = { open(ThemeSettingsKey) },
-                onMoodTheme = { open(MoodThemeSettingsKey) },
-                onReminder = { open(ReminderSettingsKey) },
-                onConvenience = { open(ConvenienceSettingsKey) },
-                onLock = { open(LockSettingsKey) },
-                onMigrationReport = { open(MigrationReportKey) },
-                onLicenses = { open(LicensesKey) },
-                onListStyle = { open(ListStyleSettingsKey) },
-                onTrash = { open(TrashKey) },
-                onBackup = { open(BackupSettingsKey) },
-                onExport = { open(ExportKey) },
-                backupValue = state.backup?.let { settingsBackupValue(it.connected, it.lastSuccessAt) },
-                onLetter = { push(LetterKey) },
-                onTerms = { openWeb(LegalLinks.terms(language)) },
-                onPrivacy = { openWeb(LegalLinks.privacy(language)) },
-                onAdPrivacy = { adPrivacy.showChoices { scope.launch { toast.show(privacyFailed) } } },
-                onPlus = { push(PlusKey()) },
-                selected = opened()?.let(::settingsPane)
-            )
-            DiaryToastHost(
-                toast,
-                Modifier.align(Alignment.BottomCenter).padding(bottom = LocalTabBarSpace.current + DiarySpacing.x4),
-                reduceMotion = rememberReduceMotion()
-            )
-        }
+        SettingsPage(push, open, opened)
     }
+    backupEntries(push, pop, home)
+    entry<TrashKey>(metadata = SettingsDetailPane) { TrashRoute(onBack = pop) }
+    entry<PlusKey>(metadata = FullScreenEntry) { key ->
+        PlusRoute(onClose = pop, from = key.from, appVersion = koinInject<BackupAppInfo>().versionName)
+    }
+    entry<LetterKey> { LetterPage(pop) }
+    appearanceEntries(push, pop)
+    entry<ReminderSettingsKey>(metadata = SettingsDetailPane) { ReminderSettingsRoute(onBack = pop) }
+    entry<ConvenienceSettingsKey>(metadata = SettingsDetailPane) { ConvenienceSettingsRoute(onBack = pop) }
+    entry<WriteConvenienceKey>(metadata = FullScreenEntry) { ConvenienceSettingsRoute(onBack = pop) }
+    entry<LockSettingsKey>(metadata = SettingsDetailPane) { LockSettingsRoute(onBack = pop) }
+    entry<MigrationReportKey>(metadata = SettingsDetailPane) { MigrationReportPage(onBack = pop) }
+    entry<DeveloperKey> {
+        val tools = getKoin().getOrNull<DeveloperTools>()
+        if (tools != null) DeveloperScreen(tools, pop) else LaunchedEffect(Unit) { pop() }
+    }
+    entry<LicensesKey>(metadata = SettingsDetailPane) {
+        LicensesRoute(onFont = { push(FontLicenseKey(it.id)) }, onLibrary = { push(LibraryLicenseKey(it)) }, onBack = pop)
+    }
+    entry<FontLicenseKey>(metadata = SettingsDetailPane) { key -> FontLicenseRoute(key.fontId, onBack = pop) }
+    entry<LibraryLicenseKey>(metadata = SettingsDetailPane) { key -> LibraryLicenseRoute(key.libraryId, onBack = pop) }
+}
+
+@Composable
+private fun SettingsPage(push: (NavKey) -> Unit, open: (NavKey) -> Unit, opened: () -> NavKey?) {
+    val viewModel = koinViewModel<SettingsViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshNotifications()
+        onPauseOrDispose {}
+    }
+    val app = koinInject<BackupAppInfo>()
+    val toast = remember { DiaryToastState() }
+    val openWeb = rememberOpenWebLink(toast)
+    val scope = rememberCoroutineScope()
+    val device = remember { deviceInfo() }
+    val feedback = rememberFeedbackLink(app.versionName, device.os, device.model)
+    val openLink = rememberOpenLink()
+    val language = diaryLanguage()
+    val updates = koinViewModel<UpdateCardViewModel>()
+    val adPrivacy = koinInject<AdPrivacy>()
+    val privacyFailed = stringResource(Res.string.ad_privacy_failed)
+    // 개발 빌드에만 있음
+    val koin = getKoin()
+    val devTools = remember(koin) { koin.getOrNull<DeveloperTools>() }
+    val devMenu = remember(koin) { koin.getOrNull<DevMenu>() }
+    val update by updates.notice.collectAsStateWithLifecycle()
+    Box(Modifier.fillMaxSize()) {
+        SettingsScreen(
+            state,
+            appVersion = app.versionName,
+            update = update,
+            onUpdate = updates::act,
+            onFeedback = {
+                // 메일 앱이 없는 기기에서도 보낼 곳을 알 수 있게
+                if (!openLink(feedback.url)) scope.launch { toast.show(feedback.noMail) }
+            },
+            onRate = storeReviewUrl(app.platform)?.let { url -> { openWeb(url) } },
+            onDevMode = developerAction(devMenu, devTools, push),
+            onFont = { open(FontSettingsKey) },
+            onTextSize = { open(TextSizeSettingsKey) },
+            onTheme = { open(ThemeSettingsKey) },
+            onMoodTheme = { open(MoodThemeSettingsKey) },
+            onReminder = { open(ReminderSettingsKey) },
+            onConvenience = { open(ConvenienceSettingsKey) },
+            onLock = { open(LockSettingsKey) },
+            onMigrationReport = { open(MigrationReportKey) },
+            onLicenses = { open(LicensesKey) },
+            onListStyle = { open(ListStyleSettingsKey) },
+            onTrash = { open(TrashKey) },
+            onBackup = { open(BackupSettingsKey) },
+            onExport = { open(ExportKey) },
+            backupValue = state.backup?.let { settingsBackupValue(it.connected, it.lastSuccessAt) },
+            onLetter = { push(LetterKey) },
+            onTerms = { openWeb(LegalLinks.terms(language)) },
+            onPrivacy = { openWeb(LegalLinks.privacy(language)) },
+            onAdPrivacy = { adPrivacy.showChoices { scope.launch { toast.show(privacyFailed) } } },
+            onPlus = { push(PlusKey()) },
+            selected = opened()?.let(::settingsPane)
+        )
+        DiaryToastHost(
+            toast,
+            Modifier.align(Alignment.BottomCenter).padding(bottom = LocalTabBarSpace.current + DiarySpacing.x4),
+            reduceMotion = rememberReduceMotion()
+        )
+    }
+}
+
+private fun EntryProviderScope<NavKey>.backupEntries(push: (NavKey) -> Unit, pop: () -> Unit, home: () -> Unit) {
     entry<BackupSettingsKey>(metadata = SettingsDetailPane) {
         Column(Modifier.fillMaxSize()) {
             BackupSettingsRoute(
@@ -210,48 +239,49 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     entry<FileBackupKey>(metadata = SettingsDetailPane) { FileBackupRoute(onBack = pop) }
     entry<ExportKey>(metadata = SettingsDetailPane) { ExportRoute(onBack = pop, onPlus = { push(PlusKey()) }) }
     entry<RestorePreviewKey>(metadata = SettingsDetailPane) { key ->
-        RestorePreviewRoute(key.snapshotName, onBack = pop, onMerged = {
+        RestorePreviewRoute(key.snapshotName, onBack = pop, onStartRestore = {
             pop()
             push(RestoreProgressKey)
         })
     }
     entry<RestoreProgressKey> { RestoreProgressRoute(onHome = home, onLock = { push(LockSettingsKey) }, onPickOther = pop) }
-    entry<TrashKey>(metadata = SettingsDetailPane) { TrashRoute(onBack = pop) }
-    entry<PlusKey>(metadata = FullScreenEntry) { key ->
-        PlusRoute(onClose = pop, from = key.from, appVersion = koinInject<BackupAppInfo>().versionName)
-    }
-    entry<LetterKey> {
-        val letter by koinViewModel<LetterViewModel>().letter.collectAsStateWithLifecycle()
-        val app = koinInject<BackupAppInfo>()
-        val device = remember { deviceInfo() }
-        val feedback = rememberFeedbackLink(app.versionName, device.os, device.model)
-        val openLink = rememberOpenLink()
-        val language = diaryLanguage()
-        val toast = remember { DiaryToastState() }
-        val feedbackCard = koinViewModel<FeedbackCardViewModel>()
-        val scope = rememberCoroutineScope()
-        Box(Modifier.fillMaxSize()) {
-            // 읽는 동안은 바탕만 그림(편지는 개수 문단까지 한 번에 나옴)
-            letter?.let {
-                FullLetterScreen(
-                    entries = it.entries,
-                    onBack = pop,
-                    // 설문을 열지 못하면 메일
-                    onFeedback = {
-                        // 홈 의견 카드도 다시 띄우지 않음
-                        feedbackCard.surveyOpened()
-                        val opened = openLink(featureSurveyUrl(language)) || openLink(feedback.url)
-                        if (!opened) scope.launch { toast.show(feedback.noMail) }
-                    }
-                )
-            } ?: Box(Modifier.fillMaxSize().background(DiaryTheme.colors.canvas))
-            DiaryToastHost(
-                toast,
-                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = DiarySpacing.x4),
-                reduceMotion = rememberReduceMotion()
+}
+
+@Composable
+private fun LetterPage(pop: () -> Unit) {
+    val letter by koinViewModel<LetterViewModel>().letter.collectAsStateWithLifecycle()
+    val app = koinInject<BackupAppInfo>()
+    val device = remember { deviceInfo() }
+    val feedback = rememberFeedbackLink(app.versionName, device.os, device.model)
+    val openLink = rememberOpenLink()
+    val language = diaryLanguage()
+    val toast = remember { DiaryToastState() }
+    val feedbackCard = koinViewModel<FeedbackCardViewModel>()
+    val scope = rememberCoroutineScope()
+    Box(Modifier.fillMaxSize()) {
+        // 읽는 동안은 바탕만 그림(편지는 개수 문단까지 한 번에 나옴)
+        letter?.let {
+            FullLetterScreen(
+                entries = it.entries,
+                onBack = pop,
+                // 설문을 열지 못하면 메일
+                onFeedback = {
+                    // 홈 의견 카드도 다시 띄우지 않음
+                    feedbackCard.surveyOpened()
+                    val opened = openLink(featureSurveyUrl(language)) || openLink(feedback.url)
+                    if (!opened) scope.launch { toast.show(feedback.noMail) }
+                }
             )
-        }
+        } ?: Box(Modifier.fillMaxSize().background(DiaryTheme.colors.canvas))
+        DiaryToastHost(
+            toast,
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = DiarySpacing.x4),
+            reduceMotion = rememberReduceMotion()
+        )
     }
+}
+
+private fun EntryProviderScope<NavKey>.appearanceEntries(push: (NavKey) -> Unit, pop: () -> Unit) {
     entry<ListStyleSettingsKey>(metadata = SettingsDetailPane) {
         val viewModel = koinViewModel<SettingsViewModel>()
         val state by viewModel.state.collectAsStateWithLifecycle()
@@ -308,20 +338,6 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     entry<FontSettingsKey>(metadata = SettingsDetailPane) {
         FontSettingsRoute(onBack = pop, appVersion = koinInject<BackupAppInfo>().versionName)
     }
-    entry<ReminderSettingsKey>(metadata = SettingsDetailPane) { ReminderSettingsRoute(onBack = pop) }
-    entry<ConvenienceSettingsKey>(metadata = SettingsDetailPane) { ConvenienceSettingsRoute(onBack = pop) }
-    entry<WriteConvenienceKey>(metadata = FullScreenEntry) { ConvenienceSettingsRoute(onBack = pop) }
-    entry<LockSettingsKey>(metadata = SettingsDetailPane) { LockSettingsRoute(onBack = pop) }
-    entry<MigrationReportKey>(metadata = SettingsDetailPane) { MigrationReportPage(onBack = pop) }
-    entry<DeveloperKey> {
-        val tools = getKoin().getOrNull<DeveloperTools>()
-        if (tools != null) DeveloperScreen(tools, pop) else LaunchedEffect(Unit) { pop() }
-    }
-    entry<LicensesKey>(metadata = SettingsDetailPane) {
-        LicensesRoute(onFont = { push(FontLicenseKey(it.id)) }, onLibrary = { push(LibraryLicenseKey(it)) }, onBack = pop)
-    }
-    entry<FontLicenseKey>(metadata = SettingsDetailPane) { key -> FontLicenseRoute(key.fontId, onBack = pop) }
-    entry<LibraryLicenseKey>(metadata = SettingsDetailPane) { key -> LibraryLicenseRoute(key.libraryId, onBack = pop) }
 }
 
 /** 설정 > 기분 테마. 읽기 전의 기본값을 고른 것으로 보이지 않게 기다림 */

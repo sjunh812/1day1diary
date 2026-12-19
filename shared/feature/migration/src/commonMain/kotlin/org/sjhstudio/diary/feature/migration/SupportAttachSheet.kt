@@ -37,8 +37,9 @@ import org.sjhstudio.diary.feature.migration.resources.support_without
  * 첨부는 사용자가 고를 때만 함(헌법 II 예외)
  */
 @Composable
-fun SupportAttachSheet(onDismiss: () -> Unit, onContactWithout: () -> Unit, onContactWith: () -> Unit) {
+fun SupportAttachSheet(onDismiss: () -> Unit, onContactWithout: () -> Unit, onContactWith: () -> Unit, modifier: Modifier = Modifier) {
     DiaryBottomSheet(
+        modifier = modifier,
         onDismiss = onDismiss,
         title = stringResource(Res.string.support_sheet_title),
         description = stringResource(Res.string.support_sheet_body)

@@ -60,9 +60,9 @@ import org.sjhstudio.diary.core.designsystem.theme.LightDiaryColors
  * 다른 모듈의 프리뷰도 씀
  */
 @Composable
-fun PreviewCanvas(dark: Boolean, content: @Composable () -> Unit) {
+fun PreviewCanvas(dark: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     DiaryTheme(darkTheme = dark) {
-        Column(Modifier.width(390.dp).background(DiaryTheme.colors.canvas).padding(vertical = 16.dp)) { content() }
+        Column(modifier.width(390.dp).background(DiaryTheme.colors.canvas).padding(vertical = 16.dp)) { content() }
     }
 }
 

@@ -137,8 +137,8 @@ class WriteAutoFillTest {
     fun userValueWinsOverLateResult() = runTest(dispatcher) {
         val viewModel = vm()
         runCurrent()
-        viewModel.selectWeather(Weather.SNOW)
-        viewModel.placeTyped()
+        viewModel.fields.selectWeather(Weather.SNOW)
+        viewModel.positioning.placeTyped()
         place.complete(found())
         weather.complete(WeatherResult.Found(Weather.SUNNY))
         advanceUntilIdle()
@@ -151,8 +151,8 @@ class WriteAutoFillTest {
     fun clearingOrPickingRecentPlaceCountsAsTouch() = runTest(dispatcher) {
         val viewModel = vm()
         runCurrent()
-        viewModel.setPlace("연남동")
-        viewModel.selectWeather(null)
+        viewModel.fields.setPlace("연남동")
+        viewModel.fields.selectWeather(null)
         place.complete(found())
         weather.complete(WeatherResult.Found(Weather.SUNNY))
         advanceUntilIdle()
@@ -166,10 +166,10 @@ class WriteAutoFillTest {
         place.complete(found())
         weather.complete(WeatherResult.Found(Weather.SUNNY))
         advanceUntilIdle()
-        viewModel.selectWeather(Weather.SUNNY, fromSheet = true)
+        viewModel.fields.selectWeather(Weather.SUNNY, fromSheet = true)
         assertEquals(Weather.SUNNY, viewModel.state.value.weather)
         assertTrue(viewModel.state.value.weatherAuto)
-        viewModel.selectWeather(Weather.RAIN, fromSheet = true)
+        viewModel.fields.selectWeather(Weather.RAIN, fromSheet = true)
         assertEquals(Weather.RAIN, viewModel.state.value.weather)
         assertFalse(viewModel.state.value.weatherAuto)
     }
@@ -182,7 +182,7 @@ class WriteAutoFillTest {
         advanceUntilIdle()
         assertTrue(viewModel.state.value.weatherAuto)
         // 날씨 시트의 [선택 안 함]. 예전에는 지금 날씨를 넘겨 자동 날씨를 다시 누른 것으로 쳐 지워지지 않았음
-        viewModel.selectWeather(null)
+        viewModel.fields.selectWeather(null)
         assertNull(viewModel.state.value.weather)
         assertFalse(viewModel.state.value.weatherAuto)
         advanceUntilIdle()
@@ -245,7 +245,7 @@ class WriteAutoFillTest {
         repository.save(Draft(DraftKey.New(), today, LocalTime(9, 0), "<p>쓰던 글</p>", Mood.GOOD, null, null, false, false, clock.now()))
         val resumed = vm(repository = repository)
         advanceUntilIdle()
-        resumed.continueDraft()
+        resumed.opening.continueDraft()
         advanceUntilIdle()
         assertEquals(0, located)
     }
@@ -254,7 +254,7 @@ class WriteAutoFillTest {
     fun changingDateToPastStopsAndDropsLateResult() = runTest(dispatcher) {
         val viewModel = vm()
         runCurrent()
-        viewModel.setDate(LocalDate(2026, 11, 28))
+        viewModel.fields.setDate(LocalDate(2026, 11, 28))
         place.complete(found())
         weather.complete(WeatherResult.Found(Weather.SUNNY))
         advanceUntilIdle()
@@ -282,7 +282,7 @@ class WriteAutoFillTest {
         assertEquals(AutoSlot.Failed(AutoFillFailure.OFFLINE), viewModel.state.value.autoWeather)
         assertNull(viewModel.state.value.weather)
         weather = CompletableDeferred(WeatherResult.Found(Weather.PARTLY_CLOUDY))
-        viewModel.retryWeather()
+        viewModel.fields.retryWeather()
         advanceUntilIdle()
         assertEquals(Weather.PARTLY_CLOUDY, viewModel.state.value.weather)
     }
@@ -296,7 +296,7 @@ class WriteAutoFillTest {
         val placeSlot = viewModel.state.value.autoPlace
         place = CompletableDeferred(found())
         weather = CompletableDeferred(WeatherResult.Found(Weather.SUNNY))
-        viewModel.retryWeather()
+        viewModel.fields.retryWeather()
         advanceUntilIdle()
         assertEquals(Weather.SUNNY, viewModel.state.value.weather)
         // 장소는 그대로 비어 있고 칸 상태도 바뀌지 않음
@@ -324,7 +324,7 @@ class WriteAutoFillTest {
         place.complete(found())
         weather.complete(WeatherResult.Found(Weather.SUNNY))
         advanceUntilIdle()
-        viewModel.selectWeather(Weather.SUNNY)
+        viewModel.fields.selectWeather(Weather.SUNNY)
         assertNull(viewModel.state.value.weather)
         assertFalse(viewModel.state.value.weatherAuto)
     }
@@ -335,10 +335,10 @@ class WriteAutoFillTest {
         place.complete(found())
         weather.complete(WeatherResult.Offline)
         advanceUntilIdle()
-        viewModel.setDate(LocalDate(2026, 11, 28))
+        viewModel.fields.setDate(LocalDate(2026, 11, 28))
         assertEquals(AutoSlot.Idle, viewModel.state.value.autoWeather)
         weather = CompletableDeferred(WeatherResult.Found(Weather.SUNNY))
-        viewModel.retryWeather()
+        viewModel.fields.retryWeather()
         advanceUntilIdle()
         assertNull(viewModel.state.value.weather)
     }
@@ -376,12 +376,12 @@ class WriteAutoFillTest {
         advanceUntilIdle()
         assertEquals(AutoTip.PERMISSION_OFF, viewModel.state.value.autoTip)
         // 장소 시트 [내 위치 가져오기]에서 권한 창이 떠 허용함. 화면 복귀 신호는 오지 않음
-        viewModel.askingToLocate()
+        viewModel.positioning.askingToLocate()
         assertEquals(PlaceLocating.Asking, viewModel.state.value.locating)
         granted = true
         place.complete(found())
         weather.complete(WeatherResult.Found(Weather.SUNNY))
-        viewModel.locationAnswered()
+        viewModel.positioning.locationAnswered()
         advanceUntilIdle()
         assertNull(viewModel.state.value.autoTip)
         assertEquals(Weather.SUNNY, viewModel.state.value.weather)
@@ -396,7 +396,7 @@ class WriteAutoFillTest {
         advanceUntilIdle()
         // 팁의 [허용하기]로 물은 답. 장소 시트에서 묻지 않았으니 찾지 않음
         granted = true
-        viewModel.locationAnswered()
+        viewModel.positioning.locationAnswered()
         advanceUntilIdle()
         assertEquals(PlaceLocating.Idle, viewModel.state.value.locating)
     }
@@ -411,7 +411,7 @@ class WriteAutoFillTest {
         assertEquals(AutoSlot.Failed(AutoFillFailure.PERMISSION), viewModel.state.value.autoWeather)
         // 하루 한 번: 오늘 띄운 날을 남김
         assertEquals(today.toString(), settings.autoFill.value.permissionTipDay)
-        viewModel.closeAutoTip()
+        viewModel.fields.closeAutoTip()
         assertNull(viewModel.state.value.autoTip)
         // 같은 날 새로 열면 띄우지 않음
         val again = vm()
@@ -443,7 +443,7 @@ class WriteAutoFillTest {
         val repository = FakeDraftRepository()
         val viewModel = vm(repository = repository)
         runCurrent()
-        viewModel.selectMood(Mood.entries.first())
+        viewModel.fields.selectMood(Mood.entries.first())
         repository.failWrites = true
 
         viewModel.close()

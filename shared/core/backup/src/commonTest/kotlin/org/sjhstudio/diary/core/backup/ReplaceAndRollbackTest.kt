@@ -62,7 +62,7 @@ class ReplaceAndRollbackTest {
         { ManifestSettings(font = "before") }, { applied += it }, clock, arriving
     )
 
-    private val T0 get() = now.toEpochMilliseconds()
+    private val nowMillis get() = now.toEpochMilliseconds()
 
     private fun entry(id: String, updated: Long = 1) =
         EntryEntity(id, "2026-10-31", "21:40", "<p>$id</p>", id, null, null, null, false, 1, updated, null, null, null, null)
@@ -151,7 +151,7 @@ class ReplaceAndRollbackTest {
         seed("here")
         manager().replace(backup("new"), "drive")
         now += 1.days
-        db.entryDao().insertAll(listOf(entry("after", T0)))
+        db.entryDao().insertAll(listOf(entry("after", nowMillis)))
         assertEquals(1, manager().info.first()?.entriesAfter)
 
         manager().rollBack()
@@ -188,7 +188,7 @@ class ReplaceAndRollbackTest {
         db.entryDao().insertAll(listOf(entry("kept"), entry("thrown").copy(deletedAt = 5)))
         manager().replace(backup("new"), "drive")
         now += 1.days
-        db.entryDao().insertAll(listOf(entry("after", T0), entry("after-thrown", T0).copy(deletedAt = 5)))
+        db.entryDao().insertAll(listOf(entry("after", nowMillis), entry("after-thrown", nowMillis).copy(deletedAt = 5)))
 
         val info = assertNotNull(manager().info.first())
 

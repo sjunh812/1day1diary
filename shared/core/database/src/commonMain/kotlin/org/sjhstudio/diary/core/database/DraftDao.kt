@@ -25,35 +25,10 @@ data class EditDraftRows(val draft: DraftEntity, val media: List<DraftMediaEntit
 }
 
 @Dao
-interface DraftDao {
-    @Query("SELECT EXISTS(SELECT 1 FROM draft)")
-    suspend fun hasDrafts(): Boolean
-
-    @Query("SELECT * FROM draft WHERE `key` = :key")
-    fun observe(key: String): Flow<DraftEntity?>
-
-    @Query("SELECT * FROM draft_media WHERE draft_key = :key ORDER BY sort_order")
-    fun observeMedia(key: String): Flow<List<DraftMediaEntity>>
-
-    @Query("SELECT * FROM draft WHERE `key` = :key")
-    suspend fun get(key: String): DraftEntity?
-
-    @Query("SELECT * FROM draft_media WHERE draft_key = :key ORDER BY sort_order")
-    suspend fun media(key: String): List<DraftMediaEntity>
-
-    /**
-     * 가장 최근의 새 일기 임시 저장본
-     * 일기 ID는 UUID라 `new`로 시작하지 않음
-     */
-    @Query("SELECT * FROM draft WHERE `key` LIKE 'new%' ORDER BY updated_at DESC LIMIT 1")
-    suspend fun latestNew(): DraftEntity?
-
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertIfAbsent(draft: DraftEntity): Long
-
-    @Update
-    suspend fun update(draft: DraftEntity)
-
+interface DraftDao :
+    DraftRows,
+    DraftMediaRows,
+    DraftDeletion {
     /**
      * 덮어쓰기(REPLACE)는 줄을 지워 사진 줄까지 함께 지워지므로 넣어 보고 있으면 고침
      * 복원이 남긴 표시는 화면이 모르는 값이라 자동 저장이 지우지 않게 그대로 이음
@@ -62,14 +37,6 @@ interface DraftDao {
     suspend fun upsert(draft: DraftEntity) {
         if (insertIfAbsent(draft) == -1L) update(draft.copy(entryChanged = get(draft.key)?.entryChanged ?: draft.entryChanged))
     }
-
-    /** 복원이 이 일기를 바꿨다고 적음 */
-    @Query("UPDATE draft SET entry_changed = 1 WHERE `key` = :entryId")
-    suspend fun markEntryChanged(entryId: String)
-
-    /** 복원이 일기를 통째로 바꾸면 고치던 저장본은 모두 옛 일기를 보고 있음 */
-    @Query("UPDATE draft SET entry_changed = 1 WHERE `key` NOT LIKE 'new%'")
-    suspend fun markAllEntriesChanged()
 
     /**
      * 수정 화면 열기
@@ -80,33 +47,32 @@ interface DraftDao {
      */
     @Transaction
     suspend fun openEdit(entryId: String, now: Long, entries: EntryDao, mediaDao: MediaDao): EditDraftRows? {
-        get(entryId)?.let { return EditDraftRows(it, media(entryId), resumed = true) }
-        val entry = entries.get(entryId)?.takeIf { it.deletedAt == null } ?: return null
-        val draft =
-            DraftEntity(
-                key = entryId,
-                date = entry.date,
-                time = entry.time,
-                bodyHtml = entry.bodyHtml,
-                mood = entry.mood,
-                weather = entry.weather,
-                placeName = entry.placeName,
-                isFavorite = entry.isFavorite,
-                weatherAutoFilled = false,
-                updatedAt = now
-            )
-        upsert(draft)
-        // 찾을 수 없는 사진은 저장할 때 그대로 둠
-        val rows =
-            mediaDao.forEntry(entryId).filter { it.isEditable }.mapIndexed { index, row ->
-                DraftMediaEntity(entryId, row.fileName!!, row.sha256!!, row.width, row.height, row.byteSize, index)
-            }
-        if (rows.isNotEmpty()) insertMedia(rows)
-        return EditDraftRows(draft, rows, resumed = false)
+        val existing = get(entryId)
+        if (existing != null) return EditDraftRows(existing, media(entryId), resumed = true)
+        return entries.get(entryId)?.takeIf { it.deletedAt == null }?.let { entry ->
+            val draft =
+                DraftEntity(
+                    key = entryId,
+                    date = entry.date,
+                    time = entry.time,
+                    bodyHtml = entry.bodyHtml,
+                    mood = entry.mood,
+                    weather = entry.weather,
+                    placeName = entry.placeName,
+                    isFavorite = entry.isFavorite,
+                    weatherAutoFilled = false,
+                    updatedAt = now
+                )
+            upsert(draft)
+            // 찾을 수 없는 사진은 저장할 때 그대로 둠
+            val rows =
+                mediaDao.forEntry(entryId).filter { it.isEditable }.mapIndexed { index, row ->
+                    DraftMediaEntity(entryId, row.fileName!!, row.sha256!!, row.width, row.height, row.byteSize, index)
+                }
+            if (rows.isNotEmpty()) insertMedia(rows)
+            EditDraftRows(draft, rows, resumed = false)
+        }
     }
-
-    @Insert
-    suspend fun insertMedia(media: List<DraftMediaEntity>)
 
     /**
      * 수정하다 둔 저장본에 뒤늦게 도착한 사진을 더함
@@ -126,21 +92,6 @@ interface DraftDao {
         }
     }
 
-    @Query(
-        "SELECT DISTINCT m.entry_id FROM media m JOIN draft d ON d.`key` = m.entry_id " +
-            "WHERE m.sha256 = :sha256 AND m.status = 'normal' AND m.file_name IS NOT NULL"
-    )
-    suspend fun editedEntriesWith(sha256: String): List<String>
-
-    @Query(
-        "SELECT * FROM media WHERE entry_id = :entryId AND sha256 = :sha256 AND status = 'normal' " +
-            "AND file_name IS NOT NULL ORDER BY sort_order"
-    )
-    suspend fun arrivedMedia(entryId: String, sha256: String): List<MediaEntity>
-
-    @Query("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM draft_media WHERE draft_key = :key")
-    suspend fun nextMediaOrder(key: String): Int
-
     /**
      * 사진 한 장을 끝에 붙임
      * 순번은 읽은 값을 믿지 않고 여기서 다시 계산
@@ -149,29 +100,6 @@ interface DraftDao {
     suspend fun appendMedia(row: DraftMediaEntity) {
         insertMedia(listOf(row.copy(sortOrder = nextMediaOrder(row.draftKey))))
     }
-
-    @Query("DELETE FROM draft_media WHERE draft_key = :key")
-    suspend fun clearMedia(key: String)
-
-    @Query("DELETE FROM draft WHERE `key` = :key")
-    suspend fun delete(key: String)
-
-    /**
-     * 휴지통에서 완전히 지울 일기의 임시 저장본
-     * 사진 줄은 함께 지워지고, 파일은 사진 정리가 지움
-     * 복원이 일기를 없앤 저장본은 새 일기로 살릴 글이라 여기서 지우지 않음
-     */
-    @Query("DELETE FROM draft WHERE `key` IN (SELECT id FROM entry WHERE deleted_at IS NOT NULL AND id IN (:ids))")
-    suspend fun deleteTrashed(ids: List<String>)
-
-    @Query("DELETE FROM draft WHERE `key` IN (SELECT id FROM entry WHERE deleted_at IS NOT NULL)")
-    suspend fun deleteAllTrashed()
-
-    @Query("DELETE FROM draft WHERE `key` IN (SELECT id FROM entry WHERE deleted_at IS NOT NULL AND deleted_at < :before)")
-    suspend fun purgeBefore(before: Long)
-
-    @Query("SELECT DISTINCT file_name FROM draft_media")
-    suspend fun fileNames(): List<String>
 
     /**
      * 사진을 빼거나 순서를 바꿈
@@ -225,4 +153,87 @@ interface DraftDao {
         if (media.isNotEmpty()) mediaDao.insertAll(media)
         delete(key)
     }
+}
+
+interface DraftRows {
+    @Query("SELECT EXISTS(SELECT 1 FROM draft)")
+    suspend fun hasDrafts(): Boolean
+
+    @Query("SELECT * FROM draft WHERE `key` = :key")
+    fun observe(key: String): Flow<DraftEntity?>
+
+    @Query("SELECT * FROM draft WHERE `key` = :key")
+    suspend fun get(key: String): DraftEntity?
+
+    /**
+     * 가장 최근의 새 일기 임시 저장본
+     * 일기 ID는 UUID라 `new`로 시작하지 않음
+     */
+    @Query("SELECT * FROM draft WHERE `key` LIKE 'new%' ORDER BY updated_at DESC LIMIT 1")
+    suspend fun latestNew(): DraftEntity?
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(draft: DraftEntity): Long
+
+    @Update
+    suspend fun update(draft: DraftEntity)
+
+    /** 복원이 이 일기를 바꿨다고 적음 */
+    @Query("UPDATE draft SET entry_changed = 1 WHERE `key` = :entryId")
+    suspend fun markEntryChanged(entryId: String)
+
+    /** 복원이 일기를 통째로 바꾸면 고치던 저장본은 모두 옛 일기를 보고 있음 */
+    @Query("UPDATE draft SET entry_changed = 1 WHERE `key` NOT LIKE 'new%'")
+    suspend fun markAllEntriesChanged()
+}
+
+interface DraftMediaRows {
+    @Query("SELECT * FROM draft_media WHERE draft_key = :key ORDER BY sort_order")
+    fun observeMedia(key: String): Flow<List<DraftMediaEntity>>
+
+    @Query("SELECT * FROM draft_media WHERE draft_key = :key ORDER BY sort_order")
+    suspend fun media(key: String): List<DraftMediaEntity>
+
+    @Insert
+    suspend fun insertMedia(media: List<DraftMediaEntity>)
+
+    @Query(
+        "SELECT DISTINCT m.entry_id FROM media m JOIN draft d ON d.`key` = m.entry_id " +
+            "WHERE m.sha256 = :sha256 AND m.status = 'normal' AND m.file_name IS NOT NULL"
+    )
+    suspend fun editedEntriesWith(sha256: String): List<String>
+
+    @Query(
+        "SELECT * FROM media WHERE entry_id = :entryId AND sha256 = :sha256 AND status = 'normal' " +
+            "AND file_name IS NOT NULL ORDER BY sort_order"
+    )
+    suspend fun arrivedMedia(entryId: String, sha256: String): List<MediaEntity>
+
+    @Query("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM draft_media WHERE draft_key = :key")
+    suspend fun nextMediaOrder(key: String): Int
+
+    @Query("DELETE FROM draft_media WHERE draft_key = :key")
+    suspend fun clearMedia(key: String)
+
+    @Query("SELECT DISTINCT file_name FROM draft_media")
+    suspend fun fileNames(): List<String>
+}
+
+interface DraftDeletion {
+    @Query("DELETE FROM draft WHERE `key` = :key")
+    suspend fun delete(key: String)
+
+    /**
+     * 휴지통에서 완전히 지울 일기의 임시 저장본
+     * 사진 줄은 함께 지워지고, 파일은 사진 정리가 지움
+     * 복원이 일기를 없앤 저장본은 새 일기로 살릴 글이라 여기서 지우지 않음
+     */
+    @Query("DELETE FROM draft WHERE `key` IN (SELECT id FROM entry WHERE deleted_at IS NOT NULL AND id IN (:ids))")
+    suspend fun deleteTrashed(ids: List<String>)
+
+    @Query("DELETE FROM draft WHERE `key` IN (SELECT id FROM entry WHERE deleted_at IS NOT NULL)")
+    suspend fun deleteAllTrashed()
+
+    @Query("DELETE FROM draft WHERE `key` IN (SELECT id FROM entry WHERE deleted_at IS NOT NULL AND deleted_at < :before)")
+    suspend fun purgeBefore(before: Long)
 }

@@ -50,13 +50,14 @@ fun DiaryMonthSheet(
     years: List<Int>,
     enabled: (YearMonth) -> Boolean,
     onPick: (YearMonth) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val dates = rememberDiaryDateFormat()
     var year by rememberSaveable { mutableIntStateOf(initialYear) }
     DiaryBottomSheet(
         onDismiss = onDismiss,
-        modifier = Modifier.semantics { paneTitle = title },
+        modifier = modifier.semantics { paneTitle = title },
         header = {
             val previous = years.lastOrNull { it < year }
             val next = years.firstOrNull { it > year }
@@ -80,7 +81,9 @@ fun DiaryMonthSheet(
                 Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
                     for (number in quarter) {
                         val month = YearMonth(year, number)
-                        MonthCell(dates.monthShort(month.onDay(1)), month == shown, enabled(month), Modifier.weight(1f)) { onPick(month) }
+                        MonthCell(dates.monthShort(month.onDay(1)), month == shown, enabled(month), onClick = {
+                            onPick(month)
+                        }, modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -104,7 +107,9 @@ fun DiaryYearSheet(
             for (row in years.toList().chunked(CELLS_IN_ROW)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
                     for (year in row) {
-                        MonthCell(dates.year(LocalDate(year, 1, 1)), year == shown, enabled = true, Modifier.weight(1f)) { onPick(year) }
+                        MonthCell(dates.year(LocalDate(year, 1, 1)), year == shown, enabled = true, onClick = {
+                            onPick(year)
+                        }, modifier = Modifier.weight(1f))
                     }
                     // 해가 모자란 줄도 칸 폭은 같게
                     repeat(CELLS_IN_ROW - row.size) { Spacer(Modifier.weight(1f)) }
@@ -117,7 +122,7 @@ fun DiaryYearSheet(
 private const val CELLS_IN_ROW = 4
 
 @Composable
-private fun MonthCell(label: String, selected: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun MonthCell(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
     Box(

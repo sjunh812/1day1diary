@@ -27,8 +27,9 @@ import org.sjhstudio.diary.feature.lock.resources.forgot_title
  * 잠긴 동안에는 백업 화면으로 갈 수 없어 문구로만 안내
  */
 @Composable
-fun ForgotPinSheet(deviceSecure: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+fun ForgotPinSheet(deviceSecure: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit, modifier: Modifier = Modifier) {
     DiaryBottomSheet(
+        modifier = modifier,
         onDismiss = onDismiss,
         title = stringResource(if (deviceSecure) Res.string.forgot_title else Res.string.forgot_no_device_lock_title),
         description = stringResource(if (deviceSecure) Res.string.forgot_body else Res.string.forgot_no_device_lock_body)

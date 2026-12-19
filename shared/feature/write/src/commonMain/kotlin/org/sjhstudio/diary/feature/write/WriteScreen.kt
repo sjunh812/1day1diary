@@ -161,17 +161,6 @@ import org.sjhstudio.diary.feature.write.resources.write_save
 import org.sjhstudio.diary.feature.write.resources.write_save_failed
 import org.sjhstudio.diary.feature.write.resources.write_weather
 
-/** 화면 동작 묶음. 화면은 상태만 받아 그림 */
-internal class WriteActions(
-    val viewModel: WriteViewModel,
-    val rich: RichTextState,
-    val colors: () -> EditorColors,
-    val mediaPath: (String) -> String,
-    val onPlus: () -> Unit = {},
-    /** 처음 알리기 팁의 [켜기]. 설정 > 편의 기능으로 감 */
-    val onConvenience: () -> Unit = {}
-)
-
 private enum class Sheet { Mood, Weather, Place, DateTime }
 
 /**
@@ -187,7 +176,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     val colors = DiaryTheme.colors
     // 화면을 돌리거나 폴더블을 펴도 고르던 시트가 닫히지 않게
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
-    val locationAccess = rememberLocationAccess { vm.locationAnswered() }
+    val locationAccess = rememberLocationAccess { vm.positioning.locationAnswered() }
     val location = rememberLocationFix(locationAccess)
     val cameraAccess = rememberCameraAccess()
     var cameraOff by rememberSaveable { mutableStateOf(false) }
@@ -230,18 +219,18 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
         is PlusPrompt.PhotoLimit -> PhotoLimitSheet(
             prompt.limit,
             onPlus = {
-                vm.photoNoticeShown()
+                vm.photos.photoNoticeShown()
                 actions.onPlus()
             },
-            onDismiss = vm::photoNoticeShown
+            onDismiss = vm.photos::photoNoticeShown
         )
 
         is PlusPrompt.Checklist -> ChecklistPlusSheet(
             onPlus = {
-                vm.checklistPickHandled()
+                vm.picks.checklistPickHandled()
                 actions.onPlus()
             },
-            onDismiss = vm::checklistPickHandled
+            onDismiss = vm.picks::checklistPickHandled
         )
 
         null -> Unit
@@ -258,44 +247,44 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
             ),
             onError = {
                 systemDialog.closed()
-                vm.photoPickFailed()
+                vm.picks.photoPickFailed()
             }
         ) { files ->
             systemDialog.closed()
-            if (files != null) vm.addPhotos(files.map { it.picked() })
+            if (files != null) vm.photos.addPhotos(files.map { it.picked() })
         }
     val camera =
         rememberCameraPickerLauncher(onError = {
             systemDialog.closed()
-            vm.photoPickFailed()
+            vm.picks.photoPickFailed()
         }) { file ->
             systemDialog.closed()
-            if (file != null) vm.addPhotos(listOf(file.picked()))
+            if (file != null) vm.photos.addPhotos(listOf(file.picked()))
         }
     // 화면 모델이 칸과 요금제를 확인한 뒤 연다고 정하면 한 번 엶
     // 사용자가 연 창과 Plus 권유가 모두 닫힌 뒤에 엶
     val pickToOpen = (state.photoPick as? PhotoPick.Open)?.takeUnless { othersOpen || plusPrompt != null }
     LaunchedEffect(pickToOpen) {
         val open = pickToOpen ?: return@LaunchedEffect
-        vm.photoPickOpened()
+        vm.picks.photoPickOpened()
         when {
             open.source == PhotoSource.CAMERA && cameraAccess.blocked() -> cameraOff = true
             open.source == PhotoSource.CAMERA -> systemDialog.open { camera.launch() }
             else -> systemDialog.open { pick.launch() }
         }
     }
-    val openPicker: () -> Unit = remember(vm) { { vm.requestPhotos(PhotoSource.LIBRARY) } }
-    val openCamera: () -> Unit = remember(vm) { { vm.requestPhotos(PhotoSource.CAMERA) } }
+    val openPicker: () -> Unit = remember(vm) { { vm.picks.requestPhotos(PhotoSource.LIBRARY) } }
+    val openCamera: () -> Unit = remember(vm) { { vm.picks.requestPhotos(PhotoSource.CAMERA) } }
     val tools = remember(actions) {
         WriteTools(actions.rich, actions.colors) { text, start, end ->
-            vm.requestChecklist(ChecklistTarget(text, start, end))
+            vm.picks.requestChecklist(ChecklistTarget(text, start, end))
         }
     }
     LaunchedEffect(state.checklistPick) {
         when (val pick = state.checklistPick) {
             is ChecklistPick.Allowed -> {
                 tools.applyChecklist(pick.target)
-                vm.checklistPickHandled()
+                vm.picks.checklistPickHandled()
             }
 
             is ChecklistPick.Waiting, is ChecklistPick.Locked, null -> Unit
@@ -328,7 +317,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     val undoLabel = stringResource(Res.string.write_photo_undo)
     LaunchedEffect(vm) {
         vm.photoRemovals.collectLatest { removed ->
-            if (toast.show(removedMessage, undoLabel) == DiaryToastResult.ActionPerformed) vm.undoRemovePhoto(removed)
+            if (toast.show(removedMessage, undoLabel) == DiaryToastResult.ActionPerformed) vm.photos.undoRemovePhoto(removed)
         }
     }
     val failureMessages = WriteFailure.entries.associateWith { stringResource(it.message) }
@@ -442,8 +431,8 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
         Sheet.Mood ->
             MoodSheet(
                 mood = state.mood,
-                onMood = vm::selectMood,
-                onClear = { vm.selectMood(null) },
+                onMood = vm.fields::selectMood,
+                onClear = { vm.fields.selectMood(null) },
                 onDismiss = { sheet = null }
             )
 
@@ -454,12 +443,12 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                     WeatherAutoLine(
                         state.autoWeather,
                         state.weatherAuto,
-                        onRetry = vm::retryWeather,
+                        onRetry = vm.fields::retryWeather,
                         location = location
                     )
                 },
-                onWeather = { vm.selectWeather(it, fromSheet = true) },
-                onClear = { vm.selectWeather(null) },
+                onWeather = { vm.fields.selectWeather(it, fromSheet = true) },
+                onClear = { vm.fields.selectWeather(null) },
                 onDismiss = { sheet = null }
             )
 
@@ -468,35 +457,37 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                 initial = state.placeName,
                 recent = state.recentPlaces,
                 locating = state.locating,
-                found = vm.placeFound,
+                found = vm.positioning.placeFound,
                 auto = state.autoPlace,
                 autoName = state.placeName,
-                onType = vm::placeTyped,
+                onType = vm.positioning::placeTyped,
                 onLocate = {
-                    vm.askingToLocate()
+                    vm.positioning.askingToLocate()
                     locationAccess.request()
                 },
                 location = location,
                 onDone = {
-                    vm.setPlace(it)
-                    vm.stopFindingPlace()
+                    vm.fields.setPlace(it)
+                    vm.positioning.stopFindingPlace()
                 },
                 onDismiss = {
-                    vm.stopFindingPlace()
+                    vm.positioning.stopFindingPlace()
                     sheet = null
                 }
             )
 
         Sheet.DateTime ->
             DateTimeSheet(state.date, state.time, onDone = { date: LocalDate, time: LocalTime ->
-                vm.setDate(date)
-                vm.setTime(time)
+                vm.fields.setDate(date)
+                vm.fields.setTime(time)
             }, onDismiss = { sheet = null })
 
         null -> Unit
     }
     state.resume?.let { offer ->
-        ResumeSheet(offer, vm::continueDraft, vm::startFresh, onDiscard = { askDiscard = true }, onDismiss = vm::leaveOffer)
+        ResumeSheet(offer, vm.opening::continueDraft, vm.opening::startFresh, onDiscard = {
+            askDiscard = true
+        }, onDismiss = vm.opening::leaveOffer)
     }
     if (askDiscardHere) {
         DiaryDialog(
@@ -531,7 +522,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
             destructive = true,
             onConfirm = {
                 askDiscard = false
-                vm.discardOffered()
+                vm.opening.discardOffered()
             },
             onDismiss = { askDiscard = false }
         )
@@ -553,7 +544,7 @@ private fun BelowEditor(state: WriteUiState, onDiscard: () -> Unit) {
 }
 
 @Composable
-private fun DiscardButton(isEdit: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun DiscardButton(isEdit: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         DiaryButton(
             stringResource(if (isEdit) Res.string.write_discard_edit else Res.string.write_discard),
@@ -806,7 +797,7 @@ private fun Editor(
     geometry: EditorGeometry,
     wantsFocus: Boolean,
     onAutoFocus: () -> Unit,
-    modifier: Modifier
+    modifier: Modifier = Modifier
 ) {
     val colors = DiaryTheme.colors
     // 편집기는 화면 배치 단계에 만들어져 바깥에서 초점을 주면 붙기 전일 수 있음
@@ -937,7 +928,7 @@ private fun AutoTip(state: WriteUiState, actions: WriteActions, location: Locati
         state.autoTip,
         location,
         onTurnOn = actions.onConvenience,
-        onClose = actions.viewModel::closeAutoTip,
+        onClose = actions.viewModel.fields::closeAutoTip,
         modifier = modifier
     )
 }
@@ -958,13 +949,13 @@ private fun SidePanel(state: WriteUiState, actions: WriteActions, location: Loca
         verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)
     ) {
         AutoTip(state, actions, location)
-        Section(stringResource(Res.string.write_mood)) { MoodGrid(state.mood, vm::selectMood) }
+        Section(stringResource(Res.string.write_mood)) { MoodGrid(state.mood, vm.fields::selectMood) }
         Section(stringResource(Res.string.write_weather)) {
-            WeatherGrid(state.weather, vm::selectWeather)
+            WeatherGrid(state.weather, vm.fields::selectWeather)
             WeatherAutoLine(
                 state.autoWeather,
                 state.weatherAuto,
-                onRetry = vm::retryWeather,
+                onRetry = vm.fields::retryWeather,
                 location = location
             )
         }

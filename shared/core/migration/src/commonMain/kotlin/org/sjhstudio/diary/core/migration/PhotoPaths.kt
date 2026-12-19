@@ -47,14 +47,18 @@ object PhotoPaths {
 
         fun ascii(offset: Int, text: String) = at(offset, *text.map { it.code }.toIntArray())
         return when {
-            at(0, 0xFF, 0xD8, 0xFF) -> "jpg"
-            at(0, 0x89, 0x50, 0x4E, 0x47) -> "png"
-            ascii(0, "RIFF") && ascii(8, "WEBP") -> "webp"
-            ascii(4, "ftypheic") || ascii(4, "ftypmif1") -> "heic"
+            at(0, *JPEG) -> "jpg"
+            at(0, *PNG) -> "png"
+            ascii(0, "RIFF") && ascii(WEBP_OFFSET, "WEBP") -> "webp"
+            ascii(BOX_TYPE_OFFSET, "ftypheic") || ascii(BOX_TYPE_OFFSET, "ftypmif1") -> "heic"
             else -> null
         }
     }
 
+    private val JPEG = intArrayOf(0xFF, 0xD8, 0xFF)
+    private val PNG = intArrayOf(0x89, 0x50, 0x4E, 0x47)
+    private const val WEBP_OFFSET = 8
+    private const val BOX_TYPE_OFFSET = 4
     private const val UNKNOWN = "bin"
     private val KNOWN = setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "bmp")
 }

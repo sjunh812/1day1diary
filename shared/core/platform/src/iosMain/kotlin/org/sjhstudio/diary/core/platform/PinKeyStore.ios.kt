@@ -93,11 +93,12 @@ private object IosPinKeyStore : PinKeyStore {
 
     override fun mac(alias: String, data: ByteArray): ByteArray? {
         if (data.isEmpty()) return null
-        val key = readKey(alias) ?: return null
-        return try {
-            hmacSha256(key, data)
-        } finally {
-            key.fill(0)
+        return readKey(alias)?.let { key ->
+            try {
+                hmacSha256(key, data)
+            } finally {
+                key.fill(0)
+            }
         }
     }
 

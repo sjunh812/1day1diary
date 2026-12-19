@@ -20,23 +20,23 @@ import org.sjhstudio.diary.feature.welcome.WelcomeViewModel
  * 광고, 가격, 권한 요청이 없는 구간
  */
 @Composable
-fun WelcomeGate(content: @Composable () -> Unit) {
+fun WelcomeGate(modifier: Modifier = Modifier, content: @Composable (Modifier) -> Unit) {
     val viewModel = koinViewModel<WelcomeViewModel>()
     val step by viewModel.step.collectAsStateWithLifecycle()
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     when (step) {
-        null -> Box(Modifier.fillMaxSize().background(DiaryTheme.colors.canvas))
+        null -> Box(modifier.fillMaxSize().background(DiaryTheme.colors.canvas))
 
-        WelcomeStep.DONE -> content()
+        WelcomeStep.DONE -> content(modifier)
 
         WelcomeStep.LETTER -> {
             FirstScreenShown()
-            LetterScreen(entries, viewModel::letterRead)
+            LetterScreen(entries, viewModel::letterRead, modifier)
         }
 
         WelcomeStep.ONBOARDING_UPDATED, WelcomeStep.ONBOARDING_NEW -> {
             FirstScreenShown()
-            OnboardingScreen(step == WelcomeStep.ONBOARDING_UPDATED, viewModel::finish)
+            OnboardingScreen(step == WelcomeStep.ONBOARDING_UPDATED, viewModel::finish, modifier)
         }
     }
 }

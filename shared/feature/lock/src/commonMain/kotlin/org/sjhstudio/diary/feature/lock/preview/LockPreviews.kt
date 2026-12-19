@@ -21,7 +21,7 @@ import org.sjhstudio.diary.feature.lock.PinSetupUiState
 
 @Composable
 private fun Lock(state: LockUiState, dark: Boolean = false, biometric: Boolean = true) = DiaryTheme(darkTheme = dark) {
-    LockScreen(state, showBiometric = biometric, onDigit = {}, onDelete = {}, onBiometric = {}, onForgot = {})
+    LockScreen(state, showBiometric = biometric, onDigit = {}, onDelete = {}, onBiometric = {}, onForgotPin = {})
 }
 
 @Preview(name = "L1 잠금 · 라이트", locale = "ko", widthDp = 390, heightDp = 844)
@@ -32,7 +32,7 @@ private fun LockLight() = Lock(LockUiState())
 @Composable
 private fun LockFace() = DiaryTheme(darkTheme = false) {
     LockScreen(LockUiState(), showBiometric = true, onDigit = {
-    }, onDelete = {}, onBiometric = {}, onForgot = {}, biometricKind = BiometricKind.Face)
+    }, onDelete = {}, onBiometric = {}, onForgotPin = {}, biometricKind = BiometricKind.Face)
 }
 
 @Preview(name = "L1 잠금 · 다크", locale = "ko", widthDp = 390, heightDp = 844)
@@ -143,11 +143,11 @@ private fun SetupSaveFailed() = DiaryTheme(darkTheme = false) {
 @Preview(name = "잠금 · 확인할 수 없음", locale = "ko")
 @Composable
 private fun KeyUnavailable() = DiaryTheme(darkTheme = false) {
-    LockScreen(LockUiState(message = LockMessage.KeyUnavailable), showBiometric = false, {}, {}, {}, onForgot = {})
+    LockScreen(LockUiState(message = LockMessage.KeyUnavailable), showBiometric = false, {}, {}, {}, onForgotPin = {})
 }
 
 @Preview(name = "잠금 끄기 · 저장 실패", locale = "ko")
 @Composable
 private fun TurnOffFailed() = DiaryTheme(darkTheme = true) {
-    LockScreen(LockUiState(message = LockMessage.NotSaved), showBiometric = false, {}, {}, {}, onForgot = null)
+    LockScreen(LockUiState(message = LockMessage.NotSaved), showBiometric = false, {}, {}, {}, onForgotPin = null)
 }

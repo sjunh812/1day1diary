@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.app
 
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,6 +10,7 @@ import org.sjhstudio.diary.core.datastore.LockStore
 import org.sjhstudio.diary.core.datastore.SettingsStore
 import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.LockSettings
+import org.sjhstudio.diary.core.model.orElseOnFailure
 
 /**
  * 앱이 처음 그리기 전에 끝내야 하는 일(contracts/app-shell.md 시작 순서 1)
@@ -117,12 +117,7 @@ class Startup(
     }
 
     /** 시작을 멈추지 않음. 멈추면 스플래시가 사라지지 않아 앱을 쓸 수 없음 */
-    private suspend fun <T> attempt(step: suspend () -> T): T? = try {
-        step()
-    } catch (e: Exception) {
-        if (e is CancellationException) throw e
-        null
-    }
+    private suspend fun <T> attempt(step: suspend () -> T): T? = orElseOnFailure(null) { step() }
 }
 
 sealed interface StartupState {

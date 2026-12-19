@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -304,7 +305,8 @@ internal fun PaywallScreen(
             val fixedMin = DiaryArtSize.paywallFixedMin * LocalDensity.current.fontScale
             if (maxHeight - barHeight - navigation < fixedMin) {
                 // 가로나 큰 글자처럼 짧은 화면은 결제 칸까지 함께 스크롤. 고정하면 혜택 칸이 0까지 줄고 고지·약관이 잘림
-                LaunchedEffect(Unit) { onBuyHeight(0) }
+                val reportHeight by rememberUpdatedState(onBuyHeight)
+                LaunchedEffect(Unit) { reportHeight(0) }
                 Column(
                     Modifier.fillMaxWidth().diaryPageScroll(barHeight, scroll),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -604,7 +606,7 @@ private fun PaywallBuy(
     adFreeOwned: Boolean,
     onAdFree: () -> Unit,
     onLink: (String) -> Unit,
-    modifier: Modifier
+    modifier: Modifier = Modifier
 ) {
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography
@@ -698,7 +700,7 @@ private fun PlanCard(
     selected: Boolean,
     onClick: () -> Unit,
     topPadding: Dp,
-    modifier: Modifier
+    modifier: Modifier = Modifier
 ) {
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography

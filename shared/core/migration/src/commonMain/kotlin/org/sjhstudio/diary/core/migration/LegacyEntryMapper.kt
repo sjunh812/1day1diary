@@ -70,9 +70,9 @@ class LegacyEntryMapper(private val migratedOn: LocalDate, private val timeZone:
     }
 
     companion object {
-        fun moodOf(code: Long?): Mood? = code?.takeIf { it in 0L..8L }?.let { Mood.fromLegacyCode(it.toInt()) }
+        fun moodOf(code: Long?): Mood? = code?.takeIf { it in MOOD_CODES }?.let { Mood.fromLegacyCode(it.toInt()) }
 
-        fun weatherOf(code: Long?): Weather? = code?.takeIf { it in 0L..6L }?.let { Weather.fromLegacyCode(it.toInt()) }
+        fun weatherOf(code: Long?): Weather? = code?.takeIf { it in WEATHER_CODES }?.let { Weather.fromLegacyCode(it.toInt()) }
 
         /** 앞뒤 공백을 뺀 값이 비면 null, 아니면 원문 그대로(자르지 않음) */
         fun placeNameOf(address: String?): String? = address?.takeIf { it.isNotBlank() }
@@ -83,8 +83,7 @@ class LegacyEntryMapper(private val migratedOn: LocalDate, private val timeZone:
 
         /** 앞 10글자가 `yyyy-MM-dd`이고 실제 있는 날짜면 그 날 */
         internal fun parseDate(text: String): LocalDate? {
-            if (text.length < 10) return null
-            val head = text.substring(0, 10)
+            val head = text.take(DATE_LENGTH)
             if (!DATE.matches(head)) return null
             return runCatching { LocalDate.parse(head) }.getOrNull()
         }
@@ -94,20 +93,15 @@ class LegacyEntryMapper(private val migratedOn: LocalDate, private val timeZone:
          * 초 자리는 버림
          */
         internal fun parseTime(text: String): LocalTime? {
-            if (text.length < 16) return null
-            val head = text.substring(11, 16)
+            val head = text.take(TIME_START + TIME_LENGTH).drop(TIME_START)
             if (!TIME.matches(head)) return null
-            val hour = head.substring(0, 2).toInt()
-            val minute = head.substring(3, 5).toInt()
-            if (hour > 23 || minute > 59) return null
-            return LocalTime(hour, minute)
+            return runCatching { LocalTime(head.substringBefore(':').toInt(), head.substringAfter(':').toInt()) }.getOrNull()
         }
 
         /** `yyyy-MM-dd HH:mm`까지 읽히면 그 시각 */
         internal fun parseDateTime(text: String): LocalDateTime? {
             val date = parseDate(text) ?: return null
-            val time = parseTime(text) ?: return null
-            return date.atTime(time)
+            return parseTime(text)?.let { date.atTime(it) }
         }
 
         /**
@@ -118,7 +112,14 @@ class LegacyEntryMapper(private val migratedOn: LocalDate, private val timeZone:
          */
         internal fun looseLegacyDate(text: String): LocalDate? {
             val m = LOOSE.find(text) ?: return null
-            val (y, mo, d, h, mi, s) = m.destructured
+            val groups = m.groupValues.iterator()
+            groups.next()
+            val y = groups.next()
+            val mo = groups.next()
+            val d = groups.next()
+            val h = groups.next()
+            val mi = groups.next()
+            val s = groups.next()
             return runCatching {
                 val base = LocalDate(y.toInt(), 1, 1).plus(DatePeriod(months = mo.toInt() - 1, days = d.toInt() - 1))
                 val seconds = h.toLong() * 3600 + mi.toLong() * 60 + s.toLong()
@@ -126,6 +127,11 @@ class LegacyEntryMapper(private val migratedOn: LocalDate, private val timeZone:
             }.getOrNull()
         }
 
+        private val MOOD_CODES = 0L..8L
+        private val WEATHER_CODES = 0L..6L
+        private const val DATE_LENGTH = 10
+        private const val TIME_START = DATE_LENGTH + 1
+        private const val TIME_LENGTH = 5
         private val DATE = Regex("""\d{4}-\d{2}-\d{2}""")
         private val TIME = Regex("""\d{2}:\d{2}""")
         private val LOOSE = Regex("""^(\d{1,4})-(\d{1,2})-(\d{1,2}) (\d{1,4}):(\d{1,4}):(\d{1,6})""")

@@ -42,7 +42,7 @@ fun LockScreen(
     onDigit: (Char) -> Unit,
     onDelete: () -> Unit,
     onBiometric: () -> Unit,
-    onForgot: (() -> Unit)?,
+    onForgotPin: (() -> Unit)?,
     modifier: Modifier = Modifier,
     title: String? = null,
     onBack: (() -> Unit)? = null,
@@ -80,10 +80,15 @@ fun LockScreen(
                 null
             }
         )
-        if (onForgot != null) {
+        if (onForgotPin != null) {
             // 버튼 안쪽 6을 더해 숫자판 → 글자 20, 글자 → 아래 24(Figma L1). 합이 아래 빈칸 64와 같음
             Spacer(Modifier.height(DiarySpacing.x1_5 + DiarySpacing.x2))
-            DiaryButton(stringResource(Res.string.lock_forgot), onForgot, kind = DiaryButtonKind.QuietText, size = DiaryButtonSize.Header)
+            DiaryButton(
+                stringResource(Res.string.lock_forgot),
+                onForgotPin,
+                kind = DiaryButtonKind.QuietText,
+                size = DiaryButtonSize.Header
+            )
             Spacer(Modifier.height(DiarySpacing.x4 + DiarySpacing.x0_5))
         } else {
             Spacer(Modifier.height(DiarySpacing.x14 + DiarySpacing.x2))

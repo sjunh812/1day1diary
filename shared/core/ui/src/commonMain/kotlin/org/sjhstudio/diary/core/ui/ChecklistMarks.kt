@@ -133,8 +133,11 @@ fun TextLayoutResult.checkLineAt(position: Offset, touch: Float, text: String = 
     val line = getLineForVerticalPosition(position.y)
     val start = getLineStart(line)
     val end = text.indexOf('\n', start).let { if (it < 0) text.length else it }
-    if (start > 0 && text[start - 1] != '\n') return null
-    if (!Checklist.isItem(text.substring(start, end))) return null
-    val reach = if (editing) getBoundingBox(start + 1).right else getLineLeft(line) + touch
-    return start.takeIf { position.x <= reach }
+    val startsLine = start == 0 || text[start - 1] == '\n'
+    return if (startsLine && Checklist.isItem(text.substring(start, end))) {
+        val reach = if (editing) getBoundingBox(start + 1).right else getLineLeft(line) + touch
+        start.takeIf { position.x <= reach }
+    } else {
+        null
+    }
 }

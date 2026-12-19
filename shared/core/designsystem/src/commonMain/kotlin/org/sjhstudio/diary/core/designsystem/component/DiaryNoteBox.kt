@@ -22,9 +22,6 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
-/** 안내 상자 한 줄: 아이콘 16 · 굵은 제목 · 설명 */
-class DiaryNote(val icon: ImageVector, val title: String, val body: String?)
-
 /**
  * 결과 안내 상자(Figma result-notes, `docs/design.md` 안내 상자, SEED Callout)
  * 바탕 sunken · 모서리 16 · 안쪽 20 · 줄 사이 16 · 아이콘 16과 글 사이 12(`docs/design.md` 상자 여백)
@@ -60,9 +57,9 @@ fun DiaryNoteBox(notes: List<DiaryNote>, modifier: Modifier = Modifier) {
  * 줄 높이가 sp라 기기 글자 크기가 커져도 첫 줄 가운데에 맞음
  */
 @Composable
-fun FirstLineIcon(icon: ImageVector, line: TextStyle, tint: Color, size: Dp = DiaryIconSize.i16) {
+fun FirstLineIcon(icon: ImageVector, line: TextStyle, tint: Color, modifier: Modifier = Modifier, size: Dp = DiaryIconSize.i16) {
     val height = with(LocalDensity.current) { line.lineHeight.toDp() }
-    Box(Modifier.height(height), contentAlignment = Alignment.Center) {
+    Box(modifier.height(height), contentAlignment = Alignment.Center) {
         DiaryIcon(icon, contentDescription = null, tint = tint, size = size)
     }
 }

@@ -119,7 +119,7 @@ fun HomeRoute(
     onWrite: () -> Unit,
     onSearch: () -> Unit,
     onEdit: (String) -> Unit,
-    onTrashed: (String) -> Unit,
+    onMoveToTrash: (String) -> Unit,
     selectedId: String?,
     modifier: Modifier = Modifier,
     backupLine: @Composable () -> Unit = {},
@@ -229,7 +229,7 @@ fun HomeRoute(
         },
         adSlot = adSlot
     )
-    EntryMenuEvents(viewModel.menu, onTrashed)
+    EntryMenuEvents(viewModel.menu, onMoveToTrash)
     LaunchedEffect(viewModel, style) {
         viewModel.jumps.collect { position ->
             val index = position + LIST_TOP_ITEMS
@@ -367,13 +367,13 @@ internal fun HomeScreen(
                 // 빈 홈에서 첫 일기를 쓰고 돌아와 다시 읽는 동안도 빈 안내가 남음. 뼈대가 스쳤다 목록이 되지 않게
                 empty != null ->
                     Column(Modifier.padding(top = top, bottom = LocalTabBarSpace.current)) {
-                        ListTop(listTop, Modifier.padding(horizontal = LocalScreenGutter.current))
+                        ListTop(Modifier.padding(horizontal = LocalScreenGutter.current), listTop)
                         Box(Modifier.testTag(HOME_EMPTY_TAG)) { Empty(empty.favoritesOnly, onWrite, onShowAll) }
                     }
 
                 else ->
                     Column(Modifier.padding(top = top, bottom = LocalTabBarSpace.current)) {
-                        ListTop(listTop, Modifier.padding(horizontal = LocalScreenGutter.current))
+                        ListTop(Modifier.padding(horizontal = LocalScreenGutter.current), listTop)
                         // 곧 나올 목록과 같은 꼴. 앞 목록이 없는 첫 읽기뿐이라 기다리지 않고 바로
                         Box(Modifier.testTag(HOME_SKELETON_TAG)) {
                             when (style) {
@@ -461,7 +461,7 @@ private fun Feed(
                 LocalTabBarSpace.current + DiarySpacing.x14 + DiarySpacing.x6
         )
     ) {
-        item(key = LIST_TOP_KEY, contentType = LIST_TOP_KEY) { ListTop(listTop, Modifier.padding(horizontal = LocalScreenGutter.current)) }
+        item(key = LIST_TOP_KEY, contentType = LIST_TOP_KEY) { ListTop(Modifier.padding(horizontal = LocalScreenGutter.current), listTop) }
         loadMoreFailed(rows.loadState.prepend is LoadState.Error, rows::retry, "prepend_failed")
         items(count = rows.itemCount, key = rows.itemKey { it.key }, contentType = { "entry" }) { index ->
             val row = rows.rowAt(index)
@@ -517,7 +517,7 @@ private fun Feed(
  * 아래 여백이 늘 있어 안내가 늦게 떠도 맨 위 줄로 남고 일기에 밀려 위로 숨지 않음
  */
 @Composable
-internal fun ListTop(content: @Composable () -> Unit, modifier: Modifier = Modifier) {
+internal fun ListTop(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(modifier.fillMaxWidth()) {
         content()
         Spacer(Modifier.height(DiarySpacing.x1))

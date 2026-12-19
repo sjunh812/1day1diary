@@ -156,12 +156,12 @@ private fun valueText(value: String?, action: String?, actionColor: Color): Anno
  */
 @Composable
 private fun ValueRowFrame(
-    modifier: Modifier,
     title: String,
     description: String?,
     leadingIcon: ImageVector?,
     value: AnnotatedString?,
-    chevron: Boolean
+    chevron: Boolean,
+    modifier: Modifier = Modifier
 ) {
     val colors = DiaryTheme.colors
     val valueStyle = DiaryTheme.typography.body.copy(color = colors.textSecondary)
@@ -363,9 +363,9 @@ fun DiarySettingsChoiceRow(
 
 @Composable
 private fun RowFrame(
-    modifier: Modifier,
     title: String,
     description: String?,
+    modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
     badge: String? = null,
     trailing: @Composable RowScope.() -> Unit

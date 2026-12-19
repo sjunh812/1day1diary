@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
@@ -13,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import okio.IOException
 import okio.Path.Companion.toPath
@@ -314,6 +316,26 @@ class ResumableUploadTest {
 
         assertFailsWith<DriveLocalFileFailure> { api.uploadSmall(NewFile("a.jpg", null, "image/jpeg"), path) }
         assertEquals(0, backoffs)
+    }
+
+    @Test
+    fun fileFailureTakesPriorityOverShortRequestBody() = runTest {
+        assertFailsWith<DriveLocalFileFailure> {
+            sendingFile(ContentType.Application.OctetStream, 1L, { throw DriveLocalFileFailure() }) { body ->
+                body.toByteArray()
+                error("Incomplete request body")
+            }
+        }
+    }
+
+    @Test
+    fun cancellationDuringFailedUploadPropagates() = runTest {
+        assertFailsWith<CancellationException> {
+            sendingFile(ContentType.Application.OctetStream, 1L, { throw DriveLocalFileFailure() }) { body ->
+                body.toByteArray()
+                throw CancellationException("Upload cancelled")
+            }
+        }
     }
 
     /** 남은 조각 위에 이어 쓰지 않고 늘 처음부터 새로 씀 */

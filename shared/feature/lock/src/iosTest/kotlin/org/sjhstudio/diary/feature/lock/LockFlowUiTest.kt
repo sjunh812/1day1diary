@@ -84,7 +84,7 @@ class LockFlowUiTest {
                     resetting = resetting,
                     biometricEnabled = false,
                     returnedLocked = emptyFlow(),
-                    onUnlocked = {},
+                    onUnlock = {},
                     onKeyMissing = {},
                     onKeepLock = {},
                     onLockTurnedOff = {},

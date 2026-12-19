@@ -87,14 +87,15 @@ private fun EntryActions(dark: Boolean, longLabel: Boolean = false) {
                         this@DiaryGlassActions.Action(DiaryIcons.More, "더보기", { open = true })
                         if (open) {
                             DiaryActionMenu(onDismiss = { open = false }) {
-                                DiarySheetAction(DiaryIcons.Share, "공유하기", colors.textPrimary) { open = false }
+                                DiarySheetAction(DiaryIcons.Share, "공유하기", colors.textPrimary, onClick = { open = false })
                                 DiarySheetAction(
                                     DiaryIcons.Download,
                                     if (longLabel) "사진을 포함해 일기를 PDF 파일로 내보내기" else "파일로 내보내기",
-                                    colors.textPrimary
-                                ) { open = false }
+                                    colors.textPrimary,
+                                    onClick = { open = false }
+                                )
                                 DiaryActionDivider()
-                                DiarySheetAction(DiaryIcons.Trash, "휴지통으로 옮기기", colors.danger) { open = false }
+                                DiarySheetAction(DiaryIcons.Trash, "휴지통으로 옮기기", colors.danger, onClick = { open = false })
                             }
                         }
                     }

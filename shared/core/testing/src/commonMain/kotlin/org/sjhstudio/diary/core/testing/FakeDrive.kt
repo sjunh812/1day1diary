@@ -20,6 +20,9 @@ import org.sjhstudio.diary.core.drive.UPLOAD_CHUNK
 import org.sjhstudio.diary.core.drive.UploadSession
 import org.sjhstudio.diary.core.model.BackupFailure
 
+private const val FORBIDDEN = 403
+private const val SERVICE_UNAVAILABLE = 503
+
 /** 다음 드라이브 호출에 끼워 넣는 실패 */
 enum class DriveFault { OFFLINE, UNAUTHORIZED, RATE_LIMIT, SERVER_ERROR, NO_SPACE }
 
@@ -29,54 +32,22 @@ enum class DriveFault { OFFLINE, UNAUTHORIZED, RATE_LIMIT, SERVER_ERROR, NO_SPAC
  * 백업·복원이 여러 장을 동시에 주고받아 호출 하나씩 차례로 처리
  * [time]은 드라이브 시계(epoch 밀리초). 만든 차례를 더해 같은 시각에 만든 파일도 순서가 갈림
  */
-class FakeDrive(
-    private val fileSystem: FileSystem,
-    var limit: Long? = null,
-    private val pageSize: Int = 1000,
-    private val time: () -> Long = { 0L }
-) : DriveApi {
-    private class Stored(var meta: DriveFile, val bytes: ByteArray, var trashed: Boolean = false)
-
+class FakeDrive(private val fileSystem: FileSystem, limit: Long? = null, private val pageSize: Int = 1000, time: () -> Long = { 0L }) :
+    FakeDriveStorage(limit, time),
+    DriveApi {
     private class Session(val meta: NewFile, val size: Long, var bytes: ByteArray = ByteArray(0))
 
     private val lock = Mutex()
-    private val files = LinkedHashMap<String, Stored>()
     private val sessions = HashMap<String, Session>()
-    private var nextId = 1
-    private var clock = 1L
-
-    /** 호출마다 앞에서 하나씩 꺼내 실패시킴 */
-    val faults = ArrayDeque<DriveFault>()
-
-    /** 이름이 맞는 파일은 드라이브가 다른 확인값을 돌려줌 */
-    val corruptNames = HashSet<String>()
 
     /** 이어 올리기 조각을 이만큼 받은 뒤 끊음 */
     var dropAfterChunks: Int? = null
-
-    /** 드라이브가 `sha256Checksum`을 주지 않는 경우 */
-    var omitSha256 = false
 
     /**
      * 파일을 받을 때마다 부름
      * 백업 도중에 일어나는 일을 흉내 냄
      */
     var onUpload: (suspend (NewFile) -> Unit)? = null
-
-    var calls = 0
-        private set
-
-    val visible: List<DriveFile> get() = files.values.filter { !it.trashed }.map { it.meta }
-    val trashedNames: List<String> get() = files.values.filter { it.trashed }.map { it.meta.name }
-
-    fun bytes(fileId: String): ByteArray = files.getValue(fileId).bytes
-
-    fun usage(): Long = files.values.sumOf { it.bytes.size.toLong() }
-
-    /** 사용자가 드라이브에서 지운 경우 */
-    fun deleteByUser(fileId: String) {
-        files.getValue(fileId).trashed = true
-    }
 
     override suspend fun about(): StorageQuota = lock.withLock {
         gate()
@@ -91,20 +62,18 @@ class FakeDrive(
 
     override suspend fun list(query: DriveQuery, pageToken: String?): DrivePage {
         onList?.invoke(query)
-        return listLocked(query, pageToken)
-    }
-
-    private suspend fun listLocked(query: DriveQuery, pageToken: String?): DrivePage = lock.withLock {
-        gate()
-        val matched =
-            files.values.filter { !it.trashed }.map { it.meta }.filter { file ->
-                (query.name == null || file.name == query.name) &&
-                    (query.parentId == null || query.parentId in file.parents) &&
-                    query.props.all { (key, value) -> file.props[key] == value }
-            }
-        val from = pageToken?.toInt() ?: 0
-        val to = minOf(from + pageSize, matched.size)
-        DrivePage(matched.subList(from, to), to.takeIf { it < matched.size }?.toString())
+        return lock.withLock {
+            gate()
+            val matched =
+                files.values.filter { !it.trashed }.map { it.meta }.filter { file ->
+                    (query.name == null || file.name == query.name) &&
+                        (query.parentId == null || query.parentId in file.parents) &&
+                        query.props.all { (key, value) -> file.props[key] == value }
+                }
+            val from = pageToken?.toInt() ?: 0
+            val to = minOf(from + pageSize, matched.size)
+            DrivePage(matched.subList(from, to), to.takeIf { it < matched.size }?.toString())
+        }
     }
 
     override suspend fun createFolder(name: String, parentId: String?, props: Map<String, String>): DriveFile = lock.withLock {
@@ -174,21 +143,54 @@ class FakeDrive(
         gate()
         (files[fileId] ?: throw DriveNotFound()).trashed = true
     }
+}
 
-    private fun gate() {
+/** 가짜 드라이브에 저장한 파일과 시험에서 지정한 실패 조건을 관리한다. */
+abstract class FakeDriveStorage internal constructor(var limit: Long?, private val time: () -> Long) {
+    protected class Stored(var meta: DriveFile, val bytes: ByteArray, var trashed: Boolean = false)
+
+    protected val files = LinkedHashMap<String, Stored>()
+    protected var nextId = 1
+    private var clock = 1L
+
+    /** 호출마다 앞에서 하나씩 꺼내 실패시킴 */
+    val faults = ArrayDeque<DriveFault>()
+
+    /** 이름이 맞는 파일은 드라이브가 다른 확인값을 돌려줌 */
+    val corruptNames = HashSet<String>()
+
+    /** 드라이브가 `sha256Checksum`을 주지 않는 경우 */
+    var omitSha256 = false
+
+    var calls = 0
+        private set
+
+    val visible: List<DriveFile> get() = files.values.filter { !it.trashed }.map { it.meta }
+    val trashedNames: List<String> get() = files.values.filter { it.trashed }.map { it.meta.name }
+
+    fun bytes(fileId: String): ByteArray = files.getValue(fileId).bytes
+
+    fun usage(): Long = files.values.sumOf { it.bytes.size.toLong() }
+
+    /** 사용자가 드라이브에서 지운 경우 */
+    fun deleteByUser(fileId: String) {
+        files.getValue(fileId).trashed = true
+    }
+
+    protected fun gate() {
         calls++
-        when (faults.removeFirstOrNull()) {
-            null -> Unit
-            DriveFault.OFFLINE -> throw DriveException(BackupFailure.OFFLINE)
-            DriveFault.UNAUTHORIZED -> throw DriveUnauthorized()
-            DriveFault.RATE_LIMIT -> throw DriveErrorMapper.map(403, "userRateLimitExceeded")
-            DriveFault.SERVER_ERROR -> throw DriveErrorMapper.map(503, null)
-            DriveFault.NO_SPACE -> throw DriveErrorMapper.map(403, "storageQuotaExceeded")
+        val fault = faults.removeFirstOrNull() ?: return
+        throw when (fault) {
+            DriveFault.OFFLINE -> DriveException(BackupFailure.OFFLINE)
+            DriveFault.UNAUTHORIZED -> DriveUnauthorized()
+            DriveFault.RATE_LIMIT -> DriveErrorMapper.map(FORBIDDEN, "userRateLimitExceeded")
+            DriveFault.SERVER_ERROR -> DriveErrorMapper.map(SERVICE_UNAVAILABLE, null)
+            DriveFault.NO_SPACE -> DriveErrorMapper.map(FORBIDDEN, "storageQuotaExceeded")
         }
     }
 
-    private fun store(meta: NewFile, bytes: ByteArray): DriveFile {
-        limit?.let { if (usage() + bytes.size > it) throw DriveErrorMapper.map(403, "storageQuotaExceeded") }
+    protected fun store(meta: NewFile, bytes: ByteArray): DriveFile {
+        limit?.let { if (usage() + bytes.size > it) throw DriveErrorMapper.map(FORBIDDEN, "storageQuotaExceeded") }
         val id = "file-${nextId++}"
         val content = bytes.toByteString()
         val corrupt = meta.name in corruptNames

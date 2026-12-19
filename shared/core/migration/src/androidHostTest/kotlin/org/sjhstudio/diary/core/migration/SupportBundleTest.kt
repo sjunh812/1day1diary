@@ -28,7 +28,7 @@ class SupportBundleTest {
      * 설정에는 옛 백업 계정 이메일과 드라이브 파일 ID가 있을 수 있음
      */
     @Test
-    fun bundle_holds_only_the_diary_file() {
+    fun bundleHoldsOnlyTheDiaryFile() {
         TempDir().use { dir ->
             val paths = paths(dir)
             dir.write("files/legacy-snapshot/note.db", "db")
@@ -49,7 +49,7 @@ class SupportBundleTest {
     }
 
     @Test
-    fun no_snapshot_no_bundle() {
+    fun noSnapshotNoBundle() {
         TempDir().use { dir ->
             val paths = paths(dir)
             val files = SupportFiles(dir.fs, paths.migrationDir, TestClock())

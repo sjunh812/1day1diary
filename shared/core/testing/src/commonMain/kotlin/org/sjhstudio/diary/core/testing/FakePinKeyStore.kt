@@ -8,6 +8,12 @@ import org.sjhstudio.diary.core.platform.PinKeyStore
  * [lose]로 키가 없어진 기기(다른 기기로 옮김, 키체인 초기화)를 흉내 냄
  */
 class FakePinKeyStore : PinKeyStore {
+    private companion object {
+        const val MAC_BYTES = 32
+        const val INPUT_WEIGHT = 31
+        const val KEY_WEIGHT = 7
+    }
+
     private val keys = mutableMapOf<String, Int>()
     private var made = 0
 
@@ -41,7 +47,7 @@ class FakePinKeyStore : PinKeyStore {
         check(!failMac) { "키를 쓸 수 없다" }
         val key = keys[alias] ?: return null
         lastInput = data.copyOf()
-        return ByteArray(32) { i -> (data[i % data.size].toInt() * 31 + key * 7 + i).toByte() }
+        return ByteArray(MAC_BYTES) { i -> (data[i % data.size].toInt() * INPUT_WEIGHT + key * KEY_WEIGHT + i).toByte() }
     }
 
     fun lose(alias: String) {

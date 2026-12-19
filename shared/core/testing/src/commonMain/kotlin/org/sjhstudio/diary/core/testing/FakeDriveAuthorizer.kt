@@ -34,9 +34,10 @@ class FakeDriveAuthorizer(var account: DriveAccount? = DriveAccount("sub-1", "di
 
     override suspend fun accessToken(): TokenResult {
         tokenResult?.let { return it }
-        val current = account ?: return TokenResult.NeedsUser
-        tokensIssued++
-        return TokenResult.Token("token-$tokensIssued", current)
+        return account?.let { current ->
+            tokensIssued++
+            TokenResult.Token("token-$tokensIssued", current)
+        } ?: TokenResult.NeedsUser
     }
 
     override fun invalidateToken() {

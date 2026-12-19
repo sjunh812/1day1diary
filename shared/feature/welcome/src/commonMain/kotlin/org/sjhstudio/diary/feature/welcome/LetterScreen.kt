@@ -240,7 +240,7 @@ private fun LetterBody(entries: Int?) {
  */
 @Composable
 private fun LetterSheet(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     cardModifier: Modifier = Modifier,
     rises: Boolean = true,
     top: Dp = Dp.Hairline,
@@ -266,7 +266,7 @@ private fun LetterSheet(
                 .fillMaxWidth()
                 .padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x4),
             contentAlignment = Alignment.Center
-        ) { LetterCard(cardModifier, riseLayer, action, content) }
+        ) { LetterCard(riseLayer, action, cardModifier, content) }
         return
     }
     // 다시 읽는 편지는 위에 바만 있어 가운데에 두면 처져 보여 바 바로 아래부터 놓음
@@ -284,7 +284,7 @@ private fun LetterSheet(
                 .padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x4),
             verticalArrangement = if (centered) Arrangement.Center else Arrangement.Top
         ) {
-            LetterCard(cardModifier, riseLayer, action = null, content)
+            LetterCard(riseLayer, null, cardModifier, content)
             // 카드 아래 내용도 카드와 한 덩어리로 올라옴
             Column(Modifier.fillMaxWidth().graphicsLayer(riseLayer)) { footer() }
         }
@@ -297,9 +297,9 @@ private fun LetterSheet(
  */
 @Composable
 private fun LetterCard(
-    modifier: Modifier,
     layer: GraphicsLayerScope.() -> Unit,
     action: (@Composable () -> Unit)?,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = DiaryTheme.colors

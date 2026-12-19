@@ -1,9 +1,9 @@
 package org.sjhstudio.diary.app.maintenance
 
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import org.sjhstudio.diary.core.data.diary.MediaRepository
 import org.sjhstudio.diary.core.data.diary.TrashRepository
+import org.sjhstudio.diary.core.model.quietly
 
 /**
  * 이전 관문을 지난 뒤 앱을 열 때마다 한 번 하는 정리
@@ -19,11 +19,9 @@ class DiaryCleanup(
 ) {
     suspend fun run() {
         val now = clock.now()
-        try {
+        quietly {
             trash.purgeExpired(now)
             if (!keepPhotos()) media.cleanUnused(now)
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
         }
     }
 }

@@ -49,6 +49,9 @@ import org.sjhstudio.diary.core.ui.rememberThemeBrand
 
 /** 받은 파일이 없으면 선택은 남겨 두고 해당 언어의 기본 글꼴로 표시한다. */
 @Composable
+fun chosenTypeface(settings: AppSettings): DiaryTypeface? = chosenTypeface(chosenLook(settings, diaryLanguage()))
+
+@Composable
 private fun chosenLook(settings: AppSettings, language: String): BodyLook {
     val installer = koinInject<FontInstaller>()
     val changes by installer.changes.collectAsStateWithLifecycle()

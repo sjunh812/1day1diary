@@ -73,6 +73,9 @@ data object MigrationReportKey : Screen
 data object LicensesKey : Screen
 
 @Serializable
+data object DeveloperKey : Screen
+
+@Serializable
 data object TrashKey : Screen
 
 @Serializable

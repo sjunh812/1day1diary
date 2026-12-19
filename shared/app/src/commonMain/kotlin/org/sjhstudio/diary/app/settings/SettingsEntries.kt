@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,10 +25,13 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import org.sjhstudio.diary.app.dev.DeveloperScreen
+import org.sjhstudio.diary.app.dev.DeveloperTools
 import org.sjhstudio.diary.app.navigation.BackupOptionsKey
 import org.sjhstudio.diary.app.navigation.BackupSettingsKey
 import org.sjhstudio.diary.app.navigation.ClayLookSettingsKey
 import org.sjhstudio.diary.app.navigation.ConvenienceSettingsKey
+import org.sjhstudio.diary.app.navigation.DeveloperKey
 import org.sjhstudio.diary.app.navigation.ExportKey
 import org.sjhstudio.diary.app.navigation.FileBackupKey
 import org.sjhstudio.diary.app.navigation.FontLicenseKey
@@ -140,6 +144,10 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     entry<WriteConvenienceKey>(metadata = FullScreenEntry) { ConvenienceSettingsRoute(onBack = pop) }
     entry<LockSettingsKey>(metadata = SettingsDetailPane) { LockSettingsRoute(onBack = pop) }
     entry<MigrationReportKey>(metadata = SettingsDetailPane) { MigrationReportPage(onBack = pop) }
+    entry<DeveloperKey> {
+        val tools = getKoin().getOrNull<DeveloperTools>()
+        if (tools != null) DeveloperScreen(tools, pop) else LaunchedEffect(Unit) { pop() }
+    }
     entry<LicensesKey>(metadata = SettingsDetailPane) {
         LicensesRoute(onFont = { push(FontLicenseKey(it.id)) }, onLibrary = { push(LibraryLicenseKey(it)) }, onBack = pop)
     }
@@ -168,6 +176,7 @@ private fun SettingsPage(push: (NavKey) -> Unit, open: (NavKey) -> Unit, opened:
     val privacyFailed = stringResource(Res.string.ad_privacy_failed)
     // 개발 빌드에만 있음
     val koin = getKoin()
+    val devTools = remember(koin) { koin.getOrNull<DeveloperTools>() }
     val devMenu = remember(koin) { koin.getOrNull<DevMenu>() }
     val update by updates.notice.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize()) {
@@ -181,7 +190,7 @@ private fun SettingsPage(push: (NavKey) -> Unit, open: (NavKey) -> Unit, opened:
                 if (!openLink(feedback.url)) scope.launch { toast.show(feedback.noMail) }
             },
             onRate = storeReviewUrl(app.platform)?.let { url -> { openWeb(url) } },
-            onDevMode = devMenu?.let { menu -> menu::open },
+            onDevMode = developerAction(devMenu, devTools, push),
             onFont = { open(FontSettingsKey) },
             onTextSize = { open(TextSizeSettingsKey) },
             onTheme = { open(ThemeSettingsKey) },
@@ -417,5 +426,15 @@ private fun settingsPane(key: NavKey): SettingsPane? = when (key) {
     LockSettingsKey -> SettingsPane.LOCK
     LicensesKey -> SettingsPane.LICENSES
     MigrationReportKey -> SettingsPane.MIGRATION_REPORT
+    else -> null
+}
+
+private fun developerAction(menu: DevMenu?, tools: DeveloperTools?, push: (NavKey) -> Unit): (() -> Unit)? = when {
+    menu != null -> menu::open
+
+    tools != null -> {
+        { push(DeveloperKey) }
+    }
+
     else -> null
 }

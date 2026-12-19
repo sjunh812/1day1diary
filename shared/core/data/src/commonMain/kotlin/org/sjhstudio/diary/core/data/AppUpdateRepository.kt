@@ -132,7 +132,19 @@ class AppUpdateRepository(
         }.distinctUntilChanged()
 
     /** 앱을 열거나 돌아올 때 */
-    suspend fun refresh() = refreshing.withLock {
+    suspend fun refresh() {
+        refreshing.withLock { refreshLocked() }
+    }
+
+    /** 개발 빌드에서 조회 대상을 바꾼다. 이전 응답은 버리고 실제 스토어의 디스크 캐시는 유지한다. */
+    suspend fun switchSource(change: () -> Unit): Boolean = refreshing.withLock {
+        change()
+        state.value = InstallState()
+        laterThisRun.value = false
+        refreshLocked()
+    }
+
+    private suspend fun refreshLocked(): Boolean {
         try {
             extras.value = orElseOnFailure(Extras()) { readExtras() }
             val prefs = orElseOnFailure(PromptPrefs()) { prompts.current() }
@@ -143,17 +155,22 @@ class AppUpdateRepository(
                 // 기억한 값으로 먼저 정해 홈 맨 위 칸이 네트워크를 기다리지 않음
                 state.update { it.settle(known) }
                 checked.value = true
-                if (checkedAt != null && clock.now() - checkedAt < store.checkEvery) return@withLock
+                if (checkedAt != null && clock.now() - checkedAt < store.checkEvery) return true
             }
-            // 묻지 못하거나 답이 늦으면 마지막으로 안 값을 그대로 둠. 홈 맨 위 칸이 이 확인을 기다림
-            val eventsBefore = state.value.liveEvents
-            val fresh = withTimeoutOrNull(CHECK_TIMEOUT) { orElseOnFailure<StoreCheck?>(null) { store.check() } } ?: return@withLock
-            if (remembers) quietly { prompts.updateChecked((fresh as? StoreCheck.Available)?.id.orEmpty(), clock.now()) }
-            // 묻는 사이 실시간 알림이 왔으면 답의 받기 상태는 더 오래된 소식. 모르던 버전만 배움
-            state.update { if (it.liveEvents == eventsBefore) it.settle(fresh) else it.learn(fresh) }
+            return checkStore(remembers)
         } finally {
             checked.value = true
         }
+    }
+
+    private suspend fun checkStore(remembers: Boolean): Boolean {
+        // 묻지 못하거나 답이 늦으면 마지막으로 안 값을 그대로 둠. 홈 맨 위 칸이 이 확인을 기다림
+        val eventsBefore = state.value.liveEvents
+        val fresh = withTimeoutOrNull(CHECK_TIMEOUT) { orElseOnFailure<StoreCheck?>(null) { store.check() } } ?: return false
+        if (remembers) quietly { prompts.updateChecked((fresh as? StoreCheck.Available)?.id.orEmpty(), clock.now()) }
+        // 묻는 사이 실시간 알림이 왔으면 답의 받기 상태는 더 오래된 소식. 모르던 버전만 배움
+        state.update { if (it.liveEvents == eventsBefore) it.settle(fresh) else it.learn(fresh) }
+        return true
     }
 
     private fun noticeOf(state: InstallState, extras: Extras): UpdateNotice {

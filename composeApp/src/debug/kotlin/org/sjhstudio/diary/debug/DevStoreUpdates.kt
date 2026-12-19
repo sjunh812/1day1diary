@@ -14,20 +14,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import org.sjhstudio.diary.app.dev.DevUpdate
 import org.sjhstudio.diary.core.data.AppUpdateRepository
 import org.sjhstudio.diary.core.data.RemoteValues
 import org.sjhstudio.diary.core.data.StoreUpdates
 import org.sjhstudio.diary.core.model.InstallStep
 import org.sjhstudio.diary.core.model.StoreCheck
-
-/** 개발자 모드 "새 버전". 앱을 다시 켜도 남음 */
-enum class DevUpdate(val label: String, val summary: String) {
-    REAL("Play 그대로", "Play가 알려 준 대로 보여줘요."),
-    AVAILABLE("새 버전 있음", "기본 안내로 업데이트 카드를 보여줘요."),
-    NOTE("업데이트 요약", "바뀐 점 한 줄을 카드에 함께 보여줘요."),
-    REQUIRED("강제 업데이트", "닫을 수 없는 업데이트 카드를 보여줘요."),
-    FAIL("받기 실패", "업데이트를 받다가 40%에서 실패해요.")
-}
 
 /**
  * 개발 빌드에서 Play 없이 새 버전 흐름을 끝까지 돌아 봄

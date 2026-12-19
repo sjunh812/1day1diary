@@ -37,6 +37,9 @@ interface PlanRepository {
      */
     val confirmed: Flow<Plan?> get() = combine(plan, known) { plan, known -> plan.takeIf { known } }
 
+    /** 저장된 꾸미기를 지워도 되는 요금제. 임시 선택은 저장값을 바꾸지 않는다. */
+    val planForLookReset: Flow<Plan?> get() = confirmed
+
     /** 지금 확정된 요금제. 모르면 null */
     val confirmedNow: Plan? get() = plan.value.takeIf { known.value }
 

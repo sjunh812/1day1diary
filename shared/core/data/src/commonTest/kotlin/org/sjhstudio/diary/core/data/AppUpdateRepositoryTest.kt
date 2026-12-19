@@ -44,6 +44,16 @@ class AppUpdateRepositoryTest {
     )
 
     @Test
+    fun switching_to_an_unreachable_store_drops_the_preview() = runTest {
+        val store = FakeStoreUpdates()
+        val repo = repo(store)
+        assertEquals(true, repo.switchSource { store.answer = StoreCheck.Available("99.0") })
+        assertEquals(false, repo.notice.value == UpdateNotice.None)
+        assertEquals(false, repo.switchSource { store.answer = null })
+        assertEquals(UpdateNotice.None, repo.notice.value)
+    }
+
+    @Test
     fun versions_compare_by_number_parts() {
         assertEquals(true, AppVersion.isNewer("2.0.10", "2.0.9"))
         assertEquals(true, AppVersion.isNewer("2.1", "2.0.9"))

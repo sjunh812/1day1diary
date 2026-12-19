@@ -43,8 +43,7 @@ fun startApp(
     IosTelemetry.sink = firebase?.asSink() ?: NoTelemetrySink
     initKoin(isDebug = Platform.isDebugBinary)
     if (Platform.isDebugBinary) {
-        applyDebugPlan()
-        applyDebugUpdate()
+        applyDebugTools()
         applyDebugIntro()
     }
     val koin = KoinPlatform.getKoin()

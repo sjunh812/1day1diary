@@ -18,6 +18,7 @@ internal class PreviewPlans(private val real: PlanRepository, scope: CoroutineSc
     PlanRepository by (initial?.let(::LaunchPlan) ?: real) {
     private data class Selection(val plan: Plan?, val launchArgument: Boolean)
 
+    private val launchAllowsAds = initial?.showsAds != false
     private val choice = MutableStateFlow(Selection(initial, initial != null))
     private val selected = choice.map { it.plan }
 
@@ -33,7 +34,7 @@ internal class PreviewPlans(private val real: PlanRepository, scope: CoroutineSc
     override val allowsAds = combine(real.allowsAds, choice) { allowed, selection -> selection.allowsAds(allowed) }
     override val allowsAdsNow get() = choice.value.allowsAds(real.allowsAdsNow)
 
-    private fun Selection.allowsAds(allowed: Boolean) = (launchArgument || allowed) && plan?.showsAds != false
+    private fun Selection.allowsAds(allowed: Boolean) = launchAllowsAds && (launchArgument || allowed) && plan?.showsAds != false
 
     fun choose(value: Plan) {
         choice.value = Selection(value, launchArgument = false)

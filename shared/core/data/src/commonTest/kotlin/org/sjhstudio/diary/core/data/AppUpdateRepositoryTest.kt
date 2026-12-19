@@ -3,11 +3,11 @@ package org.sjhstudio.diary.core.data
 import androidx.datastore.preferences.core.emptyPreferences
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -43,95 +43,6 @@ class AppUpdateRepositoryTest {
         scope = CoroutineScope(scope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
         clock = clock
     )
-
-    @Test
-    fun switching_to_an_unreachable_store_drops_the_preview() = runTest {
-        val store = FakeStoreUpdates()
-        val repo = repo(store)
-        assertEquals(
-            true,
-            repo.switchSource(real = false) {
-                store.previewInstalls = MutableSharedFlow()
-                store.answer = StoreCheck.Available("99.0")
-                true
-            }
-        )
-        assertEquals(false, repo.notice.value == UpdateNotice.None)
-        assertEquals(
-            false,
-            repo.switchSource(real = true) {
-                store.previewInstalls = null
-                store.answer = null
-                true
-            }
-        )
-        assertEquals(UpdateNotice.None, repo.notice.value)
-    }
-
-    @Test
-    fun play_download_survives_preview_and_failed_return() = runTest {
-        val store = FakeStoreUpdates().apply { answer = StoreCheck.Downloaded("45") }
-        val repo = repo(store)
-        repo.refresh()
-        val steps = MutableSharedFlow<InstallStep>()
-        repo.switchSource(real = false) {
-            store.previewInstalls = steps
-            store.answer = StoreCheck.Available("99")
-            true
-        }
-        steps.emit(InstallStep.Downloading(0.5f))
-        assertEquals(UpdateNotice.Downloading(0.5f), repo.notice.value)
-        repo.switchSource(real = true) {
-            store.previewInstalls = null
-            store.answer = null
-            true
-        }
-        steps.emit(InstallStep.Failed)
-        assertEquals(UpdateNotice.Downloaded(false), repo.notice.value)
-        assertEquals(UpdateNotice.Downloaded(false), repo.homeCard.first())
-    }
-
-    @Test
-    fun play_finishing_during_preview_is_only_shown_on_return() = runTest {
-        val store = FakeStoreUpdates().apply { previewInstalls = MutableSharedFlow() }
-        val repo = repo(store)
-        store.installs.emit(InstallStep.Downloaded)
-        assertEquals(UpdateNotice.None, repo.notice.value)
-        repo.switchSource(real = true) {
-            store.previewInstalls = null
-            store.answer = null
-            true
-        }
-        assertEquals(UpdateNotice.Downloaded(false), repo.notice.value)
-    }
-
-    @Test
-    fun downloaded_card_stays_dismissed_only_for_its_source() = runTest {
-        val store = FakeStoreUpdates().apply { answer = StoreCheck.Downloaded("45") }
-        val repo = repo(store)
-        repo.refresh()
-        repo.dismiss()
-        assertNull(repo.homeCard.first())
-
-        repeat(2) {
-            repo.switchSource(real = false) {
-                store.previewInstalls = MutableSharedFlow()
-                store.answer = StoreCheck.Downloaded("99")
-                true
-            }
-            assertEquals(UpdateNotice.Downloaded(), repo.homeCard.first())
-            repo.dismiss()
-            assertNull(repo.homeCard.first())
-        }
-
-        repo.switchSource(real = true) {
-            store.previewInstalls = null
-            store.answer = StoreCheck.Downloaded("45")
-            true
-        }
-        assertNull(repo.homeCard.first())
-        assertEquals(UpdateNotice.Downloaded(), repo.notice.value)
-    }
 
     @Test
     fun versions_compare_by_number_parts() {
@@ -224,7 +135,7 @@ class AppUpdateRepositoryTest {
 
         store.installs.emit(InstallStep.Failed)
         assertEquals(UpdateNotice.Available(required = false, note = NOTE, failed = true), repo.notice.value)
-        repo.dismiss()
+        repo.dismiss(repo.notice.value)
         assertNull(repo.homeCard.first())
     }
 
@@ -264,7 +175,7 @@ class AppUpdateRepositoryTest {
         store.installs.emit(InstallStep.Failed)
         repo.refresh()
         assertEquals(UpdateNotice.Available(required = false, note = NOTE, failed = true), repo.notice.value)
-        repo.dismiss()
+        repo.dismiss(repo.notice.value)
         assertNull(repo.homeCard.first())
     }
 
@@ -274,7 +185,7 @@ class AppUpdateRepositoryTest {
         val store = FakeStoreUpdates().apply { answer = StoreCheck.Available("45") }
         val repo = repo(store)
         repo.refresh()
-        repo.dismiss()
+        repo.dismiss(repo.notice.value)
         assertNull(repo.homeCard.first())
 
         store.installs.emit(InstallStep.Downloading(0.4f))
@@ -325,11 +236,11 @@ class AppUpdateRepositoryTest {
         val repo = repo(store)
         repo.refresh()
         store.installs.emit(InstallStep.Downloaded)
-        repo.dismiss()
+        repo.dismiss(repo.notice.value)
         assertNull(repo.homeCard.first())
 
         store.installs.emit(InstallStep.Failed)
-        repo.start()
+        repo.start(assertIs<UpdateNotice.Available>(repo.notice.value))
         store.installs.emit(InstallStep.Downloaded)
         assertEquals(UpdateNotice.Downloaded(), repo.homeCard.first())
     }
@@ -356,7 +267,7 @@ class AppUpdateRepositoryTest {
         repo.refresh()
         assertEquals(UpdateNotice.Downloaded(required = true), repo.homeCard.first())
 
-        repo.dismiss()
+        repo.dismiss(repo.notice.value)
         assertEquals(UpdateNotice.Downloaded(required = true), repo.homeCard.first())
     }
 
@@ -370,7 +281,7 @@ class AppUpdateRepositoryTest {
         val seen = mutableListOf<UpdateNotice?>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repo.homeCard.collect { seen += it } }
 
-        repo.dismiss()
+        repo.dismiss(repo.notice.value)
         assertEquals(listOf<UpdateNotice?>(UpdateNotice.Available(required = false, note = NOTE, failed = true), null), seen)
     }
 
@@ -380,11 +291,11 @@ class AppUpdateRepositoryTest {
         val store = FakeStoreUpdates().apply { answer = StoreCheck.Available("45") }
         val repo = repo(store)
         repo.refresh()
-        repo.dismiss()
+        repo.dismiss(repo.notice.value)
         store.installs.emit(InstallStep.Downloading(0.1f))
         store.installs.emit(InstallStep.Failed)
 
-        repo.start()
+        repo.start(assertIs<UpdateNotice.Available>(repo.notice.value))
         assertEquals(UpdateNotice.Available(required = false, note = NOTE, failed = true), repo.homeCard.first())
         store.installs.emit(InstallStep.Downloading(0.2f))
         assertEquals(UpdateNotice.Downloading(0.2f), repo.homeCard.first())
@@ -470,7 +381,7 @@ class AppUpdateRepositoryTest {
         val store = FakeStoreUpdates().apply { answer = StoreCheck.Available("45") }
         val repo = repo(store)
         repo.refresh()
-        repo.dismiss()
+        repo.dismiss(repo.notice.value)
         assertNull(repo.homeCard.first())
         // 설정 줄은 그대로
         assertEquals(UpdateNotice.Available(required = false, note = NOTE), repo.notice.value)
@@ -485,7 +396,7 @@ class AppUpdateRepositoryTest {
         val store = FakeStoreUpdates().apply { answer = StoreCheck.Available("45") }
         val repo = repo(store)
         repo.refresh()
-        repo.dismiss()
+        repo.dismiss(repo.notice.value)
         assertEquals(UpdateNotice.Available(required = true, note = NOTE), repo.homeCard.first())
     }
 
@@ -581,12 +492,12 @@ class AppUpdateRepositoryTest {
         val store = FakeStoreUpdates().apply { answer = StoreCheck.Available("45") }
         val repo = repo(store)
         repo.refresh()
-        repo.dismiss()
+        repo.dismiss(repo.notice.value)
         store.installs.emit(InstallStep.Downloading(0.42f))
         assertEquals(UpdateNotice.Downloading(0.42f), repo.homeCard.first())
         store.installs.emit(InstallStep.Downloaded)
         assertEquals(UpdateNotice.Downloaded(), repo.homeCard.first())
-        repo.restart()
+        repo.restart(assertIs<UpdateNotice.Downloaded>(repo.notice.value))
         assertEquals(1, store.restarts)
     }
 
@@ -595,7 +506,7 @@ class AppUpdateRepositoryTest {
         val store = FakeStoreUpdates().apply { answer = StoreCheck.Downloaded("45") }
         val repo = repo(store)
         repo.refresh()
-        repo.dismiss()
+        repo.dismiss(repo.notice.value)
         assertNull(repo.homeCard.first())
         assertEquals(UpdateNotice.Downloaded(), repo.notice.value)
         val reopened = repo(store)
@@ -608,7 +519,7 @@ class AppUpdateRepositoryTest {
         val store = FakeStoreUpdates().apply { answer = StoreCheck.Available("45") }
         val repo = repo(store)
         repo.refresh()
-        repo.start()
+        repo.start(assertIs<UpdateNotice.Available>(repo.notice.value))
         store.installs.emit(InstallStep.Canceled)
         assertEquals(UpdateNotice.Available(required = false, note = NOTE), repo.homeCard.first())
     }
@@ -622,7 +533,7 @@ class AppUpdateRepositoryTest {
         store.installs.emit(InstallStep.Failed)
         repo.refresh()
         assertEquals(UpdateNotice.Available(required = false, note = NOTE, failed = true), repo.notice.value)
-        repo.start()
+        repo.start(assertIs<UpdateNotice.Available>(repo.notice.value))
         // 받기가 실제로 시작될 때 실패 표시가 바뀜
         assertEquals(UpdateNotice.Available(required = false, note = NOTE, failed = true), repo.notice.value)
         store.installs.emit(InstallStep.Downloading(0.05f))
@@ -678,9 +589,13 @@ class AppUpdateRepositoryTest {
 
     @Test
     fun store_page_and_start_failures_are_quiet() = runTest {
-        val store = FakeStoreUpdates().apply { accepts = false }
+        val store = FakeStoreUpdates().apply {
+            accepts = false
+            answer = StoreCheck.Available("45")
+        }
         val repo = repo(store)
-        assertEquals(false, repo.start())
+        repo.refresh()
+        assertEquals(false, repo.start(assertIs<UpdateNotice.Available>(repo.notice.value)))
         repo.openStorePage()
         assertEquals(1, store.storePages)
     }

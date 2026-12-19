@@ -186,36 +186,50 @@ class AppUpdateRepository(
         val (check, step) = state
         return when {
             step is InstallStep.Downloading -> UpdateNotice.Downloading(step.progress)
-            step == InstallStep.Downloaded -> UpdateNotice.Downloaded(extras.required)
+
+            step == InstallStep.Downloaded -> UpdateNotice.Downloaded(extras.required, state.previewId)
+
             check is StoreCheck.Downloading -> UpdateNotice.Downloading(check.progress)
-            check is StoreCheck.Downloaded -> UpdateNotice.Downloaded(extras.required)
-            check is StoreCheck.Available -> UpdateNotice.Available(extras.required, extras.note, step == InstallStep.Failed)
+
+            check is StoreCheck.Downloaded -> UpdateNotice.Downloaded(extras.required, state.previewId)
+
+            check is StoreCheck.Available -> UpdateNotice.Available(
+                extras.required,
+                extras.note,
+                step == InstallStep.Failed,
+                state.previewId
+            )
+
             else -> UpdateNotice.None
         }
     }
 
     /** [업데이트]. 스토어 창을 띄움 */
-    suspend fun start(): Boolean {
+    suspend fun start(shown: UpdateNotice.Available): Boolean = refreshing.withLock {
+        if (shown != noticeOf(state.value, extras.value)) return@withLock false
         // 실패 표시는 받기가 실제로 시작되면 실시간 알림이 바꿈. 미리 지우면 닫은 버전의 카드가 사라졌다 다시 생김
         // 새로 받으면 받은 뒤 [나중에]로 숨긴 것을 풀어 [다시 시작하기]를 다시 알림
         state.update { it.copy(laterThisRun = false) }
-        return orElseOnFailure(false) { store.start() }
+        orElseOnFailure(false) { store.start() }
     }
 
     /** [다시 시작하기] */
-    fun restart() = quietly { store.restart() }
+    suspend fun restart(shown: UpdateNotice.Downloaded) = refreshing.withLock {
+        if (shown == noticeOf(state.value, extras.value)) quietly { store.restart() }
+    }
 
     /** 복원이 새 버전을 요구할 때 */
     fun openStorePage() = quietly { store.openStorePage() }
 
     /** [나중에]. 그 버전은 다시 카드로 알리지 않음. 받은 뒤라면 이번 실행에서만 숨김. 실패 표시도 함께 닫음 */
-    suspend fun dismiss() {
+    suspend fun dismiss(shown: UpdateNotice) = refreshing.withLock {
         val current = state
-        if (noticeOf(current.value, extras.value) is UpdateNotice.Downloaded) {
+        if (shown != noticeOf(current.value, extras.value)) return@withLock
+        if (shown is UpdateNotice.Downloaded) {
             current.update { it.copy(laterThisRun = true) }
-            return
+            return@withLock
         }
-        val id = (current.value.check as? StoreCheck.Available)?.id ?: return
+        val id = (current.value.check as? StoreCheck.Available)?.id ?: return@withLock
         // 닫은 버전과 실패 지우기를 한 번에 바꿔 일반 카드가 한순간도 보이지 않음. 저장은 다음 실행을 위해 그 뒤에
         current.update { it.copy(step = it.step.takeUnless { step -> step == InstallStep.Failed }, dismissed = id) }
         if (!installs.previewing) quietly { prompts.updateDismissed(id) }
@@ -241,6 +255,9 @@ class AppUpdateRepository(
     private class InstallSources(store: StoreUpdates, private val scope: CoroutineScope) {
         private val actual = MutableStateFlow(InstallState())
         private val selected = MutableStateFlow(actual)
+
+        // 실제 설치는 0, 예시는 같은 모드를 다시 골라도 별개의 작업이다.
+        private var previewId = 0L
         private var previewJob: Job? = null
         val current get() = selected.value
         val previewing get() = current !== actual
@@ -263,7 +280,7 @@ class AppUpdateRepository(
                 selected.value = actual
                 return
             }
-            val sample = MutableStateFlow(InstallState())
+            val sample = MutableStateFlow(InstallState(previewId = ++previewId))
             selected.value = sample
             previewJob = scope.launch {
                 events.collect { next -> sample.update { it.on(next) } }
@@ -285,7 +302,8 @@ class AppUpdateRepository(
         val step: InstallStep? = null,
         val liveEvents: Int = 0,
         val dismissed: String? = null,
-        val laterThisRun: Boolean = false
+        val laterThisRun: Boolean = false,
+        val previewId: Long = 0L
     ) {
         // 취소·실패면 물어 둔 받는 중·받음을 그 자리에서 "받을 수 있음"으로 내림. 다시 묻기가 실패해도 남지 않음
         fun on(next: InstallStep): InstallState {

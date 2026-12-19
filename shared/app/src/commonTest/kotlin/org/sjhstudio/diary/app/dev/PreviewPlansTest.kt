@@ -57,6 +57,17 @@ class PreviewPlansTest {
     }
 
     @Test
+    fun paid_launch_keeps_ads_off_after_free_menu_selection() = runTest {
+        for (plan in listOf(Plan.PLUS, Plan.AD_FREE)) {
+            val plans = PreviewPlans(FakePlanRepository(Plan.FREE), backgroundScope, plan)
+            assertEquals(false, plans.allowsAdsNow)
+            plans.choose(Plan.FREE)
+            assertEquals(false, plans.allowsAds.first())
+            assertEquals(false, plans.allowsAdsNow)
+        }
+    }
+
+    @Test
     fun explicit_free_launch_argument_allows_test_ads_only_until_a_menu_choice() = runTest {
         val real = FakePlanRepository(Plan.PLUS, known = false)
         val plans = PreviewPlans(real, backgroundScope, Plan.FREE)

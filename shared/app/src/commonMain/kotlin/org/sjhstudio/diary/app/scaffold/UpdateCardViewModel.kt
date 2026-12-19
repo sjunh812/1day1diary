@@ -17,19 +17,19 @@ class UpdateCardViewModel(private val updates: AppUpdateRepository) : ViewModel(
     val notice = updates.notice
 
     /** [업데이트]와 설정 줄. 받은 뒤라면 다시 시작 */
-    fun act() {
-        if (notice.value is UpdateNotice.Downloaded) {
-            updates.restart()
-        } else {
-            viewModelScope.launchSafely { updates.start() }
+    fun act(shown: UpdateNotice) {
+        viewModelScope.launchSafely {
+            when (shown) {
+                is UpdateNotice.Downloaded -> updates.restart(shown)
+                is UpdateNotice.Available -> updates.start(shown)
+                else -> Unit
+            }
         }
     }
 
-    fun later() {
-        viewModelScope.launchSafely { updates.dismiss() }
+    fun later(shown: UpdateNotice) {
+        viewModelScope.launchSafely { updates.dismiss(shown) }
     }
-
-    fun restart() = updates.restart()
 
     fun openStorePage() = updates.openStorePage()
 }
@@ -38,5 +38,5 @@ class UpdateCardViewModel(private val updates: AppUpdateRepository) : ViewModel(
 @Composable
 internal fun HomeUpdateCard(notice: UpdateNotice) {
     val viewModel = koinViewModel<UpdateCardViewModel>()
-    UpdateCard(notice, onUpdate = viewModel::act, onLater = viewModel::later, onRestart = viewModel::restart)
+    UpdateCard(notice, onUpdate = { viewModel.act(notice) }, onLater = { viewModel.later(notice) }, onRestart = { viewModel.act(notice) })
 }

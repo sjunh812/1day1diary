@@ -155,7 +155,7 @@ class HomeTopStateTest {
         assertEquals(HomeTop.Backup(nudge), state.top.value)
 
         backup.nudge.value = null
-        updates.dismiss()
+        updates.dismiss(updates.notice.value)
         assertEquals(HomeTop.Feedback, state.top.value)
     }
 

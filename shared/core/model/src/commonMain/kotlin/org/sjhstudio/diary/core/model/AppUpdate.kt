@@ -65,10 +65,11 @@ sealed interface UpdateNotice {
     data object None : UpdateNotice
 
     /** [failed]면 받다 실패해 설명이 실패 문구 */
-    data class Available(val required: Boolean, val note: ReleaseNote?, val failed: Boolean = false) : UpdateNotice
+    data class Available(val required: Boolean, val note: ReleaseNote?, val failed: Boolean = false, val previewId: Long = 0L) :
+        UpdateNotice
 
     data class Downloading(val progress: Float?) : UpdateNotice
 
     /** [required]면 꼭 필요한 업데이트라 [나중에]가 없음 */
-    data class Downloaded(val required: Boolean = false) : UpdateNotice
+    data class Downloaded(val required: Boolean = false, val previewId: Long = 0L) : UpdateNotice
 }

@@ -37,7 +37,11 @@ container=$(xcrun simctl get_app_container "$udid" org.sjhstudio.diary data)
 python3 -I "$root/scripts/store/seed_extra.py" "$container/Library/Application Support/diary.db" "$place"
 # 백업 설정은 기기 전용 자리(device/)에서 읽음. 지난 실행의 백업 시각·연결 실패가 남지 않게 매번 새로 씀
 support="$container/Library/Application Support"
-rm -f "$support/datastore/backup.preferences_pb"
+# 지난 촬영에서 남은 배지와 연속 기록은 새 견본으로 다시 계산
+for key in backup badges streak lock; do
+  rm -f "$support/datastore/$key.preferences_pb"
+done
+python3 -I "$root/scripts/store/seed_prefs.py" settings "$support/datastore/settings.preferences_pb"
 python3 -I "$root/scripts/store/seed_prefs.py" backup "$support/device/backup.preferences_pb"
 # 맥락 팁은 본 것으로 둠. 찍는 날에 따라 안내 줄이 끼지 않게
 python3 -I "$root/scripts/store/seed_prefs.py" welcome "$support/datastore/welcome.preferences_pb"
@@ -46,11 +50,14 @@ python3 -I "$root/scripts/store/seed_prefs.py" welcome "$support/datastore/welco
 # testExtra: 맞춤 페이지 장(비눗방울 달력, 사진 격자, 잠금)
 # TESTS로 시험을 고를 수 있음(예: TESTS="StoreShots/testPromo")
 if [ -n "${TESTS:-}" ]; then tests=$TESTS; elif [ "$kind" = ipad ]; then tests="StoreShots/testIPad"; else tests="StoreShots/testCapture StoreShots/testExtra"; fi
+# 여러 언어를 이어 찍을 때는 build-for-testing 결과를 재사용
+action=test
+if [ -n "${PREBUILT:-}" ]; then action=test-without-building; fi
 mkdir -p "$out"
 for t in $tests; do
   rm -rf "$work/r.xcresult"
-  (cd "$root" && xcodebuild test -project iosApp/iosAppUITest.xcodeproj -scheme DiaryUITests -destination "id=$udid" \
-    -derivedDataPath iosApp/build -only-testing:"DiaryUITests/$t" -resultBundlePath "$work/r.xcresult" \
+  (cd "$root" && xcodebuild "$action" -project iosApp/iosAppUITest.xcodeproj -scheme DiaryUITests -destination "id=$udid" \
+    -derivedDataPath "${PREBUILT:-iosApp/build}" -only-testing:"DiaryUITests/$t" -resultBundlePath "$work/r.xcresult" \
     CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= >"$work/test.log" 2>&1) || true
   grep -E "Test Case .*(passed|failed)|failed - " "$work/test.log" || true
   rm -rf "$work/raw"; xcrun xcresulttool export attachments --path "$work/r.xcresult" --output-path "$work/raw" >/dev/null 2>&1

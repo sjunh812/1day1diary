@@ -422,7 +422,16 @@ def main():
 
     db = sqlite3.connect(support / "diary.db")
     db.executescript("DELETE FROM media; DELETE FROM entry; DELETE FROM draft; DELETE FROM draft_media;")
-    for (date, time, mood, weather, place, favorite, pics), paragraphs in zip(PLAN, TEXT[lang]):
+    samples = list(zip(PLAN, TEXT[lang]))
+    if mode == "mood":
+        # 목록과 달력에 쓸 11월 하순 견본. 본문과 사진은 같은 날에서 가져온다.
+        originals = {row[0]: (row, text) for row, text in samples}
+        for target, source in [(27, 28), (26, 19), (25, 11), (23, 17), (22, 22), (21, 20),
+                               (20, 24), (18, 26), (17, 21), (16, 29), (15, 16), (14, 15)]:
+            row, text = originals[f"2026-10-{source:02d}"]
+            samples.append(((f"2026-11-{target}", *row[1:]), text))
+
+    for (date, time, mood, weather, place, favorite, pics), paragraphs in samples:
         entry_id, stamp = str(uuid.uuid4()), millis(date, time)
         db.execute(
             "INSERT INTO entry (id, date, time, body_html, plain_text, mood, weather, place_name, is_favorite, created_at, updated_at)"

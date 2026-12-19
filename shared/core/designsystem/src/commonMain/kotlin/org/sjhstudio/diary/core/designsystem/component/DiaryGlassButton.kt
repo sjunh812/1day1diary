@@ -203,7 +203,7 @@ fun DiaryGlassChip(
     val colors = DiaryTheme.colors
     val content = if (selected) colors.accentText else colors.textPrimary
     GlassChipFrame(
-        color = if (selected) colors.selectedFilterGlass() else colors.surfaceCard,
+        color = if (selected) colors.selectedFilterGlass() else colors.surface,
         modifier = modifier,
         touch = {
             // 아래 화살표가 붙은 칩은 시트를 여는 단추로 읽힘
@@ -227,7 +227,7 @@ fun DiaryGlassChip(
 fun DiaryGlassIconChip(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
     GlassChipFrame(
-        color = colors.surfaceCard,
+        color = colors.surface,
         modifier = modifier,
         touch = { Modifier.clickable(interactionSource = it, indication = null, role = Role.Button, onClick = onClick) }
     ) {

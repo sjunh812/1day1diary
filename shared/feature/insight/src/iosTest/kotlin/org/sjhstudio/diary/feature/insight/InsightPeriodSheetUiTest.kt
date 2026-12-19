@@ -27,6 +27,7 @@ import org.sjhstudio.diary.feature.insight.resources.Res
 import org.sjhstudio.diary.feature.insight.resources.insight_next
 import org.sjhstudio.diary.feature.insight.resources.insight_period_sheet_title
 import org.sjhstudio.diary.feature.insight.resources.insight_previous
+import org.sjhstudio.diary.feature.insight.resources.insight_year_sheet_title
 
 // 기간 이름을 누르면 기간 고르기가 열리고, 고른 기간으로 감
 @OptIn(ExperimentalTestApi::class)
@@ -46,8 +47,13 @@ class InsightPeriodSheetUiTest {
             var name = ""
             var period by mutableStateOf(start)
             setContent {
-                title = stringResource(Res.string.insight_period_sheet_title)
                 val dates = rememberDiaryDateFormat()
+                title = when (start) {
+                    is StatsPeriod.Month -> dates.year(today)
+                    is StatsPeriod.Year -> stringResource(Res.string.insight_year_sheet_title)
+                    is StatsPeriod.Week -> dates.yearMonth(today).replace('\u00a0', ' ')
+                    StatsPeriod.All -> error("전체에는 기간 선택 시트가 없음")
+                }
                 target = cell(dates)
                 name = label(dates)
                 DiaryTheme(darkTheme = false) {
@@ -112,7 +118,7 @@ class InsightPeriodSheetUiTest {
         var february = ""
         var march = ""
         setContent {
-            title = stringResource(Res.string.insight_period_sheet_title)
+            title = rememberDiaryDateFormat().year(today)
             previous = stringResource(Res.string.insight_previous)
             next = stringResource(Res.string.insight_next)
             val dates = rememberDiaryDateFormat()

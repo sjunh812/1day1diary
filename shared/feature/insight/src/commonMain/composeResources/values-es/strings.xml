@@ -7,6 +7,7 @@
     <string name="insight_tab_all">Todo</string>
     <string name="insight_previous">Período anterior</string>
     <string name="insight_next">Período siguiente</string>
+    <string name="insight_year_sheet_title">Elige un año</string>
     <string name="insight_period_sheet_title">Elige un período</string>
     <string name="insight_empty">No hay entradas en este período</string>
     <string name="insight_write">Nueva entrada</string>

@@ -91,7 +91,7 @@ fun DiaryMonthPicker(
     }
 }
 
-/** 작성 시트에서는 연월을 닫기 버튼 옆에 고정하고, 기간 선택에서는 달력과 함께 스크롤한다. */
+/** 작성과 주 선택에서는 연월을 닫기 버튼 옆에 고정한다. */
 @Stable
 class DiaryMonthPickerState internal constructor(
     internal val pager: PagerState,
@@ -134,8 +134,8 @@ fun DiaryMonthHeader(
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         MonthTitle(dates.yearMonth(shown.onDay(1)), state.choosingMonth, titleStyle, Modifier.weight(1f), onToggle)
         if (!state.choosingMonth) {
-            MonthArrow(DiaryIcons.ChevronLeft, stringResource(Res.string.ui_previous_month), shown > state.first) { step(-1) }
-            MonthArrow(DiaryIcons.ChevronRight, stringResource(Res.string.ui_next_month), shown < state.last) { step(1) }
+            PeriodArrow(DiaryIcons.ChevronLeft, stringResource(Res.string.ui_previous_month), shown > state.first) { step(-1) }
+            PeriodArrow(DiaryIcons.ChevronRight, stringResource(Res.string.ui_next_month), shown < state.last) { step(1) }
         }
     }
 }
@@ -189,7 +189,7 @@ private fun MonthTitle(text: String, open: Boolean, style: TextStyle, modifier: 
             DiaryIcon(
                 DiaryIcons.ChevronDown,
                 contentDescription = null,
-                tint = colors.accentText,
+                tint = colors.textSecondary,
                 size = DiaryIconSize.i16,
                 modifier = Modifier.rotate(if (open) HALF_TURN else 0f)
             )
@@ -203,7 +203,7 @@ private fun YearMonth.shifted(by: Int): YearMonth {
 }
 
 @Composable
-private fun MonthArrow(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun PeriodArrow(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
     Box(
@@ -216,7 +216,7 @@ private fun MonthArrow(icon: ImageVector, label: String, enabled: Boolean, onCli
         DiaryIcon(
             icon,
             contentDescription = label,
-            tint = if (enabled) colors.accentText else colors.placeholder,
+            tint = if (enabled) colors.textPrimary else colors.placeholder,
             size = DiaryIconSize.i20
         )
     }

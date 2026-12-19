@@ -133,7 +133,10 @@ fun DiaryBottomSheet(
                         .padding(top = topPadding)
             ) {
                 CompositionLocalProvider(LocalButtonSurface provides ButtonSurface.Sheet, LocalDiaryColors provides colors) {
-                    SheetHeader(if (art == null) title else null, header, onDismiss)
+                    // 시트 위의 버튼이 뒤 화면을 한 번 더 흐리지 않도록 분리
+                    CompositionLocalProvider(LocalGlassSource provides null) {
+                        SheetHeader(if (art == null) title else null, header, onDismiss)
+                    }
                     // 설명은 제목에 가깝게 두고, 입력칸과 그림은 닫기 버튼에서 충분히 띄운다.
                     val gap = when {
                         art != null -> DiarySpacing.x4

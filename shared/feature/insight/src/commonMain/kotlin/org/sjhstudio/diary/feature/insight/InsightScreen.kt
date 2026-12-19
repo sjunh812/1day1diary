@@ -482,6 +482,9 @@ private fun PeriodLabel(label: String) {
     )
 }
 
+internal val InsightSectionGap = DiarySpacing.x8
+private val FlowCellPadding = DiarySpacing.x1
+
 @Composable
 private fun Content(
     period: StatsPeriod,
@@ -508,20 +511,20 @@ private fun Content(
         )
         BasicText(countLine(counts), style = DiaryTheme.typography.caption.copy(color = colors.textSecondary))
     }
-    Spacer(Modifier.height(DiarySpacing.x8))
+    Spacer(Modifier.height(InsightSectionGap))
     // 기분을 누를 수 있다는 걸 처음 한 번 알림
     // 주별 기분 칸과 자주 고른 기분 줄이 모두 눌려, 처음 만나는 주별 기분 위에 두고 두 곳에 맞는 문구로
     // 안내가 닫히면 자리가 남지 않게 아래 여백은 안내에 붙임
-    ContextTipBar(ContextTip.INSIGHT_OPEN, stringResource(Res.string.tip_insight_open), Modifier.padding(bottom = DiarySpacing.x8))
+    ContextTipBar(ContextTip.INSIGHT_OPEN, stringResource(Res.string.tip_insight_open), Modifier.padding(bottom = InsightSectionGap))
     MoodFlow(period, days, rememberDiaryDateFormat(), onPeriod)
-    Spacer(Modifier.height(DiarySpacing.x8))
+    Spacer(Modifier.height(InsightSectionGap - FlowCellPadding))
     if (period is StatsPeriod.Year) {
         SectionTitle(stringResource(Res.string.insight_section_days))
         Spacer(Modifier.height(DiarySpacing.x1))
         PhraseText(stringResource(Res.string.insight_map_hint), style = DiaryTheme.typography.caption.copy(color = colors.textSecondary))
         Spacer(Modifier.height(DiarySpacing.x4))
         YearMap(period.year, pixels, today)
-        Spacer(Modifier.height(DiarySpacing.x8))
+        Spacer(Modifier.height(InsightSectionGap))
     }
     // 쓴 적 없는 기분은 줄을 차지하지 않게. 주 보기에서는 0인 줄이 대부분
     val rows = counts.sorted().filter { (_, count) -> count > 0 }
@@ -681,7 +684,7 @@ private fun MoodFlow(period: StatsPeriod, days: List<DayMood>, dates: DiaryDateF
                                     indication = null,
                                     role = Role.Button
                                 ) { onPeriod(bucket.range) }
-                                .padding(vertical = DiarySpacing.x1),
+                                .padding(vertical = FlowCellPadding),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)
                         ) {

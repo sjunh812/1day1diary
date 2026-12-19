@@ -96,7 +96,7 @@ object DevSamples {
                 }
 
                 LOCK_INSECURE, LOCK_FORGOT -> {
-                    LockScreen(LockUiState(), showBiometric = false, onDigit = {}, onDelete = {}, onBiometric = {}, onForgot = {})
+                    LockScreen(LockUiState(), showBiometric = false, onDigit = {}, onDelete = {}, onBiometric = {}, onForgotPin = {})
                     ForgotPinSheet(deviceSecure = screen == LOCK_FORGOT, onDismiss = close, onConfirm = close)
                 }
 

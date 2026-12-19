@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.uikit.LocalUIViewController
@@ -354,6 +355,20 @@ class WriteRouteUiTest {
         recreate(owner, retained, { shown = it }, { owner = Owner() })
 
         onAllNodes(hasSetTextAction())[0].assertIsNotFocused()
+    }
+
+    @Test
+    fun crossing_the_scroll_threshold_keeps_text_and_focus() = runComposeUiTest {
+        showWrite(newViewModel(), target = newTarget) { true }
+        val editor = onAllNodes(hasSetTextAction())[0]
+        val longText = "일기 한 줄 ".repeat(400).trimEnd()
+        for (text in listOf(longText, "한 줄")) {
+            editor.performTextReplacement(text)
+            waitForIdle()
+            editor.assertIsFocused()
+            assertEquals(text, editorText())
+            assertEquals(TextRange(text.length), editor.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+        }
     }
 
     /** 쓰다가 아이패드를 돌리거나 폴더블을 펴 두 칸으로 바뀌어도 커서가 남음 */

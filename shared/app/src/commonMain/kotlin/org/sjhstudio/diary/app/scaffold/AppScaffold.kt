@@ -142,6 +142,7 @@ import org.sjhstudio.diary.app.navigation.popTransition
 import org.sjhstudio.diary.app.navigation.predictivePopTransition
 import org.sjhstudio.diary.app.navigation.pushTransition
 import org.sjhstudio.diary.app.navigation.rememberTabNavigation
+import org.sjhstudio.diary.app.navigation.rootParallax
 import org.sjhstudio.diary.app.navigation.tabRoot
 import org.sjhstudio.diary.app.navigation.uncoverTransition
 import org.sjhstudio.diary.app.resources.Res
@@ -504,7 +505,7 @@ private val LocalTabBarHeight = compositionLocalOf { Dp.Hairline }
  * 탭 바가 시스템 내비게이션 높이까지 맡으니 그만큼 다 쓴 것으로 알림
  * 안쪽 화면은 탭 바가 없는 넓은 화면에서만 시스템 내비게이션 높이를 비움
  */
-private fun tabBarSpace(covers: MutableSet<Any>) = NavEntryDecorator<NavKey>(decorate = { entry ->
+private fun tabBarSpace(covers: MutableSet<Any>, drawParallax: () -> Boolean) = NavEntryDecorator<NavKey>(decorate = { entry ->
     val bottom = if (entry.metadata[TAB_ROOT] == true) LocalTabBarHeight.current else Dp.Hairline
     val fullScreen = entry.metadata[FULL_SCREEN] == true
     val start = if (fullScreen || LocalInListDetail.current) Dp.Hairline else LocalRailWidth.current
@@ -533,7 +534,7 @@ private fun tabBarSpace(covers: MutableSet<Any>) = NavEntryDecorator<NavKey>(dec
     Box(
         Modifier
             .fillMaxSize()
-            .then(if (root != null) Modifier.onGloballyPositioned { rootPlace.x = it.positionInRoot().x } else Modifier)
+            .then(if (root != null) Modifier.rootMotion(rootPlace, drawParallax()) else Modifier)
             .padding(start = start)
             .then(
                 if (fullScreen) {
@@ -570,6 +571,13 @@ private fun tabBarSpace(covers: MutableSet<Any>) = NavEntryDecorator<NavKey>(dec
         }
     }
 })
+
+@Composable
+private fun Modifier.rootMotion(place: RootPlace, draw: Boolean): Modifier = when {
+    draw -> rootParallax(LocalNavAnimatedContentScope.current.transition)
+    DiaryNavigationBarFloatsAbove -> onGloballyPositioned { place.x = it.positionInRoot().x }
+    else -> this
+}
 
 /** 탭 첫 화면이 떠 있는지와 놓인 자리. 화면 밖에 둔 iOS 탭 바가 보고 따라감 */
 @Stable
@@ -711,13 +719,15 @@ private fun Content(
     val listDetail = remember(twoPane) { ListDetailSceneStrategy(twoPane) { list -> PickHint(list) } }
     val homeStack = nav.stacks.getValue(HomeKey)
     val dimmed = dimmedAlpha(DiaryTheme.colors.canvas.luminance() < HALF)
-    val pushMotion = remember(dimmed) { pushTransition<NavKey>(dimmed) }
     val popMotion = remember(dimmed) { popTransition<NavKey>(dimmed) }
     val predictivePopMotion = remember(dimmed) { predictivePopTransition<NavKey>(dimmed) }
     // 동작 줄이기를 켠 사람에게는 밀어 들어오는 전환을 쓰지 않음
     val reduceMotion = rememberReduceMotion()
     // 레일은 넓은 화면에만 있음
     val wide = rail != null
+    // iOS 탭 바는 화면 밖에서 실제 배치 좌표를 따라감
+    val drawRoot = !wide && !DiaryNavigationBarFloatsAbove && !reduceMotion
+    val pushMotion = remember(dimmed, drawRoot) { pushTransition<NavKey>(dimmed, drawRoot) }
     // 뒤 바탕(밀려나는 화면을 어둡게 하는 DiaryTransitions) → 레일 → 화면 순으로 쌓음
     // 레일 자리는 화면이 비워 두어 레일이 보이고, 전체 화면은 밀려 들어오며 레일까지 덮음
     // 레일은 위에 얹지 않음. 전체 화면으로 갈 때 레일이 먼저 사라져 뒤 바탕이 비침
@@ -725,7 +735,8 @@ private fun Content(
     // 밀려나는 화면이 레일을 덮지 않게 자름
     // 떠 있는 전체 화면. 닫히는 연출이 끝나 내려갈 때까지 남음
     val covers = remember { mutableStateSetOf<Any>() }
-    val tabBarSpace = remember(covers) { tabBarSpace(covers) }
+    val drawParallax by rememberUpdatedState(drawRoot)
+    val tabBarSpace = remember(covers) { tabBarSpace(covers) { drawParallax } }
     val railCut = LocalRailWidth.current
     val clipRail = wide && covers.isEmpty()
     // 탭을 바꿔도 화면 상태가 남게 갈아 끼우는 화면 바깥에서 기억

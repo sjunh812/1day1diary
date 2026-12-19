@@ -53,6 +53,8 @@ import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.LayerOutsets
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
@@ -199,7 +201,7 @@ fun DiaryPageScaffold(
                 CompositionLocalProvider(LocalGlassSource provides source) {
                     // 바의 빈 곳을 눌러 밑의 내용이 눌리지 않게
                     Box(Modifier.fillMaxWidth().pointerInput(Unit) {}) {
-                        DiaryTopSurface({ surface.value }, Modifier.matchParentSize())
+                        if (contentBehindBar) DiaryTopSurface({ surface.value }, Modifier.matchParentSize())
                         Box(Modifier.fillMaxWidth().statusBarsPadding(), contentAlignment = Alignment.TopCenter) { bar() }
                     }
                     Box(Modifier.fillMaxSize(), content = floating)
@@ -294,7 +296,16 @@ internal fun Modifier.diaryGlass(
     source: GlassBackdrop? = LocalGlassSource.current
 ): Modifier {
     val colors = DiaryTheme.colors
-    val lifted = dropShadow(shape, Shadow(5.dp, colors.shadow, offset = DpOffset(0.dp, 1.dp), alpha = 0.34f))
+    // 키보드와 함께 움직여도 바탕이 같으면 반사와 그림자를 다시 그리지 않음
+    val layer = if (source == GlassBackdrop.Canvas) {
+        graphicsLayer {
+            compositingStrategy = CompositingStrategy.Offscreen
+            outsets = LayerOutsets(8.dp)
+        }
+    } else {
+        this
+    }
+    val lifted = layer.dropShadow(shape, Shadow(5.dp, colors.shadow, offset = DpOffset(0.dp, 1.dp), alpha = 0.34f))
     if (rememberOpaqueGlass()) return lifted.clip(shape).background(color)
     val dark = LocalWindowGlass.current?.dark == true
     val edgeAlpha = when {

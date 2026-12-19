@@ -341,7 +341,6 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
         modifier
             .then(keyboard)
             .fillMaxSize()
-            .background(colors.canvas)
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
     ) {
         val wide = maxWidth >= DiaryWriteSize.twoPaneMin
@@ -350,7 +349,10 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
         // 읽기 전에는 위 줄만 그림
         // 빈 내용이 비치지 않고, 버려질 빈 편집기를 건드릴 길도 없음
         val editing = !state.loading && !state.openFailed
+        val fits by remember(bodyScroll) { derivedStateOf { bodyScroll.viewportSize == 0 || bodyScroll.maxValue == 0 } }
         DiaryPageScaffold(
+            // 본문 위아래 여백이 두 바를 덮으므로 스크롤이 없으면 바 뒤는 빈 바탕
+            contentBehindBar = wide || (!state.loading && (!editing || !fits)),
             bar = { TopRow(state, onClose = vm::close, onDate = { openSheet(Sheet.DateTime) }, onSave = vm::save) },
             floating = {
                 Box(Modifier.fillMaxSize().imePadding()) {

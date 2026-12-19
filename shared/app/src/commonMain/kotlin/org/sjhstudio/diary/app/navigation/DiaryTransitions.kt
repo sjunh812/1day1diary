@@ -2,18 +2,28 @@ package org.sjhstudio.diary.app.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.IntOffset
 import androidx.navigation3.scene.Scene
 import androidx.navigationevent.NavigationEvent
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
 // 두 플랫폼 모두 iOS식 밀기(docs/design.md "화면 전환")
 // 아래 화면은 4분의 1만 비키고, 불투명도를 낮춰 뒤의 검은 바탕으로 어두워짐
@@ -33,12 +43,17 @@ private const val DARK_DIMMED_ALPHA = 0.6f
 
 internal fun dimmedAlpha(dark: Boolean): Float = if (dark) DARK_DIMMED_ALPHA else LIGHT_DIMMED_ALPHA
 
-internal fun <T : Any> pushTransition(dimmedAlpha: Float): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform = {
+internal fun <T : Any> pushTransition(
+    dimmedAlpha: Float,
+    drawRoot: Boolean
+): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform = {
     val fade = tween<Float>(SLIDE_MILLIS, easing = SlideEasing)
     val slide = tween<IntOffset>(SLIDE_MILLIS, easing = SlideEasing)
+    val draw = drawRoot && initialState.entries.lastOrNull()?.metadata?.get(TAB_ROOT) == true
+    val dim = fadeOut(fade, targetAlpha = dimmedAlpha)
     ContentTransform(
         targetContentEnter = slideInHorizontally(slide) { it },
-        initialContentExit = slideOutHorizontally(slide) { -it / PARALLAX_DIVISOR } + fadeOut(fade, targetAlpha = dimmedAlpha)
+        initialContentExit = if (draw) fadeOut(fade, targetAlpha = 1f) else slideOutHorizontally(slide) { -it / PARALLAX_DIVISOR } + dim
     )
 }
 
@@ -92,3 +107,26 @@ internal fun AnimatedContentTransitionScope<out Scene<*>>.coversAll(fullScreenKe
 
 /** 동작 줄이기. 밀지 않고 바로 바꿈 */
 internal val NoMotion: ContentTransform get() = ContentTransform(EnterTransition.None, ExitTransition.None)
+
+// 탭의 배치 좌표를 고정하고 새 화면에 가리지 않은 부분만 옮겨 그림
+@Composable
+internal fun Modifier.rootParallax(transition: Transition<EnterExitState>): Modifier {
+    val colors = DiaryTheme.colors
+    val dim = 1f - dimmedAlpha(colors.canvas.luminance() < 0.5f)
+    val progress = transition.animateFloat(
+        transitionSpec = { tween(SLIDE_MILLIS, easing = SlideEasing) },
+        label = "root parallax"
+    ) { if (it == EnterExitState.PostExit) 1f else 0f }
+    return drawWithContent {
+        val shift = size.width * progress.value
+        if (shift == 0f) {
+            drawContent()
+        } else {
+            // 새 화면의 위치를 정수로 반올림해도 틈이 없게 한 픽셀 겹침
+            clipRect(right = size.width - shift + 1f) {
+                translate(left = -shift / PARALLAX_DIVISOR) { this@drawWithContent.drawContent() }
+                drawRect(colors.scrim.copy(alpha = dim * progress.value))
+            }
+        }
+    }
+}

@@ -17,6 +17,14 @@ class NewFontTest {
     }
 
     @Test
+    fun only_geurimilgi_is_new_in_2_8() {
+        val expected = setOf(DiaryFont.HAKGYOANSIM_GEURIMILGI)
+        assertEquals(expected, newFontsIn("2.8.0"))
+        assertEquals(expected, newFontsIn("2.8.1"))
+        assertTrue(newFontsIn("2.9.0").isEmpty())
+    }
+
+    @Test
     fun downloadable_fonts_have_sizes_and_name_pictures() {
         for (font in DiaryFont.entries - BUNDLED_DIARY_FONTS) {
             assertTrue(fontDownloadSize(font).isNotEmpty(), font.id)

@@ -134,7 +134,10 @@ internal fun fontDownloadSize(font: DiaryFont): String = when (font) {
  * 글꼴이 들어온 버전. 같은 기능 업데이트(앞 두 자리) 동안만 목록에 "새 글꼴"을 보임
  * 교보손글씨 2019는 1.7.4에 있다가 2.0.0에서 빠졌고 교보문고 서면 확인 뒤 다시 들어옴
  */
-private val FONT_NEW_IN: Map<DiaryFont, String> = mapOf(DiaryFont.KYOBO_2019 to "2.4")
+private val FONT_NEW_IN: Map<DiaryFont, String> = mapOf(
+    DiaryFont.KYOBO_2019 to "2.4",
+    DiaryFont.HAKGYOANSIM_GEURIMILGI to "2.8"
+)
 
 /** 지금 앱 버전에서 새로 들어온 글꼴 */
 internal fun newFontsIn(appVersion: String): Set<DiaryFont> =

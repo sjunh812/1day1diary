@@ -45,7 +45,7 @@ enum class FontNotice { Offline, NoSpace, NotFromStore, Failed }
 
 /**
  * 글꼴 고르기
- * 앱에 있거나 받아 둔 글꼴은 바로 바꾸고, 아니면 받은 뒤 바꿈(`docs/design.md` 일기 본문 글꼴 11종)
+ * 앱에 있거나 받아 둔 글꼴은 바로 바꾸고, 아니면 받은 뒤 바꿈(`docs/design.md` 일기 본문 글꼴)
  * 받지 못하면 쓰던 글꼴을 그대로 둠
  * 받는 동안 다른 글꼴은 그대로 고를 수 있음
  */
@@ -61,7 +61,7 @@ class FontSettingsViewModel(
     private val notices = Channel<FontNotice>(Channel.BUFFERED)
 
     /** 마지막으로 누른 글꼴 */
-    private var picked: DiaryFont? = null
+    private var picked: Pair<String, DiaryFont>? = null
     val notice: Flow<FontNotice> = notices.receiveAsFlow()
 
     init {
@@ -75,12 +75,23 @@ class FontSettingsViewModel(
         combine(settings.settings, installed, downloading) { app, paths, progress -> FontUiState(app, paths, progress) }
             .stateInSafely(viewModelScope, WhileUiSubscribed, FontUiState(installedPaths = installed.value))
 
-    fun select(font: DiaryFont) {
-        picked = font
+    /** 화면을 떠나면 파일만 받고 자동 적용은 취소 */
+    fun leave(language: String) {
+        if (picked?.first == language) picked = null
+    }
+
+    /** 현재 언어에서 마지막으로 누른 글꼴만 적용 */
+    fun select(language: String, font: DiaryFont) {
+        if (font !in DiaryFont.forLanguage(language)) return
+        picked = language to font
         if (state.value.isReady(font)) {
-            apply(font)
+            apply(language, font)
             return
         }
+        download(font)
+    }
+
+    private fun download(font: DiaryFont) {
         if (font in downloading.value) return
         downloading.update { it + (font to null) }
         viewModelScope.launchSafely {
@@ -92,11 +103,13 @@ class FontSettingsViewModel(
                         downloading.update { it - font }
                         installed.update { it + (font to result.path) }
                         // 받는 동안 다른 글꼴을 골랐으면 그것을 둠
-                        if (picked == font) apply(font)
+                        val current = settings.fontPreferences.language.value
+                        if (current != null && picked == (current to font)) apply(current, font)
                     }
 
                     is FontInstallState.Failed -> {
                         downloading.update { it - font }
+                        if (picked != (settings.fontPreferences.language.value to font)) return@collect
                         notices.send(
                             when (result.reason) {
                                 FontInstallState.Reason.Offline -> FontNotice.Offline
@@ -111,8 +124,8 @@ class FontSettingsViewModel(
         }
     }
 
-    private fun apply(font: DiaryFont) {
-        viewModelScope.launchWrite { settings.setFont(font) }
+    private fun apply(language: String, font: DiaryFont) {
+        viewModelScope.launchWrite { settings.fontPreferences.select(language, font) }
         // 글꼴 ID만 보냄(contracts/app-shell.md 사용 통계 고정 표)
         telemetry.log(AnalyticsEvents.SETTINGS_CHANGED, mapOf("name" to "font", "value" to font.id))
     }

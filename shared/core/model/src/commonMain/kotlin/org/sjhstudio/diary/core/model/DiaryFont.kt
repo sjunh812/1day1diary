@@ -1,7 +1,7 @@
 package org.sjhstudio.diary.core.model
 
 /**
- * 앱 글꼴 11종과 시스템 글꼴. 고른 글꼴은 일기 본문과 앱 전체에 씀(헌법 V)
+ * 언어별 앱 글꼴과 시스템 글꼴. 고른 글꼴은 일기 본문과 앱 전체에 씀(헌법 V)
  * 레거시 `font_key` 대응은 contracts/legacy-mapping.md.
  * [exportable]: 내보낸 파일(꾸민 PDF)에 넣어도 되는 글꼴
  */
@@ -19,11 +19,113 @@ enum class DiaryFont(val id: String, val exportable: Boolean = true) {
     NANUM_JEOMGGOL("nanum_jeomggol"),
     NANUM_CHEER("nanum_cheer"),
     RIX_WATERMELON("rix_watermelon"),
-    SEJONG_GEULGGOT("sejong_geulggot")
+    SEJONG_GEULGGOT("sejong_geulggot"),
+    HAKGYOANSIM_GEURIMILGI("hakgyoansim_geurimilgi"),
+    ZEN_MARU_GOTHIC("zen_maru_gothic"),
+    KLEE_ONE("klee_one"),
+    SHIPPORI_MINCHO("shippori_mincho"),
+    YOMOGI("yomogi"),
+    ZEN_KURENAIDO("zen_kurenaido"),
+    HACHI_MARU_POP("hachi_maru_pop"),
+    ZEN_OLD_MINCHO("zen_old_mincho"),
+    HUNINN("huninn"),
+    CHEN_YULUOYAN("chen_yuluoyan"),
+    IANSUI("iansui"),
+    LXGW_WENKAI_TC("lxgw_wenkai_tc"),
+    NOTO_SERIF_TC("noto_serif_tc"),
+    NOTO_SANS_TC("noto_sans_tc"),
+    CHILL_ROUND("chill_round"),
+    LXGW_WENKAI_GB("lxgw_wenkai_gb"),
+    LXGW_MARKER_GOTHIC("lxgw_marker_gothic"),
+    ZCOOL_KUAILE("zcool_kuaile"),
+    NOTO_SERIF_SC("noto_serif_sc"),
+    NOTO_SANS_SC("noto_sans_sc"),
+    XIAOLAI("xiaolai"),
+    YOZAI_LIGHT("yozai_light"),
+    NUNITO("nunito"),
+    QUICKSAND("quicksand"),
+    CAVEAT("caveat"),
+    PATRICK_HAND("patrick_hand"),
+    KALAM("kalam"),
+    INDIE_FLOWER("indie_flower"),
+    SHADOWS_INTO_LIGHT("shadows_into_light"),
+    HANDLEE("handlee")
     ;
 
     companion object {
         val DEFAULT = PRETENDARD
+
+        private val english = listOf(
+            SYSTEM,
+            PRETENDARD,
+            HAKGYOANSIM_BADASSEUGI,
+            CHANGWON_ROUND,
+            BUSAN_DANDI_MYEONGJO,
+            GOWUN_BATANG,
+            OWNGLYPH_WISEELIST,
+            KYOBO_2019,
+            NANUM_JEOMGGOL,
+            NANUM_CHEER,
+            RIX_WATERMELON,
+            SEJONG_GEULGGOT
+        )
+        private val korean = english.toMutableList().apply {
+            add(indexOf(GOWUN_BATANG), HAKGYOANSIM_GEURIMILGI)
+        }.toList()
+        private val japanese = listOf(
+            SYSTEM,
+            ZEN_MARU_GOTHIC,
+            KLEE_ONE,
+            SHIPPORI_MINCHO,
+            YOMOGI,
+            ZEN_KURENAIDO,
+            HACHI_MARU_POP,
+            ZEN_OLD_MINCHO
+        )
+        private val traditional = listOf(
+            SYSTEM,
+            HUNINN,
+            CHEN_YULUOYAN,
+            IANSUI,
+            LXGW_WENKAI_TC,
+            NOTO_SERIF_TC,
+            NOTO_SANS_TC
+        )
+        private val simplified = listOf(
+            SYSTEM,
+            CHILL_ROUND,
+            LXGW_WENKAI_GB,
+            LXGW_MARKER_GOTHIC,
+            ZCOOL_KUAILE,
+            NOTO_SERIF_SC,
+            NOTO_SANS_SC,
+            XIAOLAI,
+            YOZAI_LIGHT
+        )
+        private val european = listOf(
+            SYSTEM,
+            PRETENDARD,
+            NUNITO,
+            QUICKSAND,
+            CAVEAT,
+            PATRICK_HAND,
+            KALAM,
+            INDIE_FLOWER,
+            SHADOWS_INTO_LIGHT,
+            HANDLEE,
+            BUSAN_DANDI_MYEONGJO,
+            GOWUN_BATANG
+        )
+        private val catalogs = mapOf(
+            "ko" to korean, "en" to english, "ja" to japanese,
+            "zh-Hant" to traditional, "zh-Hans" to simplified,
+            "es" to european, "pt" to european, "de" to european, "fr" to european
+        )
+        val languages: Set<String> = catalogs.keys
+
+        fun forLanguage(language: String): List<DiaryFont> = catalogs[language] ?: english
+
+        fun defaultFor(language: String): DiaryFont = if (PRETENDARD in forLanguage(language)) PRETENDARD else SYSTEM
 
         fun fromId(id: String?): DiaryFont? = entries.firstOrNull { it.id == (RENAMED[id] ?: id) }
 

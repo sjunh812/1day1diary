@@ -41,6 +41,7 @@ import org.sjhstudio.diary.core.model.ListPreferences
 import org.sjhstudio.diary.core.model.ListStyle
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.model.UpdateNotice
+import org.sjhstudio.diary.core.ui.LocalChosenFont
 import org.sjhstudio.diary.core.ui.OnTabReselected
 import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
@@ -232,7 +233,7 @@ fun SettingsScreen(
                 stringResource(Res.string.settings_font),
                 onClick = onFont,
                 selected = selected == SettingsPane.FONT,
-                value = if (state.loaded) stringResource(state.settings.font.label()) else null
+                value = if (state.loaded) stringResource(LocalChosenFont.current.label()) else null
             )
             DiarySettingsRow(
                 stringResource(Res.string.settings_text_size),

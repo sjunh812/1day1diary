@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -79,7 +80,8 @@ fun FontSettingsScreen(
     }, modifier = modifier) { top ->
         // 읽기 전에는 상단 바만
         val settings = state.settings ?: return@DiaryPageScaffold
-        val selected = settings.font
+        val language = diaryLanguage()
+        val selected = settings.fontFor(language).takeIf(state::isReady) ?: DiaryFont.defaultFor(language)
         Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().diaryPageScroll(top)) {
             val installedFamily = rememberFileFontFamily(state.installedPaths[selected])
             PreviewBox(
@@ -88,7 +90,7 @@ fun FontSettingsScreen(
                 diaryBodyTextStyle(selected, settings.bodyTextSize) { installedFamily },
                 Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x4)
             )
-            for (font in FONT_ORDER) FontRow(font, state, selected == font, font in newFonts) { onSelect(font) }
+            for (font in DiaryFont.forLanguage(language)) FontRow(font, state, selected == font, font in newFonts) { onSelect(font) }
         }
     }
 }
@@ -126,7 +128,7 @@ private fun FontRow(font: DiaryFont, state: FontUiState, selected: Boolean, new:
 
                 !ready -> {
                     {
-                        val size = FONT_DOWNLOAD_MB[font]?.let { "${it}MB" }.orEmpty()
+                        val size = fontDownloadSize(font)
                         BasicText(
                             stringResource(Res.string.font_download, size),
                             style = DiaryTheme.typography.caption.copy(color = colors.accentText)
@@ -191,7 +193,11 @@ fun FontSettingsRoute(onBack: () -> Unit, appVersion: String = "") {
     }
     Box(Modifier.fillMaxSize()) {
         val newFonts = remember(appVersion) { newFontsIn(appVersion) }
-        FontSettingsScreen(state, onSelect = viewModel::select, onBack = onBack, newFonts = newFonts)
+        val language = diaryLanguage()
+        DisposableEffect(viewModel, language) {
+            onDispose { viewModel.leave(language) }
+        }
+        FontSettingsScreen(state, onSelect = { viewModel.select(language, it) }, onBack = onBack, newFonts = newFonts)
         DiaryToastHost(
             toast,
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = DiarySpacing.x4),

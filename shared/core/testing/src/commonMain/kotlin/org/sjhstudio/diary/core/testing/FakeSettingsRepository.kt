@@ -3,6 +3,7 @@ package org.sjhstudio.diary.core.testing
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import org.sjhstudio.diary.core.data.FontPreferences
 import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.BodyTextSize
@@ -21,6 +22,8 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRep
     private val state = MutableStateFlow(initial)
 
     override val settings: StateFlow<AppSettings> = state
+
+    override val fontPreferences = FontPreferences { transform -> state.update(transform) }
 
     override suspend fun setFont(font: DiaryFont) = state.update { it.copy(font = font) }
 

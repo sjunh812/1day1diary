@@ -28,7 +28,7 @@ import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.platform.FontInstaller
 
 /**
- * 앱에 넣은 본문 글꼴(3.5MB 이하, `docs/design.md` 일기 본문 글꼴 11종)
+ * 앱에 넣은 본문 글꼴(`docs/design.md` 일기 본문 글꼴)
  * 나머지는 고를 때 받음
  */
 val BUNDLED_DIARY_FONTS: Set<DiaryFont> =
@@ -71,9 +71,9 @@ private fun typefaceOf(font: DiaryFont, installed: (DiaryFont) -> FontFamily?): 
 private fun pretendardTypeface() = DiaryTypeface(pretendardFamily(), DiaryFontMetrics.Pretendard)
 
 /**
- * 글꼴 파일에서 잰 줄 상자와 한글 잉크 범위(글자 크기 1 기준)
+ * 글꼴 파일에서 잰 줄 상자와 문자 잉크 범위(글자 크기 1 기준)
  * 줄 상자는 OS/2 USE_TYPO_METRICS가 켜진 글꼴은 typo 값, 그 밖은 hhea 값(Skia가 고르는 값)
- * 잉크는 자주 쓰는 한글 41자 경계의 평균. 글꼴 파일을 바꾸면 다시 잼(`docs/design.md` 일기 본문 글꼴)
+ * 잉크는 자주 쓰는 언어별 표본 문자 경계의 평균. 글꼴 파일을 바꾸면 다시 잼(`docs/design.md` 일기 본문 글꼴)
  */
 private val DiaryFont.metrics: DiaryFontMetrics?
     get() = when (this) {
@@ -89,6 +89,36 @@ private val DiaryFont.metrics: DiaryFontMetrics?
         DiaryFont.NANUM_CHEER -> DiaryFontMetrics(0.920f, 0.230f, 0.528f, -0.075f)
         DiaryFont.RIX_WATERMELON -> DiaryFontMetrics(0.929f, 0.236f, 0.719f, -0.095f)
         DiaryFont.SEJONG_GEULGGOT -> DiaryFontMetrics(0.910f, 0.230f, 0.715f, -0.083f)
+        DiaryFont.HAKGYOANSIM_GEURIMILGI -> DiaryFontMetrics(0.860f, 0.220f, 0.718f, -0.079f)
+        DiaryFont.ZEN_MARU_GOTHIC -> DiaryFontMetrics(1.160f, 0.288f, 0.783f, -0.037f)
+        DiaryFont.KLEE_ONE -> DiaryFontMetrics(1.160f, 0.288f, 0.743f, -0.046f)
+        DiaryFont.SHIPPORI_MINCHO -> DiaryFontMetrics(1.160f, 0.288f, 0.789f, -0.041f)
+        DiaryFont.YOMOGI -> DiaryFontMetrics(1.160f, 0.288f, 0.754f, -0.061f)
+        DiaryFont.ZEN_KURENAIDO -> DiaryFontMetrics(1.160f, 0.288f, 0.785f, -0.032f)
+        DiaryFont.HACHI_MARU_POP -> DiaryFontMetrics(1.160f, 0.288f, 0.720f, -0.122f)
+        DiaryFont.ZEN_OLD_MINCHO -> DiaryFontMetrics(1.160f, 0.288f, 0.775f, -0.033f)
+        DiaryFont.HUNINN -> DiaryFontMetrics(0.940f, 0.180f, 0.787f, -0.031f)
+        DiaryFont.CHEN_YULUOYAN -> DiaryFontMetrics(0.800f, 0.200f, 0.651f, 0.022f)
+        DiaryFont.IANSUI -> DiaryFontMetrics(0.940f, 0.180f, 0.758f, -0.059f)
+        DiaryFont.LXGW_WENKAI_TC -> DiaryFontMetrics(1.032f, 0.285f, 0.758f, -0.059f)
+        DiaryFont.NOTO_SERIF_TC -> DiaryFontMetrics(1.151f, 0.286f, 0.806f, -0.042f)
+        DiaryFont.NOTO_SANS_TC -> DiaryFontMetrics(1.160f, 0.288f, 0.785f, -0.040f)
+        DiaryFont.CHILL_ROUND -> DiaryFontMetrics(0.850f, 0.150f, 0.757f, -0.058f)
+        DiaryFont.LXGW_WENKAI_GB -> DiaryFontMetrics(0.928f, 0.256f, 0.756f, -0.058f)
+        DiaryFont.LXGW_MARKER_GOTHIC -> DiaryFontMetrics(0.880f, 0.120f, 0.785f, -0.030f)
+        DiaryFont.ZCOOL_KUAILE -> DiaryFontMetrics(0.880f, 0.120f, 0.748f, -0.029f)
+        DiaryFont.NOTO_SERIF_SC -> DiaryFontMetrics(1.151f, 0.286f, 0.804f, -0.042f)
+        DiaryFont.NOTO_SANS_SC -> DiaryFontMetrics(1.160f, 0.288f, 0.781f, -0.039f)
+        DiaryFont.XIAOLAI -> DiaryFontMetrics(0.880f, 0.144f, 0.750f, -0.037f)
+        DiaryFont.YOZAI_LIGHT -> DiaryFontMetrics(0.928f, 0.256f, 0.753f, -0.043f)
+        DiaryFont.NUNITO -> DiaryFontMetrics(1.011f, 0.353f, 0.695f, -0.032f)
+        DiaryFont.QUICKSAND -> DiaryFontMetrics(1.000f, 0.250f, 0.692f, -0.030f)
+        DiaryFont.CAVEAT -> DiaryFontMetrics(0.960f, 0.300f, 0.641f, -0.069f)
+        DiaryFont.PATRICK_HAND -> DiaryFontMetrics(1.042f, 0.312f, 0.658f, -0.043f)
+        DiaryFont.KALAM -> DiaryFontMetrics(1.063f, 0.531f, 0.720f, -0.023f)
+        DiaryFont.INDIE_FLOWER -> DiaryFontMetrics(0.971f, 0.488f, 0.612f, -0.061f)
+        DiaryFont.SHADOWS_INTO_LIGHT -> DiaryFontMetrics(1.175f, 0.432f, 0.718f, -0.061f)
+        DiaryFont.HANDLEE -> DiaryFontMetrics(0.934f, 0.401f, 0.707f, -0.043f)
     }
 
 /**
@@ -139,7 +169,12 @@ data class BodyLook(val font: DiaryFont = DiaryFont.DEFAULT, val size: BodyTextS
  * 설정에서 꺼낸 본문 모양
  * [fontPath]는 글꼴 ID로 받아 둔 파일을 찾음
  */
-fun AppSettings.bodyLook(fontPath: (String) -> String?): BodyLook = BodyLook(font, bodyTextSize, fontPath(font.id))
+fun AppSettings.bodyLook(language: String, fontPath: (String) -> String?): BodyLook {
+    val chosen = fontFor(language)
+    val path = if (chosen in BUNDLED_DIARY_FONTS) null else fontPath(chosen.id)
+    val ready = if (path != null || chosen in BUNDLED_DIARY_FONTS) chosen else DiaryFont.defaultFor(language)
+    return BodyLook(ready, bodyTextSize, path)
+}
 
 /**
  * 화면 모델이 쓰는 본문 모양
@@ -147,5 +182,7 @@ fun AppSettings.bodyLook(fontPath: (String) -> String?): BodyLook = BodyLook(fon
  * 글꼴을 바꾸거나 고른 글꼴을 다 받으면 바로 따라오게 화면 모델이 살아 있는 동안 늘 봄
  */
 fun SettingsRepository.bodyLookIn(scope: CoroutineScope, fonts: FontInstaller): StateFlow<BodyLook> =
-    combine(settings, fonts.changes) { app, _ -> app.bodyLook(fonts::installedPath) }
+    combine(settings, fonts.changes, fontPreferences.language) { app, _, language ->
+        app.bodyLook(language ?: "en", fonts::knownPath)
+    }
         .stateInSafely(scope, SharingStarted.Eagerly, BodyLook())

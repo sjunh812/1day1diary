@@ -9,7 +9,7 @@ import kotlin.math.abs
 
 /**
  * 글꼴 세로 메트릭(글자 크기 1 기준, 기준선 위가 +)
- * [ascent]·[descent]는 글꼴이 정한 줄 상자, [inkTop]·[inkBottom]은 한글 잉크 범위
+ * [ascent]·[descent]는 글꼴이 정한 줄 상자, [inkTop]·[inkBottom]은 문자 잉크 범위
  * 글꼴마다 잉크 크기와 줄 상자 안 자리가 달라 같은 글자 크기·가운데 정렬로는 크기가 제각각이고 위아래로 쏠림
  */
 @Immutable
@@ -29,7 +29,7 @@ fun TextStyle.withTypeface(typeface: DiaryTypeface): TextStyle = copy(fontFamily
 
 /**
  * 글꼴 메트릭에 맞춘 글자 크기와 세로 자리
- * 한글 잉크 높이가 Pretendard와 같아지게 글자 크기를 맞춤(CSS font-size-adjust와 같은 생각). 줄 높이는 토큰 그대로
+ * 문자 잉크 높이가 Pretendard와 같아지게 글자 크기를 맞춤(CSS font-size-adjust와 같은 생각). 줄 높이는 토큰 그대로
  * 잉크 가운데가 줄 가운데에 오게 줄 높이 안 남는 자리를 위아래로 나눔
  */
 internal fun TextStyle.fittedTo(metrics: DiaryFontMetrics?): TextStyle {
@@ -45,7 +45,7 @@ internal fun TextStyle.fittedTo(metrics: DiaryFontMetrics?): TextStyle {
 }
 
 /**
- * 한글 잉크 높이를 Pretendard에 맞추는 글자 크기 배율
+ * 문자 잉크 높이를 Pretendard에 맞추는 글자 크기 배율
  * 본문 줄 높이 안에서 잉크를 가운데에 둘 수 있는 데까지만 키움
  * 줄 상자에 비해 잉크가 아주 작고 아래에 있는 글꼴(나눔손글씨 힘내라는 말보단)은 끝까지 키우면 가운데로 올릴 자리가 없음
  */

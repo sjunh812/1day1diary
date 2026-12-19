@@ -58,6 +58,9 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         val account = this[Keys.LEGACY_BACKUP_ACCOUNT]
         return AppSettings(
             font = DiaryFont.fromId(this[Keys.FONT]) ?: DiaryFont.DEFAULT,
+            fontsByLanguage = Keys.FONT_BY_LANGUAGE.mapNotNull { (language, key) ->
+                DiaryFont.fromId(this[key])?.takeIf { it in DiaryFont.forLanguage(language) }?.let { language to it }
+            }.toMap(),
             bodyTextSize = BodyTextSize.fromId(this[Keys.BODY_TEXT_SIZE]) ?: BodyTextSize.DEFAULT,
             themeMode = ThemeMode.fromId(this[Keys.THEME_MODE]) ?: ThemeMode.DEFAULT,
             theme = ThemeChoice(colorId = this[Keys.THEME_COLOR], customHex = this[Keys.CUSTOM_THEME_COLOR]),
@@ -99,6 +102,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     private fun MutablePreferences.write(settings: AppSettings) {
         this[Keys.FONT] = settings.font.id
+        Keys.FONT_BY_LANGUAGE.forEach { (language, key) -> setOrRemove(key, settings.fontsByLanguage[language]?.id) }
         this[Keys.LIST_STYLE] = settings.list.listStyle.id
         this[Keys.FAVORITES_ONLY] = settings.list.favoritesOnly
         this[Keys.PREVIEW_LENGTH] = settings.list.previewLength.id
@@ -132,6 +136,7 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
 
     private object Keys {
         val FONT = stringPreferencesKey("font")
+        val FONT_BY_LANGUAGE = DiaryFont.languages.associateWith { stringPreferencesKey("font_$it") }
         val THEME_COLOR = stringPreferencesKey("theme_color")
         val CUSTOM_THEME_COLOR = stringPreferencesKey("custom_theme_color")
         val MOOD_THEME = stringPreferencesKey("mood_theme")

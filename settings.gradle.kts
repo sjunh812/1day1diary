@@ -45,11 +45,41 @@ include(":benchmarks")
 // 고를 때 받는 일기 글꼴. 글꼴마다 자산만 든 Play 필요할 때 설치 모듈이고 iOS도 같은 파일을 씀
 include(
     ":fonts:busan_dandi_myeongjo",
+    ":fonts:caveat",
+    ":fonts:chen_yuluoyan",
+    ":fonts:chill_round",
     ":fonts:gowun_batang",
+    ":fonts:hachi_maru_pop",
+    ":fonts:hakgyoansim_geurimilgi",
+    ":fonts:handlee",
+    ":fonts:huninn",
+    ":fonts:iansui",
+    ":fonts:indie_flower",
+    ":fonts:kalam",
+    ":fonts:klee_one",
     ":fonts:kyobo_2019",
+    ":fonts:lxgw_marker_gothic",
+    ":fonts:lxgw_wenkai_gb",
+    ":fonts:lxgw_wenkai_tc",
     ":fonts:nanum_jeomggol",
+    ":fonts:noto_sans_sc",
+    ":fonts:noto_sans_tc",
+    ":fonts:noto_serif_sc",
+    ":fonts:noto_serif_tc",
+    ":fonts:nunito",
     ":fonts:ownglyph_wiseelist",
-    ":fonts:sejong_geulggot"
+    ":fonts:patrick_hand",
+    ":fonts:quicksand",
+    ":fonts:sejong_geulggot",
+    ":fonts:shadows_into_light",
+    ":fonts:shippori_mincho",
+    ":fonts:xiaolai",
+    ":fonts:yomogi",
+    ":fonts:yozai_light",
+    ":fonts:zcool_kuaile",
+    ":fonts:zen_kurenaido",
+    ":fonts:zen_maru_gothic",
+    ":fonts:zen_old_mincho"
 )
 
 // 시작 관문과 화면 전환 뼈대. 안드로이드는 composeApp이 감싸고 iOS는 Shared 프레임워크로 받음

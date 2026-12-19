@@ -213,6 +213,7 @@ spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 
 # build-logic이 등록하는 플러그인. id는 build-logic/convention/build.gradle.kts에 있다.
 diary-android-application = { id = "diary.android.application" }
+diary-android-font = { id = "diary.android.font" }
 diary-android-test = { id = "diary.android.test" }
 diary-detekt = { id = "diary.detekt" }
 diary-kmp-library = { id = "diary.kmp.library" }

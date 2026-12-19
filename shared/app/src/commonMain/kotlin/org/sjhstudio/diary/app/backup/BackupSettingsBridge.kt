@@ -36,6 +36,7 @@ class BackupSettingsBridge(
         val now = settings.settings.first()
         return ManifestSettings(
             font = now.font.id,
+            fontsByLanguage = now.fontsByLanguage.mapValues { it.value.id },
             bodyTextSize = now.bodyTextSize.id,
             themeMode = now.themeMode.id,
             reminderEnabled = now.reminderEnabled,
@@ -60,12 +61,17 @@ class BackupSettingsBridge(
     }
 
     /** 모르는 값은 건너뜀. 알림은 적용 뒤 다시 예약 */
-    suspend fun apply(backup: ManifestSettings) {
+    suspend fun apply(backup: ManifestSettings) = applySettings(backup, rollback = false)
+
+    /** 복원 뒤에만 생긴 선택도 지워야 함 */
+    suspend fun rollback(backup: ManifestSettings) = applySettings(backup, rollback = true)
+
+    private suspend fun applySettings(backup: ManifestSettings, rollback: Boolean) {
         // 배지는 일기로 다시 셀 수 없는 진행도 담음. 설정 쓰기가 실패해도 빠지지 않게 먼저. 배지 실패는 저장소가 받음
         backup.badges?.let { badges.mergeBackup(it.toBackup()) }
         // 설정 하나를 못 써도 알림은 다시 예약. 빠지면 복원 뒤 알림이 오지 않음
         try {
-            DiaryFont.fromId(backup.font)?.let { settings.setFont(it) }
+            restoreFonts(backup, rollback)
             BodyTextSize.fromId(backup.bodyTextSize)?.let { settings.setBodyTextSize(it) }
             ThemeMode.fromId(backup.themeMode)?.let { settings.setThemeMode(it) }
             applyTheme(backup)
@@ -80,6 +86,20 @@ class BackupSettingsBridge(
         } finally {
             reschedule()
         }
+    }
+
+    private suspend fun restoreFonts(backup: ManifestSettings, rollback: Boolean) {
+        val legacy = DiaryFont.fromId(backup.font)
+        if (backup.fontsByLanguage == null && !rollback) {
+            legacy?.let { settings.setFont(it) }
+            return
+        }
+        val choices = backup.fontsByLanguage.orEmpty().mapNotNull { (language, id) ->
+            if (language !in DiaryFont.languages) return@mapNotNull null
+            DiaryFont.fromId(id)?.takeIf { it in DiaryFont.forLanguage(language) }?.let { language to it }
+        }.toMap()
+        if (!rollback && choices.isEmpty() && !backup.fontsByLanguage.isNullOrEmpty()) return
+        settings.fontPreferences.restore(legacy, choices, replace = rollback)
     }
 
     /**

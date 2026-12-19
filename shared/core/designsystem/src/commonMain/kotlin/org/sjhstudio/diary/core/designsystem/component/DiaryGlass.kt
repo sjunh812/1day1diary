@@ -340,7 +340,7 @@ internal enum class ControlGlassTone(val whitePoint: Float, val contrast: Float)
     fun fill(canvas: Color, face: Color, opacity: Float = GLASS_TINT): Color {
         fun channel(value: Float): Float {
             val adjusted = value * (1f - kotlin.math.abs(whitePoint)) + whitePoint.coerceAtLeast(0f)
-            return (adjusted - 0.5f) * (1f + contrast) + 0.5f
+            return (adjusted - CONTRAST_MIDPOINT) * (1f + contrast) + CONTRAST_MIDPOINT
         }
         val background = Color(channel(canvas.red), channel(canvas.green), channel(canvas.blue))
         return face.copy(alpha = opacity).compositeOver(background)
@@ -569,6 +569,7 @@ internal val GlassShadowSpace = GlassShadowBlur + GlassShadowDrop
 private const val GLASS_SHADOW = 0.5f
 private const val GLASS_GLOSS = 0.15f
 private const val PILL_LIFT = 0.15f
+private const val CONTRAST_MIDPOINT = 0.5f
 private const val GLASS_TINT = 0.6f
 
 // 별도 창에 뜨는 시트와 대화상자는 현재 화면 전체를 비춘다. 창이 없으면 Haze는 화면을 기록하지 않는다.

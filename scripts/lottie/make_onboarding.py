@@ -345,7 +345,7 @@ def picture(kind):
     def hill(d, t, a):
         return area(d + " L 44 40 C 44 45 41 48 36 48 L -36 48 C -41 48 -44 45 -44 40 Z", t, a)
 
-    sky = box(0, 0, 88, 96, 8, "sunken")
+    sky = box(0, 0, 88, 96, 8, "photoPanel")
     if kind == 0:
         return [
             hill("M -44 15 C -16 8 -6 36 44 13", "accentText", 19),
@@ -365,10 +365,10 @@ def picture(kind):
     if kind == 2:
         return [
             line("M -23 28 L 12 28 M -12 35 L 2 35", "onAccent", 2, 80),
-            area("M -18 15 L 13 15 L 7 21 L -12 21 Z", "accentText", 55),
+            area("M -18 15 L 13 15 L 7 21 L -12 21 Z", "photoHull", 55),
             area("M -2 -11 L -2 12 L -17 12 Z", "onAccent"),
             area("M 1 -5 L 1 12 L 12 12 Z", "face"),
-            hill("M -44 8 L 44 8", "moodC", 83),
+            hill("M -44 8 L 44 8", "photoSea", 83),
             disc(15, -14, 10, "moodB", 89),
             sky,
         ]
@@ -464,7 +464,7 @@ def month():
 def weather():
     c = Comp("onboarding_weather", 99)
     # 아이콘에서 줄로 시선을 옮긴다.
-    cloud = group([path(CLOUD, 1.5, -14, -8), fill("@weatherCloud"), stroke("@textTertiary", 1.5, 66)])
+    cloud = group([path(CLOUD, 1.5, -14, -8), fill("@weatherCloud")])
     c.layer(
         "날씨", [cloud, disc(-4, -5, 12, "moodB")], pos=xy((9, 47, 69), (30, 85, 69)), scale=scale((9, 142), (30, 100))
     )
@@ -572,10 +572,10 @@ def backup():
         "휴대폰",
         [
             *face(28, 46, 10),
-            group([path("M 20 146 L 80 146"), stroke("@sunken", 6)]),
-            group([path("M 20 160 L 80 160"), stroke("@sunken", 6)]),
+            group([path("M 20 146 L 80 146"), stroke("@photoPanel", 6)]),
+            group([path("M 20 160 L 80 160"), stroke("@photoPanel", 6)]),
             *image_icon(50, 98, 16, "@textTertiary"),
-            group([rect(50, 98, 68, 60, 8), fill("@sunken")]),
+            group([rect(50, 98, 68, 60, 8), fill("@photoPanel")]),
             group([rect(50, 104, 91, 155, 16), stroke("@line", 1), fill("@surface")]),
         ],
         pos=static(pos(10, 0)),
@@ -651,7 +651,7 @@ def tablet():
             11,
         ),
         disc(-16, -7, 9, "face"),
-        box(0, 0, 108, 54, 8, "sunken"),
+        box(0, 0, 108, 54, 8, "photoPanel"),
     ]
     c.layer("사진", sunset, pos=xy((42, 185, 108), (61, 185, 101)), opacity=keys([(42, 0), (59, 100)], EASE))
     c.layer(

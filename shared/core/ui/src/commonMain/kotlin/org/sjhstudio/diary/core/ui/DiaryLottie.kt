@@ -71,7 +71,10 @@ private fun lottiePalette(): Map<String, Color> {
     val colors = DiaryTheme.colors
     val dark = colors.canvas.luminance() < colors.textPrimary.luminance()
     return mapOf(
-        "@weatherCloud" to if (dark) colors.textSecondary else colors.surface,
+        "@weatherCloud" to colors.onPhotoContent,
+        "@photoPanel" to if (dark) colors.raised else colors.sunken,
+        "@photoSea" to if (dark) colors.mood.sad else moodColor(Mood.TIRED),
+        "@photoHull" to if (dark) colors.onPhotoContent else colors.accentText,
         "@surface" to colors.surface,
         "@raised" to colors.raised,
         "@sunken" to colors.sunken,

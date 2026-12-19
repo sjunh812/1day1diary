@@ -274,10 +274,7 @@ private fun ConfirmTool(
                             ToolResult.DONE
                         }
 
-                        is DevChoice.Update -> {
-                            tools.chooseUpdate(c.value)
-                            ToolResult.DONE
-                        }
+                        is DevChoice.Update -> tools.chooseUpdate(c.value)
 
                         is DevChoice.Tool -> tools.execute(c.value, title, row.label)
 

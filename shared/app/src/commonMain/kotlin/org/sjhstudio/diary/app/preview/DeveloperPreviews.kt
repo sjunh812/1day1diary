@@ -18,7 +18,7 @@ private object PreviewTools : DeveloperTools {
     override val update = MutableStateFlow(DevUpdate.REAL)
     override val android = true
     override fun choosePlan(value: Plan) = Unit
-    override suspend fun chooseUpdate(value: DevUpdate) = Unit
+    override suspend fun chooseUpdate(value: DevUpdate) = ToolResult.FAILED
     override suspend fun execute(tool: DevTool, title: String, body: String) = ToolResult.FAILED
 }
 

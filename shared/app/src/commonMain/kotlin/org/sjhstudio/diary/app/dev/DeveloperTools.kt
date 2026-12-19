@@ -74,7 +74,7 @@ interface DeveloperTools {
     val update: StateFlow<DevUpdate>
     val android: Boolean
     fun choosePlan(value: Plan)
-    suspend fun chooseUpdate(value: DevUpdate)
+    suspend fun chooseUpdate(value: DevUpdate): ToolResult
     suspend fun execute(tool: DevTool, title: String, body: String): ToolResult
 }
 

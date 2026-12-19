@@ -21,9 +21,9 @@ abstract class BaseDeveloperTools(
     private val koin get() = KoinPlatform.getKoin()
     override fun choosePlan(value: Plan) = setPlan(value)
 
-    override suspend fun chooseUpdate(value: DevUpdate) {
-        setUpdate(value)
-        koin.get<AppUpdateRepository>().refresh()
+    override suspend fun chooseUpdate(value: DevUpdate): ToolResult {
+        val checked = koin.get<AppUpdateRepository>().switchSource { setUpdate(value) }
+        return if (checked) ToolResult.DONE else ToolResult.FAILED
     }
 
     protected abstract suspend fun send(tool: DevTool, title: String, body: String): ToolResult

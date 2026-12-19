@@ -127,7 +127,7 @@ class BundleTest {
 
     private fun planner() = RestorePlanner(
         FakeDrive(fs),
-        MergeApplier(phoneB, { fs.exists(dir / "b" / "media" / it) }),
+        MergeApplier(phoneB, fs, dir / "b" / "media"),
         FreeSpace { 1_000_000 },
         fs,
         dir / "b" / "backup"
@@ -183,6 +183,37 @@ class BundleTest {
     }
 
     @Test
+    fun damaged_local_photo_is_not_advertised_as_backed_up() = runTest {
+        exportFromA()
+        fs.write(dir / "a" / "media" / "$hash.jpg") { writeUtf8("broken") }
+        assertEquals(0, exporterA().estimate().photos)
+        val zip = dir / "second.zip"
+        exporterA().write({ fs.sink(zip) })
+        assertEquals(false, ManifestCodec.decode(read(zip, "manifest.json"))?.media?.single()?.inBackup)
+        assertFalse(fs.openZip(zip).exists("/media/$hash.jpg".toPath()))
+    }
+
+    @Test
+    fun merging_again_recovers_a_lost_photo_without_duplicating_entries() = runTest {
+        val zip = exportFromA()
+        val media = dir / "b" / "media"
+        val applier = MergeApplier(phoneB, fs, media)
+        repeat(3) { round ->
+            val prepared = planner().prepareBundle(zip)
+            assertEquals(1, prepared.preview.photosToDownload)
+            applier.apply(prepared.plan, "bundle")
+            applier.revive(prepared.manifest.media.filter { it.inBackup }.mapTo(HashSet()) { it.sha256 })
+            fetcher().fetchFrom(zip)
+            assertEquals(2, phoneB.entryDao().countAll())
+            assertEquals(hash, fs.hashes(media / "$hash.jpg").sha256)
+            when (round) {
+                0 -> fs.delete(media / "$hash.jpg")
+                1 -> fs.write(media / "$hash.jpg") { write(ByteArray(photo.size)) }
+            }
+        }
+    }
+
+    @Test
     fun damaged_photo_alone_becomes_missing() = runTest {
         val good = exportFromA()
         val text = read(good, "manifest.json")
@@ -224,7 +255,9 @@ class BundleTest {
         exporterA().write({ fs.sink(zip) })
         assertEquals(4, ManifestCodec.decode(read(zip, "manifest.json"))?.formatVersion)
 
-        planner().prepareBundle(zip)
+        val prepared = planner().prepareBundle(zip)
+        MergeApplier(phoneB, { false }).apply(prepared.plan, "bundle")
+        assertEquals("calm", phoneB.entryDao().get("calm")?.mood)
     }
 
     @Test
@@ -249,7 +282,7 @@ class BundleTest {
         val media = dir / "b" / "media"
         val work = dir / "b" / "backup"
         val store = BackupStore(InMemoryDataStore(emptyPreferences()))
-        val applier = lazy { MergeApplier(phoneB, { fs.exists(media / it) }) }
+        val applier = lazy { MergeApplier(phoneB, fs, media) }
         return RestoreController(
             lazy { RestoreCatalog(FakeDrive(fs), fs, work) }, lazy { planner() }, applier, lazy { fetcher },
             lazy { LegacyBackupImporter(phoneB, FakeDrive(fs), { _, _, _ -> null }, fs, work) },

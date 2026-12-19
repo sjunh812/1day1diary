@@ -79,6 +79,9 @@ interface BackupDao {
     )
     suspend fun missingFiles(): List<LocalPhotoRow>
 
+    @Query("UPDATE media SET status = 'pending' WHERE sha256 = :sha256 AND file_name = :fileName AND status = 'normal'")
+    suspend fun queueLostPhoto(sha256: String, fileName: String)
+
     /** 찾을 수 없던 사진을 다시 쓸 수 있게 됐거나 다시 받을 때 상태를 고침 */
     @Query("UPDATE media SET status = :status WHERE sha256 = :sha256 AND file_name = :fileName AND status = 'missing'")
     suspend fun reviveMissing(sha256: String, fileName: String, status: String)

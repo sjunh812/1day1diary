@@ -6,13 +6,13 @@ import android.os.Process
 import androidx.core.content.edit
 import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import org.sjhstudio.diary.app.dev.DevUpdate
 import org.sjhstudio.diary.core.data.AppUpdateRepository
@@ -32,7 +32,9 @@ class DevStoreUpdates(private val context: Context, private val real: StoreUpdat
     // 고를 때마다 새 버전 번호. 하나로 두면 카드에서 [나중에]로 닫은 번호라 다시 골라도 안 뜸
     private var fakeCode = prefs.getInt(KEY_CODE, FAKE_VERSION_CODE_START).toString()
     val mode: StateFlow<DevUpdate> = chosen.asStateFlow()
-    private val steps = MutableSharedFlow<InstallStep>(extraBufferCapacity = 16)
+    private var download: Job? = null
+    private var steps = MutableSharedFlow<InstallStep>(extraBufferCapacity = 16)
+    override val previewInstalls get() = steps.takeUnless { chosen.value == DevUpdate.REAL }
 
     // 흉내 받기 상태. 실제 Play처럼 받는 동안 물으면 받는 중, 다 받으면 받음
     private var faked: StoreCheck? = null
@@ -44,6 +46,8 @@ class DevStoreUpdates(private val context: Context, private val real: StoreUpdat
             putString(KEY, mode.name)
             putInt(KEY_CODE, next)
         }
+        download?.cancel()
+        steps = MutableSharedFlow(extraBufferCapacity = 16)
         fakeCode = next.toString()
         chosen.value = mode
         faked = null
@@ -58,7 +62,7 @@ class DevStoreUpdates(private val context: Context, private val real: StoreUpdat
         else -> faked ?: StoreCheck.Available(fakeCode)
     }
 
-    override val installs: Flow<InstallStep> = merge(real.installs, steps)
+    override val installs: Flow<InstallStep> = real.installs
 
     override suspend fun start(): Boolean {
         val mode = chosen.value
@@ -76,7 +80,7 @@ class DevStoreUpdates(private val context: Context, private val real: StoreUpdat
     }
 
     private fun fakeDownload(mode: DevUpdate) {
-        scope.launch {
+        download = scope.launch {
             for (percent in 0..100 step STEP_PERCENT) {
                 if (mode == DevUpdate.FAIL && percent > FAIL_PERCENT) {
                     faked = null

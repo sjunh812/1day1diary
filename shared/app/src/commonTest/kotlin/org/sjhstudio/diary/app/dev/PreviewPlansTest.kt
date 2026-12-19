@@ -17,6 +17,18 @@ import org.sjhstudio.diary.core.testing.InMemoryDataStore
 
 class PreviewPlansTest {
     @Test
+    fun explicit_free_launch_argument_allows_test_ads_only_until_a_menu_choice() = runTest {
+        val real = FakePlanRepository(Plan.PLUS, known = false)
+        val plans = PreviewPlans(real, backgroundScope, Plan.FREE)
+        assertEquals(true, plans.allowsAds.first())
+        real.known.value = true
+        assertEquals(true, plans.allowsAdsNow)
+        plans.choose(Plan.FREE)
+        assertEquals(false, plans.allowsAds.first())
+        assertEquals(false, plans.allowsAdsNow)
+    }
+
+    @Test
     fun free_preview_cannot_enable_ads_for_paid_or_unknown_accounts() = runTest {
         val real = FakePlanRepository(Plan.PLUS)
         val plans = PreviewPlans(real, backgroundScope, null)

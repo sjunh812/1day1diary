@@ -7,6 +7,7 @@ import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -47,10 +48,56 @@ class AppUpdateRepositoryTest {
     fun switching_to_an_unreachable_store_drops_the_preview() = runTest {
         val store = FakeStoreUpdates()
         val repo = repo(store)
-        assertEquals(true, repo.switchSource { store.answer = StoreCheck.Available("99.0") })
+        assertEquals(
+            true,
+            repo.switchSource(real = false) {
+                store.previewInstalls = MutableSharedFlow()
+                store.answer = StoreCheck.Available("99.0")
+            }
+        )
         assertEquals(false, repo.notice.value == UpdateNotice.None)
-        assertEquals(false, repo.switchSource { store.answer = null })
+        assertEquals(
+            false,
+            repo.switchSource(real = true) {
+                store.previewInstalls = null
+                store.answer = null
+            }
+        )
         assertEquals(UpdateNotice.None, repo.notice.value)
+    }
+
+    @Test
+    fun play_download_survives_preview_and_failed_return() = runTest {
+        val store = FakeStoreUpdates().apply { answer = StoreCheck.Downloaded("45") }
+        val repo = repo(store)
+        repo.refresh()
+        val steps = MutableSharedFlow<InstallStep>()
+        repo.switchSource(real = false) {
+            store.previewInstalls = steps
+            store.answer = StoreCheck.Available("99")
+        }
+        steps.emit(InstallStep.Downloading(0.5f))
+        assertEquals(UpdateNotice.Downloading(0.5f), repo.notice.value)
+        repo.switchSource(real = true) {
+            store.previewInstalls = null
+            store.answer = null
+        }
+        steps.emit(InstallStep.Failed)
+        assertEquals(UpdateNotice.Downloaded(false), repo.notice.value)
+        assertEquals(UpdateNotice.Downloaded(false), repo.homeCard.first())
+    }
+
+    @Test
+    fun play_finishing_during_preview_is_only_shown_on_return() = runTest {
+        val store = FakeStoreUpdates().apply { previewInstalls = MutableSharedFlow() }
+        val repo = repo(store)
+        store.installs.emit(InstallStep.Downloaded)
+        assertEquals(UpdateNotice.None, repo.notice.value)
+        repo.switchSource(real = true) {
+            store.previewInstalls = null
+            store.answer = null
+        }
+        assertEquals(UpdateNotice.Downloaded(false), repo.notice.value)
     }
 
     @Test

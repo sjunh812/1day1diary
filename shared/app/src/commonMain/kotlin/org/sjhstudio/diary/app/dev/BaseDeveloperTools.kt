@@ -16,15 +16,14 @@ abstract class BaseDeveloperTools(
     override val update: StateFlow<DevUpdate>,
     private val setPlan: (Plan) -> Unit,
     private val setUpdate: (DevUpdate) -> Unit,
-    override val android: Boolean
+    override val android: Boolean,
+    private val updates: () -> AppUpdateRepository = { KoinPlatform.getKoin().get() }
 ) : DeveloperTools {
     private val koin get() = KoinPlatform.getKoin()
     override fun choosePlan(value: Plan) = setPlan(value)
 
     override suspend fun chooseUpdate(value: DevUpdate): ToolResult {
-        // 같은 스토어를 다시 골라도 이미 받은 업데이트와 재시작 안내를 유지
-        if (value == DevUpdate.REAL && update.value == value) return ToolResult.DONE
-        val checked = koin.get<AppUpdateRepository>().switchSource { setUpdate(value) }
+        val checked = updates().switchSource(real = value == DevUpdate.REAL) { setUpdate(value) }
         return if (checked) ToolResult.DONE else ToolResult.FAILED
     }
 

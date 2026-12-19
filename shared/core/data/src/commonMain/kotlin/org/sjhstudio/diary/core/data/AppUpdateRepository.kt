@@ -4,6 +4,8 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -47,6 +50,9 @@ interface StoreUpdates {
     /** 받기 진행. App Store가 받는 iOS는 비어 있음 */
     val installs: Flow<InstallStep>
 
+    /** 개발 빌드의 예시 받기. 실제 스토어를 쓸 때는 null */
+    val previewInstalls: Flow<InstallStep>? get() = null
+
     /** 지금 화면 위에 스토어 창을 띄움. 띄웠으면 참 */
     suspend fun start(): Boolean
 
@@ -75,9 +81,9 @@ class AppUpdateRepository(
     scope: CoroutineScope,
     private val clock: Clock = Clock.System
 ) {
-    // 받기 상태는 실시간 알림(IO)과 다시 묻기(화면 스레드)가 함께 바꿈
-    // 한 값에 묶어 한 번에 바꿔야 화면이 두 값 사이의 중간 상태를 보지 않음
-    private val state = MutableStateFlow(InstallState())
+    private val installs = InstallSources(store, scope)
+    private val state get() = installs.current
+    private var retryNeeded = true
     private val extras = MutableStateFlow(Extras())
 
     // 받은 뒤 [나중에]. 이번 실행에서만 숨기고 앱을 다시 켜면 다시 알림
@@ -89,16 +95,12 @@ class AppUpdateRepository(
     // 앱으로 돌아올 때가 겹쳐도 한 번에 하나만 물음
     private val refreshing = Mutex()
 
-    init {
-        scope.launch {
-            store.installs
-                .catch { if (it !is Exception) throw it }
-                .collect { next -> state.update { it.on(next) } }
-        }
-    }
-
     /** 설정 줄이 보는 상태. 닫은 버전도 그대로 보임 */
-    val notice: StateFlow<UpdateNotice> = combine(state, extras, ::noticeOf).stateIn(scope, SharingStarted.Eagerly, UpdateNotice.None)
+    val notice: StateFlow<UpdateNotice> = combine(
+        installs.visible,
+        extras,
+        ::noticeOf
+    ).stateIn(scope, SharingStarted.Eagerly, UpdateNotice.None)
 
     /**
      * 홈 맨 위 카드. 없으면 null
@@ -111,7 +113,14 @@ class AppUpdateRepository(
         flow {
             checked.first { it }
             emitAll(
-                combine(state, extras, prompts.prefs.catch { emit(PromptPrefs()) }, laterThisRun) { state, extras, prefs, later ->
+                combine(
+                    installs.visible,
+                    extras,
+                    prompts.prefs.catch {
+                        emit(PromptPrefs())
+                    },
+                    laterThisRun
+                ) { state, extras, prefs, later ->
                     when (val notice = noticeOf(state, extras)) {
                         UpdateNotice.None -> null
 
@@ -136,15 +145,17 @@ class AppUpdateRepository(
         refreshing.withLock { refreshLocked() }
     }
 
-    /** 개발 빌드에서 조회 대상을 바꾼다. 이전 응답은 버리고 실제 스토어의 디스크 캐시는 유지한다. */
-    suspend fun switchSource(change: () -> Unit): Boolean = refreshing.withLock {
+    /** 예시를 바꿔도 실제 설치 진행과 완료 알림은 계속 받는다. */
+    suspend fun switchSource(real: Boolean, change: () -> Unit): Boolean = refreshing.withLock {
+        if (real && !installs.previewing) return@withLock !retryNeeded || refreshLocked()
         change()
-        state.value = InstallState()
+        installs.select(store.previewInstalls)
         laterThisRun.value = false
         refreshLocked()
     }
 
     private suspend fun refreshLocked(): Boolean {
+        retryNeeded = true
         try {
             extras.value = orElseOnFailure(Extras()) { readExtras() }
             val prefs = orElseOnFailure(PromptPrefs()) { prompts.current() }
@@ -155,9 +166,12 @@ class AppUpdateRepository(
                 // 기억한 값으로 먼저 정해 홈 맨 위 칸이 네트워크를 기다리지 않음
                 state.update { it.settle(known) }
                 checked.value = true
-                if (checkedAt != null && clock.now() - checkedAt < store.checkEvery) return true
+                if (checkedAt != null && clock.now() - checkedAt < store.checkEvery) {
+                    retryNeeded = false
+                    return true
+                }
             }
-            return checkStore(remembers)
+            return checkStore(remembers).also { retryNeeded = !it }
         } finally {
             checked.value = true
         }
@@ -208,7 +222,7 @@ class AppUpdateRepository(
         val id = (state.value.check as? StoreCheck.Available)?.id ?: return
         // 닫은 버전과 실패 지우기를 한 번에 바꿔 일반 카드가 한순간도 보이지 않음. 저장은 다음 실행을 위해 그 뒤에
         state.update { it.copy(step = it.step.takeUnless { step -> step == InstallStep.Failed }, dismissed = id) }
-        quietly { prompts.updateDismissed(id) }
+        if (!installs.previewing) quietly { prompts.updateDismissed(id) }
     }
 
     private fun availableOrNone(known: String): StoreCheck =
@@ -225,6 +239,40 @@ class AppUpdateRepository(
                     ReleaseNote.FALLBACK_LANGUAGE in texts
             }
         )
+    }
+
+    // 실제 설치 알림은 예시를 보는 동안에도 유지한다. 예시를 바꿀 때마다 별도의 받기 상태를 쓴다.
+    private class InstallSources(store: StoreUpdates, private val scope: CoroutineScope) {
+        private val actual = MutableStateFlow(InstallState())
+        private val selected = MutableStateFlow(actual)
+        private var previewJob: Job? = null
+        val current get() = selected.value
+        val previewing get() = current !== actual
+
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val visible = selected.flatMapLatest { it }
+
+        init {
+            select(store.previewInstalls)
+            scope.launch {
+                store.installs
+                    .catch { if (it !is Exception) throw it }
+                    .collect { next -> actual.update { it.on(next) } }
+            }
+        }
+
+        fun select(events: Flow<InstallStep>?) {
+            previewJob?.cancel()
+            if (events == null) {
+                selected.value = actual
+                return
+            }
+            val sample = MutableStateFlow(InstallState())
+            selected.value = sample
+            previewJob = scope.launch {
+                events.collect { next -> sample.update { it.on(next) } }
+            }
+        }
     }
 
     private data class Extras(val required: Boolean = false, val note: ReleaseNote? = null)

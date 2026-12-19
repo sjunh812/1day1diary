@@ -83,7 +83,6 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryValueRow
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
-import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryPaperColors
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -101,9 +100,9 @@ import org.sjhstudio.diary.core.export.period
 import org.sjhstudio.diary.core.model.DateRange
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.ui.DiaryRangeSheet
+import org.sjhstudio.diary.core.ui.FramedMoodFace
 import org.sjhstudio.diary.core.ui.KeepScreenOn
 import org.sjhstudio.diary.core.ui.LocalChosenFont
-import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.OkioSink
 import org.sjhstudio.diary.core.ui.export.exportFooterIcon
 import org.sjhstudio.diary.core.ui.export.exportFooterName
@@ -602,8 +601,8 @@ private fun DecoratedBook(cover: ExportCover, title: String, accent: Color, samp
     DiaryBookStack(
         cover = { ExportCoverArt(cover, title, accent, spine = true, Modifier.fillMaxSize()) },
         page = {
-            DiaryDecoratedPage(sample.decorated, cover.title.ifBlank { title }, accent, family) { index ->
-                sample.moods.getOrNull(index)?.let { DiaryPaperColors { MoodFace(it, DiaryIconSize.i12) } }
+            DiaryDecoratedPage(sample.decorated, cover.title.ifBlank { title }, accent, family) { index, size ->
+                sample.moods.getOrNull(index)?.let { DiaryPaperColors { FramedMoodFace(it, size) } }
             }
         }
     )
@@ -618,7 +617,7 @@ private fun DecoratePlusSheet(onPlus: () -> Unit, onDismiss: () -> Unit, book: @
         description = stringResource(Res.string.export_decorate_plus_body),
         art = {
             Box(
-                Modifier.fillMaxWidth().clip(DiaryShapes.r20).background(DiaryTheme.colors.sunken).padding(vertical = DiarySpacing.x8),
+                Modifier.fillMaxWidth().clip(DiaryShapes.r20).background(DiaryTheme.colors.sheetPanel).padding(vertical = DiarySpacing.x8),
                 contentAlignment = Alignment.Center
             ) { Box(Modifier.scaled(SHEET_BOOK_SCALE)) { book() } }
         }

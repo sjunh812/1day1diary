@@ -47,6 +47,7 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
     private val bitmaps = PdfBitmaps(style.assets.icon)
 
     private val titlePaint = paint(bold, M.TITLE_SIZE, M.INK)
+    private val headingBounds = Rect()
     private val headingPaint = paint(semiBold, M.HEADING_SIZE, decorated?.accent ?: M.INK).apply { isFakeBoldText = chosen != null }
     private val headerPaint = paint(regular, M.HEADER_SIZE, M.INK_SECONDARY)
     private val detailsPaint = paint(regular, M.DETAILS_SIZE, M.INK_SECONDARY)
@@ -89,7 +90,7 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
         val head = heading.height + M.AFTER_HEADING + (details?.let { it.height + M.AFTER_DETAILS } ?: 0f)
         val kept = body?.let { it.linesHeight(minOf(M.KEEP_WITH_HEADING, it.lineCount)) } ?: 0f
         if (!firstOnPage && y + head + kept > bottom) newPage()
-        face?.let(::drawFace)
+        face?.let { drawFace(it, heading, entry.heading) }
         drawBlock(heading, M.MARGIN + indent)
         y += M.AFTER_HEADING
         details?.let {
@@ -101,11 +102,12 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
         firstOnPage = false
     }
 
-    private fun drawFace(face: Bitmap) {
-        // 쪽을 먼저 열어야 y가 그 쪽 위치
+    private fun drawFace(face: Bitmap, heading: StaticLayout, date: String) {
         val target = canvas
-        // 날짜 첫 줄 가운데에 맞춤
-        val top = y + (M.HEADING_LINE - M.FACE) / 2
+        // 글꼴마다 기준선 위아래 여백이 달라 첫 줄의 글자가 차지하는 높이로 맞춘다.
+        headingPaint.getTextBounds(date, 0, heading.getLineEnd(0), headingBounds)
+        val center = y + heading.getLineBaseline(0) + headingBounds.exactCenterY()
+        val top = center - M.FACE / 2
         target.drawBitmap(face, null, RectF(M.MARGIN, top, M.MARGIN + M.FACE, top + M.FACE), photoPaint)
     }
 
@@ -199,7 +201,12 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
             val end = layout.getLineBottom(last).toFloat()
             canvas.save()
             canvas.translate(left, y - top)
-            canvas.clipRect(0f, top, layout.width.toFloat(), end)
+            // 쪽이 갈리는 곳만 잘라야 줄 아래로 내려오는 손글씨 획이 남는다.
+            if (line > 0 || last < layout.lineCount - 1) {
+                val clipTop = if (line == 0) -y else top
+                val clipEnd = if (last == layout.lineCount - 1) top + height - y else end
+                canvas.clipRect(0f, clipTop, layout.width.toFloat(), clipEnd)
+            }
             layout.draw(canvas)
             canvas.restore()
             y += end - top

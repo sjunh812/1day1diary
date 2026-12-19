@@ -79,19 +79,29 @@ val MoodFaceLine = Color(0xFF1A1C20)
  */
 @Composable
 fun MoodFace(mood: Mood, size: Dp, modifier: Modifier = Modifier, contentDescription: String? = null) {
+    MoodFaceContent(mood, size, size * MOOD_ART_SCALE, modifier, contentDescription)
+}
+
+/** 밖으로 그림이 넘치면 잘리는 곳에서는 붓 자국과 장식까지 칸 안에 담는다. */
+@Composable
+fun FramedMoodFace(mood: Mood, size: Dp) {
+    MoodFaceContent(mood, size, size, Modifier, null)
+}
+
+@Composable
+private fun MoodFaceContent(mood: Mood, size: Dp, artSize: Dp, modifier: Modifier, contentDescription: String?) {
     val colors = DiaryTheme.colors
     val dark = colors.canvas.luminance() < DARK_LUMINANCE
     val look = LocalMoodLook.current
     if (look.theme == MoodTheme.CLAY) {
-        ClayFace(look, mood, size, contentDescription, modifier)
+        ClayFace(look, mood, artSize, contentDescription, modifier.size(size))
         return
     }
-    val small = smallArt(size * MOOD_ART_SCALE)
+    val small = smallArt(artSize)
     val art = remember(look, mood, dark, small) { look.art(mood, dark, small) }
     if (art != null) {
-        // 그림 칸이 얼굴 칸보다 커서 얼굴 칸 밖으로 고르게 넘침. 자리는 얼굴 칸만 차지
         Box(modifier.size(size), contentAlignment = Alignment.Center) {
-            Image(painterResource(art), contentDescription, Modifier.requiredSize(size * MOOD_ART_SCALE))
+            Image(painterResource(art), contentDescription, Modifier.requiredSize(artSize))
         }
         return
     }
@@ -108,13 +118,13 @@ fun MoodFace(mood: Mood, size: Dp, modifier: Modifier = Modifier, contentDescrip
 
 /** 클레이 얼굴은 겹을 쌓아 그림. 머리는 기분 색, 얼굴과 코는 고른 피부톤을 흰 그림에 곱함 */
 @Composable
-private fun ClayFace(look: ShownMoodLook, mood: Mood, size: Dp, contentDescription: String?, modifier: Modifier = Modifier) {
+private fun ClayFace(look: ShownMoodLook, mood: Mood, artSize: Dp, contentDescription: String?, modifier: Modifier) {
     val hair = DiaryTheme.colors.mood.of(mood)
-    val small = smallArt(size * MOOD_ART_SCALE)
+    val small = smallArt(artSize)
     val layers = remember(look, mood, small) { look.clayLayers(mood, small) }
     val tone = look.skin.tone
     Box(
-        modifier.size(size).semantics {
+        modifier.semantics {
             if (contentDescription != null) {
                 this.contentDescription = contentDescription
             }
@@ -132,7 +142,7 @@ private fun ClayFace(look: ShownMoodLook, mood: Mood, size: Dp, contentDescripti
             Image(
                 painterResource(layer.art),
                 contentDescription = null,
-                modifier = Modifier.requiredSize(size * MOOD_ART_SCALE),
+                modifier = Modifier.requiredSize(artSize),
                 colorFilter = tint?.let { ColorFilter.tint(it, BlendMode.Modulate) }
             )
         }

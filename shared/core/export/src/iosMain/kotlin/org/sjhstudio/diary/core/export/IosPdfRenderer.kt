@@ -96,6 +96,7 @@ import platform.CoreText.CTFramesetterCreateWithAttributedString
 import platform.CoreText.CTFramesetterRef
 import platform.CoreText.CTLineCreateWithAttributedString
 import platform.CoreText.CTLineDraw
+import platform.CoreText.CTLineGetBoundsWithOptions
 import platform.CoreText.CTLineGetOffsetForStringIndex
 import platform.CoreText.CTLineGetStringRange
 import platform.CoreText.CTLineGetTypographicBounds
@@ -105,6 +106,7 @@ import platform.CoreText.kCTFontAttributeName
 import platform.CoreText.kCTFontUIFontEmphasizedSystem
 import platform.CoreText.kCTFontUIFontSystem
 import platform.CoreText.kCTForegroundColorAttributeName
+import platform.CoreText.kCTLineBoundsUseGlyphPathBounds
 import platform.CoreText.kCTParagraphStyleAttributeName
 import platform.CoreText.kCTParagraphStyleSpecifierMaximumLineHeight
 import platform.CoreText.kCTParagraphStyleSpecifierMinimumLineHeight
@@ -200,13 +202,7 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
             if (entry.details.isEmpty()) 0.0 else lines(entry.details, details) * details.lineHeight + M.AFTER_DETAILS
         val kept = lines(entry.body.text, body, maxLines = M.KEEP_WITH_HEADING) * body.lineHeight
         if (pageOpen && !firstOnPage && y + head + kept > bottom) newPage()
-        face?.let {
-            ensurePage()
-            // 날짜 첫 줄 가운데에 맞춤
-            val side = M.FACE.toDouble()
-            CGContextDrawImage(context, rect(M.MARGIN.toDouble(), y + (M.HEADING_LINE - side) / 2, side, side), it)
-        }
-        drawBlock(entry.heading, heading, left = M.MARGIN + indent)
+        drawBlock(entry.heading, heading, left = M.MARGIN + indent, face = face)
         y += M.AFTER_HEADING
         if (entry.details.isNotEmpty()) {
             drawBlock(entry.details, details)
@@ -326,7 +322,13 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
     }
 
     /** 남은 높이에 들어가는 줄까지 그리고 나머지는 다음 쪽에 이어 그림 */
-    private fun drawBlock(text: String, style: TextStyle, spans: List<RichSpan> = emptyList(), left: Double = M.MARGIN.toDouble()) {
+    private fun drawBlock(
+        text: String,
+        style: TextStyle,
+        spans: List<RichSpan> = emptyList(),
+        left: Double = M.MARGIN.toDouble(),
+        face: CGImageRef? = null
+    ) {
         if (text.isEmpty()) return
         val blockWidth = width - M.MARGIN - left
         withSetter(text, style, spans) { setter, length ->
@@ -345,7 +347,10 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
                     CFRelease(frame)
                     break
                 }
-                frame?.let { drawMarks(it, spans, left, bottom - y) }
+                frame?.let {
+                    if (face != null && start == 0L) drawFace(it, face)
+                    drawMarks(it, spans, left, bottom - y)
+                }
                 CTFrameDraw(frame, context)
                 start += CTFrameGetVisibleStringRange(frame).useContents { this.length }
                 y += count * style.lineHeight
@@ -354,6 +359,17 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
                 if (start < length) newPage()
             }
         }
+    }
+
+    private fun drawFace(frame: CTFrameRef, face: CGImageRef) = memScoped {
+        val line = CFArrayGetValueAtIndex(CTFrameGetLines(frame), 0)?.reinterpret<__CTLine>() ?: return@memScoped
+        val baseline = alloc<CGPoint>()
+        CTFrameGetLineOrigins(frame, CFRangeMake(0, 1), baseline.ptr)
+        // Core Text의 기준선은 프레임 아래에서 위로 잰다.
+        val bounds = CTLineGetBoundsWithOptions(line, kCTLineBoundsUseGlyphPathBounds)
+        val center = height - bottom + baseline.y + bounds.useContents { origin.y + size.height / 2 }
+        val side = M.FACE.toDouble()
+        CGContextDrawImage(context, CGRectMake(M.MARGIN.toDouble(), center - side / 2, side, side), face)
     }
 
     private fun drawPhotos(paths: List<String>) {

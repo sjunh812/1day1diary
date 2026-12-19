@@ -66,7 +66,7 @@ class WriteDraftSafetyTest {
         val repository = FakeDraftRepository(listOf(draft(key, body = "<p>남겨 둔 글</p>")))
         // 카메라에서 돌아온 결과가 화면 모델이 글을 읽기 전에 들어옴
         val vm = testWriteViewModel(WriteTarget.New(), repository, clock, TimeZone.UTC, restoredKey = key.value)
-        vm.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
         advanceUntilIdle()
 
         val saved = repository.saved.single()
@@ -98,7 +98,7 @@ class WriteDraftSafetyTest {
         val vm = vm(repository)
         advanceUntilIdle()
 
-        vm.discardOffered()
+        vm.opening.discardOffered()
         advanceUntilIdle()
         val editor = FakeEditor(vm)
         editor.type("<p>새 글</p>")
@@ -115,10 +115,10 @@ class WriteDraftSafetyTest {
         advanceUntilIdle()
         val before = vm.state.value.bodyVersion
 
-        vm.startFresh()
+        vm.opening.startFresh()
 
         assertEquals(before + 1, vm.state.value.bodyVersion)
-        assertEquals("", vm.currentBody())
+        assertEquals("", vm.editor.currentBody())
     }
 
     @Test
@@ -163,7 +163,7 @@ class WriteDraftSafetyTest {
         advanceUntilIdle()
         val editor = FakeEditor(vm)
         editor.type("<p>글</p>")
-        vm.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
         advanceUntilIdle()
         assertTrue(vm.state.value.addingPhotos)
 
@@ -191,7 +191,7 @@ class WriteDraftSafetyTest {
         val vm = testWriteViewModel(WriteTarget.New(), slow, clock, TimeZone.UTC)
         val events = events(vm)
         advanceUntilIdle()
-        vm.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
         advanceUntilIdle()
 
         vm.close()
@@ -208,17 +208,17 @@ class WriteDraftSafetyTest {
         advanceUntilIdle()
         val editor = FakeEditor(vm)
         editor.type("<p>글</p>")
-        vm.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }))
+        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }))
         advanceUntilIdle()
 
         // 화면이 아직 바뀌기 전이라 같은 사진을 두 번 누름
         val first = vm.state.value.photos[0]
-        vm.removePhoto(first, 0)
-        vm.removePhoto(first, 0)
+        vm.photos.removePhoto(first, 0)
+        vm.photos.removePhoto(first, 0)
         advanceUntilIdle()
         assertEquals(1, repository.saved.single().photos.size)
 
-        vm.removePhoto(vm.state.value.photos[0], 0)
+        vm.photos.removePhoto(vm.state.value.photos[0], 0)
         advanceUntilIdle()
         assertEquals(0, repository.saved.single().photos.size)
     }
@@ -231,12 +231,12 @@ class WriteDraftSafetyTest {
         advanceUntilIdle()
         val editor = FakeEditor(vm)
         editor.type("<p>글</p>")
-        vm.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }, PickedImage { byteArrayOf(3) }))
+        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }, PickedImage { byteArrayOf(3) }))
         advanceUntilIdle()
         val (a, b, c) = vm.state.value.photos
 
-        vm.removePhoto(a, 0)
-        vm.removePhoto(b, 1)
+        vm.photos.removePhoto(a, 0)
+        vm.photos.removePhoto(b, 1)
         advanceUntilIdle()
 
         assertEquals(listOf(c), repository.saved.single().photos)
@@ -250,18 +250,18 @@ class WriteDraftSafetyTest {
         advanceUntilIdle()
         val editor = FakeEditor(vm)
         editor.type("<p>글</p>")
-        vm.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }, PickedImage { byteArrayOf(3) }))
+        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }, PickedImage { byteArrayOf(3) }))
         advanceUntilIdle()
         val before = repository.saved.single().photos
 
         val removals = mutableListOf<RemovedPhoto>()
         backgroundScope.launch { vm.photoRemovals.collect { removals += it } }
-        vm.removePhoto(vm.state.value.photos[1], 1)
+        vm.photos.removePhoto(vm.state.value.photos[1], 1)
         advanceUntilIdle()
         assertEquals(1, removals.size)
         assertEquals(2, repository.saved.single().photos.size)
 
-        vm.undoRemovePhoto(removals.single())
+        vm.photos.undoRemovePhoto(removals.single())
         advanceUntilIdle()
         assertEquals(before, repository.saved.single().photos)
     }
@@ -273,16 +273,16 @@ class WriteDraftSafetyTest {
         val vm = vm(repository)
         advanceUntilIdle()
         FakeEditor(vm).type("<p>글</p>")
-        vm.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }, PickedImage { byteArrayOf(3) }))
+        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }, PickedImage { byteArrayOf(3) }))
         advanceUntilIdle()
         val before = repository.saved.single().photos
         val removals = mutableListOf<RemovedPhoto>()
         backgroundScope.launch { vm.photoRemovals.collect { removals += it } }
 
-        vm.removePhoto(before[1], 1)
-        vm.removePhoto(before[2], 1)
+        vm.photos.removePhoto(before[1], 1)
+        vm.photos.removePhoto(before[2], 1)
         advanceUntilIdle()
-        vm.undoRemovePhoto(removals.first())
+        vm.photos.undoRemovePhoto(removals.first())
         advanceUntilIdle()
 
         assertEquals(listOf(before[0], before[1]), repository.saved.single().photos)
@@ -293,7 +293,7 @@ class WriteDraftSafetyTest {
         val key = DraftKey.Edit("e1")
         val fresh = vm(FakeDraftRepository(editable = mapOf("e1" to draft(key))), WriteTarget.Edit("e1"))
         advanceUntilIdle()
-        fresh.selectMood(Mood.entries.first())
+        fresh.fields.selectMood(Mood.entries.first())
         assertFalse(fresh.state.value.canDiscard)
 
         val repository = FakeDraftRepository(editable = mapOf("e1" to draft(key)))
@@ -311,9 +311,9 @@ class WriteDraftSafetyTest {
         val events = events(vm)
         advanceUntilIdle()
 
-        vm.leaveOffer()
+        vm.opening.leaveOffer()
         vm.close()
-        vm.leaveOffer()
+        vm.opening.leaveOffer()
         advanceUntilIdle()
 
         assertEquals(listOf<WriteEvent>(WriteEvent.Closed(keptDraft = false)), events)

@@ -79,7 +79,7 @@ internal fun PhotoRow(state: WriteUiState, actions: WriteActions, onPick: () -> 
             keyed.moved(from, to)
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         },
-        onDrop = { from, to -> vm.movePhoto(from, to - from) }
+        onDrop = { from, to -> vm.photos.movePhoto(from, to - from) }
     )
     LazyRow(
         modifier = Modifier.pointerInput(drag) {
@@ -109,7 +109,7 @@ internal fun PhotoRow(state: WriteUiState, actions: WriteActions, onPick: () -> 
                     drag.settling == index -> Modifier.zIndex(1f).graphicsLayer { translationX = drag.settleOffset }
                     else -> Modifier.animateItem()
                 },
-                onRemove = { vm.removePhoto(photo, saved) }
+                onRemove = { vm.photos.removePhoto(photo, saved) }
             )
         }
         item(key = ADD_KEY) {

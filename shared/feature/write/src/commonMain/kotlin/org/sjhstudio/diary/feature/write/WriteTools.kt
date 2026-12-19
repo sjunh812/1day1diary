@@ -282,7 +282,7 @@ internal fun RichTextState.changeChecklistLines(change: (text: String, start: In
     val edits = change(toText(), picked.min, picked.max)
     if (edits.isEmpty()) return false
     edits.forEach { applyEdit(it) }
-    selection = TextRange(Checklist.shifted(picked.start, edits), Checklist.shifted(picked.end, edits))
+    selection = TextRange(ChecklistEdit.shifted(picked.start, edits), ChecklistEdit.shifted(picked.end, edits))
     return true
 }
 

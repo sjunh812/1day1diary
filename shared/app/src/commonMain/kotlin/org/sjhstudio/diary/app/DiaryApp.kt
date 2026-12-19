@@ -114,9 +114,9 @@ fun DiaryApp() {
                                     root.resumed()
                                     onPauseOrDispose {}
                                 }
-                                WelcomeGate {
+                                WelcomeGate { modifier ->
                                     FirstScreenShown()
-                                    AppScaffold()
+                                    AppScaffold(modifier)
                                 }
                             }
                         }

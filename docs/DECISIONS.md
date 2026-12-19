@@ -764,7 +764,7 @@ CD: `v*` 태그에서 서명된 AAB, Play 내부 트랙 업로드, iOS IPA를 �
 - detekt는 2.0.0-alpha.6이다. 빌드에만 쓰고 앱에 들어가지 않아 "알파·베타를 쓰지 않는다"(R2)의 예외로 둔다. 안정판 1.23.8은 2025-02에 나온 Kotlin 2.0 기준이고, Kotlin 2.4에 맞는 compose-rules 0.6.8이 이 판을 가리킨다([compose-rules](https://mrmans0n.github.io/compose-rules/detekt/)).
 - 모듈마다 두지 않고 루트에서 한 번에 돌려 baseline을 하나만 둔다. Composable 이름, 길이, 복잡도처럼 화면 코드에 맞지 않는 규칙은 baseline에 묻지 않고 설정에서 뺐다. 기존 지적 약 310건을 baseline에 묶었다.
 - Android Lint는 `checkDependencies`만으로는 KMP 모듈을 보지 않는다. 시험 위반을 넣어 확인했다. `com.android.lint`를 공유 모듈에 더해 함께 본다. 기존 지적 18건을 baseline에 묶었다.
-- detekt baseline의 ID에는 KDoc까지 들어간다. 주석만 고쳐도 지적이 새로 뜰 수 있어 CompositionLocal은 허용 목록으로 옮겼다. 다른 규칙에서 그렇게 뜨면 코드가 그대로인지 보고 baseline을 다시 만든다.
+- detekt baseline의 ID에는 KDoc까지 들어간다. 주석만 고쳐도 지적이 새로 뜰 수 있어 CompositionLocal은 허용 목록으로 옮겼다. 당시에는 다른 규칙에서 같은 일이 생기면 코드가 그대로인지 보고 baseline을 다시 만들었다.
 - 린트가 Kotlin/Native 링크와 한 데몬에서 함께 돌면 힙 4g로 모자라 6g로 올렸다. 메모리 7GB인 macOS 러너는 워크플로에서 4g로 둔다([NIA도 CI 전용 Gradle 설정을 따로 둔다](https://github.com/android/nowinandroid/blob/main/.github/ci-gradle.properties)).
 - baseline에 묶인 것 중 살펴볼 것: `SpecifyForegroundServiceType` 2건, `InlinedApi` 2건, `ExifInterface` 4건. `SpecifyForegroundServiceType`은 2026-11-15에 풀었다(아래 "포그라운드 서비스 선언을 쓰는 코드 옆으로 옮김").
 
@@ -3497,3 +3497,7 @@ PDF에서 기분 그림의 중심은 날짜 첫 줄의 글자가 실제로 그�
 문자 체계가 없는 zh-CN에서 번체 메뉴와 글꼴이 열렸다. 중국어 앱 언어에 Hans나 Hant가 있으면 그 선택을 따른다. 생략하면 zh-CN과 zh-SG에는 간체를 쓰고, 나머지는 기존 번체를 유지한다. 번역은 두 벌만 관리한다. 빌드할 때 지역별 문구와 명시적인 번체 문구를 같은 원본에서 만들어 화면과 글꼴이 서로 다른 언어로 바뀌지 않게 한다.
 
 Android에서 辰宇落雁體를 고르면 일기와 메뉴의 글자가 사라져 두 플랫폼 모두 清松手寫體 1로 교체한다. 시험판 설정과 백업에서 이전 글꼴 ID를 읽으면 새 ID에 연결한다. 새 파일을 받기 전에는 시스템 글꼴을 쓰고, 사용자가 선택하면 무료로 받는다.
+
+### 2026-12-19 Detekt 제외 목록 제거
+
+기존 지적을 모두 해결해 파일별 제외 목록과 빌드 설정에서 그 목록을 읽는 부분을 없앴다. 이제 기존 코드도 새 코드와 같은 기준으로 검사한다. Compose의 함수 이름이나 그림 좌표처럼 프로젝트 전체에 적용하는 규칙은 그대로 둔다.

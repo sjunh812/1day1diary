@@ -26,16 +26,22 @@ class MigrationFollowUp(
     suspend fun run(): FollowUpResult {
         migration.cleanUpSupportFiles()
         val step = migration.state().step
-        if (step == MigrationStep.DEFERRED) {
-            val result = deferredRetry(onlyAfterUpdate = true).job.await()
-            return FollowUpResult(entriesRecovered = (result as? MigrationResult.Finished)?.report?.entriesMigrated ?: 0)
+        return when (step) {
+            MigrationStep.DEFERRED -> {
+                val result = deferredRetry(onlyAfterUpdate = true).job.await()
+                FollowUpResult(entriesRecovered = (result as? MigrationResult.Finished)?.report?.entriesMigrated ?: 0)
+            }
+
+            MigrationStep.DONE, MigrationStep.PARTIAL -> {
+                val db = database()
+                FollowUpResult(
+                    entriesRecovered = migration.retryPartial(db) ?: 0,
+                    photosFound = migration.recheckMissingPhotos(db) ?: 0
+                )
+            }
+
+            else -> FollowUpResult()
         }
-        if (step != MigrationStep.DONE && step != MigrationStep.PARTIAL) return FollowUpResult()
-        val db = database()
-        return FollowUpResult(
-            entriesRecovered = migration.retryPartial(db) ?: 0,
-            photosFound = migration.recheckMissingPhotos(db) ?: 0
-        )
     }
 
     private val retryLock = Mutex()

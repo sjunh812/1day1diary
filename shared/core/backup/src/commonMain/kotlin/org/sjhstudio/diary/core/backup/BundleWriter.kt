@@ -50,7 +50,7 @@ class BundleWriter(private val fileSystem: FileSystem, private val zip64From: Lo
             while (true) {
                 val read = source.read(buffer)
                 if (read < 0) break
-                for (i in 0 until read) crc = CRC_TABLE[(crc xor buffer[i].toInt()) and 0xFF] xor (crc ushr 8)
+                for (i in 0 until read) crc = CRC_TABLE[(crc xor buffer[i].toInt()) and BYTE_MASK] xor (crc ushr Byte.SIZE_BITS)
                 size += read
             }
         }
@@ -184,3 +184,5 @@ class BundleWriter(private val fileSystem: FileSystem, private val zip64From: Lo
         }
     }
 }
+
+private const val BYTE_MASK = 0xFF

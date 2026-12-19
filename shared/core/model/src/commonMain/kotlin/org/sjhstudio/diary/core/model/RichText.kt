@@ -1,6 +1,6 @@
 package org.sjhstudio.diary.core.model
 
-import org.sjhstudio.diary.core.model.richtext.blockGap
+import org.sjhstudio.diary.core.model.richtext.BodyReader
 
 /** 글자색 팔레트(contracts/rich-text-html.md). [hex]는 저장 값, 그릴 때는 테마 토큰을 씀 */
 enum class InkColor(val hex: String) {
@@ -54,75 +54,37 @@ data class RichText(val text: String, val spans: List<RichSpan>) {
  * 그리는 쪽은 이 값만 쓰고 HTML을 직접 다루지 않음
  */
 fun parseRichText(html: String): RichText {
-    val out = StringBuilder(html.length)
-    val spans = ArrayList<RichSpan>()
-    val open = ArrayList<Open>()
-    var blocks = 0
-    var items = 0
-    var lastBlock = ""
-    var i = 0
-    while (i < html.length) {
-        val c = html[i]
-        if (c == '<') {
-            val end = html.indexOf('>', i)
-            if (end < 0) {
-                out.append(html, i, html.length)
-                break
-            }
-            val inside = html.substring(i + 1, end).trim()
-            i = end + 1
-            val closing = inside.startsWith('/')
-            val body = inside.removePrefix("/").trimStart()
-            val name = body.takeWhile { it.isLetterOrDigit() }.lowercase()
-            when {
-                closing -> {
-                    val at = open.indexOfLast { it.name == name }
-                    if (at >= 0) {
-                        val tag = open.removeAt(at)
-                        for (style in tag.styles) if (out.length > tag.start) spans += RichSpan(tag.start, out.length, style)
-                    }
-                }
+    val styles = BodyStyles()
+    val text = BodyReader(html, styles).read()
+    return RichText(text, styles.finish(text.length))
+}
 
-                name == "p" || name == "ul" -> {
-                    if (blocks > 0) out.append(blockGap(lastBlock, name))
-                    blocks++
-                    lastBlock = name
-                    if (name == "ul") items = 0
-                }
+internal class BodyStyles {
+    private val spans = ArrayList<RichSpan>()
+    private val open = ArrayList<Open>()
 
-                name == "li" -> {
-                    if (items > 0) out.append('\n')
-                    out.append("• ")
-                    items++
-                }
-
-                name == "br" -> out.append('\n')
-
-                name == "b" || name == "strong" -> open += Open(name, out.length, listOf(RichStyle.Bold))
-
-                name == "u" -> open += Open(name, out.length, listOf(RichStyle.Underline))
-
-                name == "span" -> open += Open(name, out.length, spanStyles(body))
-            }
-        } else if (c == '&') {
-            val decoded = decodeHtmlEntity(html, i)
-            if (decoded == null) {
-                out.append(c)
-                i++
-            } else {
-                if (blocks == 0) blocks = 1
-                out.append(decoded.first)
-                i = decoded.second
-            }
-        } else {
-            if (blocks == 0) blocks = 1
-            out.append(c)
-            i++
+    fun start(name: String, body: String, offset: Int) {
+        when (name) {
+            "b", "strong" -> open += Open(name, offset, listOf(RichStyle.Bold))
+            "u" -> open += Open(name, offset, listOf(RichStyle.Underline))
+            "span" -> open += Open(name, offset, spanStyles(body))
         }
     }
-    // 앞부분만 읽은 본문(목록 미리보기)은 닫는 태그가 없을 수 있어 열린 서식을 글 끝까지 이음
-    for (tag in open) for (style in tag.styles) if (out.length > tag.start) spans += RichSpan(tag.start, out.length, style)
-    return RichText(out.toString(), spans.sortedBy { it.start })
+
+    fun close(name: String, offset: Int) {
+        val at = open.indexOfLast { it.name == name }
+        if (at >= 0) record(open.removeAt(at), offset)
+    }
+
+    private fun record(tag: Open, end: Int) {
+        if (end > tag.start) for (style in tag.styles) spans += RichSpan(tag.start, end, style)
+    }
+
+    fun finish(end: Int): List<RichSpan> {
+        // 미리보기에서 잘린 서식은 글 끝까지 이음
+        for (tag in open) record(tag, end)
+        return spans.sortedBy { it.start }
+    }
 }
 
 private class Open(val name: String, val start: Int, val styles: List<RichStyle>)
@@ -145,7 +107,7 @@ private fun spanStyles(tag: String): List<RichStyle> {
 /** `&...;`를 풀어 (글자, 다음 위치)를 돌려줌. 모르는 엔티티면 null */
 fun decodeHtmlEntity(html: String, start: Int): Pair<String, Int>? {
     val semi = html.indexOf(';', start)
-    if (semi < 0 || semi - start > 12) return null
+    if (semi < 0 || semi - start > MAX_ENTITY_DISTANCE) return null
     val name = html.substring(start + 1, semi)
     val text =
         when {
@@ -158,16 +120,28 @@ fun decodeHtmlEntity(html: String, start: Int): Pair<String, Int>? {
             name.startsWith("#x") || name.startsWith("#X") -> name.drop(2).toIntOrNull(16)?.let(::codePointToString)
             name.startsWith("#") -> name.drop(1).toIntOrNull()?.let(::codePointToString)
             else -> null
-        } ?: return null
-    return text to semi + 1
+        }
+    return text?.let { it to semi + 1 }
 }
 
 private fun codePointToString(codePoint: Int): String? {
-    if (codePoint < 0 || codePoint > 0x10FFFF || codePoint in 0xD800..0xDFFF) return null
-    return if (codePoint < 0x10000) {
+    if (codePoint < 0 || codePoint > MAX_CODE_POINT || codePoint in HIGH_SURROGATE_START..LOW_SURROGATE_END) return null
+    return if (codePoint < FIRST_SUPPLEMENTARY) {
         codePoint.toChar().toString()
     } else {
-        val v = codePoint - 0x10000
-        charArrayOf((0xD800 + (v shr 10)).toChar(), (0xDC00 + (v and 0x3FF)).toChar()).concatToString()
+        val v = codePoint - FIRST_SUPPLEMENTARY
+        charArrayOf(
+            (HIGH_SURROGATE_START + (v shr SURROGATE_BITS)).toChar(),
+            (LOW_SURROGATE_START + (v and SURROGATE_MASK)).toChar()
+        ).concatToString()
     }
 }
+
+private const val MAX_CODE_POINT = 0x10FFFF
+private const val HIGH_SURROGATE_START = 0xD800
+private const val LOW_SURROGATE_END = 0xDFFF
+private const val FIRST_SUPPLEMENTARY = 0x10000
+private const val LOW_SURROGATE_START = 0xDC00
+private const val SURROGATE_MASK = 0x3FF
+private const val SURROGATE_BITS = 10
+private const val MAX_ENTITY_DISTANCE = 12

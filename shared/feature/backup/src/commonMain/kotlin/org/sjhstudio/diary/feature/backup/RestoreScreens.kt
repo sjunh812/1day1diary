@@ -281,16 +281,16 @@ private fun problemText(state: BackupEntryState): String? = when (state) {
  * 합치기는 지금 일기를 지우지 않음
  */
 @Composable
-fun RestorePreviewRoute(snapshotName: String, onBack: () -> Unit, onMerged: () -> Unit, modifier: Modifier = Modifier) {
+fun RestorePreviewRoute(snapshotName: String, onBack: () -> Unit, onStartRestore: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel = koinViewModel<RestorePreviewViewModel>(key = snapshotName) { parametersOf(snapshotName) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val updates = koinInject<AppUpdateRepository>()
     RestorePreviewScreen(state, {
         viewModel.merge()
-        onMerged()
+        onStartRestore()
     }, viewModel::load, onBack, modifier, onReplace = {
         viewModel.replace()
-        onMerged()
+        onStartRestore()
     }, onUpdate = updates::openStorePage)
 }
 
@@ -467,7 +467,7 @@ private fun ColumnScope.LegacyPreview(entry: BackupEntry, preview: RestorePrevie
 }
 
 @Composable
-private fun Page(title: String, onBack: () -> Unit, modifier: Modifier, content: @Composable ColumnScope.(top: Dp) -> Unit) {
+private fun Page(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.(top: Dp) -> Unit) {
     DiaryPageScaffold(bar = { DiaryTopBar(title, onBack = onBack) }, modifier = modifier) { top ->
         Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxSize()) { content(top) }
     }

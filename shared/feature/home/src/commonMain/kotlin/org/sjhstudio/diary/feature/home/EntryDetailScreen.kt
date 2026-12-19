@@ -113,7 +113,7 @@ fun EntryDetailRoute(
     onBack: (() -> Unit)?,
     onEdit: () -> Unit,
     onPhoto: (Int) -> Unit,
-    onTrashed: () -> Unit,
+    onMoveToTrash: () -> Unit,
     onOtherVersion: (String) -> Unit,
     modifier: Modifier = Modifier,
     onTrashOther: (String) -> Unit = {},
@@ -122,7 +122,7 @@ fun EntryDetailRoute(
     val viewModel = koinViewModel<EntryDetailViewModel>(key = entryId) { parametersOf(entryId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val look by viewModel.look.collectAsStateWithLifecycle()
-    val trashed by rememberUpdatedState(onTrashed)
+    val trashed by rememberUpdatedState(onMoveToTrash)
     LaunchedEffect(viewModel) { viewModel.trashed.collect { trashed() } }
     val trashOther by rememberUpdatedState(onTrashOther)
     LaunchedEffect(viewModel) { viewModel.otherTrashed.collect { trashOther(it) } }
@@ -166,19 +166,40 @@ fun EntryDetailRoute(
                             this@DiaryGlassActions.Action(DiaryIcons.More, stringResource(Res.string.detail_more), { more = true })
                             if (more) {
                                 DiaryActionMenu(onDismiss = { more = false }) {
-                                    DiarySheetAction(DiaryIcons.Share, stringResource(Res.string.detail_share), colors.textPrimary) {
-                                        more = false
-                                        share(shareText(current.entry))
-                                    }
-                                    DiarySheetAction(DiaryIcons.Download, stringResource(Res.string.detail_export), colors.textPrimary) {
-                                        more = false
-                                        onExport(current.entry)
-                                    }
+                                    DiarySheetAction(
+                                        DiaryIcons.Share,
+                                        stringResource(
+                                            Res.string.detail_share
+                                        ),
+                                        colors.textPrimary,
+                                        onClick = {
+                                            more = false
+                                            share(shareText(current.entry))
+                                        }
+                                    )
+                                    DiarySheetAction(
+                                        DiaryIcons.Download,
+                                        stringResource(
+                                            Res.string.detail_export
+                                        ),
+                                        colors.textPrimary,
+                                        onClick = {
+                                            more = false
+                                            onExport(current.entry)
+                                        }
+                                    )
                                     DiaryActionDivider()
-                                    DiarySheetAction(DiaryIcons.Trash, stringResource(Res.string.detail_trash), DiaryTheme.colors.danger) {
-                                        more = false
-                                        viewModel.moveToTrash()
-                                    }
+                                    DiarySheetAction(
+                                        DiaryIcons.Trash,
+                                        stringResource(
+                                            Res.string.detail_trash
+                                        ),
+                                        DiaryTheme.colors.danger,
+                                        onClick = {
+                                            more = false
+                                            viewModel.moveToTrash()
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -396,21 +417,21 @@ private fun GalleryCells(photos: List<EntryPhoto>, onPhoto: (Int) -> Unit, modif
     Box(modifier) {
         val gap = DiarySpacing.x0_5
         when (photos.size) {
-            1 -> Cell(photos[0], Modifier.fillMaxSize()) { onPhoto(0) }
+            1 -> Cell(photos[0], onClick = { onPhoto(0) }, modifier = Modifier.fillMaxSize())
 
             2 ->
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    Cell(photos[0], Modifier.weight(1f)) { onPhoto(0) }
-                    Cell(photos[1], Modifier.weight(1f)) { onPhoto(1) }
+                    Cell(photos[0], onClick = { onPhoto(0) }, modifier = Modifier.weight(1f))
+                    Cell(photos[1], onClick = { onPhoto(1) }, modifier = Modifier.weight(1f))
                 }
 
             else ->
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    Cell(photos[0], Modifier.weight(2f)) { onPhoto(0) }
+                    Cell(photos[0], onClick = { onPhoto(0) }, modifier = Modifier.weight(2f))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
-                        Cell(photos[1], Modifier.weight(1f)) { onPhoto(1) }
+                        Cell(photos[1], onClick = { onPhoto(1) }, modifier = Modifier.weight(1f))
                         Box(Modifier.weight(1f).fillMaxWidth()) {
-                            Cell(photos[2], Modifier.fillMaxSize()) { onPhoto(2) }
+                            Cell(photos[2], onClick = { onPhoto(2) }, modifier = Modifier.fillMaxSize())
                             if (photos.size > 3) {
                                 BasicText(
                                     "+${photos.size - 3}",
@@ -432,7 +453,7 @@ private fun GalleryCells(photos: List<EntryPhoto>, onPhoto: (Int) -> Unit, modif
 }
 
 @Composable
-private fun Cell(photo: EntryPhoto, modifier: Modifier, onClick: () -> Unit) {
+private fun Cell(photo: EntryPhoto, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
     Box(

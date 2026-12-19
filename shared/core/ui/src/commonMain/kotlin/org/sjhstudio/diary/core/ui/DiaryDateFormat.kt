@@ -171,4 +171,4 @@ internal fun languageTag(localeName: String): String = localeName.substringBefor
  */
 internal fun LocalDate.utcMillis(): Long = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 
-internal fun LocalTime.utcMillis(): Long = LocalDate(1970, 1, 1).atTime(this).toInstant(TimeZone.UTC).toEpochMilliseconds()
+internal fun LocalTime.utcMillis(): Long = LocalDate.fromEpochDays(0).atTime(this).toInstant(TimeZone.UTC).toEpochMilliseconds()

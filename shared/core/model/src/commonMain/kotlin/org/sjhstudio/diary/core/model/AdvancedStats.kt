@@ -7,7 +7,25 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 
 /** 쓴 시간대. 새벽 0~5시, 아침 6~11시, 낮 12~17시, 저녁 18~23시 */
-enum class DayPart { DAWN, MORNING, AFTERNOON, EVENING }
+enum class DayPart {
+    DAWN,
+    MORNING,
+    AFTERNOON,
+    EVENING;
+
+    companion object {
+        private const val MORNING_START = 6
+        private const val AFTERNOON_START = 12
+        private const val EVENING_START = 18
+
+        internal fun of(hour: Int): DayPart = when (hour) {
+            in 0 until MORNING_START -> DAWN
+            in MORNING_START until AFTERNOON_START -> MORNING
+            in AFTERNOON_START until EVENING_START -> AFTERNOON
+            else -> EVENING
+        }
+    }
+}
 
 /** 기분의 큰 묶음. 점수가 아니라 고급 통계에서 "좋은 기분"을 셀 때만 씀 */
 enum class MoodTone { GOOD, NEUTRAL, HARD }
@@ -164,7 +182,7 @@ fun advancedStats(rows: List<StatsEntry>, before: List<StatsEntry>? = null): Adv
         moodEntries = moods.size,
         change = before?.takeIf { it.isNotEmpty() }?.let { change(rows, it) },
         weekdays = moods.groupBy { it.date.dayOfWeek }.shares(),
-        dayParts = moods.groupBy { dayPart(it.hour) }.shares(),
+        dayParts = moods.groupBy { DayPart.of(it.hour) }.shares(),
         weather = moods.filter { it.weather != null }.groupBy { it.weather!! }.shares(),
         places =
             moods
@@ -204,11 +222,16 @@ private fun List<StatsEntry>.snapshot(): StatsSnapshot {
 
 /** [rows]에서 최근 30일과 그 전 30일을 견줌. 어느 쪽이든 일기가 부족하면 말하지 않음 */
 fun recentMood(rows: List<StatsEntry>, today: LocalDate): RecentMood? {
-    val now = AdvancedPeriod.RECENT.range(today) ?: return null
-    val before = AdvancedPeriod.RECENT.compare(today) ?: return null
+    val now = AdvancedPeriod.RECENT.range(today)
+    val before = AdvancedPeriod.RECENT.compare(today)
+    if (now == null || before == null) return null
     val moods = rows.filter { it.mood != null }
     val nowShare = moods.filter { it.date in now.start..now.end }.share()
     val beforeShare = moods.filter { it.date in before.start..before.end }.share()
+    return trendOf(nowShare, beforeShare)
+}
+
+private fun trendOf(nowShare: ToneShare, beforeShare: ToneShare): RecentMood? {
     if (nowShare.total < AdvancedStats.MIN_TREND || beforeShare.total < AdvancedStats.MIN_TREND) return null
     val shift = (nowShare.rate - nowShare.hardRate) - (beforeShare.rate - beforeShare.hardRate)
     val trend = when {
@@ -217,28 +240,6 @@ fun recentMood(rows: List<StatsEntry>, today: LocalDate): RecentMood? {
         else -> MoodTrend.STEADY
     }
     return RecentMood(trend, beforeShare, nowShare)
-}
-
-/**
- * 큰 수를 짧게 쓸 때의 값. [tenths]는 단위로 잰 값의 10배
- * [small]과 [big]은 언어마다 다른 묶음 단위(한국어·일본어는 만·억, 영어는 천·백만)
- */
-data class CompactCount(val tenths: Long, val big: Boolean)
-
-/**
- * [FULL_LIMIT]보다 작으면 그대로 다 적어 null.
- * 그 위는 작은 단위는 정수로, 큰 단위는 소수 한 자리까지
- */
-fun compactCount(value: Long, small: Long, big: Long): CompactCount? = when {
-    value < FULL_LIMIT -> null
-
-    value < big -> CompactCount(value / small * TENTHS, big = false)
-
-    else -> {
-        val tenths = value / (big / TENTHS)
-        val whole = tenths / TENTHS
-        CompactCount(if (whole >= TENTHS) whole * TENTHS else tenths, big = true)
-    }
 }
 
 private fun company(moods: List<StatsEntry>): List<MoodCompany> = moods
@@ -264,16 +265,6 @@ private fun habit(rows: List<StatsEntry>): RecordHabit {
         longestRun = longestRun(days),
         characters = rows.sumOf { it.length.toLong() },
         photos = rows.sumOf { it.photos },
-        topPart = rows.map { dayPart(it.hour) }.mostCommon()
+        topPart = rows.map { DayPart.of(it.hour) }.mostCommon()
     )
 }
-
-private fun dayPart(hour: Int): DayPart = when (hour) {
-    in 0..5 -> DayPart.DAWN
-    in 6..11 -> DayPart.MORNING
-    in 12..17 -> DayPart.AFTERNOON
-    else -> DayPart.EVENING
-}
-
-private const val FULL_LIMIT = 100_000L
-private const val TENTHS = 10L

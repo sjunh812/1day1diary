@@ -25,6 +25,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.onDay
 import okio.Path
+import org.sjhstudio.diary.core.database.BackupDao
 import org.sjhstudio.diary.core.database.DayMoodRow
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.EntryListRow
@@ -56,11 +57,12 @@ private const val JUMP_ROWS = PAGE * 3
 class DefaultEntryRepository(
     private val db: DiaryDatabase,
     private val mediaDir: Path,
-    private val clock: Clock = Clock.System,
+    clock: Clock = Clock.System,
     private val photoRefreshEvery: Duration = PHOTO_REFRESH_EVERY,
     /** 미리보기 만들기. 화면 스레드 밖 */
     private val compute: CoroutineDispatcher = Dispatchers.Default
-) : EntryRepository {
+) : EntryRepository,
+    EntryMutations by RoomEntryMutations(db, clock) {
     private val entries get() = db.entryDao()
     private val media get() = db.mediaDao()
     private val marks get() = db.backupDao()
@@ -108,7 +110,7 @@ class DefaultEntryRepository(
         // 사진 상태와 두 판 표시의 기준을 잡은 뒤 목록을 시작. 그 사이의 변화를 놓치지 않음
         awaitAll(
             watchFromBaseline({ media.photoStatusChanges(photoRefreshEvery, it) }) { factory.invalidate() },
-            watchFromBaseline({ marks.shownMarks().map { rows -> rows.toHashSet() }.changesSinceFirst(it) }) { factory.invalidate() }
+            watchFromBaseline({ marks.shownMarkIds().changesSinceFirst(it) }) { factory.invalidate() }
         )
         Pager(pageConfig, pagingSourceFactory = factory::invoke).flow.collect { send(it) }
     }
@@ -161,9 +163,6 @@ class DefaultEntryRepository(
         }
     }.rejoiningAfterFirst()
 
-    /** 표시를 닫으면 짝의 표시도 함께 지움. 짝이 이미 다른 일기와 짝이면 그 표시는 둠 */
-    override suspend fun clearKeptBoth(id: String) = marks.clearPair(id)
-
     // 쓰는 곳(홈 쓰기 버튼, 연·월 고르기, 달력 끝 달)에 다시 시도가 없어 처음부터 다시 붙음
     override fun months(): Flow<Set<YearMonth>> = entries.months().rejoining().map { rows -> rows.mapTo(HashSet()) { YearMonth.parse(it) } }
 
@@ -175,15 +174,12 @@ class DefaultEntryRepository(
 
     override fun day(date: LocalDate): Flow<List<EntryRow>> = combine(
         entries.onDay(date.toString()),
-        shownMarks(),
+        marks.shownMarkIds().distinctUntilChanged(),
         media.photoStatusChanges(photoRefreshEvery).onStart { emit(Unit) }
     ) { rows, ids, _ ->
         val photos = media.forRows(rows.map { it.id })
         rows.map { it.toRow(photos[it.id].orEmpty(), mediaDir).copy(keptBoth = it.id in ids) }
     }.flowOn(compute).rejoiningAfterFirst()
-
-    /** 보일 두 판 표시. 같은 값은 다시 내지 않아 일기를 저장할 때마다 다시 읽지 않음 */
-    private fun shownMarks(): Flow<Set<String>> = marks.shownMarks().map { it.toHashSet() }.distinctUntilChanged()
 
     override fun month(month: YearMonth): Flow<Map<LocalDate, DayMood>> =
         entries.dayMoods(month.onDay(1).toString(), month.onDay(month.numberOfDays).toString()).rejoiningAfterFirst().map(::toDayMoods)
@@ -210,6 +206,13 @@ class DefaultEntryRepository(
             )
         return EntryRowPagingSource(source, compute = compute) { pageRows(it, query) }
     }
+}
+
+private class RoomEntryMutations(private val db: DiaryDatabase, private val clock: Clock) : EntryMutations {
+    private val entries get() = db.entryDao()
+
+    /** 표시를 닫으면 짝의 표시도 함께 지움. 짝이 이미 다른 일기와 짝이면 그 표시는 둠 */
+    override suspend fun clearKeptBoth(id: String) = db.backupDao().clearPair(id)
 
     override suspend fun toggleFavorite(id: String) = entries.toggleFavorite(id, nowMillis())
 
@@ -268,3 +271,5 @@ internal fun toShownEntries(rows: List<DayMoodRow>): Map<LocalDate, DayEntry> = 
     val shown = day.lastOrNull { Mood.fromId(it.mood) != null } ?: day.last()
     LocalDate.parse(date) to DayEntry(shown.id, Mood.fromId(shown.mood))
 }
+
+private fun BackupDao.shownMarkIds(): Flow<Set<String>> = shownMarks().map { it.toHashSet() }

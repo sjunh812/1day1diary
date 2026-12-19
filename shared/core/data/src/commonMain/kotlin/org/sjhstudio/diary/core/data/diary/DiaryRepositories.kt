@@ -30,7 +30,7 @@ import org.sjhstudio.diary.core.model.TrashedEntry
 // 모든 읽기는 Flow, 쓰기는 suspend
 // 휴지통 일기는 TrashRepository 말고는 어디서도 돌려주지 않음
 
-interface EntryRepository {
+interface EntryRepository : EntryMutations {
     /** [modes]는 미리보기 방식. 바뀌면 보던 자리 근처에서 다시 읽음 */
     fun timeline(favoritesOnly: Boolean, modes: Flow<PreviewMode> = flowOf(PreviewMode.DEFAULT)): Flow<PagingData<EntryRow>>
 
@@ -51,7 +51,9 @@ interface EntryRepository {
     fun month(month: YearMonth): Flow<Map<LocalDate, DayMood>>
 
     fun search(filter: SearchFilter): Flow<PagingData<EntryRow>>
+}
 
+interface EntryMutations {
     suspend fun toggleFavorite(id: String)
 
     /**
@@ -84,9 +86,7 @@ data class OpenedEdit(
     override fun toString(): String = "OpenedEdit"
 }
 
-// 임시 저장본 하나를 다루는 일(글, 사진 넣기·빼기·되돌리기·순서, 저장)을 한곳에 모아야 순서를 지킴(inOrder)
-@Suppress("TooManyFunctions")
-interface DraftRepository {
+interface DraftReader {
     fun draft(key: DraftKey): Flow<Draft?>
 
     /** 장소를 고를 때 보일 최근 장소 */
@@ -103,7 +103,9 @@ interface DraftRepository {
      * 일기가 없으면 null
      */
     suspend fun openEdit(entryId: String): OpenedEdit?
+}
 
+interface DraftRepository : DraftReader {
     /**
      * 수정용 임시 저장본이 일기와 같은지
      * 앱이 다시 떠도 알 수 있어야 손대지 않은 글이 저장본으로 남지 않음

@@ -25,16 +25,12 @@ object MergeRules {
         if (local == null) return MergeAction.ADD
         val b = backup.entry.updatedAt
         val l = local.entry.updatedAt
-        if (l == b) return if (sameContent(backup, local)) MergeAction.KEEP else MergeAction.KEEP_BOTH
-        if (base == null) {
-            return when {
-                !fromOtherDevice -> if (b > l) MergeAction.REPLACE else MergeAction.KEEP
-                sameContent(backup, local) -> MergeAction.KEEP
-                else -> MergeAction.KEEP_BOTH
-            }
-        }
         return when {
-            b <= base -> MergeAction.KEEP
+            l == b -> if (sameContent(backup, local)) MergeAction.KEEP else MergeAction.KEEP_BOTH
+
+            base == null && !fromOtherDevice -> if (b > l) MergeAction.REPLACE else MergeAction.KEEP
+
+            base != null && b <= base -> MergeAction.KEEP
 
             // 시계가 뒤로 간 뒤에 고치면 L이 S보다 작음
             // S와 다르면 이 기기에서 고친 것

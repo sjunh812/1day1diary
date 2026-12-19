@@ -44,19 +44,19 @@ class WritePicksTest {
         val viewModel = testWriteViewModel(WriteTarget.New(), FakeDraftRepository(), clock, TimeZone.UTC, plans = plans)
         advanceUntilIdle()
 
-        viewModel.addPhotos(List(10) { i -> PickedImage { byteArrayOf(i.toByte()) } })
+        viewModel.photos.addPhotos(List(10) { i -> PickedImage { byteArrayOf(i.toByte()) } })
         advanceUntilIdle()
-        viewModel.requestPhotos(PhotoSource.LIBRARY)
+        viewModel.picks.requestPhotos(PhotoSource.LIBRARY)
         advanceUntilIdle()
         assertEquals(PhotoNotice.Limit(10, canUpgrade = true), viewModel.state.value.photoNotice)
         assertNull(viewModel.state.value.photoPick)
 
-        viewModel.photoNoticeShown()
+        viewModel.photos.photoNoticeShown()
         plans.plan.value = Plan.PLUS
         advanceUntilIdle()
-        viewModel.requestPhotos(PhotoSource.LIBRARY)
+        viewModel.picks.requestPhotos(PhotoSource.LIBRARY)
         // 기다리는 동안 다시 눌러도 한 번만
-        viewModel.requestPhotos(PhotoSource.LIBRARY)
+        viewModel.picks.requestPhotos(PhotoSource.LIBRARY)
         advanceUntilIdle()
         assertEquals(PhotoPick.Open(PhotoSource.LIBRARY, 30), viewModel.state.value.photoPick)
         assertNull(viewModel.state.value.photoNotice)
@@ -70,9 +70,9 @@ class WritePicksTest {
         advanceUntilIdle()
         val target = ChecklistTarget("우유", 0, 2)
 
-        viewModel.requestChecklist(target)
+        viewModel.picks.requestChecklist(target)
         // 기다리는 동안 다시 눌러도 한 번만
-        viewModel.requestChecklist(ChecklistTarget("다른 글", 0, 0))
+        viewModel.picks.requestChecklist(ChecklistTarget("다른 글", 0, 0))
         advanceTimeBy(1.seconds)
         assertEquals(ChecklistPick.Waiting(target), viewModel.state.value.checklistPick)
 
@@ -81,10 +81,10 @@ class WritePicksTest {
         advanceUntilIdle()
         assertEquals(ChecklistPick.Allowed(target), viewModel.state.value.checklistPick)
 
-        viewModel.checklistPickHandled()
+        viewModel.picks.checklistPickHandled()
         plans.plan.value = Plan.FREE
         advanceUntilIdle()
-        viewModel.requestChecklist(target)
+        viewModel.picks.requestChecklist(target)
         advanceUntilIdle()
         assertEquals(ChecklistPick.Locked(target), viewModel.state.value.checklistPick)
 
@@ -100,8 +100,8 @@ class WritePicksTest {
         val plans = FakePlanRepository(Plan.PLUS, known = false)
         val viewModel = testWriteViewModel(WriteTarget.New(), FakeDraftRepository(), clock, TimeZone.UTC, plans = plans)
         advanceUntilIdle()
-        viewModel.requestPhotos(PhotoSource.LIBRARY)
-        viewModel.requestChecklist(ChecklistTarget("우유", 0, 2))
+        viewModel.picks.requestPhotos(PhotoSource.LIBRARY)
+        viewModel.picks.requestChecklist(ChecklistTarget("우유", 0, 2))
         advanceTimeBy(1.seconds)
 
         viewModel.close()
@@ -117,10 +117,10 @@ class WritePicksTest {
     fun photos_wait_for_the_plan_before_the_limit() = runTest(dispatcher) {
         val plans = FakePlanRepository(Plan.FREE, known = false)
         val viewModel = testWriteViewModel(WriteTarget.New(), FakeDraftRepository(), clock, TimeZone.UTC, plans = plans)
-        viewModel.addPhotos(List(10) { i -> PickedImage { byteArrayOf(i.toByte()) } })
+        viewModel.photos.addPhotos(List(10) { i -> PickedImage { byteArrayOf(i.toByte()) } })
         advanceUntilIdle()
 
-        viewModel.requestPhotos(PhotoSource.LIBRARY)
+        viewModel.picks.requestPhotos(PhotoSource.LIBRARY)
         advanceTimeBy(1.seconds)
         assertEquals(PhotoPick.Waiting(PhotoSource.LIBRARY), viewModel.state.value.photoPick)
         assertNull(viewModel.state.value.photoNotice)
@@ -131,8 +131,8 @@ class WritePicksTest {
         assertEquals(PhotoPick.Open(PhotoSource.LIBRARY, 30), viewModel.state.value.photoPick)
         assertNull(viewModel.state.value.photoNotice)
 
-        viewModel.photoPickOpened()
-        viewModel.requestPhotos(PhotoSource.CAMERA)
+        viewModel.picks.photoPickOpened()
+        viewModel.picks.requestPhotos(PhotoSource.CAMERA)
         advanceUntilIdle()
         assertEquals(PhotoPick.Open(PhotoSource.CAMERA, 30), viewModel.state.value.photoPick)
     }
@@ -142,10 +142,10 @@ class WritePicksTest {
     fun photos_fall_back_to_the_free_limit_when_the_plan_never_comes() = runTest(dispatcher) {
         val plans = FakePlanRepository(Plan.FREE, known = false)
         val viewModel = testWriteViewModel(WriteTarget.New(), FakeDraftRepository(), clock, TimeZone.UTC, plans = plans)
-        viewModel.addPhotos(List(10) { i -> PickedImage { byteArrayOf(i.toByte()) } })
+        viewModel.photos.addPhotos(List(10) { i -> PickedImage { byteArrayOf(i.toByte()) } })
         advanceUntilIdle()
 
-        viewModel.requestPhotos(PhotoSource.LIBRARY)
+        viewModel.picks.requestPhotos(PhotoSource.LIBRARY)
         advanceUntilIdle()
 
         assertEquals(PhotoNotice.Limit(10, canUpgrade = true), viewModel.state.value.photoNotice)

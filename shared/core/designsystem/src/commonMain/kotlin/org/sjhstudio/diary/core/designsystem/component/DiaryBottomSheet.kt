@@ -199,7 +199,7 @@ private fun SheetTitle(title: String) {
  * 면이 줄 폭과 같으면 아이콘이 면 끝에 붙어 보임
  */
 @Composable
-fun DiarySheetAction(icon: ImageVector, label: String, tint: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun DiarySheetAction(icon: ImageVector, label: String, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier

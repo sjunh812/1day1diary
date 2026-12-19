@@ -74,10 +74,12 @@ class DefaultStatsRepository(private val db: DiaryDatabase) : StatsRepository {
         }.flowOn(Dispatchers.Default)
     }
 
-    override fun yearPixels(year: Int): Flow<Map<LocalDate, Mood?>> =
-        entries.dayMoods(LocalDate(year, 1, 1).toString(), LocalDate(year, 12, 31).toString()).map { rows ->
+    override fun yearPixels(year: Int): Flow<Map<LocalDate, Mood?>> {
+        val range = StatsPeriod.Year(year).range
+        return entries.dayMoods(range.start.toString(), range.end.toString()).map { rows ->
             toDayMoods(rows).mapValues { it.value.moods.mostFrequent() }
         }.flowOn(Dispatchers.Default)
+    }
 
     private companion object {
         const val FIRST_DAY = "0000-01-01"

@@ -29,9 +29,9 @@ class SupportFiles(private val fileSystem: FileSystem, migrationDir: Path, priva
     fun deleteExpired(): Boolean {
         if (!fileSystem.exists(directory)) return false
         val created = runCatching { fileSystem.read(stamp) { readUtf8().trim().toLong() } }.getOrNull()
-        if (created != null && clock.now().toEpochMilliseconds() - created < KEEP.inWholeMilliseconds) return false
-        deleteAll()
-        return true
+        val expired = created == null || clock.now().toEpochMilliseconds() - created >= KEEP.inWholeMilliseconds
+        if (expired) deleteAll()
+        return expired
     }
 
     fun deleteAll() {

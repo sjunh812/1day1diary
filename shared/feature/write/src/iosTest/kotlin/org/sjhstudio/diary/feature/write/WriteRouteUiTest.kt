@@ -90,7 +90,7 @@ class WriteRouteUiTest {
                         holder.SaveableStateProvider("write") {
                             LocalRetainedValuesStoreProvider(retained) {
                                 Box(Modifier.width(width()).height(800.dp)) {
-                                    WriteRoute(target = target, onSaved = {}, onClosed = {}, injected = viewModel)
+                                    WriteRoute(target = target, onSave = {}, onClose = {}, injected = viewModel)
                                 }
                             }
                         }
@@ -176,7 +176,7 @@ class WriteRouteUiTest {
             CompositionLocalProvider(LocalUIViewController provides UIViewController(), LocalViewModelStoreOwner provides owner) {
                 DiaryTheme(darkTheme = false) {
                     key(target) {
-                        WriteRoute(target = WriteTarget.Edit(target), onSaved = {}, onClosed = {})
+                        WriteRoute(target = WriteTarget.Edit(target), onSave = {}, onClose = {})
                     }
                 }
             }
@@ -311,11 +311,11 @@ class WriteRouteUiTest {
         typeInto(viewModel, owner = { owner }, retained = retained) { shown }
 
         recreate(owner, retained, { shown = it }, { owner = Owner() }) {
-            viewModel.requestChecklist(ChecklistTarget("", 0, 0))
+            viewModel.picks.requestChecklist(ChecklistTarget("", 0, 0))
             waitUntil { viewModel.state.value.checklistPick is ChecklistPick.Locked }
             shown = true
         }
-        viewModel.checklistPickHandled()
+        viewModel.picks.checklistPickHandled()
         waitForIdle()
 
         onAllNodes(hasSetTextAction())[0].assertIsNotFocused()
@@ -347,9 +347,9 @@ class WriteRouteUiTest {
         var owner by mutableStateOf(Owner())
         var shown by mutableStateOf(true)
         typeInto(viewModel, owner = { owner }, retained = retained) { shown }
-        viewModel.requestChecklist(ChecklistTarget(editorText(), 0, 0))
+        viewModel.picks.requestChecklist(ChecklistTarget(editorText(), 0, 0))
         waitForIdle()
-        viewModel.checklistPickHandled()
+        viewModel.picks.checklistPickHandled()
         waitForIdle()
 
         recreate(owner, retained, { shown = it }, { owner = Owner() })
@@ -423,11 +423,11 @@ class WriteRouteUiTest {
         val viewModel = editViewModel()
         typeInto(viewModel) { true }
 
-        viewModel.requestChecklist(ChecklistTarget(editorText(), 0, 0))
+        viewModel.picks.requestChecklist(ChecklistTarget(editorText(), 0, 0))
         waitForIdle()
         onAllNodes(hasSetTextAction())[0].assertIsNotFocused()
 
-        viewModel.checklistPickHandled()
+        viewModel.picks.checklistPickHandled()
         waitForIdle()
         onAllNodes(hasSetTextAction())[0].assertIsNotFocused()
     }

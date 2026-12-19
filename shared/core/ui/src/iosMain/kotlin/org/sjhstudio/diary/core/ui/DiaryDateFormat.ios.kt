@@ -119,5 +119,7 @@ internal class IosDateFormat(private val locale: NSLocale, override val is24Hour
         it.dateTemplate = template
     }
 
-    private fun nsDate(millis: Long) = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)
+    private fun nsDate(millis: Long) = NSDate.dateWithTimeIntervalSince1970(millis / MILLIS_PER_SECOND)
 }
+
+private const val MILLIS_PER_SECOND = 1000.0

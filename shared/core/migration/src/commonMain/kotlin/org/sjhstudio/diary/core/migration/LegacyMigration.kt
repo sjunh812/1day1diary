@@ -7,16 +7,7 @@ import org.sjhstudio.diary.core.model.MigrationReport
 import org.sjhstudio.diary.core.model.MigrationState
 import org.sjhstudio.diary.core.model.MigrationStep
 
-/**
- * 앱 틀(관문, 설정)이 보는 기록 이전
- * Android는 [MigrationRunner], iOS는 옮길 것이 없어 [NoLegacyMigration]
- * 모두 파일을 읽어 suspend.
- * 부르는 쪽이 화면 스레드에서 막히지 않게 구현이 입출력 스레드로 옮김
- */
-@Suppress("TooManyFunctions") // 앱 틀이 보는 이전의 입구 하나. 나누면 같은 상태 파일을 여러 곳이 읽음
-interface LegacyMigration {
-    val progress: StateFlow<MigrationProgress>
-
+interface MigrationQueries {
     suspend fun needsMigration(): Boolean
 
     suspend fun state(): MigrationState
@@ -28,6 +19,22 @@ interface LegacyMigration {
      * 사본을 만들기 전에 실패했으면 없음
      */
     suspend fun hasLegacyCopy(): Boolean = false
+
+    /**
+     * 아직 옮기지 못한 일기가 있어 옮겨 둔 사진 사본을 다시 쓸 수 있는가
+     * 사본은 일기 줄이 없어 쓰지 않는 사진처럼 보이고, 캐시의 원본은 그사이 OS가 지울 수 있음(헌법 I)
+     */
+    suspend fun keepsPhotoCopies(): Boolean = false
+}
+
+/**
+ * 앱 틀(관문, 설정)이 보는 기록 이전
+ * Android는 [MigrationRunner], iOS는 옮길 것이 없어 [NoLegacyMigration]
+ * 모두 파일을 읽어 suspend.
+ * 부르는 쪽이 화면 스레드에서 막히지 않게 구현이 입출력 스레드로 옮김
+ */
+interface LegacyMigration : MigrationQueries {
+    val progress: StateFlow<MigrationProgress>
 
     suspend fun run(): MigrationResult
 
@@ -65,12 +72,6 @@ interface LegacyMigration {
      * 지웠으면 true.
      */
     suspend fun cleanUpSupportFiles(): Boolean = false
-
-    /**
-     * 아직 옮기지 못한 일기가 있어 옮겨 둔 사진 사본을 다시 쓸 수 있는가
-     * 사본은 일기 줄이 없어 쓰지 않는 사진처럼 보이고, 캐시의 원본은 그사이 OS가 지울 수 있음(헌법 I)
-     */
-    suspend fun keepsPhotoCopies(): Boolean = false
 }
 
 /** 옛 앱이 없는 플랫폼(iOS)과 새 설치 */

@@ -7,6 +7,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
+import org.sjhstudio.diary.core.data.diary.EntryMutations
 import org.sjhstudio.diary.core.data.diary.EntryRepository
 import org.sjhstudio.diary.core.model.DayMood
 import org.sjhstudio.diary.core.model.EntryDetail
@@ -37,7 +38,8 @@ fun fakeEntryRow(id: String, date: LocalDate, preview: String = "글 $id", isFav
  * 기본은 일기 없음
  */
 class FakeEntryRepository(private val moods: Map<LocalDate, DayMood> = emptyMap(), private val rows: List<EntryRow> = emptyList()) :
-    EntryRepository {
+    EntryRepository,
+    EntryMutations by NoEntryMutations {
     override fun timeline(favoritesOnly: Boolean, modes: Flow<PreviewMode>): Flow<PagingData<EntryRow>> =
         flowOf(if (favoritesOnly || rows.isEmpty()) PagingData.empty() else PagingData.from(rows))
 
@@ -60,7 +62,9 @@ class FakeEntryRepository(private val moods: Map<LocalDate, DayMood> = emptyMap(
     override fun month(month: YearMonth): Flow<Map<LocalDate, DayMood>> = flowOf(moods.filterKeys { it.yearMonth == month })
 
     override fun search(filter: SearchFilter): Flow<PagingData<EntryRow>> = flowOf(PagingData.empty())
+}
 
+private object NoEntryMutations : EntryMutations {
     override suspend fun toggleFavorite(id: String) = Unit
 
     override suspend fun toggleCheck(id: String, index: Int) = Unit

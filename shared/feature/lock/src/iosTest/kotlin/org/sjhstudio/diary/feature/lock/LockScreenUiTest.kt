@@ -44,7 +44,7 @@ class LockScreenUiTest {
                 DiaryTheme(darkTheme = false) {
                     val dots = rememberDiaryPinDotsState()
                     LaunchedEffect(dots) { wrongs.receiveAsFlow().collect { dots.shake() } }
-                    LockScreen(state, showBiometric = false, onDigit = {}, onDelete = {}, onBiometric = {}, onForgot = {}, dots = dots)
+                    LockScreen(state, showBiometric = false, onDigit = {}, onDelete = {}, onBiometric = {}, onForgotPin = {}, dots = dots)
                 }
             }
         }

@@ -117,7 +117,7 @@ fun LockSettingsRoute(onBack: () -> Unit) {
                     onDigit = confirm::onDigit,
                     onDelete = confirm::onDelete,
                     onBiometric = {},
-                    onForgot = null,
+                    onForgotPin = null,
                     title = stringResource(Res.string.lock_confirm_title),
                     onBack = back,
                     dots = confirmDots

@@ -30,12 +30,13 @@ class DefaultMediaRepository(
         val before = (now - 1.days).toEpochMilliseconds()
         withContext(io) {
             for (file in fileSystem.listOrNull(mediaDir).orEmpty()) {
-                if (file.name in used) continue
-                val modified = fileSystem.metadataOrNull(file)?.lastModifiedAtMillis ?: continue
-                if (modified >= before) continue
+                if (file.name in used || !isOlderThan(file, before)) continue
                 fileSystem.delete(file, mustExist = false)
                 fileSystem.delete(thumbnailDir / "${file.name.substringBefore('.')}.jpg", mustExist = false)
             }
         }
     }
+
+    private fun isOlderThan(file: Path, before: Long): Boolean =
+        fileSystem.metadataOrNull(file)?.lastModifiedAtMillis?.let { it < before } == true
 }

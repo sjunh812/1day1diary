@@ -75,8 +75,10 @@ fun snapshotBaseName(localTime: String, deviceName: String, deviceId: String): S
     val device =
         deviceName.filterNot { it.isSurrogate() || it.isISOControl() }.trim().replace(Regex("""[\s/\\:]+"""), "-")
             .take(MAX_DEVICE_CHARS).ifEmpty { "device" }
-    return "${localTime}_${device}_${deviceId.take(4)}"
+    return "${localTime}_${device}_${deviceId.take(DEVICE_ID_PREFIX_LENGTH)}"
 }
 
 /** 한글 한 글자가 3바이트라 시각과 확장자를 더해도 255바이트 안에 듦 */
 private const val MAX_DEVICE_CHARS = 40
+
+private const val DEVICE_ID_PREFIX_LENGTH = 4

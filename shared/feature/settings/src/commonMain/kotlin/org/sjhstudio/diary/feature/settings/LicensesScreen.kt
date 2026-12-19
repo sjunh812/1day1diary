@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -180,7 +181,8 @@ fun FontLicenseRoute(fontId: String, onBack: () -> Unit) {
     val viewModel = koinViewModel<LicensesViewModel>()
     val notice = FONT_NOTICES.firstOrNull { it.font.id == fontId }
     if (notice == null) {
-        LaunchedEffect(fontId) { onBack() }
+        val back by rememberUpdatedState(onBack)
+        LaunchedEffect(fontId) { back() }
         return
     }
     val text by produceState<TextRead>(TextRead.Loading, notice) {

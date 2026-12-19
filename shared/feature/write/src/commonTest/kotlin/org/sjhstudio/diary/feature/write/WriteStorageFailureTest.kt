@@ -122,7 +122,7 @@ class WriteStorageFailureTest {
         advanceUntilIdle()
 
         assertTrue(vm.state.value.saveFailed)
-        assertEquals("<p>날아가면 안 되는 글</p>", vm.currentBody())
+        assertEquals("<p>날아가면 안 되는 글</p>", vm.editor.currentBody())
     }
 
     @Test
@@ -185,7 +185,7 @@ class WriteStorageFailureTest {
         advanceUntilIdle()
         repository.nextAddResult = AddPhotosResult.NoSpace(0)
 
-        vm.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
         advanceUntilIdle()
 
         assertEquals(PhotoNotice.NoSpace, vm.state.value.photoNotice)
@@ -200,7 +200,7 @@ class WriteStorageFailureTest {
         val vm = testWriteViewModel(WriteTarget.New(), drafts, clock, TimeZone.UTC)
         advanceUntilIdle()
 
-        vm.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
         advanceUntilIdle()
 
         assertEquals(PhotoNotice.Failed, vm.state.value.photoNotice)
@@ -214,7 +214,7 @@ class WriteStorageFailureTest {
         advanceUntilIdle()
         repository.failWrites = true
 
-        vm.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
         advanceUntilIdle()
 
         assertEquals(PhotoNotice.Failed, vm.state.value.photoNotice)
@@ -229,10 +229,10 @@ class WriteStorageFailureTest {
         val failures = failures(vm)
         drafts.failWrites = true
 
-        vm.removePhoto(vm.state.value.photos[0], 0)
+        vm.photos.removePhoto(vm.state.value.photos[0], 0)
         advanceUntilIdle()
 
-        vm.movePhoto(0, 1)
+        vm.photos.movePhoto(0, 1)
         advanceUntilIdle()
 
         assertEquals(listOf(WriteFailure.PHOTO_REMOVE, WriteFailure.PHOTO_MOVE), failures)
@@ -250,11 +250,11 @@ class WriteStorageFailureTest {
         val failures = failures(vm)
         val removals = mutableListOf<RemovedPhoto>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.photoRemovals.toList(removals) }
-        vm.removePhoto(vm.state.value.photos[0], 0)
+        vm.photos.removePhoto(vm.state.value.photos[0], 0)
         advanceUntilIdle()
 
         drafts.failWrites = true
-        vm.undoRemovePhoto(removals.single())
+        vm.photos.undoRemovePhoto(removals.single())
         advanceUntilIdle()
 
         assertEquals(listOf(WriteFailure.PHOTO_UNDO), failures)
@@ -288,7 +288,7 @@ class WriteStorageFailureTest {
         val failures = failures(vm)
         drafts.failWrites = true
 
-        vm.discardOffered()
+        vm.opening.discardOffered()
         advanceUntilIdle()
 
         assertTrue(vm.state.value.resume != null, "지우지 못했으면 시트가 그대로 남는다")
@@ -302,7 +302,7 @@ class WriteStorageFailureTest {
         val vm = vm(WriteTarget.Edit("e1"), drafts)
         advanceUntilIdle()
 
-        vm.movePhoto(0, 5)
+        vm.photos.movePhoto(0, 5)
         advanceUntilIdle()
 
         assertEquals(listOf("b", "c", "a"), vm.state.value.photos.map { it.sha256 })
@@ -316,7 +316,7 @@ class WriteStorageFailureTest {
         val vm = testWriteViewModel(WriteTarget.Edit("e1"), drafts, clock, TimeZone.UTC, tips = tips)
         advanceUntilIdle()
 
-        vm.movePhoto(0, 1)
+        vm.photos.movePhoto(0, 1)
         advanceUntilIdle()
 
         assertEquals(listOf(ContextTip.PHOTO_REORDER), tips.done)

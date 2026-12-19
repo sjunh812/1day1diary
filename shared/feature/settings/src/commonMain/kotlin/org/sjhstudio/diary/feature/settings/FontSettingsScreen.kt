@@ -175,7 +175,7 @@ private fun FontName(font: DiaryFont, name: String, ready: Boolean, installedPat
  * 앱 틀은 이것만 부름
  */
 @Composable
-fun FontSettingsRoute(onBack: () -> Unit, appVersion: String = "") {
+fun FontSettingsRoute(onBack: () -> Unit, modifier: Modifier = Modifier, appVersion: String = "") {
     val viewModel = koinViewModel<FontSettingsViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val toast = remember { DiaryToastState() }
@@ -191,7 +191,7 @@ fun FontSettingsRoute(onBack: () -> Unit, appVersion: String = "") {
             toast.show(getString(message))
         }
     }
-    Box(Modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
         val newFonts = remember(appVersion) { newFontsIn(appVersion) }
         val language = diaryLanguage()
         DisposableEffect(viewModel, language) {

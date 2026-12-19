@@ -86,126 +86,127 @@ class ScreenCatalogActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val screen = intent.getStringExtra(EXTRA_SCREEN)
-        setContent {
-            DiaryTheme(darkTheme = isSystemInDarkTheme()) {
-                when (screen) {
-                    MIGRATION_REPORT, SUPPORT_SHEET -> {
-                        MigrationReportScreen(
-                            state = MigrationReportUiState(SAMPLE_REPORT, LocalDate(2026, 11, 1)),
-                            onBack = ::finish,
-                            onExportOriginal = {},
-                            onContact = {}
-                        )
-                        if (screen == SUPPORT_SHEET) SupportAttachSheet(onDismiss = ::finish, onContactWithout = {}, onContactWith = {})
-                    }
+        setContent { DiaryTheme(darkTheme = isSystemInDarkTheme()) { CatalogScreen(screen) } }
+    }
 
-                    PHOTO_CELL -> PhotoCellSample()
-
-                    LOCK_FORGOT -> {
-                        LockScreen(LockUiState(), showBiometric = false, onDigit = {}, onDelete = {}, onBiometric = {}, onForgot = {})
-                        ForgotPinSheet(deviceSecure = true, onDismiss = ::finish, onConfirm = {})
-                    }
-
-                    LOCK_SETTINGS -> LockSettingsRoute(onBack = ::finish)
-
-                    SETTINGS -> ProvideScreenGutter { AppScaffold(startTab = SettingsKey) }
-
-                    RESTORE_LOADING -> RestoreListScreen(RestoreListUi.Loading, {}, {}, { finish() })
-
-                    RESTORE_LIST ->
-                        RestoreListScreen(
-                            RestoreListUi.Loaded(
-                                listOf(
-                                    SAMPLE_BACKUP,
-                                    SAMPLE_BACKUP.copy(snapshotName = "b", state = BackupEntryState.Damaged(DamageReason.SNAPSHOT_MISSING)),
-                                    SAMPLE_BACKUP.copy(snapshotName = "c", state = BackupEntryState.NeedsNewerApp),
-                                    SAMPLE_BACKUP.copy(snapshotName = "d", deviceId = "ipad", deviceName = "iPad", platform = "ios")
-                                )
-                            ),
-                            onPick = {},
-                            onRetry = {},
-                            onBack = ::finish
-                        )
-
-                    RESTORE_CHECK ->
-                        RestorePreviewScreen(RestorePreparation.Ready(SAMPLE_BACKUP, SAMPLE_PREVIEW), onMerge = {
-                        }, onRetry = {}, onBack = ::finish)
-
-                    RESTORE_NO_SPACE ->
-                        RestorePreviewScreen(
-                            RestorePreparation.Ready(SAMPLE_BACKUP, SAMPLE_PREVIEW.copy(deviceBytesFree = 200_000_000)),
-                            onMerge = {},
-                            onRetry = {},
-                            onBack = ::finish
-                        )
-
-                    LETTER -> LetterScreen(1_204, onStart = ::finish)
-
-                    FEATURE_INTRO -> {
-                        val id = intent.getStringExtra(EXTRA_INTRO)
-                        Column(Modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {}
-                        FeatureIntroSheet(
-                            FeatureIntro.entries.firstOrNull {
-                                it.id == id
-                            } ?: FeatureIntro.entries.last(),
-                            ::finish,
-                            ::finish
-                        )
-                    }
-
-                    FULL_LETTER -> FullLetterScreen(1204, onBack = ::finish)
-
-                    ONBOARDING_UPDATED -> OnboardingScreen(updated = true, onFinish = ::finish)
-
-                    ONBOARDING_NEW -> OnboardingScreen(updated = false, onFinish = ::finish)
-
-                    RESTORE_LEGACY ->
-                        RestorePreviewScreen(
-                            RestorePreparation.Ready(
-                                SAMPLE_BACKUP.copy(platform = PLATFORM_LEGACY),
-                                SAMPLE_PREVIEW.copy(entriesAdded = 85, entriesUnchanged = 1_120, entriesKeptBoth = 3)
-                            ),
-                            onMerge = {},
-                            onRetry = {},
-                            onBack = ::finish
-                        )
-
-                    RESTORE_LEGACY_RESULT ->
-                        Progress(RestoreState.Done(RestoreResult(85, 0, 3, 0, 40, 0, fromLegacy = true)))
-
-                    RESTORE_RUNNING -> Progress(RestoreState.FetchingPhotos(1_324, 120, 340))
-
-                    RESTORE_RESULT -> Progress(
-                        RestoreState.Done(RestoreResult(120, 8, 2, 328, 0, 0, photosOnOriginal = 12, lockWasOn = true))
-                    )
-
-                    RESTORE_FAILED -> Progress(RestoreState.Failed(RestoreFailure.MISMATCH))
-
-                    RESTORE_FOUND -> BackupFoundSheet(SAMPLE_BACKUP, onLater = ::finish, onRestore = {})
-
-                    BACKUP_CONNECTED -> BackupSample(SAMPLE_STATUS)
-
-                    BACKUP_ROLLBACK -> BackupSample(
-                        SAMPLE_STATUS,
-                        RollbackInfo(Instant.fromEpochMilliseconds(SAMPLE_NOW + WEEK), 1_204, 1_324)
-                    )
-
-                    BACKUP_NO_SPACE ->
-                        BackupSample(
-                            SAMPLE_STATUS.copy(lastFailure = BackupFailure.NO_SPACE, bytesShort = 1_200_000_000, photosNotBackedUp = 340)
-                        )
-
-                    BACKUP_OPTIONS -> BackupOptionsScreen(SAMPLE_STATUS, onChangeAccount = {
-                    }, onPhotosOnCellular = {}, onDisconnect = {}, onBack = ::finish)
-
-                    BACKUP_LINES -> BackupLines()
-
-                    BACKUP_NUDGE -> BackupNudgeContent(BackupNudge(10_004, 5_003), {
-                    }, {}, Modifier.statusBarsPadding().padding(horizontal = DiarySpacing.x5))
-
-                    else -> finish()
-                }
+    @Composable
+    private fun CatalogScreen(screen: String?) {
+        when (screen) {
+            MIGRATION_REPORT, SUPPORT_SHEET -> {
+                MigrationReportScreen(
+                    state = MigrationReportUiState(SAMPLE_REPORT, LocalDate(2026, 11, 1)),
+                    onBack = ::finish,
+                    onExportOriginal = {},
+                    onContact = {}
+                )
+                if (screen == SUPPORT_SHEET) SupportAttachSheet(onDismiss = ::finish, onContactWithout = {}, onContactWith = {})
             }
+
+            PHOTO_CELL -> PhotoCellSample()
+
+            LOCK_FORGOT -> {
+                LockScreen(LockUiState(), showBiometric = false, onDigit = {}, onDelete = {}, onBiometric = {}, onForgotPin = {})
+                ForgotPinSheet(deviceSecure = true, onDismiss = ::finish, onConfirm = {})
+            }
+
+            LOCK_SETTINGS -> LockSettingsRoute(onBack = ::finish)
+
+            SETTINGS -> ProvideScreenGutter { AppScaffold(startTab = SettingsKey) }
+
+            RESTORE_LOADING -> RestoreListScreen(RestoreListUi.Loading, {}, {}, { finish() })
+
+            RESTORE_LIST ->
+                RestoreListScreen(
+                    RestoreListUi.Loaded(
+                        listOf(
+                            SAMPLE_BACKUP,
+                            SAMPLE_BACKUP.copy(snapshotName = "b", state = BackupEntryState.Damaged(DamageReason.SNAPSHOT_MISSING)),
+                            SAMPLE_BACKUP.copy(snapshotName = "c", state = BackupEntryState.NeedsNewerApp),
+                            SAMPLE_BACKUP.copy(snapshotName = "d", deviceId = "ipad", deviceName = "iPad", platform = "ios")
+                        )
+                    ),
+                    onPick = {},
+                    onRetry = {},
+                    onBack = ::finish
+                )
+
+            RESTORE_CHECK ->
+                RestorePreviewScreen(RestorePreparation.Ready(SAMPLE_BACKUP, SAMPLE_PREVIEW), onMerge = {
+                }, onRetry = {}, onBack = ::finish)
+
+            RESTORE_NO_SPACE ->
+                RestorePreviewScreen(
+                    RestorePreparation.Ready(SAMPLE_BACKUP, SAMPLE_PREVIEW.copy(deviceBytesFree = 200_000_000)),
+                    onMerge = {},
+                    onRetry = {},
+                    onBack = ::finish
+                )
+
+            LETTER -> LetterScreen(1_204, onStart = ::finish)
+
+            FEATURE_INTRO -> {
+                val id = intent.getStringExtra(EXTRA_INTRO)
+                Column(Modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {}
+                FeatureIntroSheet(
+                    FeatureIntro.entries.firstOrNull {
+                        it.id == id
+                    } ?: FeatureIntro.entries.last(),
+                    ::finish,
+                    ::finish
+                )
+            }
+
+            FULL_LETTER -> FullLetterScreen(1204, onBack = ::finish)
+
+            ONBOARDING_UPDATED -> OnboardingScreen(updated = true, onFinish = ::finish)
+
+            ONBOARDING_NEW -> OnboardingScreen(updated = false, onFinish = ::finish)
+
+            RESTORE_LEGACY ->
+                RestorePreviewScreen(
+                    RestorePreparation.Ready(
+                        SAMPLE_BACKUP.copy(platform = PLATFORM_LEGACY),
+                        SAMPLE_PREVIEW.copy(entriesAdded = 85, entriesUnchanged = 1_120, entriesKeptBoth = 3)
+                    ),
+                    onMerge = {},
+                    onRetry = {},
+                    onBack = ::finish
+                )
+
+            RESTORE_LEGACY_RESULT ->
+                Progress(RestoreState.Done(RestoreResult(85, 0, 3, 0, 40, 0, fromLegacy = true)))
+
+            RESTORE_RUNNING -> Progress(RestoreState.FetchingPhotos(1_324, 120, 340))
+
+            RESTORE_RESULT -> Progress(
+                RestoreState.Done(RestoreResult(120, 8, 2, 328, 0, 0, photosOnOriginal = 12, lockWasOn = true))
+            )
+
+            RESTORE_FAILED -> Progress(RestoreState.Failed(RestoreFailure.MISMATCH))
+
+            RESTORE_FOUND -> BackupFoundSheet(SAMPLE_BACKUP, onLater = ::finish, onRestore = {})
+
+            BACKUP_CONNECTED -> BackupSample(SAMPLE_STATUS)
+
+            BACKUP_ROLLBACK -> BackupSample(
+                SAMPLE_STATUS,
+                RollbackInfo(Instant.fromEpochMilliseconds(SAMPLE_NOW + WEEK), 1_204, 1_324)
+            )
+
+            BACKUP_NO_SPACE ->
+                BackupSample(
+                    SAMPLE_STATUS.copy(lastFailure = BackupFailure.NO_SPACE, bytesShort = 1_200_000_000, photosNotBackedUp = 340)
+                )
+
+            BACKUP_OPTIONS -> BackupOptionsScreen(SAMPLE_STATUS, onChangeAccount = {
+            }, onPhotosOnCellular = {}, onDisconnect = {}, onBack = ::finish)
+
+            BACKUP_LINES -> BackupLines()
+
+            BACKUP_NUDGE -> BackupNudgeContent(BackupNudge(10_004, 5_003), {
+            }, {}, Modifier.statusBarsPadding().padding(horizontal = DiarySpacing.x5))
+
+            else -> finish()
         }
     }
 

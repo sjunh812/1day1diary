@@ -1,12 +1,12 @@
 package org.sjhstudio.diary.core.migration
 
-import kotlin.coroutines.cancellation.CancellationException
 import okio.FileSystem
 import okio.IOException
 import org.sjhstudio.diary.core.data.lock.LockRepository
 import org.sjhstudio.diary.core.datastore.LockStore
 import org.sjhstudio.diary.core.model.MigrationStep
 import org.sjhstudio.diary.core.model.Pin
+import org.sjhstudio.diary.core.model.orElseOnFailure
 
 /**
  * 옛 앱(1.7.x)의 잠금을 새 잠금으로 이음(contracts/legacy-mapping.md "설정")
@@ -29,20 +29,24 @@ class LegacyLockBootstrap(
         if (migrationStep() != MigrationStep.NOT_STARTED || !fileSystem.exists(files.prefXml)) return false
         // 읽지 못하면 잠금이 있었는지 알 수 없음
         // 풀어 두는 대신 잠근 채 새 비밀번호를 정하게 함(헌법 II)
-        val prefs = readPrefs() ?: return lockWithoutPin(biometric = false)
+        return readPrefs()?.let { restoreLock(it) } ?: lockWithoutPin(biometric = false)
+    }
+
+    private suspend fun restoreLock(prefs: Map<String, Any>): Boolean {
         if (prefs[USE_PW] != true) return false
         val biometric = prefs[FINGER_PRINT] == true
-        val pin = (prefs[PASSWORD] as? String)?.let(Pin::of) ?: return lockWithoutPin(biometric)
-        try {
+        val pin = (prefs[PASSWORD] as? String)?.let(Pin::of)
+        // 기기 키를 만들지 못해도 잠근 채 새 비밀번호를 정하게 함
+        val saved = pin != null && orElseOnFailure(false) {
             lock.setPin(pin)
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            // 기기 키를 만들지 못함
-            // 잠근 채 새 비밀번호를 정하게 함
-            return lockWithoutPin(biometric)
+            true
         }
-        lock.setBiometric(biometric)
-        return true
+        return if (saved) {
+            lock.setBiometric(biometric)
+            true
+        } else {
+            lockWithoutPin(biometric)
+        }
     }
 
     private fun readPrefs(): Map<String, Any>? = try {

@@ -122,7 +122,7 @@ actual fun rememberMigrationActions(onMessage: MigrationMessage): MigrationActio
                         }
                     try {
                         context.startActivity(intent)
-                    } catch (e: ActivityNotFoundException) {
+                    } catch (_: ActivityNotFoundException) {
                         onMessage.show(noMail())
                     }
                 }
@@ -158,7 +158,7 @@ actual fun rememberMigrationActions(onMessage: MigrationMessage): MigrationActio
                         }
                     try {
                         context.startActivity(intent)
-                    } catch (e: ActivityNotFoundException) {
+                    } catch (_: ActivityNotFoundException) {
                         onMessage.show(noMail())
                     }
                 }

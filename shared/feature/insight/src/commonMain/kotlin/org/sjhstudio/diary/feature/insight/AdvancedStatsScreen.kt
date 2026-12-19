@@ -515,7 +515,7 @@ private fun Habit(habit: RecordHabit) {
 }
 
 @Composable
-private fun Tile(label: String, value: TileValue, modifier: Modifier) {
+private fun Tile(label: String, value: TileValue, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography
     Card(modifier.semantics(mergeDescendants = true) {}) {

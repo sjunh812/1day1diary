@@ -63,9 +63,9 @@ internal class EditorColors(colors: DiaryColors) {
     private fun inStyles(html: String, change: (String) -> String): String = STYLE.replace(html) { match -> change(match.value) }
 
     private fun rgbToHex(match: MatchResult): String? {
-        val channels = match.groupValues[1].split(',').take(3).map { it.trim().toFloatOrNull()?.toInt() ?: return null }
-        if (channels.size < 3) return null
-        return "#" + channels.joinToString("") { it.coerceIn(0, 255).toString(16).padStart(2, '0') }
+        val channels = match.groupValues[1].split(',').take(RGB_CHANNELS).mapNotNull { it.trim().toFloatOrNull()?.toInt() }
+        if (channels.size < RGB_CHANNELS) return null
+        return "#" + channels.joinToString("") { it.coerceIn(0, CHANNEL_MAX).toString(HEX_RADIX).padStart(CHANNEL_DIGITS, '0') }
     }
 
     private companion object {
@@ -75,7 +75,12 @@ internal class EditorColors(colors: DiaryColors) {
     }
 }
 
+private const val RGB_CHANNELS = 3
+private const val CHANNEL_MAX = 255
+private const val HEX_RADIX = 16
+private const val CHANNEL_DIGITS = 2
+
 private fun Color.toHex(): String {
     val rgb = toArgb() and 0xFFFFFF
-    return "#" + rgb.toString(16).padStart(6, '0')
+    return "#" + rgb.toString(HEX_RADIX).padStart(RGB_CHANNELS * CHANNEL_DIGITS, '0')
 }

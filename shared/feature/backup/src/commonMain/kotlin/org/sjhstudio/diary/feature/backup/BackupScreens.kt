@@ -244,10 +244,10 @@ fun BackupSettingsRoute(
         )
     }
     found?.let { entry ->
-        BackupFoundSheet(entry, viewModel::skipFound) {
+        BackupFoundSheet(entry, viewModel::skipFound, onRestore = {
             viewModel.takeFound()
             onRestoreEntry(entry.snapshotName)
-        }
+        })
     }
     connectFailure?.let { BackupConnectFailedSheet(it, viewModel::connectFailureShown) }
 }
@@ -287,8 +287,8 @@ fun BackupConnectFailedSheet(failure: BackupFailure, onDismiss: () -> Unit, modi
  * 예전 앱 백업은 기기와 편수를 몰라 날짜와 사진이 없다는 것만 말함
  */
 @Composable
-fun BackupFoundSheet(entry: BackupEntry, onLater: () -> Unit, onRestore: () -> Unit) {
-    DiaryBottomSheet(onDismiss = onLater, title = stringResource(Res.string.restore_found_title)) {
+fun BackupFoundSheet(entry: BackupEntry, onLater: () -> Unit, onRestore: () -> Unit, modifier: Modifier = Modifier) {
+    DiaryBottomSheet(modifier = modifier, onDismiss = onLater, title = stringResource(Res.string.restore_found_title)) {
         Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
             if (entry.platform == PLATFORM_LEGACY) {
                 DiaryStatusBox(

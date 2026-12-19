@@ -243,6 +243,7 @@ import org.sjhstudio.diary.feature.write.WriteTarget
  */
 @Composable
 fun AppScaffold(
+    modifier: Modifier = Modifier,
     startTab: TabScreen = HomeKey,
     tabBar: TabBar = { items, selected, onSelect, reduceMotion ->
         DiaryNavigationBar(items, selected, onSelect, reduceMotion = reduceMotion)
@@ -379,7 +380,7 @@ fun AppScaffold(
     // 홈 쓰기 버튼은 일기 유무를 읽은 뒤 표시. 미리 두면 빈 홈에서 보였다 사라짐
     val hasEntries by shell.hasEntries.collectAsStateWithLifecycle()
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {
+    BoxWithConstraints(modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {
         val wide = maxWidth >= DiaryRailMinWidth
         val twoPane = maxWidth >= DiaryWriteSize.twoPaneMin
         // 키 입력은 포커스가 있는 곳으로만 감. 앱을 막 열면 포커스가 없어 틀이 받아 둠
@@ -563,7 +564,7 @@ private fun tabBarSpace(covers: MutableSet<Any>, drawParallax: () -> Boolean) = 
                     entry.Content()
                 }
                 if (!fullScreen) DiarySystemButtonsVeil(Modifier.align(Alignment.BottomCenter))
-                if (root != null) chrome?.invoke(this@Box, root)
+                if (root != null) chrome?.invoke(this, root)
             }
             if (moving) {
                 Box(Modifier.matchParentSize().blockTouch())
@@ -621,7 +622,7 @@ private class ShellActions(
     val plan: StateFlow<Plan?>,
     val showAds: StateFlow<Boolean>,
     val onScreen: (NavKey) -> Unit,
-    val onSaved: (entryId: String) -> Unit,
+    val onSave: (entryId: String) -> Unit,
     val onRestore: (String) -> Unit,
     val onAdClose: () -> Unit,
     val onStreak: () -> Unit
@@ -635,7 +636,7 @@ private fun ContentWithToast(
     twoPane: Boolean,
     onWrite: () -> Unit,
     shell: ShellActions,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     bottomInset: Dp = Dp.Hairline,
     onToastHeight: (Dp) -> Unit = {},
     introPending: Boolean = false,
@@ -661,7 +662,7 @@ private fun ContentWithToast(
             modifier = Modifier.fillMaxSize(),
             introPending = introPending,
             sheetOver = sheetOver,
-            onTrashed = { id ->
+            onMoveToTrash = { id ->
                 // 알림이 사라진 뒤에도 앱 틀은 그대로라 화면이 닫혀도 되돌릴 수 있음
                 scope.launch { if (toast.show(trashed, undo) == DiaryToastResult.ActionPerformed) shell.onRestore(id) }
             }
@@ -697,18 +698,18 @@ private fun Content(
     rail: (@Composable () -> Unit)?,
     onKeepDraft: () -> Unit,
     showText: (String) -> Unit,
-    modifier: Modifier,
     /** 새 기능 시트가 뜰 차례이거나 떠 있음. 그동안 홈 팁을 띄우지 않음 */
     introPending: Boolean,
     /** 새 기능 시트·광고 안내 같은 시트가 화면을 덮음. 그동안 광고 자리는 동의 창을 띄우지 않음 */
     sheetOver: Boolean,
-    onTrashed: (String) -> Unit
+    onMoveToTrash: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val pop: () -> Unit = nav::back
     // 두 칸에서 그 일기가 열려 있으면 닫음
     val closeTrashed: (String) -> Unit = { id ->
         nav.closeEntry(id)
-        onTrashed(id)
+        onMoveToTrash(id)
     }
     // 화면 목록은 쌓임이 바뀔 때만 다시 만들어짐
     // 창 폭은 그 사이에도 바뀌니 값을 잡아 두지 않고 읽음
@@ -773,7 +774,7 @@ private fun Content(
                         onWrite = onWrite,
                         onSearch = { nav.push(SearchKey()) },
                         onEdit = { nav.push(WriteKey(entryId = it)) },
-                        onTrashed = closeTrashed,
+                        onMoveToTrash = closeTrashed,
                         selectedId = homeStack.filterIsInstance<EntryDetailKey>().lastOrNull()?.entryId?.takeIf { splitWindow },
                         // 첫 광고는 얇은 줄, 그 뒤는 그림 카드. 홈을 처음 열 때 큰 광고가 바로 보이지 않게 함
                         // 두 칸에서 상세가 열려 있는 동안은 옆 목록에도 광고를 두지 않음
@@ -816,9 +817,9 @@ private fun Content(
                         onEdit = { nav.push(WriteKey(entryId = key.entryId)) },
                         onPhoto = { nav.push(PhotoViewerKey(key.entryId, it)) },
                         onOtherVersion = nav::openEntry,
-                        onTrashed = {
+                        onMoveToTrash = {
                             nav.closeEntry(key.entryId)
-                            onTrashed(key.entryId)
+                            onMoveToTrash(key.entryId)
                         },
                         onTrashOther = closeTrashed,
                         onExport = { nav.push(EntryExportKey(it.id, it.date.toString())) }
@@ -861,7 +862,7 @@ private fun Content(
                         },
                         onPeriod = { range -> nav.push(SearchKey(from = range.start.toString(), to = range.end.toString())) },
                         onPlus = { nav.push(PlusKey()) },
-                        onAdvanced = { nav.push(AdvancedStatsKey) },
+                        onOpenAdvancedStats = { nav.push(AdvancedStatsKey) },
                         onWrite = onWrite,
                         badgeChip = { BadgeChipRoute(onOpen = { nav.push(BadgesKey()) }) },
                         adSlot = { AdSlot("insight", AdShape.Card, shell.showAds, shell.onAdClose, sheetOver) }
@@ -920,14 +921,14 @@ private fun Content(
                     val target = key.entryId?.let { WriteTarget.Edit(it) } ?: WriteTarget.New(key.date?.let(LocalDate::parse))
                     WriteRoute(
                         target = target,
-                        onSaved = { id ->
+                        onSave = { id ->
                             pop()
                             // 수정은 보던 상세로 돌아가고, 새 일기는 그 일기의 상세로 감
                             if ((nav.top as? EntryDetailKey)?.entryId != id) nav.openEntry(id)
                             // 저장 토스트는 광고 뒤 연속 기록 소식과 함께 앱 틀 화면 모델이 정함
-                            shell.onSaved(id)
+                            shell.onSave(id)
                         },
-                        onClosed = { kept ->
+                        onClose = { kept ->
                             pop()
                             if (kept) onKeepDraft()
                         },

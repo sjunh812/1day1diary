@@ -224,15 +224,15 @@ internal fun TrashScreen(
 @Composable
 private fun TrashMenu(id: String, onRestore: (String) -> Unit, onDelete: (String) -> Unit, onDismiss: () -> Unit) {
     DiaryActionMenu(onDismiss, endInset = LocalScreenGutter.current) {
-        DiarySheetAction(DiaryIcons.Restore, stringResource(Res.string.trash_restore), DiaryTheme.colors.textPrimary) {
+        DiarySheetAction(DiaryIcons.Restore, stringResource(Res.string.trash_restore), DiaryTheme.colors.textPrimary, onClick = {
             onDismiss()
             onRestore(id)
-        }
+        })
         DiaryActionDivider()
-        DiarySheetAction(DiaryIcons.Trash, stringResource(Res.string.trash_delete_forever), DiaryTheme.colors.danger) {
+        DiarySheetAction(DiaryIcons.Trash, stringResource(Res.string.trash_delete_forever), DiaryTheme.colors.danger, onClick = {
             onDismiss()
             onDelete(id)
-        }
+        })
     }
 }
 

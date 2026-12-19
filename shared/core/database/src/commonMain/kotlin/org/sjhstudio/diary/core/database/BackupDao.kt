@@ -11,7 +11,32 @@ import kotlinx.coroutines.flow.Flow
 const val ENTRIES_FINGERPRINT = "SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), 0) || ':' || COALESCE(SUM(updated_at), 0) FROM entry"
 
 @Dao
-interface BackupDao {
+interface BackupDao :
+    BackupPhotoQueries,
+    RestorePhotoQueries,
+    SyncQueries,
+    BackupCounts {
+    @Query("SELECT * FROM entry")
+    suspend fun allEntries(): List<EntryEntity>
+
+    /** 본문을 읽지 않고 일기 ID만 읽음 */
+    @Query("SELECT id FROM entry")
+    suspend fun entryIds(): List<String>
+
+    @Query("SELECT * FROM media")
+    suspend fun allMedia(): List<MediaEntity>
+
+    @Update
+    suspend fun updateEntry(entry: EntryEntity)
+
+    @Query("DELETE FROM media")
+    suspend fun clearMedia()
+
+    @Query("DELETE FROM entry")
+    suspend fun clearEntries()
+}
+
+interface BackupPhotoQueries {
     @Query("SELECT * FROM backup_media WHERE account_key = :accountKey")
     suspend fun confirmed(accountKey: String): List<BackupMediaEntity>
 
@@ -37,20 +62,9 @@ interface BackupDao {
      */
     @Query(LOCAL_PHOTOS)
     suspend fun localPhotos(): List<LocalPhotoRow>
+}
 
-    @Query("SELECT * FROM entry")
-    suspend fun allEntries(): List<EntryEntity>
-
-    /** 본문을 읽지 않고 일기 ID만 읽음 */
-    @Query("SELECT id FROM entry")
-    suspend fun entryIds(): List<String>
-
-    @Query("SELECT * FROM media")
-    suspend fun allMedia(): List<MediaEntity>
-
-    @Update
-    suspend fun updateEntry(entry: EntryEntity)
-
+interface RestorePhotoQueries {
     /**
      * 받은 사진의 상태를 고침
      * 같은 내용이어도 이름이 다르면 다른 파일
@@ -85,7 +99,9 @@ interface BackupDao {
     /** 찾을 수 없던 사진을 다시 쓸 수 있게 됐거나 다시 받을 때 상태를 고침 */
     @Query("UPDATE media SET status = :status WHERE sha256 = :sha256 AND file_name = :fileName AND status = 'missing'")
     suspend fun reviveMissing(sha256: String, fileName: String, status: String)
+}
 
+interface SyncQueries {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun setBase(rows: List<SyncBaseEntity>)
 
@@ -113,6 +129,25 @@ interface BackupDao {
     @Query(SHOWN_MARKS)
     fun shownMarks(): Flow<List<String>>
 
+    @Query("DELETE FROM sync_base")
+    suspend fun clearBases()
+
+    @Query("DELETE FROM merge_mark")
+    suspend fun clearMarks()
+
+    /** 내 표시와, 내 짝이 나를 가리킬 때 그 짝의 표시만 지움. 나를 가리키는 다른 일기의 표시는 둠 */
+    @Query(
+        "DELETE FROM merge_mark WHERE entry_id = :entryId OR (pair_entry_id = :entryId AND " +
+            "entry_id = (SELECT pair_entry_id FROM merge_mark WHERE entry_id = :entryId))"
+    )
+    suspend fun clearPair(entryId: String)
+
+    /** 영구 삭제한 일기를 가리키는 표시. 그 일기가 백업에서 다시 들어와도 한쪽만 켜지지 않게 */
+    @Query("DELETE FROM merge_mark WHERE pair_entry_id IS NOT NULL AND pair_entry_id NOT IN (SELECT id FROM entry)")
+    suspend fun clearDanglingMarks()
+}
+
+interface BackupCounts {
     /**
      * 일기가 바뀌었는지 보는 값
      * 가장 늦은 시각만 보면 시계가 앞선 기기의 일기가 하나 섞인 뒤로는 어떤 일기를 고쳐도 값이 그대로라 합계까지 봄
@@ -125,18 +160,6 @@ interface BackupDao {
 
     @Query("SELECT COUNT(*) FROM media")
     suspend fun mediaRows(): Int
-
-    @Query("DELETE FROM media")
-    suspend fun clearMedia()
-
-    @Query("DELETE FROM entry")
-    suspend fun clearEntries()
-
-    @Query("DELETE FROM sync_base")
-    suspend fun clearBases()
-
-    @Query("DELETE FROM merge_mark")
-    suspend fun clearMarks()
 
     @Query("SELECT COUNT(*) FROM entry WHERE deleted_at IS NULL")
     fun visibleEntries(): Flow<Int>
@@ -170,17 +193,6 @@ interface BackupDao {
             "AND status = 'normal' AND sha256 IS NOT NULL"
     )
     fun visiblePhotos(): Flow<Int>
-
-    /** 내 표시와, 내 짝이 나를 가리킬 때 그 짝의 표시만 지움. 나를 가리키는 다른 일기의 표시는 둠 */
-    @Query(
-        "DELETE FROM merge_mark WHERE entry_id = :entryId OR (pair_entry_id = :entryId AND " +
-            "entry_id = (SELECT pair_entry_id FROM merge_mark WHERE entry_id = :entryId))"
-    )
-    suspend fun clearPair(entryId: String)
-
-    /** 영구 삭제한 일기를 가리키는 표시. 그 일기가 백업에서 다시 들어와도 한쪽만 켜지지 않게 */
-    @Query("DELETE FROM merge_mark WHERE pair_entry_id IS NOT NULL AND pair_entry_id NOT IN (SELECT id FROM entry)")
-    suspend fun clearDanglingMarks()
 }
 
 /**

@@ -20,7 +20,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -34,12 +33,6 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
-
-/**
- * 하단 탭·레일 한 칸. 고른 칸은 [selectedIcon](채운 아이콘)을 씀
- * [dot]은 새 소식 점(테마 색, M3 작은 배지 6)과 화면 읽기가 읽을 뜻. null이면 점 없음
- */
-data class DiaryNavItem(val label: String, val icon: ImageVector, val selectedIcon: ImageVector, val dot: String? = null)
 
 /** 이 폭부터 하단 탭 대신 레일(`docs/design.md` 넓은 화면, M3 medium 600dp) */
 val DiaryRailMinWidth: Dp = 600.dp
@@ -134,7 +127,7 @@ fun DiaryNavigationRail(
 
 /** 칸 안의 아이콘과 이름. [filled]면 채운 아이콘 */
 @Composable
-internal fun NavCellContent(item: DiaryNavItem, filled: Boolean, tint: Color, modifier: Modifier) {
+internal fun NavCellContent(item: DiaryNavItem, filled: Boolean, tint: Color, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
     Column(
         modifier = modifier,

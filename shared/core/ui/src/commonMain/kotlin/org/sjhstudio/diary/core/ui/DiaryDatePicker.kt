@@ -132,7 +132,7 @@ fun DiaryMonthHeader(
         scope.launch { state.pager.animateScrollToPage(state.pager.targetPage + by) }
     }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        MonthTitle(dates.yearMonth(shown.onDay(1)), state.choosingMonth, titleStyle, Modifier.weight(1f), onToggle)
+        MonthTitle(dates.yearMonth(shown.onDay(1)), state.choosingMonth, titleStyle, onToggle, Modifier.weight(1f))
         if (!state.choosingMonth) {
             PeriodArrow(DiaryIcons.ChevronLeft, stringResource(Res.string.ui_previous_month), shown > state.first) { step(-1) }
             PeriodArrow(DiaryIcons.ChevronRight, stringResource(Res.string.ui_next_month), shown < state.last) { step(1) }
@@ -165,7 +165,7 @@ fun DiaryMonthBody(state: DiaryMonthPickerState, modifier: Modifier = Modifier, 
 private fun YearMonth.monthsUntil(other: YearMonth): Int = (other.year - year) * MONTHS + (other.month.number - month.number)
 
 @Composable
-private fun MonthTitle(text: String, open: Boolean, style: TextStyle, modifier: Modifier, onClick: () -> Unit) {
+private fun MonthTitle(text: String, open: Boolean, style: TextStyle, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
     Box(modifier, contentAlignment = Alignment.CenterStart) {
@@ -235,6 +235,7 @@ fun DiaryMonthDays(
     month: YearMonth,
     isPicked: (LocalDate) -> Boolean,
     onPick: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
     range: DateRange? = null,
     enabled: (LocalDate) -> Boolean = { true },
     isPickedWeek: (LocalDate) -> Boolean = { false }
@@ -242,7 +243,7 @@ fun DiaryMonthDays(
     val first = month.onDay(1)
     val start = first.minus(DatePeriod(days = (first.dayOfWeek.ordinal + 1) % DAYS_IN_WEEK))
     val dates = rememberDiaryDateFormat()
-    Column(Modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(bottom = DiarySpacing.x1)) {
             repeat(DAYS_IN_WEEK) { offset ->
                 val weekday = start.plus(DatePeriod(days = offset))
@@ -271,10 +272,9 @@ fun DiaryMonthDays(
                         between = week || (range != null && current >= range.start && current <= range.end),
                         inMonth = current.month == first.month,
                         enabled = enabled(current),
+                        onClick = { onPick(current) },
                         modifier = Modifier.weight(1f)
-                    ) {
-                        onPick(current)
-                    }
+                    )
                     day = day.plus(DatePeriod(days = 1))
                 }
             }
@@ -317,8 +317,8 @@ private fun DayCell(
     between: Boolean,
     inMonth: Boolean,
     enabled: Boolean,
-    modifier: Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = DiaryTheme.colors
     val color =

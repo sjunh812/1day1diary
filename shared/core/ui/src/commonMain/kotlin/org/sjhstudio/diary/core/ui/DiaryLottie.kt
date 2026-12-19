@@ -33,7 +33,7 @@ fun DiaryLottie(read: suspend () -> ByteArray, millis: Int, active: Boolean, mod
     val progress = remember { Animatable(if (still) 1f else 0f) }
     val palette = lottiePalette()
     // 파일 읽기와 색 바꾸기(수십 KB 문자열)는 화면 스레드 밖에서
-    val json by produceState<String?>(null, palette) {
+    val json by produceState<String?>(null, palette, read) {
         value = withContext(Dispatchers.Default) { painted(read().decodeToString(), palette) }
     }
     val result = rememberLottieComposition(json) { LottieCompositionSpec.JsonString(json.orEmpty()) }

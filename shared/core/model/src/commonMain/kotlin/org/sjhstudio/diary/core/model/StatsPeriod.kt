@@ -3,6 +3,7 @@ package org.sjhstudio.diary.core.model
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month as CalendarMonth
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
@@ -42,12 +43,20 @@ sealed interface StatsPeriod {
 
         override fun previous(first: LocalDate): StatsPeriod? {
             if (first >= range.start) return null
-            return Month(if (month.month.number == 1) YearMonth(month.year - 1, 12) else YearMonth(month.year, month.month.number - 1))
+            val previous = when (month.month) {
+                CalendarMonth.JANUARY -> YearMonth(month.year - 1, CalendarMonth.DECEMBER)
+                else -> YearMonth(month.year, month.month.number - 1)
+            }
+            return Month(previous)
         }
 
         override fun next(today: LocalDate): StatsPeriod? {
             if (today <= range.end) return null
-            return Month(if (month.month.number == 12) YearMonth(month.year + 1, 1) else YearMonth(month.year, month.month.number + 1))
+            val next = when (month.month) {
+                CalendarMonth.DECEMBER -> YearMonth(month.year + 1, CalendarMonth.JANUARY)
+                else -> YearMonth(month.year, month.month.number + 1)
+            }
+            return Month(next)
         }
     }
 

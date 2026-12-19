@@ -17,6 +17,8 @@ import org.sjhstudio.diary.core.model.ThemeMode
 interface SettingsRepository {
     val settings: Flow<AppSettings>
 
+    val fontPreferences: FontPreferences
+
     suspend fun setFont(font: DiaryFont)
 
     suspend fun setBodyTextSize(size: BodyTextSize)

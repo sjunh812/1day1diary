@@ -38,6 +38,10 @@ gradlePlugin {
             id = "diary.android.application"
             implementationClass = "AndroidApplicationConventionPlugin"
         }
+        register("androidFont") {
+            id = "diary.android.font"
+            implementationClass = "AndroidFontConventionPlugin"
+        }
         register("androidTest") {
             id = "diary.android.test"
             implementationClass = "AndroidTestConventionPlugin"

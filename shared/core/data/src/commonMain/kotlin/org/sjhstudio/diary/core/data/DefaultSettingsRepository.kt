@@ -14,6 +14,8 @@ import org.sjhstudio.diary.core.model.ThemeMode
 class DefaultSettingsRepository(private val store: SettingsStore) : SettingsRepository {
     override val settings: Flow<AppSettings> = store.settings
 
+    override val fontPreferences = FontPreferences(store::update)
+
     override suspend fun setFont(font: DiaryFont) = store.update { it.copy(font = font) }
 
     override suspend fun setListStyle(style: ListStyle) = store.update { it.copy(list = it.list.copy(listStyle = style)) }

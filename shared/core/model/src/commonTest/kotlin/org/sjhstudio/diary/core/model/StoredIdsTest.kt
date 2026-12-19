@@ -7,6 +7,12 @@ import kotlin.test.assertEquals
 // 바뀌면 이미 저장된 기록을 읽지 못해 시험으로 묶어 둠(헌법 I)
 class StoredIdsTest {
     @Test
+    fun traditional_chinese_preview_font_uses_its_replacement() {
+        assertEquals(DiaryFont.JASON_HANDWRITING_1, DiaryFont.fromId("chen_yuluoyan"))
+        assertEquals(DiaryFont.JASON_HANDWRITING_1, DiaryFont.fromId("jason_handwriting_1"))
+    }
+
+    @Test
     fun mood_ids_and_legacy_codes() {
         assertEquals(
             listOf(
@@ -73,6 +79,25 @@ class StoredIdsTest {
     }
 
     @Test
+    fun language_catalogs_preserve_english_and_offer_system_first() {
+        val counts =
+            mapOf("ko" to 12, "en" to 11, "ja" to 7, "zh-Hant" to 6, "zh-Hans" to 8, "es" to 11, "pt" to 11, "de" to 11, "fr" to 11)
+        assertEquals(counts.keys, DiaryFont.languages)
+        for ((language, count) in counts) {
+            val catalog = DiaryFont.forLanguage(language)
+            assertEquals(DiaryFont.SYSTEM, catalog.first())
+            assertEquals(count + 1, catalog.size)
+            assertEquals(catalog.distinct(), catalog)
+            val default = if (language in setOf("ja", "zh-Hant", "zh-Hans")) DiaryFont.SYSTEM else DiaryFont.PRETENDARD
+            assertEquals(default, DiaryFont.defaultFor(language))
+        }
+        assertEquals(DiaryFont.forLanguage("en"), DiaryFont.forLanguage("ko") - DiaryFont.HAKGYOANSIM_GEURIMILGI)
+        assertEquals(DiaryFont.forLanguage("en"), DiaryFont.forLanguage("it"))
+        assertEquals(DiaryFont.entries.toSet(), counts.keys.flatMap(DiaryFont::forLanguage).toSet())
+        assertEquals(listOf(DiaryFont.KYOBO_2019), DiaryFont.entries.filterNot { it.exportable })
+    }
+
+    @Test
     fun font_ids() {
         assertEquals(
             listOf(
@@ -87,7 +112,37 @@ class StoredIdsTest {
                 "nanum_jeomggol",
                 "nanum_cheer",
                 "rix_watermelon",
-                "sejong_geulggot"
+                "sejong_geulggot",
+                "hakgyoansim_geurimilgi",
+                "zen_maru_gothic",
+                "klee_one",
+                "shippori_mincho",
+                "yomogi",
+                "zen_kurenaido",
+                "hachi_maru_pop",
+                "zen_old_mincho",
+                "huninn",
+                "jason_handwriting_1",
+                "iansui",
+                "lxgw_wenkai_tc",
+                "noto_serif_tc",
+                "noto_sans_tc",
+                "chill_round",
+                "lxgw_wenkai_gb",
+                "lxgw_marker_gothic",
+                "zcool_kuaile",
+                "noto_serif_sc",
+                "noto_sans_sc",
+                "xiaolai",
+                "yozai_light",
+                "nunito",
+                "quicksand",
+                "caveat",
+                "patrick_hand",
+                "kalam",
+                "indie_flower",
+                "shadows_into_light",
+                "handlee"
             ),
             DiaryFont.entries.map { it.id }
         )

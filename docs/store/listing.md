@@ -74,7 +74,7 @@ Play는 목록 태그를 받지 않아 줄머리표(•)로 쓰고 묶음 제목
 • PDF나 텍스트 파일로 내보내 따로 보관할 수도 있어요.
 
 <b>내 취향대로</b>
-• 기분 테마 9가지, 테마 색 7가지, 글꼴 11종 중에서 골라요. 기분 테마 4가지는 Plus 전용이에요.
+• 기분 테마 9가지와 테마 색 7가지, 다양한 글꼴로 나만의 일기장을 꾸며요. 기분 테마 4가지는 Plus 전용이에요.
 • 글자 색과 형광펜으로 중요한 부분을 표시해요.
 • 태블릿에서는 목록과 일기를 나란히 봐요.
 
@@ -118,7 +118,7 @@ On quiet days, just pick a mood. On big days, add photos and write as much as yo
 • Export your diary as a PDF or text file to keep a copy.
 
 <b>Make it yours</b>
-• Choose from 9 mood themes, 7 theme colors, and 11 fonts. 4 of the mood themes come with Plus.
+• Choose from 9 mood themes, 7 theme colors, and a variety of fonts. 4 of the mood themes come with Plus.
 • Mark what matters with text color and highlights.
 • On tablets, see your list and entry side by side.
 
@@ -162,7 +162,7 @@ Contact: sjunh812@naver.com
 • PDFやテキストファイルにエクスポートして保管できます。
 
 <b>自分好みに</b>
-• 気分テーマ9種類、テーマカラー7色、フォント11種類から選べます。気分テーマのうち4種類はPlus専用です。
+• 気分テーマ9種類、テーマカラー7色、さまざまなフォントから選べます。気分テーマのうち4種類はPlus専用です。
 • 文字色やマーカーで、大事なところを目立たせられます。
 • タブレットでは、一覧と日記が並んで表示されます。
 
@@ -237,7 +237,7 @@ Play 자세한 설명에서 `<b>`를 빼 묶음 제목을 그대로 두고, "태
 • PDF나 텍스트 파일로 내보내 따로 보관할 수도 있어요.
 
 내 취향대로
-• 기분 테마 9가지, 테마 색 7가지, 글꼴 11종 중에서 골라요. 기분 테마 4가지는 Plus 전용이에요.
+• 기분 테마 9가지와 테마 색 7가지, 다양한 글꼴로 나만의 일기장을 꾸며요. 기분 테마 4가지는 Plus 전용이에요.
 • 글자 색과 형광펜으로 중요한 부분을 표시해요.
 • iPad에서는 목록과 일기를 나란히 봐요.
 
@@ -288,7 +288,7 @@ For your eyes only
 • Export your diary as a PDF or text file to keep a copy.
 
 Make it yours
-• Choose from 9 mood themes, 7 theme colors, and 11 fonts. 4 of the mood themes come with Plus.
+• Choose from 9 mood themes, 7 theme colors, and a variety of fonts. 4 of the mood themes come with Plus.
 • Mark what matters with text color and highlights.
 • On iPad, see your list and entry side by side.
 
@@ -339,7 +339,7 @@ Privacy Policy: https://sjunh812.pages.dev/en/1day1diary/privacy/
 • PDFやテキストファイルにエクスポートして保管できます。
 
 自分好みに
-• 気分テーマ9種類、テーマカラー7色、フォント11種類から選べます。気分テーマのうち4種類はPlus専用です。
+• 気分テーマ9種類、テーマカラー7色、さまざまなフォントから選べます。気分テーマのうち4種類はPlus専用です。
 • 文字色やマーカーで、大事なところを目立たせられます。
 • iPadでは、一覧と日記が並んで表示されます。
 
@@ -1321,7 +1321,7 @@ Play 자세한 설명 (670자)
 • 也能匯出成 PDF 或文字檔另外保存。
 
 <b>換成喜歡的樣子</b>
-• 有9種心情主題、7種主題顏色和11種字型可選，其中4種心情主題為 Plus 專屬。
+• 有9種心情主題、7種主題顏色和多種字型可選，其中4種心情主題為 Plus 專屬。
 • 用文字顏色和螢光筆標出重點。
 • 在平板上，列表和日記會並排顯示。
 
@@ -1365,7 +1365,7 @@ App Store 설명 (821자)
 • 也能匯出成 PDF 或文字檔另外保存。
 
 換成喜歡的樣子
-• 有9種心情主題、7種主題顏色和11種字型可選，其中4種心情主題為 Plus 專屬。
+• 有9種心情主題、7種主題顏色和多種字型可選，其中4種心情主題為 Plus 專屬。
 • 用文字顏色和螢光筆標出重點。
 • 在 iPad 上，列表和日記會並排顯示。
 
@@ -1438,7 +1438,7 @@ Play 자세한 설명 (671자)
 • 也能导出为 PDF 或文本文件另外保存。
 
 <b>换成喜欢的样子</b>
-• 有9种心情主题、7种主题颜色和11种字体可选，其中4种心情主题为 Plus 专属。
+• 有9种心情主题、7种主题颜色和多种字体可选，其中4种心情主题为 Plus 专属。
 • 用文字颜色和荧光笔标出重点。
 • 在平板上，列表和日记会并排显示。
 
@@ -1482,7 +1482,7 @@ App Store 설명 (819자)
 • 也能导出为 PDF 或文本文件另外保存。
 
 换成喜欢的样子
-• 有9种心情主题、7种主题颜色和11种字体可选，其中4种心情主题为 Plus 专属。
+• 有9种心情主题、7种主题颜色和多种字体可选，其中4种心情主题为 Plus 专属。
 • 用文字颜色和荧光笔标出重点。
 • 在 iPad 上，列表和日记会并排显示。
 
@@ -1556,7 +1556,7 @@ Si no hay mucho que contar, elige solo tu ánimo. Si hay mucho, agrega fotos y e
 • Exporta tu diario en PDF o archivo de texto para conservarlo.
 
 <b>A tu gusto</b>
-• Elige entre 9 temas de ánimo, 7 colores de tema y 11 fuentes. 4 de los temas de ánimo son exclusivos de Plus.
+• Elige entre 9 temas de ánimo, 7 colores de tema y distintas fuentes. 4 de los temas de ánimo son exclusivos de Plus.
 • Destaca lo importante con color del texto y resaltado.
 • En tablets, ve la lista y la entrada lado a lado.
 
@@ -1600,7 +1600,7 @@ Solo para ti
 • Exporta tu diario en PDF o archivo de texto para conservarlo.
 
 A tu gusto
-• Elige entre 9 temas de ánimo, 7 colores de tema y 11 fuentes. 4 de los temas de ánimo son exclusivos de Plus.
+• Elige entre 9 temas de ánimo, 7 colores de tema y distintas fuentes. 4 de los temas de ánimo son exclusivos de Plus.
 • Destaca lo importante con color del texto y resaltado.
 • En iPad, ve la lista y la entrada lado a lado.
 
@@ -1671,7 +1671,7 @@ Sem muito para contar? Escolha só o humor. Tem muita coisa? Coloque fotos e esc
 • Exporte seu diário em PDF ou arquivo de texto para guardar.
 
 <b>Do seu jeito</b>
-• Escolha entre 9 temas de humor, 7 cores de tema e 11 fontes. 4 dos temas de humor são exclusivos do Plus.
+• Escolha entre 9 temas de humor, 7 cores de tema e várias fontes. 4 dos temas de humor são exclusivos do Plus.
 • Realce o que importa com cor do texto e destaque.
 • Em tablets, veja a lista e a entrada lado a lado.
 
@@ -1715,7 +1715,7 @@ Só para você
 • Exporte seu diário em PDF ou arquivo de texto para guardar.
 
 Do seu jeito
-• Escolha entre 9 temas de humor, 7 cores de tema e 11 fontes. 4 dos temas de humor são exclusivos do Plus.
+• Escolha entre 9 temas de humor, 7 cores de tema e várias fontes. 4 dos temas de humor são exclusivos do Plus.
 • Realce o que importa com cor do texto e destaque.
 • No iPad, veja a lista e a entrada lado a lado.
 
@@ -1786,7 +1786,7 @@ Nichts zu erzählen? Wähl nur deine Stimmung. Viel erlebt? Nimm Fotos dazu und 
 • Exportiere dein Tagebuch als PDF oder Textdatei.
 
 <b>Ganz nach deinem Geschmack</b>
-• Wähle aus 9 Stimmungsthemen, 7 Designfarben und 11 Schriften. 4 der Stimmungsthemen gibt es mit Plus.
+• Wähle aus 9 Stimmungsthemen, 7 Designfarben und verschiedenen Schriftarten. 4 der Stimmungsthemen gibt es mit Plus.
 • Hebe Wichtiges mit Textfarbe und Markierung hervor.
 • Auf Tablets stehen Liste und Eintrag nebeneinander.
 
@@ -1830,7 +1830,7 @@ Nur für dich
 • Exportiere dein Tagebuch als PDF oder Textdatei.
 
 Ganz nach deinem Geschmack
-• Wähle aus 9 Stimmungsthemen, 7 Designfarben und 11 Schriften. 4 der Stimmungsthemen gibt es mit Plus.
+• Wähle aus 9 Stimmungsthemen, 7 Designfarben und verschiedenen Schriftarten. 4 der Stimmungsthemen gibt es mit Plus.
 • Hebe Wichtiges mit Textfarbe und Markierung hervor.
 • Auf dem iPad stehen Liste und Eintrag nebeneinander.
 
@@ -1901,7 +1901,7 @@ Rien à raconter ? Choisissez juste une humeur. Beaucoup à dire ? Ajoutez des p
 • Exportez votre journal en PDF ou en fichier texte pour le garder.
 
 <b>À votre goût</b>
-• Choisissez parmi 9 thèmes d’humeur, 7 couleurs de thème et 11 polices. 4 thèmes d’humeur sont réservés à Plus.
+• Choisissez parmi 9 thèmes d’humeur, 7 couleurs de thème et différentes polices. 4 thèmes d’humeur sont réservés à Plus.
 • Faites ressortir ce qui compte avec la couleur du texte et le surlignage.
 • Sur tablette, la liste et l’entrée s’affichent côte à côte.
 
@@ -1945,7 +1945,7 @@ Rien que pour vous
 • Exportez votre journal en PDF ou en fichier texte pour le garder.
 
 À votre goût
-• Choisissez parmi 9 thèmes d’humeur, 7 couleurs de thème et 11 polices. 4 thèmes d’humeur sont réservés à Plus.
+• Choisissez parmi 9 thèmes d’humeur, 7 couleurs de thème et différentes polices. 4 thèmes d’humeur sont réservés à Plus.
 • Faites ressortir ce qui compte avec la couleur du texte et le surlignage.
 • Sur iPad, la liste et l’entrée s’affichent côte à côte.
 

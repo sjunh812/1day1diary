@@ -2,8 +2,12 @@ import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.ExtensionAware
+import org.gradle.api.tasks.Sync
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
+import org.jetbrains.compose.ComposeExtension
+import org.jetbrains.compose.resources.ResourcesExtension
 import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
@@ -68,6 +72,8 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
             }
         }
 
+        pluginManager.withPlugin("org.jetbrains.compose") { configureChineseResources() }
+
         // Compose 리소스를 안드로이드 자산으로 옮기는 단계가 출력 폴더를 비우지 않음
         // 지운 글꼴·그림이 계속 남아 로컬 출시 빌드가 커짐
         tasks.matching { it.name.endsWith("ComposeResourcesToAndroidAssets") }.configureEach {
@@ -101,6 +107,27 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
         // KMP 안드로이드 타깃은 DSL에 compilerOptions가 없어 컴파일 작업에서 설정
         tasks.withType<KotlinJvmCompile>().configureEach {
             compilerOptions.jvmTarget.set(jvmTargetVersion)
+        }
+    }
+
+    private fun Project.configureChineseResources() {
+        val source = layout.projectDirectory.dir("src/commonMain/composeResources")
+        if (!source.dir("values-b+zh+Hans").asFile.isDirectory) return
+
+        // Compose는 문자 체계가 빠진 zh-CN과 zh-SG에서 지역별 문구를 먼저 찾는다.
+        // zh-Hant-CN처럼 문자 체계를 지정하면 지역보다 그 선택을 우선한다.
+        val directory = layout.buildDirectory.dir("generated/diaryResources/commonMain")
+        val resources = tasks.register<Sync>("prepareDiaryResources") {
+            from(source)
+            from(source.dir("values-b+zh+Hans")) { into("values-zh-rCN") }
+            from(source.dir("values-b+zh+Hans")) { into("values-zh-rSG") }
+            from(source.dir("values-zh")) { into("values-b+zh+Hant") }
+            into(directory)
+        }
+        extensions.configure<ComposeExtension> {
+            extensions.configure<ResourcesExtension> {
+                customDirectory("commonMain", layout.dir(resources.map { it.destinationDir }))
+            }
         }
     }
 }

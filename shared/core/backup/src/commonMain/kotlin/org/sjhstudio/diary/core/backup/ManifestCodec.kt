@@ -114,7 +114,9 @@ data class ManifestSettings(
     val clayGlasses: Boolean? = null,
     val shapeSticker: Boolean? = null,
     /** 있어도 그만인 칸. 받은 배지와 일기로 다시 셀 수 없는 진행 */
-    val badges: ManifestBadges? = null
+    val badges: ManifestBadges? = null,
+    /** 언어별 글꼴 선택. 옛 백업에는 font만 있음 */
+    val fontsByLanguage: Map<String, String>? = null
 )
 
 @Serializable

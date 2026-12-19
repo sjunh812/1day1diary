@@ -64,7 +64,7 @@ class DevModeActivity : ComponentActivity() {
                 }
             DiaryTheme(
                 darkTheme = dark,
-                typeface = chosenTypeface(settings.font),
+                typeface = chosenTypeface(settings),
                 brand = rememberThemeBrand(settings.theme, customAllowed = plan.customTheme)
             ) {
                 DiaryPresentationHost(dark) {

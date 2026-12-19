@@ -26,11 +26,11 @@ import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 import org.sjhstudio.diary.core.testing.TestTelemetry
 
 // 글꼴(G1): 앱에 있는 글꼴은 바로, 받는 글꼴은 받은 뒤에 바뀜
-// 받지 못하면 쓰던 글꼴 그대로(docs/design.md 일기 본문 글꼴 11종)
+// 받지 못하면 쓰던 글꼴 그대로(docs/design.md 일기 본문 글꼴)
 @OptIn(ExperimentalCoroutinesApi::class)
 class FontSettingsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private val settings = FakeSettingsRepository()
+    private val settings = FakeSettingsRepository().apply { fontPreferences.language.value = "ko" }
     private val installer = FakeInstaller()
 
     @BeforeTest
@@ -51,13 +51,46 @@ class FontSettingsViewModelTest {
     }
 
     @Test
+    fun late_download_after_language_change_only_caches_the_file() = runTest(dispatcher) {
+        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        settings.fontPreferences.language.value = "ja"
+        vm.select("ja", DiaryFont.KLEE_ONE)
+        advanceUntilIdle()
+        settings.fontPreferences.language.value = "ko"
+        installer.emit(FontInstallState.Installed("/fonts/klee_one.ttf"))
+        advanceUntilIdle()
+        assertTrue(vm.state.value.isReady(DiaryFont.KLEE_ONE))
+        assertTrue(settings.settings.first().fontsByLanguage.isEmpty())
+    }
+
+    @Test
+    fun going_back_to_the_same_language_does_not_revive_an_old_request() = runTest(dispatcher) {
+        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        vm.select("ko", DiaryFont.HAKGYOANSIM_GEURIMILGI)
+        advanceUntilIdle()
+        vm.leave("ko")
+        settings.fontPreferences.language.value = "ja"
+        settings.fontPreferences.language.value = "ko"
+        installer.emit(FontInstallState.Installed("/fonts/hakgyoansim_geurimilgi.ttf"))
+        advanceUntilIdle()
+        assertTrue(vm.state.value.isReady(DiaryFont.HAKGYOANSIM_GEURIMILGI))
+        assertEquals(DiaryFont.PRETENDARD, settings.settings.first().fontFor("ko"))
+        vm.select("ko", DiaryFont.HAKGYOANSIM_GEURIMILGI)
+        advanceUntilIdle()
+        assertEquals(DiaryFont.HAKGYOANSIM_GEURIMILGI, settings.settings.first().fontFor("ko"))
+        assertEquals(listOf("hakgyoansim_geurimilgi"), installer.requested)
+    }
+
+    @Test
     fun bundled_font_changes_right_away() = runTest(dispatcher) {
         val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
 
-        vm.select(DiaryFont.HAKGYOANSIM_BADASSEUGI)
+        vm.select("ko", DiaryFont.HAKGYOANSIM_BADASSEUGI)
         advanceUntilIdle()
-        assertEquals(DiaryFont.HAKGYOANSIM_BADASSEUGI, settings.settings.first().font)
+        assertEquals(DiaryFont.HAKGYOANSIM_BADASSEUGI, settings.settings.first().fontFor("ko"))
         assertEquals(emptyList(), installer.requested)
     }
 
@@ -78,16 +111,16 @@ class FontSettingsViewModelTest {
         val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
 
-        vm.select(DiaryFont.SEJONG_GEULGGOT)
+        vm.select("ko", DiaryFont.SEJONG_GEULGGOT)
         advanceUntilIdle()
         installer.emit(FontInstallState.Downloading(0.5f))
         advanceUntilIdle()
         assertEquals(0.5f, vm.state.value.downloading[DiaryFont.SEJONG_GEULGGOT])
-        assertEquals(DiaryFont.PRETENDARD, settings.settings.first().font)
+        assertEquals(DiaryFont.PRETENDARD, settings.settings.first().fontFor("ko"))
 
         installer.emit(FontInstallState.Installed("/fonts/sejong_geulggot.ttf"))
         advanceUntilIdle()
-        assertEquals(DiaryFont.SEJONG_GEULGGOT, settings.settings.first().font)
+        assertEquals(DiaryFont.SEJONG_GEULGGOT, settings.settings.first().fontFor("ko"))
         assertTrue(vm.state.value.isReady(DiaryFont.SEJONG_GEULGGOT))
         assertEquals(listOf("sejong_geulggot"), installer.requested)
     }
@@ -98,14 +131,14 @@ class FontSettingsViewModelTest {
         val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
 
-        vm.select(DiaryFont.SEJONG_GEULGGOT)
+        vm.select("ko", DiaryFont.SEJONG_GEULGGOT)
         advanceUntilIdle()
-        vm.select(DiaryFont.HAKGYOANSIM_BADASSEUGI)
+        vm.select("ko", DiaryFont.HAKGYOANSIM_BADASSEUGI)
         advanceUntilIdle()
         installer.emit(FontInstallState.Installed("/fonts/sejong_geulggot.ttf"))
         advanceUntilIdle()
 
-        assertEquals(DiaryFont.HAKGYOANSIM_BADASSEUGI, settings.settings.first().font)
+        assertEquals(DiaryFont.HAKGYOANSIM_BADASSEUGI, settings.settings.first().fontFor("ko"))
         assertTrue(vm.state.value.isReady(DiaryFont.SEJONG_GEULGGOT))
     }
 
@@ -116,11 +149,11 @@ class FontSettingsViewModelTest {
         val notices = mutableListOf<FontNotice>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.notice.collect { notices += it } }
 
-        vm.select(DiaryFont.GOWUN_BATANG)
+        vm.select("ko", DiaryFont.GOWUN_BATANG)
         advanceUntilIdle()
         installer.emit(FontInstallState.Failed(FontInstallState.Reason.Offline))
         advanceUntilIdle()
-        assertEquals(DiaryFont.PRETENDARD, settings.settings.first().font)
+        assertEquals(DiaryFont.PRETENDARD, settings.settings.first().fontFor("ko"))
         assertEquals(listOf(FontNotice.Offline), notices)
         assertTrue(DiaryFont.GOWUN_BATANG !in vm.state.value.downloading)
     }
@@ -133,11 +166,11 @@ class FontSettingsViewModelTest {
         val notices = mutableListOf<FontNotice>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.notice.collect { notices += it } }
 
-        vm.select(DiaryFont.GOWUN_BATANG)
+        vm.select("ko", DiaryFont.GOWUN_BATANG)
         advanceUntilIdle()
         installer.emit(FontInstallState.Failed(FontInstallState.Reason.NoSpace))
         advanceUntilIdle()
-        assertEquals(DiaryFont.PRETENDARD, settings.settings.first().font)
+        assertEquals(DiaryFont.PRETENDARD, settings.settings.first().fontFor("ko"))
         assertEquals(listOf(FontNotice.NoSpace), notices)
         assertTrue(DiaryFont.GOWUN_BATANG !in vm.state.value.downloading)
     }
@@ -150,11 +183,11 @@ class FontSettingsViewModelTest {
         val notices = mutableListOf<FontNotice>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.notice.collect { notices += it } }
 
-        vm.select(DiaryFont.GOWUN_BATANG)
+        vm.select("ko", DiaryFont.GOWUN_BATANG)
         advanceUntilIdle()
         installer.emit(FontInstallState.Failed(FontInstallState.Reason.NotFromStore))
         advanceUntilIdle()
-        assertEquals(DiaryFont.PRETENDARD, settings.settings.first().font)
+        assertEquals(DiaryFont.PRETENDARD, settings.settings.first().fontFor("ko"))
         assertEquals(listOf(FontNotice.NotFromStore), notices)
     }
 

@@ -20,6 +20,28 @@ import org.sjhstudio.diary.core.model.ThemeMode
 
 class SettingsStoreTest {
     @Test
+    fun per_language_keys_round_trip_and_rollback_clears_new_selections() = runTest {
+        TestDataStores().use { stores ->
+            val dataStore = stores.factory.settings()
+            dataStore.edit {
+                it[stringPreferencesKey("font")] = "kyobo_2019"
+                it[stringPreferencesKey("font_fr")] = "future_font"
+            }
+            val store = SettingsStore(dataStore)
+            val before = store.settings.first()
+            store.update { it.withFont("ko", DiaryFont.DEFAULT).withFont("ja", DiaryFont.KLEE_ONE) }
+            val read = SettingsStore(dataStore).settings.first()
+            assertEquals(DiaryFont.DEFAULT, read.fontFor("ko"))
+            assertEquals(DiaryFont.KYOBO_2019, read.fontFor("en"))
+            assertEquals(DiaryFont.KLEE_ONE, read.fontFor("ja"))
+
+            store.update { it.restoreFonts(before.font, before.fontsByLanguage, replace = true) }
+            assertEquals(before, store.settings.first())
+            assertEquals("future_font", dataStore.data.first()[stringPreferencesKey("font_fr")])
+        }
+    }
+
+    @Test
     fun empty_file_reads_as_defaults() = runTest {
         TestDataStores().use { stores ->
             assertEquals(AppSettings(), SettingsStore(stores.factory.settings()).settings.first())

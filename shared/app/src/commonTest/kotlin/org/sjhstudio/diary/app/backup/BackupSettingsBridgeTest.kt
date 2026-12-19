@@ -29,6 +29,41 @@ class BackupSettingsBridgeTest {
     private val badges = FakeBadgeRepository()
 
     @Test
+    fun restored_language_choices_merge_and_rollback_removes_new_keys() = runTest {
+        val from = FakeSettingsRepository()
+        from.fontPreferences.select("ko", DiaryFont.HAKGYOANSIM_GEURIMILGI)
+        from.fontPreferences.select("ja", DiaryFont.KLEE_ONE)
+        val saved = BackupSettingsBridge(from, { false }, {}, badges).current()
+        val to = FakeSettingsRepository()
+        to.fontPreferences.select("fr", DiaryFont.SYSTEM)
+        to.fontPreferences.select("ko", DiaryFont.DEFAULT)
+        val bridge = BackupSettingsBridge(to, { false }, {}, badges)
+        val before = bridge.current()
+
+        bridge.apply(saved)
+        assertEquals(DiaryFont.HAKGYOANSIM_GEURIMILGI, to.settings.value.fontFor("ko"))
+        assertEquals(DiaryFont.KLEE_ONE, to.settings.value.fontFor("ja"))
+        assertEquals(DiaryFont.SYSTEM, to.settings.value.fontFor("fr"))
+
+        bridge.rollback(before)
+        assertEquals(before.fontsByLanguage, bridge.current().fontsByLanguage)
+    }
+
+    @Test
+    fun unsupported_choices_never_overwrite_existing_selections() = runTest {
+        val to = FakeSettingsRepository()
+        val bridge = BackupSettingsBridge(to, { false }, {}, badges)
+        bridge.apply(ManifestSettings(font = "kyobo_2019"))
+        assertEquals(DiaryFont.KYOBO_2019, to.settings.value.fontFor("ko"))
+        assertEquals(DiaryFont.SYSTEM, to.settings.value.fontFor("ja"))
+        to.fontPreferences.select("fr", DiaryFont.SYSTEM)
+        val before = bridge.current()
+        val invalid = mapOf("fr" to "missing", "ko" to "klee_one", "xx" to "system")
+        bridge.apply(ManifestSettings(font = "klee_one", fontsByLanguage = invalid))
+        assertEquals(before, bridge.current())
+    }
+
+    @Test
     fun badges_round_trip_and_bad_days_are_skipped() = runTest {
         badges.backup = BadgeBackup(
             earned = mapOf("daily_streak" to listOf(LocalDate(2026, 1, 7), LocalDate(2026, 1, 30))),

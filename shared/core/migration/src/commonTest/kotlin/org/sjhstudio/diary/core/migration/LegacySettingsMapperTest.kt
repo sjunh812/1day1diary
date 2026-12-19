@@ -15,6 +15,15 @@ class LegacySettingsMapperTest {
     private fun map(pref: Map<String, Any> = emptyMap(), pref2: Map<String, Any> = emptyMap()) = LegacySettingsMapper.map(pref, pref2)
 
     @Test
+    fun migrated_font_is_only_used_in_compatible_languages() {
+        val previous = map(mapOf("font_key" to 2))
+        assertEquals(DiaryFont.KYOBO_2019, previous.fontFor("ko"))
+        assertEquals(DiaryFont.KYOBO_2019, previous.fontFor("en"))
+        assertEquals(DiaryFont.DEFAULT, previous.fontFor("de"))
+        assertEquals(DiaryFont.SYSTEM, previous.fontFor("zh-Hans"))
+    }
+
+    @Test
     fun font_key_follows_the_table() {
         val expected =
             mapOf(

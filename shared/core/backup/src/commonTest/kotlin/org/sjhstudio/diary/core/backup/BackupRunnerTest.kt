@@ -449,6 +449,19 @@ class BackupRunnerTest {
     }
 
     @Test
+    fun changing_only_one_language_font_triggers_automatic_backup() = runTest {
+        db.entryDao().insertAll(listOf(entry("a", "2026-10-31")))
+        var selected = "system"
+        val backup = runner(settings = { ManifestSettings(font = "pretendard", fontsByLanguage = mapOf("ja" to selected)) })
+        assertIs<BackupOutcome.Done>(backup.run())
+        assertEquals(BackupOutcome.Unchanged, backup.runIfChanged())
+
+        selected = "klee_one"
+        assertIs<BackupOutcome.Done>(backup.runIfChanged())
+        assertEquals(BackupOutcome.Unchanged, backup.runIfChanged())
+    }
+
+    @Test
     fun a_new_entry_runs_again() = runTest {
         db.entryDao().insertAll(listOf(entry("a", "2026-10-31")))
         runner().run()

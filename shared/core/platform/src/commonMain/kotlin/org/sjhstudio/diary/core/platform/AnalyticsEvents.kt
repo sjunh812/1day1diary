@@ -53,6 +53,7 @@ object AnalyticsEvents {
             "WriteConvenienceKey",
             "MigrationReportKey",
             "LicensesKey",
+            "DeveloperKey",
             "FontLicenseKey",
             "LibraryLicenseKey",
             "EntryDetailKey",

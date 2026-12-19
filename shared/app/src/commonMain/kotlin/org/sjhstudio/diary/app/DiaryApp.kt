@@ -44,7 +44,7 @@ import org.sjhstudio.diary.core.ui.rememberThemeBrand
 
 /** 고른 글꼴은 앱 전체에 씀(헌법 V). 기본 글꼴이면 null이라 테마가 언어에 맞는 글꼴을 고름 */
 @Composable
-private fun chosenTypeface(font: DiaryFont): DiaryTypeface? {
+fun chosenTypeface(font: DiaryFont): DiaryTypeface? {
     val installer = koinInject<FontInstaller>()
     val changes by installer.changes.collectAsStateWithLifecycle()
     // 화면 스레드에서 파일을 보지 않음. 시작 때 확인해 둔 값을 먼저 쓰고, 글꼴이나 받은 파일이 바뀌면 뒤에서 확인

@@ -7,7 +7,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryArtSize
 import org.sjhstudio.diary.core.ui.DiaryLottie
 import org.sjhstudio.diary.feature.welcome.resources.Res
 
-internal enum class OnboardingArt(val file: String, val frames: Int) {
+enum class OnboardingArt(val file: String, val frames: Int) {
     JOURNAL("onboarding_journal.json", 111),
     ALBUM("onboarding_album.json", 110),
     MONTH("onboarding_month.json", 106),
@@ -19,7 +19,7 @@ internal enum class OnboardingArt(val file: String, val frames: Int) {
 }
 
 @Composable
-internal fun OnboardingIllustration(art: OnboardingArt, active: Boolean, modifier: Modifier = Modifier) {
+fun OnboardingIllustration(art: OnboardingArt, active: Boolean, modifier: Modifier = Modifier) {
     DiaryLottie(
         read = { Res.readBytes("files/${art.file}") },
         millis = (art.frames * 1_000 + 15) / 30,

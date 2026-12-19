@@ -34,6 +34,30 @@ import org.sjhstudio.diary.feature.welcome.resources.onboarding_weather_title
 
 @OptIn(ExperimentalTestApi::class)
 class OnboardingScreenUiTest {
+    @Test
+    fun preview_opens_the_requested_page_and_limits_it_to_the_selected_layout() = runComposeUiTest {
+        val wide = mutableStateOf(true)
+        var tablet = ""
+        var trash = ""
+        var start = ""
+        var finished = 0
+        setContent {
+            tablet = stringResource(Res.string.onboarding_tablet_title)
+            trash = stringResource(Res.string.onboarding_trash_title)
+            start = stringResource(Res.string.onboarding_start)
+            DiaryTheme(darkTheme = true) {
+                OnboardingScreen(true, { finished++ }, Modifier.requiredWidth(390.dp), initialPage = 5, includeTablet = wide.value)
+            }
+        }
+        onNode(hasText(tablet)).assertExists()
+        runOnIdle { wide.value = false }
+        waitForIdle()
+        onNode(hasText(tablet)).assertDoesNotExist()
+        onNode(hasText(trash)).assertExists()
+        onNode(hasText(start)).performClick()
+        runOnIdle { assertEquals(1, finished) }
+    }
+
     private fun goesThrough(updated: Boolean, wide: Boolean) = runComposeUiTest {
         val width = mutableStateOf(if (wide) 840.dp else 839.dp)
         var next = ""

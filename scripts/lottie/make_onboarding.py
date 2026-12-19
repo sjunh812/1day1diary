@@ -175,8 +175,8 @@ def restored_check(cx, cy, r, comp):
         [
             group(
                 [
-                    path("M 20 6 L 9 17 L 4 12", r / 16 * 0.67, cx - r / 16 * 8, cy - r / 16 * 8),
-                    stroke("@onAccent", 2.2),
+                    path("M -6 0 L -2 4 L 6 -4", r / 12, cx, cy),
+                    stroke("@onAccent", 2.4),
                 ]
             ),
             group([ellipse(cx, cy, r), fill("@accent")]),
@@ -395,8 +395,8 @@ def album():
             scale1 = scale((a, 100), (a + 5, 96), (a + 11, 100), (68, 100), (93, 125))
             c.layer(
                 "고른 사진",
-                [line("M -4 0 L -1 3 L 5 -3", "onAccent", 1.9), disc(0, 0, 9, "accent")],
-                pos=xy((31, x + 30, 71), (49, x + 134, 71)),
+                [line("M -4.5 0 L -1.5 3 L 4.5 -3", "onAccent", 1.9), disc(0, 0, 9, "accent")],
+                pos=xy((31, x + 29, 71), (49, x + 133, 71)),
                 scale=scale((a, 0), (a + 7, 100)),
                 opacity=keys([(61, 100), (68, 0)]),
             )
@@ -404,7 +404,7 @@ def album():
             scale1 = static([100, 100, 100])
         c.layer(
             "사진",
-            picture([0, 2, 1, 3][i]) + [box(0, 0, 96, 104, 11, "surface")],
+            picture([0, 2, 1, 3][i]) + [box(0, 0, 96, 104, 11, "line")],
             pos=p,
             scale=scale1,
             rotation=keys([(68, 0), (93, angle)], EASE),
@@ -468,14 +468,14 @@ def weather():
     # 아이콘에서 줄로 시선을 옮긴다.
     cloud = group([path(CLOUD, 1.5, -14, -8), fill("@weatherCloud")])
     c.layer(
-        "날씨", [cloud, disc(-4, -5, 12, "moodB")], pos=xy((9, 47, 69), (30, 85, 69)), scale=scale((9, 142), (30, 100))
+        "날씨", [cloud, disc(-4, -5, 12, "moodB")], pos=xy((9, 68, 69), (30, 85, 69)), scale=scale((9, 110), (30, 100))
     )
     pin = [
         disc(0, -4, 4, "sunken"),
         area("M 0 15 C -3 11 -11 3 -11 -4 C -11 -19 11 -19 11 -4 C 11 3 3 11 0 15 Z", "accentText", 82),
     ]
-    c.layer("장소", pin, pos=xy((40, 50, 139), (60, 88, 135), (66, 88, 139)), scale=scale((40, 139), (60, 100)))
-    for y, a, w in [(69, 28, 72), (139, 63, 92)]:
+    c.layer("장소", pin, pos=xy((40, 71, 139), (60, 88, 135), (66, 88, 139)), scale=scale((40, 110), (60, 100)))
+    for y, a, w, start, end in [(69, 28, 72, 9, 30), (139, 63, 92, 40, 60)]:
         c.layer(
             "자동 입력",
             [line("M 0 0 L " + str(w) + " 0", "textTertiary", 5, 54)],
@@ -487,7 +487,7 @@ def weather():
             "입력칸",
             [box(0, 0, 176, 54, 15, "sunken")],
             pos=static(pos(144, y)),
-            scale=keys([(a - 19, [144, 108, 100]), (a + 2, [100, 100, 100])], EASE),
+            scale=keys([(start, [120, 100, 100]), (end, [100, 100, 100])], EASE),
         )
     c.save()
 

@@ -50,6 +50,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.LightSheetPanel
 import org.sjhstudio.diary.core.designsystem.theme.LocalDiaryColors
 import org.sjhstudio.diary.core.designsystem.theme.okLchToRgb
 import org.sjhstudio.diary.core.designsystem.theme.toOkLch
@@ -277,6 +278,7 @@ internal fun DiaryColors.sheetColors(dark: Boolean): DiaryColors {
         line = modalLine,
         lineStrong = textPrimary.copy(alpha = 0.26f),
         sunken = raised,
+        sheetPanel = if (dark) raised else LightSheetPanel,
         textSecondary = lerp(textSecondary, textPrimary, descriptionInk),
         accentIcon = accentText.sheetTone(dark, icon = true),
         accentText = accentText.sheetTone(dark)

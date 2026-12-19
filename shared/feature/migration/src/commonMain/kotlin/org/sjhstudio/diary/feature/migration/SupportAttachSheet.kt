@@ -50,7 +50,7 @@ fun SupportAttachSheet(onDismiss: () -> Unit, onContactWithout: () -> Unit, onCo
                 Modifier
                     .fillMaxWidth()
                     .clip(DiaryShapes.r16)
-                    .background(colors.sunken)
+                    .background(colors.sheetPanel)
                     .padding(DiarySpacing.x5),
             verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
         ) {

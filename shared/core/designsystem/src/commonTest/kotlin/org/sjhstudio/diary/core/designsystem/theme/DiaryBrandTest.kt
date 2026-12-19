@@ -9,6 +9,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.sjhstudio.diary.core.designsystem.component.TOAST_OPACITY
 import org.sjhstudio.diary.core.designsystem.component.WRITE_TINT
+import org.sjhstudio.diary.core.designsystem.component.dialogColors
+import org.sjhstudio.diary.core.designsystem.component.dialogTint
 import org.sjhstudio.diary.core.designsystem.component.selectedFilterGlass
 import org.sjhstudio.diary.core.designsystem.component.sheetColors
 import org.sjhstudio.diary.core.designsystem.component.sheetTint
@@ -160,8 +162,16 @@ class DiaryBrandTest {
             check(name, mode, "toastAction/toast", c.toastAction, c.toast, BODY)
             check(name, mode, "검색 필터", c.accentText, c.selectedFilterGlass(), BODY)
             val sheet = c.sheetColors(dark)
+            val dialog = c.dialogColors(dark)
+            assertEquals(c.surfaceCard, c.celebrationArt)
+            assertEquals(c.sunken, c.sheetPanel)
+            check(name, mode, "시트 카드 설명", sheet.textSecondary, sheet.sheetPanel, BODY)
             for (photo in listOf(Color.White, Color.Black)) {
                 val glass = c.sheetTint(dark).compositeOver(photo)
+                val backdrop = c.dialogTint(dark).compositeOver(photo)
+                // 흰 사진과 검은 사진이 비칠 때도 그림 칸과 바탕이 구분되는지 확인
+                check(name, mode, "축하 그림", dialog.celebrationArt, backdrop, if (dark) 1.08 else 1.02)
+                check(name, mode, "시트 카드", sheet.sheetPanel, glass, 1.04)
                 check(name, mode, "시트 체크", sheet.accentIcon, glass, LARGE)
                 check(name, mode, "시트 동작", sheet.accentText, glass, BODY)
                 check(name, mode, "시트 삭제", sheet.danger, glass, BODY)

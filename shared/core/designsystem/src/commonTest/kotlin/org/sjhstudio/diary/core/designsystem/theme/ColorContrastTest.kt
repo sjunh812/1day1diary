@@ -42,6 +42,18 @@ class ColorContrastTest {
     }
 
     @Test
+    fun lavender_cards_use_their_own_tones_without_recoloring_controls() {
+        val light = diaryColors(false)
+        val dark = diaryColors(true)
+        assertEquals(Color(0xFFEAE7F8), light.dialogColors(false).celebrationArt)
+        assertEquals(Color(0xFF434555), dark.dialogColors(true).celebrationArt)
+        assertEquals(Color(0xFFE9EBEE), light.sheetColors(false).sheetPanel)
+        assertEquals(dark.raised, dark.sheetColors(true).sheetPanel)
+        assertEquals(light.raised, light.sheetColors(false).sunken)
+        assertEquals(LightDialogButton, light.dialogColors(false).sunken)
+    }
+
+    @Test
     fun dialog_and_sheet_dim_the_background_equally() {
         for (dark in listOf(false, true)) {
             val base = diaryColors(dark)

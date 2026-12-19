@@ -194,7 +194,7 @@ private fun Stat(label: String, days: Int, modifier: Modifier = Modifier) {
     Column(
         modifier
             .clip(DiaryShapes.r16)
-            .background(colors.sunken)
+            .background(colors.sheetPanel)
             .clearAndSetSemantics { contentDescription = "$label, $value" }
             .padding(horizontal = DiarySpacing.x4, vertical = DiarySpacing.x3_5),
         verticalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5)

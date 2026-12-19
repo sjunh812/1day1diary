@@ -167,7 +167,7 @@ private fun TitleField(initial: String, hint: String, onChange: (String) -> Unit
             .fillMaxWidth()
             .heightIn(min = DiarySpacing.minTouchTarget)
             .clip(DiaryShapes.r12)
-            .background(colors.sunken)
+            .background(colors.sheetPanel)
             .padding(horizontal = DiarySpacing.x4),
         contentAlignment = Alignment.CenterStart
     ) {

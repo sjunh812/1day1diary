@@ -69,7 +69,7 @@ class MoodThemePreviewTest {
             onNodeWithText(tag).assertDoesNotExist()
             body
         }
-        assertTrue(button.getUnclippedBoundsInRoot().top > last.bottom)
+        assertTrue((button.getUnclippedBoundsInRoot().top - last.bottom).value >= 23.5f)
         button.performScrollTo().performClick()
         waitForIdle()
         assertEquals(1, purchases)

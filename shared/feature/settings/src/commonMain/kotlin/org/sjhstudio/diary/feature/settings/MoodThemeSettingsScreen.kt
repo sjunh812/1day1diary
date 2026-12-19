@@ -153,9 +153,9 @@ private fun ThemeOptions(theme: MoodTheme, look: MoodLook, onSticker: (Boolean) 
 private fun MoodThemePreviewSheet(theme: MoodTheme, look: MoodLook, onPlus: () -> Unit, onDismiss: () -> Unit) {
     DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(theme.label())) {
         // 제목 줄 아래 기본 여백 10에 6을 더해 그림까지 16을 띄운다.
-        Column(Modifier.fillMaxWidth().padding(top = DiarySpacing.x1_5), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
+        Column(Modifier.fillMaxWidth().padding(top = DiarySpacing.x1_5), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)) {
             CompositionLocalProvider(LocalMoodLook provides ShownMoodLook(theme, look.sticker, look.hair, look.skin, look.glasses)) {
-                MoodThemeFaces(Modifier.align(Alignment.CenterHorizontally).padding(bottom = DiarySpacing.x2))
+                MoodThemeFaces(Modifier.align(Alignment.CenterHorizontally))
             }
             Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
                 PhraseText(

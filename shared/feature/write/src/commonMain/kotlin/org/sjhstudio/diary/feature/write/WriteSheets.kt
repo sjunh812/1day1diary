@@ -295,7 +295,7 @@ private fun PlaceField(text: TextFieldState, finding: Boolean, findingText: Stri
             .fillMaxWidth()
             .heightIn(min = DiarySpacing.minTouchTarget)
             .clip(DiaryShapes.r12)
-            .background(colors.sunken)
+            .background(colors.sheetPanel)
             .padding(start = DiarySpacing.x4, end = DiarySpacing.x2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
@@ -415,7 +415,7 @@ internal fun ResumeSheet(offer: ResumeOffer, onContinue: () -> Unit, onFresh: ()
             BasicText(
                 // 목록 앞뒤에 생기는 빈 줄은 미리보기에서 줄여 세 줄 안에 글이 더 보이게 함
                 Checklist.forPreview(offer.preview),
-                modifier = Modifier.fillMaxWidth().clip(DiaryShapes.r12).background(colors.sunken).padding(DiarySpacing.x4),
+                modifier = Modifier.fillMaxWidth().clip(DiaryShapes.r12).background(colors.sheetPanel).padding(DiarySpacing.x4),
                 style = DiaryTheme.typography.body.copy(color = colors.textPrimary),
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis

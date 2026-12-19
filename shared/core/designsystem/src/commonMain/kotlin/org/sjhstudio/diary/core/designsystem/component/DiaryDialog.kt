@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -30,6 +31,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LightDialogButton
 import org.sjhstudio.diary.core.designsystem.theme.LightDialogTint
+import org.sjhstudio.diary.core.designsystem.theme.LightSheetPanel
 import org.sjhstudio.diary.core.designsystem.theme.LocalDiaryColors
 
 /**
@@ -153,4 +155,11 @@ internal expect fun ApplyDialogDim(amount: Float)
 
 internal fun DiaryColors.dialogTint(dark: Boolean) = if (dark) sheetTint(true) else LightDialogTint
 
-internal fun DiaryColors.dialogColors(dark: Boolean): DiaryColors = sheetColors(dark).copy(sunken = if (dark) raised else LightDialogButton)
+internal fun DiaryColors.dialogColors(dark: Boolean): DiaryColors = sheetColors(dark).copy(
+    sunken = if (dark) raised else LightDialogButton,
+    celebrationArt = if (dark) {
+        accentText.copy(alpha = 0.08f).compositeOver(raised)
+    } else {
+        selected.copy(alpha = 0.6f).compositeOver(LightSheetPanel)
+    }
+)

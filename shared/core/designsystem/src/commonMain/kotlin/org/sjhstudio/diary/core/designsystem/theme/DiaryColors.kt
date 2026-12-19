@@ -101,7 +101,11 @@ data class DiaryColors(
     /** 일기 본문 글자색(contracts/rich-text-html.md) */
     val ink: DiaryInkColors,
     /** 일기 본문 형광펜 */
-    val mark: DiaryMarkColors
+    val mark: DiaryMarkColors,
+    /** 시트 안의 카드와 입력칸 */
+    val sheetPanel: Color = sunken,
+    /** 배지와 기념일 그림 뒤에 깔리는 색 */
+    val celebrationArt: Color = surfaceCard
 )
 
 @Immutable
@@ -138,6 +142,7 @@ data class DiaryInkColors(
 data class DiaryMarkColors(val yellow: Color, val green: Color, val blue: Color, val purple: Color, val pink: Color)
 
 // iOS 기본 시트와 확인창을 같은 흰 배경 위에서 비교해 정한 라이트 모드 색.
+internal val LightSheetPanel = Color(0xFFE9EBEE)
 internal val LightSheetTint = Color(0xFFF5F5F5).copy(alpha = 0.98f)
 internal val LightDialogTint = Color(0xFFF7F7F7).copy(alpha = 0.97f)
 internal val DarkModalTint = Color(0xFF242426).copy(alpha = 0.90f)
@@ -309,6 +314,7 @@ internal fun DiaryColors.withBrand(brand: BrandTokens): DiaryColors = copy(
     toneGood = brand.accentText,
     selected = brand.selected,
     surfaceCard = brand.surfaceCard,
+    celebrationArt = brand.surfaceCard,
     paper = brand.paper,
     envelopeBody = brand.envelopeBody,
     envelopeFlap = brand.envelopeFlap,

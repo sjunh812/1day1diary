@@ -395,7 +395,7 @@ def album():
             scale1 = scale((a, 100), (a + 5, 96), (a + 11, 100), (68, 100), (93, 125))
             c.layer(
                 "고른 사진",
-                [line("M -4 0 L -1 3 L 5 -3", "onAccent", 1.9), disc(0, 0, 9, "accent"), disc(0, 0, 10.5, "surface")],
+                [line("M -4 0 L -1 3 L 5 -3", "onAccent", 1.9), disc(0, 0, 9, "accent")],
                 pos=xy((31, x + 30, 71), (49, x + 134, 71)),
                 scale=scale((a, 0), (a + 7, 100)),
                 opacity=keys([(61, 100), (68, 0)]),
@@ -404,7 +404,7 @@ def album():
             scale1 = static([100, 100, 100])
         c.layer(
             "사진",
-            picture([0, 2, 1, 3][i]) + [card(0, 0, 96, 104, 11)],
+            picture([0, 2, 1, 3][i]) + [box(0, 0, 96, 104, 11, "surface")],
             pos=p,
             scale=scale1,
             rotation=keys([(68, 0), (93, angle)], EASE),
@@ -484,7 +484,10 @@ def weather():
             opacity=keys([(a, 0), (a + 5, 100)]),
         )
         c.layer(
-            "입력칸", [box(169, y, 176, 54, 15, "sunken")], pos=xy((a - 20, 183, y), (a + 2, 144, y)), anchor=(169, y)
+            "입력칸",
+            [box(0, 0, 176, 54, 15, "sunken")],
+            pos=static(pos(144, y)),
+            scale=keys([(a - 19, [144, 108, 100]), (a + 2, [100, 100, 100])], EASE),
         )
     c.save()
 

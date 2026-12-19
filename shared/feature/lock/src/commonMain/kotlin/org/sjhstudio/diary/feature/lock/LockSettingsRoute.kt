@@ -6,7 +6,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.backhandler.BackHandler
@@ -19,8 +18,6 @@ import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryPinDotsState
 import org.sjhstudio.diary.feature.lock.resources.Res
 import org.sjhstudio.diary.feature.lock.resources.lock_confirm_title
-
-private enum class SettingsStep { Main, ConfirmToDisable, ConfirmToChange, NewPin }
 
 /**
  * 잠금 설정과 그 안의 비밀번호 화면(contracts/lock.md)
@@ -40,7 +37,7 @@ fun LockSettingsRoute(onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val confirmState by confirm.state.collectAsStateWithLifecycle()
     val setupState by setup.state.collectAsStateWithLifecycle()
-    var step by rememberSaveable { mutableStateOf(SettingsStep.Main) }
+    var step by viewModel.step
     // 설정 앱에서 화면 잠금·생체 인증을 바꾸고 돌아올 수 있어 돌아올 때마다 다시 봄
     var biometricStatus by remember(authenticator) { mutableStateOf(authenticator.biometricStatus()) }
     var deviceSecure by remember(authenticator) { mutableStateOf(authenticator.isDeviceSecure()) }

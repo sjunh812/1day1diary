@@ -91,6 +91,7 @@ class AppUpdateRepository(
 
     // 앱으로 돌아올 때가 겹쳐도 한 번에 하나만 물음
     private val refreshing = Mutex()
+    private val actions = Mutex()
 
     /** 설정 줄이 보는 상태. 닫은 버전도 그대로 보임 */
     val notice: StateFlow<UpdateNotice> = combine(
@@ -138,23 +139,31 @@ class AppUpdateRepository(
 
     /** 앱을 열거나 돌아올 때 */
     suspend fun refresh() {
-        refreshing.withLock { refreshLocked() }
+        refreshing.withLock { refreshCurrent() }
     }
 
     /** 예시를 바꿔도 실제 설치 진행과 완료 알림은 계속 받는다. */
     suspend fun switchSource(real: Boolean, change: suspend () -> Boolean): Boolean = refreshing.withLock {
-        if (real && !installs.previewing) return@withLock !retryNeeded || refreshLocked()
-        if (!orElseOnFailure(false) { change() }) return@withLock false
-        installs.select(store.previewInstalls)
-        refreshLocked()
+        if (real && !installs.previewing) return@withLock !retryNeeded || refreshCurrent()
+        actions.withLock {
+            if (!orElseOnFailure(false) { change() }) return false
+            installs.select(store.previewInstalls)
+        }
+        refreshCurrent()
     }
+
+    // App Store는 다시 묻는 중에도 저장한 카드로 열 수 있다. Play는 방금 확인한 설치 정보로 받기를 시작한다.
+    private suspend fun refreshCurrent(): Boolean =
+        if (store.checkEvery > Duration.ZERO) refreshLocked() else actions.withLock { refreshLocked() }
 
     private suspend fun refreshLocked(): Boolean {
         retryNeeded = true
         try {
             extras.value = orElseOnFailure(Extras()) { readExtras() }
             val prefs = orElseOnFailure(PromptPrefs()) { prompts.current() }
-            val known = prefs.updateKnown?.let(::availableOrNone)
+            val known = prefs.updateKnown?.let { id ->
+                if (id.isNotEmpty() && AppVersion.isNewer(id, store.installed)) StoreCheck.Available(id) else StoreCheck.None
+            }
             val remembers = store.checkEvery > Duration.ZERO
             val checkedAt = prefs.updateCheckedAt
             if (remembers && known != null) {
@@ -206,7 +215,7 @@ class AppUpdateRepository(
     }
 
     /** [업데이트]. 스토어 창을 띄움 */
-    suspend fun start(shown: UpdateNotice.Available): Boolean = refreshing.withLock {
+    suspend fun start(shown: UpdateNotice.Available): Boolean = actions.withLock {
         if (shown != noticeOf(state.value, extras.value)) return@withLock false
         // 실패 표시는 받기가 실제로 시작되면 실시간 알림이 바꿈. 미리 지우면 닫은 버전의 카드가 사라졌다 다시 생김
         // 새로 받으면 받은 뒤 [나중에]로 숨긴 것을 풀어 [다시 시작하기]를 다시 알림
@@ -215,7 +224,7 @@ class AppUpdateRepository(
     }
 
     /** [다시 시작하기] */
-    suspend fun restart(shown: UpdateNotice.Downloaded) = refreshing.withLock {
+    suspend fun restart(shown: UpdateNotice.Downloaded) = actions.withLock {
         if (shown == noticeOf(state.value, extras.value)) quietly { store.restart() }
     }
 
@@ -223,7 +232,7 @@ class AppUpdateRepository(
     fun openStorePage() = quietly { store.openStorePage() }
 
     /** [나중에]. 그 버전은 다시 카드로 알리지 않음. 받은 뒤라면 이번 실행에서만 숨김. 실패 표시도 함께 닫음 */
-    suspend fun dismiss(shown: UpdateNotice) = refreshing.withLock {
+    suspend fun dismiss(shown: UpdateNotice) = actions.withLock {
         val current = state
         if (shown != noticeOf(current.value, extras.value)) return@withLock
         if (shown is UpdateNotice.Downloaded) {
@@ -235,9 +244,6 @@ class AppUpdateRepository(
         current.update { it.copy(step = it.step.takeUnless { step -> step == InstallStep.Failed }, dismissed = id) }
         if (!installs.previewing) quietly { prompts.updateDismissed(id) }
     }
-
-    private fun availableOrNone(known: String): StoreCheck =
-        if (known.isNotEmpty() && AppVersion.isNewer(known, store.installed)) StoreCheck.Available(known) else StoreCheck.None
 
     private fun readExtras(): Extras {
         val minimum = remote.string(KEY_MIN_VERSION)

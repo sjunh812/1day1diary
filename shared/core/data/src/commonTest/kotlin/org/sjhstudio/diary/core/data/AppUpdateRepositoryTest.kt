@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.sjhstudio.diary.core.datastore.PromptStore
 import org.sjhstudio.diary.core.model.AppVersion
@@ -552,6 +553,27 @@ class AppUpdateRepositoryTest {
         val repo = repo(store)
         repo.refresh()
         assertEquals(UpdateNotice.Downloaded("45"), repo.homeCard.first())
+    }
+
+    @Test
+    fun cached_store_card_responds_while_the_store_is_offline() = runTest {
+        val store = FakeStoreUpdates(installed = "2.0.1", checkEvery = 1.days).apply { answer = StoreCheck.Available("2.0.2") }
+        val updates = repo(store)
+        updates.refresh()
+        clock.advance(2.days)
+        val shown = assertIs<UpdateNotice.Available>(updates.homeCard.first())
+        store.hangs = true
+        val refresh = launch { updates.refresh() }
+        runCurrent()
+        assertEquals(2, store.checks)
+        val action = launch { updates.start(shown) }
+        val later = launch { updates.dismiss(shown) }
+        runCurrent()
+        assertEquals(1, store.starts)
+        assertEquals(true, action.isCompleted && later.isCompleted)
+        assertNull(updates.homeCard.first())
+        refresh.join()
+        assertNull(updates.homeCard.first())
     }
 
     @Test

@@ -13,8 +13,8 @@
     <string name="onboarding_album_body">可以把喜歡的照片一起放進同一篇日記。</string>
     <string name="onboarding_month_title">一整個月的心情</string>
     <string name="onboarding_month_body">日曆上的表情會顯示每天記下的心情。</string>
-    <string name="onboarding_drive_title">換手機也能接著寫</string>
-    <string name="onboarding_drive_body">可以在新手機上還原備份到 Google 雲端硬碟的日記和照片。</string>
+    <string name="onboarding_drive_title">換裝置也能接著寫</string>
+    <string name="onboarding_drive_body">可以在新裝置上還原備份到 Google 雲端硬碟的日記和照片。</string>
     <string name="onboarding_backup_title">照片也能一起備份</string>
     <string name="onboarding_backup_body">可以將日記和照片自動備份到 Google 雲端硬碟。</string>
     <string name="onboarding_updated_album_title">一次選取多張照片</string>

@@ -14,7 +14,7 @@
     <string name="onboarding_month_title">ひと月の気分をひと目で</string>
     <string name="onboarding_month_body">カレンダーに、その日選んだ気分が顔のマークで並びます。</string>
     <string name="onboarding_drive_title">機種変更してもそのまま</string>
-    <string name="onboarding_drive_body">Google ドライブにバックアップした日記と写真を新しい端末で復元できます。</string>
+    <string name="onboarding_drive_body">Google ドライブにバックアップした日記と写真を新しいデバイスで復元できます。</string>
     <string name="onboarding_backup_title">写真も一緒にバックアップ</string>
     <string name="onboarding_backup_body">日記と写真を Google ドライブに自動でバックアップできます。</string>
     <string name="onboarding_updated_album_title">写真をまとめて選択</string>

@@ -13,8 +13,8 @@
     <string name="onboarding_album_body">Você pode escolher várias fotos para uma mesma entrada.</string>
     <string name="onboarding_month_title">Seu mês em um só lugar</string>
     <string name="onboarding_month_body">O calendário mostra o humor que você registrou em cada dia.</string>
-    <string name="onboarding_drive_title">Seu diário no celular novo</string>
-    <string name="onboarding_drive_body">Você pode recuperar as entradas e fotos do backup do Google Drive.</string>
+    <string name="onboarding_drive_title">Seu diário no novo dispositivo</string>
+    <string name="onboarding_drive_body">Você pode restaurar as entradas e fotos do backup do Google Drive.</string>
     <string name="onboarding_backup_title">Agora o backup inclui fotos</string>
     <string name="onboarding_backup_body">Você pode fazer backup automático das suas entradas e fotos no Google Drive.</string>
     <string name="onboarding_updated_album_title">Várias fotos de uma vez</string>
@@ -24,7 +24,7 @@
     <string name="onboarding_insight_title">Entradas por humor</string>
     <string name="onboarding_insight_body">Em Insights, você pode ver só as entradas com o humor que escolher.</string>
     <string name="onboarding_trash_title">Apagou sem querer?</string>
-    <string name="onboarding_trash_body">Você tem 30 dias para recuperar as entradas da lixeira.</string>
+    <string name="onboarding_trash_body">Você tem 30 dias para restaurar as entradas da lixeira.</string>
     <string name="onboarding_tablet_title">Mais espaço para ler</string>
     <string name="onboarding_tablet_body">Em telas largas, a lista e a entrada aparecem lado a lado.</string>
     <string name="onboarding_next">Próximo</string>

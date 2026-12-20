@@ -14,7 +14,7 @@
     <string name="onboarding_month_title">Votre mois en un coup d’œil</string>
     <string name="onboarding_month_body">Le calendrier affiche votre humeur pour chaque jour où vous avez écrit.</string>
     <string name="onboarding_drive_title">Votre journal vous suit</string>
-    <string name="onboarding_drive_body">Sur un nouveau téléphone, vous pouvez restaurer vos entrées et photos depuis Google Drive.</string>
+    <string name="onboarding_drive_body">Sur un nouvel appareil, vous pouvez restaurer vos entrées et photos depuis Google Drive.</string>
     <string name="onboarding_backup_title">Vos photos aussi</string>
     <string name="onboarding_backup_body">Vous pouvez sauvegarder automatiquement vos entrées et vos photos sur Google Drive.</string>
     <string name="onboarding_updated_album_title">Plusieurs photos à la fois</string>
@@ -24,7 +24,7 @@
     <string name="onboarding_insight_title">Vos entrées par humeur</string>
     <string name="onboarding_insight_body">Dans Bilan, vous pouvez afficher uniquement les entrées qui correspondent à une humeur.</string>
     <string name="onboarding_trash_title">Une suppression par erreur ?</string>
-    <string name="onboarding_trash_body">Vous avez 30 jours pour récupérer vos entrées dans la corbeille.</string>
+    <string name="onboarding_trash_body">Vous avez 30 jours pour restaurer vos entrées depuis la corbeille.</string>
     <string name="onboarding_tablet_title">Plus de place pour lire</string>
     <string name="onboarding_tablet_body">Sur grand écran, la liste et l’entrée s’affichent côte à côte.</string>
     <string name="onboarding_next">Suivant</string>

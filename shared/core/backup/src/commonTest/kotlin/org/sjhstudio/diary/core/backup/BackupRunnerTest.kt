@@ -662,6 +662,20 @@ class BackupRunnerTest {
     }
 
     @Test
+    fun an_upload_oscillating_between_two_offsets_gives_up() = runTest {
+        largePhoto()
+        val unstable = object : DriveApi by drive {
+            private var attempts = 0
+
+            override suspend fun uploadChunk(session: UploadSession, from: Long, body: Path): ChunkResult {
+                if (++attempts > TOO_MANY_CHUNKS) throw AssertionError("이어 올리기가 끝나지 않는다")
+                return ChunkResult.Progress(if (from == 0L) 1L else 0L)
+            }
+        }
+        assertIs<BackupOutcome.Failed>(runner(unstable).run())
+    }
+
+    @Test
     fun an_upload_that_stops_moving_gives_up() = runTest {
         largePhoto()
 

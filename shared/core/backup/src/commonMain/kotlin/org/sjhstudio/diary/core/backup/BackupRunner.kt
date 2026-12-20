@@ -662,13 +662,16 @@ class BackupRunner(
             var from = 0L
             var restarts = 0
             var stalls = 0
+            var furthest = 0L
             // 드라이브가 끝을 주지 않아도 백업이 잠금을 쥔 채 머물지 않게 횟수 계산
             while (true) {
                 when (val result = drive.uploadChunk(session, from, path)) {
                     is ChunkResult.Done -> return result.file
 
                     is ChunkResult.Progress -> {
-                        stalls = if (result.confirmedBytes > from) 0 else stalls + 1
+                        // 확인 위치가 오르내려도 같은 구간을 끝없이 보내지 않도록 세션의 최댓값과 비교
+                        stalls = if (result.confirmedBytes > furthest) 0 else stalls + 1
+                        furthest = maxOf(furthest, result.confirmedBytes)
                         if (stalls > MAX_STALLS) throw DriveException(BackupFailure.DRIVE_ERROR)
                         from = result.confirmedBytes
                     }
@@ -678,6 +681,8 @@ class BackupRunner(
                         if (++restarts > MAX_RESTARTS) throw DriveException(BackupFailure.DRIVE_ERROR)
                         session = drive.startResumable(meta, size)
                         from = 0
+                        furthest = 0
+                        stalls = 0
                     }
                 }
             }

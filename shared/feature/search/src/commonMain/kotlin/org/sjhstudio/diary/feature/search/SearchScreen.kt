@@ -77,7 +77,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiarySearchField
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
-import org.sjhstudio.diary.core.designsystem.component.glassBarLayer
+import org.sjhstudio.diary.core.designsystem.component.glassContentLayer
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -277,7 +277,9 @@ internal fun SearchScreen(
         bar = {
             // 칩 아래 안쪽 여백을 검색창과 칩 사이와 같은 12로. 칩의 누르는 곳이 이미 6을 차지함
             Column(
-                Modifier.glassBarLayer(sheetOpen).widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth().padding(bottom = DiarySpacing.x1_5)
+                Modifier.glassContentLayer(
+                    sheetOpen
+                ).widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth().padding(bottom = DiarySpacing.x1_5)
             ) {
                 Row(
                     Modifier

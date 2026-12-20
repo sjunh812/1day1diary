@@ -587,7 +587,7 @@ internal class WindowGlass(val source: HazeState, val dark: Boolean, val opaque:
 
 internal val LocalWindowGlass = staticCompositionLocalOf<WindowGlass?> { null }
 
-expect fun Modifier.glassBarLayer(covered: () -> Boolean): Modifier
+expect fun Modifier.glassContentLayer(enabled: () -> Boolean): Modifier
 
 @Composable
 fun DiaryPresentationHost(darkTheme: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {

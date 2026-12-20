@@ -26,7 +26,7 @@ internal actual fun observeOpaqueGlass(): Boolean {
     return reduced
 }
 
-actual fun Modifier.glassBarLayer(covered: () -> Boolean): Modifier = this
+actual fun Modifier.glassContentLayer(enabled: () -> Boolean): Modifier = this
 
 // iOS에서는 시스템이 확인창 뒤의 밝기를 정한다.
 @Composable

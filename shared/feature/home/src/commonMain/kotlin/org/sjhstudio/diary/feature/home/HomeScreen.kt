@@ -56,7 +56,9 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarScaffold
 import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
+import org.sjhstudio.diary.core.designsystem.component.glassContentLayer
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryCollapsingHeaderState
+import org.sjhstudio.diary.core.designsystem.component.rememberOpaqueGlass
 import org.sjhstudio.diary.core.designsystem.component.titleCollapse
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -69,6 +71,7 @@ import org.sjhstudio.diary.core.model.ListStyle
 import org.sjhstudio.diary.core.model.MonthCount
 import org.sjhstudio.diary.core.model.PreviewLength
 import org.sjhstudio.diary.core.model.monthAt
+import org.sjhstudio.diary.core.model.richtext.PreviewText
 import org.sjhstudio.diary.core.ui.ContextTipBar
 import org.sjhstudio.diary.core.ui.DiaryDateFormat
 import org.sjhstudio.diary.core.ui.DiaryDismissSlot
@@ -451,6 +454,8 @@ private fun Feed(
     onOpenClippedRow: () -> Unit
 ) {
     val colors = DiaryTheme.colors
+    // 유리마다 글과 사진을 다시 그리지 않도록 미리보기 한 줄을 합성. 긴 일기 전체는 레이어 크기를 제한할 수 없어 제외
+    val previewLayer = if (rememberOpaqueGlass()) Modifier else Modifier.glassContentLayer { true }
     // 마지막 줄이 쓰기 버튼에 가리지 않게 아래 여백
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -487,7 +492,7 @@ private fun Feed(
                         previewStyle = previewStyle,
                         onPreviewClip = { clipped.value = it },
                         modifier =
-                            Modifier
+                            (if (row.previewLines == PreviewText.UNLIMITED) Modifier else previewLayer)
                                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
                                 .background(if (row.id == selectedId) colors.selected else colors.canvas)
                                 .combinedClickable(

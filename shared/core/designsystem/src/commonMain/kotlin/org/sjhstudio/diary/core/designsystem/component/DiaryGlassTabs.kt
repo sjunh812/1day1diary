@@ -99,7 +99,8 @@ internal fun DiaryGlassTabs(
         // 유리는 모양대로 잘려 알약과 겹쳐 둠
         Box(Modifier.matchParentSize().diaryGlass(shape, colors.surface, TABS_TINT, TabsBlur))
         Pill(slide)
-        Box(Modifier.matchParentSize().hazeSource(cells)) {
+        // 하단 탭의 글자와 아이콘은 목록을 넘겨도 그대로다. 렌즈가 커질 때는 가장자리가 잘리지 않게 따로 그린다.
+        Box(Modifier.matchParentSize().glassContentLayer { !vertical && slide.lens <= 0f }.hazeSource(cells)) {
             TabCells(slide, Modifier.clipToPill(slide, ClipOp.Difference).selectableGroup()) {
                 items.forEachIndexed { index, item ->
                     NavCellContent(

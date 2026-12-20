@@ -13,9 +13,9 @@ import androidx.compose.ui.window.DialogWindowProvider
 @Composable
 internal actual fun observeOpaqueGlass(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
 
-// 시트 뒤의 유리 칩을 매 프레임 다시 그리지 않도록 상단 바만 한 겹으로 합침
-actual fun Modifier.glassBarLayer(covered: () -> Boolean): Modifier = graphicsLayer {
-    compositingStrategy = if (covered()) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+// 유리에 비치는 글과 그림을 다시 그리지 않도록 한 겹으로 합성
+actual fun Modifier.glassContentLayer(enabled: () -> Boolean): Modifier = graphicsLayer {
+    compositingStrategy = if (enabled()) CompositingStrategy.Offscreen else CompositingStrategy.Auto
 }
 
 @Composable

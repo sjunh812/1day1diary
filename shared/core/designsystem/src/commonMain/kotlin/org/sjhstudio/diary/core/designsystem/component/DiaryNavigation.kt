@@ -101,8 +101,8 @@ fun DiaryNavigationRail(
     modifier: Modifier = Modifier,
     header: (@Composable () -> Unit)? = null
 ) {
-    // 밑으로 지나가는 내용이 없어 바탕을 비춤
-    DiaryStillPage(modifier.width(DiaryRailWidth)) {
+    // Android에서 옆 목록을 넘길 때 고정된 레일의 유리와 그림자를 매 프레임 다시 그리지 않는다.
+    DiaryStillPage(modifier.width(DiaryRailWidth).glassContentLayer { true }) {
         Column(
             Modifier
                 .padding(start = RailEdge)

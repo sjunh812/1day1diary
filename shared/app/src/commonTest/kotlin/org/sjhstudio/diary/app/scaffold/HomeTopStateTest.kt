@@ -146,7 +146,7 @@ class HomeTopStateTest {
         store.answer = StoreCheck.Available("45")
         updates.refresh()
         assertEquals(
-            HomeTop.Update(UpdateNotice.Available(required = false, note = ReleaseNote(mapOf("en" to NOTE_TEXT)))),
+            HomeTop.Update(UpdateNotice.Available("45", required = false, note = ReleaseNote(mapOf("en" to NOTE_TEXT)))),
             state.top.value
         )
 

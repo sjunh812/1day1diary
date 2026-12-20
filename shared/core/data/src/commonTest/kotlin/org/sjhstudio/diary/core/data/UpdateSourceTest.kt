@@ -5,9 +5,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -18,6 +21,7 @@ import org.sjhstudio.diary.core.model.UpdateNotice
 import org.sjhstudio.diary.core.testing.FakeStoreUpdates
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class UpdateSourceTest {
     private fun TestScope.repo(store: FakeStoreUpdates) = AppUpdateRepository(
         store = store,
@@ -26,6 +30,33 @@ class UpdateSourceTest {
         versionName = "2.0.1",
         scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
     )
+
+    @Test
+    fun matching_text_does_not_merge_two_store_versions() = runTest {
+        val store = FakeStoreUpdates().apply { answer = StoreCheck.Available("45") }
+        val prompts = PromptStore(InMemoryDataStore(emptyPreferences()))
+        val updates = AppUpdateRepository(store, { "" }, prompts, "2.0.1", backgroundScope)
+        updates.refresh()
+        val first = assertIs<UpdateNotice.Available>(updates.notice.first { it is UpdateNotice.Available })
+        val checking = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        store.duringCheck = {
+            checking.complete(Unit)
+            release.await()
+        }
+        store.answer = StoreCheck.Available("46")
+        val refresh = launch { updates.refresh() }
+        checking.await()
+        val dismiss = launch { updates.dismiss(first) }
+        release.complete(Unit)
+        refresh.join()
+        dismiss.join()
+        assertNull(prompts.prefs.first().updateDismissed)
+        assertEquals(false, updates.start(first))
+        val second = updates.notice.first { it is UpdateNotice.Available && it.version == "46" }
+        updates.dismiss(second)
+        assertEquals("46", prompts.prefs.first().updateDismissed)
+    }
 
     @Test
     fun switching_to_an_unreachable_store_drops_the_preview() = runTest {
@@ -70,8 +101,8 @@ class UpdateSourceTest {
             true
         }
         steps.emit(InstallStep.Failed)
-        assertEquals(UpdateNotice.Downloaded(false), repo.notice.value)
-        assertEquals(UpdateNotice.Downloaded(false), repo.homeCard.first())
+        assertEquals(UpdateNotice.Downloaded("45"), repo.notice.value)
+        assertEquals(UpdateNotice.Downloaded("45"), repo.homeCard.first())
     }
 
     @Test
@@ -85,7 +116,7 @@ class UpdateSourceTest {
             store.answer = null
             true
         }
-        assertEquals(UpdateNotice.Downloaded(false), repo.notice.value)
+        assertEquals(UpdateNotice.Downloaded(), repo.notice.value)
     }
 
     @Test
@@ -149,6 +180,6 @@ class UpdateSourceTest {
             true
         }
         assertNull(repo.homeCard.first())
-        assertEquals(UpdateNotice.Downloaded(), repo.notice.value)
+        assertEquals(UpdateNotice.Downloaded("45"), repo.notice.value)
     }
 }

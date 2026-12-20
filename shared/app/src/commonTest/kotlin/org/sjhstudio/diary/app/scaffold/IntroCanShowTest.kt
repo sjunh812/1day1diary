@@ -11,7 +11,7 @@ class IntroCanShowTest {
     fun it_shows_on_a_clear_home() {
         assertTrue(introCanShow(homeInFront = true, otherSheet = false, top = HomeTop.Empty))
         assertTrue(introCanShow(homeInFront = true, otherSheet = false, top = HomeTop.Feedback))
-        assertTrue(introCanShow(true, false, HomeTop.Update(UpdateNotice.Available(required = false, note = null))))
+        assertTrue(introCanShow(true, false, HomeTop.Update(UpdateNotice.Available("45", required = false, note = null))))
     }
 
     @Test
@@ -25,7 +25,7 @@ class IntroCanShowTest {
 
     @Test
     fun a_required_update_comes_first() {
-        assertFalse(introCanShow(true, false, HomeTop.Update(UpdateNotice.Available(required = true, note = null))))
+        assertFalse(introCanShow(true, false, HomeTop.Update(UpdateNotice.Available("45", required = true, note = null))))
         assertFalse(introCanShow(true, false, HomeTop.Update(UpdateNotice.Downloaded(required = true))))
     }
 }

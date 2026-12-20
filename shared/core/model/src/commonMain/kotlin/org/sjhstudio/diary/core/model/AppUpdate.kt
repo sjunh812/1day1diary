@@ -27,15 +27,17 @@ object AppVersion {
  * id는 Android 버전 코드, iOS 버전 이름
  */
 sealed interface StoreCheck {
+    val id: String? get() = null
+
     data object None : StoreCheck
 
-    data class Available(val id: String) : StoreCheck
+    data class Available(override val id: String) : StoreCheck
 
     /** 앱을 다시 열었을 때 이미 받는 중(Android). 취소·실패하면 [Available]로 내림 */
-    data class Downloading(val id: String, val progress: Float?) : StoreCheck
+    data class Downloading(override val id: String, val progress: Float?) : StoreCheck
 
     /** 받기는 끝났고 다시 시작하면 바뀜(Android) */
-    data class Downloaded(val id: String) : StoreCheck
+    data class Downloaded(override val id: String) : StoreCheck
 }
 
 /** 받기 진행(Android). iOS는 App Store가 받아 앱이 모름 */
@@ -43,6 +45,9 @@ sealed interface InstallStep {
     data class Downloading(val progress: Float?) : InstallStep
 
     data object Downloaded : InstallStep
+
+    /** 설치까지 끝나 안내가 사라짐 */
+    data object Installed : InstallStep
 
     data object Failed : InstallStep
 
@@ -65,11 +70,16 @@ sealed interface UpdateNotice {
     data object None : UpdateNotice
 
     /** [failed]면 받다 실패해 설명이 실패 문구 */
-    data class Available(val required: Boolean, val note: ReleaseNote?, val failed: Boolean = false, val previewId: Long = 0L) :
-        UpdateNotice
+    data class Available(
+        val version: String,
+        val required: Boolean,
+        val note: ReleaseNote?,
+        val failed: Boolean = false,
+        val previewId: Long = 0L
+    ) : UpdateNotice
 
     data class Downloading(val progress: Float?) : UpdateNotice
 
     /** [required]면 꼭 필요한 업데이트라 [나중에]가 없음 */
-    data class Downloaded(val required: Boolean = false, val previewId: Long = 0L) : UpdateNotice
+    data class Downloaded(val version: String? = null, val required: Boolean = false, val previewId: Long = 0L) : UpdateNotice
 }

@@ -123,12 +123,12 @@ class AppUpdateRepository(
                         // 받다 실패한 것도 사용자가 시작한 일이라 닫은 버전이어도 알림
                         // 그 밖에는 업데이트 요약을 넣은 버전만. 설명·이름만 바꾼 판에 기본 문장("오류를 수정")이 나가지 않게
                         is UpdateNotice.Available -> notice.takeIf {
-                            val id = (state.check as? StoreCheck.Available)?.id
+                            val id = notice.version
                             notice.required || notice.failed ||
                                 (notice.note != null && id != prefs.updateDismissed && id != state.dismissed)
                         }
 
-                        is UpdateNotice.Downloaded -> notice.takeUnless { state.laterThisRun && !notice.required }
+                        is UpdateNotice.Downloaded -> notice.takeUnless { state.postponed == notice && !notice.required }
 
                         is UpdateNotice.Downloading -> notice
                     }
@@ -187,13 +187,14 @@ class AppUpdateRepository(
         return when {
             step is InstallStep.Downloading -> UpdateNotice.Downloading(step.progress)
 
-            step == InstallStep.Downloaded -> UpdateNotice.Downloaded(extras.required, state.previewId)
+            step == InstallStep.Downloaded -> UpdateNotice.Downloaded(check.id, extras.required, state.previewId)
 
             check is StoreCheck.Downloading -> UpdateNotice.Downloading(check.progress)
 
-            check is StoreCheck.Downloaded -> UpdateNotice.Downloaded(extras.required, state.previewId)
+            check is StoreCheck.Downloaded -> UpdateNotice.Downloaded(check.id, extras.required, state.previewId)
 
             check is StoreCheck.Available -> UpdateNotice.Available(
+                check.id,
                 extras.required,
                 extras.note,
                 step == InstallStep.Failed,
@@ -209,7 +210,7 @@ class AppUpdateRepository(
         if (shown != noticeOf(state.value, extras.value)) return@withLock false
         // 실패 표시는 받기가 실제로 시작되면 실시간 알림이 바꿈. 미리 지우면 닫은 버전의 카드가 사라졌다 다시 생김
         // 새로 받으면 받은 뒤 [나중에]로 숨긴 것을 풀어 [다시 시작하기]를 다시 알림
-        state.update { it.copy(laterThisRun = false) }
+        state.update { it.copy(postponed = null) }
         orElseOnFailure(false) { store.start() }
     }
 
@@ -226,10 +227,10 @@ class AppUpdateRepository(
         val current = state
         if (shown != noticeOf(current.value, extras.value)) return@withLock
         if (shown is UpdateNotice.Downloaded) {
-            current.update { it.copy(laterThisRun = true) }
+            current.update { it.copy(postponed = shown) }
             return@withLock
         }
-        val id = (current.value.check as? StoreCheck.Available)?.id ?: return@withLock
+        val id = (shown as? UpdateNotice.Available)?.version ?: return@withLock
         // 닫은 버전과 실패 지우기를 한 번에 바꿔 일반 카드가 한순간도 보이지 않음. 저장은 다음 실행을 위해 그 뒤에
         current.update { it.copy(step = it.step.takeUnless { step -> step == InstallStep.Failed }, dismissed = id) }
         if (!installs.previewing) quietly { prompts.updateDismissed(id) }
@@ -294,7 +295,7 @@ class AppUpdateRepository(
      * 받기 상태 한 벌
      * [check]는 앱으로 돌아올 때 스토어에 물은 값, [step]은 앱을 켜 둔 동안 오는 Play 실시간 알림
      * [liveEvents]는 받은 알림 수. 묻는 사이 알림이 왔는지 가림
-     * [laterThisRun]은 이 출처에서 받은 뒤 [나중에]를 누른 상태. 앱을 다시 켜면 다시 알림
+     * [postponed]은 이 출처에서 받은 뒤 [나중에]를 누른 상태. 앱을 다시 켜면 다시 알림
      * [dismissed]는 이번 실행에서 [나중에]로 닫은 버전. 저장한 값보다 먼저 화면에 반영
      */
     private data class InstallState(
@@ -302,11 +303,12 @@ class AppUpdateRepository(
         val step: InstallStep? = null,
         val liveEvents: Int = 0,
         val dismissed: String? = null,
-        val laterThisRun: Boolean = false,
+        val postponed: UpdateNotice.Downloaded? = null,
         val previewId: Long = 0L
     ) {
         // 취소·실패면 물어 둔 받는 중·받음을 그 자리에서 "받을 수 있음"으로 내림. 다시 묻기가 실패해도 남지 않음
         fun on(next: InstallStep): InstallState {
+            if (next == InstallStep.Installed) return InstallState(previewId = previewId, liveEvents = liveEvents + 1)
             val stale = next == InstallStep.Canceled || next == InstallStep.Failed
             val lowered =
                 when {
@@ -320,13 +322,7 @@ class AppUpdateRepository(
 
         // 늦은 답의 받기 상태는 쓰지 않되 버전을 모르면 배움. 그래야 뒤이은 실패·취소를 그 버전으로 알림
         fun learn(result: StoreCheck): InstallState {
-            val id =
-                when (result) {
-                    is StoreCheck.Available -> result.id
-                    is StoreCheck.Downloading -> result.id
-                    is StoreCheck.Downloaded -> result.id
-                    StoreCheck.None -> null
-                }
+            val id = result.id
             return if (check == StoreCheck.None && id != null) copy(check = StoreCheck.Available(id)) else this
         }
 

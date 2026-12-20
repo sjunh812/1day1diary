@@ -53,7 +53,7 @@
 
 ### 글꼴 대응
 
-새 앱 글꼴은 10종이다(`docs/design.md` 일기 본문 글꼴). 코드(`GraphFragment.getCurTypeFace`)로 확인한 `font_key`와 파일 대응, 새 글꼴은 아래와 같다.
+새 앱에서 고를 수 있는 글꼴은 앱 언어에 따라 다르다(`docs/design.md` 일기 본문 글꼴). 코드(`GraphFragment.getCurTypeFace`)로 확인한 `font_key`와 파일 대응, 새 글꼴은 아래와 같다.
 같은 글꼴이 없으면 가장 비슷한 글꼴로 옮기고 처음 열 때 한 번 알린다.
 
 | `font_key` | 지금 파일 | 지금 글꼴 | 새 글꼴 |

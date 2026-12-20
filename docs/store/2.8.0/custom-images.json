@@ -1,0 +1,538 @@
+{
+  "mood/ko": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-3.png",
+      "iphone-large-4.png",
+      "iphone-large-7.png",
+      "iphone-large-5.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png"
+    ],
+    "iphone-medium": [
+      "iphone-3.png",
+      "iphone-4.png",
+      "iphone-7.png",
+      "iphone-5.png",
+      "iphone-1.png",
+      "iphone-2.png"
+    ],
+    "ipad": [
+      "ipad-2.png",
+      "ipad-3.png",
+      "ipad-6.png",
+      "ipad-4.png",
+      "ipad-1.png"
+    ]
+  },
+  "mood/en-US": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-3.png",
+      "iphone-large-4.png",
+      "iphone-large-7.png",
+      "iphone-large-5.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png"
+    ],
+    "iphone-medium": [
+      "iphone-3.png",
+      "iphone-4.png",
+      "iphone-7.png",
+      "iphone-5.png",
+      "iphone-1.png",
+      "iphone-2.png"
+    ],
+    "ipad": [
+      "ipad-2.png",
+      "ipad-3.png",
+      "ipad-6.png",
+      "ipad-4.png",
+      "ipad-1.png"
+    ]
+  },
+  "mood/ja": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-3.png",
+      "iphone-large-4.png",
+      "iphone-large-7.png",
+      "iphone-large-5.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png"
+    ],
+    "iphone-medium": [
+      "iphone-3.png",
+      "iphone-4.png",
+      "iphone-7.png",
+      "iphone-5.png",
+      "iphone-1.png",
+      "iphone-2.png"
+    ],
+    "ipad": [
+      "ipad-2.png",
+      "ipad-3.png",
+      "ipad-6.png",
+      "ipad-4.png",
+      "ipad-1.png"
+    ]
+  },
+  "mood/zh-Hant": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-3.png",
+      "iphone-large-4.png",
+      "iphone-large-7.png",
+      "iphone-large-5.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png"
+    ],
+    "iphone-medium": [
+      "iphone-3.png",
+      "iphone-4.png",
+      "iphone-7.png",
+      "iphone-5.png",
+      "iphone-1.png",
+      "iphone-2.png"
+    ],
+    "ipad": [
+      "ipad-2.png",
+      "ipad-3.png",
+      "ipad-6.png",
+      "ipad-4.png",
+      "ipad-1.png"
+    ]
+  },
+  "mood/es-MX": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-3.png",
+      "iphone-large-4.png",
+      "iphone-large-7.png",
+      "iphone-large-5.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png"
+    ],
+    "iphone-medium": [
+      "iphone-3.png",
+      "iphone-4.png",
+      "iphone-7.png",
+      "iphone-5.png",
+      "iphone-1.png",
+      "iphone-2.png"
+    ],
+    "ipad": [
+      "ipad-2.png",
+      "ipad-3.png",
+      "ipad-6.png",
+      "ipad-4.png",
+      "ipad-1.png"
+    ]
+  },
+  "mood/pt-BR": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-3.png",
+      "iphone-large-4.png",
+      "iphone-large-7.png",
+      "iphone-large-5.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png"
+    ],
+    "iphone-medium": [
+      "iphone-3.png",
+      "iphone-4.png",
+      "iphone-7.png",
+      "iphone-5.png",
+      "iphone-1.png",
+      "iphone-2.png"
+    ],
+    "ipad": [
+      "ipad-2.png",
+      "ipad-3.png",
+      "ipad-6.png",
+      "ipad-4.png",
+      "ipad-1.png"
+    ]
+  },
+  "mood/de-DE": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-3.png",
+      "iphone-large-4.png",
+      "iphone-large-7.png",
+      "iphone-large-5.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png"
+    ],
+    "iphone-medium": [
+      "iphone-3.png",
+      "iphone-4.png",
+      "iphone-7.png",
+      "iphone-5.png",
+      "iphone-1.png",
+      "iphone-2.png"
+    ],
+    "ipad": [
+      "ipad-2.png",
+      "ipad-3.png",
+      "ipad-6.png",
+      "ipad-4.png",
+      "ipad-1.png"
+    ]
+  },
+  "mood/fr-FR": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-3.png",
+      "iphone-large-4.png",
+      "iphone-large-7.png",
+      "iphone-large-5.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png"
+    ],
+    "iphone-medium": [
+      "iphone-3.png",
+      "iphone-4.png",
+      "iphone-7.png",
+      "iphone-5.png",
+      "iphone-1.png",
+      "iphone-2.png"
+    ],
+    "ipad": [
+      "ipad-2.png",
+      "ipad-3.png",
+      "ipad-6.png",
+      "ipad-4.png",
+      "ipad-1.png"
+    ]
+  },
+  "photo/ko": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "photo/en-US": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "photo/ja": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "photo/zh-Hant": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "photo/es-MX": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "photo/pt-BR": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "photo/de-DE": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "photo/fr-FR": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "private/ko": {
+    "header": "header.png",
+    "iphone": [
+      "private-280/iphone-large-lock.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "private-280/iphone-lock.png",
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "private-280/ipad-lock.png",
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "private/en-US": {
+    "header": "header.png",
+    "iphone": [
+      "private-280/iphone-large-lock.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "private-280/iphone-lock.png",
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "private-280/ipad-lock.png",
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "private/ja": {
+    "header": "header.png",
+    "iphone": [
+      "private-280/iphone-large-lock.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "private-280/iphone-lock.png",
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "private-280/ipad-lock.png",
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "private/zh-Hant": {
+    "header": "header.png",
+    "iphone": [
+      "private-280/iphone-large-lock.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "private-280/iphone-lock.png",
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "private-280/ipad-lock.png",
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "private/es-MX": {
+    "header": "header.png",
+    "iphone": [
+      "private-280/iphone-large-lock.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "private-280/iphone-lock.png",
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "private-280/ipad-lock.png",
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "private/pt-BR": {
+    "header": "header.png",
+    "iphone": [
+      "private-280/iphone-large-lock.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "private-280/iphone-lock.png",
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "private-280/ipad-lock.png",
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "private/de-DE": {
+    "header": "header.png",
+    "iphone": [
+      "private-280/iphone-large-lock.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "private-280/iphone-lock.png",
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "private-280/ipad-lock.png",
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "private/fr-FR": {
+    "header": "header.png",
+    "iphone": [
+      "private-280/iphone-large-lock.png",
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "private-280/iphone-lock.png",
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "private-280/ipad-lock.png",
+      "ipad-1.png",
+      "ipad-7.png"
+    ]
+  },
+  "diary/ko": {
+    "header": "header.png",
+    "iphone": [
+      "iphone-large-1.png",
+      "iphone-large-2.png",
+      "iphone-large-3.png",
+      "iphone-large-4.png",
+      "iphone-large-5.png",
+      "iphone-large-6.png",
+      "iphone-large-7.png",
+      "iphone-large-8.png"
+    ],
+    "iphone-medium": [
+      "iphone-1.png",
+      "iphone-2.png",
+      "iphone-3.png",
+      "iphone-4.png",
+      "iphone-5.png",
+      "iphone-6.png",
+      "iphone-7.png",
+      "iphone-8.png"
+    ],
+    "ipad": [
+      "ipad-1.png",
+      "ipad-2.png",
+      "ipad-3.png",
+      "ipad-4.png",
+      "ipad-5.png",
+      "ipad-6.png",
+      "ipad-7.png"
+    ]
+  }
+}

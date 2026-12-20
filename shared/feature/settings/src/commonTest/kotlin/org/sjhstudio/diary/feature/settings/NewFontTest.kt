@@ -32,6 +32,7 @@ class NewFontTest {
             assertTrue(font.namePreview(korean = false) != null, font.id)
         }
         assertEquals("7.4MB", fontDownloadSize(DiaryFont.KYOBO_2019))
-        assertEquals("270KB", fontDownloadSize(DiaryFont.NUNITO))
+        assertEquals("26.2MB", fontDownloadSize(DiaryFont.LXGW_WENKAI_GB))
+        assertEquals("277KB", fontDownloadSize(DiaryFont.NUNITO))
     }
 }

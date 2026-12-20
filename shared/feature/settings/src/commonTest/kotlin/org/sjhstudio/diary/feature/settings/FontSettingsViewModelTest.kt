@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
@@ -191,7 +192,45 @@ class FontSettingsViewModelTest {
         assertEquals(listOf(FontNotice.NotFromStore), notices)
     }
 
+    @Test
+    fun a_font_installed_during_restore_appears_without_reopening_settings() = runTest(dispatcher) {
+        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        advanceUntilIdle()
+        val font = DiaryFont.SEJONG_GEULGGOT
+        installer.downloaded[font.id] = "/fonts/sejong_geulggot.ttf"
+        installer.changes.value++
+        advanceUntilIdle()
+        assertTrue(vm.state.value.isReady(font))
+        installer.downloaded.clear()
+        installer.changes.value++
+        advanceUntilIdle()
+        assertTrue(!vm.state.value.isReady(font))
+    }
+
+    @Test
+    fun a_failed_install_can_be_retried() = runTest(dispatcher) {
+        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        val font = DiaryFont.SEJONG_GEULGGOT
+        installer.fail = true
+        vm.select("ko", font)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.downloading.isEmpty())
+        assertEquals(FontNotice.Failed, vm.notice.first())
+        installer.fail = false
+        vm.select("ko", font)
+        advanceUntilIdle()
+        assertEquals(listOf(font.id, font.id), installer.requested)
+        installer.emit(FontInstallState.Installed("/fonts/sejong_geulggot.ttf"))
+        advanceUntilIdle()
+        assertTrue(vm.state.value.downloading.isEmpty())
+        assertEquals(font, settings.settings.first().fontFor("ko"))
+    }
+
     private class FakeInstaller : FontInstaller {
+        override val changes = MutableStateFlow(0)
+        var fail = false
         val requested = mutableListOf<String>()
         private val results = MutableSharedFlow<FontInstallState>(extraBufferCapacity = 8)
 
@@ -209,6 +248,7 @@ class FontSettingsViewModelTest {
 
         override fun install(id: String): Flow<FontInstallState> {
             requested += id
+            if (fail) error("install")
             var done = false
             return results.takeWhile { !done }.also { }.let { flow ->
                 kotlinx.coroutines.flow.flow {

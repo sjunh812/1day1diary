@@ -108,7 +108,7 @@ private fun FontRow(font: DiaryFont, state: FontUiState, selected: Boolean, new:
         title = {
             // 새로 들어온 글꼴은 옆에 회색 꼬리표. 다음 기능 업데이트 때 저절로 빠짐
             Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f, fill = false)) { FontName(font, name, ready, state.installedPaths[font]) }
+                Box(Modifier.weight(1f, fill = false)) { FontName(font, name) }
                 if (new) DiaryTag(stringResource(Res.string.font_new_tag))
             }
         },
@@ -143,15 +143,12 @@ private fun FontRow(font: DiaryFont, state: FontUiState, selected: Boolean, new:
     )
 }
 
-/**
- * 줄 이름
- * 쓸 수 있는 글꼴은 그 글꼴로 쓰고, 받기 전 글꼴은 그 글꼴로 그린 이름 그림을 글자색으로 물들여 보임
- */
+/** 목록을 열 때마다 글꼴 파일을 모두 읽지 않도록 이름 그림을 사용 */
 @Composable
-private fun FontName(font: DiaryFont, name: String, ready: Boolean, installedPath: String?) {
+private fun FontName(font: DiaryFont, name: String) {
     val colors = DiaryTheme.colors
     val preview = font.namePreview(korean = diaryLanguage() == "ko")
-    if (!ready && preview != null) {
+    if (preview != null) {
         // 이름 그림은 본문 기본 크기(17/28)의 줄 상자. 기기 글자 크기를 따라 같이 커짐
         val height = with(LocalDensity.current) { BodyTextSize.DEFAULT.lineHeightSp.sp.toDp() }
         Image(
@@ -163,9 +160,8 @@ private fun FontName(font: DiaryFont, name: String, ready: Boolean, installedPat
             alignment = Alignment.CenterStart
         )
     } else {
-        val installedFamily = rememberFileFontFamily(installedPath)
         // 그 글꼴의 본문 기본 크기. 앱 글자 스타일은 고른 글꼴에 맞춰 크기가 바뀌어 쓰지 않음
-        val nameStyle = diaryBodyTextStyle(font, BodyTextSize.DEFAULT) { installedFamily }
+        val nameStyle = diaryBodyTextStyle(font, BodyTextSize.DEFAULT) { null }
         BasicText(name, style = nameStyle.copy(color = colors.textPrimary), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

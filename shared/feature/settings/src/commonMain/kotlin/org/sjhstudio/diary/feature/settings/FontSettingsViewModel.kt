@@ -66,8 +66,9 @@ class FontSettingsViewModel(
 
     init {
         viewModelScope.launchSafely {
-            val found = withContext(io) { installedPaths(installer::installedPath) }
-            installed.update { it + found }
+            installer.changes.collect {
+                installed.value = withContext(io) { installedPaths(installer::installedPath) }
+            }
         }
     }
 
@@ -94,7 +95,10 @@ class FontSettingsViewModel(
     private fun download(font: DiaryFont) {
         if (font in downloading.value) return
         downloading.update { it + (font to null) }
-        viewModelScope.launchSafely {
+        viewModelScope.launchSafely(onFailure = {
+            downloading.update { it - font }
+            if (picked == (settings.fontPreferences.language.value to font)) notices.trySend(FontNotice.Failed)
+        }) {
             installer.install(font.id).collect { result ->
                 when (result) {
                     is FontInstallState.Downloading -> downloading.update { it + (font to result.fraction) }

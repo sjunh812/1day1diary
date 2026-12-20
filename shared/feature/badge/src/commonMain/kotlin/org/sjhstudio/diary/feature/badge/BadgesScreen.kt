@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -144,7 +145,7 @@ private fun BadgeGrid(
     Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             state = grid,
-            columns = GridCells.Adaptive(DiaryBadgeSize.gridCellMin),
+            columns = GridCells.Adaptive(DiaryBadgeSize.gridCellMin * LocalDensity.current.fontScale.coerceIn(1f, MAX_CELL_SCALE)),
             modifier = Modifier.fillMaxSize(),
             contentPadding = diaryPageContentPadding(top, horizontal = gutter, bottom = DiarySpacing.x6)
         ) {
@@ -303,7 +304,8 @@ private fun BadgeCell(view: BadgeView, today: LocalDate, formats: CellFormats, o
                 detail.orEmpty(),
                 style = typography.micro.copy(color = colors.textSecondary, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading),
                 minLines = 2,
-                maxLines = 2,
+                maxLines = NAME_LINES,
+                autoSize = shrinkToFit(typography.micro),
                 overflow = TextOverflow.Ellipsis
             )
             return@Column
@@ -373,6 +375,7 @@ internal val BadgeGroup.title: StringResource
 
 /** 모음 칸 이름 줄 수. 긴 언어 큰 글자까지 */
 private const val NAME_LINES = 3
+private const val MAX_CELL_SCALE = 1.5f
 
 /** 모음 칸이 나눠 쓰는 형식기 */
 @Immutable

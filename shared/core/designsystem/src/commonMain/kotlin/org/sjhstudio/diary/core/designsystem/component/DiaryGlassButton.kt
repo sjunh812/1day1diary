@@ -177,10 +177,12 @@ fun DiaryGlassTextButton(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) DiaryIcon(icon, contentDescription = null, tint = tint, size = DiaryIconSize.i16)
+            val style = (if (emphasized) typography.bodyStrong else typography.label).copy(color = tint).fixedLabelStyle()
             BasicText(
                 label,
                 Modifier.weight(1f, fill = false),
-                style = (if (emphasized) typography.bodyStrong else typography.label).copy(color = tint),
+                style = style,
+                autoSize = shrinkToFit(style),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

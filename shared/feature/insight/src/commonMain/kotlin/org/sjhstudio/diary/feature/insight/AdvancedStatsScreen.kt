@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -506,7 +507,8 @@ private fun Habit(habit: RecordHabit) {
             stringResource(Res.string.insight_adv_habit_part) to TileValue(part, number = null)
         )
     Section(Res.string.insight_adv_habit) {
-        tiles.chunked(2).forEach { pair ->
+        val columns = if (LocalDensity.current.fontScale >= SINGLE_COLUMN_SCALE) 1 else 2
+        tiles.chunked(columns).forEach { pair ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
                 pair.forEach { (label, value) -> Tile(label, value, Modifier.weight(1f).fillMaxHeight()) }
             }
@@ -547,3 +549,5 @@ private fun tileText(value: TileValue): AnnotatedString {
 }
 
 private const val UNIT_GAP = 0.5f
+
+private const val SINGLE_COLUMN_SCALE = 1.5f

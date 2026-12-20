@@ -392,6 +392,7 @@ private fun TitleBlock(title: String, description: String?, badge: String?, modi
                 text = title,
                 modifier = Modifier.weight(1f, fill = false),
                 style = DiaryTheme.typography.reading.copy(color = colors.textPrimary),
+                autoSize = shrinkToFit(DiaryTheme.typography.reading),
                 maxLines = TITLE_MAX_LINES,
                 overflow = TextOverflow.Ellipsis
             )

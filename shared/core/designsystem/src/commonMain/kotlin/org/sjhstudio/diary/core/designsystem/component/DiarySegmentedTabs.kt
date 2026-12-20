@@ -113,6 +113,7 @@ private fun BoxScope.Handle(slide: PillSlide) {
 @Composable
 private fun SegmentLabel(label: String, style: TextStyle, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxHeight().padding(horizontal = DiarySpacing.x1), contentAlignment = Alignment.Center) {
-        BasicText(label, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = shrinkToFit(style))
+        val fitted = style.fixedLabelStyle()
+        BasicText(label, style = fitted, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = shrinkToFit(fitted))
     }
 }

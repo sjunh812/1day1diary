@@ -94,6 +94,8 @@ import org.sjhstudio.diary.core.designsystem.component.diaryLargeTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryTouchOutset
+import org.sjhstudio.diary.core.designsystem.component.fixedLabelStyle
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.component.titleCollapse
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.CenteredLineBreak
@@ -455,7 +457,7 @@ private fun PeriodLabel(label: String) {
     val iconSize = with(LocalDensity.current) { (DiaryIconSize.i16 + DiarySpacing.x1).toSp() }
     val text =
         buildAnnotatedString {
-            append(label)
+            append(label.replace('\u00A0', ' '))
             // 화살표만 다음 줄로 떨어지지 않게 마지막 낱말에 붙임
             append(WORD_JOINER)
             appendInlineContent(CHEVRON_ID, " ")
@@ -477,6 +479,7 @@ private fun PeriodLabel(label: String) {
             lineBreak = CenteredLineBreak
         ),
         inlineContent = inline,
+        autoSize = shrinkToFit(DiaryTheme.typography.headline),
         maxLines = 2,
         overflow = TextOverflow.Ellipsis
     )
@@ -672,6 +675,7 @@ private fun MoodFlow(period: StatsPeriod, days: List<DayMood>, dates: DiaryDateF
         Spacer(Modifier.height(DiarySpacing.x3))
         // 줄 사이를 얼굴·이름 사이보다 넓혀 이름이 어느 얼굴 것인지 헷갈리지 않게
         Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
+            val labelStyle = DiaryTheme.typography.micro.copy(color = colors.textSecondary).fixedLabelStyle()
             val buckets = remember(period, days) { moodBuckets(period, days) }
             val columns = if (period is StatsPeriod.Year || period == StatsPeriod.All) WIDE_COLUMNS else buckets.size
             for (row in buckets.chunked(columns)) {
@@ -702,7 +706,9 @@ private fun MoodFlow(period: StatsPeriod, days: List<DayMood>, dates: DiaryDateF
                             }
                             BasicText(
                                 slotLabel(bucket.slot, dates),
-                                style = DiaryTheme.typography.micro.copy(color = colors.textSecondary),
+                                modifier = Modifier.padding(horizontal = DiarySpacing.x1),
+                                autoSize = shrinkToFit(labelStyle),
+                                style = labelStyle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

@@ -191,7 +191,7 @@ private fun SmallTitle(title: String, onClick: (() -> Unit)?, modifier: Modifier
         BasicText(
             title,
             modifier = Modifier.weight(1f, fill = false),
-            style = DiaryTheme.typography.headline.copy(color = colors.textPrimary),
+            style = DiaryTheme.typography.headline.copy(color = colors.textPrimary).fixedLabelStyle(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

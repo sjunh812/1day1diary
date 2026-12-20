@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -75,7 +76,7 @@ class MergedEntryRetryTest {
 
                 val added = env.runner(versionCode = 38).retryPartial(db)
 
-                assertEquals(first.report.entriesUnreadable, added)
+                assertEquals(PartialRetry.Added(first.report.entriesUnreadable), added)
                 assertNull(db.entryDao().getByLegacyId(1))
                 assertEquals(1_999, db.entryDao().countAll())
             } finally {
@@ -225,7 +226,7 @@ class MergedEntryRetryTest {
 
                 db.entryDao().deletePermanently(same.id)
                 dir.fs.copy(healthy, env.paths.snapshotDir / "note.db")
-                assertEquals(500 - readable.size, env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(PartialRetry.Added(500 - readable.size), env.runner(versionCode = 38).retryPartial(db))
                 assertEquals(500, db.entryDao().countAll())
                 assertNull(db.entryDao().getByLegacyId(1))
                 assertNull(db.entryDao().get(other.id)?.legacyId)
@@ -304,11 +305,14 @@ class MergedEntryRetryTest {
                 db.entryDao().insertAll(listOf(env.mergedFromOtherPhone(2, "2020-05-05 08:00:00", "다른 기기 일기").asEntity()))
                 db.backupDao().updateEntry(moved.copy(plainText = "고친 글", bodyHtml = "<p>고친 글</p>"))
 
+                // 공간이 모자라면 아무것도 더하지 않고 얼마나 모자란지 알림. 상태를 두어 다음에 다시 읽음
                 env.free = 0
-                assertEquals(0, env.runner(versionCode = 38).retryPartial(db))
+                val short = assertIs<PartialRetry.NoSpace>(env.runner(versionCode = 38).retryPartial(db))
+                assertTrue(short.bytesShort > 0)
+                assertEquals(2, db.entryDao().countAll())
                 assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
                 env.free = Long.MAX_VALUE
-                assertEquals(1, env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(PartialRetry.Added(1), env.runner(versionCode = 38).retryPartial(db))
 
                 assertEquals(3, db.entryDao().countAll())
                 assertEquals("고친 글", db.entryDao().getByLegacyId(1)?.plainText)

@@ -47,6 +47,36 @@ class MigrationFollowUpTest {
         }
     }
 
+    /** 일부만 옮긴 기기에서 사진을 옮길 공간이 모자라면 조용히 0편으로 넘기지 않고 모자란 양을 알림 */
+    @Test
+    fun follow_up_reports_a_space_shortage_instead_of_nothing() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val photo = env.photo("b.png", byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 1, 2, 3))
+            LegacyFixtures.create(
+                env.legacy.noteDb,
+                listOf(
+                    LegacyFixtures.Row("2024-01-01 10:00:00", contents = "첫째"),
+                    LegacyFixtures.Row("2024-01-02 10:00:00", contents = "둘째", picture = photo.toString())
+                )
+            ).close()
+            assertIs<MigrationResult.Finished>(env.runner(events = env.onVerifying { env.breakFingerprintOf(photo) }).run())
+            env.restoreFingerprintOf(photo)
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                env.free = 0
+                val result = MigrationFollowUp(env.runner(versionCode = 38), backgroundScope) { db }.run()
+
+                assertEquals(0, result.entriesRecovered)
+                assertTrue(result.bytesShort > 0)
+                assertEquals(1, db.entryDao().countAll())
+                assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
+            } finally {
+                db.close()
+            }
+        }
+    }
+
     /** 찾는 동안 사용자가 바꾼 사진 순서를 옛 순서로 덮지 않음 */
     @Test
     fun found_photos_keep_the_order_changed_meanwhile() = runTest {

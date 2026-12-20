@@ -14,7 +14,7 @@ class OneAtATimeMigration(private val inner: LegacyMigration) : LegacyMigration 
 
     override suspend fun run(): MigrationResult = lock.withLock { inner.run() }
 
-    override suspend fun retryPartial(db: DiaryDatabase): Int? = lock.withLock { inner.retryPartial(db) }
+    override suspend fun retryPartial(db: DiaryDatabase): PartialRetry? = lock.withLock { inner.retryPartial(db) }
 
     override suspend fun retryDeferred(db: DiaryDatabase, onlyAfterUpdate: Boolean): MigrationResult =
         lock.withLock { inner.retryDeferred(db, onlyAfterUpdate) }

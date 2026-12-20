@@ -40,9 +40,9 @@ interface LegacyMigration : MigrationQueries {
 
     /**
      * 일부만 옮겨진 기기에서 앱 업데이트 뒤 한 번 못 읽은 일기를 다시 읽음
-     * 더한 일기 수, 때가 아니면 null
+     * 때가 아니면 null
      */
-    suspend fun retryPartial(db: DiaryDatabase): Int?
+    suspend fun retryPartial(db: DiaryDatabase): PartialRetry?
 
     /**
      * 실패 화면의 새 일기부터 쓰기
@@ -74,6 +74,18 @@ interface LegacyMigration : MigrationQueries {
     suspend fun cleanUpSupportFiles(): Boolean = false
 }
 
+/** 일부만 옮겨진 기기에서 못 읽은 일기를 다시 읽은 결과 */
+sealed interface PartialRetry {
+    /** 더한 일기 수 */
+    data class Added(val entries: Int) : PartialRetry
+
+    /**
+     * 사진을 옮길 공간이 [bytesShort]만큼 모자라 멈춤
+     * 상태를 그대로 두어 앱을 다시 열 때 다시 읽음
+     */
+    data class NoSpace(val bytesShort: Long) : PartialRetry
+}
+
 /** 옛 앱이 없는 플랫폼(iOS)과 새 설치 */
 object NoLegacyMigration : LegacyMigration {
     override val progress: StateFlow<MigrationProgress> = MutableStateFlow(MigrationProgress(MigrationStep.NOT_STARTED))
@@ -86,7 +98,7 @@ object NoLegacyMigration : LegacyMigration {
 
     override suspend fun run(): MigrationResult = MigrationResult.NoLegacy
 
-    override suspend fun retryPartial(db: DiaryDatabase): Int? = null
+    override suspend fun retryPartial(db: DiaryDatabase): PartialRetry? = null
 
     override suspend fun recheckMissingPhotos(db: DiaryDatabase): Int? = null
 

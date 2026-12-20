@@ -180,13 +180,13 @@ class MigrationRunner(
      * `Partial`인 기기에서 앱 업데이트 뒤 처음 한 번만 못 읽은 일기를 다시 읽음
      * 새 DB를 버리지 않고, 아직 `entry`에 없는 레거시 줄만 더함
      * 그 사이 쓴 일기는 그대로
-     * 더한 줄 수를 돌려줌
+     * 사진을 옮길 공간이 모자라면 아무것도 더하지 않고 상태를 그대로 둠(docs/migration.md 원칙 6)
      * 다시 읽을 때가 아니면 null.
      */
-    override suspend fun retryPartial(db: DiaryDatabase): Int? = withContext(io) {
+    override suspend fun retryPartial(db: DiaryDatabase): PartialRetry? = withContext(io) {
         val state = store.readState()
         if (state.step != MigrationStep.PARTIAL || versionCode <= state.retriedVersionCode) return@withContext null
-        val (notes, summary) = files.readSnapshot() ?: return@withContext 0
+        val (notes, summary) = files.readSnapshot() ?: return@withContext PartialRetry.Added(0)
         // 이미 옮긴 일기는 사용자가 고쳤을 수 있어 글은 견주지 않음
         // 옮긴 뒤 완전히 삭제한 일기는 표에 없어도 못 옮긴 일기가 아님
         val known = moved.read()
@@ -195,7 +195,8 @@ class MigrationRunner(
         var leftOut = 0
         if (missing.isNotEmpty()) {
             val fragments = missing.flatMap { PhotoPaths.fragments(it.picture) }
-            if (files.spaceShortage(fragments) > 0) return@withContext 0
+            val shortage = files.spaceShortage(fragments)
+            if (shortage > 0) return@withContext PartialRetry.NoSpace(shortage)
             leftOut = transfer.addVerified(db, notes.size, missing, fragments.size, counts)
         }
         val added = missing.size - leftOut
@@ -218,7 +219,7 @@ class MigrationRunner(
         // 끝까지 돈 뒤에 적음. 도중에 꺼지면 다음에 켤 때 다시 읽음
         val step = if (report.outcome == MigrationOutcome.DONE) MigrationStep.DONE else MigrationStep.PARTIAL
         store.writeState(store.readState().copy(step = step, retriedVersionCode = versionCode, updatedAt = clock.now()))
-        added
+        PartialRetry.Added(added)
     }
 
     override suspend fun defer() = withContext(io) {

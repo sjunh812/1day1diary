@@ -61,6 +61,17 @@ class MigrationViewModelTest {
         assertEquals(listOf<MigrationNotice>(MigrationNotice.EntriesRecovered(2)), notices)
     }
 
+    /** 예전 일기를 더 옮길 공간이 모자라면 조용히 넘기지 않고 모자란 양을 알림 */
+    @Test
+    fun a_space_shortage_in_the_follow_up_is_told() = runTest(dispatcher) {
+        val vm = MigrationViewModel(NoLegacyMigration, followUp = { FollowUpResult(bytesShort = 1_200) }, background = dispatcher)
+        val notices = mutableListOf<MigrationNotice>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.notices.toList(notices) }
+        advanceUntilIdle()
+        assertEquals(MigrationUiState.Passed, vm.state.value)
+        assertEquals(listOf<MigrationNotice>(MigrationNotice.NoSpace(1_200)), notices)
+    }
+
     /** 방금 옮긴 기기: 결과 화면을 닫은 뒤에야 후속 작업을 하고, 시작하기를 여러 번 눌러도 한 번 */
     @Test
     fun follow_up_waits_for_the_result_screen() = runTest(dispatcher) {

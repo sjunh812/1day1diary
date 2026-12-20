@@ -71,6 +71,9 @@ sealed interface MigrationNotice {
     data class EntriesRecovered(val count: Int) : MigrationNotice
 
     data class PhotosFound(val count: Int) : MigrationNotice
+
+    /** 예전 일기를 더 옮기려면 [bytes]만큼 공간이 더 있어야 함 */
+    data class NoSpace(val bytes: Long) : MigrationNotice
 }
 
 class MigrationViewModel(
@@ -143,6 +146,7 @@ class MigrationViewModel(
                 orElseOnFailure(null) { withContext(background) { followUp() } } ?: return@launchSafely
             if (result.entriesRecovered > 0) _notices.send(MigrationNotice.EntriesRecovered(result.entriesRecovered))
             if (result.photosFound > 0) _notices.send(MigrationNotice.PhotosFound(result.photosFound))
+            if (result.bytesShort > 0) _notices.send(MigrationNotice.NoSpace(result.bytesShort))
         }
     }
 

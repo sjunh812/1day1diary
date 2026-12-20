@@ -7,6 +7,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.sjhstudio.diary.core.database.DiaryDatabase
+import org.sjhstudio.diary.core.model.MigrationFailureKind
 import org.sjhstudio.diary.core.model.MigrationStep
 
 /**
@@ -27,16 +28,19 @@ class MigrationFollowUp(
         migration.cleanUpSupportFiles()
         val step = migration.state().step
         return when (step) {
-            MigrationStep.DEFERRED -> {
-                val result = deferredRetry(onlyAfterUpdate = true).job.await()
-                FollowUpResult(entriesRecovered = (result as? MigrationResult.Finished)?.report?.entriesMigrated ?: 0)
+            MigrationStep.DEFERRED -> when (val result = deferredRetry(onlyAfterUpdate = true).job.await()) {
+                is MigrationResult.Finished -> FollowUpResult(entriesRecovered = result.report.entriesMigrated)
+                is MigrationResult.Failed -> FollowUpResult(bytesShort = result.bytesShort())
+                else -> FollowUpResult()
             }
 
             MigrationStep.DONE, MigrationStep.PARTIAL -> {
                 val db = database()
+                val retried = migration.retryPartial(db)
                 FollowUpResult(
-                    entriesRecovered = migration.retryPartial(db) ?: 0,
-                    photosFound = migration.recheckMissingPhotos(db) ?: 0
+                    entriesRecovered = (retried as? PartialRetry.Added)?.entries ?: 0,
+                    photosFound = migration.recheckMissingPhotos(db) ?: 0,
+                    bytesShort = (retried as? PartialRetry.NoSpace)?.bytesShort ?: 0
                 )
             }
 
@@ -71,10 +75,12 @@ class MigrationFollowUp(
     }
 
     private class RunningRetry(val job: Deferred<MigrationResult>, val onlyAfterUpdate: Boolean)
+
+    private fun MigrationResult.Failed.bytesShort(): Long = if (kind == MigrationFailureKind.NO_SPACE) neededBytes ?: 0 else 0
 }
 
 /**
- * 다시 읽어 더한 일기 수와 다시 찾은 사진 수
+ * 다시 읽어 더한 일기 수, 다시 찾은 사진 수, 예전 일기를 더하지 못한 공간 부족(더 필요한 바이트)
  * 0이면 알리지 않음
  */
-data class FollowUpResult(val entriesRecovered: Int = 0, val photosFound: Int = 0)
+data class FollowUpResult(val entriesRecovered: Int = 0, val photosFound: Int = 0, val bytesShort: Long = 0)

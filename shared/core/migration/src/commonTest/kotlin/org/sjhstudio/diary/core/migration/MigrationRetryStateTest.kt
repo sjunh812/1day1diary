@@ -29,11 +29,11 @@ class MigrationRetryStateTest {
             val db = env.open(env.paths.databasePath.toString())
             try {
                 LegacyFixtures.corruptHeader(snapshot)
-                assertEquals(0, env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(PartialRetry.Added(0), env.runner(versionCode = 38).retryPartial(db))
 
                 dir.fs.delete(snapshot)
                 dir.fs.copy(healthy, snapshot)
-                assertEquals(first.report.entriesUnreadable, env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(PartialRetry.Added(first.report.entriesUnreadable), env.runner(versionCode = 38).retryPartial(db))
                 assertEquals(2_000, db.entryDao().countAll())
                 assertNull(env.runner(versionCode = 38).retryPartial(db))
             } finally {

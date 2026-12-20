@@ -291,7 +291,7 @@ class MigrationRunnerTest {
                 dir.fs.copy(healthy, env.paths.snapshotDir / "note.db")
                 val added = env.runner(versionCode = 38).retryPartial(db)
 
-                assertEquals(first.report.entriesUnreadable, added)
+                assertEquals(PartialRetry.Added(first.report.entriesUnreadable), added)
                 assertEquals(2_001, db.entryDao().countAll())
                 assertTrue(db.entryDao().get("mine") != null)
                 assertEquals(MigrationStep.DONE, env.runner().state().step)
@@ -331,7 +331,7 @@ class MigrationRunnerTest {
             try {
                 assertEquals(1, db.entryDao().countAll())
                 // 다음 버전은 뺀 일기를 다시 읽어 옮김
-                assertEquals(1, env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(PartialRetry.Added(1), env.runner(versionCode = 38).retryPartial(db))
                 assertEquals(2, db.entryDao().countAll())
             } finally {
                 db.close()
@@ -662,7 +662,7 @@ class MigrationRunnerTest {
 
             val db = env.open(env.paths.databasePath.toString())
             try {
-                assertEquals(1, env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(PartialRetry.Added(1), env.runner(versionCode = 38).retryPartial(db))
             } finally {
                 db.close()
             }

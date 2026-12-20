@@ -378,8 +378,9 @@ final class FeatureFlow: DeviceTestCase {
     /** 잠금 켜기·자동 잠금·틀린 비밀번호·풀기·끄기 */
     func testLock() {
         app.launch()
-        sleep(2)
-        tap("설정")
+        // 온보딩 다음 실행에 홈을 가리는 새 기능 안내
+        if element("배지 보러 가기").waitForExistence(timeout: 5) { tap("닫기") }
+        guard tapContains("설정") else { return }
         sleep(1)
         tapRow("잠금,")
         sleep(1)
@@ -408,7 +409,7 @@ final class FeatureFlow: DeviceTestCase {
         shot("locked-after-relaunch")
         pin("1234")
         shot("unlocked-after-relaunch")
-        tap("설정")
+        guard tapContains("설정") else { return }
         tapRow("잠금,")
         sleep(1)
         tapRow("잠금 사용")

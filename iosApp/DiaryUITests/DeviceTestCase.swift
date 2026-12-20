@@ -72,7 +72,7 @@ class DeviceTestCase: XCTestCase {
 
     /** 저장한 일기로 새 배지를 받으면 상세 위에 뜨는 축하 창 */
     func closeBadgeIfShown() {
-        guard element("배지 보러 가기").waitForExistence(timeout: 4) else { return }
+        guard element("배지 보기").waitForExistence(timeout: 4) else { return }
         shot("badge-earned")
         tap("확인")
     }

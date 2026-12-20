@@ -1,0 +1,35 @@
+{
+  "mood": {
+    "ko": "이번 달엔 어떤 기분을 가장 자주 느꼈나요? 15가지 표정으로 기분을 기록하고, 달력에서 한 달을 돌아볼 수 있어요.",
+    "en-US": "How did you feel this month? Choose from 15 moods and see how they change from day to day on your calendar.",
+    "ja": "今月はどんな気分の日が多かったかな。15種類の表情からその日の気分を選ぶと、カレンダーでひと月を振り返れます。",
+    "zh-Hant": "今天過得怎麼樣？從 15 種心情中選一個，月底翻開月曆，就能回顧這個月的心情變化。",
+    "es-MX": "¿Cómo te fue este mes? Elige entre 15 estados de ánimo y mira en el calendario cómo te sentías cada día.",
+    "pt-BR": "Como foi o mês? Escolha entre 15 opções de humor e veja no calendário como você se sentiu a cada dia.",
+    "de-DE": "Wie war dein Monat? Wähle eine von 15 Stimmungen. Im Kalender siehst du, wie du dich an den einzelnen Tagen gefühlt hast.",
+    "fr-FR": "Comment s’est passé votre mois ? Choisissez parmi 15 humeurs et retrouvez sur le calendrier celle que vous avez notée chaque jour."
+  },
+  "photo": {
+    "ko": "사진만으로는 기억하기 어려운 그날의 이야기도 함께 남겨요. 일기 한 편에 사진을 10장까지 무료로 담을 수 있어요.",
+    "en-US": "Keep your photos and the stories behind them together. Add up to 10 photos to each diary entry for free.",
+    "ja": "写真だけでは思い出せない、その日の出来事や気持ちも一緒に。日記1件につき写真を10枚まで無料で添えられます。",
+    "zh-Hant": "把照片和當時的心情寫進同一篇日記。每篇都能免費加入最多 10 張照片。",
+    "es-MX": "Guarda tus fotos junto con la historia de ese día. Puedes añadir hasta 10 fotos por entrada sin pagar.",
+    "pt-BR": "Guarde suas fotos e as histórias por trás delas no mesmo lugar. Cada registro pode ter até 10 fotos de graça.",
+    "de-DE": "Halte fest, was du mit deinen Fotos verbindest. Pro Tagebucheintrag kannst du kostenlos bis zu 10 Fotos hinzufügen.",
+    "fr-FR": "Gardez vos photos et leur histoire au même endroit. Vous pouvez ajouter gratuitement jusqu’à 10 photos par entrée."
+  },
+  "private": {
+    "ko": "나만 읽고 싶은 이야기도 편하게 쓸 수 있어요. 회원가입은 필요 없고, 잠금을 켜두면 비밀번호나 생체인증으로 일기장을 열 수 있어요.",
+    "en-US": "No sign-up needed. You can set a passcode for your diary and use your device’s biometric unlock.",
+    "ja": "会員登録なしで始められる日記帳です。パスコードや生体認証でロックを解除できます。",
+    "zh-Hant": "不用註冊就能開始寫日記。開啟日記鎖後，可以用密碼或生物辨識解鎖。",
+    "es-MX": "Puedes escribir sin registrarte y proteger tu diario con un código o con el desbloqueo biométrico de tu dispositivo.",
+    "pt-BR": "Você pode escrever sem criar conta e usar uma senha ou a biometria do aparelho para abrir seu diário.",
+    "de-DE": "Du brauchst kein Konto, um zu schreiben. Wenn du möchtest, entsperrst du dein Tagebuch mit einem Code oder per Biometrie.",
+    "fr-FR": "Vous pouvez écrire sans créer de compte et déverrouiller votre journal avec un code ou par reconnaissance biométrique."
+  },
+  "diary": {
+    "ko": "좋아하는 글꼴로 일기를 쓰고, 오래 기억하고 싶은 문장엔 형광펜으로 표시할 수 있어요. 자주 읽고 싶은 일기는 즐겨찾기에 모아둘 수 있어요."
+  }
+}

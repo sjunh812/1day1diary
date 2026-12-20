@@ -1,0 +1,63 @@
+<ko-KR>
+[버전 2.8.0]
+• 상단 바와 하단 탭, 안내창에 리퀴드 글라스 효과를 적용했어요.
+• 언어별 맞춤 글꼴을 추가했어요.
+• 앱을 처음 쓰는 분들을 위해 안내 화면을 다듬었어요.
+• 앱 안정성을 개선했어요.
+</ko-KR>
+<en-US>
+[Version 2.8.0]
+• The top bar, tabs and dialogs now have a translucent glass effect.
+• We added fonts tailored to different languages.
+• We’ve updated the welcome screens for first-time users.
+• Improved app stability.
+</en-US>
+<ja-JP>
+[バージョン 2.8.0]
+• 上部のバーや下部のタブ、ダイアログにガラスのような透明感を加えました。
+• 言語に合わせて新しいフォントを追加しました。
+• 初めてお使いになる方向けの案内画面をリニューアルしました。
+• 動作の安定性を改善しました。
+</ja-JP>
+<zh-TW>
+[版本 2.8.0]
+• 頂端列、底部分頁和對話框採用半透明的玻璃效果。
+• 新增適合不同語言的字型。
+• 重新設計了初次使用時的引導畫面。
+• 提升了 App 的穩定性。
+</zh-TW>
+<zh-CN>
+[版本 2.8.0]
+• 顶部栏、底部标签栏和对话框采用了半透明的玻璃效果。
+• 为不同语言新增了适合各自书写习惯的字体。
+• 优化了首次使用时的引导页面。
+• 提升了应用的稳定性。
+</zh-CN>
+<es-419>
+[Versión 2.8.0]
+• Las barras, las pestañas y los cuadros de diálogo ahora tienen un efecto de vidrio translúcido.
+• Añadimos nuevas fuentes para distintos idiomas.
+• Renovamos las pantallas de bienvenida para quienes usan la app por primera vez.
+• Mejoramos la estabilidad de la app.
+</es-419>
+<pt-BR>
+[Versão 2.8.0]
+• As barras, as abas e as caixas de diálogo ganharam um efeito de vidro translúcido.
+• Adicionamos fontes para diferentes idiomas.
+• Melhoramos as telas de boas-vindas para quem está começando a usar o app.
+• Melhoramos a estabilidade do app.
+</pt-BR>
+<de-DE>
+[Version 2.8.0]
+• Leisten, Tabs und Dialogfenster haben jetzt eine dezente Glasoptik.
+• Für verschiedene Sprachen gibt es neue Schriftarten.
+• Wir haben die Einführung für den ersten Start der App überarbeitet.
+• Die App läuft jetzt stabiler.
+</de-DE>
+<fr-FR>
+[Version 2.8.0]
+• Les barres, les onglets et les fenêtres de dialogue prennent un aspect de verre dépoli.
+• Nous avons ajouté des polices adaptées à différentes langues.
+• Nous avons revu les écrans d’accueil pour faciliter la première utilisation.
+• L’app est plus stable.
+</fr-FR>

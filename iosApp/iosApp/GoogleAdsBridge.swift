@@ -115,7 +115,7 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
         afterConsentUpdate.append(then)
         guard !consentUpdating else { return }
         consentUpdating = true
-        ConsentInformation.shared.requestConsentInfoUpdate(with: consentParameters()) { _ in
+        ConsentInformation.shared.requestConsentInfoUpdate(with: consentParameters()) { [weak self] _ in
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 consentUpdating = false

@@ -261,8 +261,9 @@ class AdRepository(
         rewardTurn.withLock {
             // 앞서 누른 보기가 이미 보상을 받았으면 또 띄우지 않고 그 결과를 알림
             if (rewarded(store.prefs.first().rewardUntil)) return@withLock RewardResult.Earned
-            if (!showAds.first()) return@withLock RewardResult.NotEarned
-            val reward = player.loadRewarded() ?: return@withLock RewardResult.NotEarned
+            if (!showAds.first()) return@withLock plans.unavailableReward()
+            val reward = player.loadRewarded()
+            if (reward == null || !showAds.first()) return@withLock plans.unavailableReward()
             withContext(NonCancellable) { reward.watch { store.rewardUntil(clock.now() + REWARD) } }
         }
     }
@@ -301,6 +302,7 @@ class ShareRewardAds(private val ads: AdRepository, private val player: AdPlayer
     }
 
     override suspend fun watch(reward: ReadyReward): Boolean = orElseOnFailure(false) {
+        if (!ads.showAds.first()) return@orElseOnFailure true
         withContext(NonCancellable) {
             var earned = false
             val shown = reward.show { earned = true }
@@ -315,7 +317,11 @@ class ShareRewardAds(private val ads: AdRepository, private val player: AdPlayer
  * 보상 영상 결과
  * [EarnedNotSaved]는 받았지만 공간이 차 기기에 못 적음. 이번 실행 동안은 광고 없음
  */
-enum class RewardResult { Earned, EarnedNotSaved, NotEarned }
+enum class RewardResult { Earned, EarnedNotSaved, AdFree, NotEarned }
+
+/** 영상을 받는 동안 유료로 바뀌었으면 실패 안내 없이 닫음 */
+private fun PlanRepository.unavailableReward(): RewardResult =
+    if (confirmedNow?.showsAds == false) RewardResult.AdFree else RewardResult.NotEarned
 
 /**
  * 띄우고 끝까지 본 순간 [record]로 보상을 적음. 닫기 전에 앱이 꺼져도 하루 광고 없음이 남음

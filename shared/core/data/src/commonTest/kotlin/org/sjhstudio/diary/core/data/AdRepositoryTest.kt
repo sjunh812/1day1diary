@@ -201,6 +201,7 @@ class AdRepositoryTest {
         val repo = repo()
 
         assertFalse(repo.showAds.first())
+        assertEquals(RewardResult.AdFree, repo.watchReward())
         repo.showAfterSave()
         assertEquals(0, player.shown)
     }
@@ -295,6 +296,27 @@ class AdRepositoryTest {
         runCurrent()
         assertEquals(0, player.rewardedShown)
         assertTrue(repo.showAds.first())
+    }
+
+    @Test
+    fun plus_confirmed_while_loading_skips_the_reward_video() = runTest {
+        player.loading = CompletableDeferred()
+        val repo = repo()
+        val watch = async { repo.watchReward() }
+        runCurrent()
+        plans.plan.value = Plan.PLUS
+        player.loading?.complete(Unit)
+        assertEquals(RewardResult.AdFree, watch.await())
+        assertEquals(0, player.rewardedShown)
+    }
+
+    @Test
+    fun plus_confirmed_after_loading_shares_without_a_video() = runTest {
+        val share = ShareRewardAds(repo(), player)
+        val reward = assertNotNull(share.load())
+        plans.plan.value = Plan.PLUS
+        assertTrue(share.watch(reward))
+        assertEquals(0, player.rewardedShown)
     }
 
     /** 연속 기록 공유 영상은 그 공유 한 번만. 하루 광고 없음을 주지 않음 */

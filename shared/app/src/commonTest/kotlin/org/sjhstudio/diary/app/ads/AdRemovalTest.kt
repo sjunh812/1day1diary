@@ -35,6 +35,15 @@ class AdRemovalTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
+    fun paid_access_closes_the_reward_sheet_without_a_failure_notice() = runTest(dispatcher) {
+        val removal = AdRemoval(scope) { RewardResult.AdFree }
+        removal.offerReward()
+        removal.watch()
+        advanceUntilIdle()
+        assertEquals(AdRemovalState(), removal.state.value)
+    }
+
+    @Test
     fun the_close_button_opens_the_sheet_and_the_day_off_choice_follows() = runTest(dispatcher) {
         val viewModel = AdRemoval(scope) { RewardResult.Earned }
 

@@ -46,6 +46,8 @@ class StoreBillingTest {
 
         /** 실패까지 센 구매 가져오기 요청. iOS는 요청마다 로그인 창을 띄움 */
         var syncAsks = 0
+        var restoreAsks = 0
+        var restoreGate: CompletableDeferred<Unit>? = null
 
         /** 열리기 전까지 구매 가져오기가 답하지 않음(로그인 창이 떠 있는 동안) */
         var syncGate: CompletableDeferred<Unit>? = null
@@ -111,6 +113,8 @@ class StoreBillingTest {
         }
 
         override suspend fun restore(): StoreAnswer {
+            restoreAsks++
+            restoreGate?.await()
             failNext?.let {
                 failNext = null
                 throw StoreFailure(it)
@@ -140,6 +144,77 @@ class StoreBillingTest {
     private fun TestScope.cameForward() {
         foregrounds.trySend(Unit)
         runCurrent()
+    }
+
+    @Test
+    fun cancelling_account_sign_in_during_purchase_stops_before_checkout() = runTest {
+        val billing = billing(null)
+        store.syncFailure = StoreFailure.Reason.CANCELLED
+        assertEquals(PurchaseResult.CANCELLED, billing.buy(ProductId.PLUS_YEARLY))
+        assertTrue(store.bought.isEmpty())
+    }
+
+    @Test
+    fun purchase_does_not_open_another_sign_in_during_recovery() = runTest {
+        val billing = following(null)
+        val gate = CompletableDeferred<Unit>()
+        store.syncGate = gate
+        store.syncFailure = StoreFailure.Reason.CANCELLED
+        cameForward()
+        val purchase = launch { assertEquals(PurchaseResult.CANCELLED, billing.buy(ProductId.PLUS_YEARLY)) }
+        runCurrent()
+        gate.complete(Unit)
+        purchase.join()
+        assertEquals(1, store.syncAsks)
+        assertTrue(store.bought.isEmpty())
+    }
+
+    @Test
+    fun manual_restore_does_not_open_another_sign_in_during_recovery() = runTest {
+        val billing = following(null)
+        val gate = CompletableDeferred<Unit>()
+        store.syncGate = gate
+        store.syncFailure = StoreFailure.Reason.CANCELLED
+        cameForward()
+        val restore = launch { assertEquals(PurchaseResult.CANCELLED, billing.restore()) }
+        runCurrent()
+        gate.complete(Unit)
+        restore.join()
+        assertEquals(1, store.syncAsks)
+        assertTrue(store.bought.isEmpty())
+    }
+
+    @Test
+    fun two_restores_queued_during_sync_share_an_immediate_answer() = runTest {
+        val billing = following(null)
+        val sync = CompletableDeferred<Unit>()
+        store.syncGate = sync
+        cameForward()
+        repeat(2) { launch { assertEquals(PurchaseResult.NOTHING, billing.restore()) } }
+        runCurrent()
+        sync.complete(Unit)
+        runCurrent()
+        assertEquals(1, store.restoreAsks)
+    }
+
+    @Test
+    fun overlapping_restores_wait_for_one_explicit_store_restore() = runTest {
+        val billing = following(null)
+        val sync = CompletableDeferred<Unit>()
+        val restore = CompletableDeferred<Unit>()
+        store.syncGate = sync
+        store.restoreGate = restore
+        cameForward()
+        repeat(2) { launch { assertEquals(PurchaseResult.NOTHING, billing.restore()) } }
+        runCurrent()
+        assertEquals(0, store.restoreAsks)
+        sync.complete(Unit)
+        runCurrent()
+        launch { assertEquals(PurchaseResult.NOTHING, billing.restore()) }
+        runCurrent()
+        restore.complete(Unit)
+        runCurrent()
+        assertEquals(1, store.restoreAsks)
     }
 
     @Test
@@ -360,6 +435,20 @@ class StoreBillingTest {
         cameForward()
         cameForward()
         assertEquals(1, store.syncAsks)
+    }
+
+    @Test
+    fun cancelling_sign_in_after_plus_is_confirmed_keeps_plus() = runTest {
+        val billing = following(null)
+        val gate = CompletableDeferred<Unit>()
+        store.syncGate = gate
+        store.syncFailure = StoreFailure.Reason.CANCELLED
+        cameForward()
+        billing.onUpdate(StoreAnswer(setOf(StoreIds.PLUS_ENTITLEMENT)))
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(Plan.PLUS, billing.plan.value)
+        assertEquals(Plan.PLUS, stored.last())
     }
 
     /** 로그인 창이 떠 있는 동안 앞으로 옴과 스토어 알림이 더 와도 창은 한 번 */

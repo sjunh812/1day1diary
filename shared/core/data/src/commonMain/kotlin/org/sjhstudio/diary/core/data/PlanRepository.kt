@@ -93,6 +93,11 @@ class StorePlanState(saved: SavedPlan?, private val remember: (SavedPlan) -> Uni
     /** 계정의 구매를 가져온 답(복원 포함). 무료여도 믿음 */
     fun onRecovered(plan: Plan, answeredAt: Instant? = null): Boolean = settle(plan, answeredAt, proven = true)
 
+    /** 로그인 중 스토어에서 확인한 요금제는 유지 */
+    fun onSignInCancelled() {
+        if (!_known.value) onRecovered(Plan.FREE)
+    }
+
     private fun settle(plan: Plan, answeredAt: Instant?, proven: Boolean): Boolean {
         val stale = answeredAt != null && latest?.let { answeredAt < it } == true
         if (stale || !proven) return false

@@ -227,6 +227,6 @@ private fun AdCallToAction(ad: NativeAd, adView: NativeAdView) {
         Box(
             Modifier.heightIn(min = DiarySpacing.x8).clip(DiaryShapes.r8).background(fill).padding(horizontal = DiarySpacing.x3),
             contentAlignment = Alignment.Center
-        ) { BasicText(action, style = style, maxLines = 1) }
+        ) { BasicText(action, style = style, maxLines = 1, softWrap = false) }
     }
 }

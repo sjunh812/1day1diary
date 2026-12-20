@@ -42,7 +42,7 @@ private fun TextLayoutResult.overflowed(): Boolean = didOverflowWidth || didOver
     (layoutInput.overflow == TextOverflow.Ellipsis && lineCount > 0 && isLineEllipsized(lineCount - 1))
 
 /** 줄이 낱말 안에서 바뀜. iOS는 띄어쓰기 없는 글의 최소 폭을 글 전체로 재어 폭 대신 줄 끝을 봄 */
-private fun TextLayoutResult.splitsWord(): Boolean {
+internal fun TextLayoutResult.splitsWord(): Boolean {
     val text = layoutInput.text.text
     return (0 until lineCount - 1).any { line ->
         val end = getLineEnd(line)

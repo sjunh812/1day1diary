@@ -34,11 +34,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
@@ -165,7 +168,8 @@ private fun ValueRowFrame(
 ) {
     val colors = DiaryTheme.colors
     val valueStyle = DiaryTheme.typography.body.copy(color = colors.textSecondary)
-    val measurer = rememberTextMeasurer(cacheSize = 2)
+    val titleStyle = DiaryTheme.typography.reading
+    val measurer = rememberTextMeasurer(cacheSize = 4)
     Layout(
         content = {
             if (leadingIcon != null) {
@@ -203,18 +207,20 @@ private fun ValueRowFrame(
         val start = leading?.let { it.width + gap } ?: 0
         val textWidth = (constraints.maxWidth - start).coerceAtLeast(0)
         val arrowWidth = arrow?.width ?: 0
-        val sideMax = ((textWidth - gap - arrowWidth - (if (arrow != null) valueGap else 0)) * VALUE_MAX_SHARE).toInt().coerceAtLeast(0)
-        val stacked =
-            value != null &&
-                measurer
-                    .measure(
-                        value,
-                        valueStyle,
-                        maxLines = VALUE_MAX_LINES,
-                        constraints = Constraints(maxWidth = sideMax),
-                        layoutDirection = layoutDirection
-                    )
-                    .hasVisualOverflow
+        val tail = if (arrow != null) valueGap + arrowWidth else 0
+        val sideMax = ((textWidth - gap - tail) * VALUE_MAX_SHARE).toInt().coerceAtLeast(0)
+        val side = value?.let {
+            measurer.measure(
+                it,
+                valueStyle,
+                maxLines = VALUE_MAX_LINES,
+                constraints = Constraints(maxWidth = sideMax),
+                layoutDirection = layoutDirection
+            )
+        }
+        val titleRoom = (textWidth - gap - (side?.size?.width ?: 0) - tail).coerceAtLeast(0)
+        // 값이 옆에 넘치거나, 옆에 두면 이름이 낱말 중간에서 끊길 때 내림
+        val stacked = side != null && (side.hasVisualOverflow || titleSplits(measurer, title, titleStyle, titleRoom, layoutDirection))
         val valueMeasurable = measurables.firstOrNull { it.layoutId == Slot.Value }
         val titleMeasurable = measurables.first { it.layoutId == Slot.Title }
         val arrowSpace = if (arrow != null) gap + arrowWidth else 0
@@ -249,6 +255,15 @@ private fun ValueRowFrame(
         }
     }
 }
+
+private fun titleSplits(measurer: TextMeasurer, title: String, style: TextStyle, width: Int, direction: LayoutDirection): Boolean =
+    measurer.measure(
+        title,
+        style,
+        maxLines = TITLE_MAX_LINES,
+        constraints = Constraints(maxWidth = width),
+        layoutDirection = direction
+    ).splitsWord()
 
 private enum class Slot { Leading, Title, Value, Chevron }
 

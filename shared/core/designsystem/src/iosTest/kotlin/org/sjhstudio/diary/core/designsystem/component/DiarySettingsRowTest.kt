@@ -15,11 +15,12 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
-// 설정 줄 값이 화살표 옆에 들어가지 않으면 이름 아래로 내려가 말줄임하지 않음
+// 설정 줄 값이 화살표 옆에 들어가지 않거나 이름을 낱말 중간에서 끊으면 이름 아래로 내려감
 @OptIn(ExperimentalTestApi::class)
 class DiarySettingsRowTest {
     private val width = 360.dp
@@ -46,6 +47,22 @@ class DiarySettingsRowTest {
         val value = onNodeWithText("Lavender · System default", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertTrue(value.top >= title.bottom, "값이 이름 아래에 있어야 함")
         assertTrue(value.left == title.left, "값이 이름과 같은 선에서 시작해야 함")
+    }
+
+    @Test
+    fun short_value_moves_under_a_long_word_title_instead_of_splitting_it() = runComposeUiTest {
+        setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                DiaryTheme(darkTheme = false) {
+                    Column(Modifier.width(width)) { DiarySettingsRow("Stimmungsthema", onClick = {}, value = "Klassisch") }
+                }
+            }
+        }
+        val title = onNodeWithText("Stimmungsthema", useUnmergedTree = true)
+        val value = onNodeWithText("Klassisch", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(1, title.layout().lineCount, "이름이 낱말 중간에서 끊기면 안 됨")
+        assertTrue(value.top >= title.getUnclippedBoundsInRoot().bottom, "값이 이름 아래에 있어야 함")
     }
 
     @Test

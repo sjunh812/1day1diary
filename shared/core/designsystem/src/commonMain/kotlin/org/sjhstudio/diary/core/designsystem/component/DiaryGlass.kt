@@ -314,10 +314,10 @@ internal fun Modifier.diaryGlass(
         offset = DpOffset(0.dp, 1.dp),
         alpha = if (dark) 0.34f else 0.40f
     )
-    val lifted = layer.dropShadow(shape, shadow)
-    if (rememberOpaqueGlass()) return lifted.clip(shape).background(color)
-    val surface = lifted.controlEdge(shape, dark).clip(shape)
+    val surface = layer.dropShadow(shape, shadow).controlEdge(shape, dark).clip(shape)
     val face = if (dark) color else Color.Black.copy(alpha = 0.022f).compositeOver(color)
+    // 흐림이 없어도 옆선과 면 톤을 남겨 같은 색 바탕에서 부품 모양 유지
+    if (rememberOpaqueGlass()) return surface.background(face)
     val backdrop = if (dark) ControlGlassTone.Dark else ControlGlassTone.Light
     val base = when (source) {
         is GlassBackdrop.Content -> surface.controlBackdrop(shape, face, opacity, blur, source.state, backdrop)

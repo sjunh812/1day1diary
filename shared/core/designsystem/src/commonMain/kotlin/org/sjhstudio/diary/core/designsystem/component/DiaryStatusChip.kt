@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,17 +98,22 @@ fun DiaryStatusChipEmoji(emoji: String, modifier: Modifier = Modifier) {
     BasicText(emoji, modifier, style = DiaryTheme.typography.captionStrong.copy(fontSize = EMOJI_SIZE, lineHeight = EMOJI_LINE))
 }
 
-/** 상태 칩 글 */
+/** 상태 칩 글. 고르는 칩이 아니라 상태 표시라 한 단계 낮춤 */
 @Composable
 fun DiaryStatusChipText(text: String, modifier: Modifier = Modifier) {
     BasicText(
         text,
         modifier,
-        style = DiaryTheme.typography.label.copy(color = DiaryTheme.colors.textPrimary),
+        style = statusChipTextStyle(),
         maxLines = 1,
         softWrap = false
     )
 }
+
+/** 상태 칩 글자. 숫자가 굴러가는 연속 기록 칩도 같은 꼴 */
+@Composable
+@ReadOnlyComposable
+internal fun statusChipTextStyle(): TextStyle = DiaryTheme.typography.captionStrong.copy(color = DiaryTheme.colors.textSecondary)
 
 private const val COS_45 = 0.7071f
 

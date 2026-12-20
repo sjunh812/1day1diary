@@ -79,11 +79,11 @@ private class SheetScope(column: ColumnScope, private val onClose: () -> Unit) :
  * 떠 있는 바텀 시트(`docs/design.md` 바텀 시트, TDS BottomSheet, SEED 최대 폭 480)
  * 좌우·아래 10 띄움 · 모서리 34 · 오른쪽 위 닫기 버튼 · 안쪽 24, 아래 32 · 제목 title2 · 폭 최대 480 · 높이 최대 90%.
  * 아래는 내용 사이(12~20)보다 넓어야 내용이 끝난 게 보임
- * 높이가 한 단계라 손잡이는 없다. 내용이 길어도 닫기 버튼은 제자리에 남는다.
- * 내용 사이 12, 글과 두 버튼 사이 24.
+ * 높이가 한 단계라 손잡이 없음. 내용이 길어도 닫기 버튼은 제자리에 남음
+ * 내용 사이 12, 글과 두 버튼 사이 24
  * 내용에 지연 목록이나 세로 `weight`를 넣지 않음
- * [header]는 제목 대신 연월 선택처럼 닫기 버튼 옆에 놓을 조작부다.
- * [listContent]는 첫 줄에 이미 위쪽 여백이 있는 선택·동작 목록에 쓴다.
+ * [header]는 제목 대신 연월 선택처럼 닫기 버튼 옆에 놓을 조작부
+ * [listContent]는 첫 줄에 이미 위쪽 여백이 있는 선택·동작 목록용
  * [art]는 제목 위 그림. 그림과 제목 사이는 24(결제 화면과 같음)
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -140,7 +140,7 @@ fun DiaryBottomSheet(
                     CompositionLocalProvider(LocalGlassSource provides null) {
                         SheetHeader(if (art == null) title else null, header, onDismiss)
                     }
-                    // 설명은 제목에 가깝게 두고, 입력칸과 그림은 닫기 버튼에서 충분히 띄운다.
+                    // 설명은 제목에 가깝게 두고, 입력칸과 그림은 닫기 버튼에서 충분히 띄움
                     val gap = when {
                         art != null -> DiarySpacing.x4
                         header != null -> DiarySpacing.x2
@@ -271,9 +271,9 @@ private fun Modifier.trimBottom(blank: Dp): Modifier = layout { measurable, cons
     layout(placeable.width, (placeable.height - blank.roundToPx()).coerceAtLeast(0)) { placeable.place(0, 0) }
 }
 
-// 뒤 화면이 비쳐도 설명이 읽히고, 날씨 칩과 보조 버튼이 바탕에 묻히지 않게 한다.
+// 뒤 화면이 비쳐도 설명이 읽히고 날씨 칩과 보조 버튼이 바탕에 묻히지 않게
 internal fun DiaryColors.sheetColors(dark: Boolean): DiaryColors {
-    // 사진이 검거나 흰 경우에도 바탕 위 글자의 명암비를 4.5 이상으로 유지한다.
+    // 사진이 검거나 희어도 바탕 위 글자의 명암비를 4.5 이상으로 유지
     val descriptionInk = if (dark) 0.2f else 0.65f
     return copy(
         scrim = scrim.copy(alpha = if (dark) 0.48f else 0.2f),
@@ -287,7 +287,7 @@ internal fun DiaryColors.sheetColors(dark: Boolean): DiaryColors {
     )
 }
 
-// 테마 색과 채도는 두고 명도만 조절한다. 체크는 3:1, 글자는 4.5:1을 기준으로 한다.
+// 테마 색과 채도는 두고 명도만 조절. 기준은 체크 3:1, 글자 4.5:1
 private fun Color.sheetTone(dark: Boolean, icon: Boolean = false): Color {
     val tone = toArgb().toOkLch()
     val lightness = if (dark) {

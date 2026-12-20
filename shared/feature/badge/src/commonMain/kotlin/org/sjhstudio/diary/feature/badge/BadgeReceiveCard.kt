@@ -49,7 +49,7 @@ import org.sjhstudio.diary.feature.badge.resources.badge_receive_one_go
 
 /**
  * 저장 뒤 배지 받는 카드(`docs/design.md` 배지 받는 카드)
- * 그림과 배지 보기 버튼은 같은 화면을 연다. 공유는 배지 상세에서 한다.
+ * 그림과 배지 보기 버튼은 같은 화면으로 이동. 공유는 배지 상세에서
  */
 @Composable
 fun BadgeReceiveCard(badges: List<NewBadge>, onOpen: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {

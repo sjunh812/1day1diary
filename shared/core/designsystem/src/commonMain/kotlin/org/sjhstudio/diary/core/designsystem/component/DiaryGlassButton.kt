@@ -263,7 +263,7 @@ private fun GlassChipFrame(
 private val GlassChipHeight = 36.dp
 private const val FILTER_SELECTION_WEIGHT = 0.7f
 
-// 고른 칩도 옆 칩과 같은 만큼 비치도록 유리의 바탕색만 바꾼다.
+// 고른 칩도 옆 칩과 같은 만큼 비치게 유리의 바탕색만 바꿈
 internal fun DiaryColors.selectedFilterGlass(): Color = lerp(surfaceCard, selected, FILTER_SELECTION_WEIGHT)
 
 /** 묶음 안 버튼 하나의 폭. 아이콘 사이가 한 칸만큼 벌어짐(iOS 툴바 묶음과 같음) */

@@ -101,7 +101,7 @@ fun DiaryNavigationRail(
     modifier: Modifier = Modifier,
     header: (@Composable () -> Unit)? = null
 ) {
-    // Android에서 옆 목록을 넘길 때 고정된 레일의 유리와 그림자를 매 프레임 다시 그리지 않는다.
+    // Android에서 옆 목록을 넘길 때 고정된 레일의 유리와 그림자를 매 프레임 다시 그리지 않음
     DiaryStillPage(modifier.width(DiaryRailWidth).glassContentLayer { true }) {
         Column(
             Modifier

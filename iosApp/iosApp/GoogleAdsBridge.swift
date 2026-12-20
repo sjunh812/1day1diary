@@ -542,7 +542,7 @@ private final class NativeAdPage: UIView {
     required init?(coder: NSCoder) { nil }
 }
 
-/// 오른쪽은 앱의 × 자리(48)만큼 비우고, 줄 광고는 아래 여백까지 광고 뷰에 포함한다.
+/// 오른쪽은 앱의 × 자리(48)만큼 비우고, 줄 광고는 아래 여백까지 광고 뷰에 포함
 /// 광고 뷰가 × 밑까지 오면 앱 콘텐츠가 광고를 덮음(AdMob 네이티브 정책)
 /// SDK가 광고 뷰 구석에 넣는 AdChoices가 모서리 곡선에 잘리지 않음(AdMob 정책: 잘 보여야 함)
 private final class NativeAdFrame: UIView {
@@ -570,7 +570,7 @@ private final class NativeAdFrame: UIView {
     required init?(coder: NSCoder) { nil }
 }
 
-/// Android와 같은 간격으로 배치한다. 카드는 안쪽 16, 줄 광고는 위아래 20이다.
+/// Android와 같은 간격. 카드는 안쪽 16, 줄 광고는 위아래 20
 /// 글자는 앱 글꼴과 글자 단계, 행동 버튼은 앱의 작은 연보라 버튼 모양
 private final class NativeAdCardView: NativeAdView {
     private enum Size {

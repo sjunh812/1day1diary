@@ -130,7 +130,7 @@ private fun ArtPage(title: StringResource, body: StringResource, art: @Composabl
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography
     BoxWithConstraints(Modifier.fillMaxSize().padding(vertical = DiarySpacing.x4)) {
-        // 제목 한 줄과 설명 두 줄을 가운데에 맞추되, 줄이 바뀔 때를 위해 아래 한 줄을 더 비워 둔다.
+        // 제목 한 줄과 설명 두 줄을 가운데에 맞추고, 줄이 바뀔 때를 위해 아래 한 줄을 더 비워 둠
         val density = LocalDensity.current
         val bodyLine = with(density) { typography.body.lineHeight.toDp() }
         val copyHeight = with(density) { typography.title1.lineHeight.toDp() } + DiarySpacing.x2 + bodyLine * 2

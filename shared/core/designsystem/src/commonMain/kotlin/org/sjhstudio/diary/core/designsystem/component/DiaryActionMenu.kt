@@ -90,7 +90,7 @@ internal fun Modifier.menuEntrance(above: () -> Boolean = { false }): Modifier {
     LaunchedEffect(progress) {
         progress.animateTo(1f, tween(DiaryMotion.MENU_MILLIS, easing = DiaryMotion.decelerate))
     }
-    // 그림자까지 한 번에 흐려지도록 레이어에만 여백을 준다. 팝업 위치와 터치 영역은 그대로 둔다.
+    // 그림자까지 한 번에 흐려지게 레이어에만 여백을 줌. 팝업 위치와 터치 영역은 그대로 둠
     return this
         .layout { measurable, constraints ->
             val edge = GlassShadowSpace.roundToPx()

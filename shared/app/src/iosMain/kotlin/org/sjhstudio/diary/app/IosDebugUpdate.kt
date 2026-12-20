@@ -22,7 +22,7 @@ internal class IosDebugUpdate(private val real: StoreUpdates) : StoreUpdates by 
     )
     val mode = selection.asStateFlow()
 
-    // 실행 인자를 쓰는 상품 화면 시험에만 실제 App Store를 여는 동작을 전달한다.
+    // 실행 인자를 쓰는 상품 화면 시험에만 실제 App Store를 여는 동작을 넘김
     private var source = if (mode.value == DevUpdate.REAL) real else UpdateSample(real::start)
 
     fun choose(value: DevUpdate): Boolean {

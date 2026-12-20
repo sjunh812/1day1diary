@@ -114,8 +114,8 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
         val source = layout.projectDirectory.dir("src/commonMain/composeResources")
         if (!source.dir("values-b+zh+Hans").asFile.isDirectory) return
 
-        // Compose는 문자 체계가 빠진 zh-CN과 zh-SG에서 지역별 문구를 먼저 찾는다.
-        // zh-Hant-CN처럼 문자 체계를 지정하면 지역보다 그 선택을 우선한다.
+        // Compose는 문자 체계가 빠진 zh-CN과 zh-SG에서 지역별 문구를 먼저 찾음
+        // zh-Hant-CN처럼 문자 체계를 지정하면 지역보다 그 선택을 우선함
         val directory = layout.buildDirectory.dir("generated/diaryResources/commonMain")
         val resources = tasks.register<Sync>("prepareDiaryResources") {
             from(source)

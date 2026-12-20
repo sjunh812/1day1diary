@@ -59,7 +59,7 @@ private val RestSpring = FloatSpringSpec(dampingRatio = 0.9f, stiffness = 600f)
 private const val LIFT_DELAY_MILLIS = 120L
 private val TapSpring = FloatSpringSpec(dampingRatio = 0.91f, stiffness = 340f)
 
-// iPhone에서 알약은 이동 중에 밝아지고, 도착한 뒤 천천히 회색으로 돌아온다.
+// iPhone에서 알약은 이동 중에 밝아지고, 도착한 뒤 천천히 회색으로 돌아옴
 private val TapGlass = keyframes {
     durationMillis = 390
     1f at 100
@@ -102,7 +102,7 @@ internal class PillSlide(
     val grow: Float get() = lift.value
     val glass: Float get() = maxOf(grow, glide.value)
 
-    // 회색으로 돌아오기 전에 굴절부터 걷어야 알약 안에 테두리가 남지 않는다.
+    // 회색으로 돌아오기 전에 굴절부터 걷어야 알약 안에 테두리가 남지 않음
     val lens: Float get() = maxOf(grow, (glide.value - 0.5f) * 2f)
 
     /** 칸 줄의 앞뒤 안쪽 여백 */
@@ -123,8 +123,8 @@ internal class PillSlide(
 
     /** 손을 떼면 [pick] 칸을 고름. null이면 취소라 원래 칸으로 */
     fun release(pick: Int?) {
-        // 탭은 새 화면이 선택을 반영한 뒤 settle에서 출발한다.
-        // 그리기 전에 출발하면 첫 화면을 만드는 동안 이동 시간이 지나 중간 칸을 건너뛴다.
+        // 탭은 새 화면이 선택을 반영한 뒤 settle에서 출발
+        // 그리기 전에 출발하면 첫 화면을 만드는 동안 이동 시간이 지나 중간 칸을 건너뜀
         pendingTap = if (finger == null && !vertical && pick != rest) pick else null
         if (pick != null && pendingTap == null) rest = pick
         finger = null
@@ -181,7 +181,7 @@ internal class PillSlide(
         val length = cell + overhang.toPx() * 2
         val thickness = ((if (vertical) bar.width else bar.height) - edge * 2).coerceAtLeast(0f)
         val pill = if (vertical) Rect(Offset(edge, start), Size(thickness, length)) else Rect(Offset(start, edge), Size(length, thickness))
-        // 짧은 탭은 알약만 가로로 늘린다. 꾹 누를 때의 확대와 겹치지 않게 한다.
+        // 짧은 탭은 알약만 가로로 늘림. 꾹 누를 때의 확대와 겹치지 않게
         val stretch = length * TAP_STRETCH * glide.value * (1f - grow) / 2
         pill.copy(left = pill.left - stretch, right = pill.right + stretch).inflate(outset.toPx() * grow)
     }
@@ -245,7 +245,7 @@ internal fun Modifier.clipToPill(slide: PillSlide, op: ClipOp): Modifier = drawW
 internal fun Modifier.pressAndSlide(slide: PillSlide, rtl: Boolean): Modifier = pointerInput(slide, rtl) {
     coroutineScope {
         awaitEachGesture {
-            // 화면 읽기와 키보드는 칸의 클릭을 그대로 쓴다.
+            // 화면 읽기와 키보드는 칸의 클릭을 그대로 씀
             val down = awaitFirstDown(pass = PointerEventPass.Initial)
             down.consume()
             val cell = slide.cellAt(down.position, size, this, rtl)

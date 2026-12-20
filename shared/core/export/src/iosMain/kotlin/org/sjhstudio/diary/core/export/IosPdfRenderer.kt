@@ -365,7 +365,7 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
         val line = CFArrayGetValueAtIndex(CTFrameGetLines(frame), 0)?.reinterpret<__CTLine>() ?: return@memScoped
         val baseline = alloc<CGPoint>()
         CTFrameGetLineOrigins(frame, CFRangeMake(0, 1), baseline.ptr)
-        // Core Text의 기준선은 프레임 아래에서 위로 잰다.
+        // Core Text의 기준선은 프레임 아래에서 위로 재는 값
         val bounds = CTLineGetBoundsWithOptions(line, kCTLineBoundsUseGlyphPathBounds)
         val center = height - bottom + baseline.y + bounds.useContents { origin.y + size.height / 2 }
         val side = M.FACE.toDouble()

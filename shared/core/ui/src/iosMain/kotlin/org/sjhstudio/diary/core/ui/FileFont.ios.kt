@@ -17,7 +17,7 @@ internal actual fun fontFamilyFromFile(path: String): FontFamily {
     val bytes = ByteArray(data.length.toInt())
     if (bytes.isNotEmpty()) bytes.usePinned { memcpy(it.addressOf(0), data.bytes, data.length) }
     // 같은 경로면 같은 글꼴로 봄(Skia 글꼴 캐시의 키)
-    // 가변 글꼴도 이름 견본과 같은 보통 굵기로 읽는다.
+    // 가변 글꼴도 이름 견본과 같은 보통 굵기로 읽음
     val normal = FontVariation.Settings(FontVariation.weight(FontWeight.Normal.weight))
     return FontFamily(Font(identity = path, data = bytes, variationSettings = normal))
 }

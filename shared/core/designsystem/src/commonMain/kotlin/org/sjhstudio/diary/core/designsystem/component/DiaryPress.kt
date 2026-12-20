@@ -264,7 +264,7 @@ private class DiaryPressNode(
 ) : DelegatingNode(),
     DrawModifierNode,
     CompositionLocalConsumerModifierNode {
-    // 달력의 42칸처럼 한꺼번에 뜨는 버튼은 실제로 누른 칸만 애니메이션을 만든다.
+    // 달력의 42칸처럼 한꺼번에 뜨는 버튼은 실제로 누른 칸만 애니메이션을 만듦
     private var motion: PressMotion? = null
     private var hovered = false
     private var focused = false

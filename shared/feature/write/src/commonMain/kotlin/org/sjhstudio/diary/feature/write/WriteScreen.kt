@@ -801,7 +801,7 @@ private fun Editor(
 ) {
     val colors = DiaryTheme.colors
     // 편집기는 화면 배치 단계에 만들어져 바깥에서 초점을 주면 붙기 전일 수 있음
-    // 본문 입력칸은 초점을 받으면 키보드를 열므로 따로 열기를 요청하지 않는다.
+    // 본문 입력칸은 초점을 받으면 키보드를 열어 따로 열기를 요청하지 않음
     val currentOnAutoFocus by rememberUpdatedState(onAutoFocus)
     LaunchedEffect(wantsFocus) {
         if (wantsFocus) {

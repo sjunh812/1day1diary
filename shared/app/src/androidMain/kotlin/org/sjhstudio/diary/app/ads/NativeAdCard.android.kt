@@ -161,7 +161,7 @@ private fun AdIcon(ad: NativeAd, adView: NativeAdView) {
 /**
  * 얇은 줄: 아이콘, 제목과 "광고", 행동 버튼을 한 줄에 세로 가운데로 둠
  * 앱 목록 줄과 같은 꼴이라 일기 사이에서 튀지 않음
- * 오른쪽 아래 AdChoices는 버튼 아래 여백에 둬서 제목이 쓸 수 있는 폭을 확보한다.
+ * 오른쪽 아래 AdChoices는 버튼 아래 여백에 둬 제목 폭을 확보
  */
 @Composable
 private fun AdRow(ad: NativeAd, adView: NativeAdView) {

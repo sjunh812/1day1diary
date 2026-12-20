@@ -116,7 +116,7 @@ private fun DrawScope.drawSteps(slide: PillSlide, count: Int, colors: DiaryColor
     glassHandle(handle, Size(width, height), if (opaque) colors.raised else colors.raised.copy(alpha = 0.62f))
 }
 
-// 손잡이가 점의 중심을 살짝 지나갔다 돌아와도 닿은 점은 계속 칠한다.
+// 손잡이가 점의 중심을 살짝 지나갔다 돌아와도 닿은 점은 계속 칠함
 internal fun stepFilled(x: Float, handle: Float, radius: Float, rtl: Boolean): Boolean =
     if (rtl) x + radius >= handle else x - radius <= handle
 

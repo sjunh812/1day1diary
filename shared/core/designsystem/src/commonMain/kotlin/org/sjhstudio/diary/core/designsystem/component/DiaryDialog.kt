@@ -37,7 +37,7 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalDiaryColors
 
 /**
  * 대화상자(`docs/design.md` 대화상자, M3 Dialog, 토스 UX 가이드)
- * 폭 290 · 모서리 28 · 제목과 본문은 글이 시작되는 쪽에 맞춘다.
+ * 폭 290 · 모서리 28 · 제목과 본문은 글이 시작되는 쪽에 맞춤
  * 왼쪽 버튼은 기본 "닫기", 오른쪽이 하려는 일
  * 왼쪽에 다른 일을 두면 [secondaryLabel]·[onSecondary]. 바깥을 누르거나 뒤로 가면 [onDismiss]
  * 큰 글자나 낮은 화면에서 넘치면 스크롤해 버튼에 닿음
@@ -58,7 +58,7 @@ fun DiaryDialog(
     DismissBehindKeyboard()
     val secondary = secondaryLabel ?: stringResource(if (destructive) Res.string.ds_cancel else Res.string.ds_close)
     val present = LocalConfirmation.current
-    // 광고 안내처럼 왼쪽 버튼과 바깥을 누른 결과가 다르면 취소 버튼으로 바꿀 수 없다.
+    // 광고 안내처럼 왼쪽 버튼과 바깥을 누른 결과가 다르면 취소 버튼으로 바꿀 수 없음
     if (present != null && secondaryLabel == null) {
         present(Confirmation(title, message, confirmLabel, secondary, destructive, onConfirm, onSecondary))
         return
@@ -138,7 +138,7 @@ fun DiaryDialogFrame(
     }
 }
 
-// 확인창은 시트 위에도 뜬다. 같은 흐림 효과에 중성 회색을 섞어 흰 화면에서도 버튼과 바탕을 구분한다.
+// 확인창은 시트 위에도 뜸. 같은 흐림 효과에 중성 회색을 섞어 흰 화면에서도 버튼과 바탕을 구분
 @Composable
 private fun DialogSurface(content: @Composable (Modifier) -> Unit) {
     val base = DiaryTheme.colors

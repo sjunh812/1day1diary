@@ -152,7 +152,7 @@ private fun ThemeOptions(theme: MoodTheme, look: MoodLook, onSticker: (Boolean) 
 @Composable
 private fun MoodThemePreviewSheet(theme: MoodTheme, look: MoodLook, onPlus: () -> Unit, onDismiss: () -> Unit) {
     DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(theme.label())) {
-        // 제목 줄 아래 기본 여백 10에 6을 더해 그림까지 16을 띄운다.
+        // 제목 줄 아래 기본 여백 10에 6을 더해 그림까지 16을 띄움
         Column(Modifier.fillMaxWidth().padding(top = DiarySpacing.x1_5), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)) {
             CompositionLocalProvider(LocalMoodLook provides ShownMoodLook(theme, look.sticker, look.hair, look.skin, look.glasses)) {
                 MoodThemeFaces(Modifier.align(Alignment.CenterHorizontally))
@@ -174,7 +174,7 @@ private fun MoodThemeFaces(modifier: Modifier = Modifier) {
     val face = DiaryWriteSize.moodPreviewFace
     val bleed = moodArtBleed(face)
     val rowWidth = (face + bleed * 2) * PREVIEW_COLUMNS + PREVIEW_GAP * (PREVIEW_COLUMNS - 1)
-    // 좁은 화면에서는 얼굴 크기를 유지하고 그림 사이의 가로 간격만 줄인다.
+    // 좁은 화면에서는 얼굴 크기를 유지하고 그림 사이의 가로 간격만 줄임
     Column(
         modifier.widthIn(max = rowWidth).fillMaxWidth().padding(bleed),
         verticalArrangement = Arrangement.spacedBy(PREVIEW_GAP + bleed * 2)

@@ -38,7 +38,7 @@ class DiaryBrandTest {
 
     @Test
     fun empty_search_matches_the_dark_home_controls_for_every_theme() {
-        // 검색 필터를 고르기 전에는 홈 상단과 같은 중립색을 유지한다.
+        // 검색 필터를 고르기 전에는 홈 상단과 같은 중립색 유지
         for (brand in presets.values) {
             val colors = diaryColors(dark = true, brand = brand)
             val idle = ControlGlassTone.Dark.fill(colors.canvas, colors.surface)

@@ -40,7 +40,7 @@ fun DiaryWriteButton(contentDescription: String, onClick: () -> Unit, modifier: 
             .size(DiarySpacing.x14)
             .semantics { this.contentDescription = contentDescription }
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            // 유리만 확대하고 펜은 매 순간 그 크기에 맞춰 벡터로 그린다.
+            // 유리만 확대하고 펜은 매 순간 그 크기에 맞춰 벡터로 그림
             .diaryGlassPress(interaction, CircleShape) {
                 val side = DiaryIconSize.i24.toPx()
                 translate(center.x - side / 2, center.y - side / 2) {
@@ -54,7 +54,7 @@ fun DiaryWriteButton(contentDescription: String, onClick: () -> Unit, modifier: 
 /** 테마 색이 뿌옇게 바래지 않는 농도 */
 internal const val WRITE_TINT = 0.92f
 
-// 사진 위를 지날 때도 펜과 바탕의 대비가 3:1 이상인 쪽을 고른다.
+// 사진 위를 지날 때도 펜과 바탕의 대비가 3:1 이상인 쪽을 고름
 internal fun DiaryColors.writePen(): Color {
     val tint = accent.copy(alpha = WRITE_TINT)
     val light = tint.compositeOver(Color.White)
@@ -64,7 +64,7 @@ internal fun DiaryColors.writePen(): Color {
     return if (white >= black) Color.White else Color.Black
 }
 
-// 위아래 가장자리 안쪽에만 빛을 얹어 펜과 가운데 색은 그대로 둔다.
+// 위아래 가장자리 안쪽에만 빛을 얹어 펜과 가운데 색은 그대로 둠
 internal fun Modifier.writeHighlight(): Modifier = drawWithCache {
     val width = DiarySpacing.hairline.toPx()
     val light = Brush.verticalGradient(

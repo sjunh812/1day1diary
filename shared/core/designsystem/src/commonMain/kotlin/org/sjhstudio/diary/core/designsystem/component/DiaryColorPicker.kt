@@ -179,7 +179,7 @@ private fun SaturationPad(hue: Float, saturation: Float, value: Float, label: St
                 detectDragGestures(onDragStart = { pick(it, size) }) { change, _ -> pick(change.position, size) }
             }
     ) {
-        // 손잡이는 판 안에서만 움직인다. 색이 바뀌는 구간과 손가락의 이동 구간을 맞춘다.
+        // 손잡이는 판 안에서만 움직임. 색이 바뀌는 구간과 손가락의 이동 구간을 맞춤
         clipPath(Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(PAD_RADIUS.toPx()))) }) {
             drawRect(pure)
             drawRect(Brush.horizontalGradient(listOf(Color.White, Color.White.copy(alpha = 0f)), startX = inset, endX = size.width - inset))

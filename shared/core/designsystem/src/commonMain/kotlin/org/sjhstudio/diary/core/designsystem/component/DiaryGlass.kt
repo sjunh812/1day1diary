@@ -185,7 +185,7 @@ fun DiaryPageEdge(scroll: ScrollableState) {
  * 바의 면은 내용이 밑으로 들어갈 때만 나타남. 스크롤은 [diaryPageScroll]이나 [DiaryPageEdge]로 알림
  * 바 높이는 글자 크기에 따라 달라져 먼저 재고, [content]는 그만큼 스크롤 안에서 위를 비움
  * [floating]은 내용 위에 떠 있는 아래쪽 부품. 바와 함께 내용을 유리로 읽음
- * [contentBehindBar]는 내용이 바 뒤로 지나갈 수 있는 화면에서만 켠다.
+ * [contentBehindBar]는 내용이 바 뒤로 지나갈 수 있는 화면에서만 켬
  */
 @Composable
 fun DiaryPageScaffold(
@@ -289,7 +289,7 @@ fun DiaryGlassBar(
 /**
  * 탭 바, 상단 버튼, 칩에 쓰는 유리
  * 가장자리의 빛과 짧은 그림자로 바탕과 구분. 유리 위에 유리를 겹치지 않음
- * 배경을 읽을 수 없으면 단색 위에 반사만 남긴다. 투명 효과를 끄면 반사도 뺀다.
+ * 배경을 읽을 수 없으면 단색 위에 반사만 남김. 투명 효과를 끄면 반사도 뺌
  */
 @Composable
 internal fun Modifier.diaryGlass(
@@ -329,7 +329,7 @@ internal fun Modifier.diaryGlass(
     return base.controlReflection(shape, dark)
 }
 
-// 배경을 직접 합성할 때도 Haze와 같은 순서로 흰점과 대비를 조절한 뒤 유리 색을 얹는다.
+// 배경을 직접 합성할 때도 Haze와 같은 순서로 흰점과 대비를 조절한 뒤 유리 색을 얹음
 internal enum class ControlGlassTone(val whitePoint: Float, val contrast: Float) {
     Light(0.55f, 0f),
     Dark(-0.23f, -0.10f);
@@ -369,7 +369,7 @@ private fun Modifier.controlBackdrop(
                 edgeShadow(Color.Transparent)
                 edgeOutline(Color.Transparent, 0.dp)
                 rimHighlight(0f, 0.dp, 0f)
-                // 반사는 아래에서 한 번만 그린다. 두 반사가 겹치면 곡선에 흰 점이 생긴다.
+                // 두 반사가 겹치면 곡선에 흰 점이 생겨 반사는 아래에서 한 번만 그림
                 specularIntensity(0f)
                 tint(color.copy(alpha = opacity))
             }
@@ -387,7 +387,7 @@ private fun Modifier.controlBackdrop(
         .hazeGlass(HazeInput.Sources(source), style)
 }
 
-// 양옆은 옅은 음영으로 구분하고 빛이 맺히는 위아래에서는 음영을 줄인다.
+// 양옆은 옅은 음영으로 구분하고 빛이 맺히는 위아래에서는 음영을 줄임
 private fun Modifier.controlEdge(shape: RoundedCornerShape, dark: Boolean): Modifier = drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
     val cap = Color.Black.copy(alpha = if (dark) 0.025f else 0.015f)
@@ -400,10 +400,10 @@ private fun Modifier.controlEdge(shape: RoundedCornerShape, dark: Boolean): Modi
     }
 }
 
-// 왼쪽 위와 오른쪽 아래에 빛이 맺히도록 한다. 긴 검색창과 세로 레일도 같은 비율로 비춘다.
+// 빛이 왼쪽 위와 오른쪽 아래에 맺힘. 긴 검색창과 세로 레일도 같은 비율로 비춤
 private fun Modifier.controlReflection(shape: RoundedCornerShape, dark: Boolean): Modifier = drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
-    // 가로로 길어져도 옆면에는 빛의 가운데 구간만 닿도록 좌표를 정규화한다.
+    // 가로로 길어져도 옆면에는 빛의 가운데 구간만 닿게 좌표를 정규화
     val slope = Offset(0.15f / size.width, 0.85f / size.height)
     val halfSpan = slope * (0.5f / slope.getDistanceSquared())
     val reflection = Brush.linearGradient(
@@ -422,7 +422,7 @@ private fun Modifier.controlReflection(shape: RoundedCornerShape, dark: Boolean)
 private val DarkReflection = listOf(0.165f, 0.08f, 0.028f, 0.01f, 0.045f, 0.135f).map { Color.White.copy(alpha = it) }
 private val LightReflection = listOf(0.95f, 0.68f, 0.22f, 0.08f, 0.25f, 0.53f).map { Color.White.copy(alpha = it) }
 
-// 빛이 모서리를 따라 옅어지도록 면을 채우지 않고 유리 안쪽 윤곽에만 그린다.
+// 빛이 모서리를 따라 옅어지게 면을 채우지 않고 유리 안쪽 윤곽에만 그림
 private fun Modifier.glassReflection(shape: RoundedCornerShape, light: Color, topOnly: Boolean): Modifier = drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
     val radius = shape.topStart.toPx(size, this).coerceAtMost(size.minDimension / 2)
@@ -442,7 +442,7 @@ private fun Modifier.glassReflection(shape: RoundedCornerShape, light: Color, to
             1f to light
         )
     }
-    // 모서리에 가느다란 빛이 맺히고 안쪽으로 옅게 번진다. 블러 없이 같은 윤곽을 쓴다.
+    // 모서리에 가느다란 빛이 맺히고 안쪽으로 옅게 번짐. 블러 없이 같은 윤곽을 씀
     val glow = Stroke(6.dp.toPx())
     val line = Stroke(1.6.dp.toPx())
     onDrawBehind {
@@ -451,7 +451,7 @@ private fun Modifier.glassReflection(shape: RoundedCornerShape, light: Color, to
     }
 }
 
-// 테마 색이 진한 쓰기 버튼은 유리와 밑면의 경계가 겹치지 않도록 한 번만 자른다.
+// 테마 색이 진한 쓰기 버튼은 유리와 밑면의 경계가 겹치지 않게 한 번만 자름
 @Composable
 internal fun Modifier.writeGlass(): Modifier {
     val colors = DiaryTheme.colors
@@ -532,7 +532,7 @@ internal fun BoxScope.PillLens(slide: PillSlide, cells: HazeState, color: Color)
 
 /** 알약 둘레를 [edge]만큼만 남기고 안쪽을 비움 */
 private fun Modifier.clipOutCenter(edge: Dp, slide: PillSlide): Modifier = drawWithCache {
-    // 짧은 탭은 높이가 그대로라 위아래까지 굴절시키면 아이콘과 글자가 겹쳐 보인다.
+    // 짧은 탭은 높이가 그대로라 위아래까지 굴절시키면 아이콘과 글자가 겹쳐 보임
     val rim = edge.toPx()
     val inset = rim * slide.grow
     val inner = size.toRect().deflate(rim).copy(top = inset, bottom = size.height - inset)
@@ -593,7 +593,7 @@ private const val PILL_LIFT = 0.15f
 private const val GLASS_TINT = 0.6f
 private const val CONTRAST_MIDPOINT = 0.5f
 
-// 별도 창에 뜨는 시트와 대화상자는 현재 화면 전체를 비춘다. 창이 없으면 Haze는 화면을 기록하지 않는다.
+// 별도 창에 뜨는 시트와 대화상자는 지금 화면 전체를 비춤. 창이 없으면 Haze가 화면을 기록하지 않음
 internal class WindowGlass(val source: HazeState, val dark: Boolean, val opaque: Boolean)
 
 internal val LocalWindowGlass = staticCompositionLocalOf<WindowGlass?> { null }
@@ -619,7 +619,7 @@ internal fun Modifier.modalGlass(glass: WindowGlass?, radius: Dp, tint: Color, t
     val lifted = glassShadow(shape, colors.shadow).clip(shape)
     if (glass == null) return lifted.background(colors.surface)
 
-    // 시트가 올라오는 동안 매 프레임 뒤 화면을 읽는다. 글자와 그림은 원래 해상도로 그린다.
+    // 시트가 올라오는 동안 매 프레임 뒤 화면을 읽음. 글자와 그림은 원래 해상도로 그림
     val style = remember(colors.canvas) {
         HazeBlurStyle {
             blurRadius(GlassBlur)
@@ -637,5 +637,5 @@ internal fun Modifier.modalGlass(glass: WindowGlass?, radius: Dp, tint: Color, t
 private fun Modifier.glassShadow(shape: RoundedCornerShape, color: Color): Modifier =
     dropShadow(shape, Shadow(GlassShadowBlur, color, offset = DpOffset(0.dp, GlassShadowDrop), alpha = GLASS_SHADOW))
 
-// 흰 종이 위에서도 시트와 배경이 구분되도록 살짝 어두운 색을 섞는다.
+// 흰 종이 위에서도 시트와 배경이 구분되게 살짝 어두운 색을 섞음
 internal fun DiaryColors.sheetTint(dark: Boolean): Color = if (dark) DarkModalTint else LightSheetTint

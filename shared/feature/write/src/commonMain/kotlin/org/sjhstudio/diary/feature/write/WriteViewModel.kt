@@ -426,7 +426,7 @@ class WriteViewModel(
         _state.update { it.copy(saving = true) }
         viewModelScope.launchSafely(
             onFailure = {
-                // 저장본은 남아 있으니 다시 저장할 수 있게 한다.
+                // 저장본은 남아 있으니 다시 저장할 수 있게 함
                 leaving = false
                 _state.update { it.copy(saving = false, saveFailed = true) }
             }

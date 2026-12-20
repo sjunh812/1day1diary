@@ -29,7 +29,7 @@ private fun SystemConfirmation(model: Confirmation) {
         alert.addAction(UIAlertAction.actionWithTitle(model.cancel, UIAlertActionStyleCancel) { latest.onCancel() })
         alert.addAction(UIAlertAction.actionWithTitle(model.confirm, style) { latest.onConfirm() })
         controller.presentViewController(alert, animated = true, completion = null)
-        // 앱이 잠기거나 화면을 벗어났을 때 이 확인창만 닫는다.
+        // 앱이 잠기거나 화면을 벗어나면 이 확인창만 닫음
         onDispose {
             if (alert.presentingViewController != null && !alert.isBeingDismissed()) {
                 alert.dismissViewControllerAnimated(false, completion = null)

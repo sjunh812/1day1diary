@@ -216,7 +216,7 @@ private fun PeriodSheet(
     onDismiss: () -> Unit
 ) {
     var custom by rememberSaveable { mutableStateOf(false) }
-    // 유리 바탕은 한 번만 배치하고 달력만 부드럽게 나타낸다.
+    // 유리 바탕은 한 번만 배치하고 달력만 부드럽게 나타냄
     val reveal = animateFloatAsState(
         targetValue = if (custom) 1f else 0f,
         animationSpec = tween(DiaryMotion.QUICK_MILLIS, easing = DiaryMotion.decelerate)
@@ -270,7 +270,7 @@ internal fun SearchScreen(
     modifier: Modifier = Modifier,
     sheetOpen: () -> Boolean = { false }
 ) {
-    // 안내 문구와 로딩 화면은 검색창 아래에 고정된다. 결과 목록만 바 뒤로 스크롤된다.
+    // 안내 문구와 로딩 화면은 검색창 아래에 고정. 결과 목록만 바 뒤로 스크롤
     val hasResults by remember(results) { derivedStateOf { results.itemCount > 0 } }
     DiaryPageScaffold(
         contentBehindBar = !filter.isEmpty && hasResults,

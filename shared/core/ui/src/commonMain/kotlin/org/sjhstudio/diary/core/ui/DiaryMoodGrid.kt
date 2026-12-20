@@ -137,7 +137,7 @@ private fun MoodCell(mood: Mood, selected: Boolean, pop: Boolean, onClick: () ->
     val colors = DiaryTheme.colors
     val press = DiaryCellPress({ colors.textPrimary }, DiaryShapes.r16, horizontalPadding = DiarySpacing.x0_5)
     val haptic = LocalHapticFeedback.current
-    // 검색과 동작 줄이기에서는 얼굴마다 확대용 레이어를 만들 필요가 없다.
+    // 검색과 동작 줄이기에서는 얼굴마다 확대용 레이어가 필요 없음
     val scale = if (pop) remember { Animatable(1f) } else null
     val scope = rememberCoroutineScope()
     // 누르는 곳은 칸 전체, 칠하는 바탕만 양옆 2 안으로

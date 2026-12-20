@@ -171,7 +171,7 @@ private fun MonthTitle(text: String, open: Boolean, style: TextStyle, onClick: (
     Box(modifier, contentAlignment = Alignment.CenterStart) {
         Row(
             Modifier
-                // 글자는 본문과 맞추고 눌림 영역만 시작선 밖으로 넓힌다.
+                // 글자는 본문과 맞추고 눌림 영역만 시작선 밖으로 넓힘
                 .offset(x = -DiarySpacing.x2)
                 .heightIn(min = DiarySpacing.minTouchTarget)
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
@@ -180,7 +180,7 @@ private fun MonthTitle(text: String, open: Boolean, style: TextStyle, onClick: (
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1)
         ) {
-            // 달 이름이 길어도 펼침 화살표 자리를 남기고 연월은 단어 사이에서 줄을 바꾼다.
+            // 달 이름이 길어도 펼침 화살표 자리를 남기고 연월은 단어 사이에서 줄을 바꿈
             BasicText(
                 text.replace('\u00a0', ' '),
                 modifier = Modifier.weight(1f, fill = false),
@@ -282,7 +282,7 @@ fun DiaryMonthDays(
     }
 }
 
-// 한 주에 걸친 기간을 한 줄로 잇는다. 시작일과 종료일의 원은 그 위에 그린다.
+// 한 주에 걸친 기간을 한 줄로 이음. 시작일과 종료일의 원은 그 위에 그림
 private fun Modifier.rangeBand(sunday: LocalDate, range: DateRange, color: Color): Modifier {
     val start = sunday.daysUntil(range.start).coerceAtLeast(0)
     val end = sunday.daysUntil(range.end).coerceAtMost(DAYS_IN_WEEK - 1)

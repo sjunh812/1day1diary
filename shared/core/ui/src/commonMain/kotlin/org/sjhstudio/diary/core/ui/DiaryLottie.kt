@@ -1,6 +1,7 @@
 package org.sjhstudio.diary.core.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -8,9 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalInspectionMode
 import io.github.alexzhirkevich.compottie.LottieCompositionSpec
 import io.github.alexzhirkevich.compottie.rememberLottieComposition
@@ -20,6 +23,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.Mood
+import org.sjhstudio.diary.core.model.orElseOnFailure
+
+private val ProgressSaver = Saver<Animatable<Float, AnimationVector1D>, Float>(
+    save = { it.value },
+    restore = { Animatable(it) }
+)
 
 /**
  * 로띠 파일을 앱 색으로 바꿔 그림
@@ -30,21 +39,28 @@ import org.sjhstudio.diary.core.model.Mood
 @Composable
 fun DiaryLottie(read: suspend () -> ByteArray, millis: Int, active: Boolean, modifier: Modifier = Modifier) {
     val still = rememberReduceMotion() || LocalInspectionMode.current
-    val progress = remember { Animatable(if (still) 1f else 0f) }
+    val progress = rememberSaveable(saver = ProgressSaver) { Animatable(if (still) 1f else 0f) }
     val palette = lottiePalette()
     // 파일 읽기와 색 바꾸기(수십 KB 문자열)는 화면 스레드 밖에서
     val json by produceState<String?>(null, palette, read) {
-        value = withContext(Dispatchers.Default) { painted(read().decodeToString(), palette) }
+        value = withContext(Dispatchers.Default) {
+            orElseOnFailure(null) { painted(read().decodeToString(), palette) }
+        }
     }
-    val result = rememberLottieComposition(json) { LottieCompositionSpec.JsonString(json.orEmpty()) }
-    val composition = if (json == null) null else result.value
+    val composition = json?.let { data ->
+        rememberLottieComposition(data) { LottieCompositionSpec.JsonString(data) }.value
+    }
     LaunchedEffect(active, still, composition) {
         // 다크 전환처럼 중간에 다시 불려도 남은 만큼만. 처음 길이로 다시 돌면 느리게 흐름
         val left = ((1f - progress.value) * millis).roundToInt()
-        if (active && !still && composition != null) progress.animateTo(1f, tween(left, easing = LinearEasing))
+        if (still) {
+            progress.snapTo(1f)
+        } else if (active && composition != null && left > 0) {
+            progress.animateTo(1f, tween(left, easing = LinearEasing))
+        }
     }
     Image(
-        rememberLottiePainter(composition = composition, progress = { progress.value }),
+        rememberLottiePainter(composition = composition, progress = { if (still) 1f else progress.value }),
         contentDescription = null,
         modifier = modifier
     )
@@ -53,7 +69,12 @@ fun DiaryLottie(read: suspend () -> ByteArray, millis: Int, active: Boolean, mod
 @Composable
 private fun lottiePalette(): Map<String, Color> {
     val colors = DiaryTheme.colors
+    val dark = colors.canvas.luminance() < colors.textPrimary.luminance()
     return mapOf(
+        "@weatherCloud" to colors.onPhotoContent,
+        "@photoPanel" to if (dark) colors.raised else colors.sunken,
+        "@photoSea" to if (dark) colors.mood.sad else moodColor(Mood.TIRED),
+        "@photoHull" to if (dark) colors.onPhotoContent else colors.accentText,
         "@surface" to colors.surface,
         "@raised" to colors.raised,
         "@sunken" to colors.sunken,

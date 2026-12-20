@@ -147,7 +147,7 @@ class AdRepository(
     }
 
     val showAds: Flow<Boolean> =
-        combine(plans.confirmed, rewardActive) { plan, active -> plan?.showsAds == true && player.available && !active }
+        combine(plans.allowsAds, rewardActive) { allowed, active -> allowed && player.available && !active }
             // 기록을 읽지 못하면 덜 보이는 쪽으로 판단
             .catch { if (it is Exception) emit(false) else throw it }
             .distinctUntilChanged()
@@ -165,7 +165,9 @@ class AdRepository(
     }
 
     /** 광고를 볼 사람이 홈에 처음 오면 앱 추적 허용을 물음. 이미 답했으면 운영체제가 다시 띄우지 않음 */
-    fun askTracking() = player.askTracking()
+    fun askTracking() {
+        if (plans.allowsAdsNow) player.askTracking()
+    }
 
     private fun adsAllowed(prefs: AdPrefs) = player.available && !rewarded(prefs.rewardUntil)
 
@@ -243,7 +245,7 @@ class AdRepository(
     private suspend fun interstitialDue(): Boolean {
         val prefs = store.current()
         val shown = prefs.lastInterstitialDay
-        val allowed = plans.confirmedNow?.showsAds == true && switch.enabled() && adsAllowed(prefs)
+        val allowed = plans.allowsAdsNow && switch.enabled() && adsAllowed(prefs)
         return allowed && (shown == null || shown < today())
     }
 

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.model.ProductId
@@ -36,6 +37,13 @@ interface PlanRepository {
      * 그래야 산 사람에게 광고나 Plus 권유가 스치지 않음
      */
     val confirmed: Flow<Plan?> get() = combine(plan, known) { plan, known -> plan.takeIf { known } }
+
+    /** 개발용 요금제는 홈 목록과 돌아보기 화면을 미리 볼 때만 선택한다. */
+    val forPreview: PlanRepository get() = this
+
+    /** 임시 요금제로 실제 광고 요청을 허용하지 않도록 별도로 판단 */
+    val allowsAds: Flow<Boolean> get() = confirmed.map { it?.showsAds == true }
+    val allowsAdsNow: Boolean get() = confirmedNow?.showsAds == true
 
     /** 지금 확정된 요금제. 모르면 null */
     val confirmedNow: Plan? get() = plan.value.takeIf { known.value }

@@ -69,7 +69,12 @@ class HomeViewModel(
      * 바뀌면 저장소가 같은 목록을 보던 자리 근처에서 다시 읽음
      */
     private val modes: Flow<PreviewMode> =
-        combine(settings.settings.map { it.list }, plans.confirmed) { list, plan -> PreviewMode.of(list, plan) }.distinctUntilChanged()
+        combine(
+            settings.settings.map {
+                it.list
+            },
+            plans.forPreview.confirmed
+        ) { list, plan -> PreviewMode.of(list, plan) }.distinctUntilChanged()
 
     /** 목록 위 팁을 고르고, 팁의 [켜기]·[3줄로 보기]가 바꿈 */
     val previewLength: StateFlow<PreviewLength?> =

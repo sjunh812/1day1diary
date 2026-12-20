@@ -23,19 +23,19 @@ private fun Card(notice: UpdateNotice, dark: Boolean = false) = DiaryTheme(darkT
 
 @Preview(name = "새 버전 카드 · 라이트", locale = "ko", widthDp = 390)
 @Composable
-private fun UpdateCardLight() = Card(UpdateNotice.Available(required = false, note = note))
+private fun UpdateCardLight() = Card(UpdateNotice.Available("45", required = false, note = note))
 
 @Preview(name = "새 버전 카드 · 다크", locale = "ko", widthDp = 390)
 @Composable
-private fun UpdateCardDark() = Card(UpdateNotice.Available(required = false, note = note), dark = true)
+private fun UpdateCardDark() = Card(UpdateNotice.Available("45", required = false, note = note), dark = true)
 
 @Preview(name = "새 버전 카드 · 소식 없음", locale = "ko", widthDp = 390)
 @Composable
-private fun UpdateCardNoNote() = Card(UpdateNotice.Available(required = false, note = null))
+private fun UpdateCardNoNote() = Card(UpdateNotice.Available("45", required = false, note = null))
 
 @Preview(name = "새 버전 카드 · 꼭 필요", locale = "ko", widthDp = 390)
 @Composable
-private fun UpdateCardRequired() = Card(UpdateNotice.Available(required = true, note = note))
+private fun UpdateCardRequired() = Card(UpdateNotice.Available("45", required = true, note = note))
 
 @Preview(name = "새 버전 카드 · 받는 중", locale = "ko", widthDp = 390)
 @Composable
@@ -55,12 +55,12 @@ private fun UpdateCardDownloadedRequired() = Card(UpdateNotice.Downloaded(requir
 
 @Preview(name = "새 버전 카드 · 받기 실패", locale = "ko", widthDp = 390)
 @Composable
-private fun UpdateCardFailed() = Card(UpdateNotice.Available(required = false, note = note, failed = true))
+private fun UpdateCardFailed() = Card(UpdateNotice.Available("45", required = false, note = note, failed = true))
 
 @Preview(name = "새 버전 카드 · 영어", locale = "en", widthDp = 390)
 @Composable
-private fun UpdateCardEnglish() = Card(UpdateNotice.Available(required = false, note = note))
+private fun UpdateCardEnglish() = Card(UpdateNotice.Available("45", required = false, note = note))
 
 @Preview(name = "새 버전 카드 · 큰 글자", locale = "ko", widthDp = 390, fontScale = 2f)
 @Composable
-private fun UpdateCardLargeText() = Card(UpdateNotice.Available(required = false, note = note))
+private fun UpdateCardLargeText() = Card(UpdateNotice.Available("45", required = false, note = note))

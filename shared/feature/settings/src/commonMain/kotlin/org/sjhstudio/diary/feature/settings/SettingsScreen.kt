@@ -120,7 +120,7 @@ fun SettingsScreen(
     backupValue: String? = null,
     appVersion: String = "",
     update: UpdateNotice = UpdateNotice.None,
-    onUpdate: () -> Unit = {},
+    onUpdate: (UpdateNotice) -> Unit = {},
     onFeedback: () -> Unit = {},
     onRate: (() -> Unit)? = null,
     selected: SettingsPane? = null
@@ -303,7 +303,7 @@ fun SettingsScreen(
                 is UpdateNotice.Downloading -> DiarySettingsValueRow(version, appVersion, valueNote = update.progressLabel())
 
                 is UpdateNotice.Available, is UpdateNotice.Downloaded ->
-                    DiarySettingsRow(version, onClick = onUpdate, value = appVersion, valueAction = update.actionLabel())
+                    DiarySettingsRow(version, onClick = { onUpdate(update) }, value = appVersion, valueAction = update.actionLabel())
             }
             DiarySettingsRow(
                 stringResource(Res.string.settings_licenses),

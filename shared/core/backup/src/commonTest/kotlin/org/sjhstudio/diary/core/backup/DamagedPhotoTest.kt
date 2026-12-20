@@ -1,0 +1,175 @@
+package org.sjhstudio.diary.core.backup
+
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.days
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.runTest
+import okio.FileSystem
+import okio.ForwardingFileSystem
+import okio.IOException
+import okio.Path
+import okio.Path.Companion.toPath
+import okio.SYSTEM
+import okio.Source
+import okio.openZip
+import org.sjhstudio.diary.core.model.MediaStatus
+import org.sjhstudio.diary.core.model.RestorePreparation
+import org.sjhstudio.diary.core.model.RestoreResult
+import org.sjhstudio.diary.core.model.RestoreState
+import org.sjhstudio.diary.core.testing.FakeDrive
+
+/**
+ * 이 기기의 사진 파일이 손상되거나 읽히지 않을 때
+ * 확인된 사본이 올 때만 파일을 바꾸고, 원래 보이던 사진을 대기·찾을 수 없음으로 바꾸지 않음
+ */
+class DamagedPhotoTest {
+    private val fs = FileSystem.SYSTEM
+    private lateinit var dir: Path
+    private lateinit var drive: FakeDrive
+    private lateinit var a: TestPhone
+    private lateinit var b: TestPhone
+
+    @BeforeTest
+    fun setUp() {
+        dir = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "damaged-photo-${Random.nextLong()}"
+        drive = FakeDrive(fs)
+        a = TestPhone(dir / "a", drive, name = "A")
+        b = TestPhone(dir / "b", drive, name = "B")
+    }
+
+    @AfterTest
+    fun tearDown() {
+        a.close()
+        b.close()
+        fs.deleteRecursively(dir)
+    }
+
+    /** A가 일기 둘과 사진 둘을 드라이브에 올리고 B가 한 번 받아 둠 */
+    private suspend fun restoredOnB(scope: CoroutineScope): List<String> {
+        a.write("one")
+        a.write("two")
+        val hashes = listOf(a.photo("one", 0, "첫째 사진"), a.photo("two", 0, "둘째 사진"))
+        a.clock.advance(1.days)
+        assertIs<BackupOutcome.Done>(a.runner().run())
+        val first = b.controller(scope)
+        assertEquals(2, first.restoreLatest().photosRestored)
+        b.dismiss(first)
+        return hashes
+    }
+
+    private suspend fun RestoreController.restoreLatest(): RestoreResult {
+        assertIs<RestorePreparation.Ready>(prepare(backups().entriesOrNull!!.first().snapshotName))
+        merge()
+        return assertIs<RestoreState.Done>(finished()).result
+    }
+
+    private fun photoPath(hash: String) = b.media / "$hash.jpg"
+
+    private fun damage(hash: String) = fs.write(photoPath(hash)) { writeUtf8("손상된 사진") }
+
+    private fun text(hash: String) = fs.read(photoPath(hash)) { readUtf8() }
+
+    private fun driveCopy(hash: String) = drive.visible.first { it.name == "$hash.jpg" }
+
+    @Test
+    fun a_damaged_photo_without_a_drive_copy_stays_as_it_was() = runTest {
+        val (first, _) = restoredOnB(backgroundScope)
+        damage(first)
+        drive.deleteByUser(driveCopy(first).id)
+
+        val result = b.controller(backgroundScope).restoreLatest()
+
+        assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
+        assertEquals("손상된 사진", text(first))
+        assertEquals(0, result.photosPending)
+        assertEquals(0, result.photosMissing)
+        assertEquals(0, result.photosOnOriginal)
+        assertEquals(0, result.photosRestored)
+        assertEquals(emptyList(), b.db.backupDao().pendingFiles())
+    }
+
+    @Test
+    fun a_damaged_photo_is_not_replaced_by_a_wrong_drive_copy() = runTest {
+        val (first, _) = restoredOnB(backgroundScope)
+        damage(first)
+        drive.deleteByUser(driveCopy(first).id)
+        // 확인값을 주지 않는 드라이브에 내용이 다른 사본
+        drive.omitSha256 = true
+        b.plant("$first.jpg", "다른 사진".encodeToByteArray(), mapOf(DriveLayout.KEY_KIND to DriveLayout.KIND_PHOTO))
+
+        val result = b.controller(backgroundScope).restoreLatest()
+
+        assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
+        assertEquals("손상된 사진", text(first))
+        assertEquals(0, result.photosMissing)
+        assertEquals(0, result.photosPending)
+        assertEquals(b.partsLeft(), emptyList())
+    }
+
+    @Test
+    fun a_damaged_photo_is_repaired_from_drive_and_its_thumbnail_is_dropped() = runTest {
+        val (first, _) = restoredOnB(backgroundScope)
+        damage(first)
+        val thumb = b.thumbs / "$first.jpg"
+        fs.createDirectories(b.thumbs)
+        fs.write(thumb) { writeUtf8("깨진 썸네일") }
+
+        val result = b.controller(backgroundScope).restoreLatest()
+
+        assertEquals("첫째 사진", text(first))
+        assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
+        assertEquals(1, result.photosRestored)
+        assertFalse(fs.exists(thumb), "손상 사진의 썸네일이 남았다")
+    }
+
+    @Test
+    fun an_unreadable_photo_does_not_stop_preparing_a_restore() = runTest {
+        val (first, _) = restoredOnB(backgroundScope)
+        val files = Unreadable(fs, setOf(photoPath(first)))
+        val controller = b.controller(backgroundScope, files = files)
+
+        val ready = assertIs<RestorePreparation.Ready>(controller.prepare(controller.backups().entriesOrNull!!.first().snapshotName))
+
+        assertEquals(1, ready.preview.photosToDownload)
+    }
+
+    @Test
+    fun an_unreadable_photo_does_not_skip_reviving_missing_photos() = runTest {
+        val (first, second) = restoredOnB(backgroundScope)
+        b.db.backupDao().allMedia().filter {
+            it.sha256 == second
+        }.forEach { b.db.mediaDao().update(it.copy(status = MediaStatus.MISSING.id)) }
+        fs.delete(photoPath(second))
+
+        b.applier(Unreadable(fs, setOf(photoPath(first)))).revive(setOf(first, second))
+
+        assertEquals(listOf(second), b.db.backupDao().pendingFiles().map { it.sha256 })
+        assertEquals(MediaStatus.NORMAL.id, b.db.backupDao().allMedia().single { it.sha256 == first }.status)
+    }
+
+    @Test
+    fun an_unreadable_photo_is_left_out_of_a_file_backup() = runTest {
+        val (first, _) = restoredOnB(backgroundScope)
+        val exporter = b.exporter(Unreadable(fs, setOf(photoPath(first))))
+
+        assertEquals(1, exporter.estimate().photos)
+        val zip = dir / "out.zip"
+        exporter.write({ fs.sink(zip) })
+        val manifest = ManifestCodec.decode(fs.openZip(zip).read("/${BundleExporter.MANIFEST}".toPath()) { readUtf8() })!!
+        assertEquals(setOf(first), manifest.media.filterNot { it.inBackup }.map { it.sha256 }.toSet())
+    }
+
+    /** 이름이 맞는 파일은 읽을 때 입출력 오류 */
+    private class Unreadable(base: FileSystem, private val broken: Set<Path>) : ForwardingFileSystem(base) {
+        override fun source(file: Path): Source {
+            if (file in broken) throw IOException("읽지 못함")
+            return super.source(file)
+        }
+    }
+}

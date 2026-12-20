@@ -18,7 +18,6 @@ import org.sjhstudio.diary.core.database.LocalPhotoRow
 import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.model.BundleEstimate
 import org.sjhstudio.diary.core.platform.DeviceName
-import org.sjhstudio.diary.core.platform.sha256Hex
 
 /** 드라이브 폴더와 같은 내용을 zip 하나로 내보냄(contracts/backup-format.md "묶음 파일") */
 class BundleExporter(
@@ -34,7 +33,7 @@ class BundleExporter(
     private val clock: Clock = Clock.System,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() }
 ) {
-    /** 파일에 실제로 담길 만큼만 계산. 줄만 있고 파일이 없는 사진은 담기지 않음 */
+    /** 파일에 실제로 담길 만큼만 계산. 줄만 있고 파일이 없거나 읽지 못하는 사진은 담기지 않음 */
     suspend fun estimate(): BundleEstimate = withContext(Dispatchers.IO) {
         val dao = db.backupDao()
         val photos = intactPhotos(dao.localPhotos())
@@ -45,11 +44,11 @@ class BundleExporter(
         )
     }
 
+    /** 내용까지 맞는 사진만 담음. 사진이 많아 멈추라고 하면 다음 장을 보지 않음 */
     private suspend fun intactPhotos(rows: List<LocalPhotoRow>): List<LocalPhotoRow> = rows.filter { row ->
         currentCoroutineContext().ensureActive()
         val name = row.fileName ?: return@filter false
-        val path = mediaDir / name
-        fileSystem.exists(path) && fileSystem.sha256Hex(path) == row.sha256
+        fileSystem.isIntact(mediaDir / name, row.sha256)
     }
 
     /** 스냅샷은 빈 쪽 없이 만들어져 빈 쪽을 뺀 크기가 파일 안의 DB 크기와 비슷함 */

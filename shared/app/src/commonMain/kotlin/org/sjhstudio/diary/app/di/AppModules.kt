@@ -458,6 +458,7 @@ private val backupModule =
             // 나머지는 여기서 꺼내 빠진 부품이 앱을 켤 때 바로 드러나게 함
             val drive = get<DriveApi>()
             val copier = get<LegacyPhotoCopier>()
+            val thumbnails = get<ThumbnailRepository>()
             val freeSpace = get<FreeSpace>()
             val settings = get<SettingsRepository>()
             val store = get<BackupStore>()
@@ -477,7 +478,7 @@ private val backupModule =
                     },
                 planner = lazy { RestorePlanner(drive, applier.value, freeSpace, system, work, store::deviceId) },
                 applier = applier,
-                fetcher = lazy { PhotoFetcher(database.value, drive, system, media, work, freeSpace) },
+                fetcher = lazy { PhotoFetcher(database.value, drive, system, media, work, thumbnails, freeSpace) },
                 legacy = legacy,
                 exporter =
                     lazy {

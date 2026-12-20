@@ -82,11 +82,13 @@ class BackupRunnerTest {
     private fun runner(
         api: DriveApi = drive,
         authorizer: FakeDriveAuthorizer = auth,
-        settings: suspend () -> ManifestSettings = { ManifestSettings(font = "pretendard") }
+        settings: suspend () -> ManifestSettings = { ManifestSettings(font = "pretendard") },
+        gate: BackupGate = BackupGate()
     ) = BackupRunner(
         db, api, authorizer, store, network, DeviceName { "Galaxy S24" }, fs, dir / "media", dir / "backup",
         BackupAppInfo("2.0.0", 37, "android"), { "README" }, settings, clock, { TimeZone.UTC },
         BackupAlerts(notifier, { "폴더 제목" to "폴더 안내" }) { "제목" to (it?.name ?: "까닭 없음") },
+        gate,
         io = EmptyCoroutineContext
     )
 
@@ -672,7 +674,47 @@ class BackupRunnerTest {
                 return ChunkResult.Progress(if (from == 0L) 1L else 0L)
             }
         }
-        assertIs<BackupOutcome.Failed>(runner(unstable).run())
+        val gate = BackupGate()
+        val oscillating = runner(unstable, gate = gate)
+
+        assertEquals(BackupOutcome.Failed(BackupFailure.DRIVE_ERROR), oscillating.run())
+
+        assertEquals(BackupFailure.DRIVE_ERROR, store.current().lastFailure)
+        assertNull(oscillating.progress.value, "백업 중 표시가 남았다")
+        assertIs<BackupOutcome.Done>(runner(gate = gate).run())
+        assertNull(store.current().lastFailure)
+    }
+
+    /** 세션 안에서 멈춘 횟수는 새 세션에서 다시 셈. 앞 세션의 정체로 새 세션을 포기하지 않음 */
+    @Test
+    fun an_upload_that_stalls_then_expires_finishes_in_a_new_session() = runTest {
+        largePhoto()
+        val flaky = object : DriveApi by drive {
+            var starts = 0
+            private var chunks = 0
+
+            override suspend fun startResumable(meta: NewFile, size: Long): UploadSession {
+                starts++
+                chunks = 0
+                return drive.startResumable(meta, size)
+            }
+
+            override suspend fun uploadChunk(session: UploadSession, from: Long, body: Path): ChunkResult {
+                chunks++
+                return when {
+                    starts == 1 && chunks <= FIRST_SESSION_CHUNKS -> ChunkResult.Progress(1)
+                    starts == 1 -> ChunkResult.Expired
+                    chunks == 1 -> ChunkResult.Progress(0)
+                    else -> drive.uploadChunk(session, from, body)
+                }
+            }
+        }
+
+        assertIs<BackupOutcome.Done>(runner(flaky).run())
+
+        assertEquals(2, flaky.starts)
+        val photo = drive.visible.single { it.props[DriveLayout.KEY_KIND] == DriveLayout.KIND_PHOTO }
+        assertEquals(photo.name.substringBefore('.'), photo.sha256)
     }
 
     @Test
@@ -730,5 +772,8 @@ class BackupRunnerTest {
     private companion object {
         const val TOO_MANY_CHUNKS = 200
         const val MOST_STARTS = 5
+
+        /** 첫 세션에서 확인 위치가 한 번 오른 뒤 세 번 그대로인 응답 수 */
+        const val FIRST_SESSION_CHUNKS = 4
     }
 }

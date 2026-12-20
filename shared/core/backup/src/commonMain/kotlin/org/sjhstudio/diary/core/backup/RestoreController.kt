@@ -38,6 +38,7 @@ import okio.openZip
 import org.sjhstudio.diary.core.data.BackupList
 import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.database.DiaryDatabase
+import org.sjhstudio.diary.core.database.LocalPhotoRow
 import org.sjhstudio.diary.core.datastore.BackupPrefs
 import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.drive.DriveException
@@ -528,34 +529,41 @@ class RestoreController(
 
         suspend fun replaceWith(ready: PreparedRestore): RestoreResult {
             val backup = ready.plan.items.map { it.first }
+            lateinit var repairs: List<LocalPhotoRow>
             arriving {
                 rollbackManager.value.replace(backup, SOURCE_DRIVE)
-                arrive(ready)
+                repairs = arrive(ready)
             }
-            return settle(MergeCounts(backup.count { it.entry.deletedAt == null }, 0, 0), ready).copy(replaced = true)
+            return settle(MergeCounts(backup.count { it.entry.deletedAt == null }, 0, 0), ready, repairs).copy(replaced = true)
         }
 
         suspend fun mergeBackup(ready: PreparedRestore): RestoreResult {
             // 미리보기 뒤에 일기를 고쳤을 수 있어 합치기 직전의 기기 상태로 다시 판단
             // 가른 뒤 쓰기 전에 저장한 일기를 덮어쓰지 않게 가르기부터 한 트랜잭션에 넣음
             lateinit var counts: MergeCounts
+            lateinit var repairs: List<LocalPhotoRow>
             arriving {
                 counts =
                     db.value.withWriteTransaction {
                         applier.value.apply(applier.value.plan(ready.plan.items.map { it.first }, ready.fromOtherDevice), SOURCE_DRIVE)
                     }
-                arrive(ready)
+                repairs = arrive(ready)
             }
-            return settle(counts, ready)
+            return settle(counts, ready, repairs)
         }
 
-        /** 합친 일기 곁의 사진 줄과 설정. 설정을 쓰지 못해도 복원이 실패했다고 하지 않고 사진을 마저 받음 */
-        private suspend fun arrive(ready: PreparedRestore) {
-            quietly { applier.value.revive(ready.manifest.media.filter { it.inBackup }.mapTo(HashSet()) { it.sha256 }) }
+        /**
+         * 합친 일기 곁의 사진 줄과 설정. 설정을 쓰지 못해도 복원이 실패했다고 하지 않고 사진을 마저 받음
+         * 돌려주는 것은 이번 백업에서 다시 받아 고칠 손상 사진
+         */
+        private suspend fun arrive(ready: PreparedRestore): List<LocalPhotoRow> {
+            val inBackup = ready.manifest.media.filter { it.inBackup }.mapTo(HashSet()) { it.sha256 }
+            quietly { applier.value.revive(inBackup) }
             quietly { applySettings(ready.manifest.settings) }
+            return orElseOnFailure(emptyList()) { applier.value.damaged(inBackup) }
         }
 
-        private suspend fun settle(counts: MergeCounts, ready: PreparedRestore): RestoreResult {
+        private suspend fun settle(counts: MergeCounts, ready: PreparedRestore, repairs: List<LocalPhotoRow>): RestoreResult {
             // 파일에서 복원한 것은 드라이브 백업이 있다는 뜻이 아님
             // 드라이브에서 복원했으면 남은 사진은 그 계정 드라이브에만 있음
             quietly {
@@ -571,30 +579,34 @@ class RestoreController(
             // 받아 둔 사본 지우기도 곁일. 실패라고 하면 다시 시도로 같은 백업을 또 합침
             quietly { fileSystem.delete(ready.snapshot, mustExist = false) }
             prepared = null
-            return photos.fetchPhotos(counts, ready)
+            return photos.fetchPhotos(counts, ready, repairs)
         }
     }
 
     private inner class PhotoRestore {
-        suspend fun fetchPhotos(counts: MergeCounts, ready: PreparedRestore): RestoreResult {
+        suspend fun fetchPhotos(counts: MergeCounts, ready: PreparedRestore, repairs: List<LocalPhotoRow>): RestoreResult {
             val dao = db.value.backupDao()
             // 일기는 이미 합침
             // 여기서 세기에 실패해도 복원 실패로 하지 않음. 실패라고 하면 다시 시도가 할 일이 없어 멈춰 보임
             val entries = orElseOnFailure(counts.added + counts.updated + counts.keptBoth) { dao.visibleEntryCount() }
             val total = orElseOnFailure(0) { dao.pendingFiles().size }
-            _state.value = RestoreState.FetchingPhotos(entries, 0, total)
+            _state.value = RestoreState.FetchingPhotos(entries, 0, total + repairs.size)
             val tally = PhotoTally()
             // 글은 이미 합침
             // 남은 사진은 다음에 앱을 열 때 이어 받음
             val stop =
                 receiving(if (ready.bundle == null) PhotoStop.NETWORK else PhotoStop.INTERRUPTED) {
                     val zip = ready.bundle?.let { holdBundle(it) }
-                    watchingPhotos(total, tally) { watch ->
+                    watchingPhotos(total + repairs.size, tally) { watch ->
                         val progress = { done: Int, all: Int ->
                             watch(done, all)
                             _state.value = RestoreState.FetchingPhotos(entries, done, all)
                         }
-                        if (zip != null) fetcher.value.fetchFrom(zip, tally, progress) else fetcher.value.fetch(tally, progress)
+                        if (zip != null) {
+                            fetcher.value.fetchFrom(zip, tally, repairs, progress)
+                        } else {
+                            fetcher.value.fetch(tally, repairs, progress)
+                        }
                     }
                     // 다 꺼냈을 때만 지움
                     // 멈췄으면 파일을 두어 앱을 다시 열 때 이음
@@ -691,7 +703,7 @@ class RestoreController(
             val tally = PhotoTally()
             val stop =
                 receiving(PhotoStop.INTERRUPTED) {
-                    watchingPhotos(total, tally) { watch -> fetcher.value.fetchFrom(heldBundle, tally, watch) }
+                    watchingPhotos(total, tally) { watch -> fetcher.value.fetchFrom(heldBundle, tally, onProgress = watch) }
                     dropBundle()
                 }
             rememberStop(stop, tally.notThere)
@@ -764,7 +776,7 @@ class RestoreController(
                 photos.receiving(PhotoStop.NETWORK) {
                     val found = fetcher.value.look()
                     if (found.reachable > 0) {
-                        photos.watchingPhotos(found.reachable, tally) { watch -> fetcher.value.fetch(found, tally, watch) }
+                        photos.watchingPhotos(found.reachable, tally) { watch -> fetcher.value.fetch(found, tally, emptyList(), watch) }
                     } else {
                         tally.notThere = found.notThere
                     }

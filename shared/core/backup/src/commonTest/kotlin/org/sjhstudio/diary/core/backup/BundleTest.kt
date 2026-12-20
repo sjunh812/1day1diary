@@ -36,6 +36,7 @@ import org.sjhstudio.diary.core.database.EntryEntity
 import org.sjhstudio.diary.core.database.MediaEntity
 import org.sjhstudio.diary.core.database.configured
 import org.sjhstudio.diary.core.datastore.BackupStore
+import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.model.RestoreState
 import org.sjhstudio.diary.core.platform.DeviceName
@@ -133,7 +134,18 @@ class BundleTest {
         dir / "b" / "backup"
     )
 
-    private fun fetcher() = PhotoFetcher(phoneB, FakeDrive(fs), fs, dir / "b" / "media", dir / "b" / "backup", io = EmptyCoroutineContext)
+    private fun fetcher() = PhotoFetcher(
+        phoneB,
+        FakeDrive(fs),
+        fs,
+        dir / "b" / "media",
+        dir / "b" / "backup",
+        thumbnailsBeside(
+            fs,
+            dir / "b" / "media"
+        ),
+        io = EmptyCoroutineContext
+    )
 
     @Test
     fun saving_a_file_remembers_what_left_this_phone() = runTest {
@@ -174,7 +186,7 @@ class BundleTest {
         val prepared = planner().prepareBundle(zip)
         assertEquals(2, prepared.preview.entriesAdded)
         assertEquals(1, prepared.preview.photosToDownload)
-        MergeApplier(phoneB, { false }).apply(prepared.plan, "bundle")
+        MergeApplier(phoneB, fs, dir / "b" / "media").apply(prepared.plan, "bundle")
         val (fetched, broken) = fetcher().fetchFrom(zip)
 
         assertEquals(1 to 0, fetched to broken)
@@ -202,10 +214,12 @@ class BundleTest {
             val prepared = planner().prepareBundle(zip)
             assertEquals(1, prepared.preview.photosToDownload)
             applier.apply(prepared.plan, "bundle")
-            applier.revive(prepared.manifest.media.filter { it.inBackup }.mapTo(HashSet()) { it.sha256 })
-            fetcher().fetchFrom(zip)
+            val inBackup = prepared.manifest.media.filter { it.inBackup }.mapTo(HashSet()) { it.sha256 }
+            applier.revive(inBackup)
+            fetcher().fetchFrom(zip, repairs = applier.damaged(inBackup))
             assertEquals(2, phoneB.entryDao().countAll())
             assertEquals(hash, fs.hashes(media / "$hash.jpg").sha256)
+            assertEquals(setOf(MediaStatus.NORMAL.id), phoneB.backupDao().allMedia().map { it.status }.toSet())
             when (round) {
                 0 -> fs.delete(media / "$hash.jpg")
                 1 -> fs.write(media / "$hash.jpg") { write(ByteArray(photo.size)) }
@@ -232,7 +246,7 @@ class BundleTest {
         }
 
         val prepared = planner().prepareBundle(zip)
-        MergeApplier(phoneB, { false }).apply(prepared.plan, "bundle")
+        MergeApplier(phoneB, fs, dir / "b" / "media").apply(prepared.plan, "bundle")
         val (fetched, broken) = fetcher().fetchFrom(zip)
 
         assertEquals(0 to 1, fetched to broken)
@@ -256,7 +270,7 @@ class BundleTest {
         assertEquals(4, ManifestCodec.decode(read(zip, "manifest.json"))?.formatVersion)
 
         val prepared = planner().prepareBundle(zip)
-        MergeApplier(phoneB, { false }).apply(prepared.plan, "bundle")
+        MergeApplier(phoneB, fs, dir / "b" / "media").apply(prepared.plan, "bundle")
         assertEquals("calm", phoneB.entryDao().get("calm")?.mood)
     }
 
@@ -303,7 +317,15 @@ class BundleTest {
         val zip = exportFromA()
         val controller =
             controller(
-                PhotoFetcher(phoneB, FakeDrive(fs), jammed, dir / "b" / "media", dir / "b" / "backup", io = EmptyCoroutineContext),
+                PhotoFetcher(
+                    phoneB,
+                    FakeDrive(fs),
+                    jammed,
+                    dir / "b" / "media",
+                    dir / "b" / "backup",
+                    thumbnailsBeside(jammed, dir / "b" / "media"),
+                    io = EmptyCoroutineContext
+                ),
                 backgroundScope
             )
         assertIs<RestorePreparation.Ready>(controller.prepareFile(fs.source(zip)))

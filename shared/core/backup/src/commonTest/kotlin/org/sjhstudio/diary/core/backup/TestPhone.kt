@@ -22,6 +22,7 @@ import okio.IOException
 import okio.Path
 import okio.SYSTEM
 import okio.Sink
+import org.sjhstudio.diary.core.data.photo.ThumbnailRepository
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.EntryEntity
 import org.sjhstudio.diary.core.database.MediaEntity
@@ -60,6 +61,7 @@ internal class TestPhone(
 ) {
     val fs: FileSystem = FileSystem.SYSTEM
     val media = root / "media"
+    val thumbs = root / "thumbs"
     val work = root / "backup"
     val clock = TestClock(start)
     val store = if (connected) connectedBackupStore() else BackupStore(InMemoryDataStore(emptyPreferences()))
@@ -95,9 +97,9 @@ internal class TestPhone(
             io = EmptyCoroutineContext
         )
 
-    fun applier() = MergeApplier(db, { fs.exists(media / it) }, clock)
+    fun applier(files: FileSystem = fs) = MergeApplier(db, files, media, clock)
 
-    fun planner(api: DriveApi = drive, files: FileSystem = fs) = RestorePlanner(api, applier(), FreeSpace { freeBytes }, files, work)
+    fun planner(api: DriveApi = drive, files: FileSystem = fs) = RestorePlanner(api, applier(files), FreeSpace { freeBytes }, files, work)
 
     fun catalog(api: DriveApi = drive) = RestoreCatalog(api, fs, work)
 
@@ -107,6 +109,7 @@ internal class TestPhone(
         files,
         media,
         work,
+        thumbnailsBeside(files, media),
         FreeSpace {
             freeBytes
         },
@@ -120,12 +123,12 @@ internal class TestPhone(
         }, clock
     )
 
-    fun exporter() = BundleExporter(
+    fun exporter(files: FileSystem = fs) = BundleExporter(
         db, store,
         DeviceName {
             name
         },
-        fs, media, work, BackupAppInfo("2.0.0", 37, "android"), { "README" }, { ManifestSettings() }, clock, { zone }
+        files, media, work, BackupAppInfo("2.0.0", 37, "android"), { "README" }, { ManifestSettings() }, clock, { zone }
     )
 
     fun controller(
@@ -136,7 +139,7 @@ internal class TestPhone(
         rollback: RollbackManager = manager(files),
         errors: ErrorReporter = ErrorReporter.None
     ): RestoreController {
-        val applier = lazy { applier() }
+        val applier = lazy { applier(files) }
         return RestoreController(
             lazy { catalog(api) }, lazy { planner(api, files) }, applier, lazy { fetcher(photos, files) },
             lazy { LegacyBackupImporter(db, api, { _, _, _ -> null }, fs, work, clock, { zone }) },
@@ -219,6 +222,13 @@ internal class TestPhone(
         }
     }
 }
+
+/**
+ * 그리지 않는 썸네일 저장소. 사진 폴더 옆 `thumbs/`
+ * 받은 사진의 남은 썸네일을 지우는지만 봄
+ */
+internal fun thumbnailsBeside(fs: FileSystem, media: Path) =
+    ThumbnailRepository(fs, media, requireNotNull(media.parent) / "thumbs", { _, _, _, _ -> false })
 
 /** 복원이 끝나거나 실패할 때까지 기다림 */
 internal suspend fun RestoreController.finished(): RestoreState = withContext(Dispatchers.Default) {

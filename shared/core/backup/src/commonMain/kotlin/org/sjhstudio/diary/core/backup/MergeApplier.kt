@@ -8,12 +8,12 @@ import kotlin.uuid.Uuid
 import okio.FileSystem
 import okio.Path
 import org.sjhstudio.diary.core.database.DiaryDatabase
+import org.sjhstudio.diary.core.database.LocalPhotoRow
 import org.sjhstudio.diary.core.database.MediaEntity
 import org.sjhstudio.diary.core.database.MergeMarkEntity
 import org.sjhstudio.diary.core.database.SyncBaseEntity
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.TRASH_KEEP_DAYS
-import org.sjhstudio.diary.core.platform.sha256Hex
 
 /**
  * 합치기 계획
@@ -43,22 +43,19 @@ data class MergeCounts(val added: Int, val updated: Int, val keptBoth: Int, val 
 @OptIn(ExperimentalUuidApi::class)
 class MergeApplier(
     private val db: DiaryDatabase,
-    private val fileExists: (fileName: String) -> Boolean,
+    private val fileSystem: FileSystem,
+    private val mediaDir: Path,
     private val clock: Clock = Clock.System,
-    private val intact: (String, String) -> Boolean = { name, _ -> fileExists(name) },
     private val newId: () -> String = { Uuid.random().toString() }
 ) {
-    constructor(db: DiaryDatabase, fs: FileSystem, media: Path) : this(
-        db,
-        { fs.exists(media / it) },
-        intact = { name, hash -> fs.exists(media / name) && fs.sha256Hex(media / name) == hash }
-    )
-
+    /** 이 기기에 내용까지 맞는 파일이 있어 받을 필요가 없는 사진 */
     internal fun available(photo: MediaEntity): Boolean {
         val name = photo.fileName
         val hash = photo.sha256
         return photo.status == MediaStatus.NORMAL.id && name != null && hash != null && intact(name, hash)
     }
+
+    private fun intact(name: String, sha256: String): Boolean = fileSystem.isIntact(mediaDir / name, sha256)
 
     suspend fun plan(backup: List<MergeEntry>, fromOtherDevice: Boolean = false): MergePlan {
         val dao = db.backupDao()
@@ -133,11 +130,6 @@ class MergeApplier(
      */
     suspend fun revive(inBackup: Set<String>) {
         val dao = db.backupDao()
-        for (photo in dao.localPhotos()) {
-            val name = photo.fileName ?: continue
-            val hash = photo.sha256
-            if (hash in inBackup && !intact(name, hash)) dao.queueLostPhoto(hash, name)
-        }
         for (photo in dao.missingFiles().filter { it.sha256 in inBackup }) {
             val name = photo.fileName ?: continue
             val here = intact(name, photo.sha256)
@@ -147,12 +139,22 @@ class MergeApplier(
     }
 
     /**
+     * 이번 백업에 든 사진인데 이 기기 파일이 없거나 내용이 다른 사진
+     * 줄은 그대로 두고, 확인된 사본이 올 때만 파일을 바꿈([PhotoFetcher])
+     */
+    suspend fun damaged(inBackup: Set<String>): List<LocalPhotoRow> = db.backupDao().localPhotos().filter { photo ->
+        val name = photo.fileName
+        photo.sha256 in inBackup && name != null && !intact(name, photo.sha256)
+    }
+
+    /**
      * 사진 파일이 이 기기에 있으면 바로 쓰고, 없으면 받을 때까지 대기
      * 찾을 수 없던 줄은 그대로 둠
      */
     private fun MediaEntity.settled(): MediaEntity {
         if (status == MediaStatus.MISSING.id) return this
-        return copy(status = (if (fileName?.let(fileExists) == true) MediaStatus.NORMAL else MediaStatus.PENDING).id)
+        val here = fileName?.let { fileSystem.exists(mediaDir / it) } == true
+        return copy(status = (if (here) MediaStatus.NORMAL else MediaStatus.PENDING).id)
     }
 
     /** 복원 직후 자동 비움으로 다시 잃지 않게 휴지통 남은 날이 하루보다 적으면 7일을 줌 */

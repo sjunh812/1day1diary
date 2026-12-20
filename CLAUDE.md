@@ -1,7 +1,7 @@
 # 1일 1일기
 
 바쁜 사람을 위한 간편한 일기장(`org.sjhstudio.diary`). Java/Kotlin View 앱 1.7.4(35, `app/`)를 Compose Multiplatform으로 다시 만들어
-Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으로 냈다. 지금 버전은 Android·iOS 모두 2.7.0(63)이다. 리뉴얼 기획은 `docs/PRD.md`에 있다.
+Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으로 냈다. 지금 버전은 Android·iOS 모두 2.8.0(64)이다. 리뉴얼 기획은 `docs/PRD.md`에 있다.
 
 ## 문서
 
@@ -13,7 +13,7 @@ Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으�
 | `docs/design.md` | 디자인 시스템과 넓은 화면 규칙 |
 | `docs/business.md` | 수익 모델과 무료/유료 범위 |
 | `docs/release.md` | 스토어 출시 준비(출시 국가, 결제·광고 키, 개인정보처리방침, App Store 제출) |
-| `docs/store/listing.md` | 스토어 문구, 키워드, 출시 노트, 스크린샷 머리말 |
+| `docs/store/<버전>/` | 그 버전에 넣은 스토어 문구, 키워드, 출시 노트, 스크린샷(2.7.0까지는 `docs/store/listing.md`) |
 | `docs/marketing-posts.md` | 홍보 글 초안 |
 | `docs/web-review.md` | 웹 버전 검토(정한 것 없음) |
 | `docs/DECISIONS.md` | 결정 기록과 열린 결정 |

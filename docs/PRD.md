@@ -1,6 +1,6 @@
 # 1일 1일기 리뉴얼 PRD
 
-상태: R1(Android 2.0.0, 2026-11-15 Play)과 R2의 iOS·iPad 출시를 마쳤고, 지금은 Android·iOS 모두 2.7.0(63)이 나가 있다. 열린 결정은 `docs/DECISIONS.md`에서 닫는다. 기능 하나하나는 `/diary-flow`로 스펙을 만들어 진행하고, 이 문서는
+상태: R1(Android 2.0.0, 2026-11-15 Play)과 R2의 iOS·iPad 출시를 마쳤고, 지금은 Android·iOS 모두 2.7.0(63)이 나가 있고 2.8.0(64)을 두 스토어 심사에 냈다. 열린 결정은 `docs/DECISIONS.md`에서 닫는다. 기능 하나하나는 `/diary-flow`로 스펙을 만들어 진행하고, 이 문서는
 전체 방향과 순서를 정한다.
 
 ## 한 줄

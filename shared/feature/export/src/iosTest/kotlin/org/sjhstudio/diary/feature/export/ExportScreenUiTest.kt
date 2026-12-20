@@ -47,7 +47,7 @@ class ExportScreenUiTest {
     @Composable
     private fun Screen(
         count: Int?,
-        choice: ExportChoice = ExportChoice(),
+        choice: ExportChoice = ExportChoice(LocalDate(2026, 11, 30)),
         plus: Boolean? = false,
         fontLeftOut: Boolean = false,
         onFormat: (ExportFormat) -> Unit = {},
@@ -127,7 +127,9 @@ class ExportScreenUiTest {
             action = pluralStringResource(Res.plurals.export_action, 3, "3")
             title = stringResource(Res.string.export_font_confirm_title)
             make = stringResource(Res.string.export_font_confirm_make)
-            Screen(3, choice = ExportChoice(decorated = true), plus = true, fontLeftOut = true, onExport = { exported++ })
+            Screen(3, choice = ExportChoice(LocalDate(2026, 11, 30), decorated = true), plus = true, fontLeftOut = true, onExport = {
+                exported++
+            })
         }
 
         onNode(hasText(action) and hasClickAction()).performClick()
@@ -197,7 +199,7 @@ class ExportScreenUiTest {
         setContent {
             decorate = stringResource(Res.string.export_decorate)
             cover = stringResource(Res.string.export_cover)
-            Screen(3, choice = ExportChoice(decorated = true), plus = plus, onDecorate = { asked = it })
+            Screen(3, choice = ExportChoice(LocalDate(2026, 11, 30), decorated = true), plus = plus, onDecorate = { asked = it })
         }
 
         // 무료는 켜려는 뜻만 있어 꺼진 채
@@ -215,7 +217,7 @@ class ExportScreenUiTest {
         var decorated by mutableStateOf(false)
         setContent {
             notice = stringResource(Res.string.export_font_left_out)
-            Screen(3, choice = ExportChoice(decorated = decorated), plus = true, fontLeftOut = true)
+            Screen(3, choice = ExportChoice(LocalDate(2026, 11, 30), decorated = decorated), plus = true, fontLeftOut = true)
         }
 
         onNodeWithText(notice).assertDoesNotExist()
@@ -228,7 +230,7 @@ class ExportScreenUiTest {
         var decorate = ""
         setContent {
             decorate = stringResource(Res.string.export_decorate)
-            Screen(3, choice = ExportChoice(format = ExportFormat.TEXT), plus = true)
+            Screen(3, choice = ExportChoice(LocalDate(2026, 11, 30), format = ExportFormat.TEXT), plus = true)
         }
 
         onNodeWithText(decorate).assertDoesNotExist()

@@ -20,7 +20,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryPaperColors
 import org.sjhstudio.diary.core.export.ExportImage
 import org.sjhstudio.diary.core.export.PageSize
 import org.sjhstudio.diary.core.model.Mood
-import org.sjhstudio.diary.core.ui.MoodFace
+import org.sjhstudio.diary.core.ui.FramedMoodFace
 
 /** 꾸민 PDF에 넣을 그림. 화면이 그려 둔 것을 누를 때 한 번 찍음 */
 class ExportLook(val accent: Long, val cover: ExportImage, val faces: Map<Mood, ExportImage>)
@@ -63,7 +63,7 @@ private fun ArtBoard(layers: ExportArtLayers, page: PageSize, cover: @Composable
         // 큰 그림 테마도 고해상도 그림을 고름
         CompositionLocalProvider(LocalDensity provides Density(DiaryExportSize.PDF_FACE_DENSITY)) {
             layers.faces.forEach { (mood, layer) ->
-                Box(Modifier.requiredSize(DiaryExportSize.pdfFace).recordInto(layer)) { MoodFace(mood, DiaryExportSize.pdfFace) }
+                Box(Modifier.requiredSize(DiaryExportSize.pdfFace).recordInto(layer)) { FramedMoodFace(mood, DiaryExportSize.pdfFace) }
             }
         }
     }

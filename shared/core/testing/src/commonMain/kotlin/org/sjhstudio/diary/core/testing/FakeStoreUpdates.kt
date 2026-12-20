@@ -9,6 +9,7 @@ import org.sjhstudio.diary.core.model.StoreCheck
 
 /** 스토어 대역. [answer]가 null이면 묻기에 실패 */
 class FakeStoreUpdates(override val installed: String = "43", override val checkEvery: Duration = Duration.ZERO) : StoreUpdates {
+    override var previewInstalls: MutableSharedFlow<InstallStep>? = null
     var answer: StoreCheck? = StoreCheck.None
     var checks = 0
         private set

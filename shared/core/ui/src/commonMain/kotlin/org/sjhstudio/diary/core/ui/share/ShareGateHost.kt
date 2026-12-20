@@ -6,8 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
@@ -90,8 +88,7 @@ internal fun RewardSheet(watching: Boolean, onCancel: () -> Unit, onWatch: () ->
             )
             DiarySheetTextButton(
                 stringResource(Res.string.share_remove_ads),
-                onRemoveAds,
-                Modifier.align(Alignment.CenterHorizontally)
+                onRemoveAds
             )
         }
     }

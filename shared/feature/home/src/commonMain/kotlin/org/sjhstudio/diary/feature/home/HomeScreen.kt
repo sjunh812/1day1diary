@@ -1,21 +1,17 @@
 package org.sjhstudio.diary.feature.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -30,13 +26,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -54,12 +49,16 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryCollapsingHeader
 import org.sjhstudio.diary.core.designsystem.component.DiaryCollapsingHeaderState
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyArea
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyState
-import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
-import org.sjhstudio.diary.core.designsystem.component.DiaryIconButton
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassActions
 import org.sjhstudio.diary.core.designsystem.component.DiaryMonthHeader
 import org.sjhstudio.diary.core.designsystem.component.DiaryTabTopBar
+import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarScaffold
+import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
+import org.sjhstudio.diary.core.designsystem.component.glassContentLayer
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryCollapsingHeaderState
+import org.sjhstudio.diary.core.designsystem.component.rememberOpaqueGlass
 import org.sjhstudio.diary.core.designsystem.component.titleCollapse
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -72,12 +71,15 @@ import org.sjhstudio.diary.core.model.ListStyle
 import org.sjhstudio.diary.core.model.MonthCount
 import org.sjhstudio.diary.core.model.PreviewLength
 import org.sjhstudio.diary.core.model.monthAt
+import org.sjhstudio.diary.core.model.richtext.PreviewText
 import org.sjhstudio.diary.core.ui.ContextTipBar
 import org.sjhstudio.diary.core.ui.DiaryDateFormat
 import org.sjhstudio.diary.core.ui.DiaryDismissSlot
 import org.sjhstudio.diary.core.ui.DiaryEntryLine
 import org.sjhstudio.diary.core.ui.DiaryMonthSheet
 import org.sjhstudio.diary.core.ui.DiaryTitleButton
+import org.sjhstudio.diary.core.ui.EntryMenuAnchor
+import org.sjhstudio.diary.core.ui.EntryMenuContent
 import org.sjhstudio.diary.core.ui.EntryMenuEvents
 import org.sjhstudio.diary.core.ui.EntryMenuFor
 import org.sjhstudio.diary.core.ui.LoadFailed
@@ -120,7 +122,7 @@ fun HomeRoute(
     onWrite: () -> Unit,
     onSearch: () -> Unit,
     onEdit: (String) -> Unit,
-    onTrashed: (String) -> Unit,
+    onMoveToTrash: (String) -> Unit,
     selectedId: String?,
     modifier: Modifier = Modifier,
     backupLine: @Composable () -> Unit = {},
@@ -166,7 +168,6 @@ fun HomeRoute(
     val dates = rememberDiaryDateFormat()
     val today = rememberToday()
     var picking by rememberSaveable { mutableStateOf(false) }
-    var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
     // 스크롤마다 다시 그리지 않게 맨 위 줄의 달이 바뀔 때만 값이 바뀜
     val shown by remember(rows, list, grid, monthCounts, today) {
         derivedStateOf {
@@ -194,7 +195,7 @@ fun HomeRoute(
         onPickMonth = { picking = true },
         onOpen = onOpen,
         onOpenClippedRow = viewModel::clippedOpened,
-        onMenu = { menuFor = it },
+        menu = { row, dismiss -> EntryMenuFor(row.id, row.isFavorite, viewModel.menu, dismiss, onEdit) },
         onWrite = onWrite,
         onSearch = onSearch,
         modifier = modifier,
@@ -231,16 +232,7 @@ fun HomeRoute(
         },
         adSlot = adSlot
     )
-    menuFor?.let { id ->
-        EntryMenuFor(
-            id,
-            favorite = rows.itemSnapshotList.items.any { it is HomeItem.Entry && it.row.id == id && it.row.isFavorite },
-            work = viewModel.menu,
-            onDismiss = { menuFor = null },
-            onEdit = onEdit
-        )
-    }
-    EntryMenuEvents(viewModel.menu, onTrashed)
+    EntryMenuEvents(viewModel.menu, onMoveToTrash)
     LaunchedEffect(viewModel, style) {
         viewModel.jumps.collect { position ->
             val index = position + LIST_TOP_ITEMS
@@ -289,7 +281,7 @@ internal fun HomeScreen(
     onToggleFavorites: () -> Unit,
     onPickMonth: () -> Unit,
     onOpen: (String) -> Unit,
-    onMenu: (String) -> Unit,
+    menu: EntryMenuContent,
     onWrite: () -> Unit,
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
@@ -302,16 +294,18 @@ internal fun HomeScreen(
     listTop: @Composable () -> Unit = {},
     adSlot: @Composable (Int, Modifier) -> Unit = { _, _ -> }
 ) {
-    Box(modifier.fillMaxSize().background(DiaryTheme.colors.canvas).statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxSize()) {
-            // 다시 읽는 동안은 앞 목록이 남아 빈 안내와 고를 달도 그 목록을 따름. 즐겨찾기를 켜고 끌 때 반짝이지 않음
-            val empty = rows.empty
-            // 일기가 없으면 고를 달도 없음. 처음 다 읽기 전에는 숨김. 보였다 숨기면 일기 없는 첫 실행에서 반짝임
-            val pickMonth = onPickMonth.takeIf { rows.entryCount > 0 }
-            // 스크롤하면 큰 제목과 백업 줄이 접히고 바에 작은 제목이 나타남(`docs/design.md` 탭 상단 바)
-            // 백업 줄은 접힌 동안 감추고, 손봐야 할 때만 바에 경고 단추
-            // 작은 제목은 큰 제목이 가려진 만큼만 따름. 머리 전체로 재면 큰 제목이 다 가려지기 전에 진해져 겹쳐 보임
-            var titleHeight by remember { mutableIntStateOf(0) }
+    // 다시 읽는 동안은 앞 목록이 남아 빈 안내와 고를 달도 그 목록을 따름. 즐겨찾기를 켜고 끌 때 반짝이지 않음
+    val empty = rows.empty
+    // 일기가 없으면 고를 달도 없음. 처음 다 읽기 전에는 숨김. 보였다 숨기면 일기 없는 첫 실행에서 반짝임
+    val pickMonth = onPickMonth.takeIf { rows.entryCount > 0 }
+    // 스크롤하면 큰 제목과 백업 줄이 접히고 바에 작은 제목이 나타남(`docs/design.md` 탭 상단 바)
+    // 백업 줄은 접힌 동안 감추고, 손봐야 할 때만 바에 경고 단추
+    // 작은 제목은 큰 제목이 가려진 만큼만 따름. 머리 전체로 재면 큰 제목이 다 가려지기 전에 진해져 겹쳐 보임
+    var titleHeight by remember { mutableIntStateOf(0) }
+    DiaryTopBarScaffold(
+        modifier = modifier,
+        contentMaxWidth = DiaryWriteSize.bodyMax,
+        topBar = {
             DiaryTabTopBar(
                 title = title,
                 collapsed = { titleCollapse((-header.offset).toInt(), titleHeight) },
@@ -320,12 +314,14 @@ internal fun HomeScreen(
                 leading = streakChip,
                 actions = { TopActions(favoritesOnly, onToggleFavorites, onSearch) }
             )
+        },
+        header = {
             DiaryCollapsingHeader(header) {
                 Column {
                     DiaryTitleButton(
                         title,
                         pickMonth,
-                        Modifier.padding(horizontal = LocalScreenGutter.current).onSizeChanged { titleHeight = it.height }
+                        Modifier.padding(horizontal = LocalScreenGutter.current).diaryTabTitle { titleHeight = it }
                     )
                     Spacer(Modifier.height(DiarySpacing.x1))
                     backupLine()
@@ -333,64 +329,68 @@ internal fun HomeScreen(
                     Spacer(Modifier.height(if (style == ListStyle.CARD) DiarySpacing.x4 else DiarySpacing.x2))
                 }
             }
-            val refresh = rows.loadState.refresh
-            Box(Modifier.weight(1f).nestedScroll(header.connection)) {
-                when {
-                    rows.entryCount > 0 -> {
-                        val dates = rememberDiaryDateFormat()
-                        when (style) {
-                            ListStyle.FEED ->
-                                Feed(rows, list, selectedId, today, previewStyle, dates, onOpen, onMenu, listTop, adSlot, onOpenClippedRow)
+        }
+    ) { top ->
+        val refresh = rows.loadState.refresh
+        Box(Modifier.fillMaxSize().nestedScroll(header.connection)) {
+            when {
+                rows.entryCount > 0 -> {
+                    val dates = rememberDiaryDateFormat()
+                    when (style) {
+                        ListStyle.FEED ->
+                            Feed(top, rows, list, selectedId, today, previewStyle, dates, onOpen, menu, listTop, adSlot, onOpenClippedRow)
 
-                            ListStyle.CARD ->
-                                CardList(
-                                    rows,
-                                    list,
-                                    selectedId,
-                                    today,
-                                    previewStyle,
-                                    dates,
-                                    onOpen,
-                                    onMenu,
-                                    listTop,
-                                    adSlot,
-                                    onOpenClippedRow
-                                )
+                        ListStyle.CARD ->
+                            CardList(
+                                top,
+                                rows,
+                                list,
+                                selectedId,
+                                today,
+                                previewStyle,
+                                dates,
+                                onOpen,
+                                menu,
+                                listTop,
+                                adSlot,
+                                onOpenClippedRow
+                            )
 
-                            ListStyle.PHOTO_GRID -> PhotoGrid(rows, grid, selectedId, today, dates, onOpen, onMenu, listTop)
+                        ListStyle.PHOTO_GRID -> PhotoGrid(top, rows, grid, selectedId, today, dates, onOpen, menu, listTop)
 
-                            null -> Unit
-                        }
+                        null -> Unit
+                    }
+                }
+
+                refresh is LoadState.Error -> Box(Modifier.padding(top = top, bottom = LocalTabBarSpace.current)) {
+                    LoadFailed(rows::retry)
+                }
+
+                // 목록 위 카드 아래로 차례로 쌓음. 겹쳐 두면 빈 안내나 뼈대가 카드를 덮음
+                // 빈 홈에서 첫 일기를 쓰고 돌아와 다시 읽는 동안도 빈 안내가 남음. 뼈대가 스쳤다 목록이 되지 않게
+                empty != null ->
+                    Column(Modifier.padding(top = top, bottom = LocalTabBarSpace.current)) {
+                        ListTop(Modifier.padding(horizontal = LocalScreenGutter.current), listTop)
+                        Box(Modifier.testTag(HOME_EMPTY_TAG)) { Empty(empty.favoritesOnly, onWrite, onShowAll) }
                     }
 
-                    refresh is LoadState.Error -> LoadFailed(rows::retry)
+                else ->
+                    Column(Modifier.padding(top = top, bottom = LocalTabBarSpace.current)) {
+                        ListTop(Modifier.padding(horizontal = LocalScreenGutter.current), listTop)
+                        // 곧 나올 목록과 같은 꼴. 앞 목록이 없는 첫 읽기뿐이라 기다리지 않고 바로
+                        Box(Modifier.testTag(HOME_SKELETON_TAG)) {
+                            when (style) {
+                                ListStyle.FEED -> SkeletonEntryRows(Modifier.padding(top = DiarySpacing.x4), delayed = false)
 
-                    // 목록 위 카드 아래로 차례로 쌓음. 겹쳐 두면 빈 안내나 뼈대가 카드를 덮음
-                    // 빈 홈에서 첫 일기를 쓰고 돌아와 다시 읽는 동안도 빈 안내가 남음. 뼈대가 스쳤다 목록이 되지 않게
-                    empty != null ->
-                        Column {
-                            ListTop(listTop, Modifier.padding(horizontal = LocalScreenGutter.current))
-                            Box(Modifier.testTag(HOME_EMPTY_TAG)) { Empty(empty.favoritesOnly, onWrite, onShowAll) }
-                        }
+                                ListStyle.CARD -> SkeletonEntryCards(delayed = false)
 
-                    else ->
-                        Column {
-                            ListTop(listTop, Modifier.padding(horizontal = LocalScreenGutter.current))
-                            // 곧 나올 목록과 같은 꼴. 앞 목록이 없는 첫 읽기뿐이라 기다리지 않고 바로
-                            Box(Modifier.testTag(HOME_SKELETON_TAG)) {
-                                when (style) {
-                                    ListStyle.FEED -> SkeletonEntryRows(Modifier.padding(top = DiarySpacing.x4), delayed = false)
+                                ListStyle.PHOTO_GRID -> SkeletonPhotoGrid(delayed = false)
 
-                                    ListStyle.CARD -> SkeletonEntryCards(delayed = false)
-
-                                    ListStyle.PHOTO_GRID -> SkeletonPhotoGrid(delayed = false)
-
-                                    // 고른 꼴을 읽기 전에는 다른 꼴의 뼈대를 비치지 않음
-                                    null -> Unit
-                                }
+                                // 고른 꼴을 읽기 전에는 다른 꼴의 뼈대를 비치지 않음
+                                null -> Unit
                             }
                         }
-                }
+                    }
             }
         }
     }
@@ -399,23 +399,16 @@ internal fun HomeScreen(
 @Composable
 private fun TopActions(favoritesOnly: Boolean, onToggle: () -> Unit, onSearch: () -> Unit) {
     val colors = DiaryTheme.colors
-    Row {
-        DiaryIconButton(DiaryIcons.Search, stringResource(Res.string.home_search), onSearch)
+    DiaryGlassActions {
+        Action(DiaryIcons.Search, stringResource(Res.string.home_search), onSearch)
         // 켜고 끄는 단추라 화면 읽기에서 스위치로 읽게 역할을 Switch로
-        val interaction = remember { MutableInteractionSource() }
-        Box(
-            Modifier
-                .size(DiarySpacing.minTouchTarget)
-                .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
-                .clickable(interactionSource = interaction, indication = null, role = Role.Switch, onClick = onToggle),
-            contentAlignment = Alignment.Center
-        ) {
-            DiaryIcon(
-                if (favoritesOnly) DiaryIcons.StarFilled else DiaryIcons.StarOutline,
-                contentDescription = stringResource(Res.string.home_favorites_only),
-                tint = if (favoritesOnly) colors.accentIcon else colors.textPrimary
-            )
-        }
+        Action(
+            if (favoritesOnly) DiaryIcons.StarFilled else DiaryIcons.StarOutline,
+            stringResource(Res.string.home_favorites_only),
+            onToggle,
+            tint = if (favoritesOnly) colors.accentIcon else colors.textPrimary,
+            role = Role.Switch
+        )
     }
 }
 
@@ -447,6 +440,7 @@ private fun Empty(favoritesOnly: Boolean, onWrite: () -> Unit, onShowAll: () -> 
 /** 달이 바뀌면 달 머리, 날이 바뀌면 날짜 열을 보임. 그날 둘째 줄부터 날짜 열은 비움 */
 @Composable
 private fun Feed(
+    top: Dp,
     rows: LazyPagingItems<HomeItem>,
     list: LazyListState,
     selectedId: String?,
@@ -454,15 +448,25 @@ private fun Feed(
     previewStyle: TextStyle,
     dates: DiaryDateFormat,
     onOpen: (String) -> Unit,
-    onMenu: (String) -> Unit,
+    menu: EntryMenuContent,
     listTop: @Composable () -> Unit,
     adSlot: @Composable (Int, Modifier) -> Unit,
     onOpenClippedRow: () -> Unit
 ) {
     val colors = DiaryTheme.colors
+    // 유리마다 글과 사진을 다시 그리지 않도록 미리보기 한 줄을 합성. 긴 일기 전체는 레이어 크기를 제한할 수 없어 제외
+    val previewLayer = if (rememberOpaqueGlass()) Modifier else Modifier.glassContentLayer { true }
     // 마지막 줄이 쓰기 버튼에 가리지 않게 아래 여백
-    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = DiarySpacing.x14 + DiarySpacing.x6)) {
-        item(key = LIST_TOP_KEY, contentType = LIST_TOP_KEY) { ListTop(listTop, Modifier.padding(horizontal = LocalScreenGutter.current)) }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        state = list,
+        contentPadding = PaddingValues(
+            top = top,
+            bottom =
+                LocalTabBarSpace.current + DiarySpacing.x14 + DiarySpacing.x6
+        )
+    ) {
+        item(key = LIST_TOP_KEY, contentType = LIST_TOP_KEY) { ListTop(Modifier.padding(horizontal = LocalScreenGutter.current), listTop) }
         loadMoreFailed(rows.loadState.prepend is LoadState.Error, rows::retry, "prepend_failed")
         items(count = rows.itemCount, key = rows.itemKey { it.key }, contentType = { "entry" }) { index ->
             val row = rows.rowAt(index)
@@ -479,28 +483,30 @@ private fun Feed(
                 val interaction = remember { MutableInteractionSource() }
                 // 글을 그려 봐야 잘렸는지 앎. 그리는 데만 쓰여 다시 그리지 않음
                 val clipped = remember(row.id) { ClippedFlag() }
-                DiaryEntryLine(
-                    row = row,
-                    dates = dates,
-                    showDate = newDay,
-                    dividerAbove = index > 0 && !newMonth,
-                    previewStyle = previewStyle,
-                    onPreviewClip = { clipped.value = it },
-                    modifier =
-                        Modifier
-                            .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-                            .background(if (row.id == selectedId) colors.selected else colors.canvas)
-                            .combinedClickable(
-                                interactionSource = interaction,
-                                indication = null,
-                                role = Role.Button,
-                                onLongClick = { onMenu(row.id) },
-                                onClick = {
-                                    if (row.previewCut || clipped.value) onOpenClippedRow()
-                                    onOpen(row.id)
-                                }
-                            )
-                )
+                EntryMenuAnchor(row, menu) { openMenu ->
+                    DiaryEntryLine(
+                        row = row,
+                        dates = dates,
+                        showDate = newDay,
+                        dividerAbove = index > 0 && !newMonth,
+                        previewStyle = previewStyle,
+                        onPreviewClip = { clipped.value = it },
+                        modifier =
+                            (if (row.previewLines == PreviewText.UNLIMITED) Modifier else previewLayer)
+                                .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
+                                .background(if (row.id == selectedId) colors.selected else colors.canvas)
+                                .combinedClickable(
+                                    interactionSource = interaction,
+                                    indication = null,
+                                    role = Role.Button,
+                                    onLongClick = openMenu,
+                                    onClick = {
+                                        if (row.previewCut || clipped.value) onOpenClippedRow()
+                                        onOpen(row.id)
+                                    }
+                                )
+                    )
+                }
                 // 광고 없는 사람에게 빈 틈이 남지 않게 여백은 광고에만
                 if (isAdSlot(index)) {
                     adSlot(adOrder(index), Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x3))
@@ -516,7 +522,7 @@ private fun Feed(
  * 아래 여백이 늘 있어 안내가 늦게 떠도 맨 위 줄로 남고 일기에 밀려 위로 숨지 않음
  */
 @Composable
-internal fun ListTop(content: @Composable () -> Unit, modifier: Modifier = Modifier) {
+internal fun ListTop(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(modifier.fillMaxWidth()) {
         content()
         Spacer(Modifier.height(DiarySpacing.x1))

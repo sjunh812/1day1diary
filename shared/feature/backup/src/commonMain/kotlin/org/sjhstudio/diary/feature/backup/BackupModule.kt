@@ -23,7 +23,6 @@ import org.sjhstudio.diary.feature.backup.resources.backup_done_title
 import org.sjhstudio.diary.feature.backup.resources.backup_folder_body
 import org.sjhstudio.diary.feature.backup.resources.backup_folder_title
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_next
-import org.sjhstudio.diary.feature.backup.resources.backup_readme_body
 import org.sjhstudio.diary.feature.backup.resources.backup_running
 import org.sjhstudio.diary.feature.backup.resources.backup_running_photos
 import org.sjhstudio.diary.feature.backup.resources.backup_stopped_title
@@ -45,9 +44,6 @@ val backupFeatureModule =
         viewModel { RestoreStatusViewModel(get()) }
         viewModel { FileBackupViewModel(get(), get()) }
     }
-
-/** 드라이브 폴더에 함께 올리는 안내 글 */
-suspend fun backupReadme(): String = getString(Res.string.backup_readme_body)
 
 /**
  * 7일 실패 알림의 제목과 본문

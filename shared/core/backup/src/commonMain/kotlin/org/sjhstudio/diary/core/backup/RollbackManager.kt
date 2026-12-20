@@ -59,31 +59,20 @@ class RollbackManager(
     // 바꾸기·되돌리기·정리는 같은 사본 폴더를 씀. 앱을 열 때의 정리가 만드는 중인 사본을 지우지 않게 하나씩
     private val copies = Mutex()
 
-    /**
-     * 사본은 `rollback/<되돌릴 수 있는 마지막 시각>/`에 둠
-     * 저장해 둔 그 시각이 지금 쓸 사본을 가리킴
-     */
-    private fun slot(until: Instant) = dir / until.toEpochMilliseconds().toString()
-
-    private fun copyIn(slot: Path) = slot / "diary.db"
-
-    private fun settingsIn(slot: Path) = slot / "settings.json"
-
-    /** 바꾸기가 넣은 일기 ID. 되돌릴 때 이 밖의 일기는 모두 남김 */
-    private fun insertedIn(slot: Path) = slot / "inserted.json"
+    private val layout = RollbackLayout(dir)
 
     /** 다른 백업 설정이 바뀌어도 사본을 다시 열지 않게 되돌릴 시각만 봄 */
     val info: Flow<RollbackInfo?> =
         store.prefs.map { it.rollbackUntil }.distinctUntilChanged().map { until -> until?.takeIf { it > clock.now() }?.let { info(it) } }
 
     private suspend fun info(until: Instant): RollbackInfo? {
-        val copy = copyIn(slot(until))
+        val copy = layout.copyIn(layout.slot(until))
         if (!fileSystem.exists(copy)) return null
         val replacedAt = (until - KEEP_FOR).toEpochMilliseconds()
         return try {
             RollbackInfo(
                 until = until,
-                entriesBefore = countIn(copy, "SELECT COUNT(*) FROM entry WHERE deleted_at IS NULL"),
+                entriesBefore = RollbackReader.countIn(copy, "SELECT COUNT(*) FROM entry WHERE deleted_at IS NULL"),
                 entriesAfter = db.backupDao().visibleEntriesUpdatedAfter(replacedAt)
             )
         } catch (error: CancellationException) {
@@ -104,17 +93,17 @@ class RollbackManager(
         val needed = databaseBytes() * 2
         if (freeSpace.bytes() < needed) throw NoRoomForRollback()
         val until = clock.now() + KEEP_FOR
-        val slot = slot(until)
-        val copy = copyIn(slot)
+        val slot = layout.slot(until)
+        val copy = layout.copyIn(slot)
         val before = store.current().rollbackUntil
         var replaced = false
         try {
             fileSystem.createDirectories(slot)
             SnapshotWriter(db, fileSystem).copyInto(copy)
-            check(integrityOk(copy)) { "rollback copy is damaged" }
-            val copied = textIn(copy, ENTRIES_FINGERPRINT)
-            fileSystem.write(settingsIn(slot)) { writeUtf8(json.encodeToString(ManifestSettings.serializer(), currentSettings())) }
-            fileSystem.write(insertedIn(slot)) { writeUtf8(json.encodeToString(IDS, backup.map { it.entry.id })) }
+            check(RollbackReader.integrityOk(copy)) { "rollback copy is damaged" }
+            val copied = RollbackReader.textIn(copy, ENTRIES_FINGERPRINT)
+            fileSystem.write(layout.settingsIn(slot)) { writeUtf8(json.encodeToString(ManifestSettings.serializer(), currentSettings())) }
+            fileSystem.write(layout.insertedIn(slot)) { writeUtf8(json.encodeToString(IDS, backup.map { it.entry.id })) }
             db.withWriteTransaction {
                 // 사본을 뜬 뒤에 저장한 일기는 사본에 없음. 비우기 직전에 다시 견줘 다르면 멈춤
                 check(db.backupDao().entriesFingerprint() == copied) { "rollback copy does not match" }
@@ -153,18 +142,18 @@ class RollbackManager(
      */
     suspend fun rollBack(): Boolean = copies.withLock {
         val until = store.current().rollbackUntil ?: return false
-        val copy = copyIn(slot(until))
+        val copy = layout.copyIn(layout.slot(until))
         if (!fileSystem.exists(copy)) return false
-        check(integrityOk(copy)) { "rollback copy is damaged" }
+        check(RollbackReader.integrityOk(copy)) { "rollback copy is damaged" }
         val before = SnapshotReader.read(copy)
-        val bases = readBases(copy)
-        val marks = readMarks(copy)
-        val saved = fileSystem.read(settingsIn(slot(until))) { readUtf8() }
+        val bases = RollbackReader.readBases(copy)
+        val marks = RollbackReader.readMarks(copy)
+        val saved = fileSystem.read(layout.settingsIn(layout.slot(until))) { readUtf8() }
         val replacedAt = (until - KEEP_FOR).toEpochMilliseconds()
         val dao = db.backupDao()
         val used = before.mapNotNullTo(HashSet()) { it.entry.legacyId }
         // 바꾼 뒤에 합쳐 온 일기는 시각도 기준값도 바꾸기가 넣은 일기와 같아 보임. 적어 둔 ID로 구분
-        val inserted = insertedIds(slot(until))
+        val inserted = insertedIds(layout.slot(until))
         arriving {
             // 남길 일기 고르기부터 같은 쓰기 안에서(사이에 들어온 일기 유실 방지)
             db.withWriteTransaction {
@@ -235,41 +224,75 @@ class RollbackManager(
 
     /** 적어 둔 목록이 없으면 모두 남길 일기로 봄 */
     private fun insertedIds(slot: Path): Set<String> {
-        val file = insertedIn(slot)
+        val file = layout.insertedIn(slot)
         if (!fileSystem.exists(file)) return emptySet()
         return json.decodeFromString(IDS, fileSystem.read(file) { readUtf8() }).toSet()
     }
 
-    private fun textIn(copy: Path, sql: String): String = connection(copy) {
+    private companion object {
+        val KEEP_FOR = 7.days
+        const val SOURCE_ROLLBACK = "rollback"
+        val IDS = ListSerializer(String.serializer())
+    }
+}
+
+private class RollbackLayout(private val dir: Path) {
+    /**
+     * 사본은 `rollback/<되돌릴 수 있는 마지막 시각>/`에 둠
+     * 저장해 둔 그 시각이 지금 쓸 사본을 가리킴
+     */
+    fun slot(until: Instant) = dir / until.toEpochMilliseconds().toString()
+
+    fun copyIn(slot: Path) = slot / "diary.db"
+
+    fun settingsIn(slot: Path) = slot / "settings.json"
+
+    /** 바꾸기가 넣은 일기 ID. 되돌릴 때 이 밖의 일기는 모두 남김 */
+    fun insertedIn(slot: Path) = slot / "inserted.json"
+}
+
+private object RollbackReader {
+    private const val SOURCE = 3
+    private const val CREATED_AT = 4
+    private const val READ_ONLY = 0x00000001
+    fun textIn(copy: Path, sql: String): String = connection(copy) {
         it.prepare(sql).use { statement ->
             statement.step()
             statement.getText(0)
         }
     }
 
-    private fun countIn(copy: Path, sql: String): Int = connection(copy) {
+    fun countIn(copy: Path, sql: String): Int = connection(copy) {
         it.prepare(sql).use { statement ->
             statement.step()
             statement.getInt(0)
         }
     }
 
-    private fun integrityOk(copy: Path): Boolean = connection(copy) {
+    fun integrityOk(copy: Path): Boolean = connection(copy) {
         it.prepare("PRAGMA integrity_check").use { statement -> statement.step() && statement.getText(0) == "ok" }
     }
 
-    private fun readBases(copy: Path): List<SyncBaseEntity> = connection(copy) {
+    fun readBases(copy: Path): List<SyncBaseEntity> = connection(copy) {
         it.prepare("SELECT entry_id, base_updated_at FROM sync_base").use { statement ->
             buildList { while (statement.step()) add(SyncBaseEntity(statement.getText(0), statement.getLong(1))) }
         }
     }
 
-    private fun readMarks(copy: Path): List<MergeMarkEntity> = connection(copy) {
+    fun readMarks(copy: Path): List<MergeMarkEntity> = connection(copy) {
         it.prepare("SELECT entry_id, kind, pair_entry_id, source, created_at FROM merge_mark").use { statement ->
             buildList {
                 while (statement.step()) {
                     val pair = if (statement.isNull(2)) null else statement.getText(2)
-                    add(MergeMarkEntity(statement.getText(0), statement.getText(1), pair, statement.getText(3), statement.getLong(4)))
+                    add(
+                        MergeMarkEntity(
+                            statement.getText(0),
+                            statement.getText(1),
+                            pair,
+                            statement.getText(SOURCE),
+                            statement.getLong(CREATED_AT)
+                        )
+                    )
                 }
             }
         }
@@ -282,14 +305,5 @@ class RollbackManager(
         } finally {
             connection.close()
         }
-    }
-
-    private companion object {
-        val KEEP_FOR = 7.days
-        const val SOURCE_ROLLBACK = "rollback"
-        val IDS = ListSerializer(String.serializer())
-
-        // SQLITE_OPEN_READONLY
-        const val READ_ONLY = 0x00000001
     }
 }

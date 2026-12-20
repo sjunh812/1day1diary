@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.model.richtext
 
+import org.sjhstudio.diary.core.model.BodyStyles
 import org.sjhstudio.diary.core.model.decodeHtmlEntity
 
 /**
@@ -15,76 +16,97 @@ import org.sjhstudio.diary.core.model.decodeHtmlEntity
  */
 fun toPlainText(html: String): String {
     if (html.isEmpty()) return ""
-    val out = StringBuilder(html.length)
-    var blocks = 0
-    var itemsInList = 0
-    var lastBlock = ""
-    var i = 0
-    while (i < html.length) {
-        val c = html[i]
-        if (c == '<') {
-            val end = html.indexOf('>', i)
-            if (end < 0) {
-                // 닫히지 않은 꺾쇠는 글자로 둠
-                out.append(html, i, html.length)
-                break
-            }
-            val tag = parseTag(html.substring(i + 1, end))
-            i = end + 1
-            when {
-                tag.name in SKIP_CONTENT && !tag.closing -> {
-                    val close = html.indexOf("</${tag.name}", i, ignoreCase = true)
-                    i = if (close < 0) html.length else (html.indexOf('>', close).takeIf { it >= 0 }?.plus(1) ?: html.length)
-                }
-
-                tag.closing -> Unit
-
-                tag.name == "p" || tag.name == "ul" -> {
-                    if (blocks > 0) out.append(blockGap(lastBlock, tag.name))
-                    blocks++
-                    lastBlock = tag.name
-                    if (tag.name == "ul") itemsInList = 0
-                }
-
-                tag.name == "li" -> {
-                    if (itemsInList > 0) out.append('\n')
-                    out.append("• ")
-                    itemsInList++
-                }
-
-                tag.name == "br" -> out.append('\n')
-            }
-        } else if (c == '&') {
-            val decoded = decodeHtmlEntity(html, i)
-            if (decoded == null) {
-                out.append(c)
-                i++
-            } else {
-                if (blocks == 0) blocks = 1
-                out.append(decoded.first)
-                i = decoded.second
-            }
-        } else {
-            // 덩어리 밖에 놓인 글도 덩어리 하나로 계산
-            if (blocks == 0) blocks = 1
-            out.append(c)
-            i++
-        }
-    }
-    return out.toString()
+    return BodyReader(html).read()
 }
 
-/** 덩어리 사이 간격. 목록이 끼면 줄바꿈 하나 */
+internal class BodyReader(private val html: String, private val styles: BodyStyles? = null) {
+    private val out = StringBuilder(html.length)
+    private var hasBlock = false
+    private var hasItem = false
+    private var lastBlock = ""
+
+    fun read(): String {
+        var i = 0
+        while (i < html.length) {
+            when (val c = html[i]) {
+                '<' -> i = tag(i)
+
+                '&' -> i = entity(i)
+
+                else -> {
+                    hasBlock = true
+                    out.append(c)
+                    i++
+                }
+            }
+        }
+        return out.toString()
+    }
+
+    private fun entity(start: Int): Int {
+        val decoded = decodeHtmlEntity(html, start)
+        return if (decoded == null) {
+            out.append('&')
+            start + 1
+        } else {
+            hasBlock = true
+            out.append(decoded.first)
+            decoded.second
+        }
+    }
+
+    private fun tag(start: Int): Int {
+        val end = html.indexOf('>', start)
+        if (end < 0) {
+            out.append(html, start, html.length)
+            return html.length
+        }
+        val inside = html.substring(start + 1, end).trim()
+        val body = inside.removePrefix("/").trimStart()
+        val name = body.takeWhile { it.isLetterOrDigit() }.lowercase()
+        val next = end + 1
+        return when {
+            inside.startsWith('/') -> {
+                styles?.close(name, out.length)
+                next
+            }
+
+            styles == null && name in SKIP_CONTENT -> skipContent(html, name, next)
+
+            else -> {
+                startTag(name, body)
+                next
+            }
+        }
+    }
+
+    private fun startTag(name: String, body: String) {
+        when (name) {
+            "p", "ul" -> {
+                if (hasBlock) out.append(blockGap(lastBlock, name))
+                hasBlock = true
+                lastBlock = name
+                if (name == "ul") hasItem = false
+            }
+
+            "li" -> {
+                if (hasItem) out.append('\n')
+                out.append("• ")
+                hasItem = true
+            }
+
+            "br" -> out.append('\n')
+
+            else -> styles?.start(name, body, out.length)
+        }
+    }
+}
+
 internal fun blockGap(previous: String, next: String): String = if (previous == "ul" || next == "ul") "\n" else "\n\n"
 
-private val SKIP_CONTENT = setOf("script", "style", "iframe")
+internal val SKIP_CONTENT = setOf("script", "style", "iframe")
 
-private class Tag(val name: String, val closing: Boolean)
-
-private fun parseTag(inside: String): Tag {
-    val trimmed = inside.trim()
-    val closing = trimmed.startsWith('/')
-    val body = trimmed.removePrefix("/").trimStart()
-    val name = body.takeWhile { it.isLetterOrDigit() }.lowercase()
-    return Tag(name, closing)
+internal fun skipContent(html: String, name: String, start: Int): Int {
+    val close = html.indexOf("</$name", start, ignoreCase = true)
+    return if (close < 0) html.length else html.indexOf('>', close).takeIf { it >= 0 }?.plus(1) ?: html.length
 }

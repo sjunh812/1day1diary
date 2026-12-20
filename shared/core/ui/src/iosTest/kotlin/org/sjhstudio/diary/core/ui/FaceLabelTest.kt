@@ -9,7 +9,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.DiaryFont
@@ -18,7 +20,7 @@ import org.sjhstudio.diary.core.model.DiaryFont
 // 글자 폭은 칸 68에서 고른 바탕 여백 2씩을 뺀 64, 태블릿 쓰기 옆 칸은 칸이 줄어 약 63. 좁은 쪽보다 조금 더 좁게 봄
 @OptIn(ExperimentalTestApi::class)
 class FaceLabelTest {
-    private fun overflows(name: String, font: DiaryFont, width: Int = PANEL_CELL, selected: Boolean = false): Boolean {
+    private fun layoutOf(name: String, font: DiaryFont, width: Int = PANEL_CELL, selected: Boolean = false): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
         runComposeUiTest {
             setContent {
@@ -28,7 +30,19 @@ class FaceLabelTest {
             }
             onNodeWithText(name).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
         }
-        return results.first().hasVisualOverflow
+        return results.single()
+    }
+
+    private fun overflows(name: String, font: DiaryFont, width: Int = PANEL_CELL, selected: Boolean = false): Boolean =
+        layoutOf(name, font, width, selected).hasVisualOverflow
+
+    @Test
+    fun short_names_keep_the_caption_size() {
+        for (selected in listOf(false, true)) {
+            val layout = layoutOf("설렘", DiaryFont.PRETENDARD, selected = selected)
+            assertEquals(13.sp, layout.layoutInput.style.fontSize)
+            assertEquals(1, layout.lineCount)
+        }
     }
 
     @Test

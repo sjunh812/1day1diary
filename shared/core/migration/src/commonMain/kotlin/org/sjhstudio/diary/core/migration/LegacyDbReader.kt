@@ -59,35 +59,28 @@ class LegacyDbReader private constructor(private val connection: SQLiteConnectio
     fun readAll(onRow: (LegacyNote) -> Unit): LegacyReadSummary {
         if (!hasNoteTable) return LegacyReadSummary(0, 0)
         var read = 0
-        var unreadable = 0
         var lastId = Long.MIN_VALUE
         val maxId = lastIdOrNull()
-        while (true) {
-            val page = runCatching { query("WHERE _id > ? ORDER BY _id LIMIT $PAGE", lastId) }
-            val rows = page.getOrNull()
-            if (rows != null) {
-                if (rows.isEmpty()) break
-                rows.forEach(onRow)
-                read += rows.size
-                lastId = rows.last().id
-                continue
-            }
-            // 이 쪽은 깨짐
-            // 다음 읽히는 줄까지 반씩 나눠 건짐
-            // 끝을 모르면 몇 줄이 빠졌는지 셀 수 없음. 다 읽었다고 하지 않게 한 줄로 처리
-            if (maxId == null) {
-                unreadable += 1
-                break
-            }
-            val end: Long = maxId
-            val start = if (lastId == Long.MIN_VALUE) minIdOrOne() else lastId + 1
-            if (start > end) break
-            val salvaged = salvage(start, end, onRow)
-            read += salvaged.read
-            unreadable += salvaged.unreadable
-            break
+        fun nextPage() = runCatching { query("WHERE _id > ? ORDER BY _id LIMIT $PAGE", lastId) }.getOrNull()
+        var rows = nextPage()
+        while (!rows.isNullOrEmpty()) {
+            rows.forEach(onRow)
+            read += rows.size
+            lastId = rows.last().id
+            rows = nextPage()
         }
-        return LegacyReadSummary(read, unreadable)
+        val remainder = when {
+            rows != null -> LegacyReadSummary(0, 0)
+
+            // 끝을 모르면 다 읽었다고 하지 않게 한 줄로 처리
+            maxId == null -> LegacyReadSummary(0, 1)
+
+            else -> {
+                val start = if (lastId == Long.MIN_VALUE) minIdOrOne() else lastId + 1
+                if (start > maxId) LegacyReadSummary(0, 0) else salvage(start, maxId, onRow)
+            }
+        }
+        return LegacyReadSummary(read + remainder.read, remainder.unreadable)
     }
 
     /**
@@ -100,9 +93,9 @@ class LegacyDbReader private constructor(private val connection: SQLiteConnectio
         if (runCatching { hasNoteTable }.getOrDefault(false).not()) return emptyList()
         return runCatching {
             if (after == null) {
-                queryText("ORDER BY ifnull(create_date, '') DESC, _id DESC LIMIT $limit")
+                query("ORDER BY ifnull(create_date, '') DESC, _id DESC LIMIT $limit")
             } else {
-                queryText(
+                query(
                     "WHERE ifnull(create_date, '') < ? OR (ifnull(create_date, '') = ? AND _id < ?) " +
                         "ORDER BY ifnull(create_date, '') DESC, _id DESC LIMIT $limit",
                     after.createDate.orEmpty(),
@@ -119,8 +112,8 @@ class LegacyDbReader private constructor(private val connection: SQLiteConnectio
         }
     }
 
-    private fun queryText(clause: String, vararg args: Any): List<LegacyNote> {
-        val sql = "SELECT ${SELECT.joinToString { if (it in columns) it else "NULL" }} FROM Note $clause"
+    private fun query(clause: String, vararg args: Any): List<LegacyNote> {
+        val sql = "SELECT ${NoteColumn.entries.joinToString { if (it.sql in columns) it.sql else "NULL" }} FROM Note $clause"
         return connection.prepare(sql).use { s ->
             args.forEachIndexed { i, v -> if (v is Long) s.bindLong(i + 1, v) else s.bindText(i + 1, v.toString()) }
             buildList { while (s.step()) add(s.toNote()) }
@@ -150,58 +143,22 @@ class LegacyDbReader private constructor(private val connection: SQLiteConnectio
             rows.forEach(onRow)
             return LegacyReadSummary(rows.size, 0)
         }
-        if (lo == hi) {
+        return if (lo == hi) {
             // 줄 수를 셀 수 있고 없다고 나오면 못 읽은 줄이 아님
             val exists = runCatching { singleLongOrNull("SELECT COUNT(*) FROM Note WHERE _id = ?", lo) }.getOrNull()
-            return LegacyReadSummary(0, if (exists == 0L) 0 else 1)
+            LegacyReadSummary(0, if (exists == 0L) 0 else 1)
+        } else {
+            val mid = lo + (hi - lo) / 2
+            val left = salvage(lo, mid, onRow)
+            val right = salvage(mid + 1, hi, onRow)
+            LegacyReadSummary(left.read + right.read, left.unreadable + right.unreadable)
         }
-        val mid = lo + (hi - lo) / 2
-        val left = salvage(lo, mid, onRow)
-        val right = salvage(mid + 1, hi, onRow)
-        return LegacyReadSummary(left.read + right.read, left.unreadable + right.unreadable)
-    }
-
-    private fun query(where: String, vararg args: Long): List<LegacyNote> {
-        val sql = "SELECT ${SELECT.joinToString { if (it in columns) it else "NULL" }} FROM Note $where"
-        return connection.prepare(sql).use { s ->
-            args.forEachIndexed { i, v -> s.bindLong(i + 1, v) }
-            buildList { while (s.step()) add(s.toNote()) }
-        }
-    }
-
-    private fun SQLiteStatement.toNote() = LegacyNote(
-        id = getLong(0),
-        createDate = textOrNull(1),
-        modifyDate = textOrNull(2),
-        contents = textOrNull(3),
-        mood = longOrNull(4),
-        weather = longOrNull(5),
-        address = textOrNull(6),
-        star = longOrNull(7),
-        locationX = textOrNull(8),
-        locationY = textOrNull(9),
-        picture = textOrNull(10)
-    )
-
-    private fun SQLiteStatement.textOrNull(i: Int): String? = if (getColumnType(i) == SQLITE_DATA_NULL) null else getText(i)
-
-    /** 정수 열에 글이 들어 있어도 숫자로 읽히는 것만 숫자로 봄(SQLite는 열 타입을 강제하지 않음) */
-    private fun SQLiteStatement.longOrNull(i: Int): Long? = when (getColumnType(i)) {
-        SQLITE_DATA_INTEGER -> getLong(i)
-        SQLITE_DATA_FLOAT -> getDouble(i).toLong()
-        SQLITE_DATA_TEXT -> getText(i).trim().toLongOrNull()
-        else -> null
     }
 
     override fun close() = connection.close()
 
     companion object {
         private const val PAGE = 200
-        private val SELECT =
-            listOf(
-                "_id", "create_date", "modify_date", "contents", "mood", "weather",
-                "address", "star", "location_x", "location_y", "picture"
-            )
 
         /**
          * 사본 열기
@@ -214,4 +171,42 @@ class LegacyDbReader private constructor(private val connection: SQLiteConnectio
             return LegacyDbReader(connection)
         }
     }
+}
+
+private enum class NoteColumn(val sql: String) {
+    ID("_id"),
+    CREATE_DATE("create_date"),
+    MODIFY_DATE("modify_date"),
+    CONTENTS("contents"),
+    MOOD("mood"),
+    WEATHER("weather"),
+    ADDRESS("address"),
+    STAR("star"),
+    LOCATION_X("location_x"),
+    LOCATION_Y("location_y"),
+    PICTURE("picture")
+}
+
+private fun SQLiteStatement.toNote() = LegacyNote(
+    id = getLong(NoteColumn.ID.ordinal),
+    createDate = textOrNull(NoteColumn.CREATE_DATE.ordinal),
+    modifyDate = textOrNull(NoteColumn.MODIFY_DATE.ordinal),
+    contents = textOrNull(NoteColumn.CONTENTS.ordinal),
+    mood = longOrNull(NoteColumn.MOOD.ordinal),
+    weather = longOrNull(NoteColumn.WEATHER.ordinal),
+    address = textOrNull(NoteColumn.ADDRESS.ordinal),
+    star = longOrNull(NoteColumn.STAR.ordinal),
+    locationX = textOrNull(NoteColumn.LOCATION_X.ordinal),
+    locationY = textOrNull(NoteColumn.LOCATION_Y.ordinal),
+    picture = textOrNull(NoteColumn.PICTURE.ordinal)
+)
+
+private fun SQLiteStatement.textOrNull(i: Int): String? = if (getColumnType(i) == SQLITE_DATA_NULL) null else getText(i)
+
+/** 정수 열에 글이 들어 있어도 숫자로 읽히는 것만 숫자로 봄(SQLite는 열 타입을 강제하지 않음) */
+private fun SQLiteStatement.longOrNull(i: Int): Long? = when (getColumnType(i)) {
+    SQLITE_DATA_INTEGER -> getLong(i)
+    SQLITE_DATA_FLOAT -> getDouble(i).toLong()
+    SQLITE_DATA_TEXT -> getText(i).trim().toLongOrNull()
+    else -> null
 }

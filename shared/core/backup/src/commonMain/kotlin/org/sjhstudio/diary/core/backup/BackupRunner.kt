@@ -123,6 +123,11 @@ class BackupRunner(
     private val failures = BackupFailureLog(store, clock, alerts)
     private val _progress = MutableStateFlow<BackupProgress?>(null)
 
+    private val changes = BackupChanges()
+    private val photosToUpload = PhotoUploads()
+    private val snapshots = SnapshotUploads()
+    private val uploader = DriveUploader()
+
     /**
      * 도는 동안의 단계와 숫자
      * 홈과 설정이 같이 봄
@@ -160,7 +165,7 @@ class BackupRunner(
     suspend fun runIfChanged(stillAllowed: suspend () -> Boolean = { true }): BackupOutcome = runCatchingFailure {
         val prefs = store.current()
         val nothingToUpload = prefs.photosNotBackedUp == 0 || !mayUploadPhotos(prefs.photosOnCellular)
-        if (nothingToUpload && !repaired(prefs.unusablePhotos) && sameAsLastBackup(prefs, fingerprint())) {
+        if (nothingToUpload && !changes.repaired(prefs.unusablePhotos) && changes.sameAsLastBackup(prefs, changes.fingerprint())) {
             // 사진이 남았는데 올릴 수 없는 연결이라 건너뜀. 백업 화면이 Wi-Fi 기다림으로 말하게 적음
             val waiting = prefs.photosNotBackedUp > 0 && !mayUploadPhotos(prefs.photosOnCellular)
             if (waiting && !prefs.photosWaitingForWifi) store.update { it.copy(photosWaitingForWifi = true) }
@@ -173,36 +178,6 @@ class BackupRunner(
 
     private fun mayUploadPhotos(onCellular: Boolean) = network.isUnmetered || onCellular
 
-    private suspend fun sameAsLastBackup(prefs: BackupPrefs, fingerprint: String): Boolean =
-        prefs.lastSuccessFingerprint == fingerprint && stillOnDrive(prefs.lastSuccessSnapshot)
-
-    /** 깨졌던 사진 파일이 돌아왔으면 올릴 수 있음 */
-    private suspend fun repaired(unusable: Set<String>): Boolean {
-        if (unusable.isEmpty()) return false
-        return db.backupDao().localPhotos().any { row ->
-            row.sha256 in unusable && row.fileName?.let { intact(mediaDir / it, row.sha256) } == true
-        }
-    }
-
-    private fun intact(path: Path, sha256: String) = fileSystem.exists(path) && fileSystem.hashes(path).sha256 == sha256
-
-    /**
-     * 사용자가 드라이브에서 지웠으면 일기가 그대로여도 백업이 없는 것
-     * 드라이브를 볼 수 없으면 있다고 보고 다음 기회를 기다림
-     */
-    private suspend fun stillOnDrive(snapshot: String?): Boolean {
-        if (snapshot == null) return false
-        return try {
-            drive.list(
-                DriveQuery(name = "$snapshot.json", props = mapOf(DriveLayout.KEY_KIND to DriveLayout.KIND_MANIFEST))
-            ).files.isNotEmpty()
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            true
-        }
-    }
-
     /**
      * 임시 사본을 지우지 못해도 잠금은 풀어야 함
      * 남은 사본은 다음 백업이 덮어씀
@@ -213,11 +188,6 @@ class BackupRunner(
         } catch (_: IOException) {
             return
         }
-    }
-
-    private suspend fun fingerprint(): String {
-        val dao = db.backupDao()
-        return "${dao.entriesFingerprint()}|${dao.mediaRows()}|${settings()}"
     }
 
     /**
@@ -248,7 +218,7 @@ class BackupRunner(
     }
 
     private suspend fun backUp(cellularOnce: Boolean, automatic: Boolean): BackupOutcome {
-        val fingerprint = fingerprint()
+        val fingerprint = changes.fingerprint()
         step(BackupStep.Preparing)
         val account = signedIn()
         // 성공 기록은 시작할 때 연결돼 있던 계정의 것
@@ -259,13 +229,13 @@ class BackupRunner(
         step(BackupStep.Snapshotting)
         val now = clock.now()
         val local = now.toLocalDateTime(timeZone())
-        val base = snapshotBaseName(stamp(local), deviceName.current(), deviceId)
+        val base = snapshotBaseName(snapshots.stamp(local), deviceName.current(), deviceId)
         val snapshot = SnapshotWriter(db, fileSystem).write(workDir / OUTGOING / "$base.db")
-        val packed = pack(snapshot, base)
+        val packed = snapshots.pack(snapshot, base)
 
-        val photos = sendPhotos(snapshot, packed, folders, account, now, cellularOnce)
+        val photos = photosToUpload.sendPhotos(snapshot, packed, folders, account, now, cellularOnce)
         // 사진을 더 올리지 못했고 글도 그대로면 같은 내용 백업
-        if (automatic && photos.uploaded.isEmpty() && sameAsLastBackup(store.current(), fingerprint)) {
+        if (automatic && photos.uploaded.isEmpty() && changes.sameAsLastBackup(store.current(), fingerprint)) {
             store.update {
                 it.copy(photosNotBackedUp = photos.left, photosWaitingForWifi = photos.waitingForWifi, unusablePhotos = photos.unusable)
             }
@@ -273,8 +243,8 @@ class BackupRunner(
             return BackupOutcome.Unchanged
         }
 
-        val snapshotFile = sendSnapshot(packed, folders, deviceId)
-        val manifest = sendManifest(base, snapshot, packed, photos, folders, deviceId, now)
+        val snapshotFile = snapshots.sendSnapshot(packed, folders, deviceId)
+        val manifest = snapshots.sendManifest(base, snapshot, packed, photos, folders, deviceId, now)
 
         step(BackupStep.Verifying)
         check(snapshotFile.id.isNotEmpty())
@@ -300,7 +270,7 @@ class BackupRunner(
         // 뒷정리가 실패해도 백업은 끝났고 정리는 다음 백업이 다시 함
         quietly {
             failures.stillFine(now)
-            prune(folders, deviceId, now, photos.damaged, manifest)
+            snapshots.prune(folders, deviceId, now, photos.damaged, manifest)
         }
         return BackupOutcome.Done(photos.uploaded.size, photos.left, photos.unusable.size)
     }
@@ -338,222 +308,8 @@ class BackupRunner(
         val waitingForWifi: Boolean
     )
 
-    private suspend fun sendPhotos(
-        snapshot: Snapshot,
-        packed: OutgoingSnapshot,
-        folders: DriveFolders,
-        account: DriveAccount,
-        now: Instant,
-        cellularOnce: Boolean
-    ): PhotoRound {
-        val listed = drive.listAll(DriveQuery(parentId = folders.media, props = mapOf(DriveLayout.KEY_KIND to DriveLayout.KIND_PHOTO)))
-        // 깨진 사본은 없는 사진으로 보아 다시 올리고 뒷정리에서 휴지통에 넣음
-        val (damaged, onDrive) = listed.partition(RestoreNames::isDamaged)
-        val driveHashes = onDrive.associateBy { it.name.substringBefore('.') }
-        val dao = db.backupDao()
-        // 드라이브가 원본
-        // 표에는 있는데 드라이브에 없어진 사진은 잊고 다시 올림
-        dao.forget(account.key, dao.confirmed(account.key).map { it.sha256 }.filter { it !in driveHashes })
-        dao.confirm(
-            onDrive.map {
-                BackupMediaEntity(account.key, it.name.substringBefore('.'), it.id, it.size ?: 0, now.toEpochMilliseconds())
-            }
-        )
-
-        // 스냅샷을 뜬 뒤 뺀 사진도 그 스냅샷이 가리키므로 지금 DB가 아니라 스냅샷에서 고름
-        val local = snapshot.photos
-        val pending = snapshot.pendingFiles
-        val present = driveHashes - drive.reclaim((local + pending).mapNotNullTo(HashSet()) { driveHashes[it.sha256] })
-        val missing = local.filter { it.sha256 !in present && it.fileName != null }
-        val allowed = cellularOnce || mayUploadPhotos(store.current().photosOnCellular)
-        val quotaLimit = drive.about().free
-        val reserve = packed.hashes.byteSize + MANIFEST_RESERVE
-        if (quotaLimit != null && quotaLimit < reserve) {
-            store.update { it.copy(bytesShort = reserve - quotaLimit) }
-            throw DriveException(BackupFailure.NO_SPACE)
-        }
-        val planned = if (allowed) fitting(missing, quotaLimit?.minus(reserve)) else emptyList()
-        val unusable = HashSet<String>()
-        val uploaded = uploadPhotos(planned, folders, account.key, unusable)
-        // 이번에 살펴보지 않은 사진은 지난번 판단을 이어 감
-        val tried = planned.mapTo(HashSet()) { it.sha256 }
-        val hashes = local.mapTo(HashSet()) { it.sha256 }
-        unusable += store.current().unusablePhotos.filter { it !in tried && it in hashes }
-        val inBackup = present.keys + uploaded
-        // 글은 올렸지만 공간 때문에 사진이 남았으면 숫자와 할 일을 보여 줌
-        val short = if (allowed) missing.filter { it.sha256 !in uploaded && it.sha256 !in unusable }.sumOf { it.byteSize ?: 0 } else 0
-        return PhotoRound(
-            local,
-            pending,
-            inBackup,
-            uploaded,
-            unusable,
-            local.count {
-                it.sha256 !in inBackup && it.sha256 !in unusable
-            },
-            short,
-            damaged,
-            waitingForWifi = !allowed && missing.isNotEmpty()
-        )
-    }
-
-    /** 뜬 스냅샷을 드라이브에 올릴 파일로 줄임 */
-    private fun pack(snapshot: Snapshot, base: String): OutgoingSnapshot {
-        val path = workDir / OUTGOING / "$base$PACKED_SUFFIX"
-        fileSystem.gzip(snapshot.path, path)
-        return OutgoingSnapshot(path.name, fileSystem.hashes(path), ManifestSnapshot.GZIP)
-    }
-
-    private suspend fun sendSnapshot(packed: OutgoingSnapshot, folders: DriveFolders, deviceId: String): DriveFile {
-        step(BackupStep.UploadingSnapshot)
-        return upload(
-            workDir / OUTGOING / packed.fileName,
-            NewFile(packed.fileName, folders.snapshots, "application/gzip", deviceProps(DriveLayout.KIND_SNAPSHOT, deviceId)),
-            packed.hashes
-        )
-    }
-
     /** 올린 목록 파일 */
     private class SentManifest(val manifest: Manifest, val path: Path, val file: DriveFile)
-
-    private suspend fun sendManifest(
-        base: String,
-        snapshot: Snapshot,
-        packed: OutgoingSnapshot,
-        photos: PhotoRound,
-        folders: DriveFolders,
-        deviceId: String,
-        now: Instant
-    ): SentManifest {
-        step(BackupStep.UploadingManifest)
-        val format = Manifest.driveFormat(snapshot.newMoods)
-        val manifest =
-            manifestOf(
-                format,
-                packed,
-                now,
-                timeZone(),
-                app,
-                deviceId,
-                deviceName.current(),
-                snapshot,
-                photos.local,
-                photos.pending,
-                photos.inBackup,
-                settings()
-            )
-        val manifestPath = workDir / OUTGOING / "$base.json"
-        fileSystem.write(manifestPath) { writeUtf8(ManifestCodec.encode(manifest)) }
-        val file =
-            upload(
-                manifestPath,
-                NewFile(
-                    manifestPath.name,
-                    folders.snapshots,
-                    "application/json",
-                    deviceProps(DriveLayout.KIND_MANIFEST, deviceId) + (DriveLayout.KEY_FORMAT to "$format")
-                ),
-                fileSystem.hashes(manifestPath)
-            )
-        return SentManifest(manifest, manifestPath, file)
-    }
-
-    /** 공간이 부족하면 앞(최근 일기)에서부터 들어가는 만큼만 고름 */
-    private fun fitting(photos: List<LocalPhotoRow>, free: Long?): List<LocalPhotoRow> {
-        if (free == null) return photos
-        var left: Long = free
-        return photos.filter { photo ->
-            val size = photo.byteSize ?: 0L
-            (size <= left).also { if (it) left -= size }
-        }
-    }
-
-    /**
-     * 올린 사진의 확인값 반환
-     * 파일이 없거나 내용이 이름과 다르면 [unusable]에 적고 건너뜀
-     * 깨진 내용을 이 이름으로 올리면 복원할 수 없는 사진을 백업됐다고 말하게 되고, 드라이브에 이미 있다고 보여 좋은 사본도 못 올라감
-     */
-    private suspend fun uploadPhotos(
-        photos: List<LocalPhotoRow>,
-        folders: DriveFolders,
-        accountKey: String,
-        unusable: MutableSet<String>
-    ): Set<String> {
-        val done = LinkedHashSet<String>()
-        val bytesTotal = photos.sumOf { it.byteSize ?: 0L }
-        var bytesDone = 0L
-        step(BackupStep.UploadingPhotos, 0, photos.size, 0, bytesTotal)
-        // 사진 한 장은 작아 기다리는 시간이 대부분이라 여러 장을 함께 올림
-        // 작업자 수만큼만 띄워 사진이 많아도 메모리가 그대로
-        val queue = Channel<LocalPhotoRow>(Channel.UNLIMITED)
-        photos.forEach(queue::trySend)
-        queue.close()
-        val results = Channel<Sent>()
-        // 드라이브가 차면 새로 올리지 않고 보내던 것만 끝냄(contracts/backup-format.md)
-        val full = MutableStateFlow(false)
-        // 큰 사진은 회선을 채워 함께 보내도 빨라지지 않고 조각 메모리만 늘어 한 장씩
-        val large = Mutex()
-        coroutineScope {
-            launch {
-                coroutineScope {
-                    repeat(PARALLEL_UPLOADS) {
-                        launch(io) {
-                            // 큰 사진은 차례를 기다리는 사이 드라이브가 찰 수 있어 차례를 받은 뒤에 봄
-                            suspend fun sendUnlessFull(photo: LocalPhotoRow) =
-                                if (full.value) null else sendPhoto(photo, folders, accountKey)
-                            for (photo in queue) {
-                                val sent =
-                                    if ((photo.byteSize ?: 0L) > SMALL_UPLOAD_LIMIT) {
-                                        large.withLock { sendUnlessFull(photo) }
-                                    } else {
-                                        sendUnlessFull(photo)
-                                    } ?: break
-                                if (sent == Sent.NoSpace) full.value = true
-                                results.send(sent)
-                            }
-                        }
-                    }
-                }
-                results.close()
-            }
-            // 숫자와 기록은 여기 한 곳에서 차례로 정함
-            for (sent in results) {
-                when (sent) {
-                    is Sent.Uploaded -> {
-                        done += sent.sha256
-                        bytesDone += sent.bytes
-                        step(BackupStep.UploadingPhotos, done.size, photos.size, bytesDone, bytesTotal)
-                    }
-
-                    is Sent.Unusable -> unusable += sent.sha256
-
-                    Sent.NoSpace -> Unit
-                }
-            }
-        }
-        return done
-    }
-
-    /** 사진 한 장. 공간 부족 말고 다른 드라이브 오류는 백업을 멈춤 */
-    private suspend fun sendPhoto(photo: LocalPhotoRow, folders: DriveFolders, accountKey: String): Sent {
-        val path = mediaDir / requireNotNull(photo.fileName)
-        val hashes = if (fileSystem.exists(path)) fileSystem.hashes(path) else null
-        if (hashes == null || hashes.sha256 != photo.sha256) return Sent.Unusable(photo.sha256)
-        return try {
-            val file =
-                upload(
-                    path,
-                    NewFile(path.name, folders.media, mimeOf(path.name), mapOf(DriveLayout.KEY_KIND to DriveLayout.KIND_PHOTO)),
-                    hashes
-                )
-            db.backupDao().confirm(
-                listOf(BackupMediaEntity(accountKey, photo.sha256, file.id, hashes.byteSize, clock.now().toEpochMilliseconds()))
-            )
-            Sent.Uploaded(photo.sha256, hashes.byteSize)
-        } catch (error: DriveException) {
-            if (error.kind == BackupFailure.NO_SPACE) Sent.NoSpace else throw error
-        }
-    }
 
     private sealed interface Sent {
         data class Uploaded(val sha256: String, val bytes: Long) : Sent
@@ -563,102 +319,374 @@ class BackupRunner(
         data object NoSpace : Sent
     }
 
-    /**
-     * 올리고 드라이브의 확인값을 견줌
-     * 다르면 지우고 한 번 더 올림
-     */
-    private suspend fun upload(path: Path, meta: NewFile, hashes: FileHashes): DriveFile {
-        val first = send(path, meta, hashes.byteSize)
-        if (matches(first, hashes)) return first
-        drive.trash(first.id)
-        val second = send(path, meta, hashes.byteSize)
-        if (matches(second, hashes)) return second
-        drive.trash(second.id)
-        throw DriveException(BackupFailure.DRIVE_ERROR)
-    }
+    private inner class BackupChanges {
+        suspend fun sameAsLastBackup(prefs: BackupPrefs, fingerprint: String): Boolean =
+            prefs.lastSuccessFingerprint == fingerprint && stillOnDrive(prefs.lastSuccessSnapshot)
 
-    private fun matches(file: DriveFile, hashes: FileHashes): Boolean = file.sha256?.let { it == hashes.sha256 } ?: (file.md5 == hashes.md5)
-
-    private suspend fun send(path: Path, meta: NewFile, size: Long): DriveFile {
-        if (size <= SMALL_UPLOAD_LIMIT) return drive.uploadSmall(meta, path)
-        var session = drive.startResumable(meta, size)
-        var from = 0L
-        var restarts = 0
-        var stalls = 0
-        // 드라이브가 끝을 주지 않아도 백업이 잠금을 쥔 채 머물지 않게 횟수 계산
-        while (true) {
-            when (val result = drive.uploadChunk(session, from, path)) {
-                is ChunkResult.Done -> return result.file
-
-                is ChunkResult.Progress -> {
-                    stalls = if (result.confirmedBytes > from) 0 else stalls + 1
-                    if (stalls > MAX_STALLS) throw DriveException(BackupFailure.DRIVE_ERROR)
-                    from = result.confirmedBytes
-                }
-
-                // 세션이 없어졌으면 처음부터 다시 올림
-                ChunkResult.Expired -> {
-                    if (++restarts > MAX_RESTARTS) throw DriveException(BackupFailure.DRIVE_ERROR)
-                    session = drive.startResumable(meta, size)
-                    from = 0
-                }
+        /** 깨졌던 사진 파일이 돌아왔으면 올릴 수 있음 */
+        suspend fun repaired(unusable: Set<String>): Boolean {
+            if (unusable.isEmpty()) return false
+            return db.backupDao().localPhotos().any { row ->
+                row.sha256 in unusable && row.fileName?.let { intact(mediaDir / it, row.sha256) } == true
             }
+        }
+
+        private fun intact(path: Path, sha256: String) = fileSystem.exists(path) && fileSystem.hashes(path).sha256 == sha256
+
+        /**
+         * 사용자가 드라이브에서 지웠으면 일기가 그대로여도 백업이 없는 것
+         * 드라이브를 볼 수 없으면 있다고 보고 다음 기회를 기다림
+         */
+        private suspend fun stillOnDrive(snapshot: String?): Boolean {
+            if (snapshot == null) return false
+            return try {
+                drive.list(
+                    DriveQuery(name = "$snapshot.json", props = mapOf(DriveLayout.KEY_KIND to DriveLayout.KIND_MANIFEST))
+                ).files.isNotEmpty()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                true
+            }
+        }
+
+        suspend fun fingerprint(): String {
+            val dao = db.backupDao()
+            return "${dao.entriesFingerprint()}|${dao.mediaRows()}|${settings()}"
         }
     }
 
-    private fun deviceProps(kind: String, deviceId: String) = mapOf(DriveLayout.KEY_KIND to kind, DriveLayout.KEY_DEVICE to deviceId)
+    private inner class PhotoUploads {
+        suspend fun sendPhotos(
+            snapshot: Snapshot,
+            packed: OutgoingSnapshot,
+            folders: DriveFolders,
+            account: DriveAccount,
+            now: Instant,
+            cellularOnce: Boolean
+        ): PhotoRound {
+            val props = mapOf(DriveLayout.KEY_KIND to DriveLayout.KIND_PHOTO)
+            val listed = drive.listAll(DriveQuery(parentId = folders.media, props = props))
+            // 깨진 사본은 없는 사진으로 보아 다시 올리고 뒷정리에서 휴지통에 넣음
+            val (damaged, onDrive) = listed.partition(RestoreNames::isDamaged)
+            val driveHashes = onDrive.associateBy { it.name.substringBefore('.') }
+            val dao = db.backupDao()
+            // 드라이브가 원본
+            // 표에는 있는데 드라이브에 없어진 사진은 잊고 다시 올림
+            dao.forget(account.key, dao.confirmed(account.key).map { it.sha256 }.filter { it !in driveHashes })
+            dao.confirm(
+                onDrive.map {
+                    BackupMediaEntity(account.key, it.name.substringBefore('.'), it.id, it.size ?: 0, now.toEpochMilliseconds())
+                }
+            )
 
-    /**
-     * 끝까지 된 내 백업만 정리
-     * 지우지 않고 드라이브 휴지통에 넣고, 목록 파일을 먼저 넣음
-     * 사진은 모든 기기의 백업을 보고 정리
-     */
-    private suspend fun prune(folders: DriveFolders, deviceId: String, now: Instant, damaged: List<DriveFile>, sent: SentManifest) {
-        val mine = drive.listAll(DriveQuery(parentId = folders.snapshots, props = mapOf(DriveLayout.KEY_DEVICE to deviceId)))
-        val manifests = mine.filter { it.props[DriveLayout.KEY_KIND] == DriveLayout.KIND_MANIFEST }
-        val snapshots = mine.filter { it.props[DriveLayout.KEY_KIND] == DriveLayout.KIND_SNAPSHOT }
-        val backups =
-            manifests.map {
-                val created = Instant.fromEpochMilliseconds(it.createdAt)
-                RetainedBackup(
-                    it.name.removeSuffix(".json"),
-                    it.createdAt,
-                    created.toLocalDateTime(timeZone()).let { t ->
-                        "${t.year}-${(t.month.ordinal + 1).toString().padStart(2, '0')}"
+            // 스냅샷을 뜬 뒤 뺀 사진도 그 스냅샷이 가리키므로 지금 DB가 아니라 스냅샷에서 고름
+            val local = snapshot.photos
+            val pending = snapshot.pendingFiles
+            val present = driveHashes - drive.reclaim((local + pending).mapNotNullTo(HashSet()) { driveHashes[it.sha256] })
+            val missing = local.filter { it.sha256 !in present && it.fileName != null }
+            val allowed = cellularOnce || mayUploadPhotos(store.current().photosOnCellular)
+            val quotaLimit = drive.about().free
+            val reserve = packed.hashes.byteSize + MANIFEST_RESERVE
+            if (quotaLimit != null && quotaLimit < reserve) {
+                store.update { it.copy(bytesShort = reserve - quotaLimit) }
+                throw DriveException(BackupFailure.NO_SPACE)
+            }
+            val planned = if (allowed) fitting(missing, quotaLimit?.minus(reserve)) else emptyList()
+            val unusable = HashSet<String>()
+            val uploaded = uploadPhotos(planned, folders, account.key, unusable)
+            // 이번에 살펴보지 않은 사진은 지난번 판단을 이어 감
+            val tried = planned.mapTo(HashSet()) { it.sha256 }
+            val hashes = local.mapTo(HashSet()) { it.sha256 }
+            unusable += store.current().unusablePhotos.filter { it !in tried && it in hashes }
+            val inBackup = present.keys + uploaded
+            // 글은 올렸지만 공간 때문에 사진이 남았으면 숫자와 할 일을 보여 줌
+            val short = if (allowed) {
+                missing.filter { it.sha256 !in uploaded && it.sha256 !in unusable }.sumOf { it.byteSize ?: 0 }
+            } else {
+                0L
+            }
+            return PhotoRound(
+                local,
+                pending,
+                inBackup,
+                uploaded,
+                unusable,
+                local.count {
+                    it.sha256 !in inBackup && it.sha256 !in unusable
+                },
+                short,
+                damaged,
+                waitingForWifi = !allowed && missing.isNotEmpty()
+            )
+        }
+
+        /** 공간이 부족하면 앞(최근 일기)에서부터 들어가는 만큼만 고름 */
+        private fun fitting(photos: List<LocalPhotoRow>, free: Long?): List<LocalPhotoRow> {
+            if (free == null) return photos
+            var left: Long = free
+            return photos.filter { photo ->
+                val size = photo.byteSize ?: 0L
+                (size <= left).also { if (it) left -= size }
+            }
+        }
+
+        /**
+         * 올린 사진의 확인값 반환
+         * 파일이 없거나 내용이 이름과 다르면 [unusable]에 적고 건너뜀
+         * 깨진 내용을 이 이름으로 올리면 복원할 수 없는 사진을 백업됐다고 말하게 되고, 드라이브에 이미 있다고 보여 좋은 사본도 못 올라감
+         */
+        private suspend fun uploadPhotos(
+            photos: List<LocalPhotoRow>,
+            folders: DriveFolders,
+            accountKey: String,
+            unusable: MutableSet<String>
+        ): Set<String> {
+            val done = LinkedHashSet<String>()
+            val bytesTotal = photos.sumOf { it.byteSize ?: 0L }
+            var bytesDone = 0L
+            step(BackupStep.UploadingPhotos, 0, photos.size, 0, bytesTotal)
+            // 사진 한 장은 작아 기다리는 시간이 대부분이라 여러 장을 함께 올림
+            // 작업자 수만큼만 띄워 사진이 많아도 메모리가 그대로
+            val queue = Channel<LocalPhotoRow>(Channel.UNLIMITED)
+            photos.forEach(queue::trySend)
+            queue.close()
+            val results = Channel<Sent>()
+            // 드라이브가 차면 새로 올리지 않고 보내던 것만 끝냄(contracts/backup-format.md)
+            val full = MutableStateFlow(false)
+            // 큰 사진은 회선을 채워 함께 보내도 빨라지지 않고 조각 메모리만 늘어 한 장씩
+            val large = Mutex()
+            coroutineScope {
+                launch {
+                    coroutineScope {
+                        repeat(PARALLEL_UPLOADS) {
+                            launch(io) {
+                                // 큰 사진은 차례를 기다리는 사이 드라이브가 찰 수 있어 차례를 받은 뒤에 봄
+                                suspend fun sendUnlessFull(photo: LocalPhotoRow) =
+                                    if (full.value) null else sendPhoto(photo, folders, accountKey)
+                                for (photo in queue) {
+                                    val sent =
+                                        if ((photo.byteSize ?: 0L) > SMALL_UPLOAD_LIMIT) {
+                                            large.withLock { sendUnlessFull(photo) }
+                                        } else {
+                                            sendUnlessFull(photo)
+                                        } ?: break
+                                    if (sent == Sent.NoSpace) full.value = true
+                                    results.send(sent)
+                                }
+                            }
+                        }
                     }
-                )
+                    results.close()
+                }
+                // 숫자와 기록은 여기 한 곳에서 차례로 정함
+                for (sent in results) {
+                    when (sent) {
+                        is Sent.Uploaded -> {
+                            done += sent.sha256
+                            bytesDone += sent.bytes
+                            step(BackupStep.UploadingPhotos, done.size, photos.size, bytesDone, bytesTotal)
+                        }
+
+                        is Sent.Unusable -> unusable += sent.sha256
+
+                        Sent.NoSpace -> Unit
+                    }
+                }
             }
-        for (name in RetentionPolicy.toDelete(backups)) {
-            manifests.firstOrNull { it.name == "$name.json" }?.let { drive.trash(it.id) }
-            snapshots.filter { snapshotBase(it.name) == name }.forEach { drive.trash(it.id) }
+            return done
         }
-        // 목록 파일 없이 7일 넘게 남은 스냅샷은 끊긴 백업
-        val named = manifests.map { it.name.removeSuffix(".json") }.toSet()
-        val cutoff = (now - 7.days).toEpochMilliseconds()
-        snapshots.filter { snapshotBase(it.name) !in named && it.createdAt < cutoff }.forEach { drive.trash(it.id) }
-        // 덜 급한 정리라 끝. 실패해도 위의 보관 정리는 끝남
-        damaged.forEach { drive.trash(it.id) }
-        // 보관 정리로 밀려난 백업이 가리키던 사진까지 보게 맨 끝
-        val cache = ManifestCache(drive, fileSystem, workDir)
-        quietly { cache.keep(sent.file, sent.path) }
-        MediaJanitor(drive, cache).sweep(folders.media, sent.manifest, sent.file.createdAt)
+
+        /** 사진 한 장. 공간 부족 말고 다른 드라이브 오류는 백업을 멈춤 */
+        private suspend fun sendPhoto(photo: LocalPhotoRow, folders: DriveFolders, accountKey: String): Sent {
+            val path = mediaDir / requireNotNull(photo.fileName)
+            val hashes = if (fileSystem.exists(path)) fileSystem.hashes(path) else null
+            if (hashes == null || hashes.sha256 != photo.sha256) return Sent.Unusable(photo.sha256)
+            return try {
+                val file =
+                    uploader.upload(
+                        path,
+                        NewFile(path.name, folders.media, mimeOf(path.name), mapOf(DriveLayout.KEY_KIND to DriveLayout.KIND_PHOTO)),
+                        hashes
+                    )
+                db.backupDao().confirm(
+                    listOf(BackupMediaEntity(accountKey, photo.sha256, file.id, hashes.byteSize, clock.now().toEpochMilliseconds()))
+                )
+                Sent.Uploaded(photo.sha256, hashes.byteSize)
+            } catch (error: DriveException) {
+                if (error.kind == BackupFailure.NO_SPACE) Sent.NoSpace else throw error
+            }
+        }
+
+        private fun extOf(name: String?): String = name?.substringAfterLast('.', "jpg") ?: "jpg"
+
+        private fun mimeOf(name: String): String = when (extOf(name).lowercase()) {
+            "png" -> "image/png"
+            "webp" -> "image/webp"
+            "heic" -> "image/heic"
+            else -> "image/jpeg"
+        }
     }
 
-    /** 형식 2(`.db`)와 3(`.db.gz`) 스냅샷이 같은 백업 이름을 가리키게 함 */
-    private fun snapshotBase(name: String): String = name.removeSuffix(PACKED_SUFFIX).removeSuffix(".db")
+    private inner class SnapshotUploads {
+        /** 뜬 스냅샷을 드라이브에 올릴 파일로 줄임 */
+        fun pack(snapshot: Snapshot, base: String): OutgoingSnapshot {
+            val path = workDir / OUTGOING / "$base$PACKED_SUFFIX"
+            fileSystem.gzip(snapshot.path, path)
+            return OutgoingSnapshot(path.name, fileSystem.hashes(path), ManifestSnapshot.GZIP)
+        }
 
-    private fun stamp(t: LocalDateTime): String {
-        fun two(value: Int) = value.toString().padStart(2, '0')
-        return "${t.year}-${two(t.month.ordinal + 1)}-${two(t.day)}_${two(t.hour)}-${two(t.minute)}-${two(t.second)}"
+        suspend fun sendSnapshot(packed: OutgoingSnapshot, folders: DriveFolders, deviceId: String): DriveFile {
+            step(BackupStep.UploadingSnapshot)
+            return uploader.upload(
+                workDir / OUTGOING / packed.fileName,
+                NewFile(packed.fileName, folders.snapshots, "application/gzip", deviceProps(DriveLayout.KIND_SNAPSHOT, deviceId)),
+                packed.hashes
+            )
+        }
+
+        suspend fun sendManifest(
+            base: String,
+            snapshot: Snapshot,
+            packed: OutgoingSnapshot,
+            photos: PhotoRound,
+            folders: DriveFolders,
+            deviceId: String,
+            now: Instant
+        ): SentManifest {
+            step(BackupStep.UploadingManifest)
+            val format = Manifest.driveFormat(snapshot.newMoods)
+            val manifest =
+                manifestOf(
+                    format,
+                    packed,
+                    now,
+                    timeZone(),
+                    app,
+                    deviceId,
+                    deviceName.current(),
+                    snapshot,
+                    photos.local,
+                    photos.pending,
+                    photos.inBackup,
+                    settings()
+                )
+            val manifestPath = workDir / OUTGOING / "$base.json"
+            fileSystem.write(manifestPath) { writeUtf8(ManifestCodec.encode(manifest)) }
+            val file =
+                uploader.upload(
+                    manifestPath,
+                    NewFile(
+                        manifestPath.name,
+                        folders.snapshots,
+                        "application/json",
+                        deviceProps(DriveLayout.KIND_MANIFEST, deviceId) + (DriveLayout.KEY_FORMAT to "$format")
+                    ),
+                    fileSystem.hashes(manifestPath)
+                )
+            return SentManifest(manifest, manifestPath, file)
+        }
+
+        private fun deviceProps(kind: String, deviceId: String) = mapOf(
+            DriveLayout.KEY_KIND to kind,
+            DriveLayout.KEY_DEVICE to deviceId
+        )
+
+        /**
+         * 끝까지 된 내 백업만 정리
+         * 지우지 않고 드라이브 휴지통에 넣고, 목록 파일을 먼저 넣음
+         * 사진은 모든 기기의 백업을 보고 정리
+         */
+        suspend fun prune(folders: DriveFolders, deviceId: String, now: Instant, damaged: List<DriveFile>, sent: SentManifest) {
+            val mine = drive.listAll(DriveQuery(parentId = folders.snapshots, props = mapOf(DriveLayout.KEY_DEVICE to deviceId)))
+            val manifests = mine.filter { it.props[DriveLayout.KEY_KIND] == DriveLayout.KIND_MANIFEST }
+            val snapshots = mine.filter { it.props[DriveLayout.KEY_KIND] == DriveLayout.KIND_SNAPSHOT }
+            val backups =
+                manifests.map {
+                    val created = Instant.fromEpochMilliseconds(it.createdAt)
+                    RetainedBackup(
+                        it.name.removeSuffix(".json"),
+                        it.createdAt,
+                        created.toLocalDateTime(timeZone()).let { t ->
+                            "${t.year}-${(t.month.ordinal + 1).toString().padStart(2, '0')}"
+                        }
+                    )
+                }
+            for (name in RetentionPolicy.toDelete(backups)) {
+                manifests.firstOrNull { it.name == "$name.json" }?.let { drive.trash(it.id) }
+                snapshots.filter { snapshotBase(it.name) == name }.forEach { drive.trash(it.id) }
+            }
+            // 목록 파일 없이 7일 넘게 남은 스냅샷은 끊긴 백업
+            val named = manifests.map { it.name.removeSuffix(".json") }.toSet()
+            val cutoff = (now - 7.days).toEpochMilliseconds()
+            snapshots.filter { snapshotBase(it.name) !in named && it.createdAt < cutoff }.forEach { drive.trash(it.id) }
+            // 덜 급한 정리라 끝. 실패해도 위의 보관 정리는 끝남
+            damaged.forEach { drive.trash(it.id) }
+            // 보관 정리로 밀려난 백업이 가리키던 사진까지 보게 맨 끝
+            val cache = ManifestCache(drive, fileSystem, workDir)
+            quietly { cache.keep(sent.file, sent.path) }
+            MediaJanitor(drive, cache).sweep(folders.media, sent.manifest, sent.file.createdAt)
+        }
+
+        /** 형식 2(`.db`)와 3(`.db.gz`) 스냅샷이 같은 백업 이름을 가리키게 함 */
+        private fun snapshotBase(name: String): String = name.removeSuffix(PACKED_SUFFIX).removeSuffix(".db")
+
+        fun stamp(t: LocalDateTime): String {
+            fun two(value: Int) = value.toString().padStart(2, '0')
+            return "${t.year}-${two(t.month.ordinal + 1)}-${two(t.day)}_${two(t.hour)}-${two(t.minute)}-${two(t.second)}"
+        }
     }
 
-    private fun extOf(name: String?): String = name?.substringAfterLast('.', "jpg") ?: "jpg"
+    private inner class DriveUploader {
+        /**
+         * 올리고 드라이브의 확인값을 견줌
+         * 다르면 지우고 한 번 더 올림
+         */
+        suspend fun upload(path: Path, meta: NewFile, hashes: FileHashes): DriveFile {
+            val first = send(path, meta, hashes.byteSize)
+            if (matches(first, hashes)) return first
+            drive.trash(first.id)
+            val second = send(path, meta, hashes.byteSize)
+            if (matches(second, hashes)) return second
+            drive.trash(second.id)
+            throw DriveException(BackupFailure.DRIVE_ERROR)
+        }
 
-    private fun mimeOf(name: String): String = when (extOf(name).lowercase()) {
-        "png" -> "image/png"
-        "webp" -> "image/webp"
-        "heic" -> "image/heic"
-        else -> "image/jpeg"
+        private fun matches(file: DriveFile, hashes: FileHashes): Boolean = file.sha256?.let {
+            it == hashes.sha256
+        } ?: (file.md5 == hashes.md5)
+
+        private suspend fun send(path: Path, meta: NewFile, size: Long): DriveFile {
+            if (size <= SMALL_UPLOAD_LIMIT) return drive.uploadSmall(meta, path)
+            var session = drive.startResumable(meta, size)
+            var from = 0L
+            var restarts = 0
+            var stalls = 0
+            var furthest = 0L
+            // 드라이브가 끝을 주지 않아도 백업이 잠금을 쥔 채 머물지 않게 횟수 계산
+            while (true) {
+                when (val result = drive.uploadChunk(session, from, path)) {
+                    is ChunkResult.Done -> return result.file
+
+                    is ChunkResult.Progress -> {
+                        // 확인 위치가 오르내려도 같은 구간을 끝없이 보내지 않도록 세션의 최댓값과 비교
+                        stalls = if (result.confirmedBytes > furthest) 0 else stalls + 1
+                        furthest = maxOf(furthest, result.confirmedBytes)
+                        if (stalls > MAX_STALLS) throw DriveException(BackupFailure.DRIVE_ERROR)
+                        from = result.confirmedBytes
+                    }
+
+                    // 세션이 없어졌으면 처음부터 다시 올림
+                    ChunkResult.Expired -> {
+                        if (++restarts > MAX_RESTARTS) throw DriveException(BackupFailure.DRIVE_ERROR)
+                        session = drive.startResumable(meta, size)
+                        from = 0
+                        furthest = 0
+                        stalls = 0
+                    }
+                }
+            }
+        }
     }
 
     internal companion object {

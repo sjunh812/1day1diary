@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.uikit.LocalUIViewController
@@ -89,7 +90,7 @@ class WriteRouteUiTest {
                         holder.SaveableStateProvider("write") {
                             LocalRetainedValuesStoreProvider(retained) {
                                 Box(Modifier.width(width()).height(800.dp)) {
-                                    WriteRoute(target = target, onSaved = {}, onClosed = {}, injected = viewModel)
+                                    WriteRoute(target = target, onSave = {}, onClose = {}, injected = viewModel)
                                 }
                             }
                         }
@@ -175,7 +176,7 @@ class WriteRouteUiTest {
             CompositionLocalProvider(LocalUIViewController provides UIViewController(), LocalViewModelStoreOwner provides owner) {
                 DiaryTheme(darkTheme = false) {
                     key(target) {
-                        WriteRoute(target = WriteTarget.Edit(target), onSaved = {}, onClosed = {})
+                        WriteRoute(target = WriteTarget.Edit(target), onSave = {}, onClose = {})
                     }
                 }
             }
@@ -310,11 +311,11 @@ class WriteRouteUiTest {
         typeInto(viewModel, owner = { owner }, retained = retained) { shown }
 
         recreate(owner, retained, { shown = it }, { owner = Owner() }) {
-            viewModel.requestChecklist(ChecklistTarget("", 0, 0))
+            viewModel.picks.requestChecklist(ChecklistTarget("", 0, 0))
             waitUntil { viewModel.state.value.checklistPick is ChecklistPick.Locked }
             shown = true
         }
-        viewModel.checklistPickHandled()
+        viewModel.picks.checklistPickHandled()
         waitForIdle()
 
         onAllNodes(hasSetTextAction())[0].assertIsNotFocused()
@@ -346,14 +347,28 @@ class WriteRouteUiTest {
         var owner by mutableStateOf(Owner())
         var shown by mutableStateOf(true)
         typeInto(viewModel, owner = { owner }, retained = retained) { shown }
-        viewModel.requestChecklist(ChecklistTarget(editorText(), 0, 0))
+        viewModel.picks.requestChecklist(ChecklistTarget(editorText(), 0, 0))
         waitForIdle()
-        viewModel.checklistPickHandled()
+        viewModel.picks.checklistPickHandled()
         waitForIdle()
 
         recreate(owner, retained, { shown = it }, { owner = Owner() })
 
         onAllNodes(hasSetTextAction())[0].assertIsNotFocused()
+    }
+
+    @Test
+    fun crossing_the_scroll_threshold_keeps_text_and_focus() = runComposeUiTest {
+        showWrite(newViewModel(), target = newTarget) { true }
+        val editor = onAllNodes(hasSetTextAction())[0]
+        val longText = "일기 한 줄 ".repeat(400).trimEnd()
+        for (text in listOf(longText, "한 줄")) {
+            editor.performTextReplacement(text)
+            waitForIdle()
+            editor.assertIsFocused()
+            assertEquals(text, editorText())
+            assertEquals(TextRange(text.length), editor.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+        }
     }
 
     /** 쓰다가 아이패드를 돌리거나 폴더블을 펴 두 칸으로 바뀌어도 커서가 남음 */
@@ -408,11 +423,11 @@ class WriteRouteUiTest {
         val viewModel = editViewModel()
         typeInto(viewModel) { true }
 
-        viewModel.requestChecklist(ChecklistTarget(editorText(), 0, 0))
+        viewModel.picks.requestChecklist(ChecklistTarget(editorText(), 0, 0))
         waitForIdle()
         onAllNodes(hasSetTextAction())[0].assertIsNotFocused()
 
-        viewModel.checklistPickHandled()
+        viewModel.picks.checklistPickHandled()
         waitForIdle()
         onAllNodes(hasSetTextAction())[0].assertIsNotFocused()
     }

@@ -16,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
@@ -200,6 +201,7 @@ class AdRepositoryTest {
         val repo = repo()
 
         assertFalse(repo.showAds.first())
+        assertEquals(RewardResult.AdFree, repo.watchReward())
         repo.showAfterSave()
         assertEquals(0, player.shown)
     }
@@ -232,6 +234,19 @@ class AdRepositoryTest {
 
         unknown.known.value = true
         assertTrue(repository.showAds.first())
+    }
+
+    @Test
+    fun a_continuous_collector_sees_the_reward_expire() = runTest {
+        store.rewardUntil(now + 24.hours)
+        val states = mutableListOf<Boolean>()
+        backgroundScope.launch { repo().showAds.collect { states += it } }
+        runCurrent()
+        assertEquals(listOf(false), states)
+        now += 24.hours
+        advanceTimeBy(24.hours)
+        runCurrent()
+        assertEquals(listOf(false, true), states)
     }
 
     @Test
@@ -281,6 +296,27 @@ class AdRepositoryTest {
         runCurrent()
         assertEquals(0, player.rewardedShown)
         assertTrue(repo.showAds.first())
+    }
+
+    @Test
+    fun plus_confirmed_while_loading_skips_the_reward_video() = runTest {
+        player.loading = CompletableDeferred()
+        val repo = repo()
+        val watch = async { repo.watchReward() }
+        runCurrent()
+        plans.plan.value = Plan.PLUS
+        player.loading?.complete(Unit)
+        assertEquals(RewardResult.AdFree, watch.await())
+        assertEquals(0, player.rewardedShown)
+    }
+
+    @Test
+    fun plus_confirmed_after_loading_shares_without_a_video() = runTest {
+        val share = ShareRewardAds(repo(), player)
+        val reward = assertNotNull(share.load())
+        plans.plan.value = Plan.PLUS
+        assertTrue(share.watch(reward))
+        assertEquals(0, player.rewardedShown)
     }
 
     /** 연속 기록 공유 영상은 그 공유 한 번만. 하루 광고 없음을 주지 않음 */

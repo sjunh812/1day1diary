@@ -40,7 +40,8 @@
     <string name="badge_receive_names_more">%1$s 외 %2$d개</string>
     <string name="badge_receive_more">+%1$d</string>
     <string name="badge_receive_confirm">확인</string>
-    <string name="badge_receive_go">배지 보러 가기</string>
+    <string name="badge_receive_go">배지 보기</string>
+    <string name="badge_receive_one_go">배지 보기</string>
     <string name="badge_share_title">공유하기</string>
     <string name="badge_share_card">카드</string>
     <string name="badge_share_sticker">스티커</string>

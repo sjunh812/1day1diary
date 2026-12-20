@@ -13,6 +13,7 @@ kotlin {
         androidMain.dependencies {
             // 원본 내보내기 저장 창(SAF)과 메일 앱 열기
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.core.ktx)
         }
     }
 }

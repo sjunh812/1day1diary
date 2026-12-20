@@ -9,6 +9,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import org.sjhstudio.diary.core.model.Anniversary
 import org.sjhstudio.diary.core.model.badge.Badge
+import org.sjhstudio.diary.core.model.badge.NewBadge
 import org.sjhstudio.diary.feature.home.StreakShareTarget
 import org.sjhstudio.diary.feature.plus.PlusBenefit
 
@@ -72,6 +73,9 @@ data object MigrationReportKey : Screen
 data object LicensesKey : Screen
 
 @Serializable
+data object DeveloperKey : Screen
+
+@Serializable
 data object TrashKey : Screen
 
 @Serializable
@@ -98,6 +102,8 @@ data class PhotoViewerKey(val entryId: String, val index: Int) : Screen {
 /** 일기 한 편 내보내기. [date]는 `yyyy-MM-dd` */
 @Serializable
 data class EntryExportKey(val entryId: String, val date: String) : Screen {
+    val contentKey: String get() = "export:$entryId"
+
     override fun toString(): String = "EntryExportKey"
 }
 
@@ -176,7 +182,12 @@ data class PlusKey(val from: PlusBenefit? = null) : Screen {
 data object AdvancedStatsKey : Screen
 
 @Serializable
-data object BadgesKey : Screen
+data class BadgesKey(val initialBadge: Badge? = null) : Screen {
+    override fun toString(): String = "BadgesKey"
+}
+
+internal fun receivedBadgeDestination(badges: List<NewBadge>): Screen =
+    badges.singleOrNull()?.let { BadgeDetailKey(it.badge) } ?: BadgesKey(badges.first().badge)
 
 @Serializable
 data class BadgeDetailKey(val badge: Badge) : Screen {

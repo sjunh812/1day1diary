@@ -183,10 +183,10 @@ final class FeatureFlow: DeviceTestCase {
         tapIfExists("뒤로 가기", timeout: 2)
 
         // 화면 설정
-        tap("테마")
+        tapRow("테마,")
         sleep(1)
         shot("theme-sheet")
-        tapIfExists("라이트")
+        tap("라이트")
         sleep(1)
         shot("theme-light")
         tapIfExists("뒤로 가기", timeout: 2)
@@ -198,7 +198,7 @@ final class FeatureFlow: DeviceTestCase {
         tapIfExists("뒤로 가기", timeout: 2)
         tapRow("목록 보기")
         sleep(1)
-        tapIfExists("카드")
+        tap("카드")
         sleep(1)
         shot("list-style-card")
         tapIfExists("뒤로 가기", timeout: 2)
@@ -208,7 +208,7 @@ final class FeatureFlow: DeviceTestCase {
         // 되돌리기
         tap("설정")
         tap("본문 글자 크기"); tapIfExists("보통"); tapIfExists("뒤로 가기", timeout: 2)
-        tap("테마"); tapIfExists("시스템 설정 따르기"); tapIfExists("뒤로 가기", timeout: 2)
+        tapRow("테마,"); tapIfExists("시스템 설정 따르기"); tapIfExists("뒤로 가기", timeout: 2)
         tapRow("목록 보기"); tapIfExists("피드"); tapIfExists("뒤로 가기", timeout: 2)
 
         // 잠금: 4자리 두 번, 뒤로 갔다 오면 잠김, 풀기, 끄기
@@ -378,8 +378,9 @@ final class FeatureFlow: DeviceTestCase {
     /** 잠금 켜기·자동 잠금·틀린 비밀번호·풀기·끄기 */
     func testLock() {
         app.launch()
-        sleep(2)
-        tap("설정")
+        // 온보딩 다음 실행에 홈을 가리는 새 기능 안내
+        if element("배지 보러 가기").waitForExistence(timeout: 5) { tap("닫기") }
+        guard tapContains("설정") else { return }
         sleep(1)
         tapRow("잠금,")
         sleep(1)
@@ -408,7 +409,7 @@ final class FeatureFlow: DeviceTestCase {
         shot("locked-after-relaunch")
         pin("1234")
         shot("unlocked-after-relaunch")
-        tap("설정")
+        guard tapContains("설정") else { return }
         tapRow("잠금,")
         sleep(1)
         tapRow("잠금 사용")

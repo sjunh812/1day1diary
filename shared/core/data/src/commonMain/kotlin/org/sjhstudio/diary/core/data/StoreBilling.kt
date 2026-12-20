@@ -4,6 +4,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -83,6 +84,7 @@ class StoreBilling(
 
     /** 구독이 끝나는 시각에 다시 묻는 일. 앱을 켜 둔 채 만료돼도 혜택이 남지 않음 */
     private var expiryCheck: Job? = null
+    private var recovery: Recovery? = null
 
     override val plan: StateFlow<Plan> = state.plan
     override val known: StateFlow<Boolean> = state.known
@@ -121,15 +123,35 @@ class StoreBilling(
         }
     }
 
-    /** 계정에 남은 구매를 가져옴(재설치 뒤 다시 사지 않게) */
-    private suspend fun recover() {
+    private class Recovery(val manual: Boolean) {
+        val result = CompletableDeferred<PurchaseResult?>()
+    }
+
+    /** 한 번에 한 계정만 확인. 사용자가 로그인을 닫으면 기다리던 구매와 복원도 중단 */
+    private suspend fun recover(manual: Boolean = false): PurchaseResult? {
+        val pending = recovery
+        if (pending != null && (!manual || pending.manual)) return pending.result.await()
+        // 자동 확인이 끝나기 전에 수동 요청을 등록해 기다리는 복원도 한 번만 실행
+        val request = Recovery(manual)
+        recovery = request
+        var outcome: PurchaseResult? = PurchaseResult.CANCELLED
         try {
-            recovered(client.sync())
+            if (pending?.result?.await() != PurchaseResult.CANCELLED) {
+                recovered(if (manual) client.restore() else client.sync())
+                outcome = null
+            }
         } catch (e: StoreFailure) {
-            // 로그인 창을 닫은 것은 가져올 구매가 없다는 답
-            if (e.reason == StoreFailure.Reason.CANCELLED) state.onRecovered(Plan.FREE)
-            // 그 밖은 무료로 정하지 않고 다음에 앞으로 올 때 다시(구매자에게 광고 방지)
+            if (e.reason != StoreFailure.Reason.CANCELLED) {
+                outcome = PurchaseResult.FAILED
+            } else if (!manual) {
+                state.onSignInCancelled()
+            }
+        } finally {
+            // 대기 중인 호출이 즉시 다음 요청을 시작할 수 있음
+            if (recovery === request) recovery = pending?.takeUnless { it.result.isCompleted }
+            request.result.complete(outcome)
         }
+        return outcome
     }
 
     private fun recovered(answer: StoreAnswer) {
@@ -171,46 +193,49 @@ class StoreBilling(
     private val currentPlusKnown: Boolean
         get() = state.known.value && (state.plan.value != Plan.PLUS || _plusProduct.value != null)
 
-    override suspend fun buy(id: ProductId): PurchaseResult = try {
-        // 재설치 직후면 계정 구매부터 가져오고, Plus인데 상품을 모르면 스토어에 물음
-        if (!state.known.value) recover()
-        if (!currentPlusKnown) refresh()
-        // 월 구독자가 1년을 사면 월 구독을 바꿈
-        val upgrade = id == ProductId.PLUS_YEARLY && _plusProduct.value == ProductId.PLUS_MONTHLY
-        when {
-            // 지금 구독을 모르면 사지 않음. 바꾸기 없이 사면 두 구독이 함께 결제될 수 있음
-            !currentPlusKnown -> PurchaseResult.FAILED
-
-            // 이미 그 혜택이 있으면 다시 결제하지 않음. 1년 구독자가 1개월이나 광고 제거를 또 사지 않게
-            state.plan.value.includes(id) && !upgrade -> PurchaseResult.DONE
-
-            else -> {
-                val replacing = StoreIds.productOf(ProductId.PLUS_MONTHLY).takeIf { upgrade }
-                onUpdate(client.purchase(StoreIds.productOf(id), replacing))
-                // 산 상품이 실제로 켜졌을 때만 성공. Plus는 요금제가 이미 Plus여도 그 상품으로 바뀌었는지 봄
-                val done = if (id != ProductId.AD_FREE) _plusProduct.value == id else state.plan.value.includes(id)
-                if (done) PurchaseResult.DONE else PurchaseResult.FAILED
-            }
+    override suspend fun buy(id: ProductId): PurchaseResult {
+        // 월간에서 연간으로 바꿀 때는 Plus 권한만으로 구독 변경을 확인할 수 없음
+        fun purchaseResult(): PurchaseResult {
+            val active = if (id == ProductId.AD_FREE) state.plan.value.includes(id) else _plusProduct.value == id
+            return if (active) PurchaseResult.DONE else PurchaseResult.FAILED
         }
-    } catch (e: StoreFailure) {
-        when (e.reason) {
-            StoreFailure.Reason.CANCELLED -> PurchaseResult.CANCELLED
 
-            StoreFailure.Reason.PENDING -> PurchaseResult.PENDING
+        return try {
+            // 재설치 직후면 계정 구매부터 가져오고, Plus인데 상품을 모르면 스토어에 물음
+            if (!state.known.value) recover()?.let { return it }
+            if (!currentPlusKnown) refresh()
+            // 월 구독자가 1년을 사면 월 구독을 바꿈
+            val upgrade = id == ProductId.PLUS_YEARLY && _plusProduct.value == ProductId.PLUS_MONTHLY
+            when {
+                // 지금 구독을 모르면 사지 않음. 바꾸기 없이 사면 두 구독이 함께 결제될 수 있음
+                !currentPlusKnown -> PurchaseResult.FAILED
 
-            // 재설치 뒤 구매를 못 가져온 채 다시 산 경우. 돈을 또 받지 않고 구매를 가져옴
-            StoreFailure.Reason.ALREADY_OWNED -> restore().takeIf { it == PurchaseResult.DONE } ?: PurchaseResult.FAILED
+                // 이미 그 혜택이 있으면 다시 결제하지 않음. 1년 구독자가 1개월이나 광고 제거를 또 사지 않게
+                state.plan.value.includes(id) && !upgrade -> PurchaseResult.DONE
 
-            StoreFailure.Reason.OTHER -> PurchaseResult.FAILED
+                else -> {
+                    val replacing = StoreIds.productOf(ProductId.PLUS_MONTHLY).takeIf { upgrade }
+                    onUpdate(client.purchase(StoreIds.productOf(id), replacing))
+                    purchaseResult()
+                }
+            }
+        } catch (e: StoreFailure) {
+            when (e.reason) {
+                StoreFailure.Reason.CANCELLED -> PurchaseResult.CANCELLED
+
+                StoreFailure.Reason.PENDING -> PurchaseResult.PENDING
+
+                // 재설치 뒤 구매를 못 가져온 채 다시 산 경우. 돈을 또 받지 않고 구매를 가져옴
+                StoreFailure.Reason.ALREADY_OWNED -> if (restore() == PurchaseResult.DONE) purchaseResult() else PurchaseResult.FAILED
+
+                StoreFailure.Reason.OTHER -> PurchaseResult.FAILED
+            }
         }
     }
 
-    override suspend fun restore(): PurchaseResult = try {
-        recovered(client.restore())
-        if (state.plan.value == Plan.FREE) PurchaseResult.NOTHING else PurchaseResult.DONE
-    } catch (e: StoreFailure) {
-        // iOS는 복원 때 Apple 계정 로그인 창을 띄울 수 있음. 닫은 것은 실패가 아님
-        if (e.reason == StoreFailure.Reason.CANCELLED) PurchaseResult.CANCELLED else PurchaseResult.FAILED
+    override suspend fun restore(): PurchaseResult {
+        recover(manual = true)?.let { return it }
+        return if (state.plan.value == Plan.FREE) PurchaseResult.NOTHING else PurchaseResult.DONE
     }
 }
 

@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,11 +23,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -45,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -64,13 +67,13 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohamedrejeb.richeditor.model.RichTextState
 import io.github.vinceglb.filekit.PlatformFile
@@ -93,12 +96,15 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
 import org.sjhstudio.diary.core.designsystem.component.DiaryChip
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassIconButton
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.DiaryNotice
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastResult
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
-import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarTextButton
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
@@ -155,17 +161,6 @@ import org.sjhstudio.diary.feature.write.resources.write_save
 import org.sjhstudio.diary.feature.write.resources.write_save_failed
 import org.sjhstudio.diary.feature.write.resources.write_weather
 
-/** 화면 동작 묶음. 화면은 상태만 받아 그림 */
-internal class WriteActions(
-    val viewModel: WriteViewModel,
-    val rich: RichTextState,
-    val colors: () -> EditorColors,
-    val mediaPath: (String) -> String,
-    val onPlus: () -> Unit = {},
-    /** 처음 알리기 팁의 [켜기]. 설정 > 편의 기능으로 감 */
-    val onConvenience: () -> Unit = {}
-)
-
 private enum class Sheet { Mood, Weather, Place, DateTime }
 
 /**
@@ -181,7 +176,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     val colors = DiaryTheme.colors
     // 화면을 돌리거나 폴더블을 펴도 고르던 시트가 닫히지 않게
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
-    val locationAccess = rememberLocationAccess { vm.locationAnswered() }
+    val locationAccess = rememberLocationAccess { vm.positioning.locationAnswered() }
     val location = rememberLocationFix(locationAccess)
     val cameraAccess = rememberCameraAccess()
     var cameraOff by rememberSaveable { mutableStateOf(false) }
@@ -213,10 +208,6 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                     softKeyboard?.show()
                 }
             }
-    // 쓰는 동안에는 자리를 차지하지 않게 키보드가 아래 자리를 비웠을 때만 보임
-    val discardRow: @Composable () -> Unit = {
-        if (state.canDiscard && !imeTakesSpace()) DiscardButton(state.isEdit) { askDiscardHere = true }
-    }
     val photoLimit by vm.photoLimit.collectAsStateWithLifecycle()
     // 화면 모델이 띄우는 Plus 권유
     // 닫을 때까지 화면 모델이 가져 화면을 돌려도 닫히지 않음
@@ -228,18 +219,18 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
         is PlusPrompt.PhotoLimit -> PhotoLimitSheet(
             prompt.limit,
             onPlus = {
-                vm.photoNoticeShown()
+                vm.photos.photoNoticeShown()
                 actions.onPlus()
             },
-            onDismiss = vm::photoNoticeShown
+            onDismiss = vm.photos::photoNoticeShown
         )
 
         is PlusPrompt.Checklist -> ChecklistPlusSheet(
             onPlus = {
-                vm.checklistPickHandled()
+                vm.picks.checklistPickHandled()
                 actions.onPlus()
             },
-            onDismiss = vm::checklistPickHandled
+            onDismiss = vm.picks::checklistPickHandled
         )
 
         null -> Unit
@@ -256,44 +247,44 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
             ),
             onError = {
                 systemDialog.closed()
-                vm.photoPickFailed()
+                vm.picks.photoPickFailed()
             }
         ) { files ->
             systemDialog.closed()
-            if (files != null) vm.addPhotos(files.map { it.picked() })
+            if (files != null) vm.photos.addPhotos(files.map { it.picked() })
         }
     val camera =
         rememberCameraPickerLauncher(onError = {
             systemDialog.closed()
-            vm.photoPickFailed()
+            vm.picks.photoPickFailed()
         }) { file ->
             systemDialog.closed()
-            if (file != null) vm.addPhotos(listOf(file.picked()))
+            if (file != null) vm.photos.addPhotos(listOf(file.picked()))
         }
     // 화면 모델이 칸과 요금제를 확인한 뒤 연다고 정하면 한 번 엶
     // 사용자가 연 창과 Plus 권유가 모두 닫힌 뒤에 엶
     val pickToOpen = (state.photoPick as? PhotoPick.Open)?.takeUnless { othersOpen || plusPrompt != null }
     LaunchedEffect(pickToOpen) {
         val open = pickToOpen ?: return@LaunchedEffect
-        vm.photoPickOpened()
+        vm.picks.photoPickOpened()
         when {
             open.source == PhotoSource.CAMERA && cameraAccess.blocked() -> cameraOff = true
             open.source == PhotoSource.CAMERA -> systemDialog.open { camera.launch() }
             else -> systemDialog.open { pick.launch() }
         }
     }
-    val openPicker: () -> Unit = remember(vm) { { vm.requestPhotos(PhotoSource.LIBRARY) } }
-    val openCamera: () -> Unit = remember(vm) { { vm.requestPhotos(PhotoSource.CAMERA) } }
+    val openPicker: () -> Unit = remember(vm) { { vm.picks.requestPhotos(PhotoSource.LIBRARY) } }
+    val openCamera: () -> Unit = remember(vm) { { vm.picks.requestPhotos(PhotoSource.CAMERA) } }
     val tools = remember(actions) {
         WriteTools(actions.rich, actions.colors) { text, start, end ->
-            vm.requestChecklist(ChecklistTarget(text, start, end))
+            vm.picks.requestChecklist(ChecklistTarget(text, start, end))
         }
     }
     LaunchedEffect(state.checklistPick) {
         when (val pick = state.checklistPick) {
             is ChecklistPick.Allowed -> {
                 tools.applyChecklist(pick.target)
-                vm.checklistPickHandled()
+                vm.picks.checklistPickHandled()
             }
 
             is ChecklistPick.Waiting, is ChecklistPick.Locked, null -> Unit
@@ -307,7 +298,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     LaunchedEffect(covered) {
         if (covered) memory.drop()
     }
-    val wantsFocus = !covered && (memory.waiting || (!autoFocused && !state.isEdit))
+    val wantsFocus = !covered && (memory.waiting || (!autoFocused && state.startsWriting))
     val onAutoFocus = {
         memory.settle()
         autoFocused = true
@@ -326,7 +317,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     val undoLabel = stringResource(Res.string.write_photo_undo)
     LaunchedEffect(vm) {
         vm.photoRemovals.collectLatest { removed ->
-            if (toast.show(removedMessage, undoLabel) == DiaryToastResult.ActionPerformed) vm.undoRemovePhoto(removed)
+            if (toast.show(removedMessage, undoLabel) == DiaryToastResult.ActionPerformed) vm.photos.undoRemovePhoto(removed)
         }
     }
     val failureMessages = WriteFailure.entries.associateWith { stringResource(it.message) }
@@ -335,31 +326,72 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     }
     // 키보드 여백은 안쪽에 둠
     // 바깥에 두면 키보드가 움직이는 프레임마다 제약이 바뀌어 화면 전체를 다시 구성
-    BoxWithConstraints(modifier.then(keyboard).fillMaxSize().background(colors.canvas).systemBarsPadding()) {
+    BoxWithConstraints(
+        modifier
+            .then(keyboard)
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+    ) {
         val wide = maxWidth >= DiaryWriteSize.twoPaneMin
         // 폴더블을 펴거나 태블릿을 돌려 배치가 바뀌어도 읽던 자리 유지
         val bodyScroll = rememberScrollState()
-        Box(Modifier.fillMaxSize().imePadding()) {
-            Column(Modifier.fillMaxSize()) {
-                TopRow(state, onClose = vm::close, onDate = { openSheet(Sheet.DateTime) }, onSave = vm::save)
-                // 읽기 전에는 위 줄만 그림
-                // 빈 내용이 비치지 않고, 버려질 빈 편집기를 건드릴 길도 없음
+        // 읽기 전에는 위 줄만 그림
+        // 빈 내용이 비치지 않고, 버려질 빈 편집기를 건드릴 길도 없음
+        val editing = !state.loading && !state.openFailed
+        val fits by remember(bodyScroll) { derivedStateOf { bodyScroll.viewportSize == 0 || bodyScroll.maxValue == 0 } }
+        DiaryPageScaffold(
+            // 본문 위아래 여백이 두 바를 덮으므로 스크롤이 없으면 바 뒤는 빈 바탕
+            contentBehindBar = wide || (!state.loading && (!editing || !fits)),
+            bar = { TopRow(state, onClose = vm::close, onDate = { openSheet(Sheet.DateTime) }, onSave = vm::save) },
+            floating = {
+                Box(Modifier.fillMaxSize().imePadding()) {
+                    if (editing) {
+                        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = ToolbarGap)) {
+                            Box(Modifier.weight(1f).padding(horizontal = DiarySpacing.x3), contentAlignment = Alignment.Center) {
+                                tools.Toolbar(
+                                    onPhoto = openPicker,
+                                    onCamera = openCamera,
+                                    modifier = Modifier.widthIn(max = DiaryWriteSize.bodyMax),
+                                    photoWaiting = state.photoPick is PhotoPick.Waiting,
+                                    checklistWaiting = state.checklistPick is ChecklistPick.Waiting
+                                )
+                            }
+                            if (wide) Spacer(Modifier.width(DiarySpacing.hairline + DiaryWriteSize.sidePanel))
+                        }
+                    }
+                    // 서식 도구 줄 위에 띄움
+                    DiaryToastHost(
+                        toast,
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = ToolbarSpace + DiarySpacing.x3),
+                        reduceMotion = rememberReduceMotion()
+                    )
+                }
+            }
+        ) { top ->
+            Box(Modifier.fillMaxSize().imePadding()) {
                 // 읽지 못한 일기는 실패 안내만 둠
                 // 빈 일기처럼 보이지 않고, 고른 것이 저장되는 일도 없음
                 if (state.openFailed) {
-                    FailureNotice(state)
-                } else if (!state.loading) {
+                    Box(Modifier.padding(top = top)) { FailureNotice(state) }
+                } else if (editing) {
+                    DiaryPageEdge(bodyScroll)
                     val writeArea = Modifier.fillMaxSize().then(tapToWrite).verticalScroll(bodyScroll)
                     // 폴더블을 펴거나 태블릿을 돌려도 편집기 자리가 같아 커서와 키보드가 남음
                     // 넓은 화면은 옆 칸만 붙임
-                    Row(Modifier.weight(1f).fillMaxWidth()) {
+                    Row(Modifier.fillMaxSize()) {
                         Column(
                             Modifier.weight(1f).fillMaxHeight(),
                             horizontalAlignment = if (wide) Alignment.CenterHorizontally else Alignment.Start
                         ) {
                             // 에디터가 스스로 스크롤하면 체크 칸 자리가 글과 어긋나 바깥에서 스크롤
-                            EditorScrollMargin(DiaryWriteSize.editorScrollMargin, Modifier.weight(1f).fillMaxWidth()) {
+                            EditorScrollMargin(
+                                DiaryWriteSize.editorScrollMargin,
+                                Modifier.weight(1f).fillMaxWidth(),
+                                top = top,
+                                bottom = ToolbarSpace
+                            ) {
                                 Column(writeArea, horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Spacer(Modifier.height(top))
                                     // 태블릿 세로 폭에서도 줄이 너무 길어지지 않게
                                     Column(Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth()) {
                                         if (!wide) NarrowAttachments(state, actions, location, openPicker, openSheet)
@@ -374,16 +406,10 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                                             Modifier.fillMaxWidth().onFocusChanged { editorHasFocus = it.hasFocus }
                                         )
                                     }
+                                    Spacer(Modifier.height(ToolbarSpace))
                                 }
                             }
-                            FailureNotice(state)
-                            discardRow()
-                            tools.Toolbar(
-                                onPhoto = openPicker,
-                                onCamera = openCamera,
-                                photoWaiting = state.photoPick is PhotoPick.Waiting,
-                                checklistWaiting = state.checklistPick is ChecklistPick.Waiting
-                            )
+                            BelowEditor(state) { askDiscardHere = true }
                         }
                         if (wide) {
                             Box(Modifier.width(DiarySpacing.hairline).fillMaxHeight().background(colors.line))
@@ -391,6 +417,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                                 state,
                                 actions,
                                 location,
+                                top = top,
                                 onPick = openPicker,
                                 onPlace = { openSheet(Sheet.Place) }
                             )
@@ -398,20 +425,14 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                     }
                 }
             }
-            // 서식 도구 줄 위에 띄움
-            DiaryToastHost(
-                toast,
-                Modifier.align(Alignment.BottomCenter).padding(bottom = DiaryWriteSize.toolbar + DiarySpacing.x3),
-                reduceMotion = rememberReduceMotion()
-            )
         }
     }
     when (sheet) {
         Sheet.Mood ->
             MoodSheet(
                 mood = state.mood,
-                onMood = vm::selectMood,
-                onClear = { vm.selectMood(null) },
+                onMood = vm.fields::selectMood,
+                onClear = { vm.fields.selectMood(null) },
                 onDismiss = { sheet = null }
             )
 
@@ -422,12 +443,12 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                     WeatherAutoLine(
                         state.autoWeather,
                         state.weatherAuto,
-                        onRetry = vm::retryWeather,
+                        onRetry = vm.fields::retryWeather,
                         location = location
                     )
                 },
-                onWeather = { vm.selectWeather(it, fromSheet = true) },
-                onClear = { vm.selectWeather(null) },
+                onWeather = { vm.fields.selectWeather(it, fromSheet = true) },
+                onClear = { vm.fields.selectWeather(null) },
                 onDismiss = { sheet = null }
             )
 
@@ -436,35 +457,37 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                 initial = state.placeName,
                 recent = state.recentPlaces,
                 locating = state.locating,
-                found = vm.placeFound,
+                found = vm.positioning.placeFound,
                 auto = state.autoPlace,
                 autoName = state.placeName,
-                onType = vm::placeTyped,
+                onType = vm.positioning::placeTyped,
                 onLocate = {
-                    vm.askingToLocate()
+                    vm.positioning.askingToLocate()
                     locationAccess.request()
                 },
                 location = location,
                 onDone = {
-                    vm.setPlace(it)
-                    vm.stopFindingPlace()
+                    vm.fields.setPlace(it)
+                    vm.positioning.stopFindingPlace()
                 },
                 onDismiss = {
-                    vm.stopFindingPlace()
+                    vm.positioning.stopFindingPlace()
                     sheet = null
                 }
             )
 
         Sheet.DateTime ->
             DateTimeSheet(state.date, state.time, onDone = { date: LocalDate, time: LocalTime ->
-                vm.setDate(date)
-                vm.setTime(time)
+                vm.fields.setDate(date)
+                vm.fields.setTime(time)
             }, onDismiss = { sheet = null })
 
         null -> Unit
     }
     state.resume?.let { offer ->
-        ResumeSheet(offer, vm::continueDraft, vm::startFresh, onDiscard = { askDiscard = true }, onDismiss = vm::leaveOffer)
+        ResumeSheet(offer, vm.opening::continueDraft, vm.opening::startFresh, onDiscard = {
+            askDiscard = true
+        }, onDismiss = vm.opening::leaveOffer)
     }
     if (askDiscardHere) {
         DiaryDialog(
@@ -499,15 +522,29 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
             destructive = true,
             onConfirm = {
                 askDiscard = false
-                vm.discardOffered()
+                vm.opening.discardOffered()
             },
             onDismiss = { askDiscard = false }
         )
     }
 }
 
+/**
+ * 본문 아래 실패 안내와 버리기. 있을 때만 떠 있는 도구 줄 높이까지 자리를 차지함
+ * 버리기는 쓰는 동안 자리를 차지하지 않게 키보드가 아래 자리를 비웠을 때만 보임
+ */
 @Composable
-private fun DiscardButton(isEdit: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun BelowEditor(state: WriteUiState, onDiscard: () -> Unit) {
+    val discard = state.canDiscard && !imeTakesSpace()
+    if (!discard && !state.saveFailed) return
+    Column(Modifier.padding(bottom = ToolbarSpace)) {
+        FailureNotice(state)
+        if (discard) DiscardButton(state.isEdit, onClick = onDiscard)
+    }
+}
+
+@Composable
+private fun DiscardButton(isEdit: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         DiaryButton(
             stringResource(if (isEdit) Res.string.write_discard_edit else Res.string.write_discard),
@@ -517,50 +554,58 @@ private fun DiscardButton(isEdit: Boolean, modifier: Modifier = Modifier, onClic
     }
 }
 
+/** 날짜는 화면의 제목. 유리는 닫기와 [저장]에만 둬 세 덩이가 나란히 서지 않음 */
+@Composable
+private fun DateTitle(text: String, onClick: () -> Unit) {
+    val colors = DiaryTheme.colors
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        Modifier
+            .heightIn(min = DiarySpacing.minTouchTarget)
+            .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .padding(horizontal = DiarySpacing.x2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1)
+    ) {
+        BasicText(
+            text,
+            Modifier.weight(1f, fill = false),
+            style = DiaryTheme.typography.headline.copy(color = colors.textPrimary),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        DiaryIcon(DiaryIcons.ChevronDown, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i16)
+    }
+}
+
 @Composable
 private fun TopRow(state: WriteUiState, onClose: () -> Unit, onDate: () -> Unit, onSave: () -> Unit) {
     val colors = DiaryTheme.colors
     val dateKnown = !state.loading && !state.openFailed
     val dates = rememberDiaryDateFormat()
     val today = rememberToday()
-    val interaction = remember { MutableInteractionSource() }
     Layout(
         content = {
-            ToolButton(
+            DiaryGlassIconButton(
                 DiaryIcons.Close,
                 stringResource(Res.string.write_close),
-                colors.textPrimary,
                 onClick = onClose,
-                modifier = Modifier.padding(start = DiarySpacing.x1)
+                // 유리는 터치 칸보다 2씩 작음
+                modifier = Modifier.padding(start = LocalScreenGutter.current - DiarySpacing.x0_5)
             )
             // 읽기 전이나 읽지 못하면 날짜를 모름
             // 기본값이 비치거나 이름 없는 버튼으로 읽히지 않게 빈 칸만 둠
             if (dateKnown) {
-                Row(
-                    Modifier
-                        .heightIn(min = DiarySpacing.minTouchTarget)
-                        .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-                        .clip(DiaryShapes.r12)
-                        .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onDate)
-                        .padding(horizontal = DiarySpacing.x2),
-                    horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // 올해가 아니면 연도까지
-                    // 요일만 보면 지난해 일기인지 알 수 없음
-                    BasicText(
-                        if (state.date.year == today.year) dates.dayWithWeekday(state.date) else dates.fullDate(state.date),
-                        modifier = Modifier.weight(1f, fill = false),
-                        style = DiaryTheme.typography.headline.copy(color = colors.textPrimary),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    DiaryIcon(DiaryIcons.ChevronDown, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i16)
-                }
+                // 올해가 아니면 연도까지
+                // 요일만 보면 지난해 일기인지 알 수 없음
+                DateTitle(
+                    if (state.date.year == today.year) dates.dayWithWeekdayCompact(state.date) else dates.fullDate(state.date),
+                    onDate
+                )
             } else {
                 Box(Modifier.heightIn(min = DiarySpacing.minTouchTarget))
             }
-            // 글자 끝을 상단 바와 같은 화면 여백에 맞춤(글자 버튼 안쪽 12)
             // 저장이 0.3초를 넘기면 [저장] 자리에 점을 띄움(사진을 넣는 중이면 다 들어갈 때까지 기다림)
             // 글자만 회색이 되면 눌렸는지 알기 어려움(스켈레톤과 같은 0.3초 지연)
             var slowSave by remember { mutableStateOf(false) }
@@ -571,11 +616,14 @@ private fun TopRow(state: WriteUiState, onClose: () -> Unit, onDate: () -> Unit,
                     slowSave = true
                 }
             }
-            DiaryTopBarTextButton(
+            val canSave = state.canSave && !state.saving
+            DiaryGlassTextButton(
                 stringResource(Res.string.write_save),
                 onSave,
-                Modifier.padding(end = LocalScreenGutter.current - DiarySpacing.x3),
-                enabled = state.canSave && !state.saving,
+                Modifier.padding(end = LocalScreenGutter.current),
+                tint = if (canSave) colors.accentText else colors.textPrimary,
+                emphasized = true,
+                enabled = canSave,
                 loading = slowSave
             )
         },
@@ -584,14 +632,19 @@ private fun TopRow(state: WriteUiState, onClose: () -> Unit, onDate: () -> Unit,
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val start = close.measure(loose)
         val end = save.measure(loose)
-        // 날짜는 늘 화면 가운데
-        // 양옆 중 넓은 쪽만큼 비워 긴 언어나 큰 글자에서도 저장 글자와 겹치지 않고 날짜 글자가 말줄임됨
-        val side = maxOf(start.width, end.width)
-        val middle = title.measure(loose.copy(maxWidth = (constraints.maxWidth - side * 2).coerceAtLeast(0)))
+        // 날짜는 화면 가운데
+        // 길어서 양옆에 닿으면 남는 쪽으로 밀고, 그래도 모자랄 때만 말줄임
+        val gap = DiarySpacing.x2.roundToPx()
+        val left = start.width + gap
+        val right = constraints.maxWidth - end.width - gap
+        val middle = title.measure(loose.copy(maxWidth = (right - left).coerceAtLeast(0)))
         val height = constraints.maxHeight
         layout(constraints.maxWidth, height) {
             start.placeRelative(0, (height - start.height) / 2)
-            middle.placeRelative((constraints.maxWidth - middle.width) / 2, (height - middle.height) / 2)
+            middle.placeRelative(
+                ((constraints.maxWidth - middle.width) / 2).coerceIn(left, maxOf(left, right - middle.width)),
+                (height - middle.height) / 2
+            )
             end.placeRelative(constraints.maxWidth - end.width, (height - end.height) / 2)
         }
     }
@@ -744,17 +797,15 @@ private fun Editor(
     geometry: EditorGeometry,
     wantsFocus: Boolean,
     onAutoFocus: () -> Unit,
-    modifier: Modifier
+    modifier: Modifier = Modifier
 ) {
     val colors = DiaryTheme.colors
     // 편집기는 화면 배치 단계에 만들어져 바깥에서 초점을 주면 붙기 전일 수 있음
-    // 그려진 뒤 여기서 줌
-    val keyboard = LocalSoftwareKeyboardController.current
+    // 본문 입력칸은 초점을 받으면 키보드를 열므로 따로 열기를 요청하지 않는다.
     val currentOnAutoFocus by rememberUpdatedState(onAutoFocus)
     LaunchedEffect(wantsFocus) {
         if (wantsFocus) {
             focus.requestFocus()
-            keyboard?.show()
             currentOnAutoFocus()
         }
     }
@@ -877,31 +928,34 @@ private fun AutoTip(state: WriteUiState, actions: WriteActions, location: Locati
         state.autoTip,
         location,
         onTurnOn = actions.onConvenience,
-        onClose = actions.viewModel::closeAutoTip,
+        onClose = actions.viewModel.fields::closeAutoTip,
         modifier = modifier
     )
 }
 
 /** 넓은 화면 옆 칸: 기분, 날씨, 장소, 사진. 폰 칩 줄과 같은 순서(Figma "S2 · 태블릿") */
 @Composable
-private fun SidePanel(state: WriteUiState, actions: WriteActions, location: LocationFix, onPick: () -> Unit, onPlace: () -> Unit) {
+private fun SidePanel(state: WriteUiState, actions: WriteActions, location: LocationFix, top: Dp, onPick: () -> Unit, onPlace: () -> Unit) {
     val vm = actions.viewModel
+    val scroll = rememberScrollState()
+    DiaryPageEdge(scroll)
     Column(
         Modifier
             .width(DiaryWriteSize.sidePanel)
             .fillMaxHeight()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
+            .padding(top = top)
             .padding(DiarySpacing.x6),
         verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)
     ) {
         AutoTip(state, actions, location)
-        Section(stringResource(Res.string.write_mood)) { MoodGrid(state.mood, vm::selectMood) }
+        Section(stringResource(Res.string.write_mood)) { MoodGrid(state.mood, vm.fields::selectMood) }
         Section(stringResource(Res.string.write_weather)) {
-            WeatherGrid(state.weather, vm::selectWeather)
+            WeatherGrid(state.weather, vm.fields::selectWeather)
             WeatherAutoLine(
                 state.autoWeather,
                 state.weatherAuto,
-                onRetry = vm::retryWeather,
+                onRetry = vm.fields::retryWeather,
                 location = location
             )
         }
@@ -921,6 +975,12 @@ private fun Section(title: String, content: @Composable () -> Unit) {
         content()
     }
 }
+
+/** 떠 있는 도구 줄과 화면 아래 사이 */
+private val ToolbarGap = DiarySpacing.x2
+
+/** 본문 아래를 비우는 높이. 도구 줄과 그 위아래 틈 */
+private val ToolbarSpace = DiaryWriteSize.toolbar + ToolbarGap * 2
 
 /** 한 번에 읽는 조각 크기 */
 private const val PHOTO_CHUNK = 64 * 1024

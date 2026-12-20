@@ -81,6 +81,8 @@ class DiaryDateFormatTest {
 
         override fun dayWithWeekday(date: LocalDate) = month(date)
 
+        override fun dayWithWeekdayCompact(date: LocalDate) = month(date)
+
         override fun weekday(date: LocalDate) = ""
 
         override fun weekdayShort(date: LocalDate) = ""

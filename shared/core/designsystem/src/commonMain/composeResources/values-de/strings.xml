@@ -4,6 +4,7 @@
     <string name="ds_language">de</string>
     <string name="ds_in_progress">Läuft</string>
     <string name="ds_close">Schließen</string>
+    <string name="ds_cancel">Abbrechen</string>
     <string name="ds_back">Zurück</string>
     <string name="ds_delete">Löschen</string>
     <string name="ds_pin_progress">%1$d von %2$d Ziffern eingegeben</string>

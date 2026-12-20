@@ -4,6 +4,7 @@ import androidx.room3.useReaderConnection
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
@@ -13,9 +14,11 @@ import okio.Sink
 import okio.buffer
 import okio.use
 import org.sjhstudio.diary.core.database.DiaryDatabase
+import org.sjhstudio.diary.core.database.LocalPhotoRow
 import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.model.BundleEstimate
 import org.sjhstudio.diary.core.platform.DeviceName
+import org.sjhstudio.diary.core.platform.sha256Hex
 
 /** 드라이브 폴더와 같은 내용을 zip 하나로 내보냄(contracts/backup-format.md "묶음 파일") */
 class BundleExporter(
@@ -34,12 +37,19 @@ class BundleExporter(
     /** 파일에 실제로 담길 만큼만 계산. 줄만 있고 파일이 없는 사진은 담기지 않음 */
     suspend fun estimate(): BundleEstimate = withContext(Dispatchers.IO) {
         val dao = db.backupDao()
-        val photos = dao.localPhotos().filter { row -> row.fileName?.let { fileSystem.exists(mediaDir / it) } == true }
+        val photos = intactPhotos(dao.localPhotos())
         BundleEstimate(
             entries = dao.entrySizes().visibleEntries,
             photos = photos.size,
             bytes = photos.sumOf { it.byteSize ?: 0 } + databaseBytes()
         )
+    }
+
+    private suspend fun intactPhotos(rows: List<LocalPhotoRow>): List<LocalPhotoRow> = rows.filter { row ->
+        currentCoroutineContext().ensureActive()
+        val name = row.fileName ?: return@filter false
+        val path = mediaDir / name
+        fileSystem.exists(path) && fileSystem.sha256Hex(path) == row.sha256
     }
 
     /** 스냅샷은 빈 쪽 없이 만들어져 빈 쪽을 뺀 크기가 파일 안의 DB 크기와 비슷함 */
@@ -63,7 +73,7 @@ class BundleExporter(
             val snapshot = SnapshotWriter(db, fileSystem).write(dir / SNAPSHOT)
             // 파일이 없는 사진도 목록에는 "백업에 없음"으로 적음. 빼 버리면 복원한 기기가 없는 사진을 계속 기다림
             val known = snapshot.photos.filter { it.fileName != null }
-            val local = known.filter { fileSystem.exists(mediaDir / it.fileName!!) }
+            val local = intactPhotos(known)
             val inBundle = local.mapTo(HashSet()) { it.sha256 }
             val manifest =
                 manifestOf(

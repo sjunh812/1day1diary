@@ -15,6 +15,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -26,8 +27,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import okio.Buffer
 import okio.IOException
+import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.model.BackupEntry
 import org.sjhstudio.diary.core.model.BackupEntryState
+import org.sjhstudio.diary.core.model.BundleEstimate
 import org.sjhstudio.diary.core.model.RestoreFailure
 import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.model.RestorePreview
@@ -48,8 +51,8 @@ class FileBackupViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(): FileBackupViewModel {
-        val factory = viewModelFactory { initializer { FileBackupViewModel(restore, FakeBadgeRepository()) } }
+    private fun viewModel(repository: RestoreRepository = restore): FileBackupViewModel {
+        val factory = viewModelFactory { initializer { FileBackupViewModel(repository, FakeBadgeRepository()) } }
         return ViewModelProvider.create(store, factory)[FileBackupViewModel::class]
     }
 
@@ -74,6 +77,35 @@ class FileBackupViewModelTest {
         waitUntil { viewModel.state.value is FileBackupUi.Saved }
 
         assertFalse(discarded)
+    }
+
+    @Test
+    fun a_failed_write_resumes_an_interrupted_estimate() = runTest {
+        checkEstimateAfterFailure { it.write("a.zip", { written() }) }
+    }
+
+    @Test
+    fun a_failed_read_resumes_an_interrupted_estimate() = runTest {
+        checkEstimateAfterFailure { it.read({ Buffer() }) }
+    }
+
+    private suspend fun checkEstimateAfterFailure(start: (FileBackupViewModel) -> Unit) {
+        val expected = BundleEstimate(2, 3, 400)
+        val repository = object : RestoreRepository by restore {
+            var attempts = 0
+
+            override suspend fun bundleEstimate(): BundleEstimate {
+                if (++attempts == 1) awaitCancellation()
+                return expected
+            }
+        }
+        restore.bundle.writeFailure = IOException("공간이 없다")
+        val viewModel = viewModel(repository)
+        start(viewModel)
+        waitForWork(viewModel.viewModelScope.coroutineContext.job)
+
+        assertTrue(viewModel.state.value is FileBackupUi.WriteFailed || viewModel.state.value is FileBackupUi.ReadFailed)
+        assertEquals(expected, viewModel.estimate.value)
     }
 
     @Test

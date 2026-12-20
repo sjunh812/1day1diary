@@ -1,7 +1,9 @@
 package org.sjhstudio.diary.core.migration
 
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -45,6 +47,24 @@ class MigrationRunnerTest {
             "shared_prefs/pref.xml",
             "<map>\n    <string name=\"password\">1234</string>\n    <int name=\"font_key\" value=\"1\" />\n</map>\n"
         )
+    }
+
+    @Test
+    fun cancellationDuringVerificationKeepsTheOriginalAndCanResume() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            LegacyFixtures.create(env.legacy.noteDb, listOf(LegacyFixtures.Row("2024-03-01 21:30:00", contents = "일기"))).close()
+            val original = env.sha(env.legacy.noteDb)
+            val runner = env.runner(events = env.onVerifying { throw CancellationException() })
+
+            assertFailsWith<CancellationException> { runner.run() }
+            assertEquals(MigrationStep.VERIFYING, runner.state().step)
+            assertEquals(original, env.sha(env.legacy.noteDb))
+            assertFalse(dir.fs.exists(env.paths.databasePath))
+
+            val resumed = assertIs<MigrationResult.Finished>(env.runner().run())
+            assertEquals(1, resumed.report.entriesMigrated)
+        }
     }
 
     @Test

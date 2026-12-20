@@ -37,12 +37,12 @@ import org.sjhstudio.diary.core.testing.FakeDrive
  * 끊김, 깨짐, 두 번 복원처럼 일이 꼬였을 때 기기 기록이 그대로인지 확인
  * 기기 둘이 드라이브 대역을 같이 씀
  */
-class RestoreEdgeTest {
-    private val fs = FileSystem.SYSTEM
-    private lateinit var dir: Path
-    private lateinit var drive: FakeDrive
-    private lateinit var a: TestPhone
-    private lateinit var b: TestPhone
+internal abstract class RestoreFixture {
+    protected val fs = FileSystem.SYSTEM
+    protected lateinit var dir: Path
+    protected lateinit var drive: FakeDrive
+    protected lateinit var a: TestPhone
+    protected lateinit var b: TestPhone
 
     @BeforeTest
     fun setUp() {
@@ -59,7 +59,7 @@ class RestoreEdgeTest {
         fs.deleteRecursively(dir)
     }
 
-    private suspend fun TestPhone.backUp() {
+    protected suspend fun TestPhone.backUp() {
         clock.advance(1.days)
         assertIs<BackupOutcome.Done>(runner().run())
     }
@@ -68,31 +68,35 @@ class RestoreEdgeTest {
      * 일기 셋에 사진 한 장씩
      * 확인값을 돌려줌
      */
-    private suspend fun threeWithPhotos(): List<String> {
+    protected suspend fun threeWithPhotos(): List<String> {
         listOf("one", "two", "three").forEach { a.write(it) }
         return listOf(a.photo("one", 0, "첫째 사진"), a.photo("two", 0, "둘째 사진"), a.photo("three", 0, "셋째 사진"))
     }
 
-    private fun latest(list: List<RestoreCandidate>) = list.first { it.entry.state == BackupEntryState.Ready }
+    protected fun latest(list: List<RestoreCandidate>) = list.first { it.entry.state == BackupEntryState.Ready }
 
     /** 합치고 사진까지 받음 */
-    private suspend fun TestPhone.restoreLatest(api: DriveApi = drive): MergeCounts {
+    protected suspend fun TestPhone.restoreLatest(api: DriveApi = drive): MergeCounts {
         val prepared = planner().prepare(latest(catalog().list()))
         val counts = applier().apply(prepared.plan, "drive")
         fetcher(api).fetch()
         return counts
     }
 
-    private suspend fun RestoreController.ready(name: String? = null): RestorePreparation.Ready {
+    protected suspend fun RestoreController.ready(name: String? = null): RestorePreparation.Ready {
         val picked = name ?: backups().entriesOrNull!!.first().snapshotName
         return assertIs<RestorePreparation.Ready>(prepare(picked))
     }
 
-    private suspend fun RestoreController.mergedResult() = run {
+    protected suspend fun RestoreController.mergedResult() = run {
         merge()
         assertIs<RestoreState.Done>(finished()).result
     }
 
+    protected fun fileOf(hash: String) = drive.visible.first { it.name.startsWith(hash) }
+}
+
+internal class RestoreEdgeTest : RestoreFixture() {
     // 복원 중 끊김
 
     @Test
@@ -539,7 +543,9 @@ class RestoreEdgeTest {
         assertEquals(RestoreFailure.NO_SPACE, assertIs<RestorePreparation.Failed>(result).reason)
         assertEquals(setOf("mine"), b.ids())
     }
+}
 
+internal class RestorePreviewTest : RestoreFixture() {
     @Test
     fun the_preview_shows_how_much_room_there_is_before_anything_changes() = runTest {
         a.write("diary")
@@ -928,8 +934,6 @@ class RestoreEdgeTest {
         assertNotEquals(emptySet(), b.db.backupDao().markedIds().toSet())
         assertNull(b.entries().first { it.id == "diary" }.deletedAt)
     }
-
-    private fun fileOf(hash: String) = drive.visible.first { it.name.startsWith(hash) }
 }
 
 /** 받은 스냅샷 수 계산 */

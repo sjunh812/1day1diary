@@ -41,6 +41,7 @@
     <string name="badge_receive_more">+%1$d</string>
     <string name="badge_receive_confirm">OK</string>
     <string name="badge_receive_go">Ver insignias</string>
+    <string name="badge_receive_one_go">Ver insignia</string>
     <string name="badge_share_title">Compartir</string>
     <string name="badge_share_card">Tarjeta</string>
     <string name="badge_share_sticker">Sticker</string>

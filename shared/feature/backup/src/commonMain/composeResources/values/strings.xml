@@ -229,7 +229,8 @@
     <string name="file_read_no_space_plain">Not enough space to open this file. Free up some space and try again.</string>
     <string name="file_read_needs_update">Update the app to restore this backup.</string>
     <string name="file_saved_title">File saved</string>
-    <string name="file_saved_body">Move it to your new device, then tap Restore from a file.</string>
+    <string name="file_saved_body">Keep it as is, without unzipping it. To restore, tap Restore from a file and choose this file.</string>
+    <string name="file_readme_body">Your diary text is in snapshot.db and your photos are in the media folder. To restore, you need the original zip file from before it was unzipped. In the app, tap Restore from a file and choose that zip file.\n\n일기 글은 snapshot.db에, 사진은 media 폴더에 들어 있어요. 복원하려면 압축을 풀기 전의 zip 파일이 필요해요. 앱의 [파일에서 복원하기]에서 그 파일을 골라주세요.</string>
     <string name="file_done">OK</string>
     <string name="file_name">1Day1Diary-backup-%1$s</string>
     <string name="backup_group_backup">Backup</string>

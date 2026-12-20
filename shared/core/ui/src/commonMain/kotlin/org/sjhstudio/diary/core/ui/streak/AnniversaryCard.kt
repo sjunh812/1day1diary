@@ -133,9 +133,9 @@ fun AnniversaryCardContent(
                         .fillMaxWidth()
                         .heightIn(max = window)
                         .clip(DiaryShapes.r20)
-                        .background(colors.surfaceCard)
+                        .background(colors.celebrationArt)
                         // 줄여도 넘치면 그림 칸만 스크롤. 아래가 더 있으면 끝을 흐림
-                        .diaryScrollFade(scroll, colors.surfaceCard)
+                        .diaryScrollFade(scroll, colors.celebrationArt)
                         .verticalScroll(scroll)
                         .padding(box)
                 ) {

@@ -15,16 +15,13 @@ object LegacySettingsMapper {
     fun map(pref: Map<String, Any>, pref2: Map<String, Any>, base: AppSettings = AppSettings()): AppSettings {
         val fontKey = pref[FONT_KEY] as? Int ?: -1
         val font = font(fontKey)
-        val hour = pref2[HOUR_KEY] as? Int
-        val minute = pref2[MINUTE_KEY] as? Int
-        val reminderMinute =
-            if (hour != null && minute != null && hour in 0..23 &&
-                minute in 0..59
-            ) {
-                hour * 60 + minute
-            } else {
-                AppSettings.DEFAULT_REMINDER_MINUTE_OF_DAY
-            }
+        val hour = (pref2[HOUR_KEY] as? Int)?.takeIf { it in HOURS }
+        val minute = (pref2[MINUTE_KEY] as? Int)?.takeIf { it in MINUTES }
+        val reminderMinute = if (hour != null && minute != null) {
+            hour * 60 + minute
+        } else {
+            AppSettings.DEFAULT_REMINDER_MINUTE_OF_DAY
+        }
         return base.copy(
             font = font,
             fontReplacedFrom = LEGACY_FONT_NAMES[fontKey].takeIf { fontKey !in SAME_FONT_KEYS },
@@ -58,24 +55,28 @@ object LegacySettingsMapper {
         if (HOUR_KEY in pref2 && MINUTE_KEY in pref2) add(MigratedSetting.REMINDER_TIME)
     }
 
-    private fun font(key: Int): DiaryFont = when (key) {
-        100 -> DiaryFont.SYSTEM
-        1, 5 -> DiaryFont.NANUM_CHEER
-        3 -> DiaryFont.NANUM_JEOMGGOL
-        4, 10 -> DiaryFont.RIX_WATERMELON
-        6, 13 -> DiaryFont.SEJONG_GEULGGOT
-        8 -> DiaryFont.GOWUN_BATANG
-        2 -> DiaryFont.KYOBO_2019
-        7, 9, 11, 12 -> DiaryFont.CHANGWON_ROUND
-        else -> DiaryFont.PRETENDARD
-    }
+    private val HOURS = 0..23
+    private val MINUTES = 0..59
+    private val fonts = mapOf(
+        100 to DiaryFont.SYSTEM,
+        1 to DiaryFont.NANUM_CHEER,
+        5 to DiaryFont.NANUM_CHEER,
+        3 to DiaryFont.NANUM_JEOMGGOL,
+        4 to DiaryFont.RIX_WATERMELON,
+        10 to DiaryFont.RIX_WATERMELON,
+        6 to DiaryFont.SEJONG_GEULGGOT,
+        13 to DiaryFont.SEJONG_GEULGGOT,
+        8 to DiaryFont.GOWUN_BATANG,
+        2 to DiaryFont.KYOBO_2019,
+        7 to DiaryFont.CHANGWON_ROUND,
+        9 to DiaryFont.CHANGWON_ROUND,
+        11 to DiaryFont.CHANGWON_ROUND,
+        12 to DiaryFont.CHANGWON_ROUND
+    )
+    private val sizes = mapOf(0 to BodyTextSize.SMALL, 1 to BodyTextSize.SMALL, 3 to BodyTextSize.LARGE, 4 to BodyTextSize.XLARGE)
 
-    private fun textSize(key: Int?): BodyTextSize = when (key) {
-        0, 1 -> BodyTextSize.SMALL
-        3 -> BodyTextSize.LARGE
-        4 -> BodyTextSize.XLARGE
-        else -> BodyTextSize.MEDIUM
-    }
+    private fun font(key: Int) = fonts[key] ?: DiaryFont.PRETENDARD
+    private fun textSize(key: Int?) = sizes[key] ?: BodyTextSize.MEDIUM
 
     /** 값이 true인 이메일 모양 키가 계정, `"<계정>'s id"` 글이 드라이브 파일 ID(레거시 `BackupActivity`) */
     private fun backupLink(pref: Map<String, Any>): LegacyBackupLink? {

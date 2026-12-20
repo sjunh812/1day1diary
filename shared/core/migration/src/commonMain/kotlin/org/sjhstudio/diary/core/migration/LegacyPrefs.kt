@@ -48,12 +48,14 @@ object LegacyPrefs {
 
             else ->
                 when {
-                    name.startsWith("#x") -> name.drop(2).toIntOrNull(16)
+                    name.startsWith("#x") -> name.drop(2).toIntOrNull(HEX_RADIX)
                     name.startsWith("#") -> name.drop(1).toIntOrNull()
                     else -> null
-                }?.let { code -> if (code < 0x10000) code.toChar().toString() else m.value } ?: m.value
+                }?.let { code -> if (code <= Char.MAX_VALUE.code) code.toChar().toString() else m.value } ?: m.value
         }
     }
+
+    private const val HEX_RADIX = 16
 
     // 값 안 줄바꿈까지 넘는 `[\s\S]`. DOT_MATCHES_ALL은 공통 코드에 없음
     private val STRING = Regex("""<string\s+name="([^"]*)"\s*>([\s\S]*?)</string>""")

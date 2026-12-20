@@ -449,6 +449,19 @@ class BackupRunnerTest {
     }
 
     @Test
+    fun changing_only_one_language_font_triggers_automatic_backup() = runTest {
+        db.entryDao().insertAll(listOf(entry("a", "2026-10-31")))
+        var selected = "system"
+        val backup = runner(settings = { ManifestSettings(font = "pretendard", fontsByLanguage = mapOf("ja" to selected)) })
+        assertIs<BackupOutcome.Done>(backup.run())
+        assertEquals(BackupOutcome.Unchanged, backup.runIfChanged())
+
+        selected = "klee_one"
+        assertIs<BackupOutcome.Done>(backup.runIfChanged())
+        assertEquals(BackupOutcome.Unchanged, backup.runIfChanged())
+    }
+
+    @Test
     fun a_new_entry_runs_again() = runTest {
         db.entryDao().insertAll(listOf(entry("a", "2026-10-31")))
         runner().run()
@@ -646,6 +659,20 @@ class BackupRunnerTest {
         assertIs<BackupOutcome.Failed>(runner(endless).run())
 
         assertTrue(endless.starts in 2..MOST_STARTS, "세션을 ${endless.starts}번 열었다")
+    }
+
+    @Test
+    fun an_upload_oscillating_between_two_offsets_gives_up() = runTest {
+        largePhoto()
+        val unstable = object : DriveApi by drive {
+            private var attempts = 0
+
+            override suspend fun uploadChunk(session: UploadSession, from: Long, body: Path): ChunkResult {
+                if (++attempts > TOO_MANY_CHUNKS) throw AssertionError("이어 올리기가 끝나지 않는다")
+                return ChunkResult.Progress(if (from == 0L) 1L else 0L)
+            }
+        }
+        assertIs<BackupOutcome.Failed>(runner(unstable).run())
     }
 
     @Test

@@ -2,6 +2,7 @@ package org.sjhstudio.diary.core.ui
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import platform.Foundation.NSLocale
@@ -18,6 +19,14 @@ class DiaryDateFormatIosTest {
     private fun String.bare() = filterNot { it.isWhitespace() || it == '\u200B' || it == '\u2060' }
 
     private fun String.plain() = replace(' ', ' ').replace(' ', ' ')
+
+    // 작성 화면 날짜 단추. 긴 언어에서 달 이름이 잘리지 않게
+    @Test
+    fun the_compact_day_shortens_only_long_languages() {
+        assertEquals("11월 1일 일요일", format("ko-KR").dayWithWeekdayCompact(date).plain())
+        assertEquals("Sun, Nov 1", format("en-US").dayWithWeekdayCompact(date).plain())
+        assertTrue(format("de-DE").dayWithWeekdayCompact(date).startsWith("So"))
+    }
 
     @Test
     fun korean() {

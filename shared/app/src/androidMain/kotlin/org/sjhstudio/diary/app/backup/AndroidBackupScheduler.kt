@@ -227,9 +227,9 @@ class RestorePhotosWorker(context: Context, params: WorkerParameters) :
  */
 class BackupAlertWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val title = inputData.getString(KEY_TITLE) ?: return Result.success()
-        val body = inputData.getString(KEY_BODY) ?: return Result.success()
-        BackupAlertPoster(applicationContext, backupChannelName()).show(title, body)
+        val title = inputData.getString(KEY_TITLE)
+        val body = inputData.getString(KEY_BODY)
+        if (title != null && body != null) BackupAlertPoster(applicationContext, backupChannelName()).show(title, body)
         return Result.success()
     }
 }

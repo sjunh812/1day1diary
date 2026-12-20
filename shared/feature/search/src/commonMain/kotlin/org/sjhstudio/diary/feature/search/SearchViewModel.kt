@@ -38,6 +38,17 @@ import org.sjhstudio.diary.core.ui.launchSafely
 /** 기간 칩의 고르는 값. [Custom]은 직접 고른 범위, 돌아보기에서 넘어온 기간도 여기 */
 enum class SearchPeriod { Week, Month, Year, Custom }
 
+private fun SearchPeriod.rangeAt(date: LocalDate): DateRange? = when (this) {
+    SearchPeriod.Week -> StatsPeriod.Week.of(date).range
+    SearchPeriod.Month -> StatsPeriod.Month(date.yearMonth).range
+    SearchPeriod.Year -> StatsPeriod.Year(date.year).range
+    SearchPeriod.Custom -> null
+}
+
+// 날짜 경계를 넘기면 실제 검색한 날짜를 표시
+internal fun SearchPeriod.displayedAs(range: DateRange?, today: LocalDate): SearchPeriod =
+    if (range == rangeAt(today)) this else SearchPeriod.Custom
+
 /**
  * 찾은 줄과 그 줄을 찾은 낱말
  * 강조는 입력칸 글자가 아니라 이 낱말로 함. 멈춘 뒤 찾기 전에는 입력칸이 결과보다 앞서 있음
@@ -114,15 +125,7 @@ class SearchViewModel(
 
     /** 이번 주·이번 달·올해. 범위는 고른 날의 오늘 기준 */
     fun setPeriod(period: SearchPeriod?) {
-        val date = today()
-        val range =
-            when (period) {
-                SearchPeriod.Week -> StatsPeriod.Week.of(date).range
-                SearchPeriod.Month -> StatsPeriod.Month(date.yearMonth).range
-                SearchPeriod.Year -> StatsPeriod.Year(date.year).range
-                SearchPeriod.Custom -> _filter.value.period
-                null -> null
-            }
+        val range = if (period == SearchPeriod.Custom) _filter.value.period else period?.rangeAt(today())
         choose(period)
         _filter.update { it.copy(period = range) }
     }

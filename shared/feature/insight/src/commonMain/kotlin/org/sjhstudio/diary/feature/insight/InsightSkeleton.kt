@@ -45,17 +45,17 @@ internal fun InsightSkeleton(kind: InsightKind, modifier: Modifier = Modifier, d
             SkeletonLine(Modifier.fillMaxWidth(SUMMARY_WIDTH), DiarySpacing.x6)
             Box(Modifier.height(DiarySpacing.x2))
             SkeletonLine(Modifier.width(DiarySpacing.x14 + DiarySpacing.x6))
-            Box(Modifier.height(DiarySpacing.x8))
+            Box(Modifier.height(InsightSectionGap))
             SectionLine()
             Box(Modifier.height(DiarySpacing.x4))
             val wide = kind == InsightKind.Year || kind == InsightKind.All
             FlowSlots(kind.flowSlots(), if (wide) WIDE_COLUMNS else kind.flowSlots())
-            Box(Modifier.height(DiarySpacing.x8))
+            Box(Modifier.height(InsightSectionGap))
             if (kind == InsightKind.Year) {
                 SectionLine()
                 Box(Modifier.height(DiarySpacing.x4))
                 SkeletonBlock(Modifier.fillMaxWidth().height(DiarySpacing.x14 * 2), DiaryShapes.r8)
-                Box(Modifier.height(DiarySpacing.x8))
+                Box(Modifier.height(InsightSectionGap))
             }
             SectionLine()
             Box(Modifier.height(DiarySpacing.x1_5))

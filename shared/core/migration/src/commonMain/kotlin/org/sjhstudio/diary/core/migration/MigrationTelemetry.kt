@@ -22,7 +22,7 @@ class MigrationTelemetry(private val telemetry: Telemetry) : MigrationEvents {
             mapOf(
                 "entries_bucket" to AnalyticsEvents.countBucket(entries),
                 "photos_bucket" to AnalyticsEvents.countBucket(photos),
-                "attempt" to attempt.coerceIn(1, 99).toString()
+                "attempt" to attempt.coerceIn(1, MAX_ATTEMPT).toString()
             )
         )
     }
@@ -45,7 +45,9 @@ class MigrationTelemetry(private val telemetry: Telemetry) : MigrationEvents {
         telemetry.setMigrationStep(MigrationStep.FAILED)
         telemetry.log(
             AnalyticsEvents.MIGRATION_FAILED,
-            mapOf("step" to step.id, "kind" to kind.name, "attempt" to attempt.coerceIn(1, 99).toString())
+            mapOf("step" to step.id, "kind" to kind.name, "attempt" to attempt.coerceIn(1, MAX_ATTEMPT).toString())
         )
     }
 }
+
+private const val MAX_ATTEMPT = 99

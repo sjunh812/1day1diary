@@ -1,6 +1,7 @@
 package org.sjhstudio.diary.core.data.badge
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.badge.BadgeBackup
 import org.sjhstudio.diary.core.model.badge.BadgeBook
@@ -12,8 +13,8 @@ import org.sjhstudio.diary.core.model.badge.NewBadge
  */
 @Suppress("TooManyFunctions") // 배지를 세는 곳(저장·설정·검색·공유)마다 입구 하나
 interface BadgeRepository {
-    /** 모음·카드가 보는 상태. 지난 일기로 처음 세기 전이나 읽지 못하면 null */
-    val book: Flow<BadgeBook?>
+    /** 모음·카드·칩이 보는 상태. 다 읽기 전, 지난 일기로 처음 세기 전, 읽지 못하면 null */
+    val book: StateFlow<BadgeBook?>
 
     /** 저장 밖 동작(검색에서 열기, 테마 색 고르기, 기능 써 보기)으로 받은 배지. 앱 틀이 토스트로 알림 */
     val earnedOutsideSave: Flow<List<NewBadge>>

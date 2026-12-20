@@ -33,10 +33,28 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 ORIGINALS="databases/note.db shared_prefs/pref.xml shared_prefs/pref2.xml cache/1699000000001.jpg cache/1699000000002.png"
 
-# 원본 다섯 파일의 SHA-256. API 24는 기기에 sha256sum이 없어 파일을 꺼내 이 컴퓨터에서 계산
+# 큰 원본을 adb로 옮기다 연결이 끊기지 않도록 기기에서 해시 계산
+if adb shell command -v sha256sum >/dev/null 2>&1; then
+  DEVICE_HASH=1
+else
+  DEVICE_HASH=0
+fi
 hash_originals() {
+  if [ "$DEVICE_HASH" = 1 ]; then
+    set -- $ORIGINALS
+    adb shell run-as "$PKG" sha256sum "$@" > "$WORK/hashes" || return 1
+    [ "$(wc -l < "$WORK/hashes")" -eq "$#" ] || return 1
+    cat "$WORK/hashes"
+    return
+  fi
+  # sha256sum이 없는 API 24
   for f in $ORIGINALS; do
-    printf '%s  %s\n' "$(adb exec-out run-as $PKG cat "$f" | shasum -a 256 | cut -d' ' -f1)" "$f"
+    # 연결이 끊기면 빈 파일의 해시를 원본과 비교하지 않고 시험 중단
+    adb shell -T run-as "$PKG" cat "$f" > "$WORK/original" || {
+      echo "원본을 읽지 못했어요: $f" >&2
+      return 1
+    }
+    printf '%s  %s\n' "$(shasum -a 256 < "$WORK/original" | cut -d' ' -f1)" "$f"
   done
 }
 
@@ -124,8 +142,18 @@ echo "이전 끝: $(( $(date +%s) - START ))초, $(adb shell run-as $PKG cat fil
 
 hash_originals > "$WORK/after"
 if diff "$WORK/before" "$WORK/after" >/dev/null; then echo "원본 해시: 그대로"; else echo "원본 해시가 바뀌었어요" >&2; diff "$WORK/before" "$WORK/after" >&2; exit 1; fi
-adb exec-out run-as $PKG cat databases/diary.db > "$WORK/diary.db"
-echo "새 DB: 일기 $(sqlite3 "$WORK/diary.db" 'SELECT COUNT(*) FROM entry')편, 사진 줄 $(sqlite3 "$WORK/diary.db" "SELECT COUNT(*) FROM media WHERE status='normal'")개, 찾을 수 없는 사진 $(sqlite3 "$WORK/diary.db" "SELECT COUNT(*) FROM media WHERE status='missing'")개"
+# 전송 중 adb 연결이 끊기면 같은 DB만 다시 읽음. SQLite 검사 실패는 재시도하지 않음
+attempt=1
+until adb shell -T run-as "$PKG" cat databases/diary.db > "$WORK/diary.db"; do
+  [ "$attempt" -lt 3 ] || exit 1
+  echo "DB 전송 실패, 다시 읽어요" >&2
+  sleep 3
+  attempt=$((attempt + 1))
+done
+counts=$(sqlite3 "$WORK/diary.db" "SELECT printf('일기 %d편, 사진 줄 %d개, 찾을 수 없는 사진 %d개',
+  (SELECT COUNT(*) FROM entry), (SELECT COUNT(*) FROM media WHERE status='normal'),
+  (SELECT COUNT(*) FROM media WHERE status='missing'))")
+echo "새 DB: $counts"
 echo "이전 폴더: $(adb shell run-as $PKG ls files/migration | tr '\n' ' ')"
 echo "결과: $(adb shell run-as $PKG cat files/migration/report.json)"
 # 이전 시간: 마지막 시도의 시작(state.startedAt)부터 끝(report.finishedAt)까지

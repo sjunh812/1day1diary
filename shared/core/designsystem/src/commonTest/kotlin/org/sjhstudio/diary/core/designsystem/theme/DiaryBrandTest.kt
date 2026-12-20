@@ -1,10 +1,21 @@
 package org.sjhstudio.diary.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.sjhstudio.diary.core.designsystem.component.ControlGlassTone
+import org.sjhstudio.diary.core.designsystem.component.TOAST_OPACITY
+import org.sjhstudio.diary.core.designsystem.component.WRITE_TINT
+import org.sjhstudio.diary.core.designsystem.component.dialogColors
+import org.sjhstudio.diary.core.designsystem.component.dialogTint
+import org.sjhstudio.diary.core.designsystem.component.selectedFilterGlass
+import org.sjhstudio.diary.core.designsystem.component.sheetColors
+import org.sjhstudio.diary.core.designsystem.component.sheetTint
+import org.sjhstudio.diary.core.designsystem.component.writePen
 
 // 테마 색 토큰
 class DiaryBrandTest {
@@ -23,6 +34,18 @@ class DiaryBrandTest {
     fun lavender_is_exactly_the_current_tokens() {
         assertEquals(LightDiaryColors, diaryColors(dark = false, brand = DiaryBrand.Lavender))
         assertEquals(DarkDiaryColors, diaryColors(dark = true, brand = DiaryBrand.Lavender))
+    }
+
+    @Test
+    fun empty_search_matches_the_dark_home_controls_for_every_theme() {
+        // 검색 필터를 고르기 전에는 홈 상단과 같은 중립색을 유지한다.
+        for (brand in presets.values) {
+            val colors = diaryColors(dark = true, brand = brand)
+            val idle = ControlGlassTone.Dark.fill(colors.canvas, colors.surface)
+            assertEquals(Color(0xFF1D1F23), idle)
+            val selected = ControlGlassTone.Dark.fill(colors.canvas, colors.selectedFilterGlass())
+            assertTrue(selected != idle)
+        }
     }
 
     @Test
@@ -150,6 +173,27 @@ class DiaryBrandTest {
             val lc = apca(c.onAccent.rgb(), c.accent.rgb())
             assertTrue(lc >= BUTTON_LC, "$name $mode onAccent/accent: Lc ${lc.toInt()} < $BUTTON_LC")
             check(name, mode, "toastAction/toast", c.toastAction, c.toast, BODY)
+            check(name, mode, "검색 필터", c.accentText, c.selectedFilterGlass(), BODY)
+            val sheet = c.sheetColors(dark)
+            val dialog = c.dialogColors(dark)
+            assertEquals(c.surfaceCard, c.celebrationArt)
+            assertEquals(c.sunken, c.sheetPanel)
+            check(name, mode, "시트 카드 설명", sheet.textSecondary, sheet.sheetPanel, BODY)
+            for (photo in listOf(Color.White, Color.Black)) {
+                val glass = c.sheetTint(dark).compositeOver(photo)
+                val backdrop = c.dialogTint(dark).compositeOver(photo)
+                // 흰 사진과 검은 사진이 비칠 때도 그림 칸과 바탕이 구분되는지 확인
+                check(name, mode, "축하 그림", dialog.celebrationArt, backdrop, if (dark) 1.08 else 1.02)
+                check(name, mode, "시트 카드", sheet.sheetPanel, glass, 1.04)
+                check(name, mode, "시트 체크", sheet.accentIcon, glass, LARGE)
+                check(name, mode, "시트 동작", sheet.accentText, glass, BODY)
+                check(name, mode, "시트 삭제", sheet.danger, glass, BODY)
+                val button = c.accent.copy(alpha = WRITE_TINT).compositeOver(photo)
+                check(name, mode, "쓰기 버튼", c.writePen(), button, LARGE)
+            }
+            val overPhoto = c.toast.copy(alpha = TOAST_OPACITY).compositeOver(Color.White)
+            check(name, mode, "toastAction/photo", c.toastAction, overPhoto, BODY)
+            check(name, mode, "onToast/photo", c.onToast, overPhoto, BODY)
             if (dark) check(name, mode, "accent/canvas", c.accent, c.canvas, LARGE)
             // 별·고리·커서는 놓이는 바탕과 3:1. 정한 색 다크는 지금 값(버튼과 같은 색)이라 다크 바탕만 봄
             val iconBackgrounds =
@@ -159,6 +203,9 @@ class DiaryBrandTest {
                     else -> listOf("canvas" to c.canvas)
                 }
             for ((bg, color) in iconBackgrounds) check(name, mode, "accentIcon/$bg", c.accentIcon, color, LARGE)
+            // 고른 탭 알약은 카드 면에 textPrimary 8%. 값을 반올림해 0.05 여유
+            val pill = lerp(c.surfaceCard, c.textPrimary, 0.08f)
+            if (dark) check(name, mode, "accentOnGlass/pill", c.accentOnGlass, pill, BODY - 0.05)
             // 봉인 위 펜은 그림이라 3:1
             check(name, mode, "envelopeSealMark/envelopeSeal", c.envelopeSealMark, c.envelopeSeal, LARGE)
             // 사진 위 글자는 테마와 상관없이 흰색. 흑백·밝은 색에서 onAccent는 검정

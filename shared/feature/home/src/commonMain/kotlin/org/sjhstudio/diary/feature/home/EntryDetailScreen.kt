@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -36,10 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onPlaced
@@ -51,20 +46,21 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionDivider
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionMenu
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyArea
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyState
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassActions
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassIconButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
-import org.sjhstudio.diary.core.designsystem.component.DiaryIconButton
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetAction
-import org.sjhstudio.diary.core.designsystem.component.DiarySheetActions
 import org.sjhstudio.diary.core.designsystem.component.DiaryStatusBox
 import org.sjhstudio.diary.core.designsystem.component.FirstLineIcon
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
@@ -117,7 +113,7 @@ fun EntryDetailRoute(
     onBack: (() -> Unit)?,
     onEdit: () -> Unit,
     onPhoto: (Int) -> Unit,
-    onTrashed: () -> Unit,
+    onMoveToTrash: () -> Unit,
     onOtherVersion: (String) -> Unit,
     modifier: Modifier = Modifier,
     onTrashOther: (String) -> Unit = {},
@@ -126,7 +122,7 @@ fun EntryDetailRoute(
     val viewModel = koinViewModel<EntryDetailViewModel>(key = entryId) { parametersOf(entryId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val look by viewModel.look.collectAsStateWithLifecycle()
-    val trashed by rememberUpdatedState(onTrashed)
+    val trashed by rememberUpdatedState(onMoveToTrash)
     LaunchedEffect(viewModel) { viewModel.trashed.collect { trashed() } }
     val trashOther by rememberUpdatedState(onTrashOther)
     LaunchedEffect(viewModel) { viewModel.otherTrashed.collect { trashOther(it) } }
@@ -138,32 +134,81 @@ fun EntryDetailRoute(
     val current = (state as? EntryDetailState.Ready)?.detail
     val scroll = rememberScrollState()
     val lines = remember { DetailScrollLines() }
-    Column(
-        modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // 두 칸 오른쪽(뒤로 단추 없음)은 본문이 칸 여백에서 시작해 작은 날짜도 그 선에 맞춤
-        val dateStart = if (onBack == null) LocalScreenGutter.current - DiarySpacing.x1 else DiarySpacing.x1
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = DiarySpacing.x14).padding(start = DiarySpacing.x1, end = DiarySpacing.x2),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            onBack?.let { DiaryIconButton(DiaryIcons.ChevronLeft, stringResource(Res.string.detail_back), it) }
-            Box(Modifier.weight(1f).padding(start = dateStart)) {
-                if (current != null) SmallDate(current.entry.date, { lines.collapsed(scroll.value) })
+    DiaryPageScaffold(
+        bar = {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = DiarySpacing.x14)
+                    // 뒤로 단추의 터치 자리는 유리보다 2 넓음
+                    .padding(
+                        start = if (onBack == null) LocalScreenGutter.current else LocalScreenGutter.current - DiarySpacing.x0_5,
+                        end = LocalScreenGutter.current
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2_5),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                onBack?.let { DiaryGlassIconButton(DiaryIcons.ChevronLeft, stringResource(Res.string.detail_back), it) }
+                Box(Modifier.weight(1f)) {
+                    if (current != null) CollapsedTitle(current.entry, { lines.collapsed(scroll.value) })
+                }
+                if (current != null) {
+                    val favorite = current.entry.isFavorite
+                    DiaryGlassActions {
+                        Action(
+                            if (favorite) DiaryIcons.StarFilled else DiaryIcons.StarOutline,
+                            stringResource(if (favorite) Res.string.detail_unfavorite else Res.string.detail_favorite),
+                            viewModel::toggleFavorite,
+                            tint = if (favorite) colors.accentIcon else colors.textPrimary
+                        )
+                        Action(DiaryIcons.EditText, stringResource(Res.string.detail_edit), onEdit)
+                        Box {
+                            this@DiaryGlassActions.Action(DiaryIcons.More, stringResource(Res.string.detail_more), { more = true })
+                            if (more) {
+                                DiaryActionMenu(onDismiss = { more = false }) {
+                                    DiarySheetAction(
+                                        DiaryIcons.Share,
+                                        stringResource(
+                                            Res.string.detail_share
+                                        ),
+                                        colors.textPrimary,
+                                        onClick = {
+                                            more = false
+                                            share(shareText(current.entry))
+                                        }
+                                    )
+                                    DiarySheetAction(
+                                        DiaryIcons.Download,
+                                        stringResource(
+                                            Res.string.detail_export
+                                        ),
+                                        colors.textPrimary,
+                                        onClick = {
+                                            more = false
+                                            onExport(current.entry)
+                                        }
+                                    )
+                                    DiaryActionDivider()
+                                    DiarySheetAction(
+                                        DiaryIcons.Trash,
+                                        stringResource(
+                                            Res.string.detail_trash
+                                        ),
+                                        DiaryTheme.colors.danger,
+                                        onClick = {
+                                            more = false
+                                            viewModel.moveToTrash()
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            if (current != null) {
-                val favorite = current.entry.isFavorite
-                DiaryIconButton(
-                    if (favorite) DiaryIcons.StarFilled else DiaryIcons.StarOutline,
-                    stringResource(if (favorite) Res.string.detail_unfavorite else Res.string.detail_favorite),
-                    viewModel::toggleFavorite,
-                    tint = if (favorite) colors.accentIcon else colors.textPrimary
-                )
-                DiaryIconButton(DiaryIcons.EditText, stringResource(Res.string.detail_edit), onEdit)
-                DiaryIconButton(DiaryIcons.More, stringResource(Res.string.detail_more), { more = true })
-            }
-        }
+        },
+        modifier = modifier
+    ) { top ->
         when {
             current != null ->
                 Body(
@@ -177,30 +222,13 @@ fun EntryDetailRoute(
                     onOtherVersion,
                     viewModel::keepThisVersion,
                     viewModel::dismissKeptBoth,
-                    viewModel::toggleCheck
+                    viewModel::toggleCheck,
+                    top
                 )
 
-            state == EntryDetailState.Missing -> EntryMissing()
+            state == EntryDetailState.Missing -> Box(Modifier.padding(top = top)) { EntryMissing() }
 
-            state == EntryDetailState.Failed -> LoadFailed(viewModel::retry)
-        }
-    }
-    if (more && current != null) {
-        DiaryBottomSheet(onDismiss = { more = false }) {
-            DiarySheetActions {
-                DiarySheetAction(DiaryIcons.Share, stringResource(Res.string.detail_share), colors.textPrimary) {
-                    more = false
-                    share(shareText(current.entry))
-                }
-                DiarySheetAction(DiaryIcons.Download, stringResource(Res.string.detail_export), colors.textPrimary) {
-                    more = false
-                    onExport(current.entry)
-                }
-                DiarySheetAction(DiaryIcons.Trash, stringResource(Res.string.detail_trash), colors.danger) {
-                    more = false
-                    viewModel.moveToTrash()
-                }
-            }
+            state == EntryDetailState.Failed -> Box(Modifier.padding(top = top)) { LoadFailed(viewModel::retry) }
         }
     }
 }
@@ -228,12 +256,15 @@ internal fun Body(
     onOtherVersion: (String) -> Unit = {},
     onKeepThis: () -> Unit = {},
     onDismissKeptBoth: () -> Unit = {},
-    onCheck: (Int) -> Unit = {}
+    onCheck: (Int) -> Unit = {},
+    top: Dp = Dp.Hairline
 ) {
     val colors = DiaryTheme.colors
     val dates = rememberDiaryDateFormat()
     val entry = detail.entry
-    // 스크롤은 칸 전체 폭이라 넓은 화면 양옆 여백에서도 스크롤되고, 붙는 줄 바탕과 선이 위 줄과 같은 폭
+    val topPx = with(LocalDensity.current) { top.toPx() }
+    DiaryPageEdge(scroll)
+    // 스크롤은 칸 전체 폭이라 넓은 화면 양옆 여백에서도 스크롤됨
     val content = Modifier.widthIn(max = contentMax).fillMaxWidth().padding(horizontal = LocalScreenGutter.current)
     Column(
         Modifier
@@ -242,8 +273,8 @@ internal fun Body(
             .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // 위 12를 안쪽 여백이 아니라 칸으로 둬, 붙는 자리 계산(positionInParent)이 스크롤 내용 좌표와 같음
-        Spacer(Modifier.height(DiarySpacing.x3))
+        // 안쪽 여백이 아니라 칸으로 둬, 제목 자리 계산(positionInParent)이 스크롤 내용 좌표와 같음
+        Spacer(Modifier.height(top + DiarySpacing.x3))
         // 큰 날짜에는 연도가 없어 몇 해 전 일기인지 알 수 없음. 날짜 위에 작게 둠
         BasicText(
             dates.year(entry.date),
@@ -252,21 +283,12 @@ internal fun Body(
         )
         BasicText(
             dates.dayWithWeekday(entry.date),
-            modifier = content.onPlaced { lines.titleBottom = it.positionInParent().y + it.size.height },
+            modifier = content.onPlaced { lines.titleBottom = it.positionInParent().y + it.size.height - topPx },
             style = DiaryTheme.typography.title1.copy(color = colors.textPrimary)
         )
-        // 줄 안쪽(위 4, 아래 8)은 붙었을 때 위 줄·본문과 띄우는 자리. 위 줄 아래에 이미 빈 곳이 있어 위는 좁게
         // 날짜·줄은 머리 한 묶음이라 8, 줄·사진은 묶음이 바뀌어 24
         Spacer(Modifier.height(DiarySpacing.x1))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .onPlaced { lines.metaTop = it.positionInParent().y }
-                .stickToTop(scroll, lines, colors.canvas, colors.line),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            MetaRow(detail, content)
-        }
+        MetaRow(detail, content)
         Spacer(Modifier.height(DiarySpacing.x4))
         Column(content, verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
             detail.keptBothWith?.let { other ->
@@ -333,53 +355,48 @@ private fun MetaRow(detail: EntryDetail, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * 스크롤 안 제목과 기분 줄의 자리(px). 그려질 때 정해짐
- * 위 줄의 작은 날짜와 붙는 기분 줄이 이 값으로 스크롤한 만큼 바뀜
- */
+/** 스크롤 안 큰 날짜의 아래 끝(px, 바 아래부터). 그려질 때 정해지고, 바의 작은 제목이 이 값으로 나타남 */
 @Stable
 internal class DetailScrollLines {
     var titleBottom by mutableFloatStateOf(0f)
-    var metaTop by mutableFloatStateOf(0f)
 
     /** 0(큰 날짜가 다 보임)에서 1(위 줄 밑으로 다 들어감)까지 */
     fun collapsed(scrolled: Int): Float = if (titleBottom <= 0f) 0f else (scrolled / titleBottom).coerceIn(0f, 1f)
 }
 
 /**
- * 스크롤해 위 줄에 닿으면 그 자리에 머무름
- * 바탕은 칸 전체 폭으로 칠해 지나가는 본문을 가리고, 붙은 동안만 아래 가는 선
- * 스크롤 값은 그리기 단계에서만 읽어 스크롤마다 다시 구성하지 않음
- */
-private fun Modifier.stickToTop(scroll: ScrollState, lines: DetailScrollLines, background: Color, line: Color): Modifier = zIndex(1f)
-    .graphicsLayer { translationY = (scroll.value - lines.metaTop).coerceAtLeast(0f) }
-    .drawBehind {
-        drawRect(background)
-        if (scroll.value > lines.metaTop) {
-            val thin = DiarySpacing.hairline.toPx()
-            drawRect(line, topLeft = Offset(0f, size.height - thin), size = Size(size.width, thin))
-        }
-    }
-
-/**
- * 큰 날짜가 반 넘게 위 줄 밑으로 들어가면 위 줄에 나타나는 작은 날짜
+ * 큰 날짜가 반 넘게 위 줄 밑으로 들어가면 위 줄에 나타나는 작은 날짜와 기분·시각
+ * 좁은 자리라 날씨와 장소는 본문 줄에만 둠
  * 탭 상단 바와 같은 규칙(`docs/design.md` 탭 상단 바). 반 전에는 화면 읽기에서 뺌
  */
 @Composable
-private fun SmallDate(date: LocalDate, collapsed: () -> Float) {
+private fun CollapsedTitle(entry: Entry, collapsed: () -> Float) {
     val dates = rememberDiaryDateFormat()
+    val color = DiaryTheme.colors.textPrimary
     val progress by rememberUpdatedState(collapsed)
     val half by remember { derivedStateOf { progress() >= HALF } }
-    // 접히면 큰 날짜 위의 연도가 가려짐. 좁은 자리라 요일을 빼고 연도를 넣음
-    BasicText(
-        dates.fullDate(date),
-        modifier = Modifier
+    Column(
+        Modifier
             .graphicsLayer { alpha = ((progress() - HALF) / HALF).coerceIn(0f, 1f) }
-            .then(if (half) Modifier else Modifier.clearAndSetSemantics {}),
-        style = DiaryTheme.typography.headline.copy(color = DiaryTheme.colors.textPrimary),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-    )
+            .then(if (half) Modifier else Modifier.clearAndSetSemantics {})
+    ) {
+        // 접히면 큰 날짜 위의 연도가 가려짐. 좁은 자리라 요일을 빼고 연도를 넣음
+        BasicText(
+            dates.fullDate(entry.date),
+            style = DiaryTheme.typography.headline.copy(color = color),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5), verticalAlignment = Alignment.CenterVertically) {
+            entry.mood?.let { MoodFace(it, DiaryIconSize.i16) }
+            BasicText(
+                dates.time(entry.time),
+                style = DiaryTheme.typography.caption.copy(color = color),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
 
 private const val HALF = 0.5f
@@ -400,21 +417,21 @@ private fun GalleryCells(photos: List<EntryPhoto>, onPhoto: (Int) -> Unit, modif
     Box(modifier) {
         val gap = DiarySpacing.x0_5
         when (photos.size) {
-            1 -> Cell(photos[0], Modifier.fillMaxSize()) { onPhoto(0) }
+            1 -> Cell(photos[0], onClick = { onPhoto(0) }, modifier = Modifier.fillMaxSize())
 
             2 ->
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    Cell(photos[0], Modifier.weight(1f)) { onPhoto(0) }
-                    Cell(photos[1], Modifier.weight(1f)) { onPhoto(1) }
+                    Cell(photos[0], onClick = { onPhoto(0) }, modifier = Modifier.weight(1f))
+                    Cell(photos[1], onClick = { onPhoto(1) }, modifier = Modifier.weight(1f))
                 }
 
             else ->
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    Cell(photos[0], Modifier.weight(2f)) { onPhoto(0) }
+                    Cell(photos[0], onClick = { onPhoto(0) }, modifier = Modifier.weight(2f))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
-                        Cell(photos[1], Modifier.weight(1f)) { onPhoto(1) }
+                        Cell(photos[1], onClick = { onPhoto(1) }, modifier = Modifier.weight(1f))
                         Box(Modifier.weight(1f).fillMaxWidth()) {
-                            Cell(photos[2], Modifier.fillMaxSize()) { onPhoto(2) }
+                            Cell(photos[2], onClick = { onPhoto(2) }, modifier = Modifier.fillMaxSize())
                             if (photos.size > 3) {
                                 BasicText(
                                     "+${photos.size - 3}",
@@ -436,7 +453,7 @@ private fun GalleryCells(photos: List<EntryPhoto>, onPhoto: (Int) -> Unit, modif
 }
 
 @Composable
-private fun Cell(photo: EntryPhoto, modifier: Modifier, onClick: () -> Unit) {
+private fun Cell(photo: EntryPhoto, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
     Box(

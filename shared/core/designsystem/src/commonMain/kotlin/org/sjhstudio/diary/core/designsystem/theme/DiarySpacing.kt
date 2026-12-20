@@ -47,10 +47,13 @@ object DiarySpacing {
     val minTouchTarget: Dp = 48.dp
 
     /**
-     * 탭 화면 큰 제목 위 여백
-     * 홈의 위 줄 높이와 같아 탭을 바꿔도 제목이 뛰지 않음
+     * 탭 상단 바 높이. 다른 화면의 상단 바와 같음
+     * 네 탭이 같아 탭을 바꿔도 제목이 뛰지 않음
      */
-    val tabTitleTop: Dp = 52.dp
+    val tabTitleTop: Dp = x14
+
+    /** 바와 큰 제목 사이. 유리 단추 아래 끝에서는 12 */
+    val tabTitleGap: Dp = x1_5
 
     /** 구분선 두께 */
     val hairline: Dp = 1.dp
@@ -205,7 +208,7 @@ object DiaryAdSize {
     /** 얇은 줄의 광고 아이콘 */
     val icon: Dp = 40.dp
 
-    /** 얇은 줄 오른쪽 끝의 AdChoices 자리(아이콘 15 + 여백). 행동 버튼이 그 밑에 깔리지 않음 */
+    /** 얇은 광고 줄의 위아래 여백. 오른쪽 아래에 AdChoices 아이콘이 들어간다. */
     val adChoices: Dp = 20.dp
 }
 
@@ -383,8 +386,8 @@ object DiaryBadgeSize {
     /** 돌아보기 칩 배지 그림 */
     val chipArt: Dp = 24.dp
 
-    /** 돌아보기 칩 새 배지 점의 바탕색 테두리 */
-    val chipDotRing: Dp = 2.dp
+    /** 유리 칩의 새 배지 점. 유리 위에서 테두리 없이 보이게 탭 점보다 큼 */
+    val chipDot: Dp = 8.dp
 
     /** 모음 점과 그림 가장자리 사이(오른쪽 위 45°). 그림마다 테 크기가 달라 칸 모서리가 아니라 그림 끝에서 잼 */
     val freshDotGap: Dp = DiarySpacing.x3

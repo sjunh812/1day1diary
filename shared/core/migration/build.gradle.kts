@@ -7,6 +7,7 @@ plugins {
 
 kotlin {
     sourceSets {
+        getByName("androidHostTest").resources.srcDir("../database/schemas")
         commonMain.dependencies {
             implementation(projects.shared.core.model)
             implementation(projects.shared.core.database)
@@ -19,6 +20,9 @@ kotlin {
             // 옛 잠금을 이을 때 LockRepository 씀
             implementation(projects.shared.core.data)
             implementation(libs.okio)
+        }
+        androidMain.dependencies {
+            implementation(libs.androidx.exifinterface)
         }
         commonTest.dependencies {
             implementation(projects.shared.core.testing)

@@ -14,6 +14,8 @@ import org.sjhstudio.diary.core.model.ThemeMode
 class DefaultSettingsRepository(private val store: SettingsStore) : SettingsRepository {
     override val settings: Flow<AppSettings> = store.settings
 
+    override val fontPreferences = FontPreferences(store::update)
+
     override suspend fun setFont(font: DiaryFont) = store.update { it.copy(font = font) }
 
     override suspend fun setListStyle(style: ListStyle) = store.update { it.copy(list = it.list.copy(listStyle = style)) }
@@ -34,9 +36,11 @@ class DefaultSettingsRepository(private val store: SettingsStore) : SettingsRepo
     override suspend fun setAskLocationAgain(ask: Boolean) = store.update { it.copy(askLocationAgain = ask) }
 
     override suspend fun setReminder(enabled: Boolean, minuteOfDay: Int) {
-        require(minuteOfDay in 0 until 24 * 60) { "알림 시각은 0~1439분이어야 한다: $minuteOfDay" }
+        require(minuteOfDay in 0 until MINUTES_PER_DAY) { "알림 시각은 0~1439분이어야 한다: $minuteOfDay" }
         store.update { it.copy(reminderEnabled = enabled, reminderMinuteOfDay = minuteOfDay) }
     }
 
     override suspend fun clearFontReplacedNotice() = store.update { it.copy(fontReplacedFrom = null) }
 }
+
+private const val MINUTES_PER_DAY = 24 * 60

@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
@@ -28,17 +29,20 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
  * 스크롤 내용 위에 아래 버튼을 띄운 화면 몸통. 남은 높이를 모두 씀
  * 내용은 버튼 뒤로 이어지고 버튼 위는 바탕색으로 흐려져 아래에 더 있음을 보임
  * 끝까지 내리면 마지막 줄이 버튼 위로 올라옴
+ * [top]은 [DiaryPageScaffold]의 바 높이. 스크롤 안에서 비워 내용이 바 밑으로 지나감
  */
 @Composable
 fun ColumnScope.DiaryActionScroll(
     bottom: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
+    top: Dp = 0.dp,
     scroll: ScrollState = rememberScrollState(),
     surface: Color = DiaryTheme.colors.canvas,
     gap: Dp = DiarySpacing.x3,
     bottomAlignment: Alignment.Horizontal = Alignment.Start,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    DiaryPageEdge(scroll)
     SubcomposeLayout(modifier.weight(1f).fillMaxWidth()) { constraints ->
         val loose = constraints.copy(minHeight = 0)
         val bar = subcompose(ActionSlot.Bar) {
@@ -56,6 +60,7 @@ fun ColumnScope.DiaryActionScroll(
         val barHeight = bar.maxOfOrNull { it.height } ?: 0
         val body = subcompose(ActionSlot.Body) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+                Spacer(Modifier.height(top))
                 content()
                 Spacer(Modifier.height(barHeight.toDp()))
             }

@@ -1,20 +1,19 @@
 package org.sjhstudio.diary.feature.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -35,7 +34,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.annotation.ExperimentalCoilApi
@@ -48,14 +46,18 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassBar
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassIconButton
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassStage
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
-import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
+import org.sjhstudio.diary.core.designsystem.theme.DiaryNightColors
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.EntryPhoto
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.home.resources.Res
@@ -73,56 +75,65 @@ fun PhotoViewerRoute(entryId: String, index: Int, onClose: () -> Unit, modifier:
     val viewModel = koinViewModel<EntryDetailViewModel>(key = entryId) { parametersOf(entryId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val photos = (state as? EntryDetailState.Ready)?.detail?.photos.orEmpty()
-    val colors = DiaryTheme.colors
-    Box(modifier.fillMaxSize().background(colors.photoBackdrop)) {
-        // 사진이 없어도 닫을 수 있게. 일기를 읽는 동안에는 닫기만
-        if (photos.isEmpty()) {
-            ViewerTop(onClose)
-            if (state != EntryDetailState.Loading) PhotoNotice(pending = false, Modifier.align(Alignment.Center))
-            return@Box
+    // 일기를 읽는 동안에는 닫기만
+    val pager = rememberPagerState(initialPage = index) { photos.size }
+    DiaryGlassStage(
+        over = {
+            DiaryNightColors {
+                ViewerTop(onClose, pager.currentPage, photos.size)
+                if (photos.size > 1) {
+                    PageDots(
+                        pager.currentPage,
+                        photos.size,
+                        Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = DiarySpacing.x5)
+                    )
+                }
+            }
+        },
+        modifier = modifier
+    ) {
+        Box(Modifier.fillMaxSize().background(DiaryTheme.colors.photoBackdrop), contentAlignment = Alignment.Center) {
+            when {
+                photos.isNotEmpty() -> HorizontalPager(pager, Modifier.fillMaxSize()) { page -> ZoomablePhoto(photos[page]) }
+                state != EntryDetailState.Loading -> PhotoNotice(pending = false)
+            }
         }
-        val pager = rememberPagerState(initialPage = index.coerceIn(photos.indices)) { photos.size }
-        HorizontalPager(pager, Modifier.fillMaxSize()) { page -> ZoomablePhoto(photos[page]) }
-        ViewerTop(onClose, stringResource(Res.string.detail_photo_page, pager.currentPage + 1, photos.size))
-        Row(
-            Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = DiarySpacing.x6),
-            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)
-        ) {
-            repeat(photos.size) { page ->
-                Box(
-                    Modifier
-                        .size(DiarySpacing.x1_5)
-                        .clip(DiaryShapes.full)
-                        .background(if (page == pager.currentPage) colors.onPhotoContent else colors.textTertiary)
+    }
+}
+
+/** 위 줄: 닫기와 몇 번째 사진인지 */
+@Composable
+private fun ViewerTop(onClose: () -> Unit, page: Int, count: Int) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .systemBarsPadding()
+            .heightIn(min = DiarySpacing.x14)
+            .padding(horizontal = LocalScreenGutter.current - DiarySpacing.x0_5),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        DiaryGlassIconButton(DiaryIcons.Close, stringResource(Res.string.detail_photo_close), onClose)
+        if (count > 0) {
+            DiaryGlassBar(Modifier.align(Alignment.Center).heightIn(min = DiarySpacing.x8), padding = DiarySpacing.x3_5) {
+                BasicText(
+                    stringResource(Res.string.detail_photo_page, page + 1, count),
+                    style = DiaryTheme.typography.label.copy(color = DiaryTheme.colors.textPrimary)
                 )
             }
         }
     }
 }
 
-/**
- * 위 줄: 닫기와 몇 번째 사진인지
- * 바탕이 늘 검어 누름 면은 흰색. `DiaryIconButton`의 글자색 면은 라이트 테마에서 안 보임
- */
 @Composable
-private fun ViewerTop(onClose: () -> Unit, page: String? = null) {
+private fun PageDots(page: Int, count: Int, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
-    Box(Modifier.fillMaxWidth().systemBarsPadding().padding(horizontal = DiarySpacing.x1)) {
-        val interaction = remember { MutableInteractionSource() }
-        Box(
-            Modifier
-                .size(DiarySpacing.minTouchTarget)
-                .diaryPress(interaction, colors.onPhotoContent, DiaryShapes.full)
-                .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClose),
-            contentAlignment = Alignment.Center
-        ) {
-            DiaryIcon(DiaryIcons.Close, stringResource(Res.string.detail_photo_close), colors.onPhotoContent)
-        }
-        if (page != null) {
-            BasicText(
-                page,
-                modifier = Modifier.align(Alignment.Center),
-                style = DiaryTheme.typography.label.copy(color = colors.onPhotoContent)
+    DiaryGlassBar(modifier.height(DiarySpacing.x6), padding = DiarySpacing.x3, spacing = DiarySpacing.x1_5) {
+        repeat(count) {
+            Box(
+                Modifier
+                    .size(DiarySpacing.x1_5)
+                    .clip(DiaryShapes.full)
+                    .background(if (it == page) colors.textPrimary else colors.textTertiary)
             )
         }
     }

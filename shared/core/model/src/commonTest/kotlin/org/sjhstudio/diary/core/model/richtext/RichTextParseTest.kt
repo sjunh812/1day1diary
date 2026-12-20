@@ -46,4 +46,19 @@ class RichTextParseTest {
     fun colors_outside_the_palette_are_ignored() {
         assertEquals(emptyList(), parseRichText("""<span style="color:#123456">글</span>""").spans)
     }
+
+    @Test
+    fun truncated_preview_keeps_open_styles_and_utf16_offsets() {
+        val parsed = parseRichText("<p>1<b>&#x1F642;<u>2<")
+        assertEquals("1🙂2<", parsed.text)
+        assertEquals(listOf(RichSpan(1, 5, RichStyle.Bold), RichSpan(3, 5, RichStyle.Underline)), parsed.spans)
+    }
+
+    @Test
+    fun invalid_entities_stay_literal_and_lists_restart() {
+        val html = "<p>&#xD800; &unknown;</p><ul><li>a</li></ul><ul><li>b</li></ul>"
+        val expected = "&#xD800; &unknown;\n• a\n• b"
+        assertEquals(expected, toPlainText(html))
+        assertEquals(expected, parseRichText(html).text)
+    }
 }

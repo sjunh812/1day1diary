@@ -29,10 +29,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
@@ -40,11 +44,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -57,7 +63,9 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Density
@@ -70,6 +78,8 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
+import dev.chrisbanes.haze.rememberHazeState
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -107,6 +117,7 @@ import org.sjhstudio.diary.app.navigation.LocalRailWidth
 import org.sjhstudio.diary.app.navigation.MoodThemeSettingsKey
 import org.sjhstudio.diary.app.navigation.NoMotion
 import org.sjhstudio.diary.app.navigation.OpenRequestedScreens
+import org.sjhstudio.diary.app.navigation.PARALLAX_DIVISOR
 import org.sjhstudio.diary.app.navigation.PhotoViewerKey
 import org.sjhstudio.diary.app.navigation.PlusKey
 import org.sjhstudio.diary.app.navigation.ROOT_OF
@@ -130,7 +141,9 @@ import org.sjhstudio.diary.app.navigation.isSwipe
 import org.sjhstudio.diary.app.navigation.popTransition
 import org.sjhstudio.diary.app.navigation.predictivePopTransition
 import org.sjhstudio.diary.app.navigation.pushTransition
+import org.sjhstudio.diary.app.navigation.receivedBadgeDestination
 import org.sjhstudio.diary.app.navigation.rememberTabNavigation
+import org.sjhstudio.diary.app.navigation.rootParallax
 import org.sjhstudio.diary.app.navigation.tabRoot
 import org.sjhstudio.diary.app.navigation.uncoverTransition
 import org.sjhstudio.diary.app.resources.Res
@@ -157,13 +170,18 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyArea
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyState
 import org.sjhstudio.diary.core.designsystem.component.DiaryNavItem
 import org.sjhstudio.diary.core.designsystem.component.DiaryNavigationBar
+import org.sjhstudio.diary.core.designsystem.component.DiaryNavigationBarFloatsAbove
 import org.sjhstudio.diary.core.designsystem.component.DiaryNavigationRail
 import org.sjhstudio.diary.core.designsystem.component.DiaryRailMinWidth
 import org.sjhstudio.diary.core.designsystem.component.DiaryRailWidth
+import org.sjhstudio.diary.core.designsystem.component.DiarySystemButtonsVeil
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastResult
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.DiaryWriteButton
+import org.sjhstudio.diary.core.designsystem.component.GlassBackdrop
+import org.sjhstudio.diary.core.designsystem.component.LocalGlassSource
+import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
 import org.sjhstudio.diary.core.designsystem.component.diaryNavigationBarHeight
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -190,6 +208,7 @@ import org.sjhstudio.diary.feature.backup.BackupSkipNotice
 import org.sjhstudio.diary.feature.backup.BackupStatusLine
 import org.sjhstudio.diary.feature.backup.BundleStoppedNotice
 import org.sjhstudio.diary.feature.backup.RestoreResultNotice
+import org.sjhstudio.diary.feature.badge.BadgeChipArtWarmup
 import org.sjhstudio.diary.feature.badge.BadgeChipRoute
 import org.sjhstudio.diary.feature.badge.BadgeDetailRoute
 import org.sjhstudio.diary.feature.badge.BadgeReceiveCard
@@ -223,11 +242,18 @@ import org.sjhstudio.diary.feature.write.WriteTarget
  * 잠금·이전 관문은 이 바깥에 있어 뒤로 가기로 벗어날 수 없음
  */
 @Composable
-fun AppScaffold(startTab: TabScreen = HomeKey) {
+fun AppScaffold(
+    modifier: Modifier = Modifier,
+    startTab: TabScreen = HomeKey,
+    tabBar: TabBar = { items, selected, onSelect, reduceMotion ->
+        DiaryNavigationBar(items, selected, onSelect, reduceMotion = reduceMotion)
+    }
+) {
     val nav = rememberTabNavigation(startTab)
     OpenRequestedScreens(koinInject(), nav)
     val shell = koinViewModel<AppShellViewModel>()
     val freshBadges by shell.freshBadges.collectAsStateWithLifecycle()
+    BadgeChipArtWarmup()
     val items =
         listOf(
             DiaryNavItem(stringResource(Res.string.tab_home), DiaryIcons.TabHome, DiaryIcons.TabHomeSelected),
@@ -278,7 +304,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     StreakNewsHost(shell.streakNews, toast)
     val badgeToasts by shell.badgeToasts.collectAsStateWithLifecycle()
     BadgeToasts(badgeToasts.firstOrNull(), toast, quiet = fullScreen, onDone = shell::badgeToastShown) { badges ->
-        nav.openInTab(InsightKey, badges.singleOrNull()?.let { BadgeDetailKey(it.badge) } ?: BadgesKey)
+        nav.openInTab(InsightKey, receivedBadgeDestination(badges))
     }
     // 홈 칩과 연속 토스트가 함께 엶. 상세가 앞에 있어도 열려 앱 틀에 둠
     // 공유 화면이 앞에 있는 동안만 숨겨 뒤로 가면 시트·카드로 돌아옴
@@ -307,14 +333,13 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
             onFillEnd = { cardFilled = true }
         )
     }
-    // 기념일 카드를 닫은 뒤 차례로 뜸. 공유 화면에서 돌아오면 다시 보임
+    // 기념일 카드를 닫은 뒤 차례로 뜸
     badgeCard?.takeUnless { sharing }?.let { badges ->
         BadgeReceiveCard(
             badges,
-            onShare = { nav.push(BadgeShareKey(it.badge)) },
             onOpen = {
                 shell.streakNews.badgeCardClosed()
-                nav.openInTab(InsightKey, BadgesKey)
+                nav.openInTab(InsightKey, receivedBadgeDestination(badges))
             },
             onDismiss = shell.streakNews::badgeCardClosed
         )
@@ -339,7 +364,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
         when (intro) {
             FeatureIntro.MOOD_THEMES -> nav.openInTab(SettingsKey, MoodThemeSettingsKey)
             FeatureIntro.EXPORT -> nav.openInTab(SettingsKey, ExportKey)
-            FeatureIntro.BADGES -> nav.openInTab(InsightKey, BadgesKey)
+            FeatureIntro.BADGES -> nav.openInTab(InsightKey, BadgesKey())
         }
     }
     // 광고를 볼 사람이 홈에 처음 오면 앱 추적 허용(iOS)을 물음. 새 기능 시트·광고 안내가 떠 있지 않을 때만
@@ -355,7 +380,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
     // 홈 쓰기 버튼은 일기 유무를 읽은 뒤 표시. 미리 두면 빈 홈에서 보였다 사라짐
     val hasEntries by shell.hasEntries.collectAsStateWithLifecycle()
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {
+    BoxWithConstraints(modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {
         val wide = maxWidth >= DiaryRailMinWidth
         val twoPane = maxWidth >= DiaryWriteSize.twoPaneMin
         // 키 입력은 포커스가 있는 곳으로만 감. 앱을 막 열면 포커스가 없어 틀이 받아 둠
@@ -377,11 +402,14 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
         // 토스트가 떠 있는 동안 쓰기 버튼을 그 위로 올림. 토스트는 제자리에 뜨고 버튼은 가리지 않음
         var toastHeight by remember { mutableStateOf(Dp.Hairline) }
         val reduceMotion = rememberReduceMotion()
+        val rootPlace = remember { RootPlace() }
         // 탭을 바꾸면 화면을 새로 그려 탭 바도 새로 생김. 옮겨 그려 누름 효과가 도중에 끊기지 않게 함
         val barItems by rememberUpdatedState(items)
         val barSelect by rememberUpdatedState(onSelect)
+        val barStill by rememberUpdatedState(reduceMotion)
+        val barContent by rememberUpdatedState(tabBar)
         val bar = remember {
-            movableContentOf { selected: Int -> DiaryNavigationBar(barItems, selected, barSelect) }
+            movableContentOf { selected: Int -> barContent(barItems, selected, barSelect, barStill) }
         }
         // 토스트와 같은 때, 같은 곡선으로 움직임. 토스트가 사라질 때는 같이 짧게 내려옴
         val toastShown = toast.current != null
@@ -398,6 +426,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
                 LocalRailWidth provides if (wide) DiaryRailWidth else Dp.Hairline,
                 LocalTabBarHeight provides if (wide) Dp.Hairline else barHeight,
                 LocalTabReselect provides nav.reselected,
+                LocalRootPlace provides rootPlace,
                 LocalRootChrome provides
                     if (wide) {
                         null
@@ -418,8 +447,8 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
                                     DiaryWriteButton(writeLabel, onWrite)
                                 }
                             }
-                            Box(Modifier.align(Alignment.BottomCenter)) {
-                                bar(TABS.indexOf(root))
+                            if (!DiaryNavigationBarFloatsAbove) {
+                                Box(Modifier.align(Alignment.BottomCenter)) { bar(TABS.indexOf(root)) }
                             }
                         }
                     }
@@ -446,7 +475,7 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
                                         Modifier
                                     }
                                 DiaryNavigationRail(items, selected, onSelect, covered, header = {
-                                    DiaryWriteButton(writeLabel, onWrite, Modifier.padding(bottom = DiarySpacing.x8 + DiarySpacing.x1))
+                                    DiaryWriteButton(writeLabel, onWrite)
                                 })
                             }
                         } else {
@@ -454,20 +483,30 @@ fun AppScaffold(startTab: TabScreen = HomeKey) {
                         }
                 )
             }
+            // 시스템 탭 바는 창에서 뺐다 넣으면 누름 효과가 도중에 멈춤. 화면 밖에 하나만 둠
+            if (DiaryNavigationBarFloatsAbove && !wide && rootPlace.shown) {
+                Box(Modifier.align(Alignment.BottomCenter).coveredByNextScreen(rootPlace)) {
+                    tabBar(items, selected, onSelect, reduceMotion)
+                    if (rootPlace.pushed) Box(Modifier.matchParentSize().blockTouch())
+                }
+            }
         }
     }
 }
+
+/** 하단 탭. iOS 시스템 탭 바는 창이 있어야 떠서 화면 시험은 다른 것을 넣음 */
+typealias TabBar = @Composable (items: List<DiaryNavItem>, selected: Int, onSelect: (Int) -> Unit, reduceMotion: Boolean) -> Unit
 
 /** 위에 얹은 탭 바의 높이. 탭 화면은 전환 중에도 이 높이만큼 비워 둠 */
 private val LocalTabBarHeight = compositionLocalOf { Dp.Hairline }
 
 /**
- * 탭 맨 위 화면은 탭 바 자리를, 전체 화면이 아니면 레일 자리를 비움
+ * 탭 맨 위 화면은 탭 바 밑까지 깔고 가리는 높이만 알림. 전체 화면이 아니면 레일 자리를 비움
  * 쓰기처럼 전체를 쓰는 화면은 그대로 둠
  * 탭 바가 시스템 내비게이션 높이까지 맡으니 그만큼 다 쓴 것으로 알림
  * 안쪽 화면은 탭 바가 없는 넓은 화면에서만 시스템 내비게이션 높이를 비움
  */
-private fun tabBarSpace(covers: MutableSet<Any>) = NavEntryDecorator<NavKey>(decorate = { entry ->
+private fun tabBarSpace(covers: MutableSet<Any>, drawParallax: () -> Boolean) = NavEntryDecorator<NavKey>(decorate = { entry ->
     val bottom = if (entry.metadata[TAB_ROOT] == true) LocalTabBarHeight.current else Dp.Hairline
     val fullScreen = entry.metadata[FULL_SCREEN] == true
     val start = if (fullScreen || LocalInListDetail.current) Dp.Hairline else LocalRailWidth.current
@@ -479,6 +518,13 @@ private fun tabBarSpace(covers: MutableSet<Any>) = NavEntryDecorator<NavKey>(dec
     }
     val chrome = LocalRootChrome.current
     val root = entry.metadata[ROOT_OF] as? TabScreen
+    val rootPlace = LocalRootPlace.current
+    if (root != null) {
+        DisposableEffect(rootPlace, root) {
+            rootPlace.add(root)
+            onDispose { rootPlace.remove(root) }
+        }
+    }
     val colors = DiaryTheme.colors
     // 사라지는 화면은 터치 막음
     // 전환이 도는지가 아니라 이 화면이 나가는 쪽인지로 판단
@@ -489,6 +535,7 @@ private fun tabBarSpace(covers: MutableSet<Any>) = NavEntryDecorator<NavKey>(dec
     Box(
         Modifier
             .fillMaxSize()
+            .then(if (root != null) Modifier.rootMotion(rootPlace, drawParallax()) else Modifier)
             .padding(start = start)
             .then(
                 if (fullScreen) {
@@ -511,23 +558,60 @@ private fun tabBarSpace(covers: MutableSet<Any>) = NavEntryDecorator<NavKey>(dec
                     drawRect(colors.line, topLeft = Offset(size.width, 0f), size = Size(edge, size.height))
                 }.background(colors.canvas)
         ) {
-            Box(Modifier.fillMaxSize().padding(bottom = bottom).consumeWindowInsets(PaddingValues(bottom = bottom))) {
-                entry.Content()
+            val glass = if (root != null && chrome != null) GlassBackdrop.Content(rememberHazeState()) else null
+            CompositionLocalProvider(LocalGlassSource provides glass, LocalTabBarSpace provides bottom) {
+                Box(Modifier.fillMaxSize().consumeWindowInsets(PaddingValues(bottom = bottom))) {
+                    entry.Content()
+                }
+                if (!fullScreen) DiarySystemButtonsVeil(Modifier.align(Alignment.BottomCenter))
+                if (root != null) chrome?.invoke(this, root)
             }
-            if (root != null) chrome?.invoke(this, root)
             if (moving) {
-                Box(
-                    Modifier.matchParentSize().pointerInput(Unit) {
-                        awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
-                    }
-                )
+                Box(Modifier.matchParentSize().blockTouch())
             }
         }
     }
 })
 
+@Composable
+private fun Modifier.rootMotion(place: RootPlace, draw: Boolean): Modifier = when {
+    draw -> rootParallax(LocalNavAnimatedContentScope.current.transition)
+    DiaryNavigationBarFloatsAbove -> onGloballyPositioned { place.x = it.positionInRoot().x }
+    else -> this
+}
+
+/** 탭 첫 화면이 떠 있는지와 놓인 자리. 화면 밖에 둔 iOS 탭 바가 보고 따라감 */
+@Stable
+private class RootPlace {
+    // 탭을 바꾸면 새 첫 화면이 먼저 뜨고 옛 화면이 나중에 사라져 둘이 잠깐 겹침
+    private val roots = mutableStateListOf<TabScreen>()
+    val shown: Boolean get() = roots.isNotEmpty()
+    var x by mutableFloatStateOf(0f)
+    val pushed by derivedStateOf { x < 0f }
+
+    fun add(root: TabScreen) = roots.add(root)
+
+    fun remove(root: TabScreen) = roots.remove(root)
+}
+
+private val LocalRootPlace = staticCompositionLocalOf { RootPlace() }
+
 /**
- * 탭 첫 화면이 함께 그리는 탭 바와 쓰기 버튼(폰)
+ * iOS 시스템 탭 바는 새 화면보다 위 층이라, 새 화면에 덮인 만큼 오른쪽을 잘라 냄
+ * 첫 화면이 밀린 거리에서 바로 구해 전환 곡선이나 손가락 움직임과 어긋나지 않음
+ */
+private fun Modifier.coveredByNextScreen(root: RootPlace): Modifier {
+    fun covered() = (root.x.coerceAtMost(0f) * PARALLAX_DIVISOR).roundToInt()
+    // 잘라 낼 틀만 왼쪽으로 옮기고 탭 바는 제자리에
+    return offset { IntOffset(covered(), 0) }.clipToBounds().offset { IntOffset(-covered(), 0) }
+}
+
+private fun Modifier.blockTouch(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
+}
+
+/**
+ * 탭 첫 화면이 함께 그리는 쓰기 버튼과 탭 바(폰). iOS 탭 바는 [RootPlace]를 따라감
  * 화면 위에 따로 얹으면 상세로 넘어갈 때 먼저 사라지거나 새 화면 위에 남음. 넓은 화면은 레일이라 null
  */
 private val LocalRootChrome = compositionLocalOf<(@Composable BoxScope.(TabScreen) -> Unit)?> { null }
@@ -538,7 +622,7 @@ private class ShellActions(
     val plan: StateFlow<Plan?>,
     val showAds: StateFlow<Boolean>,
     val onScreen: (NavKey) -> Unit,
-    val onSaved: (entryId: String) -> Unit,
+    val onSave: (entryId: String) -> Unit,
     val onRestore: (String) -> Unit,
     val onAdClose: () -> Unit,
     val onStreak: () -> Unit
@@ -552,7 +636,7 @@ private fun ContentWithToast(
     twoPane: Boolean,
     onWrite: () -> Unit,
     shell: ShellActions,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     bottomInset: Dp = Dp.Hairline,
     onToastHeight: (Dp) -> Unit = {},
     introPending: Boolean = false,
@@ -578,7 +662,7 @@ private fun ContentWithToast(
             modifier = Modifier.fillMaxSize(),
             introPending = introPending,
             sheetOver = sheetOver,
-            onTrashed = { id ->
+            onMoveToTrash = { id ->
                 // 알림이 사라진 뒤에도 앱 틀은 그대로라 화면이 닫혀도 되돌릴 수 있음
                 scope.launch { if (toast.show(trashed, undo) == DiaryToastResult.ActionPerformed) shell.onRestore(id) }
             }
@@ -614,18 +698,18 @@ private fun Content(
     rail: (@Composable () -> Unit)?,
     onKeepDraft: () -> Unit,
     showText: (String) -> Unit,
-    modifier: Modifier,
     /** 새 기능 시트가 뜰 차례이거나 떠 있음. 그동안 홈 팁을 띄우지 않음 */
     introPending: Boolean,
     /** 새 기능 시트·광고 안내 같은 시트가 화면을 덮음. 그동안 광고 자리는 동의 창을 띄우지 않음 */
     sheetOver: Boolean,
-    onTrashed: (String) -> Unit
+    onMoveToTrash: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val pop: () -> Unit = nav::back
     // 두 칸에서 그 일기가 열려 있으면 닫음
     val closeTrashed: (String) -> Unit = { id ->
         nav.closeEntry(id)
-        onTrashed(id)
+        onMoveToTrash(id)
     }
     // 화면 목록은 쌓임이 바뀔 때만 다시 만들어짐
     // 창 폭은 그 사이에도 바뀌니 값을 잡아 두지 않고 읽음
@@ -636,13 +720,15 @@ private fun Content(
     val listDetail = remember(twoPane) { ListDetailSceneStrategy(twoPane) { list -> PickHint(list) } }
     val homeStack = nav.stacks.getValue(HomeKey)
     val dimmed = dimmedAlpha(DiaryTheme.colors.canvas.luminance() < HALF)
-    val pushMotion = remember(dimmed) { pushTransition<NavKey>(dimmed) }
     val popMotion = remember(dimmed) { popTransition<NavKey>(dimmed) }
     val predictivePopMotion = remember(dimmed) { predictivePopTransition<NavKey>(dimmed) }
     // 동작 줄이기를 켠 사람에게는 밀어 들어오는 전환을 쓰지 않음
     val reduceMotion = rememberReduceMotion()
     // 레일은 넓은 화면에만 있음
     val wide = rail != null
+    // iOS 탭 바는 화면 밖에서 실제 배치 좌표를 따라감
+    val drawRoot = !wide && !DiaryNavigationBarFloatsAbove && !reduceMotion
+    val pushMotion = remember(dimmed, drawRoot) { pushTransition<NavKey>(dimmed, drawRoot) }
     // 뒤 바탕(밀려나는 화면을 어둡게 하는 DiaryTransitions) → 레일 → 화면 순으로 쌓음
     // 레일 자리는 화면이 비워 두어 레일이 보이고, 전체 화면은 밀려 들어오며 레일까지 덮음
     // 레일은 위에 얹지 않음. 전체 화면으로 갈 때 레일이 먼저 사라져 뒤 바탕이 비침
@@ -650,7 +736,8 @@ private fun Content(
     // 밀려나는 화면이 레일을 덮지 않게 자름
     // 떠 있는 전체 화면. 닫히는 연출이 끝나 내려갈 때까지 남음
     val covers = remember { mutableStateSetOf<Any>() }
-    val tabBarSpace = remember(covers) { tabBarSpace(covers) }
+    val drawParallax by rememberUpdatedState(drawRoot)
+    val tabBarSpace = remember(covers) { tabBarSpace(covers) { drawParallax } }
     val railCut = LocalRailWidth.current
     val clipRail = wide && covers.isEmpty()
     // 탭을 바꿔도 화면 상태가 남게 갈아 끼우는 화면 바깥에서 기억
@@ -687,7 +774,7 @@ private fun Content(
                         onWrite = onWrite,
                         onSearch = { nav.push(SearchKey()) },
                         onEdit = { nav.push(WriteKey(entryId = it)) },
-                        onTrashed = closeTrashed,
+                        onMoveToTrash = closeTrashed,
                         selectedId = homeStack.filterIsInstance<EntryDetailKey>().lastOrNull()?.entryId?.takeIf { splitWindow },
                         // 첫 광고는 얇은 줄, 그 뒤는 그림 카드. 홈을 처음 열 때 큰 광고가 바로 보이지 않게 함
                         // 두 칸에서 상세가 열려 있는 동안은 옆 목록에도 광고를 두지 않음
@@ -730,16 +817,16 @@ private fun Content(
                         onEdit = { nav.push(WriteKey(entryId = key.entryId)) },
                         onPhoto = { nav.push(PhotoViewerKey(key.entryId, it)) },
                         onOtherVersion = nav::openEntry,
-                        onTrashed = {
+                        onMoveToTrash = {
                             nav.closeEntry(key.entryId)
-                            onTrashed(key.entryId)
+                            onMoveToTrash(key.entryId)
                         },
                         onTrashOther = closeTrashed,
                         onExport = { nav.push(EntryExportKey(it.id, it.date.toString())) }
                     )
                 }
                 // 내보내기에는 광고가 없어 넓은 화면에서도 옆 목록(광고 자리)과 함께 두지 않음
-                entry<EntryExportKey>(clazzContentKey = { it.entryId }, metadata = FullScreenEntry) { key ->
+                entry<EntryExportKey>(clazzContentKey = { it.contentKey }, metadata = FullScreenEntry) { key ->
                     ExportRoute(
                         onBack = pop,
                         onPlus = { nav.push(PlusKey()) },
@@ -775,14 +862,15 @@ private fun Content(
                         },
                         onPeriod = { range -> nav.push(SearchKey(from = range.start.toString(), to = range.end.toString())) },
                         onPlus = { nav.push(PlusKey()) },
-                        onAdvanced = { nav.push(AdvancedStatsKey) },
+                        onOpenAdvancedStats = { nav.push(AdvancedStatsKey) },
                         onWrite = onWrite,
-                        badgeChip = { BadgeChipRoute(onOpen = { nav.push(BadgesKey) }) },
+                        badgeChip = { BadgeChipRoute(onOpen = { nav.push(BadgesKey()) }) },
                         adSlot = { AdSlot("insight", AdShape.Card, shell.showAds, shell.onAdClose, sheetOver) }
                     )
                 }
-                entry<BadgesKey> {
+                entry<BadgesKey> { key ->
                     BadgesRoute(
+                        initialBadge = key.initialBadge,
                         onBack = pop,
                         onOpen = { nav.push(BadgeDetailKey(it)) },
                         adSlot = { AdSlot("badges", AdShape.Card, shell.showAds, shell.onAdClose, sheetOver, it) },
@@ -833,14 +921,14 @@ private fun Content(
                     val target = key.entryId?.let { WriteTarget.Edit(it) } ?: WriteTarget.New(key.date?.let(LocalDate::parse))
                     WriteRoute(
                         target = target,
-                        onSaved = { id ->
+                        onSave = { id ->
                             pop()
                             // 수정은 보던 상세로 돌아가고, 새 일기는 그 일기의 상세로 감
                             if ((nav.top as? EntryDetailKey)?.entryId != id) nav.openEntry(id)
                             // 저장 토스트는 광고 뒤 연속 기록 소식과 함께 앱 틀 화면 모델이 정함
-                            shell.onSaved(id)
+                            shell.onSave(id)
                         },
-                        onClosed = { kept ->
+                        onClose = { kept ->
                             pop()
                             if (kept) onKeepDraft()
                         },

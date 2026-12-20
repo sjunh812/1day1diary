@@ -9,7 +9,7 @@ internal class FakeEditor(private val vm: WriteViewModel) {
     var reads = 0
 
     init {
-        vm.attachEditor {
+        vm.editor.attachEditor {
             reads++
             text
         }
@@ -17,6 +17,6 @@ internal class FakeEditor(private val vm: WriteViewModel) {
 
     fun type(html: String, hasText: Boolean = true) {
         text = html
-        vm.onEditorChanged(hasText)
+        vm.editor.onEditorChanged(hasText)
     }
 }

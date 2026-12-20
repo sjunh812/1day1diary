@@ -55,9 +55,25 @@ final class StoreShots: DeviceTestCase {
         for _ in 0..<max(back, 0) { tap(names[insight ? 2 : 1]); sleep(1) }
     }
 
+    private func captureBadges() {
+        let labels = [
+            "ko": "모은 배지", "en": "Badges", "ja": "集めたバッジ",
+            "zh-Hant": "收集的徽章", "zh-Hans": "收集的徽章",
+            "es": "Insignias", "pt": "Insígnias", "de": "Abzeichen", "fr": "Badges"
+        ]
+        guard let label = labels[lang], tapContains(label),
+              element(w("back")).waitForExistence(timeout: 5) else {
+            XCTFail("배지 화면을 열지 못했어요.")
+            return
+        }
+        sleep(1)
+        shot("badges")
+        tap(w("back"))
+    }
+
     func pickTheme(_ key: String) {
         tap(w("settings")); sleep(1)
-        tap(w("moodTheme")); sleep(1)
+        tapRow(w("moodTheme")); sleep(1)
         tap(w(key)); sleep(1)
     }
 
@@ -87,9 +103,10 @@ final class StoreShots: DeviceTestCase {
         at(200, 640); sleep(2)
         shot("detail")
         tapIfExists(w("back"), timeout: 2); sleep(1)
-        tap(w("insight")); sleep(2)
+        tapContains(w("insight")); sleep(2)
         toSampleMonth(insight: true)
         shot("insight")
+        captureBadges()
         tap(w("settings")); sleep(1)
         tap(w("backup")); sleep(2)
         shot("backup")
@@ -119,6 +136,17 @@ final class StoreShots: DeviceTestCase {
         app.typeText(w("type")); sleep(1)
         tap(w("mood")); sleep(2)
         shot("mood-sheet")
+
+        // 무료 사용자에게 보이는 Plus 표시도 촬영
+        app.terminate()
+        app.launchArguments = ["-diaryPlan", "FREE"]
+        app.launch()
+        handleSystemAlert()
+        tapIfExists(w("later"), timeout: 2)
+        guard tap(w("settings")) else { return }
+        tapRow(w("moodTheme"))
+        sleep(2)
+        shot("theme-free")
     }
 
     /** 소개 영상 재료 준비: 글꼴, 라벤더 테마 색, 기본 기분 테마로 홈까지 */
@@ -215,7 +243,7 @@ final class StoreShots: DeviceTestCase {
         tapIfExists(w("later"), timeout: 2)
         tap(w("settings")); sleep(1)
         // 잠금 켜기
-        tap(w("lock")); sleep(1)
+        tapRow(w("lock")); sleep(1)
         tap(w("lockOn")); sleep(2)
         keys("1234"); sleep(2)
         keys("1234"); sleep(2)
@@ -229,7 +257,7 @@ final class StoreShots: DeviceTestCase {
         keys("34"); sleep(2)
         // 잠금 끄기
         tap(w("settings")); sleep(1)
-        tap(w("lock")); sleep(1)
+        tapRow(w("lock")); sleep(1)
         tap(w("lockOn")); sleep(2)
         keys("1234"); sleep(2)
         shot("lock-off")
@@ -308,9 +336,10 @@ final class StoreShots: DeviceTestCase {
         toSampleMonth()
         tapDay8(); sleep(2)
         shot("calendar")
-        tap(w("insight")); sleep(2)
+        tapContains(w("insight")); sleep(2)
         toSampleMonth(insight: true)
         shot("insight")
+        captureBadges()
         tap(w("settings")); sleep(1)
         tap(w("backup")); sleep(2)
         shot("backup")
@@ -318,7 +347,7 @@ final class StoreShots: DeviceTestCase {
         tapIfExists(w("rose"), timeout: 2); sleep(2)
         shot("theme-rose")
         tapIfExists(w("lavender"), timeout: 2); sleep(1)
-        tap(w("moodTheme")); sleep(1)
+        tapRow(w("moodTheme")); sleep(1)
         tap(w("clay")); sleep(1)
         shot("theme-list")
         tapContains(w("custom")); sleep(2)

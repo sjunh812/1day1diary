@@ -60,12 +60,13 @@ class ThumbnailRepository(
         // 둘이 같은 사진을 함께 만들어도 반쯤 쓴 파일이 보이지 않게 임시 파일에 쓰고 이름을 바꿈
         val temporary = thumbnailDir / "${target.name}.${Random.nextLong().toULong()}.tmp"
         val written = runCatching { encoder.encode(media.toString(), temporary.toString(), MAX_SIDE, QUALITY) }.getOrDefault(false)
-        if (!written || !fileSystem.exists(temporary)) {
+        return if (!written || !fileSystem.exists(temporary)) {
             fileSystem.delete(temporary, mustExist = false)
-            return false
+            false
+        } else {
+            fileSystem.atomicMove(temporary, target)
+            true
         }
-        fileSystem.atomicMove(temporary, target)
-        return true
     }
 
     companion object {

@@ -67,6 +67,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryDecoratedPage
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.component.DiaryNote
 import org.sjhstudio.diary.core.designsystem.component.DiaryNoteBox
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageStack
 import org.sjhstudio.diary.core.designsystem.component.DiaryProgressBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryResultHeader
@@ -82,7 +83,6 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryValueRow
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
-import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryPaperColors
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -100,9 +100,9 @@ import org.sjhstudio.diary.core.export.period
 import org.sjhstudio.diary.core.model.DateRange
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.ui.DiaryRangeSheet
+import org.sjhstudio.diary.core.ui.FramedMoodFace
 import org.sjhstudio.diary.core.ui.KeepScreenOn
 import org.sjhstudio.diary.core.ui.LocalChosenFont
-import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.OkioSink
 import org.sjhstudio.diary.core.ui.export.exportFooterIcon
 import org.sjhstudio.diary.core.ui.export.exportFooterName
@@ -110,7 +110,6 @@ import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.core.ui.rememberShareFile
 import org.sjhstudio.diary.core.ui.rememberSystemDialog
-import org.sjhstudio.diary.core.ui.rememberToday
 import org.sjhstudio.diary.feature.export.resources.Res
 import org.sjhstudio.diary.feature.export.resources.export_action
 import org.sjhstudio.diary.feature.export.resources.export_action_one
@@ -188,7 +187,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
     val plus by viewModel.plus.collectAsStateWithLifecycle()
     val plusSheet by viewModel.plusSheet.collectAsStateWithLifecycle()
     val text = rememberExportText()
-    val today = rememberToday()
+    val today = choice.referenceDate
     val period = exportTitle(choice.range, text, today, summary?.period)
     // PDF는 종이라 다크에서도 라이트 테마 색
     val accent = DiaryTheme.brand.light.accent
@@ -360,9 +359,8 @@ fun ExportScreen(
     val period = exportTitle(choice.range, text, today, titlePeriod)
     val accent = DiaryTheme.brand.light.accent
     val sample = rememberSample(choice, preview, count, period, text, today)
-    Column(modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        DiaryTopBar(stringResource(Res.string.export_top), onBack = onBack)
-        Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().weight(1f)) {
+    DiaryPageScaffold(bar = { DiaryTopBar(stringResource(Res.string.export_top), onBack = onBack) }, modifier = modifier) { top ->
+        Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxSize()) {
             DiaryActionScroll(
                 bottom = {
                     DiaryButton(
@@ -378,7 +376,8 @@ fun ExportScreen(
                         size = DiaryButtonSize.XLarge,
                         enabled = !busy && (count ?: 0) > 0
                     )
-                }
+                },
+                top = top
             ) {
                 Preview(
                     choice,
@@ -602,8 +601,8 @@ private fun DecoratedBook(cover: ExportCover, title: String, accent: Color, samp
     DiaryBookStack(
         cover = { ExportCoverArt(cover, title, accent, spine = true, Modifier.fillMaxSize()) },
         page = {
-            DiaryDecoratedPage(sample.decorated, cover.title.ifBlank { title }, accent, family) { index ->
-                sample.moods.getOrNull(index)?.let { DiaryPaperColors { MoodFace(it, DiaryIconSize.i12) } }
+            DiaryDecoratedPage(sample.decorated, cover.title.ifBlank { title }, accent, family) { index, size ->
+                sample.moods.getOrNull(index)?.let { DiaryPaperColors { FramedMoodFace(it, size) } }
             }
         }
     )
@@ -618,7 +617,7 @@ private fun DecoratePlusSheet(onPlus: () -> Unit, onDismiss: () -> Unit, book: @
         description = stringResource(Res.string.export_decorate_plus_body),
         art = {
             Box(
-                Modifier.fillMaxWidth().clip(DiaryShapes.r20).background(DiaryTheme.colors.sunken).padding(vertical = DiarySpacing.x8),
+                Modifier.fillMaxWidth().clip(DiaryShapes.r20).background(DiaryTheme.colors.sheetPanel).padding(vertical = DiarySpacing.x8),
                 contentAlignment = Alignment.Center
             ) { Box(Modifier.scaled(SHEET_BOOK_SCALE)) { book() } }
         }
@@ -735,50 +734,48 @@ fun ExportDoneScreen(
     modifier: Modifier = Modifier
 ) {
     val file = done.file
-    Column(
-        modifier.fillMaxSize().background(DiaryTheme.colors.canvas).statusBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        DiaryTopBar(stringResource(Res.string.export_top), onBack = onBack)
-        DiaryActionScroll(
-            bottom = {
-                DiaryButton(
-                    stringResource(if (done.saved == null) Res.string.export_save else Res.string.export_saved),
-                    onSave,
-                    Modifier.fillMaxWidth(),
-                    size = DiaryButtonSize.XLarge,
-                    enabled = !busy && done.saved == null
+    DiaryPageScaffold(bar = { DiaryTopBar(stringResource(Res.string.export_top), onBack = onBack) }, modifier = modifier) { top ->
+        Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxSize()) {
+            DiaryActionScroll(
+                bottom = {
+                    DiaryButton(
+                        stringResource(if (done.saved == null) Res.string.export_save else Res.string.export_saved),
+                        onSave,
+                        Modifier.fillMaxWidth(),
+                        size = DiaryButtonSize.XLarge,
+                        enabled = !busy && done.saved == null
+                    )
+                    DiaryButton(
+                        stringResource(Res.string.export_share),
+                        onShare,
+                        Modifier.fillMaxWidth(),
+                        kind = DiaryButtonKind.Secondary,
+                        size = DiaryButtonSize.XLarge
+                    )
+                },
+                top = top,
+                gap = DiarySpacing.x2
+            ) {
+                // 진행 화면과 머리 자리를 맞춰 바뀔 때 튀지 않게
+                Spacer(Modifier.height(DiarySpacing.x14 - DiarySpacing.x6))
+                DiaryResultHeader(
+                    DiaryIcons.CircleCheck,
+                    stringResource(if (file.format == ExportFormat.PDF) Res.string.export_done_pdf else Res.string.export_done_text)
                 )
-                DiaryButton(
-                    stringResource(Res.string.export_share),
-                    onShare,
-                    Modifier.fillMaxWidth(),
-                    kind = DiaryButtonKind.Secondary,
-                    size = DiaryButtonSize.XLarge
+                DiaryNoteBox(
+                    listOfNotNull(
+                        DiaryNote(DiaryIcons.Download, file.name, savedText(done)),
+                        file.skippedPhotos.takeIf { it > 0 }?.let {
+                            DiaryNote(
+                                DiaryIcons.ImageOff,
+                                pluralStringResource(Res.plurals.export_skipped_photos, it, it.grouped()),
+                                stringResource(Res.string.export_skipped_photos_body)
+                            )
+                        }
+                    ),
+                    Modifier.padding(horizontal = LocalScreenGutter.current)
                 )
-            },
-            modifier = Modifier.widthIn(max = DiaryWriteSize.settingsMax),
-            gap = DiarySpacing.x2
-        ) {
-            // 진행 화면과 머리 자리를 맞춰 바뀔 때 튀지 않게
-            Spacer(Modifier.height(DiarySpacing.x14 - DiarySpacing.x6))
-            DiaryResultHeader(
-                DiaryIcons.CircleCheck,
-                stringResource(if (file.format == ExportFormat.PDF) Res.string.export_done_pdf else Res.string.export_done_text)
-            )
-            DiaryNoteBox(
-                listOfNotNull(
-                    DiaryNote(DiaryIcons.Download, file.name, savedText(done)),
-                    file.skippedPhotos.takeIf { it > 0 }?.let {
-                        DiaryNote(
-                            DiaryIcons.ImageOff,
-                            pluralStringResource(Res.plurals.export_skipped_photos, it, it.grouped()),
-                            stringResource(Res.string.export_skipped_photos_body)
-                        )
-                    }
-                ),
-                Modifier.padding(horizontal = LocalScreenGutter.current)
-            )
+            }
         }
     }
 }

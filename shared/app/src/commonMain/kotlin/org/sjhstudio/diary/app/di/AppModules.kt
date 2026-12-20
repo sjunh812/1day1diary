@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.map
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import okio.SYSTEM
+import org.jetbrains.compose.resources.getString
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.core.scope.Scope
@@ -101,6 +102,8 @@ import org.sjhstudio.diary.core.datastore.PromptStore
 import org.sjhstudio.diary.core.datastore.SettingsStore
 import org.sjhstudio.diary.core.datastore.StreakStore
 import org.sjhstudio.diary.core.datastore.WelcomeStore
+import org.sjhstudio.diary.core.designsystem.resources.Res
+import org.sjhstudio.diary.core.designsystem.resources.ds_language
 import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.drive.createDriveApi
 import org.sjhstudio.diary.core.export.ExportController
@@ -131,6 +134,7 @@ import org.sjhstudio.diary.feature.backup.backupAlertText
 import org.sjhstudio.diary.feature.backup.backupFeatureModule
 import org.sjhstudio.diary.feature.backup.backupFolderText
 import org.sjhstudio.diary.feature.backup.backupReadme
+import org.sjhstudio.diary.feature.backup.fileBackupReadme
 import org.sjhstudio.diary.feature.badge.badgeFeatureModule
 import org.sjhstudio.diary.feature.calendar.calendarFeatureModule
 import org.sjhstudio.diary.feature.export.exportFeatureModule
@@ -233,8 +237,8 @@ private fun coreModule(isDebug: Boolean) = module {
             bootstrapLegacyPreview = { legacyPreview?.run() },
             afterReady = listOf({ get<ReminderRepository>().reschedule() }),
             platformWork = { getOrNull<StartupWork>()?.run() },
-            knowFont = { getOrNull<FontInstaller>()?.installedPath(it.font.id) },
-            warmFont = { getOrNull<FontWarmup>()?.warm(it.font) },
+            knowFont = { getOrNull<FontInstaller>()?.installedPath(it.fontFor(getString(Res.string.ds_language)).id) },
+            warmFont = { getOrNull<FontWarmup>()?.warm(it.fontFor(getString(Res.string.ds_language))) },
             afterOpen =
                 listOf(
                     // 탭을 처음 열 때 팁 자리가 늦게 생기지 않게 맨 먼저 읽음
@@ -460,7 +464,7 @@ private val backupModule =
             val deviceName = get<DeviceName>()
             val appInfo = get<BackupAppInfo>()
             val database = lazy { get<DiaryDatabase>() }
-            val applier = lazy { MergeApplier(database.value, { system.exists(media / it) }) }
+            val applier = lazy { MergeApplier(database.value, system, media) }
             val legacy = lazy { LegacyBackupImporter(database.value, drive, copier, system, work) }
             val bridge = get<BackupSettingsBridge>()
             val applyBackup: suspend (ManifestSettings) -> Unit = bridge::apply
@@ -485,7 +489,7 @@ private val backupModule =
                             mediaDir = media,
                             workDir = work,
                             app = appInfo,
-                            readme = { backupReadme() },
+                            readme = { fileBackupReadme() },
                             settings = { bridge.current() }
                         )
                     },
@@ -499,7 +503,7 @@ private val backupModule =
                             fileSystem = system,
                             rootDir = work,
                             currentSettings = { bridge.current() },
-                            applySettings = applyBackup,
+                            applySettings = bridge::rollback,
                             arriving = { get<BadgeRepository>().restoring(it) }
                         )
                     },

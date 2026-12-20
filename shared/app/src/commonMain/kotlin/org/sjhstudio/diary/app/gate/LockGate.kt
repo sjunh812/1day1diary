@@ -41,7 +41,11 @@ private const val APP_CONTENT = "app"
  * [authenticator]는 시험에서 시스템 인증 창 대신 대역을 넣는 자리
  */
 @Composable
-fun LockGate(authenticator: DeviceAuthenticator = rememberDeviceAuthenticator(), content: @Composable () -> Unit) {
+fun LockGate(
+    modifier: Modifier = Modifier,
+    authenticator: DeviceAuthenticator = rememberDeviceAuthenticator(),
+    content: @Composable () -> Unit
+) {
     val controller = koinInject<LockController>()
     val startup = koinInject<Startup>()
     val startupState by startup.state.collectAsStateWithLifecycle()
@@ -55,7 +59,7 @@ fun LockGate(authenticator: DeviceAuthenticator = rememberDeviceAuthenticator(),
     LaunchedEffect(startupState) { (startupState as? StartupState.Ready)?.let { controller.onColdStart(it.lock) } }
     LaunchedEffect(controller) { controller.watchForeground() }
 
-    Box(Modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {
+    Box(modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {
         when (state) {
             // 시작 단계가 잠금을 읽기 전에는 아무것도 그리지 않음(스플래시가 덮고 있음)
             LockState.Starting -> Unit
@@ -69,7 +73,7 @@ fun LockGate(authenticator: DeviceAuthenticator = rememberDeviceAuthenticator(),
                     resetting = state is LockState.Resetting,
                     biometricEnabled = lock.biometricEnabled,
                     returnedLocked = controller.returnedLocked,
-                    onUnlocked = controller::onUnlocked,
+                    onUnlock = controller::onUnlocked,
                     onKeyMissing = controller::onKeyMissing,
                     onKeepLock = controller::onKeepLocked,
                     onVerifyOwner = controller::onOwnerVerified,

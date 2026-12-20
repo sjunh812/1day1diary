@@ -7,24 +7,20 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -32,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -39,6 +36,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.sqrt
 import kotlinx.datetime.LocalDate
@@ -46,8 +44,11 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.diaryPageContentPadding
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
@@ -101,11 +102,12 @@ fun BadgesRoute(
     onOpen: (Badge) -> Unit,
     modifier: Modifier = Modifier,
     adSlot: @Composable (Modifier) -> Unit = {},
-    endAdSlot: @Composable (Modifier) -> Unit = {}
+    endAdSlot: @Composable (Modifier) -> Unit = {},
+    initialBadge: Badge? = null
 ) {
     val viewModel = koinViewModel<BadgesViewModel>()
     val book by viewModel.book.collectAsStateWithLifecycle()
-    BadgesScreen(book, onBack, onOpen, modifier, adSlot, endAdSlot)
+    BadgesScreen(book, onBack, onOpen, modifier, adSlot, endAdSlot, initialBadge)
 }
 
 @Composable
@@ -115,38 +117,43 @@ internal fun BadgesScreen(
     onOpen: (Badge) -> Unit,
     modifier: Modifier = Modifier,
     adSlot: @Composable (Modifier) -> Unit = {},
-    endAdSlot: @Composable (Modifier) -> Unit = {}
+    endAdSlot: @Composable (Modifier) -> Unit = {},
+    initialBadge: Badge? = null
 ) {
-    Column(modifier.fillMaxSize().background(DiaryTheme.colors.canvas).statusBarsPadding()) {
-        DiaryTopBar(title = stringResource(Res.string.badges_title), onBack = onBack)
-        if (book != null) BadgeGrid(book, onOpen, adSlot, endAdSlot)
+    DiaryPageScaffold(bar = { DiaryTopBar(title = stringResource(Res.string.badges_title), onBack = onBack) }, modifier = modifier) { top ->
+        if (book != null) BadgeGrid(book, top, onOpen, adSlot, endAdSlot, initialBadge)
     }
 }
 
 @Composable
 private fun BadgeGrid(
     book: BadgeBook,
+    top: Dp,
     onOpen: (Badge) -> Unit,
     adSlot: @Composable (Modifier) -> Unit,
-    endAdSlot: @Composable (Modifier) -> Unit
+    endAdSlot: @Composable (Modifier) -> Unit,
+    initialBadge: Badge?
 ) {
     val gutter = LocalScreenGutter.current
-    // 마지막 줄이 시스템 내비게이션에 가리지 않게 아래를 비움
-    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + DiarySpacing.x6
     val today = rememberToday()
     // 칸마다 만들지 않게 격자에서 한 번
     val formats = CellFormats(rememberDiaryDateFormat(), rememberDiaryCountFormat())
+    val groups = remember(book.badges) { book.badges.groupBy { it.badge.group } }
+    val start = remember(groups, initialBadge) { badgeGridStart(groups, initialBadge) }
+    val grid = rememberLazyGridState(initialFirstVisibleItemIndex = start)
+    DiaryPageEdge(grid)
     Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(DiaryBadgeSize.gridCellMin),
+            state = grid,
+            columns = GridCells.Adaptive(DiaryBadgeSize.gridCellMin * LocalDensity.current.fontScale.coerceIn(1f, MAX_CELL_SCALE)),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = gutter, end = gutter, bottom = bottom)
+            contentPadding = diaryPageContentPadding(top, horizontal = gutter, bottom = DiarySpacing.x6)
         ) {
             item(key = "heading", span = { GridItemSpan(maxLineSpan) }, contentType = "heading") { Heading(book) }
             BadgeGroup.entries.forEachIndexed { index, group ->
                 // 숨은 배지까지 내려야 보이지 않게 계절 다음에 둠. 광고가 없으면 여백도 없게 묶음 제목과 한 칸
                 val adAbove = BadgeGroup.entries.getOrNull(index - 1) == BadgeGroup.SEASON
-                badgeGroup(book, group, first = index == 0, today, formats, onOpen) {
+                badgeGroup(groups[group].orEmpty(), group, first = index == 0, today, formats, onOpen) {
                     if (adAbove) {
                         adSlot(
                             Modifier.padding(top = DiaryBadgeSize.groupGap - DiaryBadgeSize.cellBottom, bottom = DiaryBadgeSize.cellBottom)
@@ -186,8 +193,20 @@ private fun Heading(book: BadgeBook) {
     }
 }
 
+internal fun badgeGridStart(groups: Map<BadgeGroup, List<BadgeView>>, target: Badge?): Int {
+    if (target == null) return 0
+    val offset = groups[target.group].orEmpty().indexOfFirst { it.badge == target }
+    var index = 1 // 목록 제목
+    for (group in BadgeGroup.entries) {
+        index++ // 묶음 제목과 광고는 한 칸을 쓴다.
+        if (group == target.group) break
+        index += groups[group].orEmpty().size
+    }
+    return if (offset < 0) 0 else index + offset
+}
+
 private fun LazyGridScope.badgeGroup(
-    book: BadgeBook,
+    views: List<BadgeView>,
     group: BadgeGroup,
     first: Boolean,
     today: LocalDate,
@@ -195,7 +214,6 @@ private fun LazyGridScope.badgeGroup(
     onOpen: (Badge) -> Unit,
     above: @Composable () -> Unit
 ) {
-    val views = book.badges.filter { it.badge.group == group }
     item(key = "group:${group.name}", span = { GridItemSpan(maxLineSpan) }, contentType = "group") {
         Column {
             above()
@@ -274,7 +292,7 @@ private fun BadgeCell(view: BadgeView, today: LocalDate, formats: CellFormats, o
                     Modifier
                         .offset(x = half + along - dotHalf, y = half - along - dotHalf)
                         .size(DiaryBadgeSize.freshDot)
-                        .background(colors.accent, DiaryShapes.full)
+                        .background(colors.accentOnGlass, DiaryShapes.full)
                 )
             }
         }
@@ -286,7 +304,8 @@ private fun BadgeCell(view: BadgeView, today: LocalDate, formats: CellFormats, o
                 detail.orEmpty(),
                 style = typography.micro.copy(color = colors.textSecondary, textAlign = TextAlign.Center, lineBreak = LineBreak.Heading),
                 minLines = 2,
-                maxLines = 2,
+                maxLines = NAME_LINES,
+                autoSize = shrinkToFit(typography.micro),
                 overflow = TextOverflow.Ellipsis
             )
             return@Column
@@ -356,6 +375,7 @@ internal val BadgeGroup.title: StringResource
 
 /** 모음 칸 이름 줄 수. 긴 언어 큰 글자까지 */
 private const val NAME_LINES = 3
+private const val MAX_CELL_SCALE = 1.5f
 
 /** 모음 칸이 나눠 쓰는 형식기 */
 @Immutable

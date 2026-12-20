@@ -38,16 +38,17 @@ fun Draft.canSave(hasText: Boolean = toPlainText(bodyHtml).isNotBlank()): Boolea
 class DefaultDraftRepository(
     private val db: DiaryDatabase,
     private val photos: PhotoStore,
-    private val clock: Clock = Clock.System,
+    clock: Clock = Clock.System,
     /**
      * 한 편에 새로 붙일 수 있는 사진 수
      * 지금 요금제를 따름
      * 재설치 직후처럼 요금제를 아직 모르면 알 때까지 잠깐 기다림
      */
     private val photoLimit: suspend () -> Int = { PhotoLimit.FREE }
-) : DraftRepository {
+) : DraftRepository,
+    DraftReader by RoomDraftReader(db, clock) {
     private val drafts get() = db.draftDao()
-    private val entries get() = db.entryDao()
+    private val edits = DraftEntries(db, clock)
     private val media get() = db.mediaDao()
 
     /**
@@ -62,27 +63,7 @@ class DefaultDraftRepository(
         return lock.withLock { block() }
     }
 
-    override fun draft(key: DraftKey): Flow<Draft?> =
-        combine(drafts.observe(key.value), drafts.observeMedia(key.value)) { draft, rows -> draft?.asModel(rows) }
-
-    override suspend fun recentPlaces(): List<String> = db.entryDao().recentPlaces(RECENT_PLACES)
-
-    override suspend fun latestNew(): Draft? = drafts.latestNew()?.let { it.asModel(drafts.media(it.key)) }
-
-    override suspend fun openEdit(entryId: String): OpenedEdit? =
-        drafts.openEdit(entryId, clock.now().toEpochMilliseconds(), entries, media)?.let { opened ->
-            OpenedEdit(opened.draft.asModel(opened.media), opened.resumed, opened.draft.entryChanged)
-        }
-
-    override suspend fun matchesEntry(key: DraftKey.Edit): Boolean = inOrder(key) {
-        val draft = drafts.get(key.value) ?: return@inOrder true
-        val old = entries.get(key.entryId) ?: return@inOrder false
-        val photosChanged = photosChanged(key, media.forEntry(old.id))
-        !photosChanged && draft.toEntry(old.id, old, clock.now().toEpochMilliseconds(), photosChanged = false) == old
-    }
-
-    private suspend fun photosChanged(key: DraftKey, oldMedia: List<MediaEntity>): Boolean =
-        drafts.media(key.value).map { it.sha256 } != oldMedia.filter { it.isEditable }.map { it.sha256 }
+    override suspend fun matchesEntry(key: DraftKey.Edit): Boolean = inOrder(key) { edits.matchesEntry(key) }
 
     // 저장과 지우기 사이에 끼어 저장한 일기의 임시 저장본이 되살아나지 않게 같은 줄에 세움
     override suspend fun save(draft: Draft) = inOrder(draft.key) { drafts.upsert(draft.asEntity()) }
@@ -140,26 +121,63 @@ class DefaultDraftRepository(
 
     override suspend fun reorderPhotos(key: DraftKey, order: List<Int>) = inOrder(key) { drafts.reorderMedia(key.value, order) }
 
+    override suspend fun commit(key: DraftKey): String = inOrder(key) { edits.commit(key) }
+
+    override suspend fun discard(key: DraftKey) = inOrder(key) { drafts.delete(key.value) }
+}
+
+private class RoomDraftReader(private val db: DiaryDatabase, private val clock: Clock) : DraftReader {
+    private val drafts get() = db.draftDao()
+    private val entries get() = db.entryDao()
+    private val media get() = db.mediaDao()
+
+    override fun draft(key: DraftKey): Flow<Draft?> =
+        combine(drafts.observe(key.value), drafts.observeMedia(key.value)) { draft, rows -> draft?.asModel(rows) }
+
+    override suspend fun recentPlaces(): List<String> = db.entryDao().recentPlaces(RECENT_PLACES)
+
+    override suspend fun latestNew(): Draft? = drafts.latestNew()?.let { it.asModel(drafts.media(it.key)) }
+
+    override suspend fun openEdit(entryId: String): OpenedEdit? =
+        drafts.openEdit(entryId, clock.now().toEpochMilliseconds(), entries, media)?.let { opened ->
+            OpenedEdit(opened.draft.asModel(opened.media), opened.resumed, opened.draft.entryChanged)
+        }
+}
+
+private class DraftEntries(private val db: DiaryDatabase, private val clock: Clock) {
+    private val drafts get() = db.draftDao()
+    private val entries get() = db.entryDao()
+    private val media get() = db.mediaDao()
+
+    suspend fun matchesEntry(key: DraftKey.Edit): Boolean {
+        val draft = drafts.get(key.value) ?: return true
+        return entries.get(key.entryId)?.let { old ->
+            val photosChanged = photosChanged(key, media.forEntry(old.id))
+            !photosChanged && draft.toEntry(old.id, old, clock.now().toEpochMilliseconds(), photosChanged = false) == old
+        } ?: false
+    }
+
+    private suspend fun photosChanged(key: DraftKey, oldMedia: List<MediaEntity>): Boolean =
+        drafts.media(key.value).map { it.sha256 } != oldMedia.filter { it.isEditable }.map { it.sha256 }
+
     // 읽기부터 쓰기까지 한 트랜잭션. 그사이 복원 합치기가 바꾼 일기를 덮어쓰지 않게
     @OptIn(ExperimentalUuidApi::class)
-    override suspend fun commit(key: DraftKey): String = inOrder(key) {
-        db.withWriteTransaction {
-            val draft = requireNotNull(drafts.get(key.value)) { "임시 저장본이 없다" }
-            val rows = drafts.media(key.value)
-            val now = clock.now().toEpochMilliseconds()
-            // 복원으로 일기가 사라졌어도 쓴 글은 새 일기로 남김
-            val old = (key as? DraftKey.Edit)?.let { entries.get(it.entryId) }
-            val oldMedia = old?.let { media.forEntry(it.id) }.orEmpty()
-            val photosChanged = photosChanged(key, oldMedia)
-            val id = old?.id ?: Uuid.random().toString()
-            val entry = draft.toEntry(id, old, now, photosChanged)
-            val edited = entry != old || photosChanged
-            if (old != null && draft.entryChanged && edited) {
-                keepBoth(key, draft, rows, old, now)
-            } else {
-                drafts.commit(key.value, entry, mediaRows(id, rows, oldMedia, now), entries, media)
-                id
-            }
+    suspend fun commit(key: DraftKey): String = db.withWriteTransaction {
+        val draft = requireNotNull(drafts.get(key.value)) { "임시 저장본이 없다" }
+        val rows = drafts.media(key.value)
+        val now = clock.now().toEpochMilliseconds()
+        // 복원으로 일기가 사라졌어도 쓴 글은 새 일기로 남김
+        val old = (key as? DraftKey.Edit)?.let { entries.get(it.entryId) }
+        val oldMedia = old?.let { media.forEntry(it.id) }.orEmpty()
+        val photosChanged = photosChanged(key, oldMedia)
+        val id = old?.id ?: Uuid.random().toString()
+        val entry = draft.toEntry(id, old, now, photosChanged)
+        val edited = entry != old || photosChanged
+        if (old != null && draft.entryChanged && edited) {
+            keepBoth(key, draft, rows, old, now)
+        } else {
+            drafts.commit(key.value, entry, mediaRows(id, rows, oldMedia, now), entries, media)
+            id
         }
     }
 
@@ -241,8 +259,6 @@ class DefaultDraftRepository(
         val fixed = old.filter { it.status != MediaStatus.NORMAL.id }.mapIndexed { index, row -> row.copy(sortOrder = rows.size + index) }
         return kept + fixed
     }
-
-    override suspend fun discard(key: DraftKey) = inOrder(key) { drafts.delete(key.value) }
 }
 
 private const val RECENT_PLACES = 6

@@ -5,17 +5,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
@@ -43,6 +39,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import com.mohamedrejeb.richeditor.model.RichTextState
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -108,22 +105,10 @@ internal class WriteTools(
         checklistWaiting: Boolean = false
     ) {
         var palette by remember { mutableStateOf<PaletteKind?>(null) }
-        val theme = DiaryTheme.colors
-        Column(modifier.fillMaxWidth().background(theme.canvas), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().height(DiarySpacing.hairline).background(theme.line))
-            Row(
-                Modifier
-                    .widthIn(max = DiaryWriteSize.bodyMax)
-                    .fillMaxWidth()
-                    .height(DiaryWriteSize.toolbar)
-                    .padding(horizontal = DiarySpacing.x1),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5)
-            ) {
-                when (val open = palette) {
-                    null -> Tools(onPhoto, onCamera, photoWaiting, checklistWaiting) { palette = it }
-                    else -> Palette(open) { palette = null }
-                }
+        DiaryGlassBar(modifier.fillMaxWidth().height(DiaryWriteSize.toolbar), spacing = DiarySpacing.x0_5) {
+            when (val open = palette) {
+                null -> Tools(onPhoto, onCamera, photoWaiting, checklistWaiting) { palette = it }
+                else -> Palette(open) { palette = null }
             }
         }
     }
@@ -297,7 +282,7 @@ internal fun RichTextState.changeChecklistLines(change: (text: String, start: In
     val edits = change(toText(), picked.min, picked.max)
     if (edits.isEmpty()) return false
     edits.forEach { applyEdit(it) }
-    selection = TextRange(Checklist.shifted(picked.start, edits), Checklist.shifted(picked.end, edits))
+    selection = TextRange(ChecklistEdit.shifted(picked.start, edits), ChecklistEdit.shifted(picked.end, edits))
     return true
 }
 

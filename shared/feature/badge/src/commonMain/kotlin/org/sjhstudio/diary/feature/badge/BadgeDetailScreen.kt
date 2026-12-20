@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -46,6 +45,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryProgressBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryValueLine
@@ -123,15 +124,16 @@ internal fun BadgeDetailScreen(
 ) {
     val view = state?.book?.get(state.badge)
     val unknown = view != null && view.badge.hidden && !view.earned
-    Box(modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {
+    DiaryPageScaffold(bar = { DiaryTopBar(title = "", onBack = onBack) }, modifier = modifier) { top ->
         if (view != null) {
             Box(Modifier.fillMaxWidth().height(DiaryBadgeSize.heroGlow).badgeGlow(if (unknown) UnknownBadgeTint else view.badge.tint))
         }
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            DiaryTopBar(title = "", onBack = onBack)
+        Column(Modifier.fillMaxSize()) {
             if (state != null && view != null) {
+                val scroll = rememberScrollState()
+                DiaryPageEdge(scroll)
                 Column(
-                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(top = top),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     DetailBody(state, view, unknown, onOpen, onOpenEntry)

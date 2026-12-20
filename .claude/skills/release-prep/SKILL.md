@@ -53,9 +53,10 @@ am instrument -w -e class org.sjhstudio.diary.benchmarks.BaselineProfileGenerato
 
 ## 4. 고를 때 받는 글꼴
 
-개발 빌드는 APK든 번들이든 글꼴을 앱 안에 담아 바로 받아진다(`composeApp/build.gradle.kts` debug 자산). 출시 경로(`fonts/<id>`, Play 필요할 때 설치 모듈)는 출시 빌드를 본뜨고 시험 광고만 받는 `benchmarkRelease` 번들로 시험한다.
+개발용과 측정용 APK는 추가 글꼴을 모두 포함한다. 실기기에 직접 설치할 때는 `./gradlew :composeApp:assembleBenchmarkRelease`를 쓴다.
+Google Play에서 글꼴을 받는 과정을 시험할 때만 아래 옵션을 쓴다. 이때는 추가 글꼴이 별도 모듈에만 들어간다.
 
-1. `./gradlew :composeApp:bundleBenchmarkRelease`로 번들을 만든다.
+1. `./gradlew :composeApp:bundleBenchmarkRelease -PtestPlayFontDelivery=true`로 번들을 만든다.
 2. bundletool `build-apks --local-testing --connected-device --device-id=<에뮬레이터>`와 `install-apks`로 깐다. 개발 키로 서명돼 개발·측정 빌드 위에 덮어 깔린다.
 3. 받지 않은 글꼴을 골라 미리보기가 바뀌고 logcat에 `Split '<id>' installation emulated`가 찍히는지 본다.
 4. bundletool은 AGP와 같은 1.18.3을 쓴다(`--aapt2`에 SDK build-tools의 aapt2). Gradle 캐시의 jar는 의존성이 빠져 혼자 돌지 않으니 guava, protobuf, kotlin-stdlib, ddmlib 같은 의존성 jar를 클래스패스에 함께 넣고 `com.android.tools.build.bundletool.BundleToolMain`으로 부른다.

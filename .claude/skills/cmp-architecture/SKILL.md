@@ -56,7 +56,7 @@ disable-model-invocation: false
 
 - 화면 상태는 불변 `data class <화면>UiState` 하나, `StateFlow`로 내보낸다. 화면은 상태를 그리고 행동을 함수로 올려 보낸다.
 - 흐름은 `stateInSafely(scope, SharingStarted.WhileSubscribed(5_000), 처음 값)`. 맨 `viewModelScope.launch`, `stateIn`은 `coroutineSafetyCheck`가 막는다.
-- 읽기·곁일은 `launchSafely`, 사용자가 누른 쓰기는 `launchWrite`(`shared/core/ui/SafeCoroutines.kt`).
+- 읽기·곁일은 `launchSafely`, 사용자가 누른 쓰기는 `launchWrite`(`shared/core/ui/src/commonMain/kotlin/org/sjhstudio/diary/core/ui/SafeCoroutines.kt`).
 - 한 번만 일어날 일(닫기, 안내 한 줄)은 `Channel(BUFFERED)` + `receiveAsFlow`. 상태에 플래그로 두지 않는다.
 - 예상되는 실패(공간 부족, 네트워크, DB 읽기)는 저장소가 결과로 돌려준다. 화면 모델은 그 결과로 상태를 정한다.
 - 상태의 주인은 하나다. 같은 값을 화면과 화면 모델이 따로 들지 않는다. 증상만 막는 플래그를 덧대지 않는다.

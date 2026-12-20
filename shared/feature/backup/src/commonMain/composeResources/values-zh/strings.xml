@@ -227,7 +227,8 @@
     <string name="file_read_no_space_plain">空間不足，無法開啟這個檔案。請釋放一些空間後再試一次。</string>
     <string name="file_read_needs_update">請更新 App 以還原這份備份。</string>
     <string name="file_saved_title">已儲存檔案</string>
-    <string name="file_saved_body">移到新裝置後，請點「從檔案還原」。</string>
+    <string name="file_saved_body">請不要解壓縮，直接保留原檔。還原時，請點「從檔案還原」並選擇這個檔案。</string>
+    <string name="file_readme_body">日記文字在 snapshot.db，照片在 media 資料夾。還原時需要解壓縮前的 zip 檔案。請在 App 中點「從檔案還原」，再選擇那個檔案。\n\nYour diary text is in snapshot.db and your photos are in the media folder. To restore, you need the original zip file from before it was unzipped. In the app, tap Restore from a file and choose that zip file.</string>
     <string name="file_done">確定</string>
     <string name="file_name">1日1日記-備份-%1$s</string>
     <string name="backup_group_backup">備份</string>

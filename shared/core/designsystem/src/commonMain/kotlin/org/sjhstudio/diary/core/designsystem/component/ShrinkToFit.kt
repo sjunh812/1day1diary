@@ -2,6 +2,8 @@ package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -14,6 +16,15 @@ import androidx.compose.ui.unit.TextUnit
  * 줄여도 안 들어가면 말줄임과 함께 써서 잘린 것을 보임
  */
 fun shrinkToFit(style: TextStyle, minScale: Float = MIN_SCALE): TextAutoSize = ShrinkToFit(style.fontSize, minScale)
+
+/** 한 줄로 고정한 칸에서 글자뿐 아니라 줄 높이도 함께 맞춤 */
+@Composable
+fun TextStyle.fixedLabelStyle(): TextStyle {
+    val scale = (MAX_LABEL_SCALE / LocalDensity.current.fontScale).coerceAtMost(1f)
+    return if (scale == 1f) this else copy(fontSize = fontSize * scale, lineHeight = lineHeight * scale)
+}
+
+private const val MAX_LABEL_SCALE = 1.3f
 
 // 큰 크기부터 재어 처음 들어가는 크기를 씀
 // TextAutoSize.StepBased는 말줄임 여부만 보는데, iOS는 말줄임된 줄도 아니라고 답해 글자가 줄지 않음

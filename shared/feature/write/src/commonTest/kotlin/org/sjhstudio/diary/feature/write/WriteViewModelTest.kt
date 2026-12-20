@@ -233,7 +233,7 @@ class WriteViewModelTest {
         val editor = FakeEditor(vm)
 
         editor.type("<p>마지막 글자</p>")
-        vm.detachEditor()
+        vm.editor.detachEditor()
         editor.text = "<p>사라진 편집기</p>"
         advanceUntilIdle()
 
@@ -272,11 +272,11 @@ class WriteViewModelTest {
         editor.type("<p>새 글</p>")
         advanceUntilIdle()
 
-        vm.onBodyLoaded("<p>편집기 모양</p>")
+        vm.editor.onBodyLoaded("<p>편집기 모양</p>")
         editor.type("<p>편집기 모양</p>")
         advanceUntilIdle()
 
-        assertEquals("<p>새 글</p>", vm.currentBody())
+        assertEquals("<p>새 글</p>", vm.editor.currentBody())
     }
 
     @Test
@@ -311,9 +311,9 @@ class WriteViewModelTest {
         val vm = vm(FakeDraftRepository())
         advanceUntilIdle()
 
-        vm.selectMood(Mood.GOOD)
+        vm.fields.selectMood(Mood.GOOD)
         assertTrue(vm.state.value.canSave)
-        vm.selectMood(Mood.GOOD)
+        vm.fields.selectMood(Mood.GOOD)
         assertNull(vm.state.value.mood)
         assertFalse(vm.state.value.canSave)
     }
@@ -480,11 +480,14 @@ class WriteViewModelTest {
         advanceUntilIdle()
         assertEquals("쓰던 글", vm.state.value.resume?.preview)
 
-        vm.continueDraft()
+        assertFalse(vm.state.value.startsWriting)
+        vm.opening.continueDraft()
         advanceUntilIdle()
 
+        assertFalse(vm.state.value.startsWriting)
+        assertTrue(vm.state.value.canDiscard)
         assertNull(vm.state.value.resume)
-        assertEquals("<p>쓰던 글</p>", vm.currentBody())
+        assertEquals("<p>쓰던 글</p>", vm.editor.currentBody())
         assertEquals(1, vm.state.value.bodyVersion)
     }
 
@@ -499,11 +502,11 @@ class WriteViewModelTest {
         val events = events(vm)
         advanceUntilIdle()
 
-        vm.leaveOffer()
+        vm.opening.leaveOffer()
         advanceUntilIdle()
 
         assertEquals(listOf<WriteEvent>(WriteEvent.Closed(keptDraft = false)), events)
-        assertEquals("", vm.currentBody())
+        assertEquals("", vm.editor.currentBody())
         assertEquals(0, vm.state.value.bodyVersion)
         assertEquals("<p>쓰던 글</p>", repository.latestNew()?.bodyHtml)
     }
@@ -515,7 +518,9 @@ class WriteViewModelTest {
         val vm = vm(repository)
         advanceUntilIdle()
 
-        vm.startFresh()
+        vm.opening.startFresh()
+        assertTrue(vm.state.value.startsWriting)
+        assertFalse(vm.state.value.canDiscard)
         val editor = FakeEditor(vm)
         editor.type("<p>새 글</p>")
         advanceUntilIdle()
@@ -530,7 +535,7 @@ class WriteViewModelTest {
         val vm = vm(repository)
         advanceUntilIdle()
 
-        vm.discardOffered()
+        vm.opening.discardOffered()
         advanceUntilIdle()
 
         assertNull(vm.state.value.resume)
@@ -588,10 +593,10 @@ class WriteViewModelTest {
             FakeDraftRepository(listOf(draft(mood = Mood.GOOD).copy(weather = Weather.RAIN, weatherAutoFilled = true)))
         val vm = vm(repository)
         advanceUntilIdle()
-        vm.continueDraft()
+        vm.opening.continueDraft()
         advanceUntilIdle()
 
-        vm.setDate(LocalDate(2026, 10, 30))
+        vm.fields.setDate(LocalDate(2026, 10, 30))
 
         assertNull(vm.state.value.weather)
         assertEquals(Mood.GOOD, vm.state.value.mood)
@@ -602,8 +607,8 @@ class WriteViewModelTest {
         val vm = vm(FakeDraftRepository())
         advanceUntilIdle()
 
-        vm.selectWeather(Weather.RAIN)
-        vm.setDate(LocalDate(2026, 10, 30))
+        vm.fields.selectWeather(Weather.RAIN)
+        vm.fields.setDate(LocalDate(2026, 10, 30))
 
         assertEquals(Weather.RAIN, vm.state.value.weather)
     }
@@ -614,13 +619,13 @@ class WriteViewModelTest {
         val vm = vm(repository)
         advanceUntilIdle()
 
-        vm.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
         advanceUntilIdle()
         assertEquals(1, vm.state.value.photos.size)
         assertTrue(vm.state.value.canSave)
 
         repository.nextAddResult = AddPhotosResult.LimitReached(10, canUpgrade = true, added = 0)
-        vm.addPhotos(listOf(PickedImage { byteArrayOf(2) }))
+        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(2) }))
         advanceUntilIdle()
         assertIs<PhotoNotice.Limit>(vm.state.value.photoNotice)
         assertTrue(vm.state.value.canSave)
@@ -631,7 +636,7 @@ class WriteViewModelTest {
         val vm = vm(FakeDraftRepository())
         advanceUntilIdle()
 
-        vm.setPlace("가".repeat(40))
+        vm.fields.setPlace("가".repeat(40))
 
         assertEquals(30, vm.state.value.placeName.length)
     }
@@ -641,7 +646,7 @@ class WriteViewModelTest {
         val vm = vm(FakeDraftRepository())
         advanceUntilIdle()
 
-        vm.setPlace("가".repeat(29) + "😀")
+        vm.fields.setPlace("가".repeat(29) + "😀")
 
         assertEquals("가".repeat(29), vm.state.value.placeName)
     }
@@ -651,7 +656,7 @@ class WriteViewModelTest {
         val vm = vm(FakeDraftRepository())
         advanceUntilIdle()
 
-        vm.photoPickFailed()
+        vm.picks.photoPickFailed()
 
         assertEquals(PhotoNotice.Unreadable, vm.state.value.photoNotice)
     }
@@ -661,7 +666,7 @@ class WriteViewModelTest {
         val repository = FakeDraftRepository()
         val vm = vm(repository)
         advanceUntilIdle()
-        vm.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
         advanceUntilIdle()
 
         val editor = FakeEditor(vm)
@@ -678,7 +683,7 @@ class WriteViewModelTest {
         val viewModel = testWriteViewModel(WriteTarget.New(), FakeDraftRepository(), clock, TimeZone.UTC, places = finder)
         advanceUntilIdle()
 
-        viewModel.findPlace()
+        viewModel.positioning.findPlace()
         advanceUntilIdle()
 
         assertEquals(PlaceLocating.Done(PlaceLookup.Found("마포구 망원동", SPOT)), viewModel.state.value.locating)
@@ -692,20 +697,20 @@ class WriteViewModelTest {
         val viewModel = testWriteViewModel(WriteTarget.New(), FakeDraftRepository(), clock, TimeZone.UTC, places = finder)
         advanceUntilIdle()
         val names = mutableListOf<String>()
-        val sheet = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.placeFound.toList(names) }
+        val sheet = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.positioning.placeFound.toList(names) }
 
-        viewModel.findPlace()
+        viewModel.positioning.findPlace()
         advanceUntilIdle()
         assertEquals(listOf("마포구 망원동"), names)
 
         sheet.cancel()
         val redrawn = mutableListOf<String>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.placeFound.toList(redrawn) }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.positioning.placeFound.toList(redrawn) }
         advanceUntilIdle()
         assertEquals(emptyList(), redrawn)
 
         // 같은 곳을 다시 찾으면 다시 넣음
-        viewModel.findPlace()
+        viewModel.positioning.findPlace()
         advanceUntilIdle()
         assertEquals(listOf("마포구 망원동"), redrawn)
     }
@@ -716,12 +721,12 @@ class WriteViewModelTest {
         val finder = OnePlace(PlaceLookup.Found("마포구 망원동", SPOT))
         val viewModel = testWriteViewModel(WriteTarget.New(), FakeDraftRepository(), clock, TimeZone.UTC, places = finder)
         advanceUntilIdle()
-        viewModel.findPlace()
+        viewModel.positioning.findPlace()
         advanceUntilIdle()
-        viewModel.stopFindingPlace()
+        viewModel.positioning.stopFindingPlace()
 
         val names = mutableListOf<String>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.placeFound.toList(names) }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.positioning.placeFound.toList(names) }
         advanceUntilIdle()
         assertEquals(emptyList(), names)
     }
@@ -741,13 +746,13 @@ class WriteViewModelTest {
         val viewModel = testWriteViewModel(WriteTarget.New(), FakeDraftRepository(), clock, TimeZone.UTC, places = finder)
         advanceUntilIdle()
 
-        viewModel.findPlace()
-        viewModel.findPlace()
+        viewModel.positioning.findPlace()
+        viewModel.positioning.findPlace()
         advanceUntilIdle()
         assertEquals(PlaceLocating.Finding, viewModel.state.value.locating)
         assertEquals(1, finder.calls)
 
-        viewModel.stopFindingPlace()
+        viewModel.positioning.stopFindingPlace()
         advanceUntilIdle()
         assertEquals(PlaceLocating.Idle, viewModel.state.value.locating)
     }

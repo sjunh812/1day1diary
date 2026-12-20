@@ -33,7 +33,9 @@ data class DiaryColors(
     val selected: Color,
     /** 구분선 */
     val line: Color,
-    /** 시트 손잡이 */
+    /** 유리 메뉴와 시트의 구분선 */
+    val modalLine: Color,
+    /** 밝은 시트 바탕과 색 견본의 테두리 */
     val lineStrong: Color,
     /** 꾸밈(그림, 장식). 글자·버튼에는 쓰지 않음 */
     val lilac: Color,
@@ -41,6 +43,8 @@ data class DiaryColors(
     val accent: Color,
     /** 바탕 위 브랜드색 아이콘과 선(즐겨찾기 별, 고름 고리·테두리, 켜진 스위치, 입력 커서). 바탕과 3:1 */
     val accentIcon: Color,
+    /** 유리 위 브랜드색 아이콘과 글자(고른 탭, 고급 통계, Plus), 새 소식 점. 다크에서는 4.5:1까지 밝힘 */
+    val accentOnGlass: Color,
     /** 링크, 고른 글자, 체크 */
     val accentText: Color,
     /** accent 위 글자 */
@@ -89,7 +93,7 @@ data class DiaryColors(
     /** 쓰기 버튼 그림자 */
     val shadow: Color,
     /** 사진 크게 보기 바탕. 두 테마 모두 검정 */
-    val photoBackdrop: Color = Color(0xFF000000),
+    val photoBackdrop: Color = Color.Black,
     /** [onPhoto]·[photoBackdrop] 위 글자와 아이콘. 테마 색과 상관없이 흰색 */
     val onPhotoContent: Color = Color.White,
     /** 기분 15색. 면과 점으로만 쓰고 글자색으로 쓰지 않음 */
@@ -97,7 +101,11 @@ data class DiaryColors(
     /** 일기 본문 글자색(contracts/rich-text-html.md) */
     val ink: DiaryInkColors,
     /** 일기 본문 형광펜 */
-    val mark: DiaryMarkColors
+    val mark: DiaryMarkColors,
+    /** 시트 안의 카드와 입력칸 */
+    val sheetPanel: Color = sunken,
+    /** 배지와 기념일 그림 뒤에 깔리는 색 */
+    val celebrationArt: Color = surfaceCard
 )
 
 @Immutable
@@ -133,6 +141,16 @@ data class DiaryInkColors(
 @Immutable
 data class DiaryMarkColors(val yellow: Color, val green: Color, val blue: Color, val purple: Color, val pink: Color)
 
+// iOS 기본 시트와 확인창을 같은 흰 배경 위에서 비교해 정한 라이트 모드 색.
+internal val LightSheetPanel = Color(0xFFE9EBEE)
+internal val LightSheetTint = Color(0xFFF5F5F5).copy(alpha = 0.98f)
+internal val LightDialogTint = Color(0xFFF7F7F7).copy(alpha = 0.97f)
+internal val DarkModalTint = Color(0xFF242426).copy(alpha = 0.90f)
+internal val LightDialogButton = Color(0xFFEFEFEF)
+
+private val LightInk = Color(0xFF1A1C20)
+private val DarkInk = Color(0xFFF3F4F5)
+
 internal val LightDiaryColors =
     DiaryColors(
         canvas = Color(0xFFFFFFFF),
@@ -151,12 +169,14 @@ internal val LightDiaryColors =
         lilac = Color(0xFFCAA6FE),
         accent = Color(0xFF6E56CF),
         accentIcon = Color(0xFF6E56CF),
+        accentOnGlass = Color(0xFF6E56CF),
         accentText = Color(0xFF6550B9),
         toneGood = Color(0xFF6550B9),
         toneHard = Color(0xFF8F9BB3),
         toneNeutral = Color(0xFFDCDEE3),
         onAccent = Color(0xFFFFFFFF),
-        textPrimary = Color(0xFF1A1C20),
+        textPrimary = LightInk,
+        modalLine = LightInk.copy(alpha = 0.08f),
         textSecondary = Color(0xFF555D6D),
         textTertiary = Color(0xFF868B94),
         placeholder = Color(0xFFB0B3BA),
@@ -225,12 +245,14 @@ internal val DarkDiaryColors =
         lilac = Color(0xFFCAA6FE),
         accent = Color(0xFF6E56CF),
         accentIcon = Color(0xFF6E56CF),
+        accentOnGlass = Color(0xFF9987FF),
         accentText = Color(0xFFBAA7FF),
         toneGood = Color(0xFFBAA7FF),
         toneHard = Color(0xFF7D879C),
         toneNeutral = Color(0xFF4D525C),
         onAccent = Color(0xFFFFFFFF),
-        textPrimary = Color(0xFFF3F4F5),
+        textPrimary = DarkInk,
+        modalLine = DarkInk.copy(alpha = 0.12f),
         textSecondary = Color(0xFFDCDEE3),
         textTertiary = Color(0xFFB0B3BA),
         placeholder = Color(0xFF868B94),
@@ -286,11 +308,13 @@ internal val DarkDiaryColors =
 internal fun DiaryColors.withBrand(brand: BrandTokens): DiaryColors = copy(
     accent = brand.accent,
     accentIcon = brand.accentIcon,
+    accentOnGlass = brand.accentOnGlass,
     onAccent = brand.onAccent,
     accentText = brand.accentText,
     toneGood = brand.accentText,
     selected = brand.selected,
     surfaceCard = brand.surfaceCard,
+    celebrationArt = brand.surfaceCard,
     paper = brand.paper,
     envelopeBody = brand.envelopeBody,
     envelopeFlap = brand.envelopeFlap,

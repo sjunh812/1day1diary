@@ -43,10 +43,10 @@ fun BackupFoundPrompt(onRestoreEntry: (String) -> Unit) {
     val found by viewModel.found.collectAsStateWithLifecycle()
     val failure by viewModel.connectFailure.collectAsStateWithLifecycle()
     found?.let { entry ->
-        BackupFoundSheet(entry, viewModel::skipFound) {
+        BackupFoundSheet(entry, viewModel::skipFound, onRestore = {
             viewModel.takeFound()
             onRestoreEntry(entry.snapshotName)
-        }
+        })
     }
     failure?.let { BackupConnectFailedSheet(it, viewModel::connectFailureShown) }
 }

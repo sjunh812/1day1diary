@@ -12,6 +12,8 @@ const spacing = new Set([0, 1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32
 const radii = new Set([0, 8, 10, 12, 14, 16, 20, 28, 999]);
 const types = new Set(['28/38/Bold', '22/30/Bold', '20/28/Bold', '22/28/Medium', '28/34/Regular', '17/24/SemiBold', '17/28/Regular',
   '15/22/Regular', '15/22/SemiBold', '14/20/Medium', '13/18/Regular', '13/18/Medium', '12/16/Medium',
+  // 안드로이드 하단 탭·레일 이름(`tabLabel`)
+  '11/14/Medium',
   // 합계 칸 숫자(`docs/design.md` 합계 칸)
   '22/28/SemiBold']);
 // 값을 일부러 다르게 둔 자리: 기분 묶음 이름은 첫 얼굴 선에 맞춘 계산값, 글꼴·글자 크기 견본은 그 크기를 그대로 보임,
@@ -33,6 +35,27 @@ const path = (n) => {
 const dark = (n) => {
   for (let p = n; p && p.type !== 'PAGE'; p = p.parent) if (p.name.includes('다크')) return true;
   return false;
+};
+// 공유 그림 전용 글자 스타일은 앱 글자 단계에서 제외
+const shareStyles = new Map((await figma.getLocalTextStylesAsync()).map((s) => [s.id, s.name]));
+const shareType = (n, key) => {
+  const style = shareStyles.get(n.textStyleId);
+  if (style === 'shareMark' && key === '10/14/Medium') return n.parent.name === '앱 표시';
+  return style === 'shareDate' && key === '11/16/Regular' && /^(미리보기|공유 이미지)/.test(n.parent.name);
+};
+const sheet = (n) => /^(sheet|시트|광고 안내 시트|시트\/모든 혜택)$/.test(n.name);
+const calculatedPadding = (n, side, value) => {
+  // 시트 제목은 위 12에 높이 48인 줄과 글자 28의 차이 절반을 더한 자리
+  if (sheet(n) && side === 'paddingTop') return value === 22 && n.children.some((c) => c.name === 'nav/x' && c.y === 12);
+  // 서식 도구 여덟 칸을 가운데에 배치
+  if (n.name === 'format-toolbar' && (side === 'paddingLeft' || side === 'paddingRight')) {
+    if (n.width <= 680) return value === (n.width - 8 * 44) / 2;
+    const glass = n.children.find((c) => c.name === 'glass');
+    return glass && glass.width === 680 && glass.x === (n.width - 680) / 2 &&
+      value === glass.x + 4 && n.primaryAxisAlignItems === 'CENTER' && n.itemSpacing === 2;
+  }
+  // 배지 그림 왼쪽의 투명한 여백 2.5를 뺀 값
+  return n.name === '배지 칩' && side === 'paddingLeft' && value === 11.5;
 };
 const found = {};
 const report = (kind, n, value) => {
@@ -77,23 +100,28 @@ for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended
       const left = shown[0] && shown[0].type === 'TEXT' ? 12 : 10;
       // 아이콘만 있는 칩(초기화)은 양옆 10
       const right = shown.some((c) => c.type === 'TEXT') ? 12 : 10;
-      if (n.paddingLeft !== left || n.paddingRight !== right || Math.round(n.height) !== 32) report('칩 규격', n, `${n.paddingLeft}/${n.paddingRight}`);
+      const height = n.parent.name === 'filters' ? 36 : 32;
+      if (n.paddingLeft !== left || n.paddingRight !== right || Math.round(n.height) !== height) report('칩 규격', n, `${n.paddingLeft}/${n.paddingRight} 높이 ${n.height}`);
     }
     if (main && main.name.includes('테마=') && main.name.includes('다크') !== dark(n)) report('테마가 다른 부품', n, main.name);
   }
   if (n.type === 'FRAME' && !n.id.startsWith('I') && /^(chip|button\/|btn|toggle|toast)/i.test(n.name)) report('손으로 찍은 부품', n, n.name);
   if (n.type === 'TEXT' && n.fontName !== figma.mixed && n.fontSize !== figma.mixed) {
     const key = `${n.fontSize}/${n.lineHeight.value || 'auto'}/${n.fontName.style}`;
-    if (!types.has(key)) report('글자 규격', n, key);
+    if (!types.has(key) && !shareType(n, key)) report('글자 규격', n, key);
     // 합계 칸 숫자는 `numeral` 굵기만 바꾼 값이라 글자 스타일이 따로 없음
     if (!n.textStyleId && key !== '22/28/SemiBold') report('글자 스타일 없음', n, key);
   }
-  if ('layoutMode' in n && n.layoutMode !== 'NONE') {
+  // 하단 탭 칸은 알약이 넘치는 폭을 더한 계산값(화면 20 + 7, 바 위 13 + 4)
+  if ('layoutMode' in n && n.layoutMode !== 'NONE' && n.name !== 'tab-bar') {
     // 40 넘는 값은 상단바·홈 표시줄·닫기 버튼 자리를 비우는 값이라 간격 단계로 보지 않음
-    for (const v of [n.paddingLeft, n.paddingRight, n.paddingTop, n.paddingBottom]) if (v <= 40 && !spacing.has(v)) report('안쪽 여백', n, v);
+    for (const side of ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom']) {
+      const v = n[side];
+      if (v <= 40 && !spacing.has(v) && !calculatedPadding(n, side, v)) report('안쪽 여백', n, side + ' ' + v);
+    }
   }
   if (n.type === 'FRAME' && n.cornerRadius !== figma.mixed && !radii.has(n.cornerRadius) && n.cornerRadius < Math.min(n.width, n.height) / 2) {
-    report('모서리', n, n.cornerRadius);
+    if (!sheet(n) || n.cornerRadius !== 34) report('모서리', n, n.cornerRadius);
   }
   if ('fills' in n && Array.isArray(n.fills) && !n.id.startsWith('I') && !rawColor(n)) {
     for (const f of n.fills) if (f.type === 'SOLID' && f.visible !== false && !f.boundVariables?.color) report('변수 없는 색', n, n.type);

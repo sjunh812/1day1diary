@@ -48,6 +48,9 @@ interface DiaryDateFormat {
     /** 10월 31일 토요일, Saturday, October 31, 10月31日土曜日 */
     fun dayWithWeekday(date: LocalDate): String
 
+    /** 10월 31일 토요일, Sat, Oct 31, 10月31日土曜日. 좁은 단추에. 낱말이 긴 언어만 줄임 */
+    fun dayWithWeekdayCompact(date: LocalDate): String
+
     /** 일요일, Sunday, 日曜日 */
     fun weekday(date: LocalDate): String
 
@@ -91,10 +94,14 @@ internal object DateSkeleton {
     const val FULL_DATE = "yMMMMd"
     const val NUMERIC_DATE = "yMd"
     const val DAY_WITH_WEEKDAY = "MMMMEEEEd"
+    private const val DAY_WITH_WEEKDAY_SHORT = "MMMEEEd"
     const val WEEKDAY = "EEEE"
     const val WEEKDAY_SHORT = "EEE"
     const val TIME_12 = "hm"
     const val TIME_24 = "Hm"
+
+    /** 한·중·일은 다 적어도 짧고, 줄이면 요일이 괄호에 들어감 */
+    fun compactDay(language: String): String = if (language in setOf("ko", "ja", "zh")) DAY_WITH_WEEKDAY else DAY_WITH_WEEKDAY_SHORT
 }
 
 /**
@@ -164,4 +171,4 @@ internal fun languageTag(localeName: String): String = localeName.substringBefor
  */
 internal fun LocalDate.utcMillis(): Long = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
 
-internal fun LocalTime.utcMillis(): Long = LocalDate(1970, 1, 1).atTime(this).toInstant(TimeZone.UTC).toEpochMilliseconds()
+internal fun LocalTime.utcMillis(): Long = LocalDate.fromEpochDays(0).atTime(this).toInstant(TimeZone.UTC).toEpochMilliseconds()

@@ -10,6 +10,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -21,7 +22,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -73,7 +74,7 @@ class DefaultBadgeRepository(
     private val counting = Mutex()
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    override val book: Flow<BadgeBook?> =
+    override val book: StateFlow<BadgeBook?> =
         today.date
             .flatMapLatest { day ->
                 // 본문 세기는 일기가 바뀔 때만. 사진 받기·새 점 지우기로는 다시 세지 않음
@@ -86,8 +87,7 @@ class DefaultBadgeRepository(
             .mapLatest { (list, state, day) -> if (state.retroDone) book(evaluate(list, state, day), state) else null }
             .flowOn(compute)
             .rejoiningOr<BadgeBook?>(null)
-            .distinctUntilChanged()
-            .shareIn(scope, SharingStarted.WhileSubscribed(STOP_SHARING_MS), replay = 1)
+            .stateIn(scope, SharingStarted.WhileSubscribed(STOP_SHARING_MS), null)
 
     override suspend fun recount(): List<NewBadge> = orElseOnFailure(emptyList()) { counting.withLock { count() } }
 

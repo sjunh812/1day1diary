@@ -11,12 +11,20 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -25,6 +33,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.getString
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.module.dsl.viewModel
@@ -39,6 +48,11 @@ import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.testing.FakeEntryRepository
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 import org.sjhstudio.diary.core.testing.fakeEntryRow
+import org.sjhstudio.diary.feature.search.resources.Res
+import org.sjhstudio.diary.feature.search.resources.search_chip_period
+import org.sjhstudio.diary.feature.search.resources.search_empty_title
+import org.sjhstudio.diary.feature.search.resources.search_idle
+import org.sjhstudio.diary.feature.search.resources.search_period_custom
 
 private object NoFonts : FontInstaller {
     override fun installedPath(id: String): String? = null
@@ -57,7 +71,9 @@ class SearchScrollUiTest {
         object : EntryRepository by FakeEntryRepository() {
             override fun search(filter: SearchFilter): Flow<PagingData<EntryRow>> {
                 val range = if (filter.hasPhoto) FIRST_WITH_PHOTO until ROWS else 0 until ROWS
-                return flowOf(PagingData.from(range.map { fakeEntryRow("e$it", DAY, label(it)) }))
+                val rows = range.filter { filter.query in label(it) }.map { fakeEntryRow("e$it", DAY, label(it)) }
+                val done = LoadState.NotLoading(endOfPaginationReached = true)
+                return flowOf(PagingData.from(rows, LoadStates(refresh = done, prepend = done, append = done)))
             }
         }
 
@@ -66,7 +82,7 @@ class SearchScrollUiTest {
     @AfterTest
     fun tearDown() = stopKoin()
 
-    private fun ComposeUiTest.search(shown: () -> Boolean = { true }) {
+    private fun ComposeUiTest.search(initial: SearchFilter = filter, shown: () -> Boolean = { true }) {
         startKoin {
             modules(
                 module {
@@ -80,11 +96,11 @@ class SearchScrollUiTest {
             val holder = rememberSaveableStateHolder()
             DiaryTheme(darkTheme = false) {
                 Box(Modifier.size(400.dp, 800.dp)) {
-                    if (shown()) holder.SaveableStateProvider("search") { SearchRoute(filter, null, {}, {}) }
+                    if (shown()) holder.SaveableStateProvider("search") { SearchRoute(initial, null, {}, {}) }
                 }
             }
         }
-        waitShown(0)
+        if (initial.isEmpty) waitForIdle() else waitShown(0)
     }
 
     private fun ComposeUiTest.waitShown(index: Int) = waitUntil(timeoutMillis = TIMEOUT) {
@@ -97,6 +113,50 @@ class SearchScrollUiTest {
             hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         ).performScrollToIndex(lastIndex)
         waitShown(ROWS - 1)
+    }
+
+    @Test
+    fun empty_search_requests_focus_only_on_first_entry() = runComposeUiTest {
+        var visible by mutableStateOf(true)
+        search(SearchFilter()) { visible }
+        onNode(hasSetTextAction()).assertIsFocused()
+
+        visible = false
+        waitForIdle()
+        visible = true
+        waitForIdle()
+
+        onNode(hasSetTextAction()).assertIsNotFocused()
+    }
+
+    @Test
+    fun opening_search_with_filters_does_not_request_focus() = runComposeUiTest {
+        search()
+        onNode(hasSetTextAction()).assertIsNotFocused()
+    }
+
+    @Test
+    fun clearing_and_reloading_results_preserves_search_focus() = runComposeUiTest {
+        val idle = getString(Res.string.search_idle)
+        val empty = getString(Res.string.search_empty_title)
+        search(SearchFilter())
+        val field = onNode(hasSetTextAction())
+        field.performTextReplacement("줄-")
+        waitShown(0)
+        field.assertIsFocused()
+        scrollFar()
+
+        field.performTextReplacement("없는 글")
+        waitUntil(timeoutMillis = TIMEOUT) { onAllNodes(hasText(empty)).fetchSemanticsNodes().isNotEmpty() }
+        field.assertIsFocused()
+
+        field.performTextReplacement("-1-")
+        waitShown(1)
+        field.assertIsFocused()
+
+        field.performTextReplacement("")
+        onNode(hasText(idle)).assertExists()
+        field.assertIsFocused()
     }
 
     @Test
@@ -135,6 +195,25 @@ class SearchScrollUiTest {
 
         waitShown(ROWS - 1)
         assertEquals(0, onAllNodes(hasText(label(0), substring = true)).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun custom_period_stays_open_when_search_is_restored() = runComposeUiTest {
+        val period = getString(Res.string.search_chip_period)
+        val custom = getString(Res.string.search_period_custom)
+        var visible by mutableStateOf(true)
+        search { visible }
+
+        onNode(hasText(period) and hasClickAction()).performClick()
+        onNode(hasText(custom) and hasClickAction()).performClick()
+        val title = hasText(custom) and !hasClickAction()
+        onNode(title).assertExists()
+
+        visible = false
+        waitForIdle()
+        visible = true
+        waitForIdle()
+        onNode(title).assertExists()
     }
 
     private companion object {

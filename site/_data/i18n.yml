@@ -51,7 +51,7 @@ ko:
     - t: 휴지통
       d: 실수로 삭제한 일기도 30일 안에 복원할 수 있어요.
     - t: 글꼴
-      d: 손글씨부터 바탕체까지 11가지 글꼴 중에서 골라요.
+      d: 손글씨부터 바탕체까지 마음에 드는 글꼴을 골라요.
     - t: 테마 색
       d: 앱 색을 7가지 중에서 골라요.
     - t: 목록 모양
@@ -72,7 +72,7 @@ ko:
     - 일기 한 편에 사진 10장까지
     - 사진까지 구글 드라이브에 백업
     - 기분 15가지, 기분 테마 5가지
-    - 테마 색 7가지, 글꼴 11가지
+    - 테마 색 7가지, 다양한 글꼴
     - 잠금, 달력, 검색, 돌아보기
   plus_sub: 광고 없이 쓰고, 더 다양하게 꾸며요.
   plus_items: [광고 제거, 사진 30장, 고급 통계, 테마 색 커스텀, 기분 테마, 체크리스트, 서식 그대로 보기]
@@ -149,7 +149,7 @@ en:
     - t: Trash
       d: Deleted an entry by mistake? Restore it within 30 days.
     - t: Fonts
-      d: Pick from 11 fonts, from handwriting to serif.
+      d: Choose a font you love, from handwriting to serif.
     - t: Theme colors
       d: Choose the app color from 7 options.
     - t: List styles
@@ -170,7 +170,7 @@ en:
     - Up to 10 photos per entry
     - Backups to Google Drive, photos included
     - 15 moods and 5 free mood themes
-    - 7 theme colors and 11 fonts
+    - 7 theme colors and a variety of fonts
     - Lock, calendar, search, and look back
   plus_sub: No ads, and more ways to make it your own.
   plus_items: [No ads, 30 photos, Advanced stats, Custom theme color, Mood themes, Checklists, Keep formatting]
@@ -245,7 +245,7 @@ ja:
     - t: ゴミ箱
       d: うっかり削除した日記も、30日以内なら復元できます。
     - t: フォント
-      d: 手書き風から明朝体まで、11種類のフォントから選べます。
+      d: 手書き風から明朝体まで、さまざまなフォントから選べます。
     - t: テーマカラー
       d: 7色の中からアプリの色を選べます。
     - t: 一覧表示
@@ -266,7 +266,7 @@ ja:
     - 日記1件に写真10枚まで
     - 写真までGoogleドライブにバックアップ
     - 15種類の気分と無料の気分テーマ5種類
-    - テーマカラー7色、フォント11種類
+    - テーマカラー7色、さまざまなフォント
     - ロック、カレンダー、検索、ふりかえり
   plus_sub: 広告なしで、もっと自分らしく。
   plus_items: [広告なし, 写真30枚, 詳しい統計, テーマカラーのカスタム, 気分テーマ, チェックリスト, 書式をそのまま表示]
@@ -341,7 +341,7 @@ zh-hant:
     - t: 垃圾桶
       d: 不小心刪掉的日記，30 天內都能還原。
     - t: 字型
-      d: 從手寫風到明體，11 種字型任你挑選。
+      d: 從手寫風到明體，多種字型任你挑選。
     - t: 主題顏色
       d: 從 7 種顏色中挑選 App 的顏色。
     - t: 列表樣式
@@ -362,7 +362,7 @@ zh-hant:
     - 寫日記，每篇最多 10 張照片
     - 連照片一起備份到 Google 雲端硬碟
     - 15 種心情與 5 種免費心情主題
-    - 7 種主題顏色、11 種字型
+    - 7 種主題顏色、多種字型
     - 鎖定、月曆、搜尋、回顧
   plus_sub: 沒有廣告，也能打造更有你風格的日記。
   plus_items: [無廣告, 30張照片, 進階統計, 自訂主題顏色, 心情主題, 核取清單, 保留格式]
@@ -437,7 +437,7 @@ es:
     - t: Papelera
       d: ¿Borraste una entrada sin querer? Recupérala en 30 días.
     - t: Fuentes
-      d: Elige entre 11 fuentes, de manuscrita a serif.
+      d: Elige entre fuentes manuscritas, con serifa y más.
     - t: Colores de tema
       d: Elige el color de la app entre 7 opciones.
     - t: Estilos de lista
@@ -458,7 +458,7 @@ es:
     - Escribe con hasta 10 fotos por entrada
     - Copia de seguridad con fotos en Google Drive
     - 15 estados de ánimo y 5 temas gratis
-    - 7 colores de tema y 11 fuentes
+    - 7 colores de tema y distintas fuentes
     - Bloqueo, calendario, búsqueda y repaso
   plus_sub: Sin anuncios y con más formas de personalizarla.
   plus_items: [Sin anuncios, 30 fotos, Estadísticas avanzadas, Color de tema personalizado, Temas de ánimo, Listas de tareas, Conservar formato]
@@ -533,7 +533,7 @@ pt:
     - t: Lixeira
       d: Apagou uma entrada sem querer? Recupere em até 30 dias.
     - t: Fontes
-      d: Escolha entre 11 fontes, de manuscrita a serifada.
+      d: Escolha entre fontes manuscritas, serifadas e outras.
     - t: Cores do tema
       d: Escolha a cor do app entre 7 opções.
     - t: Estilos de lista
@@ -554,7 +554,7 @@ pt:
     - Escreva com até 10 fotos por entrada
     - Backup com fotos no Google Drive
     - 15 humores e 5 temas grátis
-    - 7 cores de tema e 11 fontes
+    - 7 cores de tema e várias fontes
     - Bloqueio, calendário, busca e relembrar
   plus_sub: Sem anúncios e com mais jeitos de deixar com a sua cara.
   plus_items: [Sem anúncios, 30 fotos, Estatísticas avançadas, Cor do tema personalizada, Temas de humor, Checklists, Manter formatação]
@@ -629,7 +629,7 @@ de:
     - t: Papierkorb
       d: Aus Versehen gelöscht? Innerhalb von 30 Tagen wiederherstellen.
     - t: Schriften
-      d: Wähle aus 11 Schriften, von Handschrift bis Serif.
+      d: Wähle deine Lieblingsschrift, von Handschrift bis Serifenschrift.
     - t: Designfarben
       d: Wähle die App-Farbe aus 7 Optionen.
     - t: Listenansicht
@@ -650,7 +650,7 @@ de:
     - Einträge mit bis zu 10 Fotos
     - Backup mit Fotos in Google Drive
     - 15 Stimmungen und 5 kostenlose Themen
-    - 7 Designfarben und 11 Schriften
+    - 7 Designfarben und verschiedene Schriftarten
     - Sperre, Kalender, Suche und Rückblick
   plus_sub: Ohne Werbung und mit mehr Möglichkeiten, sie zu deiner zu machen.
   plus_items: [Keine Werbung, 30 Fotos, Erweiterte Statistik, Eigene Designfarbe, Stimmungsthemen, Checklisten, Formatierung zeigen]
@@ -725,7 +725,7 @@ fr:
     - t: Corbeille
       d: Une entrée supprimée par erreur ? Restaurez-la sous 30 jours.
     - t: Polices
-      d: Choisissez parmi 11 polices, de manuscrite à serif.
+      d: Choisissez parmi des polices manuscrites, à empattements et bien d’autres.
     - t: Couleurs du thème
       d: Choisissez la couleur de l’app parmi 7 options.
     - t: Styles de liste
@@ -746,7 +746,7 @@ fr:
     - Écrire avec jusqu’à 10 photos par entrée
     - Sauvegarde des photos sur Google Drive
     - 15 humeurs et 5 thèmes gratuits
-    - 7 couleurs de thème et 11 polices
+    - 7 couleurs de thème et différentes polices
     - Verrouillage, calendrier, recherche et bilan
   plus_sub: Sans pub, avec plus de façons de le personnaliser.
   plus_items: [Sans pub, 30 photos, Statistiques avancées, Couleur du thème personnalisée, Thèmes d’humeur, Listes à cocher, Garder la mise en forme]

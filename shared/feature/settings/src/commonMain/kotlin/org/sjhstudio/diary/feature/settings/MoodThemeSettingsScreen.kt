@@ -1,20 +1,15 @@
 package org.sjhstudio.diary.feature.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -29,12 +24,15 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryPlusChip
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsChoiceRow
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsRow
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsSwitchRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryTag
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
+import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -87,13 +85,14 @@ fun MoodThemeSettingsScreen(
     val shown = look.shownTheme(canPlus == true)
     // 무료에서 Plus 테마를 누르면 먼저 그 테마로 15가지를 미리 보여 줌. 저장은 하지 않음
     var preview by rememberSaveable { mutableStateOf<String?>(null) }
-    Column(modifier.fillMaxSize().background(colors.canvas).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.settings_mood_theme), onBack = onBack)
+    }, modifier = modifier) { top ->
         Column(
             Modifier
                 .widthIn(max = DiaryWriteSize.settingsMax)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .diaryPageScroll(top)
                 .padding(top = DiarySpacing.x5, bottom = DiarySpacing.x2)
                 .selectableGroup()
         ) {
@@ -152,30 +151,39 @@ private fun ThemeOptions(theme: MoodTheme, look: MoodLook, onSticker: (Boolean) 
 /** Plus 테마 미리보기 시트. 그 테마로 기분 15가지와 [Plus 알아보기] */
 @Composable
 private fun MoodThemePreviewSheet(theme: MoodTheme, look: MoodLook, onPlus: () -> Unit, onDismiss: () -> Unit) {
-    DiaryBottomSheet(
-        onDismiss = onDismiss,
-        title = stringResource(theme.label()),
-        description = stringResource(Res.string.mood_theme_preview_body)
+    DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(theme.label())) {
+        // 제목 줄 아래 기본 여백 10에 6을 더해 그림까지 16을 띄운다.
+        Column(Modifier.fillMaxWidth().padding(top = DiarySpacing.x1_5), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)) {
+            CompositionLocalProvider(LocalMoodLook provides ShownMoodLook(theme, look.sticker, look.hair, look.skin, look.glasses)) {
+                MoodThemeFaces(Modifier.align(Alignment.CenterHorizontally))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
+                PhraseText(
+                    stringResource(Res.string.mood_theme_preview_body),
+                    style = DiaryTheme.typography.body.copy(color = DiaryTheme.colors.textSecondary)
+                )
+                if (theme == MoodTheme.CLAY) DiaryTag(stringResource(Res.string.mood_theme_clay_tag))
+            }
+            DiaryButton(stringResource(Res.string.settings_plus_action), onPlus, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun MoodThemeFaces(modifier: Modifier = Modifier) {
+    val face = DiaryWriteSize.moodPreviewFace
+    val bleed = moodArtBleed(face)
+    val rowWidth = (face + bleed * 2) * PREVIEW_COLUMNS + PREVIEW_GAP * (PREVIEW_COLUMNS - 1)
+    // 좁은 화면에서는 얼굴 크기를 유지하고 그림 사이의 가로 간격만 줄인다.
+    Column(
+        modifier.widthIn(max = rowWidth).fillMaxWidth().padding(bleed),
+        verticalArrangement = Arrangement.spacedBy(PREVIEW_GAP + bleed * 2)
     ) {
-        // 클레이는 꾸미기도 Plus에서 됨을 짚어 줌
-        if (theme == MoodTheme.CLAY) DiaryTag(stringResource(Res.string.mood_theme_clay_tag))
-        CompositionLocalProvider(LocalMoodLook provides ShownMoodLook(theme, look.sticker, look.hair, look.skin, look.glasses)) {
-            // 그림 기준으로 위 글과 24, 그림끼리 12, 아래 버튼과 32. 시트 안 사이 12와 넘치는 그림 몫을 뺌
-            val face = DiaryWriteSize.moodPreviewFace
-            val edge = moodArtBleed(face) * 2
-            Column(
-                Modifier.fillMaxWidth().padding(top = DiarySpacing.x3 + edge / 2, bottom = DiarySpacing.x5 + edge / 2),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(PREVIEW_GAP + edge)
-            ) {
-                for (row in Mood.ordered.chunked(PREVIEW_COLUMNS)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(PREVIEW_GAP + edge)) {
-                        for (mood in row) MoodFace(mood, face)
-                    }
-                }
+        for (row in Mood.ordered.chunked(PREVIEW_COLUMNS)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                for (mood in row) MoodFace(mood, face)
             }
         }
-        DiaryButton(stringResource(Res.string.settings_plus_action), onPlus, Modifier.fillMaxWidth())
     }
 }
 

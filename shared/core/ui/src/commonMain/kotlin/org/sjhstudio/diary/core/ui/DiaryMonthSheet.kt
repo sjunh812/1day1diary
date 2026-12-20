@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,20 +19,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.onDay
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
-import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
-import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -54,34 +50,40 @@ fun DiaryMonthSheet(
     years: List<Int>,
     enabled: (YearMonth) -> Boolean,
     onPick: (YearMonth) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val colors = DiaryTheme.colors
     val dates = rememberDiaryDateFormat()
     var year by rememberSaveable { mutableIntStateOf(initialYear) }
-    DiaryBottomSheet(onDismiss = onDismiss, title = title) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    DiaryBottomSheet(
+        onDismiss = onDismiss,
+        modifier = modifier.semantics { paneTitle = title },
+        header = {
             val previous = years.lastOrNull { it < year }
             val next = years.firstOrNull { it > year }
-            YearArrow(DiaryIcons.ChevronLeft, stringResource(Res.string.ui_previous_year), enabled = previous != null) {
-                previous?.let {
-                    year =
-                        it
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(
+                    dates.year(LocalDate(year, 1, 1)),
+                    modifier = Modifier.weight(1f),
+                    style = DiaryTheme.typography.title2.copy(color = DiaryTheme.colors.textPrimary)
+                )
+                PeriodArrow(DiaryIcons.ChevronLeft, stringResource(Res.string.ui_previous_year), previous != null) {
+                    previous?.let { year = it }
+                }
+                PeriodArrow(DiaryIcons.ChevronRight, stringResource(Res.string.ui_next_year), next != null) {
+                    next?.let { year = it }
                 }
             }
-            BasicText(
-                year.toString(),
-                modifier = Modifier.weight(1f),
-                style = DiaryTheme.typography.headline.copy(color = colors.textPrimary, textAlign = TextAlign.Center)
-            )
-            YearArrow(DiaryIcons.ChevronRight, stringResource(Res.string.ui_next_year), enabled = next != null) { next?.let { year = it } }
         }
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
             for (quarter in (1..12).chunked(CELLS_IN_ROW)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
                     for (number in quarter) {
                         val month = YearMonth(year, number)
-                        MonthCell(dates.monthShort(month.onDay(1)), month == shown, enabled(month), Modifier.weight(1f)) { onPick(month) }
+                        MonthCell(dates.monthShort(month.onDay(1)), month == shown, enabled(month), onClick = {
+                            onPick(month)
+                        }, modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -105,7 +107,9 @@ fun DiaryYearSheet(
             for (row in years.toList().chunked(CELLS_IN_ROW)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
                     for (year in row) {
-                        MonthCell(dates.year(LocalDate(year, 1, 1)), year == shown, enabled = true, Modifier.weight(1f)) { onPick(year) }
+                        MonthCell(dates.year(LocalDate(year, 1, 1)), year == shown, enabled = true, onClick = {
+                            onPick(year)
+                        }, modifier = Modifier.weight(1f))
                     }
                     // 해가 모자란 줄도 칸 폭은 같게
                     repeat(CELLS_IN_ROW - row.size) { Spacer(Modifier.weight(1f)) }
@@ -118,49 +122,20 @@ fun DiaryYearSheet(
 private const val CELLS_IN_ROW = 4
 
 @Composable
-private fun YearArrow(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
-    val colors = DiaryTheme.colors
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .size(DiarySpacing.minTouchTarget)
-            .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
-            .clickable(enabled = enabled, interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        DiaryIcon(
-            icon,
-            contentDescription = label,
-            tint = if (enabled) colors.textPrimary else colors.placeholder,
-            size = DiaryIconSize.i20
-        )
-    }
-}
-
-@Composable
-private fun MonthCell(label: String, selected: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun MonthCell(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
             .height(DiarySpacing.minTouchTarget)
-            .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-            .clip(DiaryShapes.r12)
-            // 못 고르는 달은 칠하지 않음
-            // canvas로 칠하면 다크 시트 위에서 구멍처럼 보임
-            .then(
-                when {
-                    selected -> Modifier.background(colors.selected)
-                    enabled -> Modifier.background(colors.sunken)
-                    else -> Modifier
-                }
-            )
+            .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
+            .then(if (selected) Modifier.background(colors.accent, DiaryShapes.full) else Modifier)
             .clickable(enabled = enabled, interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         val color =
             when {
-                selected -> colors.accentText
+                selected -> colors.onAccent
                 enabled -> colors.textPrimary
                 else -> colors.placeholder
             }

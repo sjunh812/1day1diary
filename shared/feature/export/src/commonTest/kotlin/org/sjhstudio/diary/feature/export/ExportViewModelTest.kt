@@ -75,10 +75,14 @@ class ExportViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private var currentDay = TODAY
+
     private fun viewModel(): ExportViewModel {
         val factory =
             viewModelFactory {
-                initializer { ExportViewModel(repository, plans, { FONT }, { TODAY }, { PageSize.A4 }, badges, decode = { FakeImage }) }
+                initializer {
+                    ExportViewModel(repository, plans, { FONT }, { currentDay }, { PageSize.A4 }, badges, decode = { FakeImage })
+                }
             }
         return ViewModelProvider.create(store, factory)[ExportViewModel::class]
     }
@@ -340,6 +344,32 @@ class ExportViewModelTest {
         advanceUntilIdle()
 
         assertEquals(ExportRequest(custom, ExportFormat.TEXT, PageSize.A4), repository.requested)
+    }
+
+    @Test
+    fun export_keeps_the_preview_period_when_the_month_changes() = runTest {
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.summary.collect {} }
+        runCurrent()
+        val shown = assertNotNull(viewModel.summary.value).period
+        currentDay = LocalDate(2026, 12, 1)
+        repository.progress = steps(100, PDF)
+
+        viewModel.export(FakeText)
+        advanceUntilIdle()
+
+        assertEquals(shown, repository.exportedPeriod)
+    }
+
+    @Test
+    fun choosing_a_range_after_midnight_uses_the_new_month() = runTest {
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.summary.collect {} }
+        runCurrent()
+        currentDay = LocalDate(2026, 12, 1)
+        viewModel.selectRange(ExportRange.LastMonth)
+        runCurrent()
+        assertEquals(ExportRange.LastMonth.period(currentDay), assertNotNull(viewModel.summary.value).period)
     }
 
     @Test
@@ -694,6 +724,7 @@ class ExportViewModelTest {
     private class FakeExportRepository : ExportRepository {
         var progress: Flow<ExportProgress> = emptyFlow()
         var requested: ExportRequest? = null
+        var exportedPeriod: ExportPeriod? = null
         var cover: ByteArray? = byteArrayOf(1)
 
         /** 열기 전까지 사진 줄이기가 끝나지 않음 */
@@ -711,6 +742,7 @@ class ExportViewModelTest {
         override fun preview(range: ExportRange, today: LocalDate): Flow<List<ExportPreviewEntry>> = flowOf(emptyList())
 
         override fun export(request: ExportRequest, today: LocalDate, text: ExportText): Flow<ExportProgress> {
+            exportedPeriod = request.range.period(today)
             requested = request
             return progress
         }

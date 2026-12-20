@@ -1,10 +1,8 @@
 package org.sjhstudio.diary.feature.migration
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -15,7 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import org.jetbrains.compose.resources.stringResource
@@ -23,7 +21,10 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyState
 import org.sjhstudio.diary.core.designsystem.component.DiaryEntryRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryMonthHeader
 import org.sjhstudio.diary.core.designsystem.component.DiaryNotice
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
+import org.sjhstudio.diary.core.designsystem.component.diaryPageContentPadding
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -56,6 +57,7 @@ fun LegacyReaderScreen(
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
+    val loadMore by rememberUpdatedState(onLoadMore)
     val nearEnd by remember {
         derivedStateOf {
             val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
@@ -63,12 +65,18 @@ fun LegacyReaderScreen(
         }
     }
     // 읽지 못했으면 스스로 다시 부르지 않고 다시 시도 버튼을 기다림
-    LaunchedEffect(nearEnd, state.entries.size) { if (nearEnd && !state.end && !state.failed) onLoadMore() }
+    LaunchedEffect(nearEnd, state.entries.size) { if (nearEnd && !state.end && !state.failed) loadMore() }
     val dates = rememberDiaryDateFormat()
     val colors = DiaryTheme.colors
-    Column(modifier.fillMaxSize().background(colors.canvas).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.legacy_reader_title), onBack = onBack)
-        LazyColumn(state = listState, modifier = Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxSize()) {
+    }, modifier = modifier) { top ->
+        DiaryPageEdge(listState)
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxSize(),
+            contentPadding = diaryPageContentPadding(top)
+        ) {
             item(key = "notice") {
                 DiaryNotice(
                     stringResource(Res.string.legacy_reader_notice),

@@ -57,6 +57,9 @@ val testAds = mapOf(
 // 서명 정보는 저장소에 두지 않음. CI는 환경 변수로 받고(.github/workflows/release.yml), 값이 없으면 서명 없는 빌드
 val releaseKeystorePath = providers.environmentVariable("DIARY_KEYSTORE_PATH").orNull
 
+val fontModules = project(":fonts").childProjects.keys
+val testPlayFontDelivery = providers.gradleProperty("testPlayFontDelivery").map(String::toBooleanStrict).orElse(false)
+
 android {
     namespace = "org.sjhstudio.diary"
 
@@ -100,25 +103,7 @@ android {
         }
     }
 
-    // 고를 때 받는 일기 글꼴 여섯 종
-    // 받은 뒤 SplitCompat으로 자산을 읽음
-    dynamicFeatures +=
-        setOf(
-            ":fonts:busan_dandi_myeongjo",
-            ":fonts:gowun_batang",
-            ":fonts:kyobo_2019",
-            ":fonts:nanum_jeomggol",
-            ":fonts:ownglyph_wiseelist",
-            ":fonts:sejong_geulggot"
-        )
-
-    // adb로 깐 개발 빌드는 Play에서 글꼴 모듈을 받을 수 없어 iOS 개발 빌드처럼 앱 안에 담음
-    // 출시 빌드에는 들어가지 않고 Play 필요할 때 설치 모듈로 받음
-    sourceSets.getByName("debug").assets.directories.addAll(
-        listOf("busan_dandi_myeongjo", "gowun_batang", "kyobo_2019", "nanum_jeomggol", "ownglyph_wiseelist", "sejong_geulggot").map {
-            "../fonts/$it/src/main/assets"
-        }
-    )
+    dynamicFeatures += fontModules.map { ":fonts:$it" }
 
     buildFeatures {
         compose = true
@@ -214,6 +199,8 @@ dependencies {
     androidTestImplementation(projects.shared.core.model)
     // 잠금 키(Android Keystore) 시험은 기기에서만 돌아감
     androidTestImplementation(projects.shared.core.platform)
+    androidTestImplementation(projects.shared.core.migration)
+    androidTestImplementation(libs.androidx.exifinterface)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
 
@@ -225,6 +212,11 @@ dependencies {
 // 플러그인이 출시 설정을 나중에 덮어써서 변형 단계에서 바꿈
 androidComponents {
     onVariants { variant ->
+        // 직접 설치한 APK는 Play에서 글꼴을 받을 수 없어 앱에 포함한다.
+        if (variant.buildType == "debug" || (variant.buildType == "benchmarkRelease" && !testPlayFontDelivery.get())) {
+            fontModules.forEach { variant.sources.assets?.addStaticSourceDirectory("../fonts/$it/src/main/assets") }
+        }
+
         if (variant.buildType == "benchmarkRelease" || variant.buildType == "nonMinifiedRelease") {
             (testAds + mapOf("firebaseCollection" to "false")).forEach { (key, value) -> variant.manifestPlaceholders.put(key, value) }
         }

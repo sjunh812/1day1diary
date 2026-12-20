@@ -1,13 +1,9 @@
 package org.sjhstudio.diary.feature.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -17,24 +13,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.data.percent
-import org.sjhstudio.diary.core.designsystem.component.DiaryButton
-import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
-import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
+import org.sjhstudio.diary.core.designsystem.component.DiaryGlassTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryInviteCard
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsHeader
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsRow
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsValueRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryTabTopBar
+import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarScaffold
+import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.SnapTitleOnRest
+import org.sjhstudio.diary.core.designsystem.component.diaryLargeTitle
+import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
 import org.sjhstudio.diary.core.designsystem.component.titleCollapse
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -45,6 +41,7 @@ import org.sjhstudio.diary.core.model.ListPreferences
 import org.sjhstudio.diary.core.model.ListStyle
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.model.UpdateNotice
+import org.sjhstudio.diary.core.ui.LocalChosenFont
 import org.sjhstudio.diary.core.ui.OnTabReselected
 import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
@@ -123,7 +120,7 @@ fun SettingsScreen(
     backupValue: String? = null,
     appVersion: String = "",
     update: UpdateNotice = UpdateNotice.None,
-    onUpdate: () -> Unit = {},
+    onUpdate: (UpdateNotice) -> Unit = {},
     onFeedback: () -> Unit = {},
     onRate: (() -> Unit)? = null,
     selected: SettingsPane? = null
@@ -135,34 +132,36 @@ fun SettingsScreen(
     OnTabReselected { scroll.animateScrollTo(0) }
     var titleHeight by remember { mutableIntStateOf(0) }
     SnapTitleOnRest(scroll, titleHeight)
-    Column(modifier.fillMaxSize().background(colors.canvas).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        // 큰 제목이 스크롤되어 바 밑으로 들어가는 만큼 바에 작은 제목이 나타남(`docs/design.md` 탭 상단 바)
-        // 구독 중이면 바 오른쪽에 뱃지
-        DiaryTabTopBar(
-            title = stringResource(Res.string.settings_title),
-            collapsed = { titleCollapse(scroll.value, titleHeight) },
-            contentMaxWidth = DiaryWriteSize.settingsMax,
-            actions = {
-                if (state.plan == Plan.PLUS) {
-                    DiaryButton(
-                        stringResource(Res.string.settings_plus_badge),
-                        onPlus,
-                        // 바 끝은 아이콘 단추 자리로 1만 비워 글자 단추를 화면 여백에 맞춤
-                        modifier = Modifier.padding(end = LocalScreenGutter.current - DiarySpacing.x1),
-                        size = DiaryButtonSize.Small,
-                        kind = DiaryButtonKind.Weak,
-                        leadingIcon = DiaryIcons.SparklesSolid
-                    )
+    DiaryTopBarScaffold(
+        modifier = modifier,
+        contentMaxWidth = DiaryWriteSize.settingsMax,
+        topBar = {
+            // 큰 제목이 스크롤되어 바 밑으로 들어가는 만큼 바에 작은 제목이 나타남(`docs/design.md` 탭 상단 바)
+            // 구독 중이면 바 오른쪽에 뱃지
+            DiaryTabTopBar(
+                title = stringResource(Res.string.settings_title),
+                collapsed = { titleCollapse(scroll.value, titleHeight) },
+                contentMaxWidth = DiaryWriteSize.settingsMax,
+                actions = {
+                    if (state.plan == Plan.PLUS) {
+                        DiaryGlassTextButton(
+                            stringResource(Res.string.settings_plus_badge),
+                            onPlus,
+                            icon = DiaryIcons.SparklesSolid,
+                            tint = DiaryTheme.colors.accentOnGlass
+                        )
+                    }
                 }
-            }
-        )
+            )
+        }
+    ) { top ->
         Column(
             Modifier
                 .widthIn(max = DiaryWriteSize.settingsMax)
                 .fillMaxWidth()
                 .verticalScroll(scroll)
                 .navigationBarsPadding()
-                .padding(bottom = DiarySpacing.x6)
+                .padding(top = top, bottom = LocalTabBarSpace.current + DiarySpacing.x6)
         ) {
             BasicText(
                 stringResource(Res.string.settings_title),
@@ -170,7 +169,8 @@ fun SettingsScreen(
                 modifier =
                     Modifier
                         .padding(horizontal = LocalScreenGutter.current)
-                        .onSizeChanged { titleHeight = it.height }
+                        .diaryTabTitle { titleHeight = it }
+                        .diaryLargeTitle { titleCollapse(scroll.value, titleHeight) }
                         .semantics { heading() }
             )
             // 설정은 살 마음이 생겼을 때 찾아오는 곳이라 첫자리에 혜택을 말하는 카드
@@ -233,7 +233,7 @@ fun SettingsScreen(
                 stringResource(Res.string.settings_font),
                 onClick = onFont,
                 selected = selected == SettingsPane.FONT,
-                value = if (state.loaded) stringResource(state.settings.font.label()) else null
+                value = if (state.loaded) stringResource(LocalChosenFont.current.label()) else null
             )
             DiarySettingsRow(
                 stringResource(Res.string.settings_text_size),
@@ -303,7 +303,7 @@ fun SettingsScreen(
                 is UpdateNotice.Downloading -> DiarySettingsValueRow(version, appVersion, valueNote = update.progressLabel())
 
                 is UpdateNotice.Available, is UpdateNotice.Downloaded ->
-                    DiarySettingsRow(version, onClick = onUpdate, value = appVersion, valueAction = update.actionLabel())
+                    DiarySettingsRow(version, onClick = { onUpdate(update) }, value = appVersion, valueAction = update.actionLabel())
             }
             DiarySettingsRow(
                 stringResource(Res.string.settings_licenses),

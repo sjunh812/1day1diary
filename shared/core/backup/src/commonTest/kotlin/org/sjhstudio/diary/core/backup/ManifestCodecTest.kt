@@ -20,6 +20,17 @@ class ManifestCodecTest {
         )
 
     @Test
+    fun language_fonts_are_optional_and_survive_both_formats() {
+        val old = assertNotNull(ManifestCodec.decode("""{"settings":{"font":"gowun_batang"}}"""))
+        assertNull(old.settings.fontsByLanguage)
+        for (version in listOf(Manifest.bundleFormat(0), Manifest.driveFormat(0), Manifest.FORMAT_VERSION)) {
+            val choices = mapOf("ko" to "hakgyoansim_geurimilgi", "ja" to "klee_one", "fr" to "system")
+            val backup = manifest.copy(formatVersion = version, settings = manifest.settings.copy(fontsByLanguage = choices))
+            assertEquals(backup, ManifestCodec.decode(ManifestCodec.encode(backup)))
+        }
+    }
+
+    @Test
     fun round_trip() = assertEquals(manifest, ManifestCodec.decode(ManifestCodec.encode(manifest)))
 
     @Test

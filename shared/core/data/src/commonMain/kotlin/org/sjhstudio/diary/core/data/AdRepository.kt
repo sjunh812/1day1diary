@@ -4,9 +4,11 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -81,14 +84,14 @@ interface AdPrivacy {
     val choicesRequired: StateFlow<Boolean>
 
     /** 광고 동의를 다시 고르는 창 */
-    fun showChoices()
+    fun showChoices(onFailed: () -> Unit)
 }
 
 /** 광고가 없는 빌드와 시험 */
 object NoAdPrivacy : AdPrivacy {
     override val choicesRequired: StateFlow<Boolean> = MutableStateFlow(false)
 
-    override fun showChoices() = Unit
+    override fun showChoices(onFailed: () -> Unit) = onFailed()
 }
 
 /** 받아 둔 보상 광고 */
@@ -133,8 +136,18 @@ class AdRepository(
     private val clock: Clock = Clock.System,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() }
 ) {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val rewardActive = store.prefs.transformLatest { prefs ->
+        val until = prefs.rewardUntil
+        if (until != null && rewarded(until)) {
+            emit(true)
+            delay(until - clock.now())
+        }
+        emit(rewarded(until))
+    }
+
     val showAds: Flow<Boolean> =
-        combine(plans.confirmed, store.prefs) { plan, prefs -> plan?.showsAds == true && adsAllowed(prefs) }
+        combine(plans.allowsAds, rewardActive) { allowed, active -> allowed && player.available && !active }
             // 기록을 읽지 못하면 덜 보이는 쪽으로 판단
             .catch { if (it is Exception) emit(false) else throw it }
             .distinctUntilChanged()
@@ -152,7 +165,9 @@ class AdRepository(
     }
 
     /** 광고를 볼 사람이 홈에 처음 오면 앱 추적 허용을 물음. 이미 답했으면 운영체제가 다시 띄우지 않음 */
-    fun askTracking() = player.askTracking()
+    fun askTracking() {
+        if (plans.allowsAdsNow) player.askTracking()
+    }
 
     private fun adsAllowed(prefs: AdPrefs) = player.available && !rewarded(prefs.rewardUntil)
 
@@ -230,7 +245,7 @@ class AdRepository(
     private suspend fun interstitialDue(): Boolean {
         val prefs = store.current()
         val shown = prefs.lastInterstitialDay
-        val allowed = plans.confirmedNow?.showsAds == true && switch.enabled() && adsAllowed(prefs)
+        val allowed = plans.allowsAdsNow && switch.enabled() && adsAllowed(prefs)
         return allowed && (shown == null || shown < today())
     }
 
@@ -246,8 +261,9 @@ class AdRepository(
         rewardTurn.withLock {
             // 앞서 누른 보기가 이미 보상을 받았으면 또 띄우지 않고 그 결과를 알림
             if (rewarded(store.prefs.first().rewardUntil)) return@withLock RewardResult.Earned
-            if (!showAds.first()) return@withLock RewardResult.NotEarned
-            val reward = player.loadRewarded() ?: return@withLock RewardResult.NotEarned
+            if (!showAds.first()) return@withLock plans.unavailableReward()
+            val reward = player.loadRewarded()
+            if (reward == null || !showAds.first()) return@withLock plans.unavailableReward()
             withContext(NonCancellable) { reward.watch { store.rewardUntil(clock.now() + REWARD) } }
         }
     }
@@ -286,6 +302,7 @@ class ShareRewardAds(private val ads: AdRepository, private val player: AdPlayer
     }
 
     override suspend fun watch(reward: ReadyReward): Boolean = orElseOnFailure(false) {
+        if (!ads.showAds.first()) return@orElseOnFailure true
         withContext(NonCancellable) {
             var earned = false
             val shown = reward.show { earned = true }
@@ -300,7 +317,11 @@ class ShareRewardAds(private val ads: AdRepository, private val player: AdPlayer
  * 보상 영상 결과
  * [EarnedNotSaved]는 받았지만 공간이 차 기기에 못 적음. 이번 실행 동안은 광고 없음
  */
-enum class RewardResult { Earned, EarnedNotSaved, NotEarned }
+enum class RewardResult { Earned, EarnedNotSaved, AdFree, NotEarned }
+
+/** 영상을 받는 동안 유료로 바뀌었으면 실패 안내 없이 닫음 */
+private fun PlanRepository.unavailableReward(): RewardResult =
+    if (confirmedNow?.showsAds == false) RewardResult.AdFree else RewardResult.NotEarned
 
 /**
  * 띄우고 끝까지 본 순간 [record]로 보상을 적음. 닫기 전에 앱이 꺼져도 하루 광고 없음이 남음

@@ -77,7 +77,7 @@ interface IosConsentBridge {
     fun presentConsentForm(onClosed: (Boolean) -> Unit)
 
     /** 광고 동의를 다시 고르는 창 */
-    fun showPrivacyChoices()
+    fun showPrivacyChoices(onFailed: () -> Unit)
 }
 
 /**
@@ -126,7 +126,7 @@ class IosAdConsent(private val bridge: IosConsentBridge) : AdPrivacy {
 
     internal fun prepare() = gate.prepare()
 
-    override fun showChoices() = bridge.showPrivacyChoices()
+    override fun showChoices(onFailed: () -> Unit) = bridge.showPrivacyChoices(onFailed)
 }
 
 /** iOS 광고. 전면·보상형은 콜백을 기다리고, 네이티브는 받은 자리를 상태로 알려 화면을 다시 그림 */

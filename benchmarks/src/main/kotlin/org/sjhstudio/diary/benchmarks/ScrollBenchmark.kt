@@ -5,12 +5,11 @@ import androidx.benchmark.macro.BaselineProfileMode
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.ExperimentalMacrobenchmarkApi
 import androidx.benchmark.macro.FrameTimingMetric
-import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.util.regex.Pattern
 import org.junit.Rule
@@ -43,7 +42,7 @@ class ScrollBenchmark {
             check(device.wait(Until.hasObject(By.text(CALENDAR_TAB)), TIMEOUT)) { "탭이 뜨지 않았다" }
         }
     ) {
-        flingList()
+        device.scrollHomeList(FLINGS, TIMEOUT)
     }
 
     private fun compilation(): CompilationMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -52,24 +51,30 @@ class ScrollBenchmark {
         CompilationMode.Ignore()
     }
 
-    private fun MacrobenchmarkScope.flingList() {
-        // 태블릿은 오른쪽 상세 칸도 스크롤되어 가장 긴 칸을 목록으로 봄
-        val list = checkNotNull(device.wait(Until.findObjects(By.scrollable(true)), TIMEOUT)?.maxByOrNull { it.visibleBounds.height() }) {
-            "목록을 찾지 못했다"
-        }
-        // 가장자리에서 시작하면 시스템 뒤로 가기 몸짓이 됨
-        list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR)
-        repeat(FLINGS) { list.fling(Direction.DOWN) }
-        repeat(FLINGS) { list.fling(Direction.UP) }
-    }
-
     private companion object {
         const val PACKAGE_NAME = "org.sjhstudio.diary"
         const val TIMEOUT = 10_000L
         const val ITERATIONS = 5
         const val FLINGS = 8
-        const val GESTURE_MARGIN_DIVISOR = 5
 
         val CALENDAR_TAB: Pattern = Pattern.compile("달력|Calendar|カレンダー")
     }
+}
+
+private const val MARGIN_DIVISOR = 5
+private const val SWIPE_STEPS = 20
+
+internal fun UiDevice.scrollHomeList(flings: Int, timeout: Long) {
+    // 태블릿은 오른쪽 상세 칸도 스크롤되어 가장 긴 칸을 목록으로 봄
+    val bounds = checkNotNull(wait(Until.findObjects(By.scrollable(true)), timeout)?.maxByOrNull { it.visibleBounds.height() }) {
+        "목록을 찾지 못했다"
+    }.visibleBounds
+    // 아래 탭을 피하고, Compose에서 오지 않는 스크롤 이벤트를 매번 기다리지 않도록 좌표로 넘김
+    val margin = bounds.height() / MARGIN_DIVISOR
+    val x = bounds.centerX()
+    val top = bounds.top + margin
+    val bottom = bounds.bottom - margin
+    repeat(flings) { check(swipe(x, bottom, x, top, SWIPE_STEPS)) }
+    repeat(flings) { check(swipe(x, top, x, bottom, SWIPE_STEPS)) }
+    waitForIdle()
 }

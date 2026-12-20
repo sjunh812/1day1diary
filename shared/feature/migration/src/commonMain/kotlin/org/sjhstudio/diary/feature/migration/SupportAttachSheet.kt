@@ -37,20 +37,21 @@ import org.sjhstudio.diary.feature.migration.resources.support_without
  * 첨부는 사용자가 고를 때만 함(헌법 II 예외)
  */
 @Composable
-fun SupportAttachSheet(onDismiss: () -> Unit, onContactWithout: () -> Unit, onContactWith: () -> Unit) {
-    val colors = DiaryTheme.colors
+fun SupportAttachSheet(onDismiss: () -> Unit, onContactWithout: () -> Unit, onContactWith: () -> Unit, modifier: Modifier = Modifier) {
     DiaryBottomSheet(
+        modifier = modifier,
         onDismiss = onDismiss,
         title = stringResource(Res.string.support_sheet_title),
         description = stringResource(Res.string.support_sheet_body)
     ) {
+        val colors = DiaryTheme.colors
         // 아이콘 줄 목록(`docs/design.md` 상태 상자): 아이콘 16, 사이 12, 줄 사이 16
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .clip(DiaryShapes.r16)
-                    .background(colors.sunken)
+                    .background(colors.sheetPanel)
                     .padding(DiarySpacing.x5),
             verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
         ) {
@@ -63,7 +64,8 @@ fun SupportAttachSheet(onDismiss: () -> Unit, onContactWithout: () -> Unit, onCo
             onContactWithout,
             stringResource(Res.string.support_with),
             onContactWith,
-            size = DiaryButtonSize.XLarge
+            size = DiaryButtonSize.XLarge,
+            stacked = true
         )
     }
 }

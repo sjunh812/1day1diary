@@ -3,6 +3,8 @@
 쓰는 법(앱을 끈 뒤, <설정 폴더>는 <앱 컨테이너>/Library/Application Support):
   python3 -I scripts/store/seed_prefs.py backup <설정 폴더>/device/backup.preferences_pb
   python3 -I scripts/store/seed_prefs.py welcome <설정 폴더>/datastore/welcome.preferences_pb
+  python3 -I scripts/store/seed_prefs.py settings <설정 폴더>/datastore/settings.preferences_pb
+settings: 피드와 다섯 줄 미리보기로 시작한다.
 backup: "오늘 오전 8:10 백업" 상태(구글 로그인 없이 백업 화면을 찍으려고). 실제 드라이브에는 아무것도 올라가지 않는다.
 welcome: 한 번만 뜨는 맥락 팁을 본 것으로 둔다. 찍는 날에 따라 안내 줄이 끼어 언어마다 장이 달라지지 않게.
 견본만 쓰는 시뮬레이터에서만 돌린다.
@@ -52,9 +54,25 @@ def backup():
 
 
 def welcome():
-    return [("tips_seen", "set", TIPS)]
+    return [
+        ("letter_seen", "bool", True),
+        ("onboarding_done", "bool", True),
+        ("tips_seen", "set", TIPS),
+        ("intros_seen", "set", ["mood_themes", "export", "badges"]),
+    ]
+
+
+def settings():
+    return [
+        ("font", "str", "pretendard"),
+        ("list_style", "str", "feed"),
+        ("preview_length", "str", "five"),
+        ("preview_chosen", "bool", True),
+    ]
 
 
 kind, path = sys.argv[1], sys.argv[2]
 os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-open(path, "wb").write(b"".join(entry(*e) for e in {"backup": backup, "welcome": welcome}[kind]()))
+values = {"backup": backup, "welcome": welcome, "settings": settings}[kind]()
+with open(path, "wb") as output:
+    output.write(b"".join(entry(*item) for item in values))

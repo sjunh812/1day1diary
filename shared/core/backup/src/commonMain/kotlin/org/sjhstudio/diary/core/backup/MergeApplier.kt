@@ -5,12 +5,15 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import okio.FileSystem
+import okio.Path
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.MediaEntity
 import org.sjhstudio.diary.core.database.MergeMarkEntity
 import org.sjhstudio.diary.core.database.SyncBaseEntity
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.TRASH_KEEP_DAYS
+import org.sjhstudio.diary.core.platform.sha256Hex
 
 /**
  * 합치기 계획
@@ -42,8 +45,21 @@ class MergeApplier(
     private val db: DiaryDatabase,
     private val fileExists: (fileName: String) -> Boolean,
     private val clock: Clock = Clock.System,
+    private val intact: (String, String) -> Boolean = { name, _ -> fileExists(name) },
     private val newId: () -> String = { Uuid.random().toString() }
 ) {
+    constructor(db: DiaryDatabase, fs: FileSystem, media: Path) : this(
+        db,
+        { fs.exists(media / it) },
+        intact = { name, hash -> fs.exists(media / name) && fs.sha256Hex(media / name) == hash }
+    )
+
+    internal fun available(photo: MediaEntity): Boolean {
+        val name = photo.fileName
+        val hash = photo.sha256
+        return photo.status == MediaStatus.NORMAL.id && name != null && hash != null && intact(name, hash)
+    }
+
     suspend fun plan(backup: List<MergeEntry>, fromOtherDevice: Boolean = false): MergePlan {
         val dao = db.backupDao()
         val media = dao.allMedia().groupBy { it.entryId }
@@ -117,9 +133,14 @@ class MergeApplier(
      */
     suspend fun revive(inBackup: Set<String>) {
         val dao = db.backupDao()
+        for (photo in dao.localPhotos()) {
+            val name = photo.fileName ?: continue
+            val hash = photo.sha256
+            if (hash in inBackup && !intact(name, hash)) dao.queueLostPhoto(hash, name)
+        }
         for (photo in dao.missingFiles().filter { it.sha256 in inBackup }) {
             val name = photo.fileName ?: continue
-            val here = fileExists(name)
+            val here = intact(name, photo.sha256)
             dao.reviveMissing(photo.sha256, name, (if (here) MediaStatus.NORMAL else MediaStatus.PENDING).id)
             if (here) db.draftDao().adoptArrived(photo.sha256)
         }

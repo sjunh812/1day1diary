@@ -2,8 +2,8 @@ package org.sjhstudio.diary.core.migration
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.media.ExifInterface
 import android.os.StatFs
+import androidx.exifinterface.media.ExifInterface
 import java.io.File
 import okio.Path
 import okio.Path.Companion.toOkioPath

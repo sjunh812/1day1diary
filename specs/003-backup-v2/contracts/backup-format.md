@@ -1,6 +1,6 @@
-# 백업 형식 v3
+# 백업 형식
 
-드라이브 폴더와 묶음 파일(zip)에 무엇을 어떤 이름으로 두는지 정한다. 설계 배경은 `docs/backup.md` "백업 형식 v3", 근거는 [research.md](../research.md) R5~R10이다.
+드라이브 폴더와 묶음 파일(zip)에 무엇을 어떤 이름으로 두는지 정한다. 설계 배경은 `docs/backup.md` "백업 형식", 근거는 [research.md](../research.md) R5~R10이다.
 이 형식을 바꾸면 `formatVersion`을 올리고, 새 앱이 옛 버전을 읽는 시험을 같은 커밋에 더한다(FR-035).
 
 ## 드라이브 폴더
@@ -120,12 +120,13 @@
 
 ```text
 1일1일기-백업-2026-12-31.zip
-  README.txt
+  README.txt               글과 사진이 어디에 있는지, 복원에는 압축을 풀기 전 zip이 필요하다는 안내
   manifest.json            위 목록 파일과 같은 형식. 기기에 있는 사진은 모두 inBackup=true, 기기에 없는(pending) 사진은 false
   snapshot.db
   media/<sha256>.<ext>
 ```
 
+- `README.txt` 글은 드라이브 폴더와 따로 문자열 리소스(`file_readme_body`)에서 만든다. 압축을 푼 사람이 읽는 글이다.
 - 압축하지 않고(STORE) 담는다. 사진은 이미 JPEG로 줄어 있다. 4GB가 넘으면 ZIP64로 쓴다(research R18).
 - 묶음 파일의 `manifest.json`은 형식 2(`encoding` 없음, `snapshot.db` 그대로)로 둔다. 옛 앱도 파일에서 복원할 수 있다. `encoding`이 있는 묶음 파일은 받지 않는다.
 - 불러올 때는 `manifest.json`을 먼저 읽고, 스냅샷과 사진을 하나씩 꺼내며 확인값을 맞춘다. 맞지 않는 사진만 `missing`으로 두고 나머지는 합친다.

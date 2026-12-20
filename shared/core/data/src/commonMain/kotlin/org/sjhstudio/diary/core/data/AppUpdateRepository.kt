@@ -4,6 +4,8 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -47,6 +50,9 @@ interface StoreUpdates {
     /** 받기 진행. App Store가 받는 iOS는 비어 있음 */
     val installs: Flow<InstallStep>
 
+    /** 개발 빌드의 예시 받기. 실제 스토어를 쓸 때는 null */
+    val previewInstalls: Flow<InstallStep>? get() = null
+
     /** 지금 화면 위에 스토어 창을 띄움. 띄웠으면 참 */
     suspend fun start(): Boolean
 
@@ -75,30 +81,24 @@ class AppUpdateRepository(
     scope: CoroutineScope,
     private val clock: Clock = Clock.System
 ) {
-    // 받기 상태는 실시간 알림(IO)과 다시 묻기(화면 스레드)가 함께 바꿈
-    // 한 값에 묶어 한 번에 바꿔야 화면이 두 값 사이의 중간 상태를 보지 않음
-    private val state = MutableStateFlow(InstallState())
+    private val installs = InstallSources(store, scope)
+    private val state get() = installs.current
+    private var retryNeeded = true
     private val extras = MutableStateFlow(Extras())
-
-    // 받은 뒤 [나중에]. 이번 실행에서만 숨기고 앱을 다시 켜면 다시 알림
-    private val laterThisRun = MutableStateFlow(false)
 
     // 처음 확인을 마쳤는지. 그 전에는 홈 맨 위 칸이 다른 카드를 먼저 그렸다가 바꾸지 않게 기다림
     private val checked = MutableStateFlow(false)
 
     // 앱으로 돌아올 때가 겹쳐도 한 번에 하나만 물음
     private val refreshing = Mutex()
-
-    init {
-        scope.launch {
-            store.installs
-                .catch { if (it !is Exception) throw it }
-                .collect { next -> state.update { it.on(next) } }
-        }
-    }
+    private val actions = Mutex()
 
     /** 설정 줄이 보는 상태. 닫은 버전도 그대로 보임 */
-    val notice: StateFlow<UpdateNotice> = combine(state, extras, ::noticeOf).stateIn(scope, SharingStarted.Eagerly, UpdateNotice.None)
+    val notice: StateFlow<UpdateNotice> = combine(
+        installs.visible,
+        extras,
+        ::noticeOf
+    ).stateIn(scope, SharingStarted.Eagerly, UpdateNotice.None)
 
     /**
      * 홈 맨 위 카드. 없으면 null
@@ -111,19 +111,25 @@ class AppUpdateRepository(
         flow {
             checked.first { it }
             emitAll(
-                combine(state, extras, prompts.prefs.catch { emit(PromptPrefs()) }, laterThisRun) { state, extras, prefs, later ->
+                combine(
+                    installs.visible,
+                    extras,
+                    prompts.prefs.catch {
+                        emit(PromptPrefs())
+                    }
+                ) { state, extras, prefs ->
                     when (val notice = noticeOf(state, extras)) {
                         UpdateNotice.None -> null
 
                         // 받다 실패한 것도 사용자가 시작한 일이라 닫은 버전이어도 알림
                         // 그 밖에는 업데이트 요약을 넣은 버전만. 설명·이름만 바꾼 판에 기본 문장("오류를 수정")이 나가지 않게
                         is UpdateNotice.Available -> notice.takeIf {
-                            val id = (state.check as? StoreCheck.Available)?.id
+                            val id = notice.version
                             notice.required || notice.failed ||
                                 (notice.note != null && id != prefs.updateDismissed && id != state.dismissed)
                         }
 
-                        is UpdateNotice.Downloaded -> notice.takeUnless { later && !notice.required }
+                        is UpdateNotice.Downloaded -> notice.takeUnless { state.postponed == notice && !notice.required }
 
                         is UpdateNotice.Downloading -> notice
                     }
@@ -132,70 +138,112 @@ class AppUpdateRepository(
         }.distinctUntilChanged()
 
     /** 앱을 열거나 돌아올 때 */
-    suspend fun refresh() = refreshing.withLock {
+    suspend fun refresh() {
+        refreshing.withLock { refreshCurrent() }
+    }
+
+    /** 예시를 바꿔도 실제 설치 진행과 완료 알림은 계속 받는다. */
+    suspend fun switchSource(real: Boolean, change: suspend () -> Boolean): Boolean = refreshing.withLock {
+        if (real && !installs.previewing) return@withLock !retryNeeded || refreshCurrent()
+        actions.withLock {
+            if (!orElseOnFailure(false) { change() }) return false
+            installs.select(store.previewInstalls)
+        }
+        refreshCurrent()
+    }
+
+    // App Store는 다시 묻는 중에도 저장한 카드로 열 수 있다. Play는 방금 확인한 설치 정보로 받기를 시작한다.
+    private suspend fun refreshCurrent(): Boolean =
+        if (store.checkEvery > Duration.ZERO) refreshLocked() else actions.withLock { refreshLocked() }
+
+    private suspend fun refreshLocked(): Boolean {
+        retryNeeded = true
         try {
             extras.value = orElseOnFailure(Extras()) { readExtras() }
             val prefs = orElseOnFailure(PromptPrefs()) { prompts.current() }
-            val known = prefs.updateKnown?.let(::availableOrNone)
+            val known = prefs.updateKnown?.let { id ->
+                if (id.isNotEmpty() && AppVersion.isNewer(id, store.installed)) StoreCheck.Available(id) else StoreCheck.None
+            }
             val remembers = store.checkEvery > Duration.ZERO
             val checkedAt = prefs.updateCheckedAt
             if (remembers && known != null) {
                 // 기억한 값으로 먼저 정해 홈 맨 위 칸이 네트워크를 기다리지 않음
                 state.update { it.settle(known) }
                 checked.value = true
-                if (checkedAt != null && clock.now() - checkedAt < store.checkEvery) return@withLock
+                if (checkedAt != null && clock.now() - checkedAt < store.checkEvery) {
+                    retryNeeded = false
+                    return true
+                }
             }
-            // 묻지 못하거나 답이 늦으면 마지막으로 안 값을 그대로 둠. 홈 맨 위 칸이 이 확인을 기다림
-            val eventsBefore = state.value.liveEvents
-            val fresh = withTimeoutOrNull(CHECK_TIMEOUT) { orElseOnFailure<StoreCheck?>(null) { store.check() } } ?: return@withLock
-            if (remembers) quietly { prompts.updateChecked((fresh as? StoreCheck.Available)?.id.orEmpty(), clock.now()) }
-            // 묻는 사이 실시간 알림이 왔으면 답의 받기 상태는 더 오래된 소식. 모르던 버전만 배움
-            state.update { if (it.liveEvents == eventsBefore) it.settle(fresh) else it.learn(fresh) }
+            return checkStore(remembers).also { retryNeeded = !it }
         } finally {
             checked.value = true
         }
+    }
+
+    private suspend fun checkStore(remembers: Boolean): Boolean {
+        // 묻지 못하거나 답이 늦으면 마지막으로 안 값을 그대로 둠. 홈 맨 위 칸이 이 확인을 기다림
+        val eventsBefore = state.value.liveEvents
+        val fresh = withTimeoutOrNull(CHECK_TIMEOUT) { orElseOnFailure<StoreCheck?>(null) { store.check() } } ?: return false
+        if (remembers) quietly { prompts.updateChecked((fresh as? StoreCheck.Available)?.id.orEmpty(), clock.now()) }
+        // 묻는 사이 실시간 알림이 왔으면 답의 받기 상태는 더 오래된 소식. 모르던 버전만 배움
+        state.update { if (it.liveEvents == eventsBefore) it.settle(fresh) else it.learn(fresh) }
+        return true
     }
 
     private fun noticeOf(state: InstallState, extras: Extras): UpdateNotice {
         val (check, step) = state
         return when {
             step is InstallStep.Downloading -> UpdateNotice.Downloading(step.progress)
-            step == InstallStep.Downloaded -> UpdateNotice.Downloaded(extras.required)
+
+            step == InstallStep.Downloaded -> UpdateNotice.Downloaded(check.id, extras.required, state.previewId)
+
             check is StoreCheck.Downloading -> UpdateNotice.Downloading(check.progress)
-            check is StoreCheck.Downloaded -> UpdateNotice.Downloaded(extras.required)
-            check is StoreCheck.Available -> UpdateNotice.Available(extras.required, extras.note, step == InstallStep.Failed)
+
+            check is StoreCheck.Downloaded -> UpdateNotice.Downloaded(check.id, extras.required, state.previewId)
+
+            check is StoreCheck.Available -> UpdateNotice.Available(
+                check.id,
+                extras.required,
+                extras.note,
+                step == InstallStep.Failed,
+                state.previewId
+            )
+
             else -> UpdateNotice.None
         }
     }
 
     /** [업데이트]. 스토어 창을 띄움 */
-    suspend fun start(): Boolean {
+    suspend fun start(shown: UpdateNotice.Available): Boolean = actions.withLock {
+        if (shown != noticeOf(state.value, extras.value)) return@withLock false
         // 실패 표시는 받기가 실제로 시작되면 실시간 알림이 바꿈. 미리 지우면 닫은 버전의 카드가 사라졌다 다시 생김
         // 새로 받으면 받은 뒤 [나중에]로 숨긴 것을 풀어 [다시 시작하기]를 다시 알림
-        laterThisRun.value = false
-        return orElseOnFailure(false) { store.start() }
+        state.update { it.copy(postponed = null) }
+        orElseOnFailure(false) { store.start() }
     }
 
     /** [다시 시작하기] */
-    fun restart() = quietly { store.restart() }
+    suspend fun restart(shown: UpdateNotice.Downloaded) = actions.withLock {
+        if (shown == noticeOf(state.value, extras.value)) quietly { store.restart() }
+    }
 
     /** 복원이 새 버전을 요구할 때 */
     fun openStorePage() = quietly { store.openStorePage() }
 
     /** [나중에]. 그 버전은 다시 카드로 알리지 않음. 받은 뒤라면 이번 실행에서만 숨김. 실패 표시도 함께 닫음 */
-    suspend fun dismiss() {
-        if (notice.value is UpdateNotice.Downloaded) {
-            laterThisRun.value = true
-            return
+    suspend fun dismiss(shown: UpdateNotice) = actions.withLock {
+        val current = state
+        if (shown != noticeOf(current.value, extras.value)) return@withLock
+        if (shown is UpdateNotice.Downloaded) {
+            current.update { it.copy(postponed = shown) }
+            return@withLock
         }
-        val id = (state.value.check as? StoreCheck.Available)?.id ?: return
+        val id = (shown as? UpdateNotice.Available)?.version ?: return@withLock
         // 닫은 버전과 실패 지우기를 한 번에 바꿔 일반 카드가 한순간도 보이지 않음. 저장은 다음 실행을 위해 그 뒤에
-        state.update { it.copy(step = it.step.takeUnless { step -> step == InstallStep.Failed }, dismissed = id) }
-        quietly { prompts.updateDismissed(id) }
+        current.update { it.copy(step = it.step.takeUnless { step -> step == InstallStep.Failed }, dismissed = id) }
+        if (!installs.previewing) quietly { prompts.updateDismissed(id) }
     }
-
-    private fun availableOrNone(known: String): StoreCheck =
-        if (known.isNotEmpty() && AppVersion.isNewer(known, store.installed)) StoreCheck.Available(known) else StoreCheck.None
 
     private fun readExtras(): Extras {
         val minimum = remote.string(KEY_MIN_VERSION)
@@ -210,22 +258,63 @@ class AppUpdateRepository(
         )
     }
 
+    // 실제 설치 알림은 예시를 보는 동안에도 유지한다. 예시를 바꿀 때마다 별도의 받기 상태를 쓴다.
+    private class InstallSources(store: StoreUpdates, private val scope: CoroutineScope) {
+        private val actual = MutableStateFlow(InstallState())
+        private val selected = MutableStateFlow(actual)
+
+        // 실제 설치는 0, 예시는 같은 모드를 다시 골라도 별개의 작업이다.
+        private var previewId = 0L
+        private var previewJob: Job? = null
+        val current get() = selected.value
+        val previewing get() = current !== actual
+
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val visible = selected.flatMapLatest { it }
+
+        init {
+            select(store.previewInstalls)
+            scope.launch {
+                store.installs
+                    .catch { if (it !is Exception) throw it }
+                    .collect { next -> actual.update { it.on(next) } }
+            }
+        }
+
+        fun select(events: Flow<InstallStep>?) {
+            previewJob?.cancel()
+            if (events == null) {
+                selected.value = actual
+                return
+            }
+            val sample = MutableStateFlow(InstallState(previewId = ++previewId))
+            selected.value = sample
+            previewJob = scope.launch {
+                events.collect { next -> sample.update { it.on(next) } }
+            }
+        }
+    }
+
     private data class Extras(val required: Boolean = false, val note: ReleaseNote? = null)
 
     /**
      * 받기 상태 한 벌
      * [check]는 앱으로 돌아올 때 스토어에 물은 값, [step]은 앱을 켜 둔 동안 오는 Play 실시간 알림
      * [liveEvents]는 받은 알림 수. 묻는 사이 알림이 왔는지 가림
+     * [postponed]은 이 출처에서 받은 뒤 [나중에]를 누른 상태. 앱을 다시 켜면 다시 알림
      * [dismissed]는 이번 실행에서 [나중에]로 닫은 버전. 저장한 값보다 먼저 화면에 반영
      */
     private data class InstallState(
         val check: StoreCheck = StoreCheck.None,
         val step: InstallStep? = null,
         val liveEvents: Int = 0,
-        val dismissed: String? = null
+        val dismissed: String? = null,
+        val postponed: UpdateNotice.Downloaded? = null,
+        val previewId: Long = 0L
     ) {
         // 취소·실패면 물어 둔 받는 중·받음을 그 자리에서 "받을 수 있음"으로 내림. 다시 묻기가 실패해도 남지 않음
         fun on(next: InstallStep): InstallState {
+            if (next == InstallStep.Installed) return InstallState(previewId = previewId, liveEvents = liveEvents + 1)
             val stale = next == InstallStep.Canceled || next == InstallStep.Failed
             val lowered =
                 when {
@@ -239,13 +328,7 @@ class AppUpdateRepository(
 
         // 늦은 답의 받기 상태는 쓰지 않되 버전을 모르면 배움. 그래야 뒤이은 실패·취소를 그 버전으로 알림
         fun learn(result: StoreCheck): InstallState {
-            val id =
-                when (result) {
-                    is StoreCheck.Available -> result.id
-                    is StoreCheck.Downloading -> result.id
-                    is StoreCheck.Downloaded -> result.id
-                    StoreCheck.None -> null
-                }
+            val id = result.id
             return if (check == StoreCheck.None && id != null) copy(check = StoreCheck.Available(id)) else this
         }
 

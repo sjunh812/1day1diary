@@ -1,7 +1,7 @@
 # 1일 1일기
 
 바쁜 사람을 위한 간편한 일기장(`org.sjhstudio.diary`). Java/Kotlin View 앱 1.7.4(35, `app/`)를 Compose Multiplatform으로 다시 만들어
-Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으로 냈다. 지금 버전은 Android·iOS 모두 2.6.0(60)이다. 리뉴얼 기획은 `docs/PRD.md`에 있다.
+Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으로 냈다. 지금 버전은 Android·iOS 모두 2.7.0(63)이다. 리뉴얼 기획은 `docs/PRD.md`에 있다.
 
 ## 문서
 
@@ -27,7 +27,7 @@ Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으�
 
 1. **기록은 잃지 않는다.** 이전과 복원은 원본을 고치거나 지우지 않고, 복사하고 검증한 뒤에 바꾼다. 복원은 합치기가 기본이다. 백업에 사진이 들어간다. 사진과 DB는 캐시에 두지 않는다.
 2. **일기는 사용자 것이다.** 내용, 사진, 주소, 기분은 사용자가 고른 저장소 말고는 나가지 않는다. 사용 통계, 비정상 종료 보고, 광고, 로그에 넣지 않는다. 회원 계정을 만들지 않는다. 예외는 깨진 일기를 고쳐 받으려고 사용자가 스스로 문의 메일에 첨부한 예전 일기 파일 하나이고, 고쳐 돌려준 뒤 바로 지운다(2026-11-01). 또 위치는 사용자가 [내 위치 가져오기]를 누른 때(2026-11-05)와, 설정에서 날씨·장소 자동 입력을 켠 뒤 오늘 새 일기를 열 때(기본 꺼짐, 2026-11-27)만 읽는다. 좌표는 운영체제 주소 변환과 날씨 서비스(뭉갠 위치)에만 넘기고 남기지 않는다. 사용자가 스스로 [공유하기]를 눌러 보내는 연속 기록 공유 이미지도 예외로, 숫자와 그림(기분 얼굴·막대)만 담고 일기 내용·사진·장소는 넣지 않는다(2026-12-06). 배지 공유 이미지도 같아서 배지 그림·이름·받는 조건 한 줄·받은 날만 담는다(2026-12-13). 사용자가 스스로 고른 내보내기·공유(일기 글 공유, PDF·텍스트 내보내기, 파일 백업 zip)도 예외로, 기기에서 만들어 운영체제 저장 창·공유 창에서 고른 곳으로만 간다(2026-12-10).
-3. **지금 무료인 기능은 계속 무료다.** 1.7.4의 무료 기능과 사진 포함 백업은 무료로 둔다. 예외로 한 편 새 사진은 무료 10장·Plus 30장이고 이전된 사진은 모두 남긴다. 일기 상세·작성 화면과 저장, 잠금, 백업·복원, 이전, 편지·온보딩, 설정에는 광고가 없고(태블릿 두 칸에서 상세가 열려 있으면 옆 목록에도 없다, 2026-11-07) 저장은 광고에 묶지 않는다. 전면 광고는 하루 1번, 일기를 저장해 작성 화면이 닫힐 때만이다. 새 일기와 수정 모두 저장이다(2026-11-16).
+3. **지금 무료인 기능은 계속 무료다.** 언어별 글꼴 전부, 1.7.4의 무료 기능과 사진 포함 백업은 무료로 둔다. 예외로 한 편 새 사진은 무료 10장·Plus 30장이고 이전된 사진은 모두 남긴다. 일기 상세·작성 화면과 저장, 잠금, 백업·복원, 이전, 편지·온보딩, 설정에는 광고가 없고(태블릿 두 칸에서 상세가 열려 있으면 옆 목록에도 없다, 2026-11-07) 저장은 광고에 묶지 않는다. 전면 광고는 하루 1번, 일기를 저장해 작성 화면이 닫힐 때만이다. 새 일기와 수정 모두 저장이다(2026-11-16).
 4. **돈이 드는 서버를 두지 않는다.** 일기와 사진은 사용자 본인의 클라우드에 둔다. 작은 서버 일은 카드 없이 쓰는 무료 플랜에서만.
 5. **심플하고 맛있게.** 토큰만 쓰고, 강조는 한두 곳. 꾸미기는 일기 본문 안에서만(고른 글꼴과 브랜드색 자리의 고른 테마 색만 앱 전체에 쓴다, 2026-11-04·2026-11-22). 디자인 시스템은 하나다. 개발 전에 토스·당근과 유명 앱의
    디자인 시스템에 대어보고, 고칠 것은 문서와 Figma부터 고친다.
@@ -104,7 +104,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator 
 - 실기기 빌드도 `-derivedDataPath iosApp/build`를 쓴다. 다른 폴더를 쓰면 Xcode가 받은 라이브러리의 git 저장소를 안드로이드 스튜디오가 이 프로젝트의 저장소로 잡는다(2026-11-14).
 
 - 첫 안드로이드 빌드가 `installGitHooks`로 `.githooks`를 켠다. 그 뒤로는 제목이 커밋 규칙에 맞지 않으면 커밋이 막힌다.
-- `detekt`와 `:composeApp:lint`는 기존 지적을 baseline(`config/detekt/baseline.xml`, `composeApp/lint-baseline.xml`)에 묶고 새 코드만 막는다. 새 지적은 고친다. baseline을 다시 만들어 넘기지 않는다(detekt baseline은 주석 변경에도 흔들려서, 코드가 그대로일 때만 `./gradlew detektBaseline`).
+- Android Lint와 Detekt는 기존 지적을 제외 목록에 넣지 않고 코드에서 해결한다.
 - `designTokenCheck`는 `shared/feature`와 `shared/app`의 Kotlin에서 원시 색, 숫자 `.dp`·`.sp`, 숫자 모서리, `MaterialTheme` 색·글자,
   `Text("`를 찾으면 실패한다. 디자인 시스템 모듈, 미리보기 파일, 시험(`src/*Test`)은 뺀다.
 - `coroutineSafetyCheck`는 `shared/feature`, `shared/app`, `shared/core/ui`에서 맨 `viewModelScope.launch`와 `stateIn(viewModelScope, …)`을 찾으면 실패한다. 화면 모델은 `launchSafely`(읽기·곁일), `launchWrite`(사용자가 누른 쓰기, 실패하면 알림), `stateInSafely`만 쓴다. 예상되는 실패(저장 공간, 네트워크, DB 읽기)는 저장소가 받아 결과로 돌려주고, 이 함수들은 빠뜨린 예외에도 앱이 꺼지지 않게 하는 마지막 안전망이다(사용자 결정 2026-11-08: 앱 꺼짐은 절대 없어야 한다).
@@ -114,7 +114,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator 
 - `unusedImportCheck`는 안 쓰는 import를 찾으면 실패한다. detekt `UnusedImport`는 타입 분석이 있어야 돌고, Spotless의 ktlint도 이 규칙을 잡지 못해 따로 둔다(2026-11-15).
 - `stringResourceCheck`는 `values`(영어)를 기준으로 모든 언어 폴더의 문자열 이름, 개수 문구 꼴, `%1$s` 자리가 같은지 본다.
 - 개발 빌드는 StrictMode로 화면 스레드의 디스크·네트워크 작업과 닫지 않은 자원을 로그에 남긴다. 화면이나 시작 순서를 바꾸면 `adb logcat -s StrictMode`로 새 위반이 없는지 본다(개발자 모드 요금제 도구의 읽기는 개발 빌드에만 있다).
-- 개발자 모드(`composeApp/src/debug`의 `DevModeActivity`)는 개발 빌드의 설정 맨 아래 줄로 들어가고 출시 빌드에는 없다. iOS에는 아직 없다. 화면과 기능은 `PlanRepository`만 본다.
+- 개발자 모드는 Android와 iOS 개발 빌드에서 설정 맨 아래 줄로 들어간다. 출시 빌드에는 진입점이 없다. 화면과 기능은 `PlanRepository`만 본다.
 - 결제는 `StoreBilling`이 정한다. Android는 `Billing.kt`, iOS는 `IosBilling.kt`가 RevenueCat을 `StoreClient`로 감싼다. 키가 없는 빌드는 구매가 없는 무료 앱이다.
 - 광고는 `AdRepository`가 정한다. Android는 `AdMobPlayer`, iOS는 Swift `GoogleAdsBridge`를 `IosAdPlayer`가 감싼다. 개발 빌드는 시험 광고만 받는다. 광고 ID는 Android `local.properties`, iOS `iosApp/iosApp/Local.xcconfig`(`docs/release.md`).
 - 온보딩 로띠는 `python3 -I scripts/lottie/make_onboarding.py`로 만든다. 색은 `@accent` 같은 자리표시로 두고 `DiaryLottie.kt`가 토큰 값으로 바꾼다.

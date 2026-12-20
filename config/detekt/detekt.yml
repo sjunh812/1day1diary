@@ -1,6 +1,5 @@
 # detekt 기본 규칙 위에 얹는 설정이다(buildUponDefaultConfig).
 # 포맷은 spotless(ktlint)가 맡으니 겹치는 규칙을 끈다.
-# 기존 코드의 지적은 baseline.xml에 묶여 있고, 새 코드만 막는다.
 
 complexity:
   # 화면 함수는 길이와 분기로 나누면 오히려 읽기 어려워진다. 화면 나누기는 리뷰에서 본다.
@@ -55,7 +54,7 @@ Compose:
   # 새 CompositionLocal은 여기에 더하기 전에 매개변수로 넘길 수 없는지 본다.
   CompositionLocalAllowlist:
     active: true
-    allowedCompositionLocals: LocalDiaryColors,LocalDiaryTypography,LocalDiaryBrand,LocalInListDetail,LocalTopBarBackHidden,LocalRailWidth,LocalScreenGutter,LocalSheetButtonGap,LocalTabBarHeight,LocalRootChrome,LocalChosenFont,LocalMoodLook
+    allowedCompositionLocals: LocalDiaryColors,LocalDiaryTypography,LocalDiaryBrand,LocalInListDetail,LocalTopBarBackHidden,LocalRailWidth,LocalScreenGutter,LocalButtonSurface,LocalWindowGlass,LocalConfirmation,LocalTabBarHeight,LocalRootChrome,LocalRootPlace,LocalChosenFont,LocalMoodLook,LocalGlassSource,LocalTabBarSpace,LocalTopBarSpace,LocalPageEdge,LocalReduceMotion
   CompositionLocalNaming:
     active: true
   ContentEmitterReturningValues:

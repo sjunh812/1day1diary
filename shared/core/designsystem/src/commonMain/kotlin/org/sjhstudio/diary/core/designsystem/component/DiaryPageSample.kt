@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
@@ -151,7 +152,7 @@ fun DiaryDecoratedPage(
     accent: Color,
     family: FontFamily,
     modifier: Modifier = Modifier,
-    face: @Composable (index: Int) -> Unit
+    face: @Composable (index: Int, size: Dp) -> Unit
 ) {
     Box(modifier.size(PAGE_WIDTH, PAGE_HEIGHT)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = SIDE).padding(top = HEADER_TOP)) {
@@ -161,7 +162,7 @@ fun DiaryDecoratedPage(
             Spacer(Modifier.height(AFTER_RULE))
             sample.entries.forEachIndexed { index, entry ->
                 if (index > 0) Spacer(Modifier.height(ENTRY_GAP))
-                Entry(entry, family, accent) { face(index) }
+                Entry(entry, family, accent) { face(index, FACE) }
             }
         }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -214,11 +215,8 @@ fun DiaryTextPage(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun Entry(entry: DiaryPageSampleEntry, family: FontFamily, accent: Color = INK, face: (@Composable () -> Unit)? = null) = Column {
     entry.heading?.let {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            face?.let {
-                Box(Modifier.size(FACE)) { it() }
-                Spacer(Modifier.width(FACE_GAP))
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FACE_GAP)) {
+            face?.invoke()
             BasicText(it, style = style(family, HEADING_SIZE, HEADING_LINE, FontWeight.SemiBold, accent), maxLines = 1)
         }
         Spacer(Modifier.height(GAP_1))

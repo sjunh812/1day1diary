@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,7 +35,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
 /**
  * 찾기 입력 칸(`docs/design.md` 검색 칸, Figma "찾기 (S1-a)")
- * 높이 44, 모서리 12, 글이 있으면 지우기 버튼이 나옴
+ * 떠 있는 유리 알약. 높이 44, 글이 있으면 지우기 버튼이 나옴
  * 지우기는 원 16에 누르는 곳 48.
  * 누르는 곳이 칸 높이 44보다 커 칸을 `clip`하지 않고 모양은 바탕으로만 그림
  */
@@ -43,57 +44,61 @@ fun DiarySearchField(state: TextFieldState, hint: String, clearLabel: String, mo
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography
     val focus = LocalFocusManager.current
-    Row(
-        modifier
-            .heightIn(min = FIELD_HEIGHT)
-            .background(colors.sunken, DiaryShapes.r12)
-            .padding(horizontal = DiarySpacing.x3),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
-    ) {
-        DiaryIcon(DiaryIcons.Search, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i20)
-        BasicTextField(
-            state = state,
-            modifier = Modifier.weight(1f),
-            lineLimits = TextFieldLineLimits.SingleLine,
-            textStyle = typography.body.copy(color = colors.textPrimary),
-            cursorBrush = SolidColor(colors.accentIcon),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            onKeyboardAction = { focus.clearFocus() },
-            decorator = { inner ->
-                Box(contentAlignment = Alignment.CenterStart) {
+    BasicTextField(
+        state = state,
+        modifier = modifier,
+        lineLimits = TextFieldLineLimits.SingleLine,
+        textStyle = typography.body.copy(color = colors.textPrimary),
+        cursorBrush = SolidColor(colors.accentIcon),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        onKeyboardAction = { focus.clearFocus() },
+        decorator = { inner ->
+            Row(
+                Modifier
+                    .heightIn(min = FIELD_HEIGHT)
+                    .diaryGlass(CircleShape, colors.surface)
+                    .padding(horizontal = DiarySpacing.x3_5),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
+            ) {
+                DiaryIcon(DiaryIcons.Search, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i20)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (state.text.isEmpty()) BasicText(hint, style = typography.body.copy(color = colors.placeholder), maxLines = 1)
                     inner()
                 }
+                if (state.text.isNotEmpty()) ClearSearchButton(clearLabel) { state.clearText() }
             }
-        )
-        if (state.text.isNotEmpty()) {
-            val interaction = remember { MutableInteractionSource() }
-            // 바깥 칸은 원 크기만 차지해 입력 칸 높이를 밀어 올리지 않고, 누르는 곳만 넘쳐 48이 됨
-            Box(Modifier.size(DiaryIconSize.i16), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .requiredSize(DiarySpacing.minTouchTarget)
-                        .clickable(interactionSource = interaction, indication = null, role = Role.Button) { state.clearText() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    // 누름 면은 입력 칸 안에 들어가게 원 둘레 8까지만
-                    Box(
-                        Modifier.size(DiaryIconSize.i16 + DiarySpacing.x4).diaryPress(interaction, colors.textPrimary, DiaryShapes.full),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(Modifier.size(DiaryIconSize.i16).clip(DiaryShapes.full).background(colors.textTertiary)) {
-                            // X는 원보다 한 단계 작게. 같은 크기면 X가 원을 꽉 채워 커 보임
-                            // (iOS 검색칸 지우기도 X가 원의 3분의 1 남짓)
-                            DiaryIcon(
-                                DiaryIcons.Close,
-                                contentDescription = clearLabel,
-                                tint = colors.canvas,
-                                modifier = Modifier.align(Alignment.Center),
-                                size = DiaryIconSize.i12
-                            )
-                        }
-                    }
+        }
+    )
+}
+
+@Composable
+private fun ClearSearchButton(clearLabel: String, onClear: () -> Unit) {
+    val colors = DiaryTheme.colors
+    val interaction = remember { MutableInteractionSource() }
+    // 바깥 칸은 원 크기만 차지해 입력 칸 높이를 밀어 올리지 않고, 누르는 곳만 넘쳐 48이 됨
+    Box(Modifier.size(DiaryIconSize.i16), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .requiredSize(DiarySpacing.minTouchTarget)
+                .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClear),
+            contentAlignment = Alignment.Center
+        ) {
+            // 누름 면은 입력 칸 안에 들어가게 원 둘레 8까지만
+            Box(
+                Modifier.size(DiaryIconSize.i16 + DiarySpacing.x4).diaryPress(interaction, colors.textPrimary, DiaryShapes.full),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(Modifier.size(DiaryIconSize.i16).clip(DiaryShapes.full).background(colors.textTertiary)) {
+                    // X는 원보다 한 단계 작게. 같은 크기면 X가 원을 꽉 채워 커 보임
+                    // (iOS 검색칸 지우기도 X가 원의 3분의 1 남짓)
+                    DiaryIcon(
+                        DiaryIcons.Close,
+                        contentDescription = clearLabel,
+                        tint = colors.canvas,
+                        modifier = Modifier.align(Alignment.Center),
+                        size = DiaryIconSize.i12
+                    )
                 }
             }
         }

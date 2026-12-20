@@ -41,6 +41,7 @@
     <string name="badge_receive_more">+%1$d</string>
     <string name="badge_receive_confirm">OK</string>
     <string name="badge_receive_go">バッジを見る</string>
+    <string name="badge_receive_one_go">バッジを見る</string>
     <string name="badge_share_title">共有する</string>
     <string name="badge_share_card">カード</string>
     <string name="badge_share_sticker">ステッカー</string>

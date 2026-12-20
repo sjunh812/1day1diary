@@ -128,6 +128,7 @@ internal fun CatalogColors() {
             "lilac" to c.lilac,
             "accent" to c.accent,
             "accentIcon" to c.accentIcon,
+            "accentOnGlass" to c.accentOnGlass,
             "accentText" to c.accentText,
             "onAccent" to c.onAccent,
             "textPrimary" to c.textPrimary,
@@ -211,6 +212,7 @@ internal fun CatalogTypography() {
             "caption" to t.caption,
             "captionStrong" to t.captionStrong,
             "micro" to t.micro,
+            "tabLabel" to t.tabLabel,
             "shareDate" to t.shareDate,
             "shareMark" to t.shareMark
         )
@@ -402,6 +404,9 @@ private fun Caption(text: String, color: Color) {
 }
 
 /** Figma 변수와 견주기 쉽게 #AARRGGBB로 */
-private fun Color.hex(): String = "#" + toArgb().toUInt().toString(16).uppercase().padStart(8, '0')
+private const val HEX_RADIX = 16
+private const val ARGB_DIGITS = 8
+
+private fun Color.hex(): String = "#" + toArgb().toUInt().toString(HEX_RADIX).uppercase().padStart(ARGB_DIGITS, '0')
 
 private val SwatchWidth: Dp = DiarySpacing.x14 + DiarySpacing.x6

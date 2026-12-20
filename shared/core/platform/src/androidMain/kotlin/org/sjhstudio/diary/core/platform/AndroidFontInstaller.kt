@@ -3,6 +3,7 @@ package org.sjhstudio.diary.core.platform
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.content.IntentSender
 import android.os.Bundle
 import com.google.android.play.core.splitcompat.SplitCompat
 import com.google.android.play.core.splitinstall.SplitInstallException
@@ -120,11 +121,14 @@ class AndroidFontInstaller(context: Context, private val files: AppFiles) : Font
                     // 큰 모듈은 받기 전에 사용자에게 물음. 묻지 않으면 받는 중에서 멈춤
                     SplitInstallSessionStatus.REQUIRES_USER_CONFIRMATION -> {
                         val screen = activity
-                        if (screen == null) {
+                        val opened = try {
+                            screen != null && manager.startConfirmationDialogForResult(state, screen, CONFIRM_REQUEST)
+                        } catch (_: IntentSender.SendIntentException) {
+                            false
+                        }
+                        if (!opened) {
                             trySend(FontInstallState.Failed(FontInstallState.Reason.Other))
                             close()
-                        } else {
-                            manager.startConfirmationDialogForResult(state, screen, CONFIRM_REQUEST)
                         }
                     }
 

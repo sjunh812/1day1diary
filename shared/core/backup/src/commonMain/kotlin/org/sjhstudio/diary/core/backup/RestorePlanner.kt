@@ -16,7 +16,6 @@ import okio.openZip
 import okio.use
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.LocalPhotoRow
-import org.sjhstudio.diary.core.database.MediaEntity
 import org.sjhstudio.diary.core.database.hasReadableDate
 import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.drive.DriveException
@@ -205,16 +204,15 @@ class RestorePlanner(
 
     private fun neededPhotos(plan: MergePlan, manifest: Manifest): List<ManifestMedia> {
         val local = plan.local.values.flatMap { it.media }
-        val here = local.filter { it.status == MediaStatus.NORMAL.id }.mapNotNull { it.sha256 }.toSet()
+        val included = manifest.media.filter { it.inBackup }.mapTo(HashSet()) { it.sha256 }
+        val here = local.asSequence().filter { it.sha256 in included && it.status == MediaStatus.NORMAL.id }
+            .distinctBy { it.fileName }.filter(applier::available).mapNotNull { it.sha256 }.toSet()
         // 일기가 그대로여도 전에 못 받은 사진은 이번 백업에서 채움
         // 찾을 수 없는 사진도 확인값이 있으면 다시 받음
-        val waiting = local.filter(::canArrive).mapNotNullTo(HashSet()) { it.sha256 }
+        val waiting = local.filter { it.fileName != null }.mapNotNullTo(HashSet()) { it.sha256 }
         val incoming = plan.items.filter { it.second != MergeAction.KEEP }.flatMap { it.first.media }.mapNotNullTo(HashSet()) { it.sha256 }
         return manifest.media.filter { it.inBackup && it.sha256 !in here && (it.sha256 in incoming || it.sha256 in waiting) }
     }
-
-    private fun canArrive(row: MediaEntity) =
-        row.status == MediaStatus.PENDING.id || (row.status == MediaStatus.MISSING.id && row.fileName != null)
 
     internal companion object {
         private const val INCOMING = "incoming"
@@ -344,31 +342,47 @@ class PhotoFetcher(
         val name = photo.fileName ?: return Settled.STILL_WAITING
         // 전에 받아 둔 줄일 수 있어 여기서도 확인
         // 이 이름으로는 파일을 쓰지 않음
-        if (!RestoreNames.isPhoto(name, photo.sha256)) {
+        return if (RestoreNames.isPhoto(name, photo.sha256)) {
+            receivePhoto(photo, name, copy)
+        } else {
             dao.settlePending(photo.sha256, name, MediaStatus.MISSING.id)
-            return Settled.BROKEN
+            Settled.BROKEN
         }
+    }
+
+    private suspend fun receivePhoto(
+        photo: LocalPhotoRow,
+        name: String,
+        copy: suspend (sha256: String, name: String, target: Path) -> Boolean
+    ): Settled {
+        val dao = db.backupDao()
         val partial = workDir / "$name.part"
         val needed = (photo.byteSize ?: 0) + ROOM_MARGIN
         checkRoom(needed)
-        try {
-            if (!copy(photo.sha256, name, partial)) return Settled.STILL_WAITING
-            if (fileSystem.hashes(partial).sha256 != photo.sha256) {
-                dao.settlePending(photo.sha256, name, MediaStatus.MISSING.id)
-                return Settled.BROKEN
+        return try {
+            when {
+                !copy(photo.sha256, name, partial) -> Settled.STILL_WAITING
+
+                fileSystem.hashes(partial).sha256 != photo.sha256 -> {
+                    dao.settlePending(photo.sha256, name, MediaStatus.MISSING.id)
+                    Settled.BROKEN
+                }
+
+                else -> {
+                    fileSystem.atomicMove(partial, mediaDir / name)
+                    dao.settlePending(photo.sha256, name, MediaStatus.NORMAL.id)
+                    db.draftDao().adoptArrived(photo.sha256)
+                    Settled.FETCHED
+                }
             }
-            fileSystem.atomicMove(partial, mediaDir / name)
-            dao.settlePending(photo.sha256, name, MediaStatus.NORMAL.id)
-            db.draftDao().adoptArrived(photo.sha256)
-            return Settled.FETCHED
         } catch (_: BrokenPhoto) {
             dao.settlePending(photo.sha256, name, MediaStatus.MISSING.id)
-            return Settled.BROKEN
+            Settled.BROKEN
         } catch (error: DriveException) {
             // 이 사진만의 일이면 대기로 두고 다음 장으로
             // 어차피 다 실패할 일이면 여기서 멈춤
             if (error.stopsAllPhotos) throw error
-            return Settled.STILL_WAITING
+            Settled.STILL_WAITING
         } catch (error: IOException) {
             // 쓰다가 공간이 참
             // 파일이 깨졌다고 말하지 않게 까닭을 바꿔 알림

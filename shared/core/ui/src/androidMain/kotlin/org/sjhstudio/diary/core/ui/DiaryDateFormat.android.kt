@@ -46,6 +46,7 @@ private class AndroidDateFormat(locale: Locale, override val is24Hour: Boolean) 
     private val rangeFormat = intervalFormatter(locale, DateSkeleton.FULL_DATE)
     private val monthDayRangeFormat = intervalFormatter(locale, DateSkeleton.MONTH_DAY)
     private val dayWeekdayFormat = formatter(locale, DateSkeleton.DAY_WITH_WEEKDAY)
+    private val compactDayFormat = formatter(locale, DateSkeleton.compactDay(locale.language))
     private val weekdayFullFormat = formatter(locale, DateSkeleton.WEEKDAY)
     private val weekdayFormat = formatter(locale, DateSkeleton.WEEKDAY_SHORT)
     private val timeFormat = formatter(locale, if (is24Hour) DateSkeleton.TIME_24 else DateSkeleton.TIME_12)
@@ -74,6 +75,8 @@ private class AndroidDateFormat(locale: Locale, override val is24Hour: Boolean) 
         ).toString().keepRangeTogether()
 
     override fun dayWithWeekday(date: LocalDate): String = dayWeekdayFormat.format(Date(date.utcMillis())).keepTogether()
+
+    override fun dayWithWeekdayCompact(date: LocalDate): String = compactDayFormat.format(Date(date.utcMillis())).keepTogether()
 
     override fun weekdayShort(date: LocalDate): String = weekdayFormat.format(Date(date.utcMillis())).keepTogether()
 

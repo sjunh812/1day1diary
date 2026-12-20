@@ -75,7 +75,7 @@ fun DiaryPhotoCell(photos: List<String?>, modifier: Modifier = Modifier, more: I
 private const val MAX_TILES = 4
 
 @Composable
-private fun Photo(path: String?, modifier: Modifier) {
+private fun Photo(path: String?, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().background(DiaryTheme.colors.sunken), contentAlignment = Alignment.Center) {
         if (path == EntryRow.PHOTO_PENDING) {
             // 받는 중인 사진이 잃어버린 사진처럼 보이지 않게

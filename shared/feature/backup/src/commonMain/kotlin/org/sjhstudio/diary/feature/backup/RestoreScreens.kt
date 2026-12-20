@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.feature.backup
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,11 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -45,12 +44,15 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.component.DiaryNote
 import org.sjhstudio.diary.core.designsystem.component.DiaryNoteBox
 import org.sjhstudio.diary.core.designsystem.component.DiaryNotice
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryResultHeader
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsHeader
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryValueRow
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.diaryPageContentPadding
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -130,7 +132,9 @@ fun RestoreListScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Page(stringResource(Res.string.restore_row), onBack, modifier) {
+    Page(stringResource(Res.string.restore_row), onBack, modifier) { top ->
+        // 목록은 바 밑으로 지나가고 나머지는 바 아래에서 시작
+        if ((state as? RestoreListUi.Loaded)?.entries.isNullOrEmpty()) Spacer(Modifier.height(top))
         when (state) {
             RestoreListUi.Loading -> LoadingList()
 
@@ -168,14 +172,14 @@ fun RestoreListScreen(
                 if (state.entries.isEmpty()) {
                     Hero(DiaryIcons.History, stringResource(Res.string.restore_empty_title), stringResource(Res.string.restore_empty_body))
                 } else {
-                    Entries(state.entries, onPick)
+                    Entries(state.entries, top, onPick)
                 }
         }
     }
 }
 
 @Composable
-private fun Entries(entries: List<BackupEntry>, onPick: (String) -> Unit) {
+private fun Entries(entries: List<BackupEntry>, top: Dp, onPick: (String) -> Unit) {
     val colors = DiaryTheme.colors
     val ordered = entries.sortedBy { it.platform == PLATFORM_LEGACY }
     // 보통 가장 최근 백업을 복원해 휴대폰마다 최근 것만 먼저 보임. 예전 앱 백업은 몇 개뿐이라 다 보임
@@ -183,7 +187,9 @@ private fun Entries(entries: List<BackupEntry>, onPick: (String) -> Unit) {
     var opened by rememberSaveable { mutableStateOf(listOf<String>()) }
     val groups = ordered.groupBy { "${it.platform}/${it.deviceId}" }.entries.toList()
     // 기기에 둔 목록을 먼저 보이고 드라이브 답으로 바꿈. 새 백업이 끼어들면 줄이 뚝 밀리지 않고 옮겨 감
-    LazyColumn(Modifier.fillMaxWidth()) {
+    val list = rememberLazyListState()
+    DiaryPageEdge(list)
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = diaryPageContentPadding(top)) {
         item(key = KEEP_NOTE_KEY) {
             PhraseText(
                 stringResource(Res.string.restore_keep_note),
@@ -275,16 +281,16 @@ private fun problemText(state: BackupEntryState): String? = when (state) {
  * 합치기는 지금 일기를 지우지 않음
  */
 @Composable
-fun RestorePreviewRoute(snapshotName: String, onBack: () -> Unit, onMerged: () -> Unit, modifier: Modifier = Modifier) {
+fun RestorePreviewRoute(snapshotName: String, onBack: () -> Unit, onStartRestore: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel = koinViewModel<RestorePreviewViewModel>(key = snapshotName) { parametersOf(snapshotName) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val updates = koinInject<AppUpdateRepository>()
     RestorePreviewScreen(state, {
         viewModel.merge()
-        onMerged()
+        onStartRestore()
     }, viewModel::load, onBack, modifier, onReplace = {
         viewModel.replace()
-        onMerged()
+        onStartRestore()
     }, onUpdate = updates::openStorePage)
 }
 
@@ -298,7 +304,8 @@ fun RestorePreviewScreen(
     onReplace: () -> Unit = {},
     onUpdate: () -> Unit = {}
 ) {
-    Page(stringResource(Res.string.restore_preview_top), onBack, modifier) {
+    Page(stringResource(Res.string.restore_preview_top), onBack, modifier) { top ->
+        if (state !is RestorePreparation.Ready) Spacer(Modifier.height(top))
         when (state) {
             null -> LoadingPreview()
 
@@ -306,16 +313,16 @@ fun RestorePreviewScreen(
 
             is RestorePreparation.Ready ->
                 if (state.entry.platform == PLATFORM_LEGACY) {
-                    LegacyPreview(state.entry, state.preview, onMerge)
+                    LegacyPreview(state.entry, state.preview, top, onMerge)
                 } else {
-                    Preview(state.entry, state.preview, onMerge, onReplace)
+                    Preview(state.entry, state.preview, top, onMerge, onReplace)
                 }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.Preview(entry: BackupEntry, preview: RestorePreview, onMerge: () -> Unit, onReplace: () -> Unit) {
+private fun ColumnScope.Preview(entry: BackupEntry, preview: RestorePreview, top: Dp, onMerge: () -> Unit, onReplace: () -> Unit) {
     val lacking = preview.bytesToDownload - preview.deviceBytesFree
     var asking by rememberSaveable { mutableStateOf(false) }
     DiaryActionScroll(
@@ -336,7 +343,8 @@ private fun ColumnScope.Preview(entry: BackupEntry, preview: RestorePreview, onM
                 size = DiaryButtonSize.XLarge,
                 enabled = lacking <= 0
             )
-        }
+        },
+        top = top
     ) {
         Hero(
             DiaryIcons.GitMerge,
@@ -402,11 +410,12 @@ private fun ColumnScope.Preview(entry: BackupEntry, preview: RestorePreview, onM
  * 합치기로만 불러옴
  */
 @Composable
-private fun ColumnScope.LegacyPreview(entry: BackupEntry, preview: RestorePreview, onImport: () -> Unit) {
+private fun ColumnScope.LegacyPreview(entry: BackupEntry, preview: RestorePreview, top: Dp, onImport: () -> Unit) {
     DiaryActionScroll(
         bottom = {
             DiaryButton(stringResource(Res.string.restore_legacy_action), onImport, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
-        }
+        },
+        top = top
     ) {
         Hero(
             DiaryIcons.GitMerge,
@@ -458,13 +467,9 @@ private fun ColumnScope.LegacyPreview(entry: BackupEntry, preview: RestorePrevie
 }
 
 @Composable
-private fun Page(title: String, onBack: () -> Unit, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier.fillMaxSize().background(DiaryTheme.colors.canvas).statusBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        DiaryTopBar(title, onBack = onBack)
-        Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().weight(1f), content = content)
+private fun Page(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.(top: Dp) -> Unit) {
+    DiaryPageScaffold(bar = { DiaryTopBar(title, onBack = onBack) }, modifier = modifier) { top ->
+        Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxSize()) { content(top) }
     }
 }
 

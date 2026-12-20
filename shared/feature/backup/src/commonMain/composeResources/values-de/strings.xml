@@ -229,7 +229,8 @@
     <string name="file_read_no_space_plain">Nicht genug Speicher zum Öffnen dieser Datei. Gib etwas Speicher frei und versuch es erneut.</string>
     <string name="file_read_needs_update">Aktualisiere die App, um dieses Backup wiederherzustellen.</string>
     <string name="file_saved_title">Datei gespeichert</string>
-    <string name="file_saved_body">Bring sie auf dein neues Gerät und tippe dort auf „Aus Datei wiederherstellen“.</string>
+    <string name="file_saved_body">Bewahre sie so auf, ohne sie zu entpacken. Tippe zum Wiederherstellen auf „Aus Datei wiederherstellen“ und wähle diese Datei.</string>
+    <string name="file_readme_body">Deine Tagebuchtexte sind in snapshot.db, deine Fotos im Ordner media. Zum Wiederherstellen brauchst du die ursprüngliche, nicht entpackte ZIP-Datei. Tippe in der App auf „Aus Datei wiederherstellen“ und wähle diese ZIP-Datei.\n\nYour diary text is in snapshot.db and your photos are in the media folder. To restore, you need the original zip file from before it was unzipped. In the app, tap Restore from a file and choose that zip file.</string>
     <string name="file_done">OK</string>
     <string name="file_name">1Day1Diary-Backup-%1$s</string>
     <string name="backup_group_backup">Backup</string>

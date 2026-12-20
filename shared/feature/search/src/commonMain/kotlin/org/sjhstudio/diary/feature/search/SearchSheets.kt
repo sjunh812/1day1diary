@@ -22,7 +22,6 @@ import org.sjhstudio.diary.core.ui.DiaryWeatherGrid
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.feature.search.resources.Res
 import org.sjhstudio.diary.feature.search.resources.search_chip_mood
-import org.sjhstudio.diary.feature.search.resources.search_chip_period
 import org.sjhstudio.diary.feature.search.resources.search_chip_weather
 import org.sjhstudio.diary.feature.search.resources.search_clear_filter
 import org.sjhstudio.diary.feature.search.resources.search_done
@@ -109,27 +108,19 @@ internal fun rangeLabel(range: DateRange, today: LocalDate): String {
 }
 
 @Composable
-internal fun PeriodSheet(
-    selected: SearchPeriod?,
-    customRange: String?,
-    onPick: (SearchPeriod?) -> Unit,
-    onCustom: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(Res.string.search_chip_period)) {
-        DiarySheetChoices {
-            for (period in SearchPeriod.entries) {
-                val isCustom = period == SearchPeriod.Custom
-                // 직접 선택한 기간은 줄 아래에 짧게 보여 시트를 열면 무엇을 골랐는지 바로 알게
-                val description = if (isCustom && period == selected) customRange else null
-                DiarySheetChoiceRow(periodLabel(period), period == selected, onClick = {
-                    when {
-                        isCustom -> onCustom()
-                        period == selected -> onPick(null)
-                        else -> onPick(period)
-                    }
-                }, description = description)
-            }
+internal fun PeriodChoices(selected: SearchPeriod?, customRange: String?, onPick: (SearchPeriod?) -> Unit, onCustom: () -> Unit) {
+    DiarySheetChoices {
+        for (period in SearchPeriod.entries) {
+            val isCustom = period == SearchPeriod.Custom
+            // 직접 선택한 기간은 줄 아래에 짧게 보여 시트를 열면 무엇을 골랐는지 바로 알게
+            val description = if (isCustom && period == selected) customRange else null
+            DiarySheetChoiceRow(periodLabel(period), period == selected, onClick = {
+                when {
+                    isCustom -> onCustom()
+                    period == selected -> onPick(null)
+                    else -> onPick(period)
+                }
+            }, description = description)
         }
     }
 }

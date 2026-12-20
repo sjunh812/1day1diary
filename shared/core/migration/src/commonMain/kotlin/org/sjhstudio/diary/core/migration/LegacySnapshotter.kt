@@ -39,7 +39,7 @@ class LegacySnapshotter(private val fileSystem: FileSystem, private val clock: C
             legacy.pref2Xml
         ).filter(fileSystem::exists)
         readManifest(manifestPath)?.let { old ->
-            if (sameAsOriginals(old, originals) && old.files.all { fileSystem.exists(snapshotDir / it.name) }) return old
+            if (sameAsOriginals(old, originals) && copiesMatch(old, snapshotDir, legacy.prefXml)) return old
         }
         val files =
             originals.map { source ->
@@ -65,6 +65,18 @@ class LegacySnapshotter(private val fileSystem: FileSystem, private val clock: C
 
     /** 원본 파일의 SHA-256. 원본은 읽기만 함 */
     fun sha256(path: Path): String = fileSystem.sha256Hex(path)
+
+    private fun copiesMatch(manifest: SnapshotManifest, directory: Path, prefs: Path): Boolean = manifest.files.all { file ->
+        val copy = directory / file.name
+        when {
+            !fileSystem.exists(copy) -> false
+
+            file.name == prefs.name -> fileSystem.read(copy) { readUtf8() } ==
+                LegacyPrefs.withoutPassword(fileSystem.read(prefs) { readUtf8() })
+
+            else -> sha256(copy) == file.sha256
+        }
+    }
 
     private fun sameAsOriginals(manifest: SnapshotManifest, originals: List<Path>): Boolean {
         if (manifest.files.map { it.name }.toSet() != originals.map { it.name }.toSet()) return false

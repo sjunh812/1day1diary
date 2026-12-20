@@ -35,4 +35,5 @@
     </plurals>
     <string name="streak_toast_action">Voir la série</string>
     <string name="streak_toast_restart">🌱 Jour 1, c’est reparti dès aujourd’hui</string>
+    <string name="ad_privacy_failed">Impossible d’ouvrir les paramètres de confidentialité des annonces. Réessayez plus tard.</string>
 </resources>

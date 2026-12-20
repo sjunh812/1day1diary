@@ -53,6 +53,7 @@ import org.sjhstudio.diary.core.ui.stateInSafely
  * [decorated]는 책처럼 꾸미기를 켜려는 뜻. Plus일 때만 켜져 보이고, 무료면 안내 시트에서 결제를 마친 뒤 저절로 켜짐
  */
 data class ExportChoice(
+    val referenceDate: LocalDate,
     val format: ExportFormat = ExportFormat.PDF,
     val range: ExportRange = ExportRange.ThisMonth,
     val decorated: Boolean = false,
@@ -132,20 +133,21 @@ class ExportViewModel(
     initial: ExportRange = ExportRange.ThisMonth,
     private val decode: suspend (ByteArray) -> ImageBitmap = { withContext(Dispatchers.Default) { it.decodeToImageBitmap() } }
 ) : ViewModel() {
-    private val _choice = MutableStateFlow(ExportChoice(range = initial))
+    // 월이 바뀌어도 화면에서 확인한 기간과 파일에 담기는 기간을 일치시킴
+    private val _choice = MutableStateFlow(ExportChoice(today(), range = initial))
     val choice: StateFlow<ExportChoice> = _choice.asStateFlow()
 
-    private val range = _choice.map { it.range }.distinctUntilChanged()
+    private val range = _choice.map { it.range to it.referenceDate }.distinctUntilChanged()
 
     /** 고른 기간의 일기 수와 제목 기간. 읽기 전에는 null */
     @OptIn(ExperimentalCoroutinesApi::class)
     val summary: StateFlow<ExportSummary?> =
-        range.flatMapLatest { repository.summary(it, today()) }.stateInSafely(viewModelScope, WhileUiSubscribed, null)
+        range.flatMapLatest { repository.summary(it.first, it.second) }.stateInSafely(viewModelScope, WhileUiSubscribed, null)
 
     /** 미리보기에 그릴 앞 두 편. 읽기 전에는 null, 일기가 없으면 빈 목록이고 견본을 보임 */
     @OptIn(ExperimentalCoroutinesApi::class)
     val preview: StateFlow<List<ExportPreviewEntry>?> =
-        range.flatMapLatest { repository.preview(it, today()) }.stateInSafely(viewModelScope, WhileUiSubscribed, null)
+        range.flatMapLatest { repository.preview(it.first, it.second) }.stateInSafely(viewModelScope, WhileUiSubscribed, null)
 
     /** 꾸민 PDF를 쓸 수 있음. 요금제를 모르는 동안은 null이라 Plus 표시도 그리지 않음 */
     val plus: StateFlow<Boolean?> =
@@ -185,7 +187,7 @@ class ExportViewModel(
 
     fun selectFormat(format: ExportFormat) = _choice.update { it.copy(format = format) }
 
-    fun selectRange(range: ExportRange) = _choice.update { it.copy(range = range) }
+    fun selectRange(range: ExportRange) = _choice.update { it.copy(range = range, referenceDate = today()) }
 
     /** 무료면 켜려는 뜻만 남기고 Plus 안내 시트를 띄움 */
     fun setDecorated(on: Boolean) {
@@ -294,7 +296,7 @@ class ExportViewModel(
                     }
                     val request = ExportRequest(choice.range, choice.format, page(), decoration)
                     // 편마다 오는 진행은 화면이 받을 수 있는 만큼만
-                    repository.export(request, today(), text).conflate().collect { progress ->
+                    repository.export(request, choice.referenceDate, text).conflate().collect { progress ->
                         when (progress) {
                             is ExportProgress.Working -> {
                                 latest = latest.copy(done = progress.done, total = progress.total)

@@ -6,9 +6,10 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ImageDecoder as PlatformImageDecoder
 import android.graphics.Matrix
-import android.media.ExifInterface
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.core.graphics.createBitmap
+import androidx.exifinterface.media.ExifInterface
 import java.io.File
 import java.io.IOException
 import kotlin.math.max
@@ -94,7 +95,7 @@ actual object ImageDecoder {
     }
 
     private fun onWhite(image: Bitmap): Bitmap {
-        val flat = Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888)
+        val flat = createBitmap(image.width, image.height)
         Canvas(flat).apply {
             drawColor(Color.WHITE)
             drawBitmap(image, 0f, 0f, null)
@@ -110,31 +111,14 @@ actual object ImageDecoder {
 
     /** EXIF 방향을 행렬로 바꿈. EXIF가 없는 그림(PNG 등)은 그대로 */
     private fun orientation(source: String): Matrix {
-        val matrix = Matrix()
-        val value =
-            runCatching { ExifInterface(source).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
-                .getOrDefault(ExifInterface.ORIENTATION_NORMAL)
-        when (value) {
-            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
-
-            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
-
-            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
-
-            ExifInterface.ORIENTATION_TRANSPOSE -> matrix.apply {
-                postRotate(90f)
-                postScale(-1f, 1f)
-            }
-
-            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
-
-            ExifInterface.ORIENTATION_TRANSVERSE -> matrix.apply {
-                postRotate(-90f)
-                postScale(-1f, 1f)
-            }
-
-            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(-90f)
+        val exif = try {
+            ExifInterface(source)
+        } catch (_: IOException) {
+            return Matrix()
         }
-        return matrix
+        return Matrix().apply {
+            if (exif.isFlipped) postScale(-1f, 1f)
+            postRotate(exif.rotationDegrees.toFloat())
+        }
     }
 }

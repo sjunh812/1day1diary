@@ -20,20 +20,27 @@ import kotlin.math.abs
  * 본문 스크롤이 커서나 선택 끝을 보이게 할 때 가장자리에서 [margin]만큼 띄움
  * 편집기는 스스로 스크롤하지 않고 바깥 칸이 스크롤함
  * 기본값은 커서를 가장자리에 붙여, 쓰는 줄이 도구 줄에 붙고 선택 핸들이 도구 줄·키보드에 걸려 더 끌 수 없음
+ * [top]·[bottom]은 떠 있는 바와 도구 줄에 가려지는 높이
  * 띄워 두면 핸들을 아래로 끄는 동안 선택 끝이 바뀔 때마다 본문이 조금씩 따라 올라옴
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun EditorScrollMargin(margin: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val px = with(LocalDensity.current) { margin.toPx() }
-    val spec = remember(px) { MarginSpec(px) }
+internal fun EditorScrollMargin(
+    margin: Dp,
+    modifier: Modifier = Modifier,
+    top: Dp = Dp.Hairline,
+    bottom: Dp = Dp.Hairline,
+    content: @Composable () -> Unit
+) {
+    val density = LocalDensity.current
+    val spec = remember(density, margin, top, bottom) { with(density) { MarginSpec(margin.toPx(), top.toPx(), bottom.toPx()) } }
     Box(modifier) { CompositionLocalProvider(LocalBringIntoViewSpec provides spec, content = content) }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
-private class MarginSpec(private val margin: Float) : BringIntoViewSpec {
+private class MarginSpec(private val margin: Float, private val top: Float, private val bottom: Float) : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
-        scrollDistance(offset, size, containerSize, margin)
+        scrollDistance(offset - top, size, containerSize - top - bottom, margin)
 }
 
 /**

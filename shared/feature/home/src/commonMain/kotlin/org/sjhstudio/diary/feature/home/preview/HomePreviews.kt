@@ -25,7 +25,7 @@ import org.sjhstudio.diary.feature.home.toHomeItems
 
 private val Today = LocalDate(2026, 10, 31)
 private val Done = LoadState.NotLoading(endOfPaginationReached = true)
-private val Failed = LoadStates(refresh = LoadState.Error(IllegalStateException()), prepend = Done, append = Done)
+private val Failed = LoadStates(refresh = LoadState.Error(IllegalStateException("Preview refresh failure")), prepend = Done, append = Done)
 
 private val Rows =
     listOf(
@@ -63,7 +63,7 @@ private fun Home(
         onToggleFavorites = {},
         onPickMonth = {},
         onOpen = {},
-        onMenu = {},
+        menu = { _, _ -> },
         onWrite = {},
         onSearch = {}
     )

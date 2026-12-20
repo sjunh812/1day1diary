@@ -33,14 +33,14 @@ import org.sjhstudio.diary.core.ui.rememberFileFontFamily
 
 /**
  * 쓰기 진입점. 어디로 갈지는 앱 틀이 정함
- * [onSaved]는 일기 ID를, [onClosed]는 임시 저장을 남겼는지를 받음
+ * [onSave]는 일기 ID를, [onClose]는 임시 저장을 남겼는지를 받음
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun WriteRoute(
     target: WriteTarget,
-    onSaved: (String) -> Unit,
-    onClosed: (keptDraft: Boolean) -> Unit,
+    onSave: (String) -> Unit,
+    onClose: (keptDraft: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onPlus: () -> Unit = {},
     onConvenience: () -> Unit = {},
@@ -70,13 +70,13 @@ fun WriteRoute(
     val editor =
         remember(state.bodyVersion) {
             val rich = RichTextState()
-            if (state.bodyVersion > 0) rich.loadBody(colors.toEditor(viewModel.currentBody()), caret, writing = !state.isEdit)
+            if (state.bodyVersion > 0) rich.loadBody(colors.toEditor(viewModel.editor.currentBody()), caret, writing = state.startsWriting)
             LoadedEditor(rich, state.bodyVersion, colors)
         }
     val rich = editor.rich
-    val saved by rememberUpdatedState(onSaved)
+    val saved by rememberUpdatedState(onSave)
     val haptic = LocalHapticFeedback.current
-    val closed by rememberUpdatedState(onClosed)
+    val closed by rememberUpdatedState(onClose)
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -93,14 +93,14 @@ fun WriteRoute(
         }
     }
     DisposableEffect(rich, colors) {
-        viewModel.attachEditor { keepingEditorText(colors.fromEditor(rich.toHtml()), rich.annotatedString.text) }
-        onDispose(viewModel::detachEditor)
+        viewModel.editor.attachEditor { keepingEditorText(colors.fromEditor(rich.toHtml()), rich.annotatedString.text) }
+        onDispose(viewModel.editor::detachEditor)
     }
     LaunchedEffect(editor) {
         if (editor.version == 0) return@LaunchedEffect
         // 편집기가 다시 낸 모양이 기준
         // 태그 모양만 다른 레거시 글을 고친 것으로 치지 않음
-        viewModel.onBodyLoaded(colors.fromEditor(rich.toHtml()))
+        viewModel.editor.onBodyLoaded(colors.fromEditor(rich.toHtml()))
         // 본문을 넣은 편집기의 커서만 기록
         // 읽는 중의 빈 편집기는 저장한 자리를 덮음
         snapshotFlow { rich.selection.max }.collect { caret = it }
@@ -118,7 +118,7 @@ fun WriteRoute(
     }
     // HTML 변환은 쓰기 직전으로 미루고 여기서는 바뀜 표시만
     LaunchedEffect(rich) {
-        snapshotFlow { rich.annotatedString }.drop(1).collect { viewModel.onEditorChanged(hasWords(it.text)) }
+        snapshotFlow { rich.annotatedString }.drop(1).collect { viewModel.editor.onEditorChanged(hasWords(it.text)) }
     }
     // 자동 입력은 쓰기 화면이 실제로 보이는 동안만. 잠금 화면이 이 화면을 치우면 ON_STOP 없이 빠져서 구성에 묶음
     LifecycleStartEffect(viewModel) {
@@ -150,7 +150,7 @@ private fun WriteTarget.viewModelKey(): String = when (this) {
 
 /**
  * 본문을 넣고 커서를 [caret]에 둠. 저장한 자리가 없으면(-1) [writing]으로 정함
- * 바로 쓰는 새 글·이어 쓰기([writing])는 글 끝에서 이어 씀
+ * 바로 입력할 때만 글 끝에 두고, 이어 쓰기와 수정은 처음부터 보여줌
  * 먼저 읽는 수정은 글 맨 앞. 글 끝이면 처음 누를 때 입력칸이 누른 자리보다 옛 커서를 먼저 보이려고 맨 아래까지 스크롤함
  */
 internal fun RichTextState.loadBody(html: String, caret: Int, writing: Boolean) {

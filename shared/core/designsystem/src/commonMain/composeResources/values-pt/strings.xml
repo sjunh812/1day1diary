@@ -3,6 +3,7 @@
     <string name="ds_language">pt</string>
     <string name="ds_in_progress">Em andamento</string>
     <string name="ds_close">Fechar</string>
+    <string name="ds_cancel">Cancelar</string>
     <string name="ds_back">Voltar</string>
     <string name="ds_delete">Excluir</string>
     <string name="ds_pin_progress">%1$d de %2$d dígitos inseridos</string>

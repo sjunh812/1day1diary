@@ -1,7 +1,6 @@
 package org.sjhstudio.diary.feature.settings
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,12 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -33,11 +30,13 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsChoiceRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryTag
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
+import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
@@ -76,12 +75,14 @@ fun FontSettingsScreen(
     newFonts: Set<DiaryFont> = emptySet()
 ) {
     val colors = DiaryTheme.colors
-    Column(modifier.fillMaxSize().background(colors.canvas).systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.settings_font), onBack = onBack)
+    }, modifier = modifier) { top ->
         // 읽기 전에는 상단 바만
-        val settings = state.settings ?: return@Column
-        val selected = settings.font
-        Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().verticalScroll(rememberScrollState())) {
+        val settings = state.settings ?: return@DiaryPageScaffold
+        val language = diaryLanguage()
+        val selected = settings.fontFor(language).takeIf(state::isReady) ?: DiaryFont.defaultFor(language)
+        Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().diaryPageScroll(top)) {
             val installedFamily = rememberFileFontFamily(state.installedPaths[selected])
             PreviewBox(
                 stringResource(Res.string.font_preview_label),
@@ -89,7 +90,7 @@ fun FontSettingsScreen(
                 diaryBodyTextStyle(selected, settings.bodyTextSize) { installedFamily },
                 Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x4)
             )
-            for (font in FONT_ORDER) FontRow(font, state, selected == font, font in newFonts) { onSelect(font) }
+            for (font in DiaryFont.forLanguage(language)) FontRow(font, state, selected == font, font in newFonts) { onSelect(font) }
         }
     }
 }
@@ -107,7 +108,7 @@ private fun FontRow(font: DiaryFont, state: FontUiState, selected: Boolean, new:
         title = {
             // 새로 들어온 글꼴은 옆에 회색 꼬리표. 다음 기능 업데이트 때 저절로 빠짐
             Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f, fill = false)) { FontName(font, name, ready, state.installedPaths[font]) }
+                Box(Modifier.weight(1f, fill = false)) { FontName(font, name) }
                 if (new) DiaryTag(stringResource(Res.string.font_new_tag))
             }
         },
@@ -127,7 +128,7 @@ private fun FontRow(font: DiaryFont, state: FontUiState, selected: Boolean, new:
 
                 !ready -> {
                     {
-                        val size = FONT_DOWNLOAD_MB[font]?.let { "${it}MB" }.orEmpty()
+                        val size = fontDownloadSize(font)
                         BasicText(
                             stringResource(Res.string.font_download, size),
                             style = DiaryTheme.typography.caption.copy(color = colors.accentText)
@@ -142,15 +143,12 @@ private fun FontRow(font: DiaryFont, state: FontUiState, selected: Boolean, new:
     )
 }
 
-/**
- * 줄 이름
- * 쓸 수 있는 글꼴은 그 글꼴로 쓰고, 받기 전 글꼴은 그 글꼴로 그린 이름 그림을 글자색으로 물들여 보임
- */
+/** 목록을 열 때마다 글꼴 파일을 모두 읽지 않도록 이름 그림을 사용 */
 @Composable
-private fun FontName(font: DiaryFont, name: String, ready: Boolean, installedPath: String?) {
+private fun FontName(font: DiaryFont, name: String) {
     val colors = DiaryTheme.colors
     val preview = font.namePreview(korean = diaryLanguage() == "ko")
-    if (!ready && preview != null) {
+    if (preview != null) {
         // 이름 그림은 본문 기본 크기(17/28)의 줄 상자. 기기 글자 크기를 따라 같이 커짐
         val height = with(LocalDensity.current) { BodyTextSize.DEFAULT.lineHeightSp.sp.toDp() }
         Image(
@@ -162,9 +160,8 @@ private fun FontName(font: DiaryFont, name: String, ready: Boolean, installedPat
             alignment = Alignment.CenterStart
         )
     } else {
-        val installedFamily = rememberFileFontFamily(installedPath)
         // 그 글꼴의 본문 기본 크기. 앱 글자 스타일은 고른 글꼴에 맞춰 크기가 바뀌어 쓰지 않음
-        val nameStyle = diaryBodyTextStyle(font, BodyTextSize.DEFAULT) { installedFamily }
+        val nameStyle = diaryBodyTextStyle(font, BodyTextSize.DEFAULT) { null }
         BasicText(name, style = nameStyle.copy(color = colors.textPrimary), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -174,7 +171,7 @@ private fun FontName(font: DiaryFont, name: String, ready: Boolean, installedPat
  * 앱 틀은 이것만 부름
  */
 @Composable
-fun FontSettingsRoute(onBack: () -> Unit, appVersion: String = "") {
+fun FontSettingsRoute(onBack: () -> Unit, modifier: Modifier = Modifier, appVersion: String = "") {
     val viewModel = koinViewModel<FontSettingsViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val toast = remember { DiaryToastState() }
@@ -190,9 +187,13 @@ fun FontSettingsRoute(onBack: () -> Unit, appVersion: String = "") {
             toast.show(getString(message))
         }
     }
-    Box(Modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
         val newFonts = remember(appVersion) { newFontsIn(appVersion) }
-        FontSettingsScreen(state, onSelect = viewModel::select, onBack = onBack, newFonts = newFonts)
+        val language = diaryLanguage()
+        DisposableEffect(viewModel, language) {
+            onDispose { viewModel.leave(language) }
+        }
+        FontSettingsScreen(state, onSelect = { viewModel.select(language, it) }, onBack = onBack, newFonts = newFonts)
         DiaryToastHost(
             toast,
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = DiarySpacing.x4),

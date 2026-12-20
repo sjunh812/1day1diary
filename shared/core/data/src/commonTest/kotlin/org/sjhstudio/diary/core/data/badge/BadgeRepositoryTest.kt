@@ -5,13 +5,15 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -36,6 +38,7 @@ import org.sjhstudio.diary.core.datastore.BadgeStore
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.badge.BadgeBackup
+import org.sjhstudio.diary.core.model.badge.BadgeBook
 import org.sjhstudio.diary.core.model.badge.BadgeProgress
 import org.sjhstudio.diary.core.model.badge.NewBadge
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
@@ -203,10 +206,25 @@ class BadgeRepositoryTest {
     fun the_book_waits_for_the_first_count_over_past_entries() = runTest {
         write(10)
         val repo = repo()
+        val shown = mutableListOf<BadgeBook?>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repo.book.collect(shown::add) }
+        delay(1.seconds)
         // 받은 배지 없음(0개)으로 먼저 보이지 않음
-        assertEquals(null, repo.book.first())
+        assertEquals(listOf<BadgeBook?>(null), shown)
         repo.recount()
         assertTrue(repo.book.filterNotNull().first().earnedCount > 0)
+        assertTrue(shown.filterNotNull().all { it.earnedCount > 0 })
+    }
+
+    /** 탭을 다시 열 때 빈 값부터 시작하면 칩이 늦게 나타남 */
+    @Test
+    fun a_watched_book_is_there_for_the_next_screen_at_once() = runTest {
+        write(10)
+        val repo = repo()
+        repo.recount()
+        backgroundScope.launch { repo.book.collect {} }
+        val first = repo.book.filterNotNull().first()
+        assertSame(first, repo.book.value)
     }
 
     @Test
@@ -270,12 +288,16 @@ class BadgeRepositoryTest {
     fun a_restore_marks_the_past_entries_before_writing() = runTest {
         val repo = repo()
         repo.recount()
+        repo.book.filterNotNull().first()
+        val shown = mutableListOf<BadgeBook?>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repo.book.collect(shown::add) }
         repo.restoring {
             write(30)
             // 여기서 앱이 꺼져도 다음 실행의 세기가 지난 일기로 셈
             assertTrue(store.current().pastPending)
             // 들어오는 동안에도 받은 배지는 그대로 보임
-            assertNotNull(repo.book.first())
+            delay(1.seconds)
+            assertTrue(shown.isNotEmpty() && null !in shown)
         }
         assertFalse(store.current().pastPending)
         assertEquals(listOf(day(30)), store.current().earned[Badge.FIRST_ENTRY.id])

@@ -70,9 +70,10 @@ class FakeDraftRepository(
         check(!failReads) { "읽을 수 없음" }
         val key = DraftKey.Edit(entryId)
         drafts.value[key]?.let { return OpenedEdit(it, resumed = true, entryChanged = entryId in changedByRestore) }
-        val draft = editable[entryId] ?: return null
-        drafts.update { it + (key to draft) }
-        return OpenedEdit(draft, resumed = false)
+        return editable[entryId]?.let { draft ->
+            drafts.update { it + (key to draft) }
+            OpenedEdit(draft, resumed = false)
+        }
     }
 
     override suspend fun matchesEntry(key: DraftKey.Edit): Boolean {

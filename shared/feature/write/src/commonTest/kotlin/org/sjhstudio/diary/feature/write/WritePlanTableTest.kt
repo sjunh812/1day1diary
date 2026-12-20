@@ -69,7 +69,7 @@ class WritePlanTableTest {
         val viewModel = vm(plans)
         advanceUntilIdle()
         val target = ChecklistTarget("장보기", 0, 0)
-        viewModel.requestChecklist(target)
+        viewModel.picks.requestChecklist(target)
         advanceTimeBy(1_000)
         assertEquals(ChecklistPick.Waiting(target), viewModel.state.value.checklistPick)
 
@@ -95,7 +95,7 @@ class WritePlanTableTest {
 
         assertEquals(false, viewModel.checklistOpen.value)
         assertEquals(10, viewModel.photoLimit.value)
-        assertEquals("<p>${Checklist.PREFIX}장보기</p>", viewModel.currentBody())
+        assertEquals("<p>${Checklist.PREFIX}장보기</p>", viewModel.editor.currentBody())
         assertEquals(true, viewModel.state.value.canSave)
     }
 
@@ -127,7 +127,7 @@ class WritePlanTableTest {
             advanceUntilIdle()
             drafts.nextAddResult = AddPhotosResult.LimitReached(photos, canUpgrade = plan != Plan.PLUS, added = 0)
 
-            viewModel.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+            viewModel.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
             advanceUntilIdle()
 
             assertEquals(PhotoNotice.Limit(photos, plan != Plan.PLUS), viewModel.state.value.photoNotice, "$plan")

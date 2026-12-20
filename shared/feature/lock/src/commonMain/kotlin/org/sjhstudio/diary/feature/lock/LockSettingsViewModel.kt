@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.feature.lock
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.StateFlow
@@ -12,11 +13,16 @@ import org.sjhstudio.diary.core.ui.WhileUiSubscribed
 import org.sjhstudio.diary.core.ui.launchWrite
 import org.sjhstudio.diary.core.ui.stateInSafely
 
+internal enum class SettingsStep { Main, ConfirmToDisable, ConfirmToChange, NewPin }
+
 /**
  * 잠금 설정(L4)
  * 켜기·끄기·바꾸기는 비밀번호 화면을 거쳐 [LockRepository]가 함
  */
 class LockSettingsViewModel(private val repository: LockRepository, private val telemetry: Telemetry) : ViewModel() {
+    // 프로세스가 종료되면 비밀번호 확인 상태와 함께 설정 단계도 초기화
+    internal val step = mutableStateOf(SettingsStep.Main)
+
     /** 읽기 전에는 null. 켜 둔 잠금이 꺼짐으로 보였다 켜지지 않게 */
     val settings: StateFlow<LockSettings?> = repository.settings.stateInSafely(viewModelScope, WhileUiSubscribed, null)
 

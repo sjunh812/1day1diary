@@ -50,7 +50,7 @@ class UpdateCardUiTest {
             later = stringResource(Res.string.update_card_later)
             fallback = stringResource(Res.string.update_card_default)
             DiaryTheme(darkTheme = false) {
-                UpdateCard(UpdateNotice.Available(required = false, note = null), onUpdate = {
+                UpdateCard(UpdateNotice.Available("45", required = false, note = null), onUpdate = {
                     updates++
                 }, onLater = { laters++ }, onRestart = {})
             }
@@ -68,7 +68,7 @@ class UpdateCardUiTest {
         val note = ReleaseNote(mapOf("en" to "Fixed ads showing after purchase.", "ko" to "결제 뒤에도 광고가 보이던 문제를 고쳤어요."))
         setContent {
             DiaryTheme(darkTheme = false) {
-                UpdateCard(UpdateNotice.Available(required = false, note = note), onUpdate = {}, onLater = {}, onRestart = {})
+                UpdateCard(UpdateNotice.Available("45", required = false, note = note), onUpdate = {}, onLater = {}, onRestart = {})
             }
         }
         onNode(
@@ -86,12 +86,27 @@ class UpdateCardUiTest {
             later = stringResource(Res.string.update_card_later)
             ask = stringResource(Res.string.update_card_keep_required)
             DiaryTheme(darkTheme = false) {
-                UpdateCard(UpdateNotice.Available(required = true, note = null), onUpdate = {}, onLater = {}, onRestart = {})
+                UpdateCard(UpdateNotice.Available("45", required = true, note = null), onUpdate = {}, onLater = {}, onRestart = {})
             }
         }
         onNode(hasText(title)).assertExists()
         onNode(hasText(ask, substring = true)).assertExists()
         onNode(hasText(later)).assertDoesNotExist()
+    }
+
+    @Test
+    fun ask_line_stands_apart_from_the_note() = runComposeUiTest {
+        val note = ReleaseNote(mapOf("en" to "• One\n• Two", "ko" to "• One\n• Two"))
+        var ask = ""
+        setContent {
+            ask = stringResource(Res.string.update_card_keep_required)
+            DiaryTheme(darkTheme = false) {
+                UpdateCard(UpdateNotice.Available("45", required = true, note = note), onUpdate = {}, onLater = {}, onRestart = {})
+            }
+        }
+        val above = onNode(hasText("• One", substring = true)).getBoundsInRoot()
+        val below = onNode(hasText(ask)).getBoundsInRoot()
+        assertEquals(8f, (below.top - above.bottom).value, absoluteTolerance = 0.5f)
     }
 
     @Test
@@ -138,7 +153,7 @@ class UpdateCardUiTest {
     @Test
     fun height_eases_when_the_download_starts() = runComposeUiTest {
         mainClock.autoAdvance = false
-        var notice: UpdateNotice by mutableStateOf(UpdateNotice.Available(required = false, note = null))
+        var notice: UpdateNotice by mutableStateOf(UpdateNotice.Available("45", required = false, note = null))
         setContent {
             DiaryTheme(darkTheme = false) {
                 Box(Modifier.width(360.dp).testTag(CARD)) { UpdateCard(notice, onUpdate = {}, onLater = {}, onRestart = {}) }
@@ -165,7 +180,7 @@ class UpdateCardUiTest {
             failed = stringResource(Res.string.update_card_failed)
             update = stringResource(Res.string.update_card_update)
             DiaryTheme(darkTheme = false) {
-                UpdateCard(UpdateNotice.Available(required = false, note = null, failed = true), onUpdate = {
+                UpdateCard(UpdateNotice.Available("45", required = false, note = null, failed = true), onUpdate = {
                 }, onLater = {}, onRestart = {})
             }
         }

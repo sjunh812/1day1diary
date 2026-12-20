@@ -45,9 +45,15 @@ class FileBackupViewModel(private val restore: RestoreRepository, private val ba
     private val _state = MutableStateFlow<FileBackupUi>(FileBackupUi.Idle)
     val state: StateFlow<FileBackupUi> = _state.asStateFlow()
 
-    init {
-        // 크기는 미리 알려 주는 곁일이라 읽지 못하면 비워 둠. 파일 만들기는 그대로 됨
-        viewModelScope.launchSafely { _estimate.value = orElseOnFailure(null) { restore.bundleEstimate() } }
+    // 백업이나 복원을 시작하면 사진을 동시에 읽지 않도록 예상 크기 계산 중단
+    private var estimating = estimateSize()
+
+    private fun estimateSize() = viewModelScope.launchSafely {
+        _estimate.value = orElseOnFailure(null) { restore.bundleEstimate() }
+    }
+
+    private fun resumeEstimate() {
+        if (_estimate.value == null) estimating = estimateSize()
     }
 
     private var writing: Job? = null
@@ -58,6 +64,7 @@ class FileBackupViewModel(private val restore: RestoreRepository, private val ba
      * 열고 닫기와 실패한 파일 지우기는 저장소가 맡음
      */
     fun write(name: String, open: () -> Sink, discard: suspend () -> Unit = {}) {
+        estimating.cancel()
         _state.value = FileBackupUi.Writing(0, 1)
         writing =
             viewModelScope.launchSafely {
@@ -68,7 +75,7 @@ class FileBackupViewModel(private val restore: RestoreRepository, private val ba
                         is BundleSave.Failed -> FileBackupUi.WriteFailed(saved.left)
                     }
                 // 완료 화면은 바로, 배지 세기는 그 뒤에
-                if (saved is BundleSave.Saved) badges.used(Badge.FIRST_BACKUP)
+                if (saved is BundleSave.Saved) badges.used(Badge.FIRST_BACKUP) else resumeEstimate()
             }
     }
 
@@ -100,6 +107,7 @@ class FileBackupViewModel(private val restore: RestoreRepository, private val ba
      * 몰라도 옮기다 공간이 차면 그렇게 알림
      */
     fun read(open: () -> Source, size: () -> Long? = { null }) {
+        estimating.cancel()
         _state.value = FileBackupUi.Reading
         viewModelScope.launchSafely {
             when (val result = restore.prepareFile(open, size)) {
@@ -108,7 +116,10 @@ class FileBackupViewModel(private val restore: RestoreRepository, private val ba
                     _ready.send(Unit)
                 }
 
-                is RestorePreparation.Failed -> _state.value = FileBackupUi.ReadFailed(result.reason, result.bytesShort)
+                is RestorePreparation.Failed -> {
+                    _state.value = FileBackupUi.ReadFailed(result.reason, result.bytesShort)
+                    resumeEstimate()
+                }
             }
         }
     }

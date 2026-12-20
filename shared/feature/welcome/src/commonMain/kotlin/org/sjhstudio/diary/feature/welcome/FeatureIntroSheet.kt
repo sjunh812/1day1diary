@@ -148,7 +148,6 @@ fun FeatureIntroSheet(
     earnedBadges: Int = 0
 ) {
     val content = remember(intro, earnedBadges) { intro.content(earnedBadges) }
-    val colors = DiaryTheme.colors
     val type = DiaryTheme.typography
     DiaryBottomSheet(
         onDismiss = onDismiss,
@@ -157,6 +156,7 @@ fun FeatureIntroSheet(
         description = stringResource(content.body),
         art = content.art
     ) {
+        val colors = DiaryTheme.colors
         val line = with(LocalDensity.current) { type.body.lineHeight.toDp() }
         // 제목·설명과 점 줄은 다른 묶음이라 사이를 24로 넓히고, 점 줄끼리는 8로 붙임
         Column(Modifier.padding(top = DiarySpacing.x3), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
@@ -202,7 +202,7 @@ private fun IntroFaces(faces: List<Pair<MoodTheme, Mood>>) {
             .fillMaxWidth()
             .height(DiaryArtSize.introHeight)
             .clip(DiaryShapes.r20)
-            .background(DiaryTheme.colors.sunken)
+            .background(DiaryTheme.colors.sheetPanel)
             .padding(horizontal = DiarySpacing.x6),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -232,7 +232,7 @@ private fun IntroFiles() {
             .fillMaxWidth()
             .height(DiaryArtSize.introHeight)
             .clip(DiaryShapes.r20)
-            .background(DiaryTheme.colors.sunken),
+            .background(DiaryTheme.colors.sheetPanel),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x6, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -248,7 +248,7 @@ private fun IntroFiles() {
 @Composable
 private fun IntroBadges() {
     val reduceMotion = rememberReduceMotion()
-    val sunken = DiaryTheme.colors.sunken
+    val sheetPanel = DiaryTheme.colors.sheetPanel
     val shift =
         if (reduceMotion) {
             null
@@ -264,7 +264,7 @@ private fun IntroBadges() {
             .fillMaxWidth()
             .height(DiaryArtSize.introHeight)
             .clip(DiaryShapes.r20)
-            .background(sunken),
+            .background(sheetPanel),
         contentAlignment = Alignment.CenterStart
     ) {
         Row(
@@ -288,14 +288,14 @@ private fun IntroBadges() {
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
                 .width(DiaryArtSize.introFade)
-                .background(Brush.horizontalGradient(listOf(sunken, Color.Transparent)))
+                .background(Brush.horizontalGradient(listOf(sheetPanel, Color.Transparent)))
         )
         Box(
             Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
                 .width(DiaryArtSize.introFade)
-                .background(Brush.horizontalGradient(listOf(Color.Transparent, sunken)))
+                .background(Brush.horizontalGradient(listOf(Color.Transparent, sheetPanel)))
         )
     }
 }

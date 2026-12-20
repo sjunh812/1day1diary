@@ -6,10 +6,20 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.datetime.LocalDate
 import org.sjhstudio.diary.core.model.badge.Badge
+import org.sjhstudio.diary.core.model.badge.NewBadge
 
 // 탭마다 따로 쌓는 화면(contracts/navigation.md 뒤로 가기, 공식 nav3-recipes multiplestacks)
 class TabNavigationTest {
+    @Test
+    fun received_badges_open_detail_or_the_first_badge_in_the_grid() {
+        val night = NewBadge(Badge.NIGHT, 1, LocalDate(2026, 12, 19))
+        val rain = NewBadge(Badge.RAINY, 1, LocalDate(2026, 12, 19))
+        assertEquals(BadgeDetailKey(Badge.NIGHT), receivedBadgeDestination(listOf(night)))
+        assertEquals(BadgesKey(Badge.RAINY), receivedBadgeDestination(listOf(rain, night)))
+    }
+
     private fun navigation(start: TabScreen = HomeKey) = TabNavigation(
         selected = mutableStateOf(start),
         stacks = listOf(HomeKey, CalendarKey, InsightKey, SettingsKey).associateWith { mutableListOf<NavKey>(it) }
@@ -267,12 +277,12 @@ class TabNavigationTest {
     @Test
     fun following_related_badges_back_and_forth_does_not_stack_them() {
         val nav = navigation(InsightKey)
-        nav.push(BadgesKey)
+        nav.push(BadgesKey())
         nav.push(BadgeDetailKey(Badge.FIRST_ENTRY))
         nav.push(BadgeDetailKey(Badge.FIRST_SNOW))
 
         nav.push(BadgeDetailKey(Badge.FIRST_ENTRY))
 
-        assertEquals(listOf<NavKey>(InsightKey, BadgesKey, BadgeDetailKey(Badge.FIRST_ENTRY)), nav.current)
+        assertEquals(listOf<NavKey>(InsightKey, BadgesKey(), BadgeDetailKey(Badge.FIRST_ENTRY)), nav.current)
     }
 }

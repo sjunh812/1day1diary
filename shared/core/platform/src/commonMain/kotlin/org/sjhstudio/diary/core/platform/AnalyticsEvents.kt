@@ -53,6 +53,7 @@ object AnalyticsEvents {
             "WriteConvenienceKey",
             "MigrationReportKey",
             "LicensesKey",
+            "DeveloperKey",
             "FontLicenseKey",
             "LibraryLicenseKey",
             "EntryDetailKey",
@@ -77,17 +78,18 @@ object AnalyticsEvents {
             "BadgeShareKey"
         )
 
-    val COUNT_BUCKETS = listOf("0", "1-9", "10-99", "100-999", "1000-9999", "10000+")
+    private val countRanges = listOf(
+        0 to "0",
+        9 to "1-9",
+        99 to "10-99",
+        999 to "100-999",
+        9_999 to "1000-9999",
+        Int.MAX_VALUE to "10000+"
+    )
+    val COUNT_BUCKETS = countRanges.map { it.second }
     val DURATION_BUCKETS = listOf("<10s", "<30s", "<2m", "<10m", "10m+")
 
-    fun countBucket(count: Int): String = when {
-        count <= 0 -> "0"
-        count < 10 -> "1-9"
-        count < 100 -> "10-99"
-        count < 1_000 -> "100-999"
-        count < 10_000 -> "1000-9999"
-        else -> "10000+"
-    }
+    fun countBucket(count: Int): String = countRanges.first { count <= it.first }.second
 
     fun durationBucket(duration: Duration): String = when {
         duration < 10.seconds -> "<10s"
@@ -170,15 +172,24 @@ object AnalyticsEvents {
     /** 표에 맞으면 null, 아니면 어긋난 곳. 설명에는 이벤트와 키 이름만 넣고 값은 넣지 않음 */
     fun violation(event: String, params: Map<String, String>): String? {
         val allowed = TABLE[event] ?: return "표에 없는 이벤트: $event"
-        params.forEach { (key, value) ->
-            val values = allowed[key] ?: return "$event 에 없는 키: $key"
-            if (value !in values) return "$event.$key 에 맞지 않는 값"
+        return params.firstNotNullOfOrNull { (key, value) ->
+            val values = allowed[key]
+            when {
+                values == null -> "$event 에 없는 키: $key"
+                value !in values -> "$event.$key 에 맞지 않는 값"
+                else -> null
+            }
+        } ?: if (event == SETTINGS_CHANGED) settingViolation(params) else null
+    }
+
+    private fun settingViolation(params: Map<String, String>): String? {
+        val name = params["name"]
+        val value = params["value"]
+        return when {
+            name == null -> "$SETTINGS_CHANGED 에 name이 없다"
+            value == null -> "$SETTINGS_CHANGED 에 value가 없다"
+            value !in SETTING_VALUES.getValue(name) -> "$SETTINGS_CHANGED.value 가 $name 에 맞지 않는다"
+            else -> null
         }
-        if (event == SETTINGS_CHANGED) {
-            val name = params["name"] ?: return "$event 에 name이 없다"
-            val value = params["value"] ?: return "$event 에 value가 없다"
-            if (value !in SETTING_VALUES.getValue(name)) return "$event.value 가 $name 에 맞지 않는다"
-        }
-        return null
     }
 }

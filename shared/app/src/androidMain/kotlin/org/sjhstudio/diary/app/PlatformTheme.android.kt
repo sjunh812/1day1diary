@@ -14,6 +14,9 @@ import androidx.core.graphics.drawable.toDrawable
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.ThemeMode
 
+// 버튼을 검게 못 바꾸는 Android 7에서만 깔림
+private val OldButtonScrim = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
 /**
  * 상태·내비게이션 막대 글자색과 창 바탕을 앱 화면 모드에 맞춤
  * 창은 화면 모드가 바뀌어도 다시 만들지 않음(매니페스트 `uiMode`). 다시 만들면 화면이 한 번 더 깜빡였음
@@ -23,8 +26,9 @@ internal actual fun ApplyPlatformTheme(mode: ThemeMode, dark: Boolean) {
     val activity = LocalActivity.current as? ComponentActivity ?: return
     val canvas = DiaryTheme.colors.canvas
     LaunchedEffect(activity, dark) {
-        val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-        activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        val status = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        val navigation = if (dark) status else SystemBarStyle.light(Color.TRANSPARENT, OldButtonScrim)
+        activity.enableEdgeToEdge(statusBarStyle = status, navigationBarStyle = navigation)
     }
     // 키보드가 오르내리는 틈처럼 앱 화면이 덮지 않는 순간에 보이는 바탕
     LaunchedEffect(activity, canvas) { activity.window.setBackgroundDrawable(canvas.toArgb().toDrawable()) }

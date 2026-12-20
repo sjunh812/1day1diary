@@ -156,12 +156,12 @@ private fun valueText(value: String?, action: String?, actionColor: Color): Anno
  */
 @Composable
 private fun ValueRowFrame(
-    modifier: Modifier,
     title: String,
     description: String?,
     leadingIcon: ImageVector?,
     value: AnnotatedString?,
-    chevron: Boolean
+    chevron: Boolean,
+    modifier: Modifier = Modifier
 ) {
     val colors = DiaryTheme.colors
     val valueStyle = DiaryTheme.typography.body.copy(color = colors.textSecondary)
@@ -284,7 +284,7 @@ fun DiarySettingsSwitchRow(
 
 /**
  * 하나만 고르는 목록의 줄(`docs/design.md` 고르기 목록)
- * 고른 줄 오른쪽에 체크 24.
+ * 고른 줄 오른쪽에 체크 20.
  */
 @Composable
 fun DiarySettingsChoiceRow(
@@ -292,7 +292,8 @@ fun DiarySettingsChoiceRow(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    description: String? = null
+    description: String? = null,
+    checkTint: Color = DiaryTheme.colors.accentText
 ) {
     val interaction = remember { MutableInteractionSource() }
     RowFrame(
@@ -311,7 +312,7 @@ fun DiarySettingsChoiceRow(
             DiaryIcon(
                 DiaryIcons.CheckSelected,
                 contentDescription = null,
-                tint = DiaryTheme.colors.accentText,
+                tint = checkTint,
                 size = DiaryIconSize.i20
             )
         }
@@ -362,9 +363,9 @@ fun DiarySettingsChoiceRow(
 
 @Composable
 private fun RowFrame(
-    modifier: Modifier,
     title: String,
     description: String?,
+    modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
     badge: String? = null,
     trailing: @Composable RowScope.() -> Unit
@@ -391,6 +392,7 @@ private fun TitleBlock(title: String, description: String?, badge: String?, modi
                 text = title,
                 modifier = Modifier.weight(1f, fill = false),
                 style = DiaryTheme.typography.reading.copy(color = colors.textPrimary),
+                autoSize = shrinkToFit(DiaryTheme.typography.reading),
                 maxLines = TITLE_MAX_LINES,
                 overflow = TextOverflow.Ellipsis
             )
@@ -414,6 +416,7 @@ fun DiarySheetChoiceRow(title: String, selected: Boolean, onClick: () -> Unit, m
             selected = selected,
             onClick = onClick,
             description = description,
+            checkTint = DiaryTheme.colors.accentIcon,
             modifier =
                 modifier.layout { measurable, constraints ->
                     val outset = DiarySpacing.x3.roundToPx()

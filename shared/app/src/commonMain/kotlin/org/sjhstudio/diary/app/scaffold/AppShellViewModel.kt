@@ -297,7 +297,7 @@ val appShellModule =
             val ads = get<AdRepository>()
             AppShellViewModel(
                 entries = get(),
-                plans = get(),
+                plans = get<PlanRepository>().forPreview,
                 removal = get<AdRemoval>(),
                 locked = get<LockController>().appLocked,
                 showAds = ads.showAds,

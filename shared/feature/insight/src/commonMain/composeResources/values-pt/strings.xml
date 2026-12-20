@@ -7,6 +7,7 @@
     <string name="insight_tab_all">Tudo</string>
     <string name="insight_previous">Período anterior</string>
     <string name="insight_next">Próximo período</string>
+    <string name="insight_year_sheet_title">Escolha um ano</string>
     <string name="insight_period_sheet_title">Escolha um período</string>
     <string name="insight_empty">Nenhuma entrada neste período</string>
     <string name="insight_write">Nova entrada</string>
@@ -122,7 +123,7 @@
     <string name="insight_adv_characters_small">%1$s mil caracteres</string>
     <string name="insight_adv_characters_big">%1$s mi de caracteres</string>
     <string name="insight_adv_tone_info">Como os humores são agrupados</string>
-    <string name="insight_adv_tone_sheet_body">Entre as entradas com humor, mostra a parcela que escolheu um humor positivo ou negativo. Os outros humores são a parte cinza da barra.</string>
+    <string name="insight_adv_tone_sheet_body">Seus humores são divididos em três grupos, em porcentagem.</string>
     <string name="insight_adv_tone_neutral">Outros humores</string>
     <string name="insight_adv_tone_ok">OK</string>
 </resources>

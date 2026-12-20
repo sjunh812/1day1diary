@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.dp
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -55,7 +54,7 @@ fun DiarySearchField(state: TextFieldState, hint: String, clearLabel: String, mo
         decorator = { inner ->
             Row(
                 Modifier
-                    .heightIn(min = FIELD_HEIGHT)
+                    .heightIn(min = GlassHeight)
                     .diaryGlass(CircleShape, colors.surface)
                     .padding(horizontal = DiarySpacing.x3_5),
                 verticalAlignment = Alignment.CenterVertically,
@@ -104,5 +103,3 @@ private fun ClearSearchButton(clearLabel: String, onClear: () -> Unit) {
         }
     }
 }
-
-private val FIELD_HEIGHT = 44.dp

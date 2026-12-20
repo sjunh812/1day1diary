@@ -335,5 +335,5 @@ fun SnapTitleOnRest(scroll: ScrollState, titleHeight: Int) {
 
 private const val HALF = 0.5f
 
-// 유리 그림자(흐림 12, 아래로 2)가 다 들어가는 폭
+// 유리 그림자가 잘리지 않는 폭
 private val LeadingShadow = DiarySpacing.x4

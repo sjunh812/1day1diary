@@ -27,6 +27,7 @@ import org.sjhstudio.diary.core.designsystem.resources.Res
 import org.sjhstudio.diary.core.designsystem.resources.ds_cancel
 import org.sjhstudio.diary.core.designsystem.resources.ds_close
 import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
+import org.sjhstudio.diary.core.designsystem.theme.DiaryRadius
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LightDialogButton
@@ -144,7 +145,7 @@ private fun DialogSurface(content: @Composable (Modifier) -> Unit) {
     val glass = if (rememberOpaqueGlass()) null else LocalWindowGlass.current
     val colors = remember(base, glass) { if (glass == null) base else base.dialogColors(glass.dark) }
     ApplyDialogDim(colors.scrim.alpha)
-    val surface = Modifier.modalGlass(glass, 28.dp, base.dialogTint(glass?.dark == true))
+    val surface = Modifier.modalGlass(glass, DiaryRadius.r28, base.dialogTint(glass?.dark == true))
     CompositionLocalProvider(LocalButtonSurface provides ButtonSurface.Dialog, LocalDiaryColors provides colors) {
         content(surface)
     }

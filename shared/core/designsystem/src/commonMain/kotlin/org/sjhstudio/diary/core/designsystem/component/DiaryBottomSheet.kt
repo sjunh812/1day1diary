@@ -47,9 +47,11 @@ import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.resources.Res
 import org.sjhstudio.diary.core.designsystem.resources.ds_close
 import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
+import org.sjhstudio.diary.core.designsystem.theme.DiaryRadius
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LightSheetPanel
 import org.sjhstudio.diary.core.designsystem.theme.LocalDiaryColors
 import org.sjhstudio.diary.core.designsystem.theme.okLchToRgb
@@ -126,11 +128,11 @@ fun DiaryBottomSheet(
             Column(
                 modifier =
                     Modifier
-                        .padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
-                        .widthIn(max = 480.dp)
+                        .padding(start = DiarySpacing.x2_5, end = DiarySpacing.x2_5, bottom = DiarySpacing.x2_5)
+                        .widthIn(max = DiaryWriteSize.settingsMax)
                         .fillMaxWidth()
                         .heightIn(max = maxHeight)
-                        .modalGlass(glass, 34.dp, base.sheetTint(glass?.dark == true), topOnly = true)
+                        .modalGlass(glass, DiaryRadius.r34, base.sheetTint(glass?.dark == true), topOnly = true)
                         .padding(top = topPadding)
             ) {
                 CompositionLocalProvider(LocalButtonSurface provides ButtonSurface.Sheet, LocalDiaryColors provides colors) {

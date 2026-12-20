@@ -30,8 +30,11 @@ object DiaryRadius {
     /** 여러 줄 토스트, 숫자판 누름 */
     val r20: Dp = 20.dp
 
-    /** 시트, 대화상자 */
+    /** 대화상자, 메뉴 */
     val r28: Dp = 28.dp
+
+    /** 떠 있는 바텀 시트 */
+    val r34: Dp = 34.dp
 }
 
 object DiaryShapes {

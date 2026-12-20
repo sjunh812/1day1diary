@@ -132,7 +132,8 @@ fun DiaryTopBarScaffold(
     header: @Composable () -> Unit = {},
     content: @Composable (top: Dp) -> Unit
 ) {
-    val source = LocalGlassSource.current.haze ?: rememberHazeState()
+    val own = rememberHazeState()
+    val source = LocalGlassSource.current.haze ?: own
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + DiarySpacing.tabTitleTop
     CompositionLocalProvider(LocalGlassSource provides GlassBackdrop.Content(source), LocalTopBarSpace provides top) {
         Box(modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {
@@ -194,7 +195,8 @@ fun DiaryPageScaffold(
     contentBehindBar: Boolean = true,
     content: @Composable BoxScope.(top: Dp) -> Unit
 ) {
-    val source = if (contentBehindBar) GlassBackdrop.Content(rememberHazeState()) else GlassBackdrop.Canvas
+    val haze = rememberHazeState()
+    val source = if (contentBehindBar) GlassBackdrop.Content(haze) else GlassBackdrop.Canvas
     val edge = remember { PageEdge() }
     val surface = animateFloatAsState(if (edge.covered) 1f else 0f, tween(DiaryMotion.QUICK_MILLIS), label = "page edge")
     SubcomposeLayout(modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) { constraints ->
@@ -260,11 +262,11 @@ fun DiaryGlassStage(over: @Composable BoxScope.() -> Unit, modifier: Modifier = 
     }
 }
 
-/** 바 밑으로 지나가는 내용이 없는 화면(공유, 비밀번호). 바탕을 유리에 이어 스크롤 화면과 같은 버튼으로 보임 */
+/** 바 밑으로 지나가는 내용이 없는 화면(공유, 비밀번호). 단색 바탕이라 화면을 읽지 않고 같은 색을 합성 */
 @Composable
 fun DiaryStillPage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    DiaryGlassStage(over = content, modifier = modifier) {
-        Box(Modifier.fillMaxSize().background(DiaryTheme.colors.canvas))
+    CompositionLocalProvider(LocalGlassSource provides GlassBackdrop.Canvas) {
+        Box(modifier.fillMaxSize().background(DiaryTheme.colors.canvas), content = content)
     }
 }
 
@@ -453,10 +455,8 @@ private fun Modifier.glassReflection(shape: RoundedCornerShape, light: Color, to
 @Composable
 internal fun Modifier.writeGlass(): Modifier {
     val colors = DiaryTheme.colors
-    val source = LocalGlassSource.current.haze
+    val backdrop = if (rememberOpaqueGlass()) null else LocalGlassSource.current
     val lifted = glassShadow(CircleShape, colors.shadow).clip(CircleShape)
-    if (source == null || rememberOpaqueGlass()) return lifted.background(colors.accent)
-
     val style = remember(colors.canvas) {
         HazeBlurStyle {
             blurRadius(DiarySpacing.x2)
@@ -464,10 +464,21 @@ internal fun Modifier.writeGlass(): Modifier {
             backgroundColor(colors.canvas)
         }
     }
-    return lifted
-        .hazeBlur(HazeInput.Sources(source), style, HazePerformanceMode.Performance)
-        .background(colors.accent.copy(alpha = WRITE_TINT))
-        .writeHighlight()
+    return when (backdrop) {
+        null -> lifted.background(colors.accent)
+
+        // 단색 위 흐림은 같은 색이라 화면을 읽지 않고 합성
+        GlassBackdrop.Canvas ->
+            lifted
+                .background(colors.accent.copy(alpha = WRITE_TINT).compositeOver(colors.canvas))
+                .writeHighlight()
+
+        is GlassBackdrop.Content ->
+            lifted
+                .hazeBlur(HazeInput.Sources(backdrop.state), style, HazePerformanceMode.Performance)
+                .background(colors.accent.copy(alpha = WRITE_TINT))
+                .writeHighlight()
+    }
 }
 
 /** 떠오른 알약의 면. 다크에서도 바와 구분되게 [color]를 조금 밝힘 */

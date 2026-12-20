@@ -558,7 +558,8 @@ private fun tabBarSpace(covers: MutableSet<Any>, drawParallax: () -> Boolean) = 
                     drawRect(colors.line, topLeft = Offset(size.width, 0f), size = Size(edge, size.height))
                 }.background(colors.canvas)
         ) {
-            val glass = if (root != null && chrome != null) GlassBackdrop.Content(rememberHazeState()) else null
+            val haze = rememberHazeState()
+            val glass = if (root != null && chrome != null) GlassBackdrop.Content(haze) else null
             CompositionLocalProvider(LocalGlassSource provides glass, LocalTabBarSpace provides bottom) {
                 Box(Modifier.fillMaxSize().consumeWindowInsets(PaddingValues(bottom = bottom))) {
                     entry.Content()

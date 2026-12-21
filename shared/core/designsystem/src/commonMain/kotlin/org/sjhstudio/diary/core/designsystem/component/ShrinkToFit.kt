@@ -50,13 +50,24 @@ internal fun TextLayoutResult.splitsWord(): Boolean {
     }
 }
 
-/** 공백·하이픈 뒤와 한자·가나 앞뒤만 줄을 바꿔도 됨 */
-private fun canBreak(before: Char, after: Char): Boolean = before in BREAK_AFTER || before.isCjk() || after.isCjk()
+/**
+ * 공백·하이픈 뒤와 한자·가나 앞뒤만 줄을 바꿔도 됨
+ * 가타카나 사이는 외래어 한 낱말이라 안 됨("バック/アップ")
+ */
+private fun canBreak(before: Char, after: Char): Boolean = when {
+    before in BREAK_AFTER -> true
+    before.isKatakana() && after.isKatakana() -> false
+    else -> before.isCjk() || after.isCjk()
+}
 
 private fun Char.isCjk(): Boolean = this in KANA || this in HAN
 
+private fun Char.isKatakana(): Boolean = this in KATAKANA && this != KATAKANA_DOT
+
 private const val BREAK_AFTER = " \n-"
 private val KANA = '\u3040'..'\u30FF'
+private val KATAKANA = '\u30A1'..'\u30FF'
+private const val KATAKANA_DOT = '\u30FB'
 private val HAN = '\u3400'..'\u9FFF'
 
 /** 12sp를 0.7까지 줄일 때 한 단계가 0.36sp */

@@ -595,8 +595,14 @@ private final class NativeAdCardView: NativeAdView {
         // bodyStrong 15/22 SemiBold. AdMob이 제목 앞부분을 자르지 말라고 해 두 줄까지 둠
         let headline = Self.label(AdFont.make(style.semiBoldFont, 15, .semibold), lineHeight: 22, color: UIColor(argb: style.title))
         headline.numberOfLines = 2
-        headline.lineBreakMode = .byTruncatingTail
-        headline.text = ad.headline
+        // 칸보다 긴 낱말은 음절에서 하이픈으로 끊음
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.hyphenationFactor = 1
+        paragraph.lineBreakMode = .byTruncatingTail
+        headline.attributedText = NSAttributedString(
+            string: ad.headline ?? "",
+            attributes: [.font: headline.font as Any, .foregroundColor: headline.textColor as Any, .paragraphStyle: paragraph]
+        )
         // caption 13/18. 일기 줄의 시각·날씨처럼 보조 글자
         let mark = Self.label(AdFont.make(style.regularFont, 13, .regular), lineHeight: 18, color: UIColor(argb: style.body))
         mark.text = style.label
@@ -636,6 +642,8 @@ private final class NativeAdCardView: NativeAdView {
                 constraints += [
                     action.topAnchor.constraint(greaterThanOrEqualTo: titles.bottomAnchor, constant: Size.padding),
                     action.leadingAnchor.constraint(equalTo: column.leadingAnchor),
+                    // 큰 글자에서 버튼이 광고 영역 밖으로 나가면 AdMob 검사가 막음
+                    action.trailingAnchor.constraint(lessThanOrEqualTo: column.trailingAnchor),
                     action.bottomAnchor.constraint(equalTo: column.bottomAnchor)
                 ]
             } else {
@@ -695,6 +703,9 @@ private final class NativeAdCardView: NativeAdView {
     private static func actionButton(_ text: String, style: IosAdStyle) -> UIView {
         let label = Self.label(AdFont.make(style.mediumFont, 13, .medium), lineHeight: 18, color: UIColor(argb: style.action))
         label.text = text
+        // 줄을 바꾸지 않고, 칸이 모자라면 줄임(Android와 같음)
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.7
         let box = UIView()
         box.backgroundColor = UIColor(argb: style.actionFill)
         box.layer.cornerRadius = Size.actionCorner

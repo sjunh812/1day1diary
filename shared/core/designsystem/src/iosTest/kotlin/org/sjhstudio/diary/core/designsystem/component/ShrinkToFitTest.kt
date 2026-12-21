@@ -33,10 +33,19 @@ class ShrinkToFitTest {
 
     @Test
     fun namesWithoutSpacesWrapAtFullSize() {
-        listOf("一年後的同一天", "リマインダー", "100張照片紀念").forEach { name ->
+        listOf("一年後的同一天", "100張照片紀念", "あの日と同じ場所").forEach { name ->
             val layout = layoutOf(name, width = 80.dp)
             assertEquals(style.fontSize, layout.layoutInput.style.fontSize, name)
             assertEquals(2, layout.lineCount, name)
+        }
+    }
+
+    @Test
+    fun katakanaWordShrinksInsteadOfBreaking() {
+        listOf("リマインダー" to 80.dp, "自動バックアップ" to 110.dp).forEach { (name, width) ->
+            val layout = layoutOf(name, width = width)
+            assertTrue(layout.layoutInput.style.fontSize.value < style.fontSize.value, name)
+            assertEquals(1, layout.lineCount, name)
         }
     }
 

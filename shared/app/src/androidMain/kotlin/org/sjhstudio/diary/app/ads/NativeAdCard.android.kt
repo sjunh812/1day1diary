@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -195,9 +196,10 @@ private fun AdCard(ad: NativeAd, adView: NativeAdView) {
 }
 
 // AdMob이 제목 앞부분을 자르지 말라고 해 두 줄까지 둠
+// 칸보다 긴 낱말은 음절에서 하이픈으로 끊음. 줄이기는 말줄임이 늘 붙어 최소 크기까지 줄어듦
 @Composable
 private fun AdHeadline(ad: NativeAd, adView: NativeAdView) {
-    val style = DiaryTheme.typography.bodyStrong.copy(color = DiaryTheme.colors.textPrimary)
+    val style = DiaryTheme.typography.bodyStrong.copy(color = DiaryTheme.colors.textPrimary, hyphens = Hyphens.Auto)
     AdAsset(adView, register = { headlineView = it }) {
         BasicText(ad.headline.orEmpty(), style = style, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }

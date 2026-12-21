@@ -1,6 +1,6 @@
 package org.sjhstudio.diary.core.designsystem.component
 
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
@@ -118,6 +118,12 @@ internal expect fun observeOpaqueGlass(): Boolean
 
 /** 바 맨 위의 흐림. 아래 끝으로 갈수록 0 */
 private val BarBlur = 6.dp
+
+/**
+ * 흐림이 위에서 아래로 줄어드는 곡선. 제목 줄 세기 0.53(직선 0.26)
+ * 직선은 제목 뒤 글이 읽혀 어지러웠고, 더 세게 두면 바가 단색 띠처럼 무거웠음
+ */
+private val BarFade = CubicBezierEasing(0.52f, 0.17f, 0.75f, 0.33f)
 
 /**
  * 내용이 상단 바 밑으로 지나가는 탭 화면 틀
@@ -555,7 +561,7 @@ internal fun DiaryTopSurface(strength: () -> Float, modifier: Modifier = Modifie
         remember(colors) {
             HazeBlurStyle {
                 blurRadius(BarBlur)
-                progressive(HazeProgressive.verticalGradient(LinearEasing, startIntensity = 1f, endIntensity = 0f))
+                progressive(HazeProgressive.verticalGradient(BarFade, startIntensity = 1f, endIntensity = 0f))
                 noiseFactor(0f)
                 backgroundColor(colors.canvas)
             }

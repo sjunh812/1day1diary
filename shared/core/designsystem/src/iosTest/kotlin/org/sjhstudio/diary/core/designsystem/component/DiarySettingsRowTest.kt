@@ -66,6 +66,38 @@ class DiarySettingsRowTest {
     }
 
     @Test
+    fun value_moves_under_the_title_instead_of_splitting_a_word() = runComposeUiTest {
+        setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                DiaryTheme(darkTheme = false) {
+                    Column(Modifier.width(width)) { DiarySettingsRow("Font", onClick = {}, value = "Nanum Himnaeraneun") }
+                }
+            }
+        }
+        val title = onNodeWithText("Font", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val value = onNodeWithText("Nanum Himnaeraneun", useUnmergedTree = true)
+        assertFalse(value.layout().splitsWord(), "값이 낱말 중간에서 끊기면 안 됨")
+        assertTrue(value.getUnclippedBoundsInRoot().top >= title.bottom, "값이 이름 아래에 있어야 함")
+    }
+
+    @Test
+    fun unspaced_value_moves_under_the_title_instead_of_wrapping() = runComposeUiTest {
+        setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                DiaryTheme(darkTheme = false) {
+                    Column(Modifier.width(width)) { DiarySettingsRow("フォント", onClick = {}, value = "システムフォント") }
+                }
+            }
+        }
+        val title = onNodeWithText("フォント", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val value = onNodeWithText("システムフォント", useUnmergedTree = true)
+        assertEquals(1, value.layout().lineCount, "띄어쓰기 없는 값이 꺾이면 안 됨")
+        assertTrue(value.getUnclippedBoundsInRoot().top >= title.bottom, "값이 이름 아래에 있어야 함")
+    }
+
+    @Test
     fun short_value_stays_beside_the_chevron() = runComposeUiTest {
         setContent {
             DiaryTheme(darkTheme = false) {

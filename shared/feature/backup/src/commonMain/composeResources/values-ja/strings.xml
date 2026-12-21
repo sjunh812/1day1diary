@@ -43,7 +43,7 @@
     <string name="backup_disconnect_title">接続を解除しますか？</string>
     <string name="backup_disconnect_message">自動バックアップが止まります。ドライブのバックアップは削除しません。</string>
     <string name="backup_readme_body">1日1日記アプリのバックアップフォルダです。このフォルダを削除するとバックアップが消えます。\n\nThis folder holds backups from the 1 Day 1 Diary app. Deleting it removes your backups.</string>
-    <string name="backup_line_off">バックアップオフ</string>
+    <string name="backup_line_off">バックアップはオフ</string>
     <string name="backup_line_on">オンにする</string>
     <string name="backup_line_reconnect">再接続が必要です</string>
     <string name="backup_line_receiving">写真を受信中 · %1$s/%2$s枚</string>

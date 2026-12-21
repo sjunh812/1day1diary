@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -219,8 +220,12 @@ private fun ValueRowFrame(
             )
         }
         val titleRoom = (textWidth - gap - (side?.size?.width ?: 0) - tail).coerceAtLeast(0)
-        // 값이 옆에 넘치거나, 옆에 두면 이름이 낱말 중간에서 끊길 때 내림
-        val stacked = side != null && (side.hasVisualOverflow || titleSplits(measurer, title, titleStyle, titleRoom, layoutDirection))
+        // 값이 옆에 넘치거나, 값이나 이름이 낱말 중간에서 끊길 때 내림
+        val stacked = side != null &&
+            (
+                side.hasVisualOverflow || side.splitsWord() || side.wrapsUnspaced() ||
+                    titleSplits(measurer, title, titleStyle, titleRoom, layoutDirection)
+                )
         val valueMeasurable = measurables.firstOrNull { it.layoutId == Slot.Value }
         val titleMeasurable = measurables.first { it.layoutId == Slot.Title }
         val arrowSpace = if (arrow != null) gap + arrowWidth else 0
@@ -255,6 +260,9 @@ private fun ValueRowFrame(
         }
     }
 }
+
+/** 띄어쓰기 없는 값(일본어·중국어)은 꺾인 자리가 낱말 가운데라 두 줄이면 내림 */
+private fun TextLayoutResult.wrapsUnspaced(): Boolean = lineCount > 1 && layoutInput.text.none { it.isWhitespace() }
 
 private fun titleSplits(measurer: TextMeasurer, title: String, style: TextStyle, width: Int, direction: LayoutDirection): Boolean =
     measurer.measure(

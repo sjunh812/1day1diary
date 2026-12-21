@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.offset
 import kotlin.math.max
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -27,7 +28,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
 /**
  * 누르면 달을 고르는 큰 제목(홈, 달력)
- * `display` 제목 + 펼침 화살표 20, 사이 4. 긴 제목은 말줄임하고 화살표는 남김
+ * `display` 제목 + 펼침 화살표 20, 사이 4. 긴 제목은 먼저 줄이고, 그래도 넘치면 말줄임. 화살표는 남김
  * 차지하는 자리는 글 높이 그대로
  * 그래야 다른 탭 제목과 높이가 같고 제목 아래 간격도 그대로
  * [onClick]이 없으면 고를 달이 없다는 뜻이라 화살표 없이 글자만 둠
@@ -61,12 +62,14 @@ fun DiaryTitleButton(text: String, onClick: (() -> Unit)?, modifier: Modifier = 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1)
     ) {
+        val style = DiaryTheme.typography.display.copy(color = colors.textPrimary)
         BasicText(
             text,
             modifier = Modifier.weight(1f, fill = false),
-            style = DiaryTheme.typography.display.copy(color = colors.textPrimary),
+            style = style,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            autoSize = shrinkToFit(style)
         )
         if (onClick != null) {
             DiaryIcon(DiaryIcons.ChevronDown, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i20)

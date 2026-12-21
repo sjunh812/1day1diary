@@ -80,7 +80,9 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarScaffold
 import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
+import org.sjhstudio.diary.core.designsystem.component.fixedLabelStyle
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryCollapsingHeaderState
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.component.titleCollapse
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryCalendarSize
@@ -377,14 +379,20 @@ private fun MonthNav(hasNext: Boolean, showToday: Boolean, onToday: () -> Unit, 
 @Composable
 private fun Weekdays(dates: DiaryDateFormat) {
     val colors = DiaryTheme.colors
+    // 일곱 칸 폭이 고정이라 큰 글자에서도 낱말을 쪼개지 않고 한 줄 안에서 줄임
+    val base = DiaryTheme.typography.captionStrong.copy(textAlign = TextAlign.Center).fixedLabelStyle()
     Row(Modifier.fillMaxWidth()) {
         // 2026년 11월 1일이 일요일. 요일 이름만 언어에 맞게 빌려 옴
         for (offset in 0 until DAYS_IN_WEEK) {
             val date = LocalDate(WEEK_YEAR, WEEK_MONTH, 1 + offset)
+            val style = base.copy(color = dayColor(date, colors.textSecondary))
             BasicText(
                 dates.weekdayShort(date),
                 modifier = Modifier.weight(1f),
-                style = DiaryTheme.typography.captionStrong.copy(color = dayColor(date, colors.textSecondary), textAlign = TextAlign.Center)
+                style = style,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                autoSize = shrinkToFit(style)
             )
         }
     }

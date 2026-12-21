@@ -15,9 +15,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -28,7 +25,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
@@ -36,7 +32,6 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
  * 탭 상단 바 왼쪽의 상태 칩(`docs/design.md` 상태 칩). 연속 기록 칩과 배지 칩이 같이 씀
  * 유리 44 · 왼쪽 14 · 오른쪽 16 · 그림과 글 사이 6 · 터치 높이 48
  * [artMargin]은 앞 그림 칸 안의 투명한 좌우 여백. 그만큼 그림 양옆을 덜 띄움
- * [dot]은 오른쪽 위 둥근 모서리에 걸친 새 소식 점. 칩 폭은 그대로
  * [scale]은 튀는 움직임용. 그리기 단계에서만 읽음
  */
 @Composable
@@ -44,7 +39,6 @@ fun DiaryStatusChip(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    dot: Boolean = false,
     artMargin: Dp = EMOJI_MARGIN,
     scale: () -> Float = { 1f },
     content: @Composable RowScope.() -> Unit
@@ -73,9 +67,7 @@ fun DiaryStatusChip(
                     scaleX = scale()
                     scaleY = scale()
                 }
-                .diaryGlassPress(interaction, CircleShape) {
-                    if (dot) drawCornerDot(colors.accentOnGlass)
-                }
+                .diaryGlassPress(interaction, CircleShape)
                 .diaryGlass(CircleShape, colors.surface)
                 .padding(start = DiarySpacing.x3_5 - artMargin, end = DiarySpacing.x4),
             horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5 - artMargin),
@@ -83,13 +75,6 @@ fun DiaryStatusChip(
             content = content
         )
     }
-}
-
-/** 점 가운데를 둥근 모서리 곡선의 45도 자리에 둠. 큰 글자로 칩이 높아져도 곡선을 따라감 */
-private fun DrawScope.drawCornerDot(color: Color) {
-    val inset = size.height / 2 * (1 - COS_45)
-    val center = Offset(size.width - inset, inset)
-    drawCircle(color, DiaryBadgeSize.chipDot.toPx() / 2, center)
 }
 
 /** 상태 칩 앞 이모지. 14 */
@@ -114,8 +99,6 @@ fun DiaryStatusChipText(text: String, modifier: Modifier = Modifier) {
 @Composable
 @ReadOnlyComposable
 internal fun statusChipTextStyle(): TextStyle = DiaryTheme.typography.captionStrong.copy(color = DiaryTheme.colors.textSecondary)
-
-private const val COS_45 = 0.7071f
 
 /** 🔥 이모지 칸 안의 좌우 여백(갤럭시·아이폰 실측) */
 private val EMOJI_MARGIN = 1.5.dp

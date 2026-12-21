@@ -12,12 +12,14 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.designsystem.component.DiaryStatusChip
 import org.sjhstudio.diary.core.designsystem.component.DiaryStatusChipText
 import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.badge.BadgeBook
 import org.sjhstudio.diary.core.model.badge.BadgeView
 import org.sjhstudio.diary.core.ui.badge.LOCKED_BADGE_ALPHA
 import org.sjhstudio.diary.core.ui.badge.LockedBadgeFilter
 import org.sjhstudio.diary.core.ui.badge.badgeArtMargin
+import org.sjhstudio.diary.core.ui.badge.badgeArtReach
 import org.sjhstudio.diary.core.ui.badge.rememberBadgePainter
 import org.sjhstudio.diary.core.ui.rememberToday
 import org.sjhstudio.diary.feature.badge.resources.Res
@@ -48,27 +50,36 @@ private val BadgeBook.chipView: BadgeView get() = latest ?: this[Badge.FIRST_ENT
 private fun rememberBadgeChipPainter(view: BadgeView): Painter =
     rememberBadgePainter(view.badge, view.tier, number = view.artNumber(rememberToday()), size = DiaryBadgeSize.chipArt)
 
-/** 가장 최근에 받은 배지 그림과 모은 수. 새 배지가 있으면 점 */
+/** 가장 최근에 받은 배지 그림과 모은 수. 새 배지가 있으면 그림 오른쪽 위에 점 */
 @Composable
 internal fun BadgeChip(book: BadgeBook, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val label = stringResource(Res.string.badges_chip_label)
     val count = stringResource(Res.string.badges_chip_count, book.badges.size, book.earnedCount)
     val fresh = if (book.hasFresh) ", ${freshBadgeLabel()}" else ""
     val view = book.chipView
-    val artMargin = DiaryBadgeSize.chipArt * badgeArtMargin(view.badge, view.tier, view.artNumber(rememberToday()))
-    DiaryStatusChip("$label$fresh, $count", onOpen, modifier, dot = book.hasFresh, artMargin = artMargin) {
-        BadgeChipArt(view)
+    val number = view.artNumber(rememberToday())
+    val artMargin = DiaryBadgeSize.chipArt * badgeArtMargin(view.badge, view.tier, number)
+    val art = Modifier.size(DiaryBadgeSize.chipArt)
+    DiaryStatusChip("$label$fresh, $count", onOpen, modifier, artMargin = artMargin) {
+        BadgeChipArt(
+            view,
+            if (book.hasFresh) {
+                art.freshBadgeDot(badgeArtReach(view.badge, view.tier, number), DiaryTheme.colors.accentOnGlass)
+            } else {
+                art
+            }
+        )
         DiaryStatusChipText(stringResource(Res.string.badges_chip_earned, book.earnedCount))
     }
 }
 
 /** 못 받은 배지는 흐리게. 그림이 뜨기 전에도 자리를 잡아 칩 폭이 그대로 */
 @Composable
-private fun BadgeChipArt(view: BadgeView) {
+private fun BadgeChipArt(view: BadgeView, modifier: Modifier = Modifier) {
     Image(
         rememberBadgeChipPainter(view),
         contentDescription = null,
-        modifier = Modifier.size(DiaryBadgeSize.chipArt),
+        modifier = modifier,
         alpha = if (view.earned) 1f else LOCKED_BADGE_ALPHA,
         colorFilter = if (view.earned) null else LockedBadgeFilter
     )

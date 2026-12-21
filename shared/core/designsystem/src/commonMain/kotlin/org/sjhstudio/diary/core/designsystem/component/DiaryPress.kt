@@ -84,7 +84,7 @@ private val FocusWidth = 3.dp
 private val PressSpring = spring<Float>(stiffness = 1200f)
 private val ReleaseSpring = spring<Float>(stiffness = 800f)
 
-// 움직이는 동안 그림 한 장에 담을 바깥 여유(그림자, 모서리에 걸친 점)
+// 움직이는 동안 그림 한 장에 담을 바깥 여유(그림자)
 private val PictureMargin = 24.dp
 
 /**
@@ -96,7 +96,7 @@ private val PictureMargin = 24.dp
  * 칠한 면까지 같이 줄도록 `clip`·`background`보다 앞에 달고, 누르기는 같은 [interactionSource]의
  * `clickable(indication = null)`이 받음
  *
- * [onTop]은 함께 줄지만 눌린 면에 덮이지 않는 그림(모서리에 걸친 점)
+ * [onTop]은 함께 줄지만 눌린 면에 덮이지 않는 그림(글쓰기 버튼 아이콘)
  */
 fun Modifier.diaryPress(
     interactionSource: InteractionSource,

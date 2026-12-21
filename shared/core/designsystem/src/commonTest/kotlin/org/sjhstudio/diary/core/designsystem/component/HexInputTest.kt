@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.core.designsystem.component
 
-import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.insert
 import androidx.compose.ui.text.TextRange
@@ -12,7 +11,7 @@ class HexInputTest {
         edit {
             insert(at, text)
             placeCursorBeforeCharAt(at + text.length)
-            with(HexInput as InputTransformation) { transformInput() }
+            with(HexInput) { transformInput() }
         }
     }
 

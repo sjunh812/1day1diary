@@ -3,6 +3,7 @@ package org.sjhstudio.diary.core.ui
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.flow
@@ -10,6 +11,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
 // 안전망은 앱을 끄지 않되 받은 예외를 보고로 넘겨야 고칠 곳을 알 수 있음
+@OptIn(ExperimentalCoroutinesApi::class)
 class SafetyNetTest {
     private val reported = mutableListOf<Exception>()
 

@@ -264,6 +264,7 @@ private fun ValueRowFrame(
 /** 띄어쓰기 없는 값(일본어·중국어)은 꺾인 자리가 낱말 가운데라 두 줄이면 내림 */
 private fun TextLayoutResult.wrapsUnspaced(): Boolean = lineCount > 1 && layoutInput.text.none { it.isWhitespace() }
 
+/** 이름이 낱말 중간에서 끊기거나 최대 줄 수를 넘음. Android는 넘친 줄을 세지 않아 끊긴 자리가 보이지 않음 */
 private fun titleSplits(measurer: TextMeasurer, title: String, style: TextStyle, width: Int, direction: LayoutDirection): Boolean =
     measurer.measure(
         title,
@@ -271,7 +272,7 @@ private fun titleSplits(measurer: TextMeasurer, title: String, style: TextStyle,
         maxLines = TITLE_MAX_LINES,
         constraints = Constraints(maxWidth = width),
         layoutDirection = direction
-    ).splitsWord()
+    ).run { hasVisualOverflow || splitsWord() }
 
 private enum class Slot { Leading, Title, Value, Chevron }
 

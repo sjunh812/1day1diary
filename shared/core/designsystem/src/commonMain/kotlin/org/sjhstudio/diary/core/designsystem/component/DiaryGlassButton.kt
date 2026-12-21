@@ -36,6 +36,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryStateAlpha
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 
 /**
  * 떠 있는 둥근 유리 버튼(뒤로, 닫기)
@@ -177,7 +178,7 @@ fun DiaryGlassTextButton(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) DiaryIcon(icon, contentDescription = null, tint = tint, size = DiaryIconSize.i16)
-            val style = (if (emphasized) typography.bodyStrong else typography.label).copy(color = tint).fixedLabelStyle()
+            val style = (if (emphasized) typography.bodyStrong else typography.label).copy(color = tint).limitFontScale()
             BasicText(
                 label,
                 Modifier.weight(1f, fill = false),

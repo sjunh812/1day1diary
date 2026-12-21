@@ -202,7 +202,9 @@ fun HomeRoute(
         backupLine = backupLine,
         backupAlert = backupAlert,
         header = header,
-        streakChip = chip?.let { shown -> { HomeStreakChip(shown, onClick = onStreakChip, onShow = viewModel::chipShown) } },
+        streakChip = chip?.let { streak ->
+            { shown -> HomeStreakChip(streak, shown, onClick = onStreakChip, onShow = viewModel::chipShown) }
+        },
         listTop = {
             val listRead = rows.loadState.refresh !is LoadState.Loading
             listTop(listRead)
@@ -290,7 +292,7 @@ internal fun HomeScreen(
     backupLine: @Composable () -> Unit = {},
     backupAlert: @Composable () -> Unit = {},
     header: DiaryCollapsingHeaderState = rememberDiaryCollapsingHeaderState(),
-    streakChip: (@Composable () -> Unit)? = null,
+    streakChip: (@Composable (shown: Boolean) -> Unit)? = null,
     listTop: @Composable () -> Unit = {},
     adSlot: @Composable (Int, Modifier) -> Unit = { _, _ -> }
 ) {

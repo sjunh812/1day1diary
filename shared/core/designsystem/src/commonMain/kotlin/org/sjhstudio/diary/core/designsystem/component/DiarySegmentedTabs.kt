@@ -39,6 +39,7 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 
 private const val HANDLE_SHADOW = 0.5f
 private val HandleOutset = 6.dp
@@ -113,7 +114,7 @@ private fun BoxScope.Handle(slide: PillSlide) {
 @Composable
 private fun SegmentLabel(label: String, style: TextStyle, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxHeight().padding(horizontal = DiarySpacing.x1), contentAlignment = Alignment.Center) {
-        val fitted = style.fixedLabelStyle()
+        val fitted = style.limitFontScale()
         BasicText(label, style = fitted, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = shrinkToFit(fitted))
     }
 }

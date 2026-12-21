@@ -65,7 +65,9 @@ internal class IosDateFormat(private val locale: NSLocale, override val is24Hour
     private val yearFormat = formatter(DateSkeleton.YEAR)
     private val monthDayFormat = formatter(DateSkeleton.MONTH_DAY)
     private val yearMonthFormat = formatter(DateSkeleton.YEAR_MONTH)
+    private val compactYearMonthFormat = formatter(DateSkeleton.compactYearMonth(locale.languageCode))
     private val fullDateFormat = formatter(DateSkeleton.FULL_DATE)
+    private val compactFullDateFormat = formatter(DateSkeleton.compactFullDate(locale.languageCode))
     private val numericDateFormat = formatter(DateSkeleton.NUMERIC_DATE)
     private val dayWeekdayFormat = formatter(DateSkeleton.DAY_WITH_WEEKDAY)
     private val compactDayFormat = formatter(DateSkeleton.compactDay(locale.languageCode))
@@ -79,6 +81,8 @@ internal class IosDateFormat(private val locale: NSLocale, override val is24Hour
 
     override fun yearMonth(date: LocalDate): String = yearMonthFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
 
+    override fun yearMonthCompact(date: LocalDate): String = compactYearMonthFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
+
     override fun monthShort(date: LocalDate): String = monthShortFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
 
     override fun weekday(date: LocalDate): String = weekdayFullFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
@@ -88,6 +92,8 @@ internal class IosDateFormat(private val locale: NSLocale, override val is24Hour
     override fun monthDay(date: LocalDate): String = monthDayFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
 
     override fun fullDate(date: LocalDate): String = fullDateFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
+
+    override fun fullDateCompact(date: LocalDate): String = compactFullDateFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
 
     override fun numericDate(date: LocalDate): String = numericDateFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
 

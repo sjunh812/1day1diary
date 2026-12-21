@@ -69,10 +69,13 @@ fun DiaryTitleButton(text: String, onClick: (() -> Unit)?, modifier: Modifier = 
             style = style,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            autoSize = shrinkToFit(style)
+            autoSize = shrinkToFit(style, MIN_SCALE)
         )
         if (onClick != null) {
             DiaryIcon(DiaryIcons.ChevronDown, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i20)
         }
     }
 }
+
+/** 28sp 큰 제목은 글자 200%에서 반으로 줄어도 기본 크기. 긴 달 이름에서 해가 잘리지 않음 */
+private const val MIN_SCALE = 0.5f

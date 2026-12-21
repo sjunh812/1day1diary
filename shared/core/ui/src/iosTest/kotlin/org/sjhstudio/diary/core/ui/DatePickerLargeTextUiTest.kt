@@ -1,0 +1,63 @@
+package org.sjhstudio.diary.core.ui
+
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import platform.Foundation.NSLocale
+
+/** 폭 360 폰의 날짜 시트 안쪽 폭 */
+private val SHEET_WIDTH = 292.dp
+
+/** 시트 제목 줄에서 달 화살표 둘과 닫기를 뺀 연월 자리 */
+private val TITLE_WIDTH = 140.dp
+
+@OptIn(ExperimentalTestApi::class)
+class DatePickerLargeTextUiTest {
+    /** 영어 200%에서 "Tu/e"로 꺾이던 것 */
+    @Test
+    fun weekdays_stay_on_one_line() = runComposeUiTest {
+        setLargeText { DiaryWeekdayRow(Modifier.width(SHEET_WIDTH), IosDateFormat(NSLocale(localeIdentifier = "en"), false)) }
+        val weekdays = textLayouts()
+        assertEquals("Sun", weekdays.first().layoutInput.text.text)
+        weekdays.forEach {
+            assertEquals(1, it.lineCount, it.layoutInput.text.text)
+            assertEquals(false, it.didOverflowWidth, it.layoutInput.text.text)
+        }
+    }
+
+    /** 영어 200%에서 "Dece/mber/2026"으로 꺾이던 것. 줄 수가 달마다 다르면 시트 높이가 바뀜 */
+    @Test
+    fun month_title_stays_on_one_line() = runComposeUiTest {
+        setLargeText { MonthTitle("Sept.\u00a02026", open = false, DiaryTheme.typography.title2, {}, Modifier.width(TITLE_WIDTH)) }
+        val title = textLayouts().single()
+        assertEquals(1, title.lineCount)
+        assertEquals(true, title.multiParagraph.intrinsics.maxIntrinsicWidth <= title.size.width + 1f, "글이 잘림")
+    }
+
+    private fun ComposeUiTest.setLargeText(content: @Composable () -> Unit) = setContent {
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+            DiaryTheme(darkTheme = false) { content() }
+        }
+    }
+
+    private fun ComposeUiTest.textLayouts(): List<TextLayoutResult> = onAllNodes(
+        SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
+        useUnmergedTree = true
+    ).fetchSemanticsNodes().map { node ->
+        buildList<TextLayoutResult> { node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(this) }.first()
+    }
+}

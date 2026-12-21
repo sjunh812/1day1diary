@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -62,7 +63,16 @@ fun DiarySearchField(state: TextFieldState, hint: String, clearLabel: String, mo
             ) {
                 DiaryIcon(DiaryIcons.Search, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i20)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (state.text.isEmpty()) BasicText(hint, style = typography.body.copy(color = colors.placeholder), maxLines = 1)
+                    if (state.text.isEmpty()) {
+                        val hintStyle = typography.body.copy(color = colors.placeholder)
+                        BasicText(
+                            hint,
+                            style = hintStyle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            autoSize = shrinkToFit(hintStyle)
+                        )
+                    }
                     inner()
                 }
                 if (state.text.isNotEmpty()) ClearSearchButton(clearLabel) { state.clearText() }

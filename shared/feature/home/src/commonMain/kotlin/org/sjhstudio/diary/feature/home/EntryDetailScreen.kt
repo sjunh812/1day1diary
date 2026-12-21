@@ -64,6 +64,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiarySheetAction
 import org.sjhstudio.diary.core.designsystem.component.DiaryStatusBox
 import org.sjhstudio.diary.core.designsystem.component.FirstLineIcon
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -71,6 +72,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.EntryDetail
 import org.sjhstudio.diary.core.model.EntryPhoto
@@ -370,7 +372,7 @@ internal class DetailScrollLines {
  * 탭 상단 바와 같은 규칙(`docs/design.md` 탭 상단 바). 반 전에는 화면 읽기에서 뺌
  */
 @Composable
-private fun CollapsedTitle(entry: Entry, collapsed: () -> Float) {
+internal fun CollapsedTitle(entry: Entry, collapsed: () -> Float) {
     val dates = rememberDiaryDateFormat()
     val color = DiaryTheme.colors.textPrimary
     val progress by rememberUpdatedState(collapsed)
@@ -380,20 +382,24 @@ private fun CollapsedTitle(entry: Entry, collapsed: () -> Float) {
             .graphicsLayer { alpha = ((progress() - HALF) / HALF).coerceIn(0f, 1f) }
             .then(if (half) Modifier else Modifier.clearAndSetSemantics {})
     ) {
-        // 접히면 큰 날짜 위의 연도가 가려짐. 좁은 자리라 요일을 빼고 연도를 넣음
+        // 접히면 큰 날짜 위의 연도가 가려짐. 버튼 셋 옆이라 폭 360에서 98만 남아 숫자 날짜로 연도까지 넣음
+        val style = DiaryTheme.typography.headline.copy(color = color).limitFontScale()
         BasicText(
-            dates.fullDate(entry.date),
-            style = DiaryTheme.typography.headline.copy(color = color),
+            dates.numericDate(entry.date),
+            style = style,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            autoSize = shrinkToFit(style)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5), verticalAlignment = Alignment.CenterVertically) {
             entry.mood?.let { MoodFace(it, DiaryIconSize.i16) }
+            val timeStyle = DiaryTheme.typography.caption.copy(color = color).limitFontScale()
             BasicText(
                 dates.time(entry.time),
-                style = DiaryTheme.typography.caption.copy(color = color),
+                style = timeStyle,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                autoSize = shrinkToFit(timeStyle)
             )
         }
     }

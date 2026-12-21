@@ -31,7 +31,7 @@ class DateTimeSheetTest {
         setContent {
             DiaryTheme(darkTheme = false) {
                 done = stringResource(Res.string.write_done)
-                month = rememberDiaryDateFormat().yearMonth(date).replace('\u00a0', ' ')
+                month = rememberDiaryDateFormat().yearMonthCompact(date)
                 DateTimeSheet(date, time, { day, clock -> result = day to clock }, { dismissals++ })
             }
         }

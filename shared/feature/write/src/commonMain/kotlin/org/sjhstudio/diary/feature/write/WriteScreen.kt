@@ -114,6 +114,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 import org.sjhstudio.diary.core.model.Checklist
 import org.sjhstudio.diary.core.model.ChecklistEdit
 import org.sjhstudio.diary.core.model.PickedImage
@@ -557,7 +558,7 @@ private fun DiscardButton(isEdit: Boolean, onClick: () -> Unit, modifier: Modifi
 
 /** 날짜는 화면의 제목. 유리는 닫기와 [저장]에만 둬 세 덩이가 나란히 서지 않음 */
 @Composable
-private fun DateTitle(text: String, onClick: () -> Unit) {
+internal fun DateTitle(text: String, onClick: () -> Unit) {
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
     Row(
@@ -569,15 +570,15 @@ private fun DateTitle(text: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1)
     ) {
-        // 큰 글자에서 요일이 잘리지 않게 먼저 줄임
-        val style = DiaryTheme.typography.headline.copy(color = colors.textPrimary)
+        // 다른 상단 제목처럼 1.3배까지만 커지고, 그래도 넘치면 날짜가 잘리지 않게 먼저 줄임
+        val style = DiaryTheme.typography.headline.copy(color = colors.textPrimary).limitFontScale()
         BasicText(
             text,
             Modifier.weight(1f, fill = false),
             style = style,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            autoSize = shrinkToFit(style)
+            autoSize = shrinkToFit(style, DATE_MIN_SCALE)
         )
         DiaryIcon(DiaryIcons.ChevronDown, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i16)
     }
@@ -604,7 +605,7 @@ private fun TopRow(state: WriteUiState, onClose: () -> Unit, onDate: () -> Unit,
                 // 올해가 아니면 연도까지
                 // 요일만 보면 지난해 일기인지 알 수 없음
                 DateTitle(
-                    if (state.date.year == today.year) dates.dayWithWeekdayCompact(state.date) else dates.fullDate(state.date),
+                    if (state.date.year == today.year) dates.dayWithWeekdayCompact(state.date) else dates.fullDateCompact(state.date),
                     onDate
                 )
             } else {
@@ -1018,3 +1019,6 @@ private fun plusPromptOf(state: WriteUiState): PlusPrompt? {
         else -> null
     }
 }
+
+/** "Enregistrer"처럼 긴 [저장] 옆에서 큰 글자의 지난해 날짜까지 들어가는 끝 */
+private const val DATE_MIN_SCALE = 0.5f

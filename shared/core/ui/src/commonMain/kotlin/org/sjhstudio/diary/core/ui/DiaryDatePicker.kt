@@ -41,7 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
@@ -57,12 +57,14 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryCellPress
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.DiaryMonthWheel
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
+import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 import org.sjhstudio.diary.core.model.DateRange
 import org.sjhstudio.diary.core.model.currentDate
 import org.sjhstudio.diary.core.ui.resources.Res
@@ -132,7 +134,7 @@ fun DiaryMonthHeader(
         scope.launch { state.pager.animateScrollToPage(state.pager.targetPage + by) }
     }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        MonthTitle(dates.yearMonth(shown.onDay(1)), state.choosingMonth, titleStyle, onToggle, Modifier.weight(1f))
+        MonthTitle(dates.yearMonthCompact(shown.onDay(1)), state.choosingMonth, titleStyle, onToggle, Modifier.weight(1f))
         if (!state.choosingMonth) {
             PeriodArrow(DiaryIcons.ChevronLeft, stringResource(Res.string.ui_previous_month), shown > state.first) { step(-1) }
             PeriodArrow(DiaryIcons.ChevronRight, stringResource(Res.string.ui_next_month), shown < state.last) { step(1) }
@@ -165,7 +167,7 @@ fun DiaryMonthBody(state: DiaryMonthPickerState, modifier: Modifier = Modifier, 
 private fun YearMonth.monthsUntil(other: YearMonth): Int = (other.year - year) * MONTHS + (other.month.number - month.number)
 
 @Composable
-private fun MonthTitle(text: String, open: Boolean, style: TextStyle, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MonthTitle(text: String, open: Boolean, style: TextStyle, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
     Box(modifier, contentAlignment = Alignment.CenterStart) {
@@ -180,11 +182,15 @@ private fun MonthTitle(text: String, open: Boolean, style: TextStyle, onClick: (
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1)
         ) {
-            // 달 이름이 길어도 펼침 화살표 자리를 남기고 연월은 단어 사이에서 줄을 바꿈
+            // 펼침 화살표 자리를 남기고 한 줄로 줄임. 두 줄이 되면 달을 넘길 때 시트 높이가 바뀜
+            val fitted = style.copy(color = colors.textPrimary).limitFontScale()
             BasicText(
-                text.replace('\u00a0', ' '),
+                text,
                 modifier = Modifier.weight(1f, fill = false),
-                style = style.copy(color = colors.textPrimary)
+                style = fitted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                autoSize = shrinkToFit(fitted)
             )
             DiaryIcon(
                 DiaryIcons.ChevronDown,
@@ -242,18 +248,8 @@ fun DiaryMonthDays(
 ) {
     val first = month.onDay(1)
     val start = first.minus(DatePeriod(days = (first.dayOfWeek.ordinal + 1) % DAYS_IN_WEEK))
-    val dates = rememberDiaryDateFormat()
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(bottom = DiarySpacing.x1)) {
-            repeat(DAYS_IN_WEEK) { offset ->
-                val weekday = start.plus(DatePeriod(days = offset))
-                BasicText(
-                    dates.weekdayShort(weekday),
-                    modifier = Modifier.weight(1f),
-                    style = DiaryTheme.typography.captionStrong.copy(color = weekdayColor(weekday), textAlign = TextAlign.Center)
-                )
-            }
-        }
+        DiaryWeekdayRow(Modifier.padding(bottom = DiarySpacing.x1))
         var day = start
         repeat(WEEKS_SHOWN) {
             val week = isPickedWeek(day)
@@ -298,13 +294,6 @@ private fun Modifier.rangeBand(sunday: LocalDate, range: DateRange, color: Color
             cornerRadius = CornerRadius(height / 2)
         )
     }
-}
-
-@Composable
-private fun weekdayColor(date: LocalDate): Color = when (date.dayOfWeek) {
-    DayOfWeek.SUNDAY -> DiaryTheme.colors.danger
-    DayOfWeek.SATURDAY -> DiaryTheme.colors.ink.blue
-    else -> DiaryTheme.colors.textSecondary
 }
 
 /** 한 달이 걸칠 수 있는 가장 많은 주 */

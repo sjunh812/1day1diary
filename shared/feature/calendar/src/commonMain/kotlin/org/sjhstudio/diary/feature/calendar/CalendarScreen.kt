@@ -42,7 +42,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
@@ -51,7 +50,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -80,9 +78,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarScaffold
 import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
-import org.sjhstudio.diary.core.designsystem.component.fixedLabelStyle
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryCollapsingHeaderState
-import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.component.titleCollapse
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryCalendarSize
@@ -99,6 +95,7 @@ import org.sjhstudio.diary.core.ui.DiaryEntryLine
 import org.sjhstudio.diary.core.ui.DiaryFirstMonth
 import org.sjhstudio.diary.core.ui.DiaryMonthSheet
 import org.sjhstudio.diary.core.ui.DiaryTitleButton
+import org.sjhstudio.diary.core.ui.DiaryWeekdayRow
 import org.sjhstudio.diary.core.ui.EntryMenuAnchor
 import org.sjhstudio.diary.core.ui.EntryMenuContent
 import org.sjhstudio.diary.core.ui.EntryMenuEvents
@@ -247,9 +244,9 @@ fun CalendarRoute(
             contentMaxWidth = DiaryCalendarSize.pane,
             topBar = {
                 // 큰 달 제목이 바 밑으로 스크롤된 만큼 바에 작은 제목이 나타남(`docs/design.md` 탭 상단 바)
-                // 오늘·달 넘기기 단추는 늘 바 오른쪽. 작은 제목은 남는 폭만 써 단추와 겹치지 않음
+                // 오늘·달 넘기기 단추는 늘 바 오른쪽. 작은 제목은 짧은 달 이름으로 남는 폭에 맞춤
                 DiaryTabTopBar(
-                    title = dates.yearMonth(shown.onDay(1)),
+                    title = dates.yearMonthCompact(shown.onDay(1)),
                     collapsed = { titleCollapse((-header.offset).toInt(), titleHeight) },
                     contentMaxWidth = DiaryCalendarSize.pane,
                     onTitleClick = { picking = true },
@@ -328,7 +325,7 @@ internal fun CalendarPanel(
             Spacer(Modifier.height(DiarySpacing.x4))
         }
         // 폰에서는 큰 제목이 머리에, 오늘·달 넘기기 단추가 위 바에 있음
-        Weekdays(dates)
+        DiaryWeekdayRow()
         Spacer(Modifier.height(DiarySpacing.x1_5))
         // 탭을 열 때는 이번 달만 그리고, 첫 화면이 뜬 뒤 손대기 전에 양옆 달을 미리 그림
         // 세 달을 한꺼번에 그리면 첫 프레임이 무겁고, 미리 그리지 않으면 천천히 끌 때 다음 달이 늦게 채워짐
@@ -364,36 +361,15 @@ private fun gridMoods(
 }
 
 @Composable
-private fun MonthNav(hasNext: Boolean, showToday: Boolean, onToday: () -> Unit, onMove: (Int) -> Unit) {
+internal fun MonthNav(hasNext: Boolean, showToday: Boolean, onToday: () -> Unit, onMove: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2), verticalAlignment = Alignment.CenterVertically) {
         if (showToday) {
-            DiaryGlassTextButton(stringResource(Res.string.calendar_today), onToday)
+            // 화살표 폭을 먼저 지키고 글자 단추가 줄어듦
+            DiaryGlassTextButton(stringResource(Res.string.calendar_today), onToday, Modifier.weight(1f, fill = false))
         }
         DiaryGlassActions {
             Action(DiaryIcons.ChevronLeft, stringResource(Res.string.calendar_previous_month), { onMove(-1) })
             Action(DiaryIcons.ChevronRight, stringResource(Res.string.calendar_next_month), { onMove(1) }, enabled = hasNext)
-        }
-    }
-}
-
-@Composable
-private fun Weekdays(dates: DiaryDateFormat) {
-    val colors = DiaryTheme.colors
-    // 일곱 칸 폭이 고정이라 큰 글자에서도 낱말을 쪼개지 않고 한 줄 안에서 줄임
-    val base = DiaryTheme.typography.captionStrong.copy(textAlign = TextAlign.Center).fixedLabelStyle()
-    Row(Modifier.fillMaxWidth()) {
-        // 2026년 11월 1일이 일요일. 요일 이름만 언어에 맞게 빌려 옴
-        for (offset in 0 until DAYS_IN_WEEK) {
-            val date = LocalDate(WEEK_YEAR, WEEK_MONTH, 1 + offset)
-            val style = base.copy(color = dayColor(date, colors.textSecondary))
-            BasicText(
-                dates.weekdayShort(date),
-                modifier = Modifier.weight(1f),
-                style = style,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                autoSize = shrinkToFit(style)
-            )
         }
     }
 }
@@ -636,9 +612,6 @@ internal fun DayPanel(
         }
     }
 }
-
-private const val WEEK_YEAR = 2026
-private const val WEEK_MONTH = 11
 
 /** 그날 일기를 읽는 중. 아무것도 그리지 않음 */
 private val PendingDay = CalendarDay(null, null)

@@ -94,7 +94,6 @@ import org.sjhstudio.diary.core.designsystem.component.diaryLargeTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryTouchOutset
-import org.sjhstudio.diary.core.designsystem.component.fixedLabelStyle
 import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.component.titleCollapse
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -107,6 +106,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 import org.sjhstudio.diary.core.model.ContextTip
 import org.sjhstudio.diary.core.model.DateRange
 import org.sjhstudio.diary.core.model.DayMood
@@ -256,7 +256,7 @@ internal fun InsightScreen(
                 title = stringResource(Res.string.insight_title),
                 collapsed = { titleCollapse(scroll.value, titleHeight) },
                 contentMaxWidth = DiaryWriteSize.bodyMax,
-                leading = badgeChip,
+                leading = badgeChip?.let { chip -> { chip() } },
                 actions = {
                     DiaryGlassTextButton(
                         stringResource(Res.string.insight_adv_title),
@@ -675,7 +675,7 @@ private fun MoodFlow(period: StatsPeriod, days: List<DayMood>, dates: DiaryDateF
         Spacer(Modifier.height(DiarySpacing.x3))
         // 줄 사이를 얼굴·이름 사이보다 넓혀 이름이 어느 얼굴 것인지 헷갈리지 않게
         Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
-            val labelStyle = DiaryTheme.typography.micro.copy(color = colors.textSecondary).fixedLabelStyle()
+            val labelStyle = DiaryTheme.typography.micro.copy(color = colors.textSecondary).limitFontScale()
             val buckets = remember(period, days) { moodBuckets(period, days) }
             val columns = if (period is StatsPeriod.Year || period == StatsPeriod.All) WIDE_COLUMNS else buckets.size
             for (row in buckets.chunked(columns)) {

@@ -2,8 +2,6 @@ package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -17,15 +15,6 @@ import androidx.compose.ui.unit.TextUnit
  */
 fun shrinkToFit(style: TextStyle, minScale: Float = MIN_SCALE): TextAutoSize = ShrinkToFit(style.fontSize, minScale)
 
-/** 한 줄로 고정한 칸에서 글자뿐 아니라 줄 높이도 함께 맞춤 */
-@Composable
-fun TextStyle.fixedLabelStyle(): TextStyle {
-    val scale = (MAX_LABEL_SCALE / LocalDensity.current.fontScale).coerceAtMost(1f)
-    return if (scale == 1f) this else copy(fontSize = fontSize * scale, lineHeight = lineHeight * scale)
-}
-
-private const val MAX_LABEL_SCALE = 1.3f
-
 // 큰 크기부터 재어 처음 들어가는 크기를 씀
 // TextAutoSize.StepBased는 말줄임 여부만 보는데, iOS는 말줄임된 줄도 아니라고 답해 글자가 줄지 않음
 private data class ShrinkToFit(private val full: TextUnit, private val minScale: Float) : TextAutoSize {
@@ -34,7 +23,9 @@ private data class ShrinkToFit(private val full: TextUnit, private val minScale:
             val size = full * (1f - (1f - minScale) * step / STEPS)
             if (!performLayout(constraints, text, size).overflowed()) return size
         }
-        return full * minScale
+        // 고른 크기로 재고 끝내야 Compose가 글자 캐시를 원래 크기로 되돌림
+        // 아니면 다음 최소 폭이 줄인 크기에서 다시 줄여 잡혀 글이 잘림
+        return (full * minScale).also { performLayout(constraints, text, it) }
     }
 }
 

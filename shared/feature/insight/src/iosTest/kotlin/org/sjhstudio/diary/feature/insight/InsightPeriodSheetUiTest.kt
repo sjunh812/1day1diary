@@ -51,7 +51,7 @@ class InsightPeriodSheetUiTest {
                 title = when (start) {
                     is StatsPeriod.Month -> dates.year(today)
                     is StatsPeriod.Year -> stringResource(Res.string.insight_year_sheet_title)
-                    is StatsPeriod.Week -> dates.yearMonth(today).replace('\u00a0', ' ')
+                    is StatsPeriod.Week -> dates.yearMonthCompact(today)
                     StatsPeriod.All -> error("전체에는 기간 선택 시트가 없음")
                 }
                 target = cell(dates)

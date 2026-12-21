@@ -28,6 +28,16 @@ class DiaryDateFormatIosTest {
         assertTrue(format("de-DE").dayWithWeekdayCompact(date).startsWith("So"))
     }
 
+    // 상단 바 제목. 버튼에 밀려 연도나 날이 잘리지 않게
+    @Test
+    fun compact_titles_shorten_only_long_languages() {
+        val titles = { tag: String -> format(tag).let { it.yearMonthCompact(date).plain() to it.fullDateCompact(date).plain() } }
+        assertEquals("2026년 11월" to "2026년 11월 1일", titles("ko-KR"))
+        assertEquals("2026年11月" to "2026年11月1日", titles("ja-JP"))
+        assertEquals("Nov 2026" to "Nov 1, 2026", titles("en-US"))
+        assertEquals("nov. 2026" to "1 nov. 2026", titles("fr-FR"))
+    }
+
     @Test
     fun korean() {
         val f = format("ko-KR")

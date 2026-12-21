@@ -41,7 +41,9 @@ private class AndroidDateFormat(locale: Locale, override val is24Hour: Boolean) 
     private val yearFormat = formatter(locale, DateSkeleton.YEAR)
     private val monthDayFormat = formatter(locale, DateSkeleton.MONTH_DAY)
     private val yearMonthFormat = formatter(locale, DateSkeleton.YEAR_MONTH)
+    private val compactYearMonthFormat = formatter(locale, DateSkeleton.compactYearMonth(locale.language))
     private val fullDateFormat = formatter(locale, DateSkeleton.FULL_DATE)
+    private val compactFullDateFormat = formatter(locale, DateSkeleton.compactFullDate(locale.language))
     private val numericDateFormat = formatter(locale, DateSkeleton.NUMERIC_DATE)
     private val rangeFormat = intervalFormatter(locale, DateSkeleton.FULL_DATE)
     private val monthDayRangeFormat = intervalFormatter(locale, DateSkeleton.MONTH_DAY)
@@ -55,6 +57,8 @@ private class AndroidDateFormat(locale: Locale, override val is24Hour: Boolean) 
 
     override fun yearMonth(date: LocalDate): String = yearMonthFormat.format(Date(date.utcMillis())).keepTogether()
 
+    override fun yearMonthCompact(date: LocalDate): String = compactYearMonthFormat.format(Date(date.utcMillis())).keepTogether()
+
     override fun monthShort(date: LocalDate): String = monthShortFormat.format(Date(date.utcMillis())).keepTogether()
 
     override fun weekday(date: LocalDate): String = weekdayFullFormat.format(Date(date.utcMillis())).keepTogether()
@@ -64,6 +68,8 @@ private class AndroidDateFormat(locale: Locale, override val is24Hour: Boolean) 
     override fun monthDay(date: LocalDate): String = monthDayFormat.format(Date(date.utcMillis())).keepTogether()
 
     override fun fullDate(date: LocalDate): String = fullDateFormat.format(Date(date.utcMillis())).keepTogether()
+
+    override fun fullDateCompact(date: LocalDate): String = compactFullDateFormat.format(Date(date.utcMillis())).keepTogether()
 
     override fun numericDate(date: LocalDate): String = numericDateFormat.format(Date(date.utcMillis())).keepTogether()
 

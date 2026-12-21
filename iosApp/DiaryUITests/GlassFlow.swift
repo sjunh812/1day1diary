@@ -92,6 +92,21 @@ final class GlassFlow: DeviceTestCase {
         }
     }
 
+    /** 긴 언어의 광고 제목과 버튼. 큰 글자에서는 버튼이 제목 아래로 내려감 */
+    func testAdsInGerman() {
+        for (name, category) in [("normal", "UICTContentSizeCategoryL"), ("large", "UICTContentSizeCategoryAccessibilityL")] {
+            app.launchArguments = ["-diaryPlan", "FREE", "-AppleLanguages", "(de)", "-UIPreferredContentSizeCategoryName", category]
+            app.launch()
+            sleep(4)
+            // 광고가 화면에 들어온 뒤에야 검사 창이 뜸
+            scroll(); tapIfExists("Dismiss", timeout: 8)
+            for step in 1...4 {
+                scroll(); sleep(1); shot("ads-de-\(name)-\(step)")
+            }
+            app.terminate()
+        }
+    }
+
     /** 기기 모양을 잠깐 다크로. 끝나면 원래대로 */
     func testDark() {
         let before = XCUIDevice.shared.appearance

@@ -595,7 +595,7 @@ private final class NativeAdCardView: NativeAdView {
         // bodyStrong 15/22 SemiBold. AdMob이 제목 앞부분을 자르지 말라고 해 두 줄까지 둠
         let headline = Self.label(AdFont.make(style.semiBoldFont, 15, .semibold), lineHeight: 22, color: UIColor(argb: style.title))
         headline.numberOfLines = 2
-        // 칸보다 긴 낱말은 음절에서 하이픈으로 끊음
+        // 줄 끝에 걸리는 긴 낱말은 음절에서 하이픈으로 끊음
         let paragraph = NSMutableParagraphStyle()
         paragraph.hyphenationFactor = 1
         paragraph.lineBreakMode = .byTruncatingTail
@@ -657,6 +657,8 @@ private final class NativeAdCardView: NativeAdView {
             content = row
         } else {
             // 얇은 줄: 아이콘, 제목과 "광고", 행동 버튼을 세로 가운데로
+            // 큰 글자에서는 버튼을 제목 아래로 내림. 옆에 두면 제목이 한두 글자만 남음(Android와 같음)
+            let stacked = UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory
             var items: [UIView] = []
             if let image = ad.icon?.image {
                 let icon = UIImageView(image: image)
@@ -672,9 +674,15 @@ private final class NativeAdCardView: NativeAdView {
                 items.append(icon)
             }
             items.append(titles)
-            titles.setContentHuggingPriority(.defaultLow, for: .horizontal)
-            titles.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-            if let action { items.append(action) }
+            // 남는 폭은 제목이 받고, 모자라면 제목이 먼저 줄어듦
+            headline.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            headline.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            if let action, stacked {
+                titles.addArrangedSubview(action)
+                titles.setCustomSpacing(Size.padding, after: mark)
+            } else if let action {
+                items.append(action)
+            }
             let row = UIStackView(arrangedSubviews: items)
             row.axis = .horizontal
             row.alignment = .center

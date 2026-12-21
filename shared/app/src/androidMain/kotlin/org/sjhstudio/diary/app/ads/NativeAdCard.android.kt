@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -37,6 +40,7 @@ import org.koin.compose.koinInject
 import org.sjhstudio.diary.app.resources.Res
 import org.sjhstudio.diary.app.resources.ad_label
 import org.sjhstudio.diary.core.data.AdPlayer
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.theme.DiaryAdSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -163,9 +167,11 @@ private fun AdIcon(ad: NativeAd, adView: NativeAdView) {
  * 얇은 줄: 아이콘, 제목과 "광고", 행동 버튼을 한 줄에 세로 가운데로 둠
  * 앱 목록 줄과 같은 꼴이라 일기 사이에서 튀지 않음
  * 오른쪽 아래 AdChoices는 버튼 아래 여백에 둬 제목 폭을 확보
+ * 큰 글자에서는 버튼을 제목 아래로 내림. 옆에 두면 제목이 한두 글자만 남음
  */
 @Composable
 private fun AdRow(ad: NativeAd, adView: NativeAdView) {
+    val stacked = LocalDensity.current.fontScale >= STACKED_SCALE
     Row(
         Modifier.padding(vertical = DiaryAdSize.adChoices),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3),
@@ -175,8 +181,12 @@ private fun AdRow(ad: NativeAd, adView: NativeAdView) {
         Column(Modifier.weight(1f)) {
             AdHeadline(ad, adView)
             AdLabel()
+            if (stacked) {
+                Spacer(Modifier.height(DiarySpacing.x2))
+                AdCallToAction(ad, adView)
+            }
         }
-        AdCallToAction(ad, adView)
+        if (!stacked) AdCallToAction(ad, adView)
     }
 }
 
@@ -196,7 +206,7 @@ private fun AdCard(ad: NativeAd, adView: NativeAdView) {
 }
 
 // AdMob이 제목 앞부분을 자르지 말라고 해 두 줄까지 둠
-// 칸보다 긴 낱말은 음절에서 하이픈으로 끊음. 줄이기는 말줄임이 늘 붙어 최소 크기까지 줄어듦
+// 줄 끝에 걸리는 긴 낱말은 음절에서 하이픈으로 끊음. 줄이기는 말줄임이 늘 붙어 최소 크기까지 줄어듦
 @Composable
 private fun AdHeadline(ad: NativeAd, adView: NativeAdView) {
     val style = DiaryTheme.typography.bodyStrong.copy(color = DiaryTheme.colors.textPrimary, hyphens = Hyphens.Auto)
@@ -218,7 +228,7 @@ private fun AdLabel() {
 /**
  * 행동 버튼. 앱의 작은 연보라 버튼과 같은 모양
  * 눌림은 AdMob이 세야 해서 버튼 부품을 쓰지 않고 모양만 맞춤
- * 행동 문구가 없는 광고는 두지 않음
+ * 행동 문구가 없는 광고는 두지 않음. 칸이 모자라면 글을 줄임
  */
 @Composable
 private fun AdCallToAction(ad: NativeAd, adView: NativeAdView) {
@@ -229,6 +239,9 @@ private fun AdCallToAction(ad: NativeAd, adView: NativeAdView) {
         Box(
             Modifier.heightIn(min = DiarySpacing.x8).clip(DiaryShapes.r8).background(fill).padding(horizontal = DiarySpacing.x3),
             contentAlignment = Alignment.Center
-        ) { BasicText(action, style = style, maxLines = 1, softWrap = false) }
+        ) { BasicText(action, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = shrinkToFit(style)) }
     }
 }
+
+/** 이 배율부터 얇은 줄의 버튼을 제목 아래에 둠 */
+private const val STACKED_SCALE = 1.5f

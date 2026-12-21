@@ -95,20 +95,15 @@ private val PictureMargin = 24.dp
  *
  * 칠한 면까지 같이 줄도록 `clip`·`background`보다 앞에 달고, 누르기는 같은 [interactionSource]의
  * `clickable(indication = null)`이 받음
- *
- * [onTop]은 함께 줄지만 눌린 면에 덮이지 않는 그림(글쓰기 버튼 아이콘)
  */
-fun Modifier.diaryPress(
-    interactionSource: InteractionSource,
-    color: Color,
-    shape: Shape = DiaryShapes.r12,
-    onTop: DrawScope.() -> Unit = {}
-): Modifier = this then DiaryPressElement(interactionSource, color, shape, PressLook.Solid, onTop)
+fun Modifier.diaryPress(interactionSource: InteractionSource, color: Color, shape: Shape = DiaryShapes.r12): Modifier =
+    this then DiaryPressElement(interactionSource, color, shape, PressLook.Solid) {}
 
 /**
  * 떠 있는 유리의 누름 효과(`docs/design.md` 상태)
  * 누르면 커지면서 면이 밝아지고(누른 위치가 더 밝음) 떼면 되돌아옴. 어두운 면은 깔지 않음
  * '동작 줄이기'면 커지지 않고 밝아지기만 함([LocalReduceMotion])
+ * [onTop]은 함께 커지지만 밝아진 면에 덮이지 않는 그림(글쓰기 버튼 아이콘)
  */
 internal fun Modifier.diaryGlassPress(interactionSource: InteractionSource, shape: Shape, onTop: DrawScope.() -> Unit = {}): Modifier =
     this then DiaryPressElement(interactionSource, Color.White, shape, PressLook.Glass, onTop)

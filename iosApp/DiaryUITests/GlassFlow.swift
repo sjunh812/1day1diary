@@ -154,6 +154,9 @@ final class GlassFlow: DeviceTestCase {
 
     /** 유리 부품이 들어간 화면 훑기. 쓰기는 열었다 그대로 닫음 */
     func testScreens() {
+        let before = XCUIDevice.shared.appearance
+        addTeardownBlock { XCUIDevice.shared.appearance = before }
+        XCUIDevice.shared.appearance = .light
         app.launch()
         sleep(4); shot("s01-home")
         screens("")

@@ -64,7 +64,11 @@ internal fun BadgeChip(book: BadgeBook, onOpen: () -> Unit, modifier: Modifier =
         BadgeChipArt(
             view,
             if (book.hasFresh) {
-                art.freshBadgeDot(badgeArtReach(view.badge, view.tier, number), DiaryTheme.colors.accentOnGlass)
+                art.freshBadgeDot(
+                    badgeArtReach(view.badge, view.tier, number),
+                    DiaryBadgeSize.chipDotGap,
+                    DiaryTheme.colors.accentOnGlass
+                )
             } else {
                 art
             }

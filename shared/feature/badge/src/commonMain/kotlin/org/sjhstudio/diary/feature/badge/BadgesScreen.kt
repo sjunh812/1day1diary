@@ -279,7 +279,7 @@ private fun BadgeCell(view: BadgeView, today: LocalDate, formats: CellFormats, o
             contentDescription = null,
             modifier =
                 if (view.fresh) {
-                    art.freshBadgeDot(badgeArtReach(badge, view.tier, number), colors.accentOnGlass, DiaryBadgeSize.freshDotGap)
+                    art.freshBadgeDot(badgeArtReach(badge, view.tier, number), DiaryBadgeSize.freshDotGap, colors.accentOnGlass)
                 } else {
                     art
                 },

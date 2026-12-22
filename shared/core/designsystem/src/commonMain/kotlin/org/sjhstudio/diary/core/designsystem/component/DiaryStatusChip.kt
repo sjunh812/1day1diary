@@ -15,6 +15,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -32,7 +33,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
  * 탭 상단 바 왼쪽의 상태 칩(`docs/design.md` 상태 칩). 연속 기록 칩과 배지 칩이 같이 씀
  * 유리 44 · 왼쪽 14 · 오른쪽 16 · 그림과 글 사이 6 · 터치 높이 48
  * [artMargin]은 앞 그림 칸 안의 투명한 좌우 여백. 그만큼 그림 양옆을 덜 띄움
- * [hasNews]면 오른쪽 위 모서리에 점. 칩 폭은 그대로. 화면 읽기 말은 [contentDescription]에 넣음
+ * [hasNews]면 오른쪽 위 모서리에 N 표시. 칩 폭은 그대로. 화면 읽기 말은 [contentDescription]에 넣음
  * [scale]은 튀는 움직임용. 그리기 단계에서만 읽음
  */
 @Composable
@@ -47,6 +48,7 @@ fun DiaryStatusChip(
 ) {
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
+    val glyph = remember { Path() }
     // 누르는 곳은 높이 48, 보이는 유리는 44. 폭은 칩 그대로(DiaryChip과 같음)
     Box(
         modifier
@@ -69,7 +71,7 @@ fun DiaryStatusChip(
                     scaleX = scale()
                     scaleY = scale()
                 }
-                .diaryGlassPress(interaction, CircleShape) { if (hasNews) drawNewDot(colors.accentOnGlass) }
+                .diaryGlassPress(interaction, CircleShape) { if (hasNews) drawNewMark(glyph, colors.accent, colors.onAccent) }
                 .diaryGlass(CircleShape, colors.surface)
                 .padding(start = DiarySpacing.x3_5 - artMargin, end = DiarySpacing.x4),
             horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5 - artMargin),

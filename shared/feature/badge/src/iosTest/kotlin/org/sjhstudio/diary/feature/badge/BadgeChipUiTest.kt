@@ -29,14 +29,16 @@ class BadgeChipUiTest {
         return BadgeBook(listOf(BadgeView(BadgeStatus(Badge.FIRST_ENTRY, days, progress = 1, goal = 1), days, fresh = true)), hasNews)
     }
 
-    /** 점은 칩 오른쪽 위 모서리에 붙고 칩 폭과 글자는 그대로. 화면 읽기는 새 배지를 함께 읽음 */
+    /** N 표시는 칩 오른쪽 위 모서리에 붙고 칩 폭과 글자는 그대로. 화면 읽기는 새 배지를 함께 읽음 */
     @Test
-    fun the_new_dot_sits_on_the_top_end_corner() = runComposeUiTest {
+    fun the_new_mark_sits_on_the_top_end_corner() = runComposeUiTest {
         var accent = Color.Unspecified
+        var onAccent = Color.Unspecified
         var label = ""
         setContent {
             DiaryTheme(darkTheme = false) {
-                accent = DiaryTheme.colors.accentOnGlass
+                accent = DiaryTheme.colors.accent
+                onAccent = DiaryTheme.colors.onAccent
                 label = freshBadgeLabel()
                 Column {
                     BadgeChip(book(hasNews = false), onOpen = {})
@@ -51,11 +53,13 @@ class BadgeChipUiTest {
 
         val seen = chips[0].captureToImage().toPixelMap()
         val news = chips[1].captureToImage().toPixelMap()
-        val dot =
-            (0 until news.height).flatMap { y ->
-                (0 until news.width).filter { x -> news[x, y].toArgb() == accent.toArgb() && seen[x, y] != news[x, y] }.map { it to y }
-            }
-        assertTrue(dot.isNotEmpty(), "dot not drawn")
-        assertTrue(dot.all { (x, y) -> x > news.width / 2 && y < news.height / 2 }, "dot is not on the top end corner")
+        fun drawn(color: Color) = (0 until news.height).flatMap { y ->
+            (0 until news.width).filter { x -> news[x, y].toArgb() == color.toArgb() && seen[x, y] != news[x, y] }.map { it to y }
+        }
+        val circle = drawn(accent)
+        val glyph = drawn(onAccent)
+        assertTrue(circle.isNotEmpty(), "mark not drawn")
+        assertTrue(glyph.isNotEmpty(), "N not drawn")
+        assertTrue((circle + glyph).all { (x, y) -> x > news.width / 2 && y < news.height / 2 }, "mark is not on the top end corner")
     }
 }

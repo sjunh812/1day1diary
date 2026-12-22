@@ -48,7 +48,7 @@ private val BadgeBook.chipView: BadgeView get() = latest ?: this[Badge.FIRST_ENT
 private fun rememberBadgeChipPainter(view: BadgeView): Painter =
     rememberBadgePainter(view.badge, view.tier, number = view.artNumber(rememberToday()), size = DiaryBadgeSize.chipArt)
 
-/** 가장 최근에 받은 배지 그림과 모은 수. 새 배지를 받고 모음을 열기 전이면 칩 오른쪽 위 모서리에 점 */
+/** 가장 최근에 받은 배지 그림과 모은 수. 새 배지를 받고 모음을 열기 전이면 칩 오른쪽 위 모서리에 N */
 @Composable
 internal fun BadgeChip(book: BadgeBook, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val label = stringResource(Res.string.badges_chip_label)
@@ -74,6 +74,6 @@ private fun BadgeChipArt(view: BadgeView, modifier: Modifier = Modifier) {
     )
 }
 
-/** 새 배지 점을 화면 읽기가 읽는 말. 탭 점과 칩 점이 같이 씀 */
+/** 새 배지 표시를 화면 읽기가 읽는 말. 탭 점과 칩의 N이 같이 씀 */
 @Composable
 fun freshBadgeLabel(): String = stringResource(Res.string.badges_fresh_badge)

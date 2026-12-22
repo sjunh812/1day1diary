@@ -11,7 +11,7 @@ import org.sjhstudio.diary.core.ui.launchSafely
 class BadgesViewModel(private val badges: BadgeRepository) : ViewModel() {
     val book: StateFlow<BadgeBook?> = badges.book
 
-    /** 모음을 엶. 칩과 탭의 새 배지 점을 지움 */
+    /** 모음을 엶. 칩의 N과 탭 점을 지움 */
     fun opened() {
         viewModelScope.launchSafely { badges.collectionOpened() }
     }

@@ -70,11 +70,12 @@ class RollbackEdgeTest {
     @Test
     fun other_backup_settings_do_not_reopen_the_rollback_copy() = runTest {
         replaced("first")
+        val copy = copyFolder() / "diary.db"
         val looks = Channel<Unit>(Channel.UNLIMITED)
         val watched =
             object : ForwardingFileSystem(fs) {
                 override fun metadataOrNull(path: Path): FileMetadata? {
-                    if (path.parent?.parent == rollbackDir) looks.trySend(Unit)
+                    if (path == copy) looks.trySend(Unit)
                     return super.metadataOrNull(path)
                 }
             }
@@ -200,6 +201,7 @@ class RollbackEdgeTest {
         phone.clock.advance(1.days)
         phone.db.entryDao().update(TestPhone.entry("same", updated = after, body = "바꾼 뒤"))
 
+        assertEquals(1, phone.manager().info.first()?.entriesAfter)
         assertTrue(phone.manager().rollBack())
 
         assertEquals(setOf("바꾸기 전", "바꾼 뒤"), phone.entries().map { it.plainText }.toSet())
@@ -429,5 +431,55 @@ class RollbackEdgeTest {
 
         assertEquals(setOf("before", "late"), phone.ids())
         assertNull(phone.manager().info.first())
+    }
+
+    @Test
+    fun rollback_keeps_both_versions_without_a_sync_base() = runTest {
+        phone.write("same", updated = 10, body = "바꾸기 전")
+        phone.manager().replace(listOf(MergeEntry(TestPhone.entry("same", updated = 7, body = "백업"), emptyList())), "drive")
+        phone.db.entryDao().update(TestPhone.entry("same", updated = 11, body = "바꾼 뒤"))
+
+        assertTrue(phone.manager().rollBack())
+
+        assertEquals(setOf("바꾸기 전", "바꾼 뒤"), phone.entries().map { it.plainText }.toSet())
+    }
+
+    @Test
+    fun backing_up_after_an_edit_with_the_clock_set_back_keeps_the_edit_on_rollback() = runTest {
+        phone.write("same", updated = 10, body = "바꾸기 전")
+        phone.db.backupDao().setBase(listOf(org.sjhstudio.diary.core.database.SyncBaseEntity("same", 10)))
+        phone.manager().replace(listOf(MergeEntry(TestPhone.entry("same", updated = 7, body = "백업"), emptyList())), "drive")
+        phone.db.entryDao().update(TestPhone.entry("same", updated = 9, body = "바꾼 뒤"))
+        phone.db.backupDao().setBase(listOf(org.sjhstudio.diary.core.database.SyncBaseEntity("same", 9)))
+
+        assertTrue(phone.manager().rollBack())
+
+        assertEquals(setOf("바꾸기 전", "바꾼 뒤"), phone.entries().map { it.plainText }.toSet())
+    }
+
+    @Test
+    fun unchanged_entries_from_a_clock_ahead_do_not_survive_rollback() = runTest {
+        phone.write("before")
+        val ahead = phone.clock.now().toEpochMilliseconds() + 1
+        phone.manager().replace(listOf(MergeEntry(TestPhone.entry("future", updated = ahead), emptyList())), "drive")
+        assertEquals(0, phone.manager().info.first()?.entriesAfter)
+
+        assertTrue(phone.manager().rollBack())
+
+        assertEquals(setOf("before"), phone.ids())
+    }
+
+    @Test
+    fun an_older_copy_with_only_inserted_ids_keeps_all_uncertain_entries() = runTest {
+        replaced("untouched", "edited")
+        fs.delete(copyFolder() / "versions.json")
+        fs.write(copyFolder() / "inserted.json") { writeUtf8("""["untouched","edited"]""") }
+        phone.db.entryDao().update(TestPhone.entry("edited", updated = 11, body = "고침"))
+        phone.db.backupDao().setBase(listOf(org.sjhstudio.diary.core.database.SyncBaseEntity("edited", 11)))
+
+        assertEquals(2, phone.manager().info.first()?.entriesAfter)
+        assertTrue(phone.manager().rollBack())
+
+        assertEquals(setOf("before", "untouched", "edited"), phone.ids())
     }
 }

@@ -175,12 +175,9 @@ interface BackupCounts {
     @Query("SELECT COUNT(*) FROM entry WHERE deleted_at IS NULL")
     suspend fun visibleEntryCount(): Int
 
-    /**
-     * 바꾸기 뒤에 쓰거나 고친 일기 수
-     * 되돌리기 안내에 씀
-     */
-    @Query("SELECT COUNT(*) FROM entry WHERE deleted_at IS NULL AND updated_at > :after")
-    suspend fun visibleEntriesUpdatedAfter(after: Long): Int
+    /** 되돌릴 때 남길 일기 수를 세는 데 쓰는 값 */
+    @Query("SELECT id, updated_at AS updatedAt FROM entry WHERE deleted_at IS NULL")
+    suspend fun visibleVersions(): List<EntryVersion>
 
     /**
      * 본문을 읽지 않고 일기 수와 본문 글자 수 계산
@@ -219,6 +216,8 @@ const val LOCAL_PHOTOS =
 const val PENDING_FILES =
     "SELECT sha256, file_name AS fileName, MAX(byte_size) AS byteSize FROM media " +
         "WHERE status = 'pending' AND sha256 IS NOT NULL GROUP BY sha256, file_name"
+
+data class EntryVersion(val id: String, val updatedAt: Long)
 
 /**
  * 일기 표의 크기

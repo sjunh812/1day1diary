@@ -15,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryIconButton
@@ -28,6 +30,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.badge.BadgeView
+import org.sjhstudio.diary.core.ui.DiaryDismissSlot
 import org.sjhstudio.diary.core.ui.badge.rememberBadgePainter
 import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.feature.home.resources.Res
@@ -44,6 +47,30 @@ import org.sjhstudio.diary.feature.home.resources.home_badge_photos_two
 import org.sjhstudio.diary.feature.home.resources.home_badge_places
 import org.sjhstudio.diary.feature.home.resources.home_badge_places_one
 import org.sjhstudio.diary.feature.home.resources.home_badge_places_two
+
+/** 배지 안내 자리. 목록을 읽은 뒤 생기면 자리를 열며 들어오고, 닫으면 흐려진 뒤 접힘 */
+@Composable
+internal fun HomeBadgeHintSlot(
+    view: BadgeView?,
+    listRead: Boolean,
+    onShow: (BadgeView) -> Unit,
+    onOpen: (Badge) -> Unit,
+    onDismiss: () -> Unit
+) {
+    DiaryDismissSlot(HintSlot(view, listRead), key = { it.view?.badge }, known = { it.listRead }) { slot ->
+        slot.view?.let { hint ->
+            HomeBadgeHint(
+                hint,
+                onOpen = { onOpen(hint.badge) },
+                onDismiss = onDismiss,
+                modifier = Modifier.onGloballyPositioned { if (!it.boundsInWindow().isEmpty) onShow(hint) }
+            )
+        }
+    }
+}
+
+/** 배지 안내 자리의 상태. 목록을 다 읽었는지까지 알아야 처음 정해지는 안내를 움직이지 않음 */
+private data class HintSlot(val view: BadgeView?, val listRead: Boolean)
 
 @Composable
 fun HomeBadgeHint(view: BadgeView, onOpen: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {

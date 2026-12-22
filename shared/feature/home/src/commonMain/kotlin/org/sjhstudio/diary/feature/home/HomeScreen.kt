@@ -29,8 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -262,19 +260,16 @@ fun HomeRoute(
                 onListStyle = onListStyle ?: {},
                 onLength = viewModel::setPreviewLength
             )
-            if (badgeHint != null && hintAllowed) {
-                HomeBadgeHint(
-                    badgeHint,
-                    onOpen = {
-                        onDismissHint()
-                        onOpenHint(badgeHint.badge)
-                    },
-                    onDismiss = onDismissHint,
-                    modifier = Modifier.onGloballyPositioned { layout ->
-                        if (!layout.boundsInWindow().isEmpty) onShowHint(badgeHint)
-                    }
-                )
-            }
+            HomeBadgeHintSlot(
+                badgeHint.takeIf { hintAllowed },
+                listRead = listRead,
+                onShow = onShowHint,
+                onOpen = { badge ->
+                    onDismissHint()
+                    onOpenHint(badge)
+                },
+                onDismiss = onDismissHint
+            )
         },
         adSlot = adSlot
     )

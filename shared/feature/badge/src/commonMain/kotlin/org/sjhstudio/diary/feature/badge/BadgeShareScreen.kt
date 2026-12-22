@@ -1,10 +1,8 @@
 package org.sjhstudio.diary.feature.badge
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -28,6 +26,7 @@ import kotlin.math.ceil
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiarySegmentedTabs
@@ -135,19 +134,17 @@ internal fun BadgeShareScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(DiarySpacing.x2))
-            DiaryButton(
-                stringResource(Res.string.badge_share),
-                onShare,
-                Modifier
-                    .widthIn(max = DiaryWriteSize.settingsMax)
-                    .fillMaxWidth()
-                    .padding(start = gutter, end = gutter, top = DiarySpacing.x6, bottom = DiarySpacing.x6),
-                size = DiaryButtonSize.XLarge,
-                // 공유 그림은 보이는 미리보기를 그대로 담음. 배지 그림이 뜨기 전에는 담지 않음
-                enabled = art?.ready == true,
-                loading = busy
-            )
+            DiaryActionBar(Modifier.widthIn(max = DiaryWriteSize.settingsMax).padding(top = DiarySpacing.x5)) {
+                DiaryButton(
+                    stringResource(Res.string.badge_share),
+                    onShare,
+                    Modifier.fillMaxWidth(),
+                    size = DiaryButtonSize.XLarge,
+                    // 공유 그림은 보이는 미리보기를 그대로 담음. 배지 그림이 뜨기 전에는 담지 않음
+                    enabled = art?.ready == true,
+                    loading = busy
+                )
+            }
         }
     }
 }

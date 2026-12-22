@@ -42,6 +42,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryChip
@@ -155,26 +156,29 @@ internal fun StreakShareScreen(
                         OptionGroup(stringResource(Res.string.streak_share_ratio)) {
                             Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
                                 ShareRatio.entries.forEach { ratio ->
-                                    DiaryChip(stringResource(ratio.label()), selected = ratio == state.ratio, onClick = {
-                                        onRatio(ratio)
-                                    }, role = Role.RadioButton)
+                                    DiaryChip(
+                                        stringResource(ratio.label()),
+                                        selected = ratio == state.ratio,
+                                        onClick = { onRatio(ratio) },
+                                        modifier = Modifier.diaryTouchOutset(vertical = TOUCH_OUTSET),
+                                        role = Role.RadioButton
+                                    )
                                 }
                             }
                         }
                     }
                 }
             )
-            DiaryButton(
-                stringResource(Res.string.streak_share_button),
-                onShare,
-                Modifier
-                    .widthIn(max = DiaryWriteSize.settingsMax)
-                    .fillMaxWidth()
-                    .padding(start = gutter, end = gutter, top = DiarySpacing.x8, bottom = DiarySpacing.x6),
-                size = DiaryButtonSize.XLarge,
-                enabled = state.anniversary != null,
-                loading = busy
-            )
+            DiaryActionBar(Modifier.widthIn(max = DiaryWriteSize.settingsMax).padding(top = DiarySpacing.x5)) {
+                DiaryButton(
+                    stringResource(Res.string.streak_share_button),
+                    onShare,
+                    Modifier.fillMaxWidth(),
+                    size = DiaryButtonSize.XLarge,
+                    enabled = state.anniversary != null,
+                    loading = busy
+                )
+            }
         }
     }
 }
@@ -227,14 +231,13 @@ private fun Swatch(background: DiaryShareBackground, selected: Boolean, onClick:
     val colors = DiaryTheme.colors
     val name = stringResource(background.label())
     val interaction = remember { MutableInteractionSource() }
-    val outset = (DiarySpacing.minTouchTarget - DiaryStreakSize.shareSwatch) / 2
     val accent = colors.accent
     Box(
         Modifier
-            .diaryTouchOutset(horizontal = outset, vertical = outset)
+            .diaryTouchOutset(horizontal = TOUCH_OUTSET, vertical = TOUCH_OUTSET)
             .selectable(selected, interactionSource = interaction, indication = null, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = name }
-            .padding(outset)
+            .padding(TOUCH_OUTSET)
     ) {
         Box(
             Modifier
@@ -247,6 +250,9 @@ private fun Swatch(background: DiaryShareBackground, selected: Boolean, onClick:
         )
     }
 }
+
+/** 견본과 칩은 보이는 높이가 32로 같음. 누르는 곳만 위아래로 넓혀 48 */
+private val TOUCH_OUTSET = (DiarySpacing.minTouchTarget - DiaryStreakSize.shareSwatch) / 2
 
 /** 원에서 2 띄운 고리. 자리를 차지하지 않고 바깥으로 그림 */
 private fun DrawScope.drawRing(color: Color) {

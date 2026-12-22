@@ -216,7 +216,7 @@ private fun coreModule(isDebug: Boolean) = module {
     single { LockController(get(), get(APP_SCOPE)) }
     // 쓰기 알림
     // 앱을 열 때와 알림 수신기가 다시 예약
-    // 쉬어 간 날을 셀 일기 DB는 이전을 마친 뒤에만 엶
+    // 쉬어간 날을 셀 일기 DB는 이전을 마친 뒤에만 엶
     single { ReminderRepository(get(), get(), lastWritten = { readyLastWritten() }) }
     single { NotificationAllowance(get()) }
     single { ChosenFontDownload(get(), get(), get(APP_SCOPE)) }

@@ -57,7 +57,7 @@
     <plurals name="anniversary_written_title">
         <item quantity="other">지금까지 일기를 %1$s일 썼어요</item>
     </plurals>
-    <string name="anniversary_written_line">쉬어 간 날이 있어도 여기까지 왔어요.</string>
+    <string name="anniversary_written_line">쉬어간 날이 있어도 여기까지 왔어요.</string>
     <string name="anniversary_share">공유하기</string>
     <string name="anniversary_confirm">확인</string>
     <plurals name="streak_art_days">

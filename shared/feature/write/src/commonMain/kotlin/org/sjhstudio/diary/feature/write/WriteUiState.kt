@@ -88,7 +88,6 @@ data class WriteUiState(
     val bodyVersion: Int = 0,
     val photos: List<DraftPhoto> = emptyList(),
     val canSave: Boolean = false,
-    val recentPlaces: List<String> = emptyList(),
     val locating: PlaceLocating = PlaceLocating.Idle,
     val resume: ResumeOffer? = null,
     val photoNotice: PhotoNotice? = null,

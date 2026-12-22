@@ -731,6 +731,21 @@ class WriteViewModelTest {
         assertEquals(emptyList(), names)
     }
 
+    /** 최근 장소를 먼저 읽고 빈 글을 열어도, 쓰던 글 대신 새로 써도 장소 시트에 그대로 나옴 */
+    @Test
+    fun recent_places_stay_when_a_blank_diary_starts() = runTest(dispatcher) {
+        for (drafts in listOf(emptyList(), listOf(draft()))) {
+            val repository = FakeDraftRepository(drafts).apply { places = listOf("한강공원") }
+            val viewModel = testWriteViewModel(WriteTarget.New(), repository, clock, TimeZone.UTC)
+            advanceUntilIdle()
+            assertEquals(listOf("한강공원"), viewModel.recentPlaces.value)
+
+            viewModel.opening.startFresh()
+            advanceUntilIdle()
+            assertEquals(listOf("한강공원"), viewModel.recentPlaces.value)
+        }
+    }
+
     @Test
     fun place_is_read_only_when_asked() = runTest(dispatcher) {
         val finder = OnePlace(PlaceLookup.NotFound)

@@ -454,10 +454,11 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                 onDismiss = { sheet = null }
             )
 
-        Sheet.Place ->
+        Sheet.Place -> {
+            val recentPlaces by vm.recentPlaces.collectAsStateWithLifecycle()
             PlaceSheet(
                 initial = state.placeName,
-                recent = state.recentPlaces,
+                recent = recentPlaces,
                 locating = state.locating,
                 found = vm.positioning.placeFound,
                 auto = state.autoPlace,
@@ -477,6 +478,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                     sheet = null
                 }
             )
+        }
 
         Sheet.DateTime ->
             DateTimeSheet(state.date, state.time, onDone = { date: LocalDate, time: LocalTime ->

@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -98,6 +99,11 @@ class WriteViewModel(
         plans.confirmed.filterNotNull()
             .map { it.checklist }
             .stateInSafely(viewModelScope, SharingStarted.Eagerly, Plan.FREE.checklist)
+
+    /** 장소 시트의 최근 장소. 글을 새로 시작해도 그대로. 곁일이라 읽지 못하면 비워둠 */
+    val recentPlaces: StateFlow<List<String>> =
+        flow { emit(orElseOnFailure(emptyList()) { drafts.recentPlaces() }) }
+            .stateInSafely(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** 본문은 고른 글꼴과 글자 크기로 보임 */
     val look: StateFlow<BodyLook> = settings.bodyLookIn(viewModelScope, fonts)
@@ -191,11 +197,6 @@ class WriteViewModel(
                     state.copy(checklistPick = ChecklistPick.Allowed(locked.target))
                 }
             }
-        }
-        viewModelScope.launchSafely {
-            // 최근 장소는 곁일이라 읽지 못하면 비워 둠
-            val places = orElseOnFailure(emptyList()) { drafts.recentPlaces() }
-            _state.update { it.copy(recentPlaces = places) }
         }
         viewModelScope.launchSafely {
             when (target) {

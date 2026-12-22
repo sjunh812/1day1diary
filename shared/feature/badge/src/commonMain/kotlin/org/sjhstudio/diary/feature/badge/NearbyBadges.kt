@@ -146,11 +146,14 @@ private fun NearbyRow(view: BadgeView, onClick: () -> Unit) {
         NearbyArt(view, DiaryBadgeSize.nearbyArt, Modifier.offset(x = -DiarySpacing.x2))
         Column(Modifier.weight(1f).padding(vertical = DiarySpacing.x2)) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                PhraseText(
-                    name,
-                    style = typography.bodyStrong.copy(color = colors.textPrimary),
-                    modifier = Modifier.padding(end = DiarySpacing.x2)
-                )
+                FlowRow(
+                    modifier = Modifier.padding(end = DiarySpacing.x2),
+                    horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) {
+                    PhraseText(name, style = typography.bodyStrong.copy(color = colors.textPrimary))
+                    PhraseText(progress, style = typography.caption.copy(color = colors.textSecondary))
+                }
                 PhraseText(left, style = typography.caption.copy(color = colors.textSecondary))
             }
             Spacer(Modifier.height(DiarySpacing.x2))

@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
@@ -94,6 +95,10 @@ class BadgeGridUiTest {
             }
         }
         onNode(hasText(label)).assertIsDisplayed().performClick()
+        onNode(
+            hasText("9/10") and hasAnyAncestor(hasContentDescription(remaining, substring = true)),
+            useUnmergedTree = true
+        ).assertIsDisplayed()
         onNode(hasContentDescription(remaining, substring = true)).assertIsDisplayed().performClick()
         assertEquals(target, opened)
         onNode(hasContentDescription(remaining, substring = true)).assertDoesNotExist()

@@ -16,3 +16,4 @@
 | 홈 문장 간격 | 제목 15/22, 설명 14/20 사이의 간격 4·2·0 비교 | 기본 크기와 여러 줄에서 두 문장이 한 묶음으로 읽히도록 원안의 2로 맞췄다. |
 | 홈 여백 | 높이 72·80·88을 390·320 폭에서 비교했다. 앱의 DiaryStatusBox 안쪽은 20, [Android 터치 기준](https://developer.android.com/develop/ui/compose/accessibility/api-defaults)은 48 이상이다. | 높이 80일 때 보이는 여백은 메달 왼쪽 약 17, 닫기 오른쪽 약 19다. 문구가 길어지면 위아래 최소 16으로 높이를 늘린다. |
 | 시트 누름 면 | 기존 DiarySheetAction과 같은 양옆 12, 반경 12, 행 높이 68 이상 | 화면에 보이는 내용은 고정하고 메달과 막대 바깥까지 누를 수 있게 했다. 분류 칩은 상세에서만 보여준다. |
+| 진행량과 목표 | [HabitKit](https://apps.apple.com/gb/app/habit-tracker-habitkit/id6443918070)의 기록 시각화와 [Gentler Streak](https://developer.apple.com/design/awards/2024/)의 절제된 강조를 참고했다. | 2026-12-22 사용자 선택 C안. 이름 옆 8 간격에 진행량을 13/18로 표시한다. 진행량과 남은 수는 같은 보조색으로 두고 막대만 강조한다. |

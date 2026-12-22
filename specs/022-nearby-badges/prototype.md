@@ -20,3 +20,5 @@
 [개수별 카드와 시트](https://www.figma.com/design/HQOqmp9kJv5EEpQH2mXMj9/?node-id=4464-144925)에서 1·2·3·4개와 확장 예시 5·10개를 비교했다. 2026-12-22 사용자가 카드 그림은 최대 세 개, 문구는 전체 개수, 시트는 전부 표시하는 안으로 확정했다.
 
 네 번째 예시인 [발자국 상세](https://www.figma.com/design/HQOqmp9kJv5EEpQH2mXMj9/?node-id=4475-146112)도 해당 배지로 연결했다. 추가 배지는 목록 길이 확인용이라 상세로 연결하지 않는다.
+
+[진행량 비교](https://www.figma.com/design/HQOqmp9kJv5EEpQH2mXMj9/?node-id=4475-146146)에서 C안을 선택했다. 이름 옆에 9/10을 두고 오른쪽에 1편 남음을 표시한다.

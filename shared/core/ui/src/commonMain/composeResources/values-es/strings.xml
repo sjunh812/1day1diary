@@ -23,6 +23,7 @@
     <string name="weather_sleet">Aguanieve</string>
     <string name="weather_snow">Nieve</string>
     <string name="entry_kept_both">Dos versiones</string>
+    <string name="entry_favorite">Favoritos</string>
     <string name="tip_close">Cerrar</string>
     <string name="checklist_check">Marcar %1$s</string>
     <string name="checklist_uncheck">Desmarcar %1$s</string>

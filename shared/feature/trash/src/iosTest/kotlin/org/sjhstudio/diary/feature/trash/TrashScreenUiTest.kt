@@ -8,11 +8,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.TrashedEntry
 import org.sjhstudio.diary.core.testing.fakeEntryRow
 import org.sjhstudio.diary.feature.trash.resources.Res
+import org.sjhstudio.diary.feature.trash.resources.trash_days_left
 import org.sjhstudio.diary.feature.trash.resources.trash_delete_forever
 import org.sjhstudio.diary.feature.trash.resources.trash_empty
 import org.sjhstudio.diary.feature.trash.resources.trash_restore
@@ -55,6 +57,21 @@ class TrashScreenUiTest {
         assertEquals(listOf("a"), confirmations)
         assertEquals(listOf("b"), restored)
         assertEquals(0, onAllNodes(hasText(restore)).fetchSemanticsNodes().size)
+    }
+
+    /** iOS 화면 읽기는 줄 하나에서 다섯 조각까지만 읽어, 본문과 남은 날을 한 글로 둠 */
+    @Test
+    fun a_row_reads_its_text_and_days_left_together() = runComposeUiTest {
+        var left = ""
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                left = pluralStringResource(Res.plurals.trash_days_left, 12, 12)
+                TrashScreen(listOf(item("a", "지운 일기")), {}, {}, {}, {})
+            }
+        }
+        waitForIdle()
+
+        onNode(hasText("지운 일기, $left", substring = true)).assertExists()
     }
 
     @Test

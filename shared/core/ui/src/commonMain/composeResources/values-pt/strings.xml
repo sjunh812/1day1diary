@@ -23,6 +23,7 @@
     <string name="weather_sleet">Chuva e neve</string>
     <string name="weather_snow">Neve</string>
     <string name="entry_kept_both">Duas versões</string>
+    <string name="entry_favorite">Favoritos</string>
     <string name="tip_close">Fechar</string>
     <string name="checklist_check">Marcar %1$s</string>
     <string name="checklist_uncheck">Desmarcar %1$s</string>

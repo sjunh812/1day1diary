@@ -23,6 +23,7 @@
     <string name="weather_sleet">Schneeregen</string>
     <string name="weather_snow">Schnee</string>
     <string name="entry_kept_both">Zwei Versionen</string>
+    <string name="entry_favorite">Favoriten</string>
     <string name="tip_close">Schließen</string>
     <string name="checklist_check">%1$s abhaken</string>
     <string name="checklist_uncheck">Haken bei %1$s entfernen</string>

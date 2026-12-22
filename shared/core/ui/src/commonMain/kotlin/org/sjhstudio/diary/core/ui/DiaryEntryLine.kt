@@ -48,7 +48,7 @@ fun DiaryEntryLine(
         weekday = if (showDate) dates.weekdayShort(row.date) else null,
         day = if (showDate) row.date.day.toString() else null,
         preview = rememberPreview(row, highlight),
-        modifier = modifier,
+        modifier = modifier.entryReadout(row, dates),
         favorite = row.isFavorite,
         dividerAbove = dividerAbove,
         photo = if (row.photos.isEmpty()) null else ({ DiaryPhotoCell(row.photos) }),
@@ -58,14 +58,14 @@ fun DiaryEntryLine(
         onPreviewClip = onPreviewClip,
         verticalPadding = verticalPadding,
         meta = {
-            row.mood?.let { MoodFace(it, DiaryEntryFaceSize, contentDescription = moodName(it)) }
+            row.mood?.let { MoodFace(it, DiaryEntryFaceSize) }
             BasicText(
                 dates.time(row.time),
                 style = typography.captionStrong.copy(color = colors.textSecondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            row.weather?.let { WeatherIcon(it, DiaryIconSize.i16, colors.textSecondary, contentDescription = weatherName(it)) }
+            row.weather?.let { WeatherIcon(it, DiaryIconSize.i16, colors.textSecondary) }
             row.placeName?.let {
                 // 장소가 길어도 뒤에 오는 표시와 즐겨찾기 별을 밀어내지 않음
                 BasicText(

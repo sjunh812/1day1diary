@@ -64,12 +64,11 @@ import org.sjhstudio.diary.core.ui.DiaryEntryFaceSize
 import org.sjhstudio.diary.core.ui.LoadFailed
 import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.WeatherIcon
+import org.sjhstudio.diary.core.ui.entryReadout
 import org.sjhstudio.diary.core.ui.grouped
-import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.core.ui.rememberToday
-import org.sjhstudio.diary.core.ui.weatherName
 import org.sjhstudio.diary.feature.trash.resources.Res
 import org.sjhstudio.diary.feature.trash.resources.trash_confirm_body_all
 import org.sjhstudio.diary.feature.trash.resources.trash_confirm_body_one
@@ -243,12 +242,14 @@ private fun TrashRow(item: TrashedEntry, dividerAbove: Boolean, thisYear: Int, d
     val row = item.row
     // 올해가 아니면 연도까지. 작년 일기가 올해 날짜처럼 보이지 않게
     val day = if (row.date.year == thisYear) dates.monthDay(row.date) else dates.fullDate(row.date)
+    val left = pluralStringResource(Res.plurals.trash_days_left, item.daysLeft, item.daysLeft)
     val interaction = remember { MutableInteractionSource() }
     Column(
         Modifier
             .fillMaxWidth()
             .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .entryReadout(row, dates, day, note = left)
     ) {
         if (dividerAbove) {
             Box(
@@ -265,14 +266,14 @@ private fun TrashRow(item: TrashedEntry, dividerAbove: Boolean, thisYear: Int, d
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5), verticalAlignment = Alignment.CenterVertically) {
-                    row.mood?.let { MoodFace(it, DiaryEntryFaceSize, contentDescription = moodName(it)) }
+                    row.mood?.let { MoodFace(it, DiaryEntryFaceSize) }
                     BasicText(
                         stringResource(Res.string.trash_row_when, day, dates.time(row.time)),
                         style = typography.captionStrong.copy(color = colors.textSecondary),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    row.weather?.let { WeatherIcon(it, DiaryIconSize.i16, colors.textSecondary, contentDescription = weatherName(it)) }
+                    row.weather?.let { WeatherIcon(it, DiaryIconSize.i16, colors.textSecondary) }
                     row.placeName?.let {
                         // 장소가 길어도 앞의 시각과 날씨를 밀어내지 않음
                         BasicText(
@@ -293,7 +294,7 @@ private fun TrashRow(item: TrashedEntry, dividerAbove: Boolean, thisYear: Int, d
                 }
             }
             BasicText(
-                pluralStringResource(Res.plurals.trash_days_left, item.daysLeft, item.daysLeft),
+                left,
                 style = typography.caption.copy(color = if (item.daysLeft <= URGENT_DAYS) colors.danger else colors.textSecondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

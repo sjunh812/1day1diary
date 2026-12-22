@@ -23,6 +23,7 @@
     <string name="weather_sleet">비/눈</string>
     <string name="weather_snow">눈</string>
     <string name="entry_kept_both">두 버전</string>
+    <string name="entry_favorite">즐겨찾기</string>
     <string name="tip_close">닫기</string>
     <string name="checklist_check">%1$s 체크하기</string>
     <string name="checklist_uncheck">%1$s 체크 해제</string>

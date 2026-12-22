@@ -68,6 +68,7 @@ fun DiaryEntryCard(
                     )
                 }
             )
+            .entryReadout(row, dates)
             .padding(DiarySpacing.x5)
     ) {
         // 기분 얼굴은 날짜 줄과 시각 줄을 합친 높이의 가운데. 날짜 줄에만 맞추면 위로 떠 보임
@@ -97,7 +98,7 @@ fun DiaryEntryCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    row.weather?.let { WeatherIcon(it, DiaryHomeSize.cardIcon, colors.textSecondary, contentDescription = weatherName(it)) }
+                    row.weather?.let { WeatherIcon(it, DiaryHomeSize.cardIcon, colors.textSecondary) }
                     row.placeName?.let {
                         // 장소가 길어도 시각과 날씨를 밀어내지 않게
                         BasicText(
@@ -119,7 +120,7 @@ fun DiaryEntryCard(
                     }
                 }
             }
-            row.mood?.let { MoodFace(it, DiaryHomeSize.cardFace, contentDescription = moodName(it)) }
+            row.mood?.let { MoodFace(it, DiaryHomeSize.cardFace) }
         }
         if (row.preview.isNotEmpty()) {
             DiaryPreviewText(
@@ -155,14 +156,16 @@ fun DiaryEntryCard(
 @Composable
 fun DiaryGridCellContent(row: EntryRow, today: LocalDate, dates: DiaryDateFormat, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
+    // 칸에 달 머리가 없어 올해가 아니면 연도까지
+    val day = if (row.date.year == today.year) dates.monthDay(row.date) else dates.fullDate(row.date)
+    val cell = modifier.entryReadout(row, dates, day)
     when {
-        row.photos.isNotEmpty() -> DiaryPhotoCell(row.photos.take(1), modifier)
+        row.photos.isNotEmpty() -> DiaryPhotoCell(row.photos.take(1), cell)
 
         else ->
-            Column(modifier.padding(DiarySpacing.x2), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
-                // 칸에 달 머리가 없어 올해가 아니면 연도까지
+            Column(cell.padding(DiarySpacing.x2), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
                 BasicText(
-                    if (row.date.year == today.year) dates.monthDay(row.date) else dates.fullDate(row.date),
+                    day,
                     style = DiaryTheme.typography.micro.copy(color = colors.textSecondary),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

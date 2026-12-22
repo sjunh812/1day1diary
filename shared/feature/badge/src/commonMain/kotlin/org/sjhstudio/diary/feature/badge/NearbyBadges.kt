@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -143,7 +144,8 @@ private fun NearbyRow(view: BadgeView, onClick: () -> Unit) {
             .padding(vertical = DiarySpacing.x1),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        NearbyArt(view, DiaryBadgeSize.nearbyArt)
+        // 메달의 투명 여백을 빼고 시트 제목 시작선에 맞춤
+        NearbyArt(view, DiaryBadgeSize.nearbyArt, Modifier.offset(x = -DiarySpacing.x2))
         Column(Modifier.weight(1f).padding(vertical = DiarySpacing.x2)) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 PhraseText(
@@ -160,8 +162,8 @@ private fun NearbyRow(view: BadgeView, onClick: () -> Unit) {
 }
 
 @Composable
-private fun NearbyArt(view: BadgeView, size: Dp) {
+private fun NearbyArt(view: BadgeView, size: Dp, modifier: Modifier = Modifier) {
     // 모음 격자의 현재 단계와 달리 다음 단계 숫자가 새겨진 그림
     val tier = view.badge.tiers.indexOf(view.goal) + 1
-    Image(rememberBadgePainter(view.badge, tier, size = size), contentDescription = null, modifier = Modifier.size(size))
+    Image(rememberBadgePainter(view.badge, tier, size = size), contentDescription = null, modifier = modifier.size(size))
 }

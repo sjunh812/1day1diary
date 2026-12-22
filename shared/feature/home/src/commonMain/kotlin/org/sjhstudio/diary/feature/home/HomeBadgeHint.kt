@@ -69,7 +69,10 @@ fun HomeBadgeHint(view: BadgeView, onOpen: () -> Unit, onDismiss: () -> Unit, mo
             horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
         ) {
             Image(rememberBadgePainter(view.badge, tier, size = size), contentDescription = null, modifier = Modifier.size(size))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
+            Column(
+                Modifier.weight(1f).padding(vertical = DiarySpacing.x1_5),
+                verticalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5)
+            ) {
                 PhraseText(hintTitle(view), style = DiaryTheme.typography.bodyStrong.copy(color = colors.textPrimary))
                 PhraseText(hintBody(view), style = DiaryTheme.typography.label.copy(color = colors.textSecondary))
             }

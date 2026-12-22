@@ -75,8 +75,8 @@ class FontSettingsViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         vm.select("ko", DiaryFont.HAKGYOANSIM_GEURIMILGI)
         advanceUntilIdle()
-        vm.leave("ko")
         settings.fontPreferences.language.value = "ja"
+        advanceUntilIdle()
         settings.fontPreferences.language.value = "ko"
         installer.emit(FontInstallState.Installed("/fonts/hakgyoansim_geurimilgi.ttf"))
         advanceUntilIdle()

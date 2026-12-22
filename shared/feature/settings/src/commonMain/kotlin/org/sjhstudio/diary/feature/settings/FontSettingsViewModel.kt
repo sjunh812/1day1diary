@@ -49,6 +49,7 @@ enum class FontNotice { Offline, NoSpace, NotFromStore, Failed }
  * 앱에 있거나 받아 둔 글꼴은 바로 바꾸고, 아니면 받은 뒤 바꿈(`docs/design.md` 일기 본문 글꼴)
  * 받지 못하면 쓰던 글꼴을 그대로 둠
  * 받는 동안 다른 글꼴은 그대로 고를 수 있음
+ * 화면을 닫으면 이 모델도 사라져 다 받은 뒤에도 바꾸지 않음. 회전이나 잠금은 닫은 것이 아님
  */
 class FontSettingsViewModel(
     private val settings: SettingsRepository,
@@ -73,16 +74,15 @@ class FontSettingsViewModel(
                 installed.value = withContext(io) { installedPaths(installer::installedPath) }
             }
         }
+        viewModelScope.launchSafely {
+            // 언어를 바꾸면 그 전에 누른 글꼴은 파일만 받음
+            settings.fontPreferences.language.collect { language -> if (picked?.first != language) picked = null }
+        }
     }
 
     val state: StateFlow<FontUiState> =
         combine(settings.settings, installed, downloading) { app, paths, progress -> FontUiState(app, paths, progress) }
             .stateInSafely(viewModelScope, WhileUiSubscribed, FontUiState(installedPaths = installed.value))
-
-    /** 화면을 떠나면 파일만 받고 자동 적용은 취소 */
-    fun leave(language: String) {
-        if (picked?.first == language) picked = null
-    }
 
     /** 현재 언어에서 마지막으로 누른 글꼴만 적용 */
     fun select(language: String, font: DiaryFont) {

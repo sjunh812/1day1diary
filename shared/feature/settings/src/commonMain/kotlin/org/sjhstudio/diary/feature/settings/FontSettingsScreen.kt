@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -74,7 +73,6 @@ fun FontSettingsScreen(
     modifier: Modifier = Modifier,
     newFonts: Set<DiaryFont> = emptySet()
 ) {
-    val colors = DiaryTheme.colors
     DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.settings_font), onBack = onBack)
     }, modifier = modifier) { top ->
@@ -99,12 +97,20 @@ fun FontSettingsScreen(
 private fun FontRow(font: DiaryFont, state: FontUiState, selected: Boolean, new: Boolean, onClick: () -> Unit) {
     val colors = DiaryTheme.colors
     val name = stringResource(font.label())
-    val ready = state.isReady(font)
+    val newTag = stringResource(Res.string.font_new_tag)
     val downloading = font in state.downloading
+    val status =
+        when {
+            selected -> null
+            downloading -> stringResource(Res.string.font_downloading, "${((state.downloading[font] ?: 0f) * 100).roundToInt()}%")
+            !state.isReady(font) -> stringResource(Res.string.font_download, fontDownloadSize(font))
+            else -> null
+        }
     DiarySettingsChoiceRow(
-        label = name,
+        label = if (new) "$name, $newTag" else name,
         selected = selected,
         onClick = onClick,
+        status = status,
         title = {
             // 새로 들어온 글꼴은 옆에 회색 꼬리표. 다음 기능 업데이트 때 저절로 빠짐
             // 큰 글자에서 이름과 나란히 들어가지 않으면 아랫줄로 내림
@@ -114,35 +120,14 @@ private fun FontRow(font: DiaryFont, state: FontUiState, selected: Boolean, new:
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 FontName(font, name)
-                if (new) DiaryTag(stringResource(Res.string.font_new_tag))
+                if (new) DiaryTag(newTag)
             }
         },
         trailing =
-            when {
-                selected -> null
-
-                downloading -> {
-                    {
-                        val percent = ((state.downloading[font] ?: 0f) * 100).roundToInt()
-                        BasicText(
-                            stringResource(Res.string.font_downloading, "$percent%"),
-                            style = DiaryTheme.typography.caption.copy(color = colors.textSecondary)
-                        )
-                    }
-                }
-
-                !ready -> {
-                    {
-                        val size = fontDownloadSize(font)
-                        BasicText(
-                            stringResource(Res.string.font_download, size),
-                            style = DiaryTheme.typography.caption.copy(color = colors.accentText)
-                        )
-                    }
-                }
-
-                else -> {
-                    {}
+            status?.let {
+                {
+                    val color = if (downloading) colors.textSecondary else colors.accentText
+                    BasicText(it, style = DiaryTheme.typography.caption.copy(color = color))
                 }
             }
     )
@@ -197,9 +182,6 @@ fun FontSettingsRoute(onBack: () -> Unit, modifier: Modifier = Modifier, appVers
     Box(modifier.fillMaxSize()) {
         val newFonts = remember(appVersion) { newFontsIn(appVersion) }
         val language = diaryLanguage()
-        DisposableEffect(viewModel, language) {
-            onDispose { viewModel.leave(language) }
-        }
         FontSettingsScreen(state, onSelect = { viewModel.select(language, it) }, onBack = onBack, newFonts = newFonts)
         DiaryToastHost(
             toast,

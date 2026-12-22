@@ -103,7 +103,7 @@ fun DiaryStatusBox(
 internal fun keepWords(text: String): String = keepWords(AnnotatedString(text)).text
 
 /** 꾸밈 범위는 붙임 글자만큼 밀어 같은 글자에 남김 */
-internal fun keepWords(text: AnnotatedString): AnnotatedString {
+internal fun keepWords(text: AnnotatedString, allowBreakBeforeCount: Boolean = false): AnnotatedString {
     val source = text.text
     // 원래 글자 자리 → 바꾼 글의 자리
     val moved = IntArray(source.length)
@@ -112,7 +112,7 @@ internal fun keepWords(text: AnnotatedString): AnnotatedString {
             val before = source.getOrNull(index - 1)
             if (before != null && joins(before, char)) append(WORD_JOINER)
             moved[index] = length
-            append(if (char == ' ' && countFollows(source, index)) NO_BREAK_SPACE else char)
+            append(if (!allowBreakBeforeCount && char == ' ' && countFollows(source, index)) NO_BREAK_SPACE else char)
         }
     }
 

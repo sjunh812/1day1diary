@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.designsystem.component
 
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -9,6 +10,13 @@ import kotlin.test.assertEquals
 
 class KeepWordsTest {
     private fun breakable(text: String): List<String> = keepWords(text).split(' ').map { it.replace("⁠", "") }
+
+    @Test
+    fun narrow_hint_can_wrap_before_the_count_without_splitting_the_unit() {
+        val text = AnnotatedString("일기가 9편이에요")
+        val wrapped = keepWords(text, allowBreakBeforeCount = true)
+        assertEquals(listOf(keepWords("일기가"), keepWords("9편이에요")), wrapped.text.split(' '))
+    }
 
     @Test
     fun breaksOnlyAtSpaces() {

@@ -49,7 +49,7 @@ import org.sjhstudio.diary.feature.home.resources.home_badge_places_two
 fun HomeBadgeHint(view: BadgeView, onOpen: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
-    val size = DiaryBadgeSize.nearbyArt
+    val size = DiaryBadgeSize.nearbyMedal
     val tier = view.badge.tiers.indexOf(view.goal) + 1
     Row(
         modifier
@@ -64,17 +64,23 @@ fun HomeBadgeHint(view: BadgeView, onOpen: () -> Unit, onDismiss: () -> Unit, mo
                 .weight(1f)
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.r16)
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onOpen)
-                .padding(horizontal = DiarySpacing.x2, vertical = DiarySpacing.x2_5),
+                .padding(horizontal = DiarySpacing.x2, vertical = DiarySpacing.x4)
+                .padding(start = DiarySpacing.x1),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
         ) {
             Image(rememberBadgePainter(view.badge, tier, size = size), contentDescription = null, modifier = Modifier.size(size))
-            Column(
-                Modifier.weight(1f).padding(vertical = DiarySpacing.x1_5),
-                verticalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5)
-            ) {
-                PhraseText(hintTitle(view), style = DiaryTheme.typography.bodyStrong.copy(color = colors.textPrimary))
-                PhraseText(hintBody(view), style = DiaryTheme.typography.label.copy(color = colors.textSecondary))
+            Column(Modifier.weight(1f)) {
+                PhraseText(
+                    hintTitle(view),
+                    style = DiaryTheme.typography.bodyStrong.copy(color = colors.textPrimary),
+                    allowBreakBeforeCount = true
+                )
+                PhraseText(
+                    hintBody(view),
+                    style = DiaryTheme.typography.caption.copy(color = colors.textSecondary),
+                    allowBreakBeforeCount = true
+                )
             }
         }
         DiaryIconButton(

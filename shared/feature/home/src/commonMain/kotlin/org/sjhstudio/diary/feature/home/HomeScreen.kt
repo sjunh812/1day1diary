@@ -362,6 +362,7 @@ internal fun HomeScreen(
             DiaryTabTopBar(
                 title = title,
                 collapsed = { titleCollapse((-header.offset).toInt(), titleHeight) },
+                contentMaxWidth = DiaryWriteSize.bodyMax,
                 onTitleClick = pickMonth,
                 accessory = backupAlert,
                 leading = streakChip,

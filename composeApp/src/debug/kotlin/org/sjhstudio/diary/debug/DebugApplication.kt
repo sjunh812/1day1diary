@@ -33,6 +33,9 @@ class DebugApplication : DiaryApplication() {
             StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().detectLeakedSqlLiteObjects().penaltyLog().build()
         )
         super.onCreate()
+    }
+
+    override fun configureBuild() {
         // 출시 빌드와 같은 알림(사용 통계)을 감싸서 덮어씀
         val released = get<MigrationEvents>()
         loadKoinModules(

@@ -225,7 +225,7 @@ object DiaryWriteSize {
      */
     val moodThemeFace: Dp = 23.dp
 
-    /** Plus 미리보기 시트 얼굴 원(Figma 그림 칸 44) */
+    /** 기분 테마 미리보기 시트 얼굴 원(Figma 그림 칸 44) */
     val moodPreviewFace: Dp = 36.dp
 
     /** 클레이 꾸미기: 위 미리보기 얼굴 원(그림 칸 56), 머리 스타일 칸 얼굴 원(그림 칸 48), 피부톤 원과 누르는 칸 */
@@ -246,6 +246,9 @@ object DiaryWriteSize {
 
     /** 넓은 화면 옆 칸 */
     val sidePanel: Dp = 360.dp
+
+    /** 넓은 화면의 기분 테마 미리보기 */
+    val moodPreviewWidth: Dp = 370.dp
 
     /** 넓은 화면 본문 폭 */
     val bodyMax: Dp = 680.dp

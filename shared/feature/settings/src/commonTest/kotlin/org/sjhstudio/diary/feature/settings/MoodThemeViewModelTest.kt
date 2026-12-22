@@ -6,6 +6,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -13,6 +15,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.ClayHair
 import org.sjhstudio.diary.core.model.ClaySkin
@@ -22,6 +25,7 @@ import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.testing.FakePlanRepository
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 import org.sjhstudio.diary.core.testing.TestTelemetry
+import org.sjhstudio.diary.core.ui.WriteFailures
 
 // 기분 테마 화면
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -79,5 +83,61 @@ class MoodThemeViewModelTest {
 
         assertEquals("galaxy", settings.settings.value.moodLook.themeId)
         assertEquals(MoodTheme.BASIC, vm.state.value?.look?.theme)
+    }
+
+    @Test
+    fun failedApplyDoesNotChangeSelectionAndCanBeRetried() = runTest(dispatcher) {
+        val data = FakeSettingsRepository()
+        var attempts = 0
+        val settings = object : SettingsRepository by data {
+            override suspend fun updateMoodLook(transform: (MoodLook) -> MoodLook) {
+                attempts++
+                if (attempts == 1) error("공간 부족")
+                data.updateMoodLook(transform)
+            }
+        }
+        val vm = MoodThemeViewModel(settings, FakePlanRepository(), TestTelemetry)
+        val failure = async(UnconfinedTestDispatcher(testScheduler)) { WriteFailures.events.first() }
+        vm.setTheme(MoodTheme.SHAPE)
+        vm.setTheme(MoodTheme.SHAPE)
+        advanceUntilIdle()
+        assertEquals(true, failure.isCompleted)
+        assertEquals(1, attempts)
+        assertEquals(MoodTheme.BASIC, data.settings.value.moodLook.theme)
+        vm.setTheme(MoodTheme.SHAPE)
+        advanceUntilIdle()
+        assertEquals(MoodTheme.SHAPE, data.settings.value.moodLook.theme)
+    }
+
+    @Test
+    fun consecutiveDifferentThemesKeepTheLastChoice() = runTest(dispatcher) {
+        val data = FakeSettingsRepository()
+        val vm = MoodThemeViewModel(data, FakePlanRepository(), TestTelemetry)
+        vm.setTheme(MoodTheme.SHAPE)
+        vm.setTheme(MoodTheme.GOUACHE)
+        advanceUntilIdle()
+        assertEquals(MoodTheme.GOUACHE, data.settings.value.moodLook.theme)
+        vm.setTheme(MoodTheme.SHAPE)
+        vm.setTheme(MoodTheme.GOUACHE)
+        vm.setTheme(MoodTheme.SHAPE)
+        advanceUntilIdle()
+        assertEquals(MoodTheme.SHAPE, data.settings.value.moodLook.theme)
+    }
+
+    @Test
+    fun plusMustStillBeAvailableWhenApplying() = runTest(dispatcher) {
+        val data = FakeSettingsRepository()
+        val plans = FakePlanRepository(Plan.PLUS, known = false)
+        val vm = MoodThemeViewModel(data, plans, TestTelemetry)
+        vm.setTheme(MoodTheme.CLAY)
+        advanceUntilIdle()
+        assertEquals(MoodTheme.BASIC, data.settings.value.moodLook.theme)
+        plans.known.value = true
+        val failure = async(UnconfinedTestDispatcher(testScheduler)) { WriteFailures.events.first() }
+        vm.setTheme(MoodTheme.CLAY)
+        plans.plan.value = Plan.FREE
+        advanceUntilIdle()
+        assertEquals(true, failure.isCompleted)
+        assertEquals(MoodTheme.BASIC, data.settings.value.moodLook.theme)
     }
 }

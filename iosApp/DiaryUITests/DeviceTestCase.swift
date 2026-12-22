@@ -36,6 +36,23 @@ class DeviceTestCase: XCTestCase {
         if target.waitForExistence(timeout: timeout) { target.tap() }
     }
 
+    func selectMoodTheme(_ title: String, apply: String, current: String, close: String) {
+        let previous = continueAfterFailure
+        continueAfterFailure = false
+        defer { continueAfterFailure = previous }
+        tap(title)
+        let button = element(apply)
+        if button.waitForExistence(timeout: 5) {
+            button.tap()
+            XCTAssertTrue(button.waitForNonExistence(timeout: 5))
+            // 목록에서 같은 테마를 다시 열어 저장 결과까지 확인한다.
+            tap(title)
+        }
+        XCTAssertTrue(element(current).waitForExistence(timeout: 5), "기분 테마 적용 확인 실패: \(title)")
+        tap(close)
+        XCTAssertTrue(element(current).waitForNonExistence(timeout: 5))
+    }
+
     func shot(_ name: String) {
         step += 1
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

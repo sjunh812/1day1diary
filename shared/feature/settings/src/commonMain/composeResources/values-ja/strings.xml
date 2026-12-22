@@ -242,7 +242,9 @@
     <string name="clay_skin_4">中間</string>
     <string name="clay_skin_5">やや濃い</string>
     <string name="clay_skin_6">濃い</string>
-    <string name="mood_theme_preview_body">Plusならこのテーマで気分を表示できます。</string>
+    <string name="mood_theme_apply">適用する</string>
+    <string name="mood_theme_current">使用中</string>
+    <string name="mood_theme_preview_body">Plusで使えるテーマです。</string>
     <string name="mood_theme_sticker_body">白いふちと影を付けます。</string>
     <string name="clay_look_value">%1$s · %2$s</string>
     <string name="settings_convenience">便利な機能</string>

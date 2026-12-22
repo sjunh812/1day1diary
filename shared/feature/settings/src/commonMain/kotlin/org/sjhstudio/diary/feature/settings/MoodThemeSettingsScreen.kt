@@ -3,6 +3,7 @@ package org.sjhstudio.diary.feature.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -47,11 +48,13 @@ import org.sjhstudio.diary.core.ui.ShownMoodLook
 import org.sjhstudio.diary.core.ui.moodArtBleed
 import org.sjhstudio.diary.feature.settings.resources.Res
 import org.sjhstudio.diary.feature.settings.resources.clay_look_value
+import org.sjhstudio.diary.feature.settings.resources.mood_theme_apply
 import org.sjhstudio.diary.feature.settings.resources.mood_theme_basic
 import org.sjhstudio.diary.feature.settings.resources.mood_theme_bubble
 import org.sjhstudio.diary.feature.settings.resources.mood_theme_clay
 import org.sjhstudio.diary.feature.settings.resources.mood_theme_clay_custom
 import org.sjhstudio.diary.feature.settings.resources.mood_theme_clay_tag
+import org.sjhstudio.diary.feature.settings.resources.mood_theme_current
 import org.sjhstudio.diary.feature.settings.resources.mood_theme_doodle
 import org.sjhstudio.diary.feature.settings.resources.mood_theme_dot
 import org.sjhstudio.diary.feature.settings.resources.mood_theme_gouache
@@ -68,7 +71,7 @@ import org.sjhstudio.diary.feature.settings.resources.settings_plus_action
 /**
  * 설정 > 일기 > 기분 테마(Figma "기분 테마 (G5)")
  * 줄마다 고름 표시, 테마 이름, 그 테마로 그린 얼굴 다섯. 무료 사용자에게만 Plus 테마에 Plus 칩
- * 고른 테마에 설정이 있으면 그 줄 바로 아래에 둠. 무료에서 Plus 테마를 누르면 미리보기 시트
+ * 고른 테마에 설정이 있으면 그 줄 바로 아래에 둠. 모든 테마는 미리보기에서 확인
  */
 @Composable
 fun MoodThemeSettingsScreen(
@@ -81,9 +84,7 @@ fun MoodThemeSettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = DiaryTheme.colors
     val shown = look.shownTheme(canPlus == true)
-    // 무료에서 Plus 테마를 누르면 먼저 그 테마로 15가지를 미리 보여 줌. 저장은 하지 않음
     var preview by rememberSaveable { mutableStateOf<String?>(null) }
     DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.settings_mood_theme), onBack = onBack)
@@ -99,25 +100,27 @@ fun MoodThemeSettingsScreen(
             for (theme in MoodTheme.entries) {
                 val locked = theme.plus && canPlus == false
                 MoodThemeRow(theme, look, selected = shown == theme, locked = locked) {
-                    when {
-                        // 요금제를 아직 모르면 기다림. 잠금 표시도 하지 않음
-                        theme.plus && canPlus == null -> Unit
-
-                        locked -> preview = theme.id
-
-                        else -> onTheme(theme)
-                    }
+                    if (!theme.plus || canPlus != null) preview = theme.id
                 }
                 if (theme == shown) ThemeOptions(theme, look, onSticker, onClayLook)
             }
         }
     }
-    val previewTheme = MoodTheme.fromId(preview)
-    if (previewTheme != null) {
-        MoodThemePreviewSheet(previewTheme, look, onPlus = {
-            preview = null
-            onPlus()
-        }, onDismiss = { preview = null })
+    MoodTheme.fromId(preview)?.let { theme ->
+        MoodThemePreviewSheet(
+            theme = theme,
+            look = look,
+            canPlus = canPlus,
+            onApply = {
+                preview = null
+                onTheme(theme)
+            },
+            onPlus = {
+                preview = null
+                onPlus()
+            },
+            onDismiss = { preview = null }
+        )
     }
 }
 
@@ -148,24 +151,55 @@ private fun ThemeOptions(theme: MoodTheme, look: MoodLook, onSticker: (Boolean) 
     }
 }
 
-/** Plus 테마 미리보기 시트. 그 테마로 기분 15가지와 [Plus 알아보기] */
 @Composable
-private fun MoodThemePreviewSheet(theme: MoodTheme, look: MoodLook, onPlus: () -> Unit, onDismiss: () -> Unit) {
-    DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(theme.label())) {
-        // 제목 줄 아래 기본 여백 10에 6을 더해 그림까지 16을 띄움
-        Column(Modifier.fillMaxWidth().padding(top = DiarySpacing.x1_5), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)) {
+internal fun MoodThemePreviewSheet(
+    theme: MoodTheme,
+    look: MoodLook,
+    canPlus: Boolean?,
+    onApply: () -> Unit,
+    onPlus: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val locked = theme.plus && canPlus == false
+    val current = theme == look.shownTheme(canPlus == true)
+    DiaryBottomSheet(
+        onDismiss = onDismiss,
+        wideDialogWidth = DiaryWriteSize.moodPreviewWidth,
+        header = { MoodPreviewHeader(theme, locked, current) }
+    ) {
+        // 맞춤 헤더 아래 8에 2를 더해 고르기 시트와 같은 10
+        Column(Modifier.fillMaxWidth().padding(top = DiarySpacing.x0_5), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)) {
             CompositionLocalProvider(LocalMoodLook provides ShownMoodLook(theme, look.sticker, look.hair, look.skin, look.glasses)) {
                 MoodThemeFaces(Modifier.align(Alignment.CenterHorizontally))
             }
-            Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
-                PhraseText(
-                    stringResource(Res.string.mood_theme_preview_body),
-                    style = DiaryTheme.typography.body.copy(color = DiaryTheme.colors.textSecondary)
-                )
-                if (theme == MoodTheme.CLAY) DiaryTag(stringResource(Res.string.mood_theme_clay_tag))
+            if (locked) {
+                Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
+                    PhraseText(
+                        stringResource(Res.string.mood_theme_preview_body),
+                        style = DiaryTheme.typography.body.copy(color = DiaryTheme.colors.textSecondary)
+                    )
+                    if (theme == MoodTheme.CLAY) DiaryTag(stringResource(Res.string.mood_theme_clay_tag))
+                }
+                DiaryButton(stringResource(Res.string.settings_plus_action), onPlus, Modifier.fillMaxWidth())
+            } else if (!current && (!theme.plus || canPlus == true)) {
+                DiaryButton(stringResource(Res.string.mood_theme_apply), onApply, Modifier.fillMaxWidth())
             }
-            DiaryButton(stringResource(Res.string.settings_plus_action), onPlus, Modifier.fillMaxWidth())
         }
+    }
+}
+
+@Composable
+private fun MoodPreviewHeader(theme: MoodTheme, locked: Boolean, current: Boolean) {
+    val typography = DiaryTheme.typography
+    val colors = DiaryTheme.colors
+    FlowRow(
+        modifier = Modifier.padding(vertical = DiarySpacing.x2),
+        horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        PhraseText(stringResource(theme.label()), style = typography.title2.copy(color = colors.textPrimary))
+        if (locked) DiaryPlusChip(stringResource(Res.string.plus_badge))
+        if (current) BasicText(stringResource(Res.string.mood_theme_current), style = typography.body.copy(color = colors.textSecondary))
     }
 }
 

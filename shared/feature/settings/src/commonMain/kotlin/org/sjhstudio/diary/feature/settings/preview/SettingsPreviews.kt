@@ -8,11 +8,14 @@ import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.BodyTextSize
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.model.LockSettings
+import org.sjhstudio.diary.core.model.MoodLook
+import org.sjhstudio.diary.core.model.MoodTheme
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.model.RelockAfter
 import org.sjhstudio.diary.core.ui.BodyLook
 import org.sjhstudio.diary.feature.settings.FontSettingsScreen
 import org.sjhstudio.diary.feature.settings.FontUiState
+import org.sjhstudio.diary.feature.settings.MoodThemePreviewSheet
 import org.sjhstudio.diary.feature.settings.ReminderSettingsScreen
 import org.sjhstudio.diary.feature.settings.ReminderUiState
 import org.sjhstudio.diary.feature.settings.SettingsPane
@@ -118,3 +121,33 @@ private fun FontDark() = Font(dark = true, fontSample)
 @Preview(name = "G1 글꼴 · 받는 중", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
 private fun FontDownloading() = Font(dark = false, fontSample.copy(downloading = mapOf(DiaryFont.SEJONG_GEULGGOT to 0.42f)))
+
+@Preview(name = "G5 기분 테마 · 넓은 화면", locale = "ko", widthDp = 1024, heightDp = 720)
+@Composable
+private fun MoodWidePreview() = DiaryTheme(darkTheme = false) {
+    MoodThemePreviewSheet(MoodTheme.CLAY, MoodLook(), true, {}, {}, {})
+}
+
+@Preview(name = "G5 기분 테마 · 권한 확인 중", locale = "ko", widthDp = 390, heightDp = 844)
+@Composable
+private fun MoodPendingPreview() = DiaryTheme(darkTheme = false) {
+    MoodThemePreviewSheet(MoodTheme.CLAY, MoodLook(), null, {}, {}, {})
+}
+
+@Preview(locale = "ko")
+@Composable
+private fun MoodApplyPreview() = DiaryTheme(darkTheme = false) {
+    MoodThemePreviewSheet(MoodTheme.SHAPE, MoodLook(), false, {}, {}, {})
+}
+
+@Preview(locale = "ko")
+@Composable
+private fun MoodCurrentPreview() = DiaryTheme(darkTheme = false) {
+    MoodThemePreviewSheet(MoodTheme.BASIC, MoodLook(), false, {}, {}, {})
+}
+
+@Preview(locale = "ko")
+@Composable
+private fun MoodLockedPreview() = DiaryTheme(darkTheme = true) {
+    MoodThemePreviewSheet(MoodTheme.CLAY, MoodLook(), false, {}, {}, {})
+}

@@ -233,7 +233,9 @@
     <string name="clay_skin_4">中等</string>
     <string name="clay_skin_5">偏深</string>
     <string name="clay_skin_6">深</string>
-    <string name="mood_theme_preview_body">Plus 可用這個主題顯示心情。</string>
+    <string name="mood_theme_apply">套用</string>
+    <string name="mood_theme_current">使用中</string>
+    <string name="mood_theme_preview_body">Plus 會員可以使用這個主題。</string>
     <string name="mood_theme_sticker_body">加上白色描邊和陰影。</string>
     <string name="clay_look_value">%1$s · %2$s</string>
     <string name="settings_convenience">便利功能</string>

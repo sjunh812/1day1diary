@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -56,6 +57,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.badge.BadgeBook
@@ -148,11 +150,12 @@ private fun BadgeGrid(
     val start = remember(groups, initialBadge) { badgeGridStart(groups, initialBadge) }
     val grid = rememberLazyGridState(initialFirstVisibleItemIndex = start)
     DiaryPageEdge(grid)
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyVerticalGrid(
             state = grid,
             columns = GridCells.Adaptive(DiaryBadgeSize.gridCellMin * LocalDensity.current.fontScale.coerceIn(1f, MAX_CELL_SCALE)),
-            modifier = Modifier.fillMaxSize(),
+            // 칸이 끝없이 늘면 태블릿에서 여덟 개뿐인 묶음이 왼쪽에 몰림
+            modifier = Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxSize(),
             contentPadding = diaryPageContentPadding(top, horizontal = gutter, bottom = DiarySpacing.x6)
         ) {
             item(key = "heading", span = { GridItemSpan(maxLineSpan) }, contentType = "heading") {

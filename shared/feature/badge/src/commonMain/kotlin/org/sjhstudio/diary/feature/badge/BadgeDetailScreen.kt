@@ -145,6 +145,8 @@ internal fun BadgeDetailScreen(
                         size = DiaryButtonSize.XLarge,
                         modifier =
                             Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .widthIn(max = DiaryWriteSize.bodyMax)
                                 .fillMaxWidth()
                                 .navigationBarsPadding()
                                 .padding(horizontal = LocalScreenGutter.current)

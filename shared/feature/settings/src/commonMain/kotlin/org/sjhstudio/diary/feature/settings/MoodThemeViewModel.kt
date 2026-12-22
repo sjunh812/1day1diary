@@ -2,6 +2,7 @@ package org.sjhstudio.diary.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -26,7 +27,8 @@ import org.sjhstudio.diary.core.ui.stateInSafely
 data class MoodThemeUiState(val look: MoodLook, val canPlus: Boolean?)
 
 /** 기분 테마와 클레이 꾸미기 화면 */
-class MoodThemeViewModel(private val settings: SettingsRepository, plans: PlanRepository, private val telemetry: Telemetry) : ViewModel() {
+class MoodThemeViewModel(private val settings: SettingsRepository, private val plans: PlanRepository, private val telemetry: Telemetry) :
+    ViewModel() {
     // 아는 요금제를 먼저 쓰고, 모르면 확정될 때까지 기다림
     // 들어올 때 잠금 표시 깜빡임 방지
     private val settledPlan: Flow<Plan?> =
@@ -36,10 +38,21 @@ class MoodThemeViewModel(private val settings: SettingsRepository, plans: PlanRe
         combine(settings.settings, settledPlan) { app, plan -> MoodThemeUiState(app.moodLook, plan?.moodThemes) }
             .stateInSafely(viewModelScope, WhileUiSubscribed, null)
 
+    private data class ThemeWrite(val theme: MoodTheme, val job: Job)
+
+    private var lastWrite: ThemeWrite? = null
+
     fun setTheme(theme: MoodTheme) {
-        viewModelScope.launchWrite { settings.updateMoodLook { it.withTheme(theme) } }
-        // 테마 id만 보냄. 기분 기록은 보내지 않음(헌법 II)
-        telemetry.log(AnalyticsEvents.SETTINGS_CHANGED, mapOf("name" to "mood_theme", "value" to theme.id))
+        // 같은 선택만 합치고 다른 테마는 누른 순서대로 저장
+        val previous = lastWrite?.takeIf { it.job.isActive }
+        if (previous?.theme == theme) return
+        val job = viewModelScope.launchWrite {
+            previous?.job?.join()
+            if (theme.plus && plans.confirmedNow?.moodThemes != true) return@launchWrite
+            settings.updateMoodLook { it.withTheme(theme) }
+            telemetry.log(AnalyticsEvents.SETTINGS_CHANGED, mapOf("name" to "mood_theme", "value" to theme.id))
+        }
+        lastWrite = ThemeWrite(theme, job)
     }
 
     fun setSticker(on: Boolean) = write { it.withSticker(on) }

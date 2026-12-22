@@ -242,7 +242,9 @@
     <string name="clay_skin_4">중간</string>
     <string name="clay_skin_5">조금 어두움</string>
     <string name="clay_skin_6">어두움</string>
-    <string name="mood_theme_preview_body">Plus에서는 기분을 이 테마로 볼 수 있어요.</string>
+    <string name="mood_theme_apply">적용하기</string>
+    <string name="mood_theme_current">사용 중</string>
+    <string name="mood_theme_preview_body">Plus에서 사용할 수 있는 테마예요.</string>
     <string name="mood_theme_sticker_body">얼굴에 흰 테두리와 그림자를 넣어요.</string>
     <string name="clay_look_value">%1$s · %2$s</string>
     <string name="settings_convenience">편의 기능</string>

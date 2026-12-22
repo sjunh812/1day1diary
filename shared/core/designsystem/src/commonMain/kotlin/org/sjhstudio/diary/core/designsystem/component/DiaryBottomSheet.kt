@@ -19,14 +19,17 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +86,7 @@ private class SheetScope(column: ColumnScope, private val onClose: () -> Unit) :
  * 내용 사이 12, 글과 두 버튼 사이 24
  * 내용에 지연 목록이나 세로 `weight`를 넣지 않음
  * [header]는 제목 대신 연월 선택처럼 닫기 버튼 옆에 놓을 조작부
+ * [wideDialogWidth]를 지정하면 두 칸 화면에서는 이 폭으로 가운데에 표시
  * [listContent]는 첫 줄에 이미 위쪽 여백이 있는 선택·동작 목록용
  * [art]는 제목 위 그림. 그림과 제목 사이는 24(결제 화면과 같음)
  */
@@ -97,6 +101,7 @@ fun DiaryBottomSheet(
     header: (@Composable () -> Unit)? = null,
     listContent: Boolean = false,
     topPadding: Dp = DiarySpacing.x3,
+    wideDialogWidth: Dp? = null,
     content: @Composable DiarySheetScope.() -> Unit
 ) {
     val glass = if (rememberOpaqueGlass()) null else LocalWindowGlass.current
@@ -104,6 +109,69 @@ fun DiaryBottomSheet(
     val colors = remember(base, glass) { if (glass == null) base else base.sheetColors(glass.dark) }
     val maxHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * MAX_HEIGHT_RATIO
     DismissBehindKeyboard()
+    SheetContainer(onDismiss, wideDialogWidth, colors, modifier) { bounds ->
+        Column(
+            modifier = bounds
+                .heightIn(max = maxHeight)
+                .modalGlass(glass, DiaryRadius.r34, base.sheetTint(glass?.dark == true), topOnly = true)
+                .padding(top = topPadding)
+        ) {
+            CompositionLocalProvider(LocalButtonSurface provides ButtonSurface.Sheet, LocalDiaryColors provides colors) {
+                // 시트 위의 버튼이 뒤 화면을 한 번 더 흐리지 않도록 분리
+                CompositionLocalProvider(LocalGlassSource provides null) {
+                    SheetHeader(if (art == null) title else null, header, onDismiss)
+                }
+                // 설명은 제목에 가깝게 두고, 입력칸과 그림은 닫기 버튼에서 충분히 띄움
+                val gap = when {
+                    art != null -> DiarySpacing.x4
+                    header != null -> DiarySpacing.x2
+                    description != null || listContent -> 0.dp
+                    else -> DiarySpacing.x2_5
+                }
+                Spacer(Modifier.height(gap))
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState())
+                            .graphicsLayer()
+                            .padding(start = DiarySpacing.x6, end = DiarySpacing.x6, bottom = DiarySpacing.x8),
+                    verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)
+                ) {
+                    if (art != null) {
+                        Box(Modifier.padding(bottom = DiarySpacing.x3)) { art() }
+                        if (title != null) SheetTitle(title)
+                    }
+                    if (description != null) {
+                        PhraseText(text = description, style = DiaryTheme.typography.body.copy(color = colors.textSecondary))
+                    }
+                    remember(this, onDismiss) { SheetScope(this, onDismiss) }.content()
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SheetContainer(
+    onDismiss: () -> Unit,
+    wideDialogWidth: Dp?,
+    colors: DiaryColors,
+    modifier: Modifier = Modifier,
+    content: @Composable (Modifier) -> Unit
+) {
+    // 창 너비가 바뀌어도 같은 시트의 스크롤 위치를 유지
+    val latestContent by rememberUpdatedState(content)
+    val body = remember { movableContentOf { bounds: Modifier -> latestContent(bounds) } }
+    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    if (wideDialogWidth != null && width >= DiaryWriteSize.twoPaneMin) {
+        BasicAlertDialog(onDismissRequest = onDismiss, modifier = modifier) {
+            ApplyDialogDim(colors.scrim.alpha)
+            body(Modifier.widthIn(max = wideDialogWidth).fillMaxWidth())
+        }
+        return
+    }
     var typingInside by remember { mutableStateOf(false) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -125,49 +193,12 @@ fun DiaryBottomSheet(
                 .onFocusChanged { typingInside = it.hasFocus },
             contentAlignment = Alignment.BottomCenter
         ) {
-            Column(
-                modifier =
-                    Modifier
-                        .padding(start = DiarySpacing.x2_5, end = DiarySpacing.x2_5, bottom = DiarySpacing.x2_5)
-                        .widthIn(max = DiaryWriteSize.settingsMax)
-                        .fillMaxWidth()
-                        .heightIn(max = maxHeight)
-                        .modalGlass(glass, DiaryRadius.r34, base.sheetTint(glass?.dark == true), topOnly = true)
-                        .padding(top = topPadding)
-            ) {
-                CompositionLocalProvider(LocalButtonSurface provides ButtonSurface.Sheet, LocalDiaryColors provides colors) {
-                    // 시트 위의 버튼이 뒤 화면을 한 번 더 흐리지 않도록 분리
-                    CompositionLocalProvider(LocalGlassSource provides null) {
-                        SheetHeader(if (art == null) title else null, header, onDismiss)
-                    }
-                    // 설명은 제목에 가깝게 두고, 입력칸과 그림은 닫기 버튼에서 충분히 띄움
-                    val gap = when {
-                        art != null -> DiarySpacing.x4
-                        header != null -> DiarySpacing.x2
-                        description != null || listContent -> 0.dp
-                        else -> DiarySpacing.x2_5
-                    }
-                    Spacer(Modifier.height(gap))
-                    Column(
-                        modifier =
-                            Modifier
-                                .weight(1f, fill = false)
-                                .verticalScroll(rememberScrollState())
-                                .graphicsLayer()
-                                .padding(start = DiarySpacing.x6, end = DiarySpacing.x6, bottom = DiarySpacing.x8),
-                        verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)
-                    ) {
-                        if (art != null) {
-                            Box(Modifier.padding(bottom = DiarySpacing.x3)) { art() }
-                            if (title != null) SheetTitle(title)
-                        }
-                        if (description != null) {
-                            PhraseText(text = description, style = DiaryTheme.typography.body.copy(color = colors.textSecondary))
-                        }
-                        remember(this, onDismiss) { SheetScope(this, onDismiss) }.content()
-                    }
-                }
-            }
+            body(
+                Modifier
+                    .padding(start = DiarySpacing.x2_5, end = DiarySpacing.x2_5, bottom = DiarySpacing.x2_5)
+                    .widthIn(max = DiaryWriteSize.settingsMax)
+                    .fillMaxWidth()
+            )
         }
     }
 }

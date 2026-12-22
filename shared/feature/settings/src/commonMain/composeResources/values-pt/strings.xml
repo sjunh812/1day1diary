@@ -237,7 +237,9 @@
     <string name="clay_skin_4">Médio</string>
     <string name="clay_skin_5">Médio escuro</string>
     <string name="clay_skin_6">Escuro</string>
-    <string name="mood_theme_preview_body">Com o Plus, seus humores aparecem neste tema.</string>
+    <string name="mood_theme_apply">Aplicar</string>
+    <string name="mood_theme_current">Em uso</string>
+    <string name="mood_theme_preview_body">Este tema está disponível com o Plus.</string>
     <string name="mood_theme_sticker_body">Adiciona uma borda branca e sombra.</string>
     <string name="clay_look_value">%1$s · %2$s</string>
     <string name="settings_convenience">Recursos úteis</string>

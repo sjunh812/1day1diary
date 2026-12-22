@@ -74,7 +74,21 @@ final class StoreShots: DeviceTestCase {
     func pickTheme(_ key: String) {
         tap(w("settings")); sleep(1)
         tapRow(w("moodTheme")); sleep(1)
-        tap(w(key)); sleep(1)
+        applyMoodTheme(key)
+    }
+
+    private func applyMoodTheme(_ key: String) {
+        let apply = [
+            "ko": "적용하기", "en": "Apply", "ja": "適用する", "zh-Hant": "套用",
+            "zh-Hans": "应用", "es": "Aplicar", "pt": "Aplicar", "de": "Anwenden", "fr": "Appliquer",
+        ]
+        tap(w(key))
+        if element(apply[lang]!).waitForExistence(timeout: 2) {
+            tap(apply[lang]!)
+        } else {
+            tap(w("close"))
+        }
+        sleep(1)
     }
 
     func testCapture() {
@@ -348,12 +362,12 @@ final class StoreShots: DeviceTestCase {
         shot("theme-rose")
         tapIfExists(w("lavender"), timeout: 2); sleep(1)
         tapRow(w("moodTheme")); sleep(1)
-        tap(w("clay")); sleep(1)
+        applyMoodTheme("clay")
         shot("theme-list")
         tapContains(w("custom")); sleep(2)
         shot("clay-custom")
         tapIfExists(w("back"), timeout: 2); sleep(1)
-        tap(w("basic")); sleep(1)
+        applyMoodTheme("basic")
         tap(w("listStyle")); sleep(1)
         tap(w("photoGrid")); sleep(1)
         tap(w("home")); sleep(2)

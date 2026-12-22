@@ -386,9 +386,6 @@ object DiaryBadgeSize {
     /** 돌아보기 칩 배지 그림 */
     val chipArt: Dp = 24.dp
 
-    /** 칩 점은 그림 끝에 1 겹침. 닿기만 하면 떨어져 보이고, 더 겹치면 무늬를 가림 */
-    val chipDotGap: Dp = (-1).dp
-
     /** 모음 점과 그림 가장자리 사이(오른쪽 위 45°). 그림마다 테 크기가 달라 칸 모서리가 아니라 그림 끝에서 잼 */
     val freshDotGap: Dp = DiarySpacing.x3
 

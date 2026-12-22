@@ -48,7 +48,8 @@ private val book =
                 fresh =
                     badge == Badge.NIGHT
             )
-        }
+        },
+        hasNews = true
     )
 
 private val seen = BadgeBook(book.badges.map { it.copy(fresh = false) })

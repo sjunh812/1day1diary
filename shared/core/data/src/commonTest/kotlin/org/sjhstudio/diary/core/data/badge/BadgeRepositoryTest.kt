@@ -174,6 +174,31 @@ class BadgeRepositoryTest {
         assertTrue(Badge.FIRST_ENTRY.id !in store.current().fresh)
     }
 
+    /** 모음을 열면 칩과 탭에는 그만 알리고, 배지마다의 새 표시는 남김 */
+    @Test
+    fun opening_the_collection_clears_the_news_but_keeps_each_new_badge() = runTest {
+        write(3)
+        val repo = repo()
+        repo.recount()
+        assertTrue(repo.book.filterNotNull().first().hasNews)
+        repo.collectionOpened()
+        val book = repo.book.filterNotNull().first { !it.hasNews }
+        assertTrue(book[Badge.FIRST_ENTRY].fresh)
+
+        store.earn(mapOf(Badge.DAILY_STREAK.id to listOf(day(5))), fresh = setOf(Badge.DAILY_STREAK.id))
+        assertTrue(repo.book.filterNotNull().first { it.hasNews }[Badge.FIRST_ENTRY].fresh)
+    }
+
+    /** 다음 버전의 배지는 모음에 없어 눌러 지울 수 없음 */
+    @Test
+    fun an_unknown_badge_from_a_backup_is_not_news() = runTest {
+        val repo = repo()
+        repo.recount()
+        repo.mergeBackup(BadgeBackup(earned = mapOf("future_badge" to listOf(day(1))), progress = BadgeProgress()))
+        assertTrue("future_badge" in store.current().fresh)
+        assertFalse(repo.book.filterNotNull().first().hasNews)
+    }
+
     @Test
     fun backup_merge_keeps_higher_tier_and_earlier_day() = runTest {
         val repo = repo()

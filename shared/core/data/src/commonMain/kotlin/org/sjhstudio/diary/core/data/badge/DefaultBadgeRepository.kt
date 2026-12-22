@@ -140,6 +140,8 @@ class DefaultBadgeRepository(
 
     override suspend fun seen(badge: Badge) = quietly { store.seen(badge.id) }
 
+    override suspend fun collectionOpened() = quietly { store.noticed() }
+
     private val _earnedOutsideSave =
         MutableSharedFlow<List<NewBadge>>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
@@ -201,12 +203,13 @@ class DefaultBadgeRepository(
     private fun evaluate(entries: List<BadgeEntry>, state: BadgeState, day: LocalDate): List<BadgeStatus> =
         BadgeRules.evaluate(entries, state.progress, day, southern = region()?.uppercase() in SOUTHERN)
 
-    private fun book(statuses: List<BadgeStatus>, state: BadgeState) = BadgeBook(
-        statuses.map { status ->
+    private fun book(statuses: List<BadgeStatus>, state: BadgeState): BadgeBook {
+        val badges = statuses.map { status ->
             val stored = status.badge.known(state.earned[status.badge.id].orEmpty())
             BadgeView(status, stored, fresh = status.badge.id in state.fresh)
         }.filter { it.earned || !it.badge.shownOnceEarned }
-    )
+        return BadgeBook(badges, hasNews = badges.any { it.fresh && it.badge.id !in state.noticed })
+    }
 
     private fun BadgeRow.toEntry(zone: TimeZone): BadgeEntry? {
         val day = LocalDate.Formats.ISO.parseOrNull(date) ?: return null

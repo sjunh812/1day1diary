@@ -21,6 +21,7 @@ class FakeBadgeRepository(book: BadgeBook? = null) : BadgeRepository {
     var backup: BadgeBackup? = BadgeBackup(emptyMap(), BadgeProgress())
     val merged = mutableListOf<BadgeBackup>()
     val seen = mutableListOf<Badge>()
+    var collectionOpens = 0
     var recounts = 0
     var searchOpens = 0
     val themeColors = mutableListOf<String>()
@@ -34,6 +35,10 @@ class FakeBadgeRepository(book: BadgeBook? = null) : BadgeRepository {
 
     override suspend fun seen(badge: Badge) {
         seen += badge
+    }
+
+    override suspend fun collectionOpened() {
+        collectionOpens++
     }
 
     override suspend fun openedFromSearch() {

@@ -5,9 +5,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.width
 import kotlin.test.Test
@@ -22,34 +24,38 @@ import org.sjhstudio.diary.core.model.badge.BadgeView
 
 @OptIn(ExperimentalTestApi::class)
 class BadgeChipUiTest {
-    private fun book(fresh: Boolean): BadgeBook {
+    private fun book(hasNews: Boolean): BadgeBook {
         val days = listOf(LocalDate(2026, 12, 19))
-        return BadgeBook(listOf(BadgeView(BadgeStatus(Badge.FIRST_ENTRY, days, progress = 1, goal = 1), days, fresh = fresh)))
+        return BadgeBook(listOf(BadgeView(BadgeStatus(Badge.FIRST_ENTRY, days, progress = 1, goal = 1), days, fresh = true)), hasNews)
     }
 
-    /** 점은 글자 앞 그림에 붙고 칩 폭은 그대로 */
+    /** 점은 칩 오른쪽 위 모서리에 붙고 칩 폭과 글자는 그대로. 화면 읽기는 새 배지를 함께 읽음 */
     @Test
-    fun the_fresh_dot_sits_on_the_art() = runComposeUiTest {
+    fun the_new_dot_sits_on_the_top_end_corner() = runComposeUiTest {
         var accent = Color.Unspecified
+        var label = ""
         setContent {
             DiaryTheme(darkTheme = false) {
                 accent = DiaryTheme.colors.accentOnGlass
+                label = freshBadgeLabel()
                 Column {
-                    BadgeChip(book(fresh = false), onOpen = {})
-                    BadgeChip(book(fresh = true), onOpen = {})
+                    BadgeChip(book(hasNews = false), onOpen = {})
+                    BadgeChip(book(hasNews = true), onOpen = {})
                 }
             }
         }
         val chips = onAllNodes(hasClickAction())
         assertEquals(chips[0].getUnclippedBoundsInRoot().width, chips[1].getUnclippedBoundsInRoot().width)
+        chips[0].assert(!hasContentDescription(label, substring = true))
+        chips[1].assert(hasContentDescription(label, substring = true))
 
         val seen = chips[0].captureToImage().toPixelMap()
-        val fresh = chips[1].captureToImage().toPixelMap()
+        val news = chips[1].captureToImage().toPixelMap()
         val dot =
-            (0 until fresh.height).flatMap { y ->
-                (0 until fresh.width).filter { x -> fresh[x, y].toArgb() == accent.toArgb() && seen[x, y] != fresh[x, y] }.map { it to y }
+            (0 until news.height).flatMap { y ->
+                (0 until news.width).filter { x -> news[x, y].toArgb() == accent.toArgb() && seen[x, y] != news[x, y] }.map { it to y }
             }
         assertTrue(dot.isNotEmpty(), "dot not drawn")
-        assertTrue(dot.all { (x, y) -> x < fresh.width / 2 && y < fresh.height / 2 }, "dot is not on the top end of the art")
+        assertTrue(dot.all { (x, y) -> x > news.width / 2 && y < news.height / 2 }, "dot is not on the top end corner")
     }
 }

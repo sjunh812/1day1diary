@@ -10,6 +10,8 @@ data class BadgeState(
     val earned: Map<String, List<LocalDate>> = emptyMap(),
     /** 아직 상세를 열어 보지 않은 배지 */
     val fresh: Set<String> = emptySet(),
+    /** [fresh] 가운데 배지 모음에서 이미 본 배지. 칩과 탭에는 더 알리지 않음 */
+    val noticed: Set<String> = emptySet(),
     val progress: BadgeProgress = BadgeProgress(),
     /** 업데이트 뒤 지난 일기로 처음 세기를 마침. 그 전에는 배지를 보이지 않음 */
     val retroDone: Boolean = false,

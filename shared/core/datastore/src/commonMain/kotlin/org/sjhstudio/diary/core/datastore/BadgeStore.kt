@@ -34,10 +34,16 @@ class BadgeStore(dataStore: DataStore<Preferences>) {
         val merged = now.toMutableMap()
         achieved.forEach { (id, days) -> merged[id] = mergeAchieved(id, now[id].orEmpty(), days) }
         prefs[EARNED] = merged.encode()
-        if (fresh.isNotEmpty()) prefs[FRESH] = prefs[FRESH].orEmpty() + fresh
+        if (fresh.isNotEmpty()) prefs.markFresh(fresh)
     }
 
-    suspend fun seen(id: String) = store.edit { prefs -> prefs[FRESH] = prefs[FRESH].orEmpty() - id }
+    suspend fun seen(id: String) = store.edit { prefs ->
+        prefs[FRESH] = prefs[FRESH].orEmpty() - id
+        prefs[NOTICED] = prefs[NOTICED].orEmpty() - id
+    }
+
+    /** 배지 모음을 엶. 배지마다의 새 표시는 상세를 열 때까지 남김 */
+    suspend fun noticed() = store.edit { prefs -> prefs[NOTICED] = prefs[FRESH].orEmpty() }
 
     suspend fun retroDone() = store.edit { it[RETRO_DONE] = true }
 
@@ -72,13 +78,20 @@ class BadgeStore(dataStore: DataStore<Preferences>) {
         achieved.forEach { (id, days) -> merged[id] = mergeAchieved(id, now[id].orEmpty(), days) }
         prefs[EARNED] = merged.encode()
         val added = merged.filter { (id, days) -> days.size > now[id].orEmpty().size }.keys
-        if (added.isNotEmpty()) prefs[FRESH] = prefs[FRESH].orEmpty() + added
+        if (added.isNotEmpty()) prefs.markFresh(added)
         prefs.writeProgress(prefs.progress().merge(progress))
+    }
+
+    /** 모음에서 본 배지도 단계가 오르면 다시 알림 */
+    private fun MutablePreferences.markFresh(ids: Set<String>) {
+        this[FRESH] = this[FRESH].orEmpty() + ids
+        this[NOTICED] = this[NOTICED].orEmpty() - ids
     }
 
     private fun Preferences.toState() = BadgeState(
         earned = earned(),
         fresh = this[FRESH].orEmpty(),
+        noticed = this[NOTICED].orEmpty(),
         progress = progress(),
         retroDone = this[RETRO_DONE] == true,
         pastPending = this[PAST_PENDING] == true
@@ -112,6 +125,7 @@ class BadgeStore(dataStore: DataStore<Preferences>) {
     private companion object {
         val EARNED = stringSetPreferencesKey("earned")
         val FRESH = stringSetPreferencesKey("fresh")
+        val NOTICED = stringSetPreferencesKey("noticed")
         val RETRO_DONE = booleanPreferencesKey("retro_done")
         val PAST_PENDING = booleanPreferencesKey("past_pending")
         val SEARCH_DAYS = stringSetPreferencesKey("search_open_days")

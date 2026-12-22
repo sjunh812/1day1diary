@@ -21,11 +21,10 @@ data class BadgeView(
     fun artNumber(today: LocalDate): Int = badge.artNumber(tier, achieved.firstOrNull(), today)
 }
 
-/** 모음 화면 전체 */
-data class BadgeBook(val badges: List<BadgeView>) {
+/** 모음 화면 전체. [hasNews]는 새 배지를 받고 아직 모음을 열지 않음 */
+data class BadgeBook(val badges: List<BadgeView>, val hasNews: Boolean = false) {
     val earnedCount: Int get() = badges.count { it.earned }
     val freshCount: Int get() = badges.count { it.fresh }
-    val hasFresh: Boolean get() = badges.any { it.fresh }
 
     /** 가장 최근에 받은 배지. 같은 날이면 아직 안 본 것 먼저 */
     val latest: BadgeView?

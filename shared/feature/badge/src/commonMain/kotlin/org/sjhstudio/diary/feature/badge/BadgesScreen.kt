@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -104,6 +105,9 @@ fun BadgesRoute(
 ) {
     val viewModel = koinViewModel<BadgesViewModel>()
     val book by viewModel.book.collectAsStateWithLifecycle()
+    // 모음을 보는 동안 들어온 새 배지도 바로 본 것으로
+    val hasNews = book?.hasNews == true
+    LaunchedEffect(hasNews) { if (hasNews) viewModel.opened() }
     BadgesScreen(book, onBack, onOpen, modifier, adSlot, endAdSlot, initialBadge)
 }
 
@@ -278,7 +282,7 @@ private fun BadgeCell(view: BadgeView, today: LocalDate, formats: CellFormats, o
             contentDescription = null,
             modifier =
                 if (view.fresh) {
-                    art.freshBadgeDot(badgeArtReach(badge, view.tier, number), DiaryBadgeSize.freshDotGap, colors.accentOnGlass)
+                    art.freshBadgeDot(badgeArtReach(badge, view.tier, number), colors.accentOnGlass)
                 } else {
                     art
                 },

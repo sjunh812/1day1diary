@@ -301,7 +301,7 @@ val appShellModule =
                 removal = get<AdRemoval>(),
                 locked = get<LockController>().appLocked,
                 showAds = ads.showAds,
-                freshBadges = get<BadgeRepository>().book.map { it?.hasFresh == true },
+                freshBadges = get<BadgeRepository>().book.map { it?.hasNews == true },
                 recountBadges = get<BadgeRepository>()::recount,
                 badgesEarnedOutsideSave = get<BadgeRepository>().earnedOutsideSave,
                 streaks = get(),

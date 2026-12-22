@@ -43,7 +43,11 @@ class MainActivity : FragmentActivity() {
     // 실패도 취소 코드로 오고 까닭은 결과에 담겨 와 코드와 관계없이 넘김
     private val consent =
         registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-            get<AndroidDriveAuthorizer>().consentResult.finish(result.data)
+            get<AndroidDriveAuthorizer>().consent.result.finish(result.data)
+        }
+    private val driveConsent =
+        DriveConsentLauncher { intent ->
+            get<AndroidDriveAuthorizer>().consent.result.await { consent.launch(IntentSenderRequest.Builder(intent).build()) }
         }
 
     @Volatile private var insetsKnown = false
@@ -81,11 +85,7 @@ class MainActivity : FragmentActivity() {
                 get<LockRepository>().settings.map { it.enabled }.distinctUntilChanged().collect(recents::setEnabled)
             }
         }
-        val authorizer = get<AndroidDriveAuthorizer>()
-        authorizer.consent =
-            DriveConsentLauncher { intent ->
-                authorizer.consentResult.await { consent.launch(IntentSenderRequest.Builder(intent).build()) }
-            }
+        get<AndroidDriveAuthorizer>().consent.attach(driveConsent)
         setContent {
             DiaryApp()
             InsetsProbe { insetsKnown = true }
@@ -113,7 +113,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
-        get<AndroidDriveAuthorizer>().consent = null
+        get<AndroidDriveAuthorizer>().consent.detach(driveConsent)
         super.onDestroy()
     }
 

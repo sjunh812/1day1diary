@@ -20,8 +20,8 @@ class BadgeCopyTest(unittest.TestCase):
         home = resources("home", "values-ko")
         for kind, goals, title, action in [
             ("photos", [10], "사진 일기를 {}편 썼어요", "편 더 쓰면 배지를 받아요"),
-            ("favorites", [10], "즐겨찾기한 일기가 {}편이에요", "편 더 추가하면 배지를 받아요"),
-            ("places", [10], "장소 {}곳을 기록했어요", "곳 더 기록하면 배지를 받아요"),
+            ("favorites", [10], "즐겨찾기에 {}편을 담았어요", "편 더 담으면 배지를 받아요"),
+            ("places", [10], "서로 다른 {}곳을 기록했어요", "곳 더 기록하면 배지를 받아요"),
             ("entries", [10, 50, 100, 500, 1000], "일기를 {}편 썼어요", "편 더 쓰면 {:,}편 배지를 받아요"),
         ]:
             key = "home_badge_" + kind

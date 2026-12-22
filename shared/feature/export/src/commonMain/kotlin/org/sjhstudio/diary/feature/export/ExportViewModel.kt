@@ -309,14 +309,14 @@ class ExportViewModel(
                             }
 
                             is ExportProgress.Done -> {
-                                reveal?.cancel()
+                                reveal.cancel()
                                 made = progress
                                 shownFor?.join()
                                 _stage.value = ExportStage.Done(progress)
                             }
 
                             is ExportProgress.Failed -> {
-                                reveal?.cancel()
+                                reveal.cancel()
                                 shownFor?.join()
                                 _stage.value = ExportStage.Choosing
                                 _events.send(ExportEvent.Failed(progress.reason))

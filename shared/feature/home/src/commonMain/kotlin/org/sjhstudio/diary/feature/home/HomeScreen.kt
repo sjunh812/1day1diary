@@ -222,7 +222,7 @@ fun HomeRoute(
     val currentMonth = atTop && !favoritesOnly && !picking && shown == today.yearMonth
     val hintAllowed = currentMonth && tip == null && onListStyle != null && preferencesReady && rows.entryCount > 0
     LaunchedEffect(badgeHint, hintAllowed, listReady, onDismissHint) {
-        if (badgeHint != null && !hintAllowed && listReady) onDismissHint()
+        if (!hintAllowed && listReady) onDismissHint()
     }
     HomeScreen(
         // 맨 위 달을 알기 전에는 자리만 둠. 오늘 달을 먼저 보였다가 바꾸지 않게

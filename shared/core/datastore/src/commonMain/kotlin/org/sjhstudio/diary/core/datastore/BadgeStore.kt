@@ -25,10 +25,10 @@ import org.sjhstudio.diary.core.model.badge.mergeAchieved
  * 받은 배지는 `id|날짜,날짜` 한 줄씩. 모르는 id는 그대로 두고 읽지 못하는 날짜는 건너뜀
  */
 @Suppress("TooManyFunctions") // 받은 배지·진행 기록을 한 파일에 둠
-class BadgeStore(dataStore: DataStore<Preferences>) {
+class BadgeStore(dataStore: DataStore<Preferences>, hintHistory: DataStore<Preferences>) {
+    private val hints = OverlaidPreferences(hintHistory)
     private val store = OverlaidPreferences(dataStore)
 
-    // 홈 안내 이력만 바뀌면 배지 판정을 다시 하지 않음
     val state: Flow<BadgeState> = store.data.map { it.toState() }.distinctUntilChanged()
 
     suspend fun current(): BadgeState = state.first()
@@ -52,7 +52,7 @@ class BadgeStore(dataStore: DataStore<Preferences>) {
 
     /** 안내 이력은 기기에만 두고 백업과 복원에서 제외 */
     suspend fun eligibleHint(candidates: List<BadgeView>, since: Instant): BadgeView? {
-        val prefs = store.data.first()
+        val prefs = hints.data.first()
         val previous = prefs[PREVIOUS_HINT]
         if (previous != null && previous > since.toEpochMilliseconds()) return null
         val shown = prefs[SHOWN_HINTS].orEmpty()
@@ -62,7 +62,7 @@ class BadgeStore(dataStore: DataStore<Preferences>) {
     /** 같은 단계가 다시 그려지거나 저장을 재시도해도 한 번만 셈 */
     suspend fun hintShown(view: BadgeView, now: Instant) {
         val key = view.hintKey()
-        store.edit { prefs ->
+        hints.edit { prefs ->
             val shown = prefs[SHOWN_HINTS].orEmpty()
             if (key !in shown) {
                 prefs[SHOWN_HINTS] = shown + key

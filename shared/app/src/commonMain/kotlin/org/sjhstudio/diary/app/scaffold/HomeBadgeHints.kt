@@ -22,7 +22,18 @@ import org.sjhstudio.diary.core.ui.launchSafely
 class BadgeHintEvents(internal val badges: BadgeRepository) {
     private val saved = MutableStateFlow<BadgeBook?>(null)
 
-    internal val favorites = MutableSharedFlow<BadgeBook>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    // 잠금이나 화면 이동 전 시작한 쓰기는 뒤늦게 끝나도 안내하지 않는다.
+    private val turn = MutableStateFlow(Any())
+
+    internal class Favorite(val before: BadgeBook, val turn: Any)
+
+    internal fun invalidate() {
+        turn.value = Any()
+    }
+
+    internal fun current(favorite: Favorite): Boolean = favorite.turn === turn.value
+
+    internal val favorites = MutableSharedFlow<Favorite>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     internal fun takeSave(): BadgeBook? = saved.getAndUpdate { null }
 
@@ -35,9 +46,10 @@ class BadgeHintEvents(internal val badges: BadgeRepository) {
 
     internal fun entries(source: EntryRepository): EntryRepository = object : EntryRepository by source {
         override suspend fun toggleFavorite(id: String) {
+            val token = turn.value
             val before = badges.book.value
             source.toggleFavorite(id)
-            if (before != null) favorites.tryEmit(before)
+            if (before != null && turn.value === token) favorites.tryEmit(Favorite(before, token))
         }
     }
 }
@@ -53,9 +65,10 @@ internal class HomeBadgeHints(private val scope: CoroutineScope, private val eve
     init {
         if (events != null) {
             scope.launchSafely {
-                events.favorites.collect { before ->
+                events.favorites.collect { event ->
+                    if (!events.current(event)) return@collect
                     clear()
-                    lookUp(before, favorite = true)
+                    lookUp(event.before, favorite = true)
                 }
             }
         }
@@ -77,18 +90,13 @@ internal class HomeBadgeHints(private val scope: CoroutineScope, private val eve
         lookup = scope.launchSafely {
             // 쓰기가 끝났어도 DB 관찰 결과가 아직 도착하지 않았을 수 있다.
             val previous = before.badges.associate { it.badge to it.status.progress }
+            fun grew(next: BadgeView) = (!favorite || next.badge == Badge.FAVORITES) &&
+                next.status.progress > (previous[next.badge] ?: Int.MAX_VALUE)
+            // 일기 수와 사진 수는 별도로 갱신된다. 중간 집계만 보고 조회를 끝내지 않는다.
             val after = withTimeoutOrNull(BOOK_WAIT_MS) {
-                badges.book.first { book ->
-                    book == null || book.badges.any {
-                        (!favorite || it.badge == Badge.FAVORITES) && previous[it.badge] != it.status.progress
-                    }
-                }
+                badges.book.first { book -> book == null || book.nearby.any(::grew) }
             } ?: return@launchSafely
-            val candidates = after.nearby.filter { next ->
-                (!favorite || next.badge == Badge.FAVORITES) &&
-                    next.status.progress > (previous[next.badge] ?: Int.MAX_VALUE)
-            }
-            if (candidates.isEmpty()) return@launchSafely
+            val candidates = after.nearby.filter(::grew)
             val next = badges.eligibleHint(candidates) ?: return@launchSafely
             if (badges.book.value?.nearby?.contains(next) != true) return@launchSafely
             visible.value = next
@@ -105,6 +113,7 @@ internal class HomeBadgeHints(private val scope: CoroutineScope, private val eve
     }
 
     fun clear() {
+        events?.invalidate()
         lookup?.cancel()
         pending = null
         visible.value = null

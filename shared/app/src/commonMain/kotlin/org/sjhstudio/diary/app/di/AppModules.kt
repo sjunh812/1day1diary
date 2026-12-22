@@ -304,7 +304,7 @@ private val streakModule =
 /** 배지. 받은 배지는 기기 파일, 판정은 일기 DB로 */
 private val badgeModule =
     module {
-        single { BadgeStore(get<DataStoreFactory>().badges()) }
+        single { get<DataStoreFactory>().let { BadgeStore(it.badges(), it.badgeHints()) } }
         single<BadgeRepository> {
             DefaultBadgeRepository(
                 db = lazy { get<DiaryDatabase>() },

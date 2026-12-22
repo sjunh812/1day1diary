@@ -375,7 +375,7 @@ fun AppScaffold(
     val promptPending = homeTop != HomeTop.Empty || introPending || otherSheet
     val hintBlocked = promptPending || nav.tab != HomeKey || badgeToasts.isNotEmpty()
     LaunchedEffect(hint, hintBlocked) {
-        if (hint != null && hintBlocked) shell.badgeHints.clear()
+        if (hintBlocked) shell.badgeHints.clear()
     }
     if (showAds && homeClear) LaunchedEffect(shell) { shell.homeReady() }
     // 저장 없이 닿은 기념일(미래 일기, 복원)은 홈을 열 때 카드

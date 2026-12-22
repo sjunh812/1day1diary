@@ -51,7 +51,8 @@ class BadgeRepositoryTest {
     private val clock = TestClock(today.atStartOfDayIn(TimeZone.UTC) + 12.hours)
     private val db = memoryDatabase()
     private val prefs = InMemoryDataStore(emptyPreferences())
-    private val store = BadgeStore(prefs)
+    private val hints = InMemoryDataStore(emptyPreferences())
+    private val store = BadgeStore(prefs, hints)
 
     private val inUse = MutableStateFlow(emptySet<Badge>())
 
@@ -76,7 +77,7 @@ class BadgeRepositoryTest {
         val before = repo.backup()
         val entry = repo.book.filterNotNull().first().nearby.single()
         assertEquals(entry, repo.eligibleHint(listOf(entry)))
-        prefs.failWrites = true
+        hints.failWrites = true
         repo.hintShown(entry)
         assertNull(repo.eligibleHint(listOf(entry)))
         assertEquals(before, repo.backup())

@@ -264,6 +264,11 @@ class DiaryCollapsingHeaderState(initialFraction: Float = 0f) {
         offset = -keep * full
     }
 
+    fun snapToCollapsed() {
+        pendingFraction = 1f
+        offset = -height
+    }
+
     /** 탭을 다시 눌러 맨 위로 갈 때처럼 스크롤 없이 목록을 올릴 때 머리도 펼침 */
     suspend fun expand() {
         animate(offset, 0f) { value, _ -> offset = value }

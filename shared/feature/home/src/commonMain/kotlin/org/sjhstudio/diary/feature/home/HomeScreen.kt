@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
@@ -37,8 +38,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
@@ -150,27 +150,38 @@ fun HomeRoute(
     val list = rememberLazyListState()
     val grid = rememberLazyGridState()
     val header = rememberDiaryCollapsingHeaderState()
+    // 격자 첫 줄에 두 달이 섞이면 스크롤하기 전까지 고른 달을 표시
+    var pickedGridMonth by rememberSaveable(favoritesOnly) { mutableStateOf<String?>(null) }
+    LaunchedEffect(grid, style, pickedGridMonth) {
+        if (pickedGridMonth != null && style != null) {
+            if (style == ListStyle.PHOTO_GRID) snapshotFlow { grid.isScrollInProgress }.first { it }
+            pickedGridMonth = null
+        }
+    }
     OnTabReselected {
+        pickedGridMonth = null
         // 코드로 올리면 중첩 스크롤을 안 거쳐 머리가 접힌 채 남아 머리도 함께 펼침
         // 멀리서 부드럽게 올리면 수백 줄을 지나며 느리고 번쩍여, 첫 일기 줄로 바로 옮긴 뒤 짧게만 올림(Google 앱 방식)
         // 첫 줄은 늘 맨 위 달이라 올라가는 동안 제목에 다른 달이 끼지 않음
-        coroutineScope {
-            launch { header.expand() }
-            if (style == ListStyle.PHOTO_GRID) {
-                if (grid.firstVisibleItemIndex > RESELECT_JUMP) grid.scrollToItem(RESELECT_JUMP)
-                grid.animateScrollToItem(0)
-            } else {
-                if (list.firstVisibleItemIndex > RESELECT_JUMP) list.scrollToItem(RESELECT_JUMP)
-                list.animateScrollToItem(0)
-            }
+        if (style == ListStyle.PHOTO_GRID) {
+            if (grid.firstVisibleItemIndex > RESELECT_JUMP) grid.scrollToItem(RESELECT_JUMP)
+            grid.animateScrollToItem(0)
+        } else {
+            if (list.firstVisibleItemIndex > RESELECT_JUMP) list.scrollToItem(RESELECT_JUMP)
+            list.animateScrollToItem(0)
         }
+        // 목록이 맨 위에 닿기 전에 펼치면 앞줄과 큰 제목이 겹침
+        header.expand()
     }
     val dates = rememberDiaryDateFormat()
     val today = rememberToday()
     var picking by rememberSaveable { mutableStateOf(false) }
     // 스크롤마다 다시 그리지 않게 맨 위 줄의 달이 바뀔 때만 값이 바뀜
-    val shown by remember(rows, list, grid, monthCounts, today) {
+    val shown by remember(rows, list, grid, monthCounts, today, favoritesOnly) {
         derivedStateOf {
+            if (style == ListStyle.PHOTO_GRID) {
+                pickedGridMonth?.let { return@derivedStateOf YearMonth.parse(it) }
+            }
             val first = if (style == ListStyle.PHOTO_GRID) grid.firstVisibleItemIndex else list.firstVisibleItemIndex
             val position = (first - LIST_TOP_ITEMS).coerceAtLeast(0)
             val loaded = if (position < rows.itemCount) rows.peekRow(position)?.date else null
@@ -236,9 +247,16 @@ fun HomeRoute(
     )
     EntryMenuEvents(viewModel.menu, onMoveToTrash)
     LaunchedEffect(viewModel, style) {
-        viewModel.jumps.collect { position ->
+        viewModel.jumps.collect { (month, position) ->
+            // scrollToItem은 중첩 스크롤을 거치지 않아 큰 제목도 함께 접음
+            header.snapToCollapsed()
             val index = position + LIST_TOP_ITEMS
-            if (style == ListStyle.PHOTO_GRID) grid.scrollToItem(index) else list.scrollToItem(index)
+            if (style == ListStyle.PHOTO_GRID) {
+                grid.scrollToItem(index)
+                pickedGridMonth = month.toString()
+            } else {
+                list.scrollToItem(index)
+            }
         }
     }
     // 고를 달이 있어야 제목을 누를 수 있어 열렸으면 맨 위 달도 앎

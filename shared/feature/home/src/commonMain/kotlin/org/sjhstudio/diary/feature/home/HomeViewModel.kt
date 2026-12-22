@@ -155,16 +155,18 @@ class HomeViewModel(
         favorites.value = false
     }
 
-    private val _jumps = Channel<Int>(Channel.CONFLATED)
+    private val _jumps = Channel<MonthJump>(Channel.CONFLATED)
 
     /** 고른 달 첫 일기의 목록 위치. 화면이 받아 그 자리로 스크롤 */
-    val jumps: Flow<Int> = _jumps.receiveAsFlow()
+    internal val jumps: Flow<MonthJump> = _jumps.receiveAsFlow()
 
     /** 읽지 못하면 목록을 그대로 둠 */
     fun jumpTo(month: YearMonth) {
-        viewModelScope.launchSafely { _jumps.send(entries.positionOf(month, favoritesOnly.value)) }
+        viewModelScope.launchSafely { _jumps.send(MonthJump(month, entries.positionOf(month, favoritesOnly.value))) }
     }
 }
+
+internal data class MonthJump(val month: YearMonth, val position: Int)
 
 /** 홈 칩. [previous]가 있으면 그 숫자에서 [count]로 한 번 움직임 */
 data class StreakChip(val count: Int, val writtenToday: Boolean, val previous: Int? = null)

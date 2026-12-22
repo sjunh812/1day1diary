@@ -295,13 +295,7 @@ class PhotoFetcher(
         return DrivePhotos(onDrive, waiting + repairs.count { it.sha256 in onDrive }, pending.size - waiting)
     }
 
-    /** 받은 수와 깨져서 쓸 수 없던 수를 [tally]에 적음 */
-    suspend fun fetch(
-        tally: PhotoTally = PhotoTally(),
-        repairs: List<LocalPhotoRow> = emptyList(),
-        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
-    ): PhotoTally = fetch(look(repairs), tally, repairs, onProgress)
-
+    /** [look]에서 찾은 사진을 받고, 받은 수와 깨져서 쓸 수 없던 수를 [tally]에 적음 */
     suspend fun fetch(
         found: DrivePhotos,
         tally: PhotoTally,

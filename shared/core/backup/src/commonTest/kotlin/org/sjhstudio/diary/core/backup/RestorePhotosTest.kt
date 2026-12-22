@@ -270,6 +270,57 @@ class RestorePhotosTest {
         assertTrue(controller.lastPhotoRun!!.complete)
     }
 
+    private suspend fun notBackedUp() = b.db.backupDao().notBackedUp("sub-1").first().size
+
+    /** 드라이브에서 받은 사진은 이미 드라이브에 있어 "대기"가 아님 */
+    @Test
+    fun photos_received_from_the_drive_are_not_counted_as_waiting_for_a_backup() = runTest {
+        backedUp()
+        b.store.update { it.copy(accountKey = "sub-1") }
+
+        b.controller(backgroundScope).restoreLatest()
+
+        assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
+        assertEquals(0, notBackedUp())
+    }
+
+    /** 드라이브가 확인값을 주지 않은 사본은 다음 백업이 기기 파일과 대조한 뒤에 셈 */
+    @Test
+    fun photos_without_a_drive_checksum_still_wait_for_a_backup() = runTest {
+        drive.omitSha256 = true
+        backedUp()
+        b.store.update { it.copy(accountKey = "sub-1") }
+
+        b.controller(backgroundScope).restoreLatest()
+
+        assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
+        assertEquals(2, notBackedUp())
+    }
+
+    @Test
+    fun photos_received_after_a_cut_are_not_counted_as_waiting_for_a_backup() = runTest {
+        cutDriveRestore(backgroundScope)
+
+        b.controller(backgroundScope).resumePhotos()
+
+        assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
+        assertEquals(0, notBackedUp())
+    }
+
+    /** 파일에서 꺼낸 사진은 드라이브에 없을 수 있음 */
+    @Test
+    fun photos_from_a_file_still_wait_for_a_backup() = runTest {
+        val zip = export()
+        b.store.update { it.copy(accountKey = "sub-1") }
+        val controller = b.controller(backgroundScope)
+        assertIs<RestorePreparation.Ready>(controller.pick(zip))
+
+        controller.merge()
+
+        assertEquals(2, assertIs<RestoreState.Done>(controller.finished()).result.photosRestored)
+        assertEquals(2, notBackedUp())
+    }
+
     @Test
     fun a_photo_gone_from_the_drive_is_not_called_finished_and_is_not_waited_for() = runTest {
         backedUp()

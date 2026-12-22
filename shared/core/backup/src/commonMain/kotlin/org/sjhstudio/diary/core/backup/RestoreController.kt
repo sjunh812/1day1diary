@@ -607,7 +607,7 @@ class RestoreController(
                         if (zip != null) {
                             fetcher.value.fetchFrom(zip, tally, repairs, progress)
                         } else {
-                            fetcher.value.fetch(tally, repairs, progress)
+                            fetcher.value.fetch(lookOnDrive(repairs), tally, repairs, progress)
                         }
                     }
                     // 다 꺼냈을 때만 지움
@@ -634,6 +634,19 @@ class RestoreController(
                 lockWasOn = ready.manifest.settings.lockEnabled && !lockOnHere(),
                 photosStop = stop
             )
+        }
+
+        /**
+         * 받을 사진을 드라이브에서 찾고, 드라이브에 있는 사진을 백업된 사진으로 적음
+         * 적지 않으면 방금 드라이브에서 받은 사진을 다음 백업까지 "대기"로 셈
+         */
+        suspend fun lookOnDrive(repairs: List<LocalPhotoRow> = emptyList()): DrivePhotos {
+            val account = store.current().accountKey
+            val found = fetcher.value.look(repairs)
+            // 확인값이 없는 사본은 내용을 몰라 백업된 사진으로 적지 않음
+            val verified = found.files.values.mapNotNull { copies -> copies.firstOrNull { it.sha256 != null } }
+            if (account != null) quietly { db.value.backupDao().confirmListed(account, verified, clock.now()) }
+            return found
         }
 
         /**
@@ -783,7 +796,7 @@ class RestoreController(
             val tally = PhotoTally()
             val stop =
                 photos.receiving(PhotoStop.NETWORK) {
-                    val found = fetcher.value.look()
+                    val found = photos.lookOnDrive()
                     if (found.reachable > 0) {
                         photos.watchingPhotos(found.reachable, tally) { watch -> fetcher.value.fetch(found, tally, emptyList(), watch) }
                     } else {

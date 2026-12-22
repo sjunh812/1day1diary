@@ -401,11 +401,7 @@ class BackupRunner(
             // 드라이브가 원본
             // 표에는 있는데 드라이브에 없어진 사진은 잊고 다시 올림
             dao.forget(account.key, dao.confirmed(account.key).map { it.sha256 }.filter { it !in driveHashes })
-            dao.confirm(
-                onDrive.map {
-                    BackupMediaEntity(account.key, it.name.substringBefore('.'), it.id, it.size ?: 0, now.toEpochMilliseconds())
-                }
-            )
+            dao.confirmListed(account.key, onDrive, now)
 
             val present = driveHashes - drive.reclaim((local + pending).mapNotNullTo(HashSet()) { driveHashes[it.sha256] })
             val missing = local.filter { it.sha256 !in present && it.fileName != null }

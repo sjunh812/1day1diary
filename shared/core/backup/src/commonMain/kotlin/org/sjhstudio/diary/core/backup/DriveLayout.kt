@@ -1,7 +1,10 @@
 package org.sjhstudio.diary.core.backup
 
+import kotlin.time.Instant
 import okio.FileSystem
 import okio.Path
+import org.sjhstudio.diary.core.database.BackupMediaEntity
+import org.sjhstudio.diary.core.database.BackupPhotoQueries
 import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.drive.DriveException
 import org.sjhstudio.diary.core.drive.DriveFile
@@ -89,3 +92,8 @@ fun snapshotBaseName(localTime: String, deviceName: String, deviceId: String): S
 private const val MAX_DEVICE_CHARS = 40
 
 private const val DEVICE_ID_PREFIX_LENGTH = 4
+
+/** 드라이브 목록에서 본 사진을 [accountKey]에 백업된 사진으로 적음 */
+internal suspend fun BackupPhotoQueries.confirmListed(accountKey: String, photos: Collection<DriveFile>, now: Instant) = confirm(
+    photos.map { BackupMediaEntity(accountKey, it.name.substringBefore('.'), it.id, it.size ?: 0, now.toEpochMilliseconds()) }
+)

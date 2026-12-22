@@ -310,3 +310,7 @@ internal class JammedFiles(base: FileSystem, var jam: (Path) -> Boolean = { fals
         return super.sink(file, mustCreate)
     }
 }
+
+/** 드라이브에서 찾은 대기 사진을 모두 받음 */
+internal suspend fun PhotoFetcher.fetch(onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }) =
+    fetch(look(), PhotoTally(), emptyList(), onProgress)

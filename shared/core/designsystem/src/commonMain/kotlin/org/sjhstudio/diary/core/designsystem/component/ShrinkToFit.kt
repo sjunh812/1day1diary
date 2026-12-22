@@ -4,9 +4,11 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 
 /**
@@ -31,6 +33,12 @@ private data class ShrinkToFit(private val full: TextUnit, private val minScale:
 
 private fun TextLayoutResult.overflowed(): Boolean = didOverflowWidth || didOverflowHeight || splitsWord() ||
     (layoutInput.overflow == TextOverflow.Ellipsis && lineCount > 0 && isLineEllipsized(lineCount - 1))
+
+/** [width] 안에서 [maxLines]줄을 넘지 않고 낱말 중간에서도 끊기지 않음 */
+fun TextMeasurer.fitsWords(text: String, style: TextStyle, width: Int, maxLines: Int, direction: LayoutDirection): Boolean =
+    measure(text, style, maxLines = maxLines, constraints = Constraints(maxWidth = width.coerceAtLeast(0)), layoutDirection = direction)
+        // Android는 넘친 줄을 세지 않아 끊긴 자리가 보이지 않음
+        .run { !hasVisualOverflow && !splitsWord() }
 
 /** 줄이 낱말 안에서 바뀜. iOS는 띄어쓰기 없는 글의 최소 폭을 글 전체로 재어 폭 대신 줄 끝을 봄 */
 internal fun TextLayoutResult.splitsWord(): Boolean {

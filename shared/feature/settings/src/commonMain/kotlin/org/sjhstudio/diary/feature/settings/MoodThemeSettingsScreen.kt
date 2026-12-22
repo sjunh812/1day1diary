@@ -2,6 +2,7 @@ package org.sjhstudio.diary.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -19,7 +20,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
@@ -34,11 +39,15 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryTag
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
+import org.sjhstudio.diary.core.designsystem.component.fitsWords
+import org.sjhstudio.diary.core.designsystem.component.plusChipWidth
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
+import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.MoodLook
 import org.sjhstudio.diary.core.model.MoodTheme
@@ -89,20 +98,20 @@ fun MoodThemeSettingsScreen(
     DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.settings_mood_theme), onBack = onBack)
     }, modifier = modifier) { top ->
-        Column(
-            Modifier
-                .widthIn(max = DiaryWriteSize.settingsMax)
-                .fillMaxWidth()
-                .diaryPageScroll(top)
-                .padding(top = DiarySpacing.x5, bottom = DiarySpacing.x2)
-                .selectableGroup()
-        ) {
-            for (theme in MoodTheme.entries) {
-                val locked = theme.plus && canPlus == false
-                MoodThemeRow(theme, look, selected = shown == theme, locked = locked) {
-                    if (!theme.plus || canPlus != null) preview = theme.id
+        BoxWithConstraints(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth(), propagateMinConstraints = true) {
+            val facesBelow = !namesFitBesideFaces(maxWidth, canPlus)
+            Column(
+                Modifier
+                    .diaryPageScroll(top)
+                    .padding(top = DiarySpacing.x5, bottom = DiarySpacing.x2)
+                    .selectableGroup()
+            ) {
+                for (theme in MoodTheme.entries) {
+                    MoodThemeRow(theme, look, selected = shown == theme, locked = theme.lockedFor(canPlus), facesBelow = facesBelow) {
+                        if (!theme.plus || canPlus != null) preview = theme.id
+                    }
+                    if (theme == shown) ThemeOptions(theme, look, onSticker, onClayLook)
                 }
-                if (theme == shown) ThemeOptions(theme, look, onSticker, onClayLook)
             }
         }
     }
@@ -127,8 +136,7 @@ fun MoodThemeSettingsScreen(
 /** 고른 테마에 딸린 설정. 위 테마 이름 글줄에 맞춰 들여 어느 테마 것인지 읽힘 */
 @Composable
 private fun ThemeOptions(theme: MoodTheme, look: MoodLook, onSticker: (Boolean) -> Unit, onClayLook: () -> Unit) {
-    // 고름 표시 24 + 사이 12
-    val indent = Modifier.padding(start = DiaryIconSize.i24 + DiarySpacing.x3)
+    val indent = Modifier.padding(start = NAME_START)
     when (theme) {
         MoodTheme.SHAPE ->
             DiarySettingsSwitchRow(
@@ -160,7 +168,7 @@ internal fun MoodThemePreviewSheet(
     onPlus: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val locked = theme.plus && canPlus == false
+    val locked = theme.lockedFor(canPlus)
     val current = theme == look.shownTheme(canPlus == true)
     DiaryBottomSheet(
         onDismiss = onDismiss,
@@ -224,9 +232,37 @@ private fun MoodThemeFaces(modifier: Modifier = Modifier) {
 private const val PREVIEW_COLUMNS = 5
 private val PREVIEW_GAP = DiarySpacing.x3
 
-/** 테마 줄: 고름 표시, 이름(Plus 칩), 오른쪽 그 테마로 그린 얼굴 다섯 */
+/** 고름 표시 24 + 사이 12 */
+private val NAME_START = DiaryIconSize.i24 + DiarySpacing.x3
+
+private const val NAME_MAX_LINES = 2
+
+/**
+ * 모든 테마 이름이 얼굴 옆에서 두 줄 안에, 낱말 중간에서 끊기지 않고 들어가는지
+ * 하나라도 안 들어가면 목록 전체의 얼굴을 이름 아래로 내림. 줄마다 다르면 들쭉날쭉함
+ */
 @Composable
-private fun MoodThemeRow(theme: MoodTheme, look: MoodLook, selected: Boolean, locked: Boolean, onClick: () -> Unit) {
+private fun namesFitBesideFaces(width: Dp, canPlus: Boolean?): Boolean {
+    val measurer = rememberTextMeasurer(cacheSize = MoodTheme.entries.size)
+    // 고른 줄이 바뀌어도 자리가 그대로이게 굵은 글자로 잼
+    val style = DiaryTheme.typography.bodyStrong
+    val chip = plusChipWidth(stringResource(Res.string.plus_badge)) + DiarySpacing.x2
+    val room = width - LocalScreenGutter.current * 2 - NAME_START - DiarySpacing.x3 - FACES_WIDTH
+    val direction = LocalLayoutDirection.current
+    val names = MoodTheme.entries.associateWith { stringResource(it.label()) }
+    return with(LocalDensity.current) {
+        names.all { (theme, name) ->
+            val nameRoom = if (theme.lockedFor(canPlus)) room - chip else room
+            measurer.fitsWords(name, style, nameRoom.roundToPx(), NAME_MAX_LINES, direction)
+        }
+    }
+}
+
+private fun MoodTheme.lockedFor(canPlus: Boolean?): Boolean = plus && canPlus == false
+
+/** 테마 줄: 고름 표시, 이름(Plus 칩), 그 테마로 그린 얼굴 다섯. 얼굴은 오른쪽, [facesBelow]면 이름 아래 */
+@Composable
+private fun MoodThemeRow(theme: MoodTheme, look: MoodLook, selected: Boolean, locked: Boolean, facesBelow: Boolean, onClick: () -> Unit) {
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography
     val name = stringResource(theme.label())
@@ -238,30 +274,43 @@ private fun MoodThemeRow(theme: MoodTheme, look: MoodLook, selected: Boolean, lo
         title = {
             Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3), verticalAlignment = Alignment.CenterVertically) {
                 ChoiceMark(selected)
-                Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2), verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(
-                        name,
-                        Modifier.weight(1f, fill = false),
-                        style = (if (selected) typography.bodyStrong else typography.body).copy(color = colors.textPrimary),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (locked) DiaryPlusChip(plus)
+                Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2), verticalAlignment = Alignment.CenterVertically) {
+                        val style = (if (selected) typography.bodyStrong else typography.body).copy(color = colors.textPrimary)
+                        BasicText(
+                            name,
+                            Modifier.weight(1f, fill = false),
+                            style = style,
+                            maxLines = NAME_MAX_LINES,
+                            overflow = TextOverflow.Ellipsis,
+                            autoSize = shrinkToFit(style)
+                        )
+                        if (locked) DiaryPlusChip(plus)
+                    }
+                    if (facesBelow) SampleFaces(theme, look)
                 }
             }
         },
-        trailing = {
-            // 그 테마로 그림. 앱 전체 테마와 상관없이 이 줄 안에서만
-            // 그림끼리 보이는 간격 4(Figma 테마 줄)
-            val face = DiaryWriteSize.moodThemeFace
-            CompositionLocalProvider(LocalMoodLook provides ShownMoodLook(theme, look.sticker, look.hair, look.skin, look.glasses)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1 + moodArtBleed(face) * 2)) {
-                    for (mood in SAMPLE_MOODS) MoodFace(mood, face)
-                }
-            }
-        }
+        trailing = { if (!facesBelow) SampleFaces(theme, look) }
     )
 }
+
+/** 앱 전체 테마와 상관없이 [theme]로 그린 얼굴 다섯 */
+@Composable
+private fun SampleFaces(theme: MoodTheme, look: MoodLook) {
+    CompositionLocalProvider(LocalMoodLook provides ShownMoodLook(theme, look.sticker, look.hair, look.skin, look.glasses)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(FACE_GAP)) {
+            for (mood in SAMPLE_MOODS) MoodFace(mood, DiaryWriteSize.moodThemeFace)
+        }
+    }
+}
+
+/** 테마 줄과 클레이 꾸미기 미리보기에 그리는 기분 다섯 */
+internal val SAMPLE_MOODS = listOf(Mood.GOOD, Mood.LAUGH, Mood.COOL, Mood.SAD, Mood.ANGRY)
+
+/** 그림끼리 보이는 간격 4(Figma 테마 줄) */
+private val FACE_GAP = DiarySpacing.x1 + moodArtBleed(DiaryWriteSize.moodThemeFace) * 2
+private val FACES_WIDTH = DiaryWriteSize.moodThemeFace * SAMPLE_MOODS.size + FACE_GAP * (SAMPLE_MOODS.size - 1)
 
 /**
  * 고름 표시(TDS Checkbox.Line, SEED Checkbox ghost)
@@ -281,9 +330,6 @@ private fun ChoiceMark(selected: Boolean) {
         )
     }
 }
-
-/** 테마 줄과 클레이 꾸미기 미리보기에 그리는 기분 다섯 */
-internal val SAMPLE_MOODS = listOf(Mood.GOOD, Mood.LAUGH, Mood.COOL, Mood.SAD, Mood.ANGRY)
 
 internal fun MoodTheme.label(): StringResource = when (this) {
     MoodTheme.BASIC -> Res.string.mood_theme_basic

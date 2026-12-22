@@ -116,8 +116,8 @@ internal expect fun ImageRequest.Builder.readablePixels(): ImageRequest.Builder
 /** Coil 그림을 Compose 비트맵으로. 줄여 그릴 때 밉맵을 씀 */
 internal expect fun CoilImage.toBadgeBitmap(): ImageBitmap
 
-/** 못 받은 배지: 채도 0. 불투명 40%는 그리는 곳에서 */
-val LockedBadgeFilter: ColorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+/** 못 받은 배지: 채도 0. 불투명 40%는 그리는 곳에서. iOS 필터는 Compose 화면이 열린 뒤에만 만들 수 있어 처음 그릴 때 만듦 */
+val LockedBadgeFilter: ColorFilter by lazy { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
 
 const val LOCKED_BADGE_ALPHA = 0.4f
 

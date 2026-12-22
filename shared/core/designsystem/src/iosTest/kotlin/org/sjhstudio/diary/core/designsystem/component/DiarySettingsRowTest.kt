@@ -3,6 +3,7 @@ package org.sjhstudio.diary.core.designsystem.component
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -153,6 +154,31 @@ class DiarySettingsRowTest {
             val side = value.getUnclippedBoundsInRoot()
             assertTrue(side.left >= name.right || side.top >= name.bottom, "폭 $step: 이름과 값이 겹치면 안 됨")
         }
+    }
+
+    // iOS는 화면을 다시 만들지 않고 글자 배율만 바꿈
+    @Test
+    fun row_follows_text_size_changed_while_open() = runComposeUiTest {
+        val fontScale = mutableFloatStateOf(1f)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale.floatValue)) {
+                DiaryTheme(darkTheme = false) {
+                    Column(Modifier.width(width)) { DiarySettingsRow("Theme", onClick = {}, value = "Lavender · System default") }
+                }
+            }
+        }
+        val title = onNodeWithText("Theme", useUnmergedTree = true)
+        val value = onNodeWithText("Lavender · System default", useUnmergedTree = true)
+        val before = title.getUnclippedBoundsInRoot() to value.getUnclippedBoundsInRoot()
+
+        fontScale.floatValue = 2f
+        waitForIdle()
+        assertTrue(value.getUnclippedBoundsInRoot().top >= title.getUnclippedBoundsInRoot().bottom, "커지면 값이 이름 아래로 내려가야 함")
+        assertFalse(value.layout().hasVisualOverflow, "커진 값이 잘리면 안 됨")
+
+        fontScale.floatValue = 1f
+        waitForIdle()
+        assertEquals(before, title.getUnclippedBoundsInRoot() to value.getUnclippedBoundsInRoot(), "되돌리면 처음 배치로 돌아와야 함")
     }
 
     private fun SemanticsNodeInteraction.layout(): TextLayoutResult {

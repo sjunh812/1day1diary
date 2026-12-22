@@ -55,7 +55,7 @@ All work follows the [constitution](.specify/memory/constitution.md). In short:
 
 | Area | Used |
 | --- | --- |
-| Language and UI | Kotlin 2.4, Compose Multiplatform 1.12 |
+| Language and UI | Kotlin 2.4, Compose Multiplatform 1.13 |
 | Architecture | Koin 4, Navigation 3, `build-logic` convention plugins |
 | Data | Room 3 + `BundledSQLiteDriver` (FTS5, `VACUUM INTO`), DataStore, Paging |
 | Editor and media | compose-rich-editor, Coil 3, FileKit, Compottie (Lottie) |

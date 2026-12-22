@@ -67,7 +67,7 @@ Day One 등), 일기 기능은 국내외 일기 앱이다. 공식 문서, 스토
 
 ## 아키텍처
 
-- Compose Multiplatform, Android + iOS. 오발있 저장소와 같은 축(Kotlin 2.4, CMP 1.12, AGP 9.3, Koin 4, Navigation 3,
+- Compose Multiplatform, Android + iOS. 오발있 저장소와 같은 축(Kotlin 2.4, CMP 1.13, AGP 9.3, Koin 4, Navigation 3,
   `build-logic` convention plugin)을 써서 두 프로젝트의 지식을 나눠 쓴다.
 - 모듈: `composeApp`(안드로이드 앱), `iosApp`(Xcode 프로젝트), `shared/app`(화면 전환 뼈대),
   `shared/core/{model,database,datastore,data,backup,drive,migration,weather,export,designsystem,ui,platform,testing}`, `shared/feature/*`, `benchmarks`.

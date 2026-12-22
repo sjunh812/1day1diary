@@ -16,6 +16,7 @@ import org.sjhstudio.diary.buildlogic.int
 import org.sjhstudio.diary.buildlogic.jvmTarget
 import org.sjhstudio.diary.buildlogic.library
 import org.sjhstudio.diary.buildlogic.libs
+import org.sjhstudio.diary.buildlogic.useCatalog
 
 // shared 아래 모든 모듈용
 // AGP 9부터 KMP 공유 모듈은 com.android.library 대신 com.android.kotlin.multiplatform.library 사용
@@ -26,7 +27,6 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
         pluginManager.apply("com.android.lint")
 
         val moduleNamespace = diaryNamespace
-        val compileSdkVersion = libs.int("androidCompileSdk")
         val minSdkVersion = libs.int("androidMinSdk")
         val jvmTargetVersion = libs.jvmTarget
 
@@ -35,7 +35,7 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
                 .extensions
                 .configure(KotlinMultiplatformAndroidLibraryExtension::class.java) {
                     namespace = moduleNamespace
-                    compileSdk = compileSdkVersion
+                    compileSdk { useCatalog(libs) }
                     minSdk = minSdkVersion
                     // 이 플러그인은 단위 시험이 opt-in
                     // 켜지 않으면 androidHostTest가 생기지 않음

@@ -9,14 +9,14 @@ firebaseCrashlyticsPlugin = "3.0.8"
 googleServices = "4.5.0"
 kotlin = "2.4.21"
 ksp = "2.3.12"
-composeMultiplatform = "1.12.2"
-# CMP 1.12부터 material3가 따로 버전을 갖는다.
-composeMaterial3 = "1.9.0"
+composeMultiplatform = "1.13.0"
+# CMP 1.12부터 material3가 따로 버전을 갖는다. richEditor가 1.12.0-alpha03을 요구해 그보다 높은 정식판을 쓴다.
+composeMaterial3 = "1.13.0"
 jvmTarget = "17"
 
-# 최신 androidx와 CMP 1.12가 컴파일 SDK 37을 요구한다.
+# CMP 1.13과 haze 2.3이 컴파일 SDK 37.1을 요구한다.
 # 타깃은 Play 요구(2026-08-31부터 36)에 맞춰 36으로 둔다. 37 동작 변경은 따로 확인한 뒤 올린다.
-androidCompileSdk = "37"
+androidCompileSdk = "37.1"
 androidTargetSdk = "36"
 # 출시 AAB에 네이티브 기호 표를 넣을 때 쓰는 NDK. 고정하지 않으면 AGP 기본 판을 찾다 없으면 조용히 건너뜀. CI 출시 빌드가 이 판을 설치함
 androidNdk = "28.1.13356709"
@@ -54,8 +54,8 @@ androidxTestRunner = "1.7.0"
 desugarJdkLibs = "2.1.5"
 androidxUiautomator = "2.4.0"
 coil = "3.6.3"
-haze = "2.2.0"
-compottie = "2.3.3"
+haze = "2.3.0"
+compottie = "2.4.0"
 playServicesAds = "25.5.0"
 # 광고 동의 창(EEA·영국·스위스). 무료
 userMessagingPlatform = "4.0.0"

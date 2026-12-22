@@ -50,4 +50,28 @@ final class BadgeFlow: DeviceTestCase {
             tapIfExists("뒤로 가기")
         }
     }
+
+    /** 새 배지가 있을 때 칩 모서리 점. 다크·큰 글자를 먼저 보고, 모음을 열면 칩과 탭 점이 사라지는지 봄 */
+    func testChipNews() {
+        XCUIDevice.shared.appearance = .dark
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+        tapContains("돌아보기")
+        sleep(2)
+        shot("chip-dark-large")
+        app.terminate()
+
+        XCUIDevice.shared.appearance = .light
+        app.launchArguments = []
+        app.launch()
+        tapContains("돌아보기")
+        sleep(2)
+        shot("chip-news")
+        tapContains("모은 배지")
+        sleep(2)
+        shot("collection")
+        tap("뒤로 가기")
+        sleep(2)
+        shot("chip-cleared")
+    }
 }

@@ -123,6 +123,7 @@
     <string name="restore_wait_now">Jetzt laden</string>
     <string name="restore_wait_pick">Datei wählen</string>
     <string name="restore_note_missing_body">Die geladenen Dateien stimmten nicht überein, daher sind sie als nicht gefunden markiert.</string>
+    <string name="restore_note_unrepaired_body">Die Dateien auf diesem Gerät fehlen oder sind beschädigt und konnten nicht aus dem Backup geholt werden. Stell dasselbe Backup wieder her, um es noch einmal zu versuchen.</string>
     <string name="restore_lock_title">Sperre neu einrichten</string>
     <string name="restore_lock_body">Beim Sichern war die Sperre an. Codes werden nicht gesichert.</string>
     <string name="restore_lock_action">Einrichten</string>
@@ -152,6 +153,7 @@
     <plurals name="restore_note_original"><item quantity="one">%1$s Foto auf dem ursprünglichen Gerät</item><item quantity="other">%1$s Fotos auf dem ursprünglichen Gerät</item></plurals>
     <plurals name="restore_note_pending"><item quantity="one">%1$s Foto noch zu laden</item><item quantity="other">%1$s Fotos noch zu laden</item></plurals>
     <plurals name="restore_note_missing"><item quantity="one">%1$s Foto konnte nicht geprüft werden</item><item quantity="other">%1$s Fotos konnten nicht geprüft werden</item></plurals>
+    <plurals name="restore_note_unrepaired"><item quantity="one">%1$s Foto konnte nicht repariert werden</item><item quantity="other">%1$s Fotos konnten nicht repariert werden</item></plurals>
     <plurals name="restore_not_in_backup"><item quantity="one">%1$s Foto ist nicht in diesem Backup. Es ist auf dem ursprünglichen Gerät.</item><item quantity="other">%1$s Fotos sind nicht in diesem Backup. Sie sind auf dem ursprünglichen Gerät.</item></plurals>
     <string name="restore_group_legacy">Backups der vorherigen Version</string>
     <string name="restore_legacy_row">Aus der vorherigen Version · Ohne Fotos</string>

@@ -122,6 +122,7 @@
     <string name="restore_wait_now">Télécharger</string>
     <string name="restore_wait_pick">Choisir</string>
     <string name="restore_note_missing_body">Les fichiers téléchargés ne correspondaient pas, ils sont donc signalés comme introuvables.</string>
+    <string name="restore_note_unrepaired_body">Les fichiers sur cet appareil sont manquants ou endommagés et n’ont pas pu être récupérés depuis la sauvegarde. Restaurez la même sauvegarde pour réessayer.</string>
     <string name="restore_lock_title">Réactivez le verrouillage</string>
     <string name="restore_lock_body">Le verrouillage était activé lors de cette sauvegarde. Les codes ne sont pas sauvegardés.</string>
     <string name="restore_lock_action">Configurer</string>
@@ -151,6 +152,7 @@
     <plurals name="restore_note_original"><item quantity="one">%1$s photo sur l’appareil d’origine</item><item quantity="other">%1$s photos sur l’appareil d’origine</item></plurals>
     <plurals name="restore_note_pending"><item quantity="one">%1$s photo encore à télécharger</item><item quantity="other">%1$s photos encore à télécharger</item></plurals>
     <plurals name="restore_note_missing"><item quantity="one">%1$s photo non vérifiée</item><item quantity="other">%1$s photos non vérifiées</item></plurals>
+    <plurals name="restore_note_unrepaired"><item quantity="one">%1$s photo n’a pas pu être réparée</item><item quantity="other">%1$s photos n’ont pas pu être réparées</item></plurals>
     <plurals name="restore_not_in_backup"><item quantity="one">%1$s photo n’est pas dans cette sauvegarde. Elle est sur l’appareil d’origine.</item><item quantity="other">%1$s photos ne sont pas dans cette sauvegarde. Elles sont sur l’appareil d’origine.</item></plurals>
     <string name="restore_group_legacy">Sauvegardes de l’ancienne version</string>
     <string name="restore_legacy_row">De l’ancienne version · Sans photos</string>

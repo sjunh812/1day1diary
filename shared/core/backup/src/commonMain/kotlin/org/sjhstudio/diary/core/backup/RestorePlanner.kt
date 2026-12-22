@@ -29,6 +29,7 @@ import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.RestorePreview
 import org.sjhstudio.diary.core.platform.FreeSpace
+import org.sjhstudio.diary.core.platform.isIntact
 
 /**
  * 받은 스냅샷이 목록 파일과 맞지 않음
@@ -246,9 +247,19 @@ class NoRoomForPhotos : Exception("no room for photos")
  * 사진 받기 한 번의 숫자
  * 중간에 멈춰도 그때까지의 값이 남음
  * [notThere]는 백업에 없어 다시 시도해도 받을 수 없는 장수
- * 고치지 못한 손상 사진은 원래 파일 그대로라 어디에도 세지 않음
+ * 고치지 못한 손상 사진은 원래 파일 그대로라 이 셋에 세지 않고 [unrepaired]로 따로 집계
  */
-data class PhotoTally(var fetched: Int = 0, var broken: Int = 0, var notThere: Int = 0)
+data class PhotoTally(var fetched: Int = 0, var broken: Int = 0, var notThere: Int = 0) {
+    private val arrived = HashSet<String>()
+
+    internal fun fetched(photo: LocalPhotoRow) {
+        fetched++
+        photo.fileName?.let(arrived::add)
+    }
+
+    /** [repairs] 가운데 새 파일로 바꾸지 못한 장수 */
+    fun unrepaired(repairs: List<LocalPhotoRow>): Int = repairs.count { it.fileName !in arrived }
+}
 
 /**
  * 드라이브에서 찾아본 대기 사진과 고칠 사진
@@ -363,15 +374,16 @@ class PhotoFetcher(
                 .distinctBy { it.row.fileName ?: it.row.sha256 }
         fileSystem.createDirectories(workDir)
         fileSystem.createDirectories(mediaDir)
-        val results = Channel<Settled>(Channel.UNLIMITED)
+        val results = Channel<Pair<LocalPhotoRow, Settled>>(Channel.UNLIMITED)
         val gate = Semaphore(parallel)
         return coroutineScope {
             waiting.forEach { photo ->
-                launch(io) { gate.withPermit { results.send(settleOne(photo, copy)) } }
+                launch(io) { gate.withPermit { results.send(photo.row to settleOne(photo, copy)) } }
             }
             repeat(waiting.size) { index ->
-                when (results.receive()) {
-                    Settled.FETCHED -> tally.fetched++
+                val (photo, settled) = results.receive()
+                when (settled) {
+                    Settled.FETCHED -> tally.fetched(photo)
                     Settled.BROKEN -> tally.broken++
                     Settled.STILL_WAITING -> tally.notThere++
                     Settled.KEPT -> Unit

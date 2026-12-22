@@ -14,6 +14,7 @@ import org.sjhstudio.diary.core.database.MergeMarkEntity
 import org.sjhstudio.diary.core.database.SyncBaseEntity
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.TRASH_KEEP_DAYS
+import org.sjhstudio.diary.core.platform.isIntact
 
 /**
  * 합치기 계획

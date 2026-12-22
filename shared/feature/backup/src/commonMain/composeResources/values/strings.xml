@@ -123,6 +123,7 @@
     <string name="restore_wait_now">Download now</string>
     <string name="restore_wait_pick">Pick file</string>
     <string name="restore_note_missing_body">The downloaded files didn't match, so they're marked as not found.</string>
+    <string name="restore_note_unrepaired_body">The files on this device are missing or damaged, and the backup couldn't replace them. Restore the same backup to try again.</string>
     <string name="restore_lock_title">Set your lock again</string>
     <string name="restore_lock_body">The lock was on when this was backed up. Passcodes aren't backed up.</string>
     <string name="restore_lock_action">Set up</string>
@@ -152,6 +153,7 @@
     <plurals name="restore_note_original"><item quantity="one">%1$s photo on the original device</item><item quantity="other">%1$s photos on the original device</item></plurals>
     <plurals name="restore_note_pending"><item quantity="one">%1$s photo still to download</item><item quantity="other">%1$s photos still to download</item></plurals>
     <plurals name="restore_note_missing"><item quantity="one">%1$s photo couldn't be verified</item><item quantity="other">%1$s photos couldn't be verified</item></plurals>
+    <plurals name="restore_note_unrepaired"><item quantity="one">%1$s photo couldn't be repaired</item><item quantity="other">%1$s photos couldn't be repaired</item></plurals>
     <plurals name="restore_not_in_backup"><item quantity="one">%1$s photo isn't in this backup. It's on the original device.</item><item quantity="other">%1$s photos aren't in this backup. They're on the original device.</item></plurals>
     <string name="restore_group_legacy">Previous version backups</string>
     <string name="restore_legacy_row">From the previous version · No photos</string>

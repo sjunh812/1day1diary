@@ -120,6 +120,7 @@
     <string name="restore_wait_now">今すぐダウンロード</string>
     <string name="restore_wait_pick">ファイルを選ぶ</string>
     <string name="restore_note_missing_body">ダウンロードしたファイルが異なるため、見つからない写真として残しました。</string>
+    <string name="restore_note_unrepaired_body">このデバイスの写真ファイルが見つからないか破損していて、バックアップからも取り込めませんでした。同じバックアップを復元すると、もう一度試します。</string>
     <string name="restore_lock_title">ロックを設定し直してください</string>
     <string name="restore_lock_body">バックアップしたデバイスでロックを使っていました。パスコードはバックアップされません。</string>
     <string name="restore_lock_action">設定する</string>
@@ -149,6 +150,7 @@
     <plurals name="restore_note_original"><item quantity="other">元のデバイスにある写真%1$s枚</item></plurals>
     <plurals name="restore_note_pending"><item quantity="other">まだダウンロードしていない写真%1$s枚</item></plurals>
     <plurals name="restore_note_missing"><item quantity="other">確認できなかった写真%1$s枚</item></plurals>
+    <plurals name="restore_note_unrepaired"><item quantity="other">修復できなかった写真%1$s枚</item></plurals>
     <plurals name="restore_not_in_backup"><item quantity="other">写真%1$s枚はこのバックアップにありません。元のデバイスにあります。</item></plurals>
     <string name="restore_group_legacy">以前のアプリのバックアップ</string>
     <string name="restore_legacy_row">以前のアプリのバックアップ・写真なし</string>

@@ -99,6 +99,8 @@ import org.sjhstudio.diary.feature.backup.resources.restore_note_pending
 import org.sjhstudio.diary.feature.backup.resources.restore_note_pending_body
 import org.sjhstudio.diary.feature.backup.resources.restore_note_pending_file_body
 import org.sjhstudio.diary.feature.backup.resources.restore_note_pending_space_body
+import org.sjhstudio.diary.feature.backup.resources.restore_note_unrepaired
+import org.sjhstudio.diary.feature.backup.resources.restore_note_unrepaired_body
 import org.sjhstudio.diary.feature.backup.resources.restore_photo_progress
 import org.sjhstudio.diary.feature.backup.resources.restore_pick_other
 import org.sjhstudio.diary.feature.backup.resources.restore_replaced_body
@@ -303,8 +305,7 @@ internal fun resultTitle(result: RestoreResult): String = when {
 @Composable
 internal fun resultBody(result: RestoreResult): String {
     val kept = stringResource(if (result.replaced) Res.string.restore_replaced_body else Res.string.restore_done_body)
-    val allPhotos = result.photosRestored > 0 && result.photosPending == 0 && result.photosMissing == 0 && result.photosOnOriginal == 0
-    if (!allPhotos) return kept
+    if (!result.receivedAllPhotos) return kept
     return "${pluralStringResource(Res.plurals.restore_done_photos, result.photosRestored, result.photosRestored.grouped())} $kept"
 }
 
@@ -368,6 +369,15 @@ internal fun backupNotes(result: RestoreResult): List<DiaryNote> = buildList {
                 DiaryIcons.ImageOff,
                 pluralStringResource(Res.plurals.restore_note_missing, result.photosMissing, result.photosMissing.grouped()),
                 stringResource(Res.string.restore_note_missing_body)
+            )
+        )
+    }
+    if (result.photosUnrepaired > 0) {
+        add(
+            DiaryNote(
+                DiaryIcons.ImageOff,
+                pluralStringResource(Res.plurals.restore_note_unrepaired, result.photosUnrepaired, result.photosUnrepaired.grouped()),
+                stringResource(Res.string.restore_note_unrepaired_body)
             )
         )
     }

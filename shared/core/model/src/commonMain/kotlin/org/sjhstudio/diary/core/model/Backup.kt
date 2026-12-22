@@ -170,8 +170,14 @@ data class RestoreResult(
     /** 사진을 다 받기 전에 멈춘 까닭. 끝까지 돌았으면 null */
     val photosStop: PhotoStop? = null,
     /** 휴지통으로 복원한 일기 */
-    val entriesToTrash: Int = 0
-)
+    val entriesToTrash: Int = 0,
+    /** 파일이 없거나 손상됐는데 백업에서 다시 받지 못한 사진. 원래 파일은 그대로 둠 */
+    val photosUnrepaired: Int = 0
+) {
+    /** 받을 사진이 있었고 빠짐없이 받음 */
+    val receivedAllPhotos: Boolean
+        get() = photosRestored > 0 && photosPending + photosMissing + photosOnOriginal + photosUnrepaired == 0
+}
 
 /** 사진을 더 받지 못하고 멈춘 까닭. 까닭마다 사용자가 할 일이 다름 */
 enum class PhotoStop {
@@ -268,7 +274,7 @@ sealed interface RestoreState {
 /**
  * 끝난 사진 받기의 결과
  * [fetched]는 실제로 받은 장수, [left]는 다시 시도하면 받을 수 있는 장수,
- * [unavailable]은 깨졌거나 드라이브에 없어 받을 수 없는 장수
+ * [unavailable]은 깨졌거나 드라이브에 없어 받을 수 없는 장수와 고치지 못한 손상 사진
  */
 data class PhotoRun(val fetched: Int, val left: Int, val unavailable: Int) {
     /** 받을 사진을 빠짐없이 다 받음 */

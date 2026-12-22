@@ -7,6 +7,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.runTest
@@ -91,6 +93,7 @@ class DamagedPhotoTest {
         assertEquals(0, result.photosMissing)
         assertEquals(0, result.photosOnOriginal)
         assertEquals(0, result.photosRestored)
+        assertEquals(1, result.photosUnrepaired)
         assertEquals(emptyList(), b.db.backupDao().pendingFiles())
     }
 
@@ -109,6 +112,7 @@ class DamagedPhotoTest {
         assertEquals("손상된 사진", text(first))
         assertEquals(0, result.photosMissing)
         assertEquals(0, result.photosPending)
+        assertEquals(1, result.photosUnrepaired)
         assertEquals(b.partsLeft(), emptyList())
     }
 
@@ -125,7 +129,25 @@ class DamagedPhotoTest {
         assertEquals("첫째 사진", text(first))
         assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
         assertEquals(1, result.photosRestored)
+        assertTrue(result.receivedAllPhotos)
         assertFalse(fs.exists(thumb), "손상 사진의 썸네일이 남았다")
+    }
+
+    /** 한 장만 고쳤는데 "모두 받았어요"라고 하지 않음. 앱을 나가 있을 때의 알림도 같음 */
+    @Test
+    fun a_photo_left_damaged_is_not_reported_as_all_received() = runTest {
+        val (first, second) = restoredOnB(backgroundScope)
+        damage(first)
+        damage(second)
+        drive.deleteByUser(driveCopy(first).id)
+
+        val controller = b.controller(backgroundScope)
+        val result = controller.restoreLatest()
+
+        assertEquals(1, result.photosRestored)
+        assertEquals(1, result.photosUnrepaired)
+        assertFalse(result.receivedAllPhotos)
+        assertFalse(assertNotNull(controller.lastPhotoRun).complete)
     }
 
     @Test

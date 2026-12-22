@@ -122,6 +122,7 @@
     <string name="restore_wait_now">Descargar ahora</string>
     <string name="restore_wait_pick">Elegir archivo</string>
     <string name="restore_note_missing_body">Los archivos descargados no coincidían, así que se marcaron como no encontrados.</string>
+    <string name="restore_note_unrepaired_body">Los archivos de este dispositivo faltan o están dañados y no se pudieron recuperar de la copia. Restaura la misma copia para intentarlo de nuevo.</string>
     <string name="restore_lock_title">Vuelve a configurar el bloqueo</string>
     <string name="restore_lock_body">El bloqueo estaba activado cuando se hizo la copia. Los códigos no se incluyen en la copia.</string>
     <string name="restore_lock_action">Configurar</string>
@@ -151,6 +152,7 @@
     <plurals name="restore_note_original"><item quantity="one">%1$s foto en el dispositivo original</item><item quantity="other">%1$s fotos en el dispositivo original</item></plurals>
     <plurals name="restore_note_pending"><item quantity="one">Falta descargar %1$s foto</item><item quantity="other">Falta descargar %1$s fotos</item></plurals>
     <plurals name="restore_note_missing"><item quantity="one">No se pudo verificar %1$s foto</item><item quantity="other">No se pudieron verificar %1$s fotos</item></plurals>
+    <plurals name="restore_note_unrepaired"><item quantity="one">No se pudo reparar %1$s foto</item><item quantity="other">No se pudieron reparar %1$s fotos</item></plurals>
     <plurals name="restore_not_in_backup"><item quantity="one">%1$s foto no está en esta copia. Está en el dispositivo original.</item><item quantity="other">%1$s fotos no están en esta copia. Están en el dispositivo original.</item></plurals>
     <string name="restore_group_legacy">Copias de la versión anterior</string>
     <string name="restore_legacy_row">De la versión anterior · Sin fotos</string>

@@ -121,6 +121,7 @@
     <string name="restore_wait_now">立即下载</string>
     <string name="restore_wait_pick">选择文件</string>
     <string name="restore_note_missing_body">下载的文件不一致，因此标记为找不到。</string>
+    <string name="restore_note_unrepaired_body">这台设备上的照片文件丢失或损坏，且无法从备份中取回。再次恢复同一份备份就会重试。</string>
     <string name="restore_lock_title">重新设置锁定</string>
     <string name="restore_lock_body">备份时锁定为开启，但密码不会备份。</string>
     <string name="restore_lock_action">设置</string>
@@ -150,6 +151,7 @@
     <plurals name="restore_note_original"><item quantity="other">%1$s张照片在原本的设备上</item></plurals>
     <plurals name="restore_note_pending"><item quantity="other">还有%1$s张照片要下载</item></plurals>
     <plurals name="restore_note_missing"><item quantity="other">%1$s张照片无法验证</item></plurals>
+    <plurals name="restore_note_unrepaired"><item quantity="other">%1$s张照片无法修复</item></plurals>
     <plurals name="restore_not_in_backup"><item quantity="other">这份备份中没有%1$s张照片，它们在原本的设备上。</item></plurals>
     <string name="restore_group_legacy">旧版 App 的备份</string>
     <string name="restore_legacy_row">来自旧版 App · 不含照片</string>

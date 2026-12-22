@@ -599,7 +599,7 @@ class RestoreController(
             val stop =
                 receiving(if (ready.bundle == null) PhotoStop.NETWORK else PhotoStop.INTERRUPTED) {
                     val zip = ready.bundle?.let { holdBundle(it) }
-                    watchingPhotos(total + repairs.size, tally) { watch ->
+                    watchingPhotos(total + repairs.size, tally, repairs) { watch ->
                         val progress = { done: Int, all: Int ->
                             watch(done, all)
                             _state.value = RestoreState.FetchingPhotos(entries, done, all)
@@ -626,6 +626,7 @@ class RestoreController(
                 entriesToTrash = counts.toTrash,
                 photosRestored = tally.fetched,
                 photosMissing = tally.broken,
+                photosUnrepaired = tally.unrepaired(repairs),
                 photosPending = left - onOriginal,
                 fromFile = ready.bundle != null,
                 photosOnOriginal = onOriginal,
@@ -712,7 +713,12 @@ class RestoreController(
         }
 
         /** 앱을 나가도 사진을 계속 받게 시스템에 알리고 진행을 내보냄 */
-        suspend fun <T> watchingPhotos(total: Int, tally: PhotoTally, work: suspend (watch: (done: Int, all: Int) -> Unit) -> T): T {
+        suspend fun <T> watchingPhotos(
+            total: Int,
+            tally: PhotoTally,
+            repairs: List<LocalPhotoRow> = emptyList(),
+            work: suspend (watch: (done: Int, all: Int) -> Unit) -> T
+        ): T {
             lastPhotoRun = null
             _photoProgress.value = PhotoProgress(0, total)
             scheduler.keepRestoreRunning()
@@ -720,15 +726,16 @@ class RestoreController(
                 work { done, all -> _photoProgress.value = PhotoProgress(done, all) }
             } finally {
                 // 진행 값이 사라지는 것을 보고 끝을 읽으니 결과를 먼저 적음
-                lastPhotoRun = withContext(NonCancellable) { runOf(tally) }
+                lastPhotoRun = withContext(NonCancellable) { runOf(tally, repairs) }
                 _photoProgress.value = null
             }
         }
 
         /** 진행 숫자에는 받지 못한 장도 들어 있어 실제로 받은 수와 남은 수로 적음 */
-        private suspend fun runOf(tally: PhotoTally): PhotoRun {
+        private suspend fun runOf(tally: PhotoTally, repairs: List<LocalPhotoRow>): PhotoRun {
             val left = orElseOnFailure(0) { db.value.backupDao().pendingFiles().size }
-            return PhotoRun(tally.fetched, (left - tally.notThere).coerceAtLeast(0), tally.broken + tally.notThere)
+            val unavailable = tally.broken + tally.notThere + tally.unrepaired(repairs)
+            return PhotoRun(tally.fetched, (left - tally.notThere).coerceAtLeast(0), unavailable)
         }
 
         private val heldBundle: Path

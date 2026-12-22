@@ -18,6 +18,7 @@ import org.sjhstudio.diary.core.database.LocalPhotoRow
 import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.model.BundleEstimate
 import org.sjhstudio.diary.core.platform.DeviceName
+import org.sjhstudio.diary.core.platform.isIntact
 
 /** 드라이브 폴더와 같은 내용을 zip 하나로 내보냄(contracts/backup-format.md "묶음 파일") */
 class BundleExporter(

@@ -122,6 +122,7 @@
     <string name="restore_wait_now">Baixar agora</string>
     <string name="restore_wait_pick">Escolher arquivo</string>
     <string name="restore_note_missing_body">Os arquivos baixados não conferem, então foram marcados como não encontrados.</string>
+    <string name="restore_note_unrepaired_body">Os arquivos neste dispositivo sumiram ou estão danificados e não foi possível recuperá-los do backup. Restaure o mesmo backup para tentar novamente.</string>
     <string name="restore_lock_title">Configure o bloqueio de novo</string>
     <string name="restore_lock_body">O bloqueio estava ativado quando o backup foi feito. As senhas não entram no backup.</string>
     <string name="restore_lock_action">Configurar</string>
@@ -151,6 +152,7 @@
     <plurals name="restore_note_original"><item quantity="one">%1$s foto no dispositivo original</item><item quantity="other">%1$s fotos no dispositivo original</item></plurals>
     <plurals name="restore_note_pending"><item quantity="one">%1$s foto ainda a baixar</item><item quantity="other">%1$s fotos ainda a baixar</item></plurals>
     <plurals name="restore_note_missing"><item quantity="one">%1$s foto não pôde ser verificada</item><item quantity="other">%1$s fotos não puderam ser verificadas</item></plurals>
+    <plurals name="restore_note_unrepaired"><item quantity="one">%1$s foto não pôde ser reparada</item><item quantity="other">%1$s fotos não puderam ser reparadas</item></plurals>
     <plurals name="restore_not_in_backup"><item quantity="one">%1$s foto não está neste backup. Ela está no dispositivo original.</item><item quantity="other">%1$s fotos não estão neste backup. Elas estão no dispositivo original.</item></plurals>
     <string name="restore_group_legacy">Backups da versão anterior</string>
     <string name="restore_legacy_row">Da versão anterior · Sem fotos</string>

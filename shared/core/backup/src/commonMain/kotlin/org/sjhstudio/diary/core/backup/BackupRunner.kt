@@ -45,6 +45,7 @@ import org.sjhstudio.diary.core.platform.DriveAccount
 import org.sjhstudio.diary.core.platform.DriveAuthorizer
 import org.sjhstudio.diary.core.platform.NetworkState
 import org.sjhstudio.diary.core.platform.TokenResult
+import org.sjhstudio.diary.core.platform.isIntact
 
 /**
  * 앱 정보

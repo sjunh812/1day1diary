@@ -3,12 +3,10 @@ package org.sjhstudio.diary.core.backup
 import okio.Buffer
 import okio.FileSystem
 import okio.HashingSink
-import okio.IOException
 import okio.Path
 import okio.blackholeSink
 import okio.buffer
 import okio.use
-import org.sjhstudio.diary.core.platform.sha256Hex
 
 /**
  * 파일 내용 확인값
@@ -39,16 +37,6 @@ fun FileSystem.hashes(path: Path): FileHashes {
         }
     }
     return FileHashes(sha256.hash.hex(), md5.hash.hex(), size)
-}
-
-/**
- * 사진 파일이 내용 확인값 [sha256]과 같은지
- * 없거나 읽지 못하면 온전하지 않음. 한 장 때문에 복원·백업 전체가 멈추지 않게 함
- */
-fun FileSystem.isIntact(path: Path, sha256: String): Boolean = try {
-    sha256Hex(path) == sha256
-} catch (_: IOException) {
-    false
 }
 
 private const val CHUNK = 64L * 1024

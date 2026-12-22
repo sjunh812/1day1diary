@@ -15,6 +15,7 @@ import org.sjhstudio.diary.core.database.PENDING_FILES
 import org.sjhstudio.diary.core.database.SyncBaseEntity
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.Mood
+import org.sjhstudio.diary.core.platform.isIntact
 
 /** 같은 사진의 파일이 여럿이면 내용이 맞는 이름을 우선하고, 모두 손상돼도 목록에는 한 장만 남김 */
 internal suspend fun List<LocalPhotoRow>.onePerPhoto(fileSystem: FileSystem, mediaDir: Path): List<LocalPhotoRow> =

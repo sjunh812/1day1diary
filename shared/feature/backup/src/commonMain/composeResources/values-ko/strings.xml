@@ -120,6 +120,7 @@
     <string name="restore_wait_now">지금 받기</string>
     <string name="restore_wait_pick">파일 선택</string>
     <string name="restore_note_missing_body">백업할 때와 파일이 달라서 찾을 수 없는 사진으로 표시했어요.</string>
+    <string name="restore_note_unrepaired_body">없어지거나 손상된 사진을 백업에서 가져오지 못했어요. 같은 백업을 다시 복원하면 한 번 더 시도해요.</string>
     <string name="restore_lock_title">잠금을 다시 설정해 주세요</string>
     <string name="restore_lock_body">백업한 기기에서 잠금을 쓰고 있었어요. 비밀번호는 백업하지 않아요.</string>
     <string name="restore_lock_action">설정하기</string>
@@ -149,6 +150,7 @@
     <plurals name="restore_note_original"><item quantity="other">백업한 기기에 있는 사진 %1$s장</item></plurals>
     <plurals name="restore_note_pending"><item quantity="other">아직 못 받은 사진 %1$s장</item></plurals>
     <plurals name="restore_note_missing"><item quantity="other">확인하지 못한 사진 %1$s장</item></plurals>
+    <plurals name="restore_note_unrepaired"><item quantity="other">복구하지 못한 사진 %1$s장</item></plurals>
     <plurals name="restore_not_in_backup"><item quantity="other">사진 %1$s장은 백업에 없어요. 백업한 기기에 남아 있어요.</item></plurals>
     <string name="restore_group_legacy">예전 앱 백업</string>
     <string name="restore_legacy_row">예전 앱이 올린 백업 · 사진 없음</string>

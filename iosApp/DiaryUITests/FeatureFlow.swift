@@ -121,10 +121,11 @@ final class FeatureFlow: DeviceTestCase {
         app.launch()
         sleep(2)
         tapIfExists("건너뛰기", timeout: 2)
+        closeBadgeIntroIfShown()
         shot("home")
 
         // 검색
-        tap("검색")
+        guard tap("검색") else { return }
         sleep(1)
         shot("search-idle")
         // 검색 칸은 열리면 바로 입력 상태
@@ -260,11 +261,11 @@ final class FeatureFlow: DeviceTestCase {
         app.terminate()
         app.launch()
         sleep(3)
+        closeBadgeIntroIfShown()
         shot("after-kill")
-        tapIfExists("일기 쓰기", timeout: 3)
-        sleep(1)
+        guard tap("일기 쓰기") else { return }
+        XCTAssertTrue(contains("Draft that must survive").waitForExistence(timeout: 5), "종료 전 쓰던 글이 안 보임")
         shot("draft-reopen")
-        if contains("Draft that must survive").exists == false { XCTFail("임시 저장이 남지 않음") }
         tapIfExists("닫기", timeout: 2)
         sleep(1)
 
@@ -287,9 +288,10 @@ final class FeatureFlow: DeviceTestCase {
     func testThirdPass() {
         app.launch()
         sleep(2)
+        closeBadgeIntroIfShown()
 
         // 검색
-        tap("검색")
+        guard tap("검색") else { return }
         sleep(1)
         app.typeText("Long")
         sleep(2)
@@ -307,7 +309,8 @@ final class FeatureFlow: DeviceTestCase {
         app.terminate()
         app.launch()
         sleep(3)
-        tap("일기 쓰기")
+        closeBadgeIntroIfShown()
+        guard tap("일기 쓰기") else { return }
         sleep(2)
         shot("draft-a-reopen")
         if !contains("Draft A").waitForExistence(timeout: 3) { XCTFail("3초 뒤 꺼진 임시 저장이 안 보임") }
@@ -329,7 +332,8 @@ final class FeatureFlow: DeviceTestCase {
         app.terminate()
         app.launch()
         sleep(3)
-        tap("일기 쓰기")
+        closeBadgeIntroIfShown()
+        guard tap("일기 쓰기") else { return }
         sleep(2)
         shot("draft-b-reopen")
         if !contains("Draft B").waitForExistence(timeout: 3) { XCTFail("나갔다 꺼진 임시 저장이 안 보임") }
@@ -378,8 +382,7 @@ final class FeatureFlow: DeviceTestCase {
     /** 잠금 켜기·자동 잠금·틀린 비밀번호·풀기·끄기 */
     func testLock() {
         app.launch()
-        // 온보딩 다음 실행에 홈을 가리는 새 기능 안내
-        if element("배지 보러 가기").waitForExistence(timeout: 5) { tap("닫기") }
+        closeBadgeIntroIfShown()
         guard tapContains("설정") else { return }
         sleep(1)
         tapRow("잠금,")

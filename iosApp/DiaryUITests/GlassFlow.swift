@@ -3,11 +3,8 @@ import XCTest
 /** 유리 탭 바 실기기 시험. 보기만 하고 일기는 바꾸지 않음 */
 final class GlassFlow: DeviceTestCase {
     func testFilterSheets() {
-        let before = XCUIDevice.shared.appearance
-        addTeardownBlock { XCUIDevice.shared.appearance = before }
         for (look, name) in [(XCUIDevice.Appearance.light, "light"), (.dark, "dark")] {
-            XCUIDevice.shared.appearance = look
-            app.launch()
+            launch(appearance: look)
             guard tap("검색") else { return }
             for filter in ["날씨", "기분"] {
                 guard tap(filter) else { return }
@@ -20,11 +17,8 @@ final class GlassFlow: DeviceTestCase {
     }
 
     func testDateRangeSheet() {
-        let before = XCUIDevice.shared.appearance
-        addTeardownBlock { XCUIDevice.shared.appearance = before }
         for (look, name) in [(XCUIDevice.Appearance.light, "light"), (.dark, "dark")] {
-            XCUIDevice.shared.appearance = look
-            app.launch()
+            launch(appearance: look)
             guard tap("검색"), tap("기간"), tap("직접 선택") else { return }
             XCTAssertTrue(contains("시작일").waitForExistence(timeout: 4))
             XCTAssertTrue(contains("종료일").exists)
@@ -109,10 +103,7 @@ final class GlassFlow: DeviceTestCase {
 
     /** 기기 모양을 잠깐 다크로. 끝나면 원래대로 */
     func testDark() {
-        let before = XCUIDevice.shared.appearance
-        addTeardownBlock { XCUIDevice.shared.appearance = before }
-        XCUIDevice.shared.appearance = .dark
-        app.launch()
+        launch(appearance: .dark)
         sleep(4); shot("dark")
         scroll(); scroll(); shot("dark-scroll")
         tapContains("설정"); sleep(2); shot("dark-settings")
@@ -120,11 +111,8 @@ final class GlassFlow: DeviceTestCase {
 
     /** 기간 탭을 잡고 미는 동안의 알약. 같은 칸에서 놓아 고른 기간은 그대로 */
     func testPeriodPill() {
-        let before = XCUIDevice.shared.appearance
-        addTeardownBlock { XCUIDevice.shared.appearance = before }
         for (look, name) in [(XCUIDevice.Appearance.light, "light"), (.dark, "dark")] {
-            XCUIDevice.shared.appearance = look
-            app.launch()
+            launch(appearance: look)
             sleep(4); shot("bar-\(name)"); tapContains("돌아보기"); sleep(2)
             let month = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "월")).firstMatch
             let start = month.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -136,11 +124,8 @@ final class GlassFlow: DeviceTestCase {
 
     /** 유리 버튼을 누르고 있는 모습. 손가락을 밖으로 끌어 놓아 아무것도 열지 않음 */
     func testPress() {
-        let before = XCUIDevice.shared.appearance
-        addTeardownBlock { XCUIDevice.shared.appearance = before }
         for (look, name) in [(XCUIDevice.Appearance.light, "light"), (.dark, "dark")] {
-            XCUIDevice.shared.appearance = look
-            app.launch()
+            launch(appearance: look)
             sleep(4)
             for button in ["일기 쓰기", "검색"] {
                 let start = app.buttons[button].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -169,19 +154,13 @@ final class GlassFlow: DeviceTestCase {
 
     /** 유리 부품이 들어간 화면 훑기. 쓰기는 열었다 그대로 닫음 */
     func testScreens() {
-        let before = XCUIDevice.shared.appearance
-        addTeardownBlock { XCUIDevice.shared.appearance = before }
-        XCUIDevice.shared.appearance = .light
-        app.launch()
+        launch(appearance: .light)
         sleep(4); shot("s01-home")
         screens("")
     }
 
     func testScreensDark() {
-        let before = XCUIDevice.shared.appearance
-        addTeardownBlock { XCUIDevice.shared.appearance = before }
-        XCUIDevice.shared.appearance = .dark
-        app.launch()
+        launch(appearance: .dark)
         sleep(4); shot("s01-home-dark")
         screens("-dark")
     }

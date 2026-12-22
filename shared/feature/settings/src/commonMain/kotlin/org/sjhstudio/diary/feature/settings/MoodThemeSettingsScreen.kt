@@ -230,8 +230,9 @@ private fun MoodThemeRow(theme: MoodTheme, look: MoodLook, selected: Boolean, lo
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography
     val name = stringResource(theme.label())
+    val plus = stringResource(Res.string.plus_badge)
     DiarySettingsChoiceRow(
-        label = name,
+        label = if (locked) "$name, $plus" else name,
         selected = selected,
         onClick = onClick,
         title = {
@@ -245,7 +246,7 @@ private fun MoodThemeRow(theme: MoodTheme, look: MoodLook, selected: Boolean, lo
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (locked) DiaryPlusChip(stringResource(Res.string.plus_badge))
+                    if (locked) DiaryPlusChip(plus)
                 }
             }
         },

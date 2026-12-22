@@ -1,7 +1,6 @@
 package org.sjhstudio.diary.core.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -130,7 +130,14 @@ private fun MonthCell(label: String, selected: Boolean, enabled: Boolean, onClic
             .height(DiarySpacing.minTouchTarget)
             .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
             .then(if (selected) Modifier.background(colors.accent, DiaryShapes.full) else Modifier)
-            .clickable(enabled = enabled, interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         val color =

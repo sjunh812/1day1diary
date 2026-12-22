@@ -46,11 +46,7 @@ import org.sjhstudio.diary.feature.write.resources.write_weather_fetching
 @Composable
 internal fun AutoFindingDots() {
     val finding = stringResource(Res.string.write_auto_finding)
-    DiaryLoadingDots(
-        DiaryTheme.colors.textSecondary,
-        Modifier.semantics { stateDescription = finding },
-        animated = !rememberReduceMotion()
-    )
+    DiaryLoadingDots(DiaryTheme.colors.textSecondary, Modifier.semantics { stateDescription = finding })
 }
 
 /**
@@ -124,7 +120,7 @@ internal fun WeatherAutoLine(
 ) {
     when (slot) {
         AutoSlot.Finding ->
-            DiaryNoteLine(stringResource(Res.string.write_weather_fetching), modifier, loading = true, animated = !rememberReduceMotion())
+            DiaryNoteLine(stringResource(Res.string.write_weather_fetching), modifier, loading = true)
 
         is AutoSlot.Failed -> {
             val fix =

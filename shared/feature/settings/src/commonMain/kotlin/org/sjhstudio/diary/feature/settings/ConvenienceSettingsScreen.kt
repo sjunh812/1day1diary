@@ -19,7 +19,6 @@ import org.sjhstudio.diary.core.designsystem.component.DiarySettingsSwitchRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
-import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.ui.LocationAnswer
@@ -53,7 +52,6 @@ fun ConvenienceSettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = DiaryTheme.colors
     DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.settings_convenience), onBack = onBack)
     }, modifier = modifier) { top ->

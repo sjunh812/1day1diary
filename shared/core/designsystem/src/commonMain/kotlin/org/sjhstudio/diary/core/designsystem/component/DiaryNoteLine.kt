@@ -31,13 +31,12 @@ fun DiaryNoteLine(
     modifier: Modifier = Modifier,
     action: String? = null,
     onAction: () -> Unit = {},
-    loading: Boolean = false,
-    animated: Boolean = true
+    loading: Boolean = false
 ) {
     val colors = DiaryTheme.colors
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         PhraseText(text, DiaryTheme.typography.caption.copy(color = colors.textSecondary), Modifier.weight(1f, fill = false))
-        if (loading) DiaryLoadingDots(colors.textSecondary, Modifier.padding(start = DiarySpacing.x2), animated)
+        if (loading) DiaryLoadingDots(colors.textSecondary, Modifier.padding(start = DiarySpacing.x2))
         if (action != null) {
             val press = remember { MutableInteractionSource() }
             Box(

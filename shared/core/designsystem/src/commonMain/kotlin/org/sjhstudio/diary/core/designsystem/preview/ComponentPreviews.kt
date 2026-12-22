@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
@@ -43,6 +44,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiarySheetChoiceRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryStreakChip
 import org.sjhstudio.diary.core.designsystem.component.DiaryThemeModeOption
 import org.sjhstudio.diary.core.designsystem.component.DiaryThemeSwatch
+import org.sjhstudio.diary.core.designsystem.component.LocalReduceMotion
 import org.sjhstudio.diary.core.designsystem.component.MiniHomeLayout
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DarkDiaryColors
@@ -211,11 +213,14 @@ private fun CatalogScreenDark() = DiaryTheme(darkTheme = true) { DesignCatalogSc
 
 @Preview(name = "기다림 점 · 라이트", locale = "ko")
 @Composable
-private fun LoadingDotsLight() = PreviewCanvas(dark = false) { DiaryLoadingDots(DiaryTheme.colors.textSecondary, animated = false) }
+private fun LoadingDotsLight() = PreviewCanvas(dark = false) { StillDots() }
 
 @Preview(name = "기다림 점 · 다크", locale = "ko")
 @Composable
-private fun LoadingDotsDark() = PreviewCanvas(dark = true) { DiaryLoadingDots(DiaryTheme.colors.textSecondary, animated = false) }
+private fun LoadingDotsDark() = PreviewCanvas(dark = true) { StillDots() }
+
+@Composable
+private fun StillDots() = CompositionLocalProvider(LocalReduceMotion provides true) { DiaryLoadingDots(DiaryTheme.colors.textSecondary) }
 
 @Preview(name = "위 줄 글자 버튼 · 기다리는 중 · 라이트", locale = "ko")
 @Composable

@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -355,7 +356,7 @@ fun DiarySettingsChoiceRow(
 
 /**
  * 제목 자리를 직접 그리는 고르기 줄(글꼴 목록처럼 이름을 그 글꼴이나 그림으로 그릴 때)
- * [label]은 스크린 리더이 읽는 이름
+ * [label]은 화면 읽기가 읽는 이름, [status]는 이름 뒤에 읽는 상태. 이름을 따로 주면 줄 안의 글은 읽히지 않음
  * 오른쪽은 [trailing]이 정하고, 없으면 고른 줄에 체크를 둠
  */
 @Composable
@@ -365,6 +366,7 @@ fun DiarySettingsChoiceRow(
     onClick: () -> Unit,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    status: String? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -380,8 +382,10 @@ fun DiarySettingsChoiceRow(
                     indication = null,
                     onClick = onClick
                 )
-                .semantics(mergeDescendants = true) { contentDescription = label }
-                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    contentDescription = label
+                    if (status != null) stateDescription = status
+                }.fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .padding(horizontal = LocalScreenGutter.current, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3),

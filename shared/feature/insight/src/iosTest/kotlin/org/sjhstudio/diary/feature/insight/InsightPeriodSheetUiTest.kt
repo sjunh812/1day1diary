@@ -76,7 +76,7 @@ class InsightPeriodSheetUiTest {
             onNode(hasText(name, substring = true).and(hasClickAction())).performClick()
             waitForIdle()
             onNode(hasText(title)).assertExists()
-            onNode(hasText(target).and(hasClickAction()).and(isEnabled())).performClick()
+            onNode(hasText(target).or(hasContentDescription(target)).and(hasClickAction()).and(isEnabled())).performClick()
             waitForIdle()
             onNode(hasText(title)).assertDoesNotExist()
         }
@@ -105,7 +105,7 @@ class InsightPeriodSheetUiTest {
             StatsPeriod.Week(LocalDate(2026, 11, 1)),
             pick(StatsPeriod.Week(LocalDate(2026, 11, 8)), {
                 it.dateRange(LocalDate(2026, 11, 8), LocalDate(2026, 11, 14), withYear = false)
-            }) { "4" }
+            }) { it.dayWithWeekday(LocalDate(2026, 11, 4)) }
         )
     }
 

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -91,7 +92,10 @@ internal fun BadgeReceiveContent(badges: List<NewBadge>, onOpen: () -> Unit, onC
     }
 }
 
-/** 하나는 128, 둘·셋은 96을 72 간격으로 겹침. 넷부터 셋과 "+N" */
+/**
+ * 하나는 128, 둘·셋은 96을 72 간격으로 겹침. 넷부터 셋과 "+N"
+ * 이름과 가는 곳이 아래 제목과 버튼에 있어 화면 읽기에서는 뺌
+ */
 @Composable
 private fun Art(badges: List<NewBadge>, onOpen: () -> Unit) {
     val shown = badges.take(SHOWN)
@@ -101,14 +105,15 @@ private fun Art(badges: List<NewBadge>, onOpen: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .height(DiaryBadgeSize.receiveOne)
-            .clickable(interactionSource = interaction, indication = null, onClick = onOpen),
+            .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
+            .semantics { hideFromAccessibility() },
         contentAlignment = Alignment.Center
     ) {
         Box {
             shown.forEachIndexed { index, new ->
                 Image(
                     rememberBadgePainter(new.badge, new.tier, BadgeFace.LARGE, new.artNumber, size),
-                    contentDescription = badgeName(new.badge),
+                    contentDescription = null,
                     modifier =
                         Modifier
                             .padding(start = DiaryBadgeSize.receiveManyStep * index)

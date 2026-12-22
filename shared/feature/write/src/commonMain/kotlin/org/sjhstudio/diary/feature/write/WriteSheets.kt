@@ -321,7 +321,7 @@ private fun PlaceField(text: TextFieldState, finding: Boolean, findingText: Stri
                 Modifier.padding(horizontal = DiarySpacing.x3).semantics { contentDescription = findingText },
                 contentAlignment = Alignment.Center
             ) {
-                DiaryLoadingDots(colors.textSecondary, animated = !rememberReduceMotion())
+                DiaryLoadingDots(colors.textSecondary)
             }
         } else {
             val description = stringResource(Res.string.write_place_current)

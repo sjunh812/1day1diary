@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -87,6 +88,7 @@ class DiaryToastState {
  * 토스트(`docs/design.md` 토스트, TDS Toast, SEED Snackbar)
  * 폭 화면 - 40, 최대 400 · 높이 52 · 한 줄 full, 여러 줄 20 · bodyStrong.
  * 버튼이 있으면 5초, 없으면 3초 보이고(TDS Toast), 누르는 동안은 사라지지 않음
+ * 기기 접근성의 작업 시간 설정이 더 길면 그만큼 보임(M3 스낵바)
  * 탭과 쓰기 버튼 위에 오도록 부르는 쪽이 자리를 잡음
  */
 @Composable
@@ -97,9 +99,12 @@ fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduce
     SideEffect { if (data != null) last = data }
     // 누름은 그 토스트의 것. 누르던 토스트가 사라지는 사이 다음 것이 와도 넘어가지 않게
     var pressed by remember(data) { mutableStateOf(false) }
+    val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(data, pressed) {
         if (data == null || pressed) return@LaunchedEffect
-        delay(if (data.actionLabel != null) ACTION_MILLIS else PLAIN_MILLIS)
+        val action = data.actionLabel != null
+        val millis = if (action) ACTION_MILLIS else PLAIN_MILLIS
+        delay(accessibility?.calculateRecommendedTimeoutMillis(millis, containsText = true, containsControls = action) ?: millis)
         data.finish(DiaryToastResult.Dismissed)
     }
     AnimatedVisibility(

@@ -284,15 +284,6 @@ fun DiarySheetTextButton(text: String, onClick: () -> Unit, modifier: Modifier =
 }
 
 /**
- * 시트 끝 동작 줄 묶음([DiarySheetAction])
- * 마지막 줄의 아래 안쪽 12만큼 자리를 덜 차지해 보이는 아래가 시트 아래 32와 같음
- */
-@Composable
-fun DiarySheetActions(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.trimBottom(DiarySpacing.x3), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3), content = content)
-}
-
-/**
  * 시트 끝 고르기 줄 묶음([DiarySheetChoiceRow]). 줄끼리 붙임
  * 마지막 줄의 아래 안쪽 14만큼 자리를 덜 차지해 보이는 아래가 시트 아래 32에 가까움
  */

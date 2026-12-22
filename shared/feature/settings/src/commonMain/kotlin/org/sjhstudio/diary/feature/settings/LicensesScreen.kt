@@ -65,7 +65,6 @@ fun LicensesScreen(
     failed: Boolean = false,
     onRetry: () -> Unit = {}
 ) {
-    val colors = DiaryTheme.colors
     DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.settings_licenses), onBack = onBack)
     }, modifier = modifier) { top ->

@@ -180,8 +180,6 @@ private val SUN = Color(0xFFFCE7B0)
 private val FLOWER_CENTER = Color(0xFFF7D774)
 private val PETALS = listOf(Color.White, Color(0xFFF4B6C8), Color(0xFFF7D774))
 private val SNOW_GROUND = Color(0xFFF9F9FD)
-private val SPINE_SHADE = Color(0x1F1A1A26)
-private val SPINE_LIGHT = Color(0x80FFFFFF)
 
 private val STARS =
     listOf(

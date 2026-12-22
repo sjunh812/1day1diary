@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +41,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
@@ -93,7 +96,7 @@ fun DiaryMonthPicker(
     }
 }
 
-/** 작성과 주 선택에서는 연월을 닫기 버튼 옆에 고정한다. */
+/** 작성과 주 선택에서는 연월을 닫기 버튼 옆에 고정 */
 @Stable
 class DiaryMonthPickerState internal constructor(
     internal val pager: PagerState,
@@ -246,6 +249,7 @@ fun DiaryMonthDays(
     enabled: (LocalDate) -> Boolean = { true },
     isPickedWeek: (LocalDate) -> Boolean = { false }
 ) {
+    val dates = rememberDiaryDateFormat()
     val first = month.onDay(1)
     val start = first.minus(DatePeriod(days = (first.dayOfWeek.ordinal + 1) % DAYS_IN_WEEK))
     Column(modifier.fillMaxWidth()) {
@@ -264,7 +268,8 @@ fun DiaryMonthDays(
                     val current = day
                     DayCell(
                         current,
-                        isPicked(current),
+                        name = dates.dayWithWeekday(current),
+                        selected = isPicked(current),
                         between = week || (range != null && current >= range.start && current <= range.end),
                         inMonth = current.month == first.month,
                         enabled = enabled(current),
@@ -302,6 +307,7 @@ private const val WEEKS_SHOWN = 6
 @Composable
 private fun DayCell(
     date: LocalDate,
+    name: String,
     selected: Boolean,
     between: Boolean,
     inMonth: Boolean,
@@ -334,13 +340,25 @@ private fun DayCell(
     Box(
         modifier
             .height(DiarySpacing.minTouchTarget)
-            .clickable(enabled = enabled, interactionSource = null, indication = press, role = Role.Button, onClick = onClick)
+            .selectable(
+                selected = selected || between,
+                enabled = enabled,
+                interactionSource = null,
+                indication = press,
+                role = Role.Button,
+                onClick = onClick
+            )
             .wrapContentSize()
             .size(DiaryWriteSize.dayCell)
             .then(highlight),
         contentAlignment = Alignment.Center
     ) {
-        BasicText(date.day.toString(), style = DiaryTheme.typography.body.copy(color = color))
+        // 숫자만 읽으면 앞뒤 달 날과 헷갈려 달과 요일까지 읽음
+        BasicText(
+            date.day.toString(),
+            Modifier.clearAndSetSemantics { contentDescription = name },
+            style = DiaryTheme.typography.body.copy(color = color)
+        )
     }
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -195,7 +196,8 @@ private fun DetailBody(state: BadgeDetailState, view: BadgeView, unknown: Boolea
             Spacer(Modifier.height(DiarySpacing.x2))
             Related(state.book.badges.filter { it.badge.group == badge.group && it.badge != badge }, today, onOpen)
         }
-        Spacer(Modifier.height(DiarySpacing.x6))
+        // 받은 배지는 아래 공유 버튼이 시스템 바 자리를 비움
+        Spacer((if (view.earned) Modifier else Modifier.navigationBarsPadding()).height(DiarySpacing.x6))
     }
 }
 

@@ -25,7 +25,6 @@ import androidx.compose.ui.text.TextStyle
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
-import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
 /**
  * 연속 기록 칩(`docs/design.md` 연속 기록 칩, 스펙 016 FR-002)
@@ -48,7 +47,6 @@ fun DiaryStreakChip(
     reduceMotion: Boolean = false,
     onAnimationEnd: () -> Unit = {}
 ) {
-    val colors = DiaryTheme.colors
     val scale = remember { Animatable(1f) }
     var shownNumber by remember { mutableStateOf(previousNumber ?: number) }
     val fireAlpha = remember { Animatable(if (writtenToday && previousNumber == null) 1f else UNLIT_ALPHA) }

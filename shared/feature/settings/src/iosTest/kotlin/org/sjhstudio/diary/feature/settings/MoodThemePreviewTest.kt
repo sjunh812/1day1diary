@@ -25,6 +25,7 @@ import org.sjhstudio.diary.feature.settings.resources.mood_theme_apply
 import org.sjhstudio.diary.feature.settings.resources.mood_theme_clay_tag
 import org.sjhstudio.diary.feature.settings.resources.mood_theme_current
 import org.sjhstudio.diary.feature.settings.resources.mood_theme_preview_body
+import org.sjhstudio.diary.feature.settings.resources.plus_badge
 import org.sjhstudio.diary.feature.settings.resources.settings_plus_action
 
 @OptIn(ExperimentalTestApi::class)
@@ -43,6 +44,7 @@ class MoodThemePreviewTest {
         val description = runBlocking { getString(Res.string.mood_theme_preview_body) }
         val tag = runBlocking { getString(Res.string.mood_theme_clay_tag) }
         val plus = runBlocking { getString(Res.string.settings_plus_action) }
+        val badge = runBlocking { getString(Res.string.plus_badge) }
         var purchases = 0
         setContent {
             DiaryTheme(darkTheme = theme == MoodTheme.CLAY) {
@@ -57,7 +59,7 @@ class MoodThemePreviewTest {
                 )
             }
         }
-        onNodeWithContentDescription(name).performScrollTo().performClick()
+        onNodeWithContentDescription("$name, $badge").performScrollTo().performClick()
         val title = onNodeWithText(name).getUnclippedBoundsInRoot()
         val dismiss = onNodeWithContentDescription(close).getUnclippedBoundsInRoot()
         val body = onNodeWithText(description).getUnclippedBoundsInRoot()

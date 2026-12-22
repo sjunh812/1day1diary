@@ -49,12 +49,13 @@ fun DiaryProgressBar(
     }
 }
 
-/** 끝을 모르는 진행 막대(사본을 만드는 동안). 채움 조각이 왼쪽에서 오른쪽으로 흐름 */
+/** 끝을 모르는 진행 막대(사본을 만드는 동안). 채움 조각이 왼쪽에서 오른쪽으로 흐르고, 동작 줄이기에서는 가운데에 멈춤 */
 @Composable
 fun DiaryIndeterminateProgressBar(modifier: Modifier = Modifier) {
+    val still = LocalReduceMotion.current
     val transition = rememberInfiniteTransition()
     val offset by transition.animateFloat(
-        initialValue = -0.3f,
+        initialValue = -SEGMENT,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(durationMillis = 1_200, easing = LinearEasing))
     )
@@ -63,11 +64,15 @@ fun DiaryIndeterminateProgressBar(modifier: Modifier = Modifier) {
     ) {
         Box(
             Modifier
-                .offset { IntOffset((constraints.maxWidth * offset).toInt(), 0) }
-                .fillMaxWidth(0.3f)
+                .offset { IntOffset((constraints.maxWidth * if (still) STILL_OFFSET else offset).toInt(), 0) }
+                .fillMaxWidth(SEGMENT)
                 .fillMaxHeight()
                 .clip(DiaryShapes.full)
                 .background(DiaryTheme.colors.accentText)
         )
     }
 }
+
+/** 흐르는 조각의 폭과, 멈췄을 때 가운데에 오는 시작 자리. 막대 폭에 대한 비율 */
+private const val SEGMENT = 0.3f
+private const val STILL_OFFSET = (1f - SEGMENT) / 2

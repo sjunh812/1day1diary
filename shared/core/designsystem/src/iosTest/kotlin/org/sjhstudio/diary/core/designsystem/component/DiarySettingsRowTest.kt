@@ -2,6 +2,7 @@ package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -9,15 +10,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
@@ -96,6 +100,22 @@ class DiarySettingsRowTest {
         val value = drawnText("Lavender · System default").getUnclippedBoundsInRoot()
         assertTrue(value.top >= title.bottom, "값이 이름 아래에 있어야 함")
         assertTrue(value.left == title.left, "값이 이름과 같은 선에서 시작해야 함")
+    }
+
+    /** 이름을 그림으로 그린 줄도 오른쪽 상태를 이름과 함께 읽음 */
+    @Test
+    fun a_choice_row_reads_its_name_and_status() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                DiarySettingsChoiceRow("고운바탕", selected = false, onClick = {}, title = {}, status = "받기 · 2MB") {
+                    BasicText("받기 · 2MB")
+                }
+            }
+        }
+
+        onNodeWithContentDescription("고운바탕").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "받기 · 2MB")
+        )
     }
 
     @Test

@@ -3,6 +3,7 @@ package org.sjhstudio.diary.feature.write
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -28,10 +29,13 @@ class DateTimeSheetTest {
         var dismissals = 0
         lateinit var done: String
         lateinit var month: String
+        lateinit var nextDay: String
         setContent {
             DiaryTheme(darkTheme = false) {
                 done = stringResource(Res.string.write_done)
-                month = rememberDiaryDateFormat().yearMonthCompact(date)
+                val dates = rememberDiaryDateFormat()
+                month = dates.yearMonthCompact(date)
+                nextDay = dates.dayWithWeekday(LocalDate(2026, 10, 19))
                 DateTimeSheet(date, time, { day, clock -> result = day to clock }, { dismissals++ })
             }
         }
@@ -39,7 +43,7 @@ class DateTimeSheetTest {
         val open = SemanticsMatcher.keyIsDefined(SemanticsActions.Expand)
         val close = SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse)
         onNode(open).assertExists()
-        onNodeWithText("19").performClick()
+        onNodeWithContentDescription(nextDay).performClick()
         onNode(open).performScrollTo().performClick()
         onNode(close).assertExists()
         onNodeWithText(month).performClick()

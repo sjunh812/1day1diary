@@ -84,6 +84,7 @@ interface IosConsentBridge {
  * 앱 토큰 색(ARGB), 글꼴 파일, "광고" 표시. Swift가 Android 카드와 같은 꼴로 그림
  * [page]는 카드 둥근 모서리 바깥. 뷰 뒤 시스템 바탕이 비치지 않게 화면 바탕으로 칠함
  * 글꼴은 앱에 넣은 파일 이름이나 받은 파일 경로. null이면 시스템 글꼴
+ * [fontScale]은 앱 글자와 같은 배율. iOS가 주는 배율은 큰 글자에서 Compose보다 커짐
  */
 class IosAdStyle(
     val label: String,
@@ -97,7 +98,8 @@ class IosAdStyle(
     val mediaFill: Long,
     val regularFont: String?,
     val mediumFont: String?,
-    val semiBoldFont: String?
+    val semiBoldFont: String?,
+    val fontScale: Float
 )
 
 /** iOS 광고 동의. Swift가 동의 정보를 받거나 바꿀 때마다 알려 줌. 창은 [gate]가 띄울 때를 정함 */

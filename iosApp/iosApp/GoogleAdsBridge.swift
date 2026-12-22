@@ -587,13 +587,16 @@ private final class NativeAdCardView: NativeAdView {
         static let actionHeight: CGFloat = 32
         static let actionPadding: CGFloat = 12
         static let actionCorner: CGFloat = 8
+        // iOS 손쉬운 사용 크기의 첫 단계
+        static let stackedScale: Float = 1.4
     }
 
     init(ad: NativeAd, card: Bool, style: IosAdStyle) {
         super.init(frame: .zero)
+        let scale = CGFloat(style.fontScale)
 
         // bodyStrong 15/22 SemiBold. AdMob이 제목 앞부분을 자르지 말라고 해 두 줄까지 둠
-        let headline = Self.label(AdFont.make(style.semiBoldFont, 15, .semibold), lineHeight: 22, color: UIColor(argb: style.title))
+        let headline = Self.label(AdFont.make(style.semiBoldFont, 15 * scale, .semibold), lineHeight: 22 * scale, color: UIColor(argb: style.title))
         headline.numberOfLines = 2
         // 줄 끝에 걸리는 긴 낱말은 음절에서 하이픈으로 끊음
         let paragraph = NSMutableParagraphStyle()
@@ -604,7 +607,7 @@ private final class NativeAdCardView: NativeAdView {
             attributes: [.font: headline.font as Any, .foregroundColor: headline.textColor as Any, .paragraphStyle: paragraph]
         )
         // caption 13/18. 일기 줄의 시각·날씨처럼 보조 글자
-        let mark = Self.label(AdFont.make(style.regularFont, 13, .regular), lineHeight: 18, color: UIColor(argb: style.body))
+        let mark = Self.label(AdFont.make(style.regularFont, 13 * scale, .regular), lineHeight: 18 * scale, color: UIColor(argb: style.body))
         mark.text = style.label
         let titles = UIStackView(arrangedSubviews: [headline, mark])
         titles.axis = .vertical
@@ -658,7 +661,7 @@ private final class NativeAdCardView: NativeAdView {
         } else {
             // 얇은 줄: 아이콘, 제목과 "광고", 행동 버튼을 세로 가운데로
             // 큰 글자에서는 버튼을 제목 아래로 내림. 옆에 두면 제목이 한두 글자만 남음(Android와 같음)
-            let stacked = UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory
+            let stacked = style.fontScale >= Size.stackedScale
             var items: [UIView] = []
             if let image = ad.icon?.image {
                 let icon = UIImageView(image: image)
@@ -709,7 +712,8 @@ private final class NativeAdCardView: NativeAdView {
     /// captionStrong 13/18 Medium, `accentText` 글자에 `selected` 면
     /// 눌림은 AdMob이 세야 해서 버튼 부품이 아니라 모양만 맞춘 뷰(구글 안내: 행동 뷰는 사용자 입력을 받지 않음)
     private static func actionButton(_ text: String, style: IosAdStyle) -> UIView {
-        let label = Self.label(AdFont.make(style.mediumFont, 13, .medium), lineHeight: 18, color: UIColor(argb: style.action))
+        let scale = CGFloat(style.fontScale)
+        let label = Self.label(AdFont.make(style.mediumFont, 13 * scale, .medium), lineHeight: 18 * scale, color: UIColor(argb: style.action))
         label.text = text
         // 줄을 바꾸지 않고, 칸이 모자라면 줄임(Android와 같음)
         label.adjustsFontSizeToFitWidth = true
@@ -737,15 +741,11 @@ private final class NativeAdCardView: NativeAdView {
         return box
     }
 
-    /// 기기 글자 크기를 따름(Android sp와 같음). 줄 높이도 같은 비율로 늘림
     private static func label(_ font: UIFont, lineHeight: CGFloat, color: UIColor) -> UILabel {
         let label = UILabel()
-        let metrics = UIFontMetrics(forTextStyle: .body)
-        label.font = metrics.scaledFont(for: font)
-        label.adjustsFontForContentSizeCategory = true
+        label.font = font
         label.textColor = color
-        let height = metrics.scaledValue(for: lineHeight)
-        label.heightAnchor.constraint(greaterThanOrEqualToConstant: height).isActive = true
+        label.heightAnchor.constraint(greaterThanOrEqualToConstant: lineHeight).isActive = true
         return label
     }
 }

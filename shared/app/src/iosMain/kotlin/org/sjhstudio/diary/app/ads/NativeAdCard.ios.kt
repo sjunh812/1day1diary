@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitView
@@ -96,10 +97,11 @@ private fun rememberAdStyle(player: IosAdPlayer): IosAdStyle? {
     val colors = DiaryTheme.colors
     val label = stringResource(Res.string.ad_label)
     val fonts = rememberAdFonts()
+    val fontScale = LocalDensity.current.fontScale
     LaunchedEffect(fonts) { fonts?.let { player.prepareFonts(it.files) } }
     val ready = fonts == null || player.preparedFonts.containsAll(fonts.files)
     if (!ready) return null
-    return remember(label, colors, fonts) {
+    return remember(label, colors, fonts, fontScale) {
         IosAdStyle(
             label,
             colors.textPrimary.toArgb().toLong(),
@@ -112,7 +114,8 @@ private fun rememberAdStyle(player: IosAdPlayer): IosAdStyle? {
             colors.surface.toArgb().toLong(),
             fonts?.regular,
             fonts?.medium,
-            fonts?.semiBold
+            fonts?.semiBold,
+            fontScale
         )
     }
 }
@@ -148,7 +151,7 @@ private fun rememberAdFonts(): AdFonts? {
 
 /**
  * 폭에 맞춰 Swift가 잰 높이로 둠
- * UIKitView는 처음 만든 뷰만 들고 있어 글꼴·색이 바뀌어 새로 만든 뷰를 붙이려면 자리를 나눔
+ * UIKitView는 처음 만든 뷰만 들고 있어 글꼴·색·글자 배율이 바뀌어 새로 만든 뷰를 붙이려면 자리를 나눔
  * 화면이 밀리는 동안은 찍어 둔 모습을 그림. UIKit 뷰는 전환의 흐림 층에서 숨어 그 자리가 검게 뚫림
  * 상단 바 밑에 든 부분도 찍은 모습으로 그림. UIKit 뷰는 바의 흐림에 잡히지 않아 글자가 또렷이 겹침
  */

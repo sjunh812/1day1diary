@@ -145,7 +145,11 @@ private fun NearbyRow(view: BadgeView, onClick: () -> Unit) {
         // 메달의 투명 여백을 빼고 시트 제목 시작선에 맞춤
         NearbyArt(view, DiaryBadgeSize.nearbyArt, Modifier.offset(x = -DiarySpacing.x2))
         Column(Modifier.weight(1f).padding(vertical = DiarySpacing.x2)) {
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
                 FlowRow(
                     modifier = Modifier.padding(end = DiarySpacing.x2),
                     horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),

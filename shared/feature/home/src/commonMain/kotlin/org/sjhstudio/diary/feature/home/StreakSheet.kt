@@ -39,6 +39,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.RecentDay
 import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.grouped
+import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.streak.NoMoodCheck
 import org.sjhstudio.diary.feature.home.resources.Res
@@ -144,7 +145,7 @@ private fun RecentDays(days: List<RecentDay>, onOpen: (entryId: String) -> Unit,
             val isToday = index == days.lastIndex
             val entry = day.entry
             val interaction = remember { MutableInteractionSource() }
-            val date = dates.fullDate(day.date)
+            val label = listOfNotNull(dates.fullDate(day.date), day.mood?.let { moodName(it) }).joinToString(", ")
             Column(
                 Modifier
                     .diaryTouchOutset(horizontal = DiarySpacing.x2, vertical = DiarySpacing.x2)
@@ -156,7 +157,7 @@ private fun RecentDays(days: List<RecentDay>, onOpen: (entryId: String) -> Unit,
                         onClickLabel = if (entry != null) openLabel else writeLabel
                     ) { if (entry != null) onOpen(entry.id) else onWrite(day.date) }
                     .padding(DiarySpacing.x2)
-                    .clearAndSetSemantics { contentDescription = date },
+                    .clearAndSetSemantics { contentDescription = label },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)
             ) {

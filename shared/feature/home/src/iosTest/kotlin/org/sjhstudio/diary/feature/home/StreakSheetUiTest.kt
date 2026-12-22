@@ -26,6 +26,7 @@ import org.sjhstudio.diary.core.model.DayEntry
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.RecentDay
 import org.sjhstudio.diary.core.model.Streak
+import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.feature.home.resources.Res
 import org.sjhstudio.diary.feature.home.resources.home_empty_action
@@ -97,7 +98,8 @@ class StreakSheetUiTest {
         var writeLabel = ""
         setContent {
             val dates = rememberDiaryDateFormat()
-            days.forEach { labels[it.date] = dates.fullDate(it.date) }
+            // 쓴 날은 기분까지 읽음
+            days.forEach { labels[it.date] = dates.fullDate(it.date) + if (it.written) ", ${moodName(Mood.GOOD)}" else "" }
             openLabel = stringResource(Res.string.streak_day_open)
             writeLabel = stringResource(Res.string.home_empty_action)
             DiaryTheme(darkTheme = false) {

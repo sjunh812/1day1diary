@@ -249,9 +249,11 @@ class MergedEntryRetryTest {
                 val renumbered = env.mergedFromOtherPhone(7, "2024-01-02 10:00:00", "둘째")
                 db.entryDao().insertAll(listOf(other.asEntity(), renumbered.asEntity()))
 
-                assertIs<MigrationResult.Finished>(env.runner().retryDeferred(db))
+                val result = assertIs<MigrationResult.Finished>(env.runner().retryDeferred(db))
 
                 assertEquals(2, db.entryDao().countAll())
+                assertEquals(0, result.report.entriesMigrated)
+                assertEquals(1, db.mediaDao().forEntry(other.id).size)
             } finally {
                 db.close()
             }
@@ -349,6 +351,60 @@ class MergedEntryRetryTest {
                 assertEquals("다른 기기 일기", db.entryDao().get(other.id)?.plainText)
                 assertEquals("옛 일기", db.entryDao().getByLegacyId(1)?.plainText)
                 assertEquals(2, db.entryDao().countAll())
+            } finally {
+                db.close()
+            }
+        }
+    }
+
+    @Test
+    fun the_same_entry_merged_during_a_retry_is_not_duplicated() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val picture = env.photo("a.jpg", jpeg)
+            LegacyFixtures.create(
+                env.legacy.noteDb,
+                listOf(LegacyFixtures.Row("2024-01-01 10:00:00", contents = "옛 일기", picture = picture.toString()))
+            ).close()
+            assertIs<MigrationResult.Failed>(env.runner(events = env.failAtVerifying()).run())
+            env.runner().defer()
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                val other = env.mergedFromOtherPhone(1, "2024-01-01 10:00:00", "옛 일기")
+                val mergeMeanwhile: suspend (okio.Path) -> Boolean = {
+                    if (db.entryDao().get(other.id) == null) db.entryDao().insertAll(listOf(other.asEntity()))
+                    true
+                }
+
+                assertIs<MigrationResult.Finished>(env.runner(makeThumbnail = mergeMeanwhile).retryDeferred(db))
+
+                assertEquals("옛 일기", db.entryDao().get(other.id)?.plainText)
+                assertEquals("옛 일기", db.entryDao().getByLegacyId(1)?.plainText)
+                assertEquals(1, db.entryDao().countAll())
+                assertEquals(1, db.mediaDao().forEntry(other.id).size)
+            } finally {
+                db.close()
+            }
+        }
+    }
+
+    @Test
+    fun retry_compares_minutes_when_the_merged_entry_has_no_original_time() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            env.deferredWithTwoOldEntries()
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                val other = env.mergedFromOtherPhone(1, "unused", "첫째").asEntity()
+                    .copy(legacyId = null, legacyCreateDate = null, date = "2024-01-01", time = "10:00")
+                db.entryDao().insertAll(listOf(other))
+
+                val result = assertIs<MigrationResult.Finished>(env.runner().retryDeferred(db))
+
+                assertEquals(2, db.entryDao().countAll())
+                assertEquals(1, result.report.entriesMigrated)
+                assertEquals(1, db.mediaDao().forEntry(other.id).size)
+                assertTrue(other.updatedAt != db.entryDao().get(other.id)?.updatedAt)
             } finally {
                 db.close()
             }

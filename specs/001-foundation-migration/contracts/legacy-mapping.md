@@ -68,7 +68,7 @@
 
 | 레거시(`pref.xml`, `pref2.xml`) | 새 값 | 규칙 |
 | --- | --- | --- |
-| `font_key` | `settings.font`, `font_replaced_from` | `data-model.md` DiaryFont 표. -1·0·1·3·100이 아니면 옛 이름을 `font_replaced_from`에 |
+| `font_key` | `settings.font`, `font_replaced_from` | `docs/migration.md` 글꼴 대응표. 1·4~13은 바뀌기 전 이름을 `font_replaced_from`에 저장 |
 | `font_size` | `settings.body_text_size` | 0·1 `small`, 2·없음 `medium`, 3 `large`, 4 `xlarge`, 그 밖 `medium` |
 | `mode_key` | `settings.theme_mode` | 0 `system`, 1 `light`, 2 `dark`, 그 밖 `system` |
 | `ask_location` | `settings.ask_location_again` | 없으면 true |
@@ -77,7 +77,8 @@
 | - | `lock.relock_after` | `one_minute`(스펙 FR-017) |
 | `is_alarm_key`, `hour_key`, `minute_key` | `reminder_enabled`, `reminder_minute_of_day` | 시 0~23, 분 0~59가 아니면 22:00 |
 | 값이 `true`인 이메일 모양 키, `"<계정>'s id"` | `legacy_backup_account`, `legacy_backup_file_id` | `data-model.md` LegacyBackupLink |
-| `skip_note`, `permission_guide` | 옮기지 않음 | FR-021, FR-023 |
+| `skip_note` | 목록 본문 길이 | false이면 한 번만 전체로 설정(스펙 008 FR-008) |
+| `permission_guide` | 옮기지 않음 | FR-023 |
 
 ## 검증 지문
 

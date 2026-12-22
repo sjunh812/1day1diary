@@ -379,10 +379,15 @@ interface LegacyEntryQueries {
      * 지운 일기까지 읽어 휴지통으로 보낸 일기가 다시 들어오지 않게 함
      */
     @Query(
-        "SELECT legacy_id AS legacyId, legacy_create_date AS legacyCreateDate, plain_text AS plainText FROM entry " +
-            "WHERE legacy_id IS NOT NULL OR legacy_create_date IS NOT NULL"
+        "SELECT id, date, time, legacy_id AS legacyId, legacy_create_date AS legacyCreateDate, plain_text AS plainText FROM entry"
     )
     suspend fun legacyRows(): List<LegacyEntryRow>
+
+    @Query("UPDATE entry SET updated_at = CASE WHEN updated_at = :now THEN :now + 1 ELSE :now END WHERE id = :id")
+    suspend fun markPhotosMerged(id: String, now: Long)
+
+    @Query("UPDATE entry SET legacy_create_date = :original WHERE id = :id AND legacy_create_date IS NULL")
+    suspend fun rememberOriginalTime(id: String, original: String)
 
     /**
      * 옛 번호만 비움
@@ -403,4 +408,11 @@ interface LegacyEntryQueries {
 data class EntryTextRow(val id: String, val text: String)
 
 /** 옛 일기를 옮겼는지 보는 데 쓰는 값 */
-data class LegacyEntryRow(val legacyId: Int?, val legacyCreateDate: String?, val plainText: String)
+data class LegacyEntryRow(
+    val id: String,
+    val date: String,
+    val time: String,
+    val legacyId: Int?,
+    val legacyCreateDate: String?,
+    val plainText: String
+)

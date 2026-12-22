@@ -32,6 +32,12 @@ class MigrationRetryStateTest {
                 assertEquals(PartialRetry.Added(0), env.runner(versionCode = 38).retryPartial(db))
 
                 dir.fs.delete(snapshot)
+                assertEquals(PartialRetry.Added(0), env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
+                dir.fs.write(snapshot) {}
+                assertEquals(PartialRetry.Added(0), env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
+                dir.fs.delete(snapshot)
                 dir.fs.copy(healthy, snapshot)
                 assertEquals(PartialRetry.Added(first.report.entriesUnreadable), env.runner(versionCode = 38).retryPartial(db))
                 assertEquals(2_000, db.entryDao().countAll())

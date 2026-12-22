@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 data class MediaStatusCount(val status: String, val count: Int)
 
 @Dao
-interface MediaDao {
+interface MediaDao : LegacyMediaRows {
     @Query("SELECT * FROM media WHERE entry_id = :entryId ORDER BY sort_order")
     suspend fun forEntry(entryId: String): List<MediaEntity>
 
@@ -49,6 +49,15 @@ interface MediaDao {
     @Query("SELECT status, COUNT(*) AS count FROM media WHERE status != 'normal' GROUP BY status ORDER BY status")
     fun observeUnsettled(): Flow<List<MediaStatusCount>>
 
+    @Update
+    suspend fun update(media: MediaEntity)
+}
+
+/** 구버전에서 가져온 사진의 원본을 다시 찾을 때 쓰는 쿼리 */
+interface LegacyMediaRows {
+    @Query("DELETE FROM media WHERE id = :id AND status = 'missing' AND sha256 IS NULL")
+    suspend fun deleteMissing(id: String)
+
     /** 찾을 수 없는 사진 가운데 원래 경로를 아는 줄(하루 한 번 다시 찾기) */
     @Query("SELECT * FROM media WHERE status = 'missing' AND legacy_path IS NOT NULL ORDER BY entry_id, sort_order")
     suspend fun missingWithLegacyPath(): List<MediaEntity>
@@ -62,7 +71,4 @@ interface MediaDao {
             "byte_size = :byteSize WHERE id = :id AND status = 'missing'"
     )
     suspend fun found(id: String, fileName: String, sha256: String, width: Int?, height: Int?, byteSize: Long?): Int
-
-    @Update
-    suspend fun update(media: MediaEntity)
 }

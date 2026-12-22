@@ -13,6 +13,7 @@ import okio.openZip
 import okio.use
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.EntryEntity
+import org.sjhstudio.diary.core.database.LegacyEntryRow
 import org.sjhstudio.diary.core.database.MediaEntity
 import org.sjhstudio.diary.core.database.MergeMarkEntity
 import org.sjhstudio.diary.core.database.asEntity
@@ -22,8 +23,11 @@ import org.sjhstudio.diary.core.drive.DriveQuery
 import org.sjhstudio.diary.core.drive.listAll
 import org.sjhstudio.diary.core.migration.LegacyDbReader
 import org.sjhstudio.diary.core.migration.LegacyEntryMapper
+import org.sjhstudio.diary.core.migration.LegacyMatches
 import org.sjhstudio.diary.core.migration.LegacyNote
+import org.sjhstudio.diary.core.migration.LegacyPhotoMerge
 import org.sjhstudio.diary.core.migration.PhotoPaths
+import org.sjhstudio.diary.core.migration.legacyRow
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.RestorePreview
 import org.sjhstudio.diary.core.model.RestoreResult
@@ -45,7 +49,12 @@ fun interface LegacyPhotoCopier {
 data class LegacyItem(val entry: EntryEntity, val photos: List<String>, val sameTimeAs: String?)
 
 /** [unreadable]은 파일이 깨져 읽지 못한 줄 수(추정) */
-data class LegacyPlan(val items: List<LegacyItem>, val unchanged: Int, val unreadable: Int = 0) {
+data class LegacyPlan(
+    val items: List<LegacyItem>,
+    val unchanged: Int,
+    val unreadable: Int = 0,
+    val matches: List<LegacyItem> = emptyList()
+) {
     val preview: RestorePreview
         get() = RestorePreview(
             entriesAdded = items.size,
@@ -54,7 +63,7 @@ data class LegacyPlan(val items: List<LegacyItem>, val unchanged: Int, val unrea
             entriesUnchanged = unchanged,
             photosToDownload = 0,
             bytesToDownload = 0,
-            photosNotInBackup = items.sumOf { it.photos.size },
+            photosNotInBackup = items.sumOf { it.photos.size } + matches.sumOf { it.photos.size },
             settingsChange = false,
             deviceBytesFree = Long.MAX_VALUE,
             entriesUnreadable = unreadable
@@ -144,36 +153,32 @@ class LegacyBackupImporter(
     }
 
     private suspend fun plan(notes: List<LegacyNote>): LegacyPlan {
-        val local = db.backupDao().allEntries()
+        val local = db.entryDao().legacyRows()
         val zone = timeZone()
         val mapper = LegacyEntryMapper(currentDate(clock, zone), zone, newId)
-        val sameTime = local.groupBy { it.date to it.time }
-        val seen = local.mapTo(HashSet()) { Triple(it.date, it.time, it.plainText) }
-        // 날짜를 못 읽은 줄은 불러온 날로 적혀 날짜로는 같은 일기인지 모름. 옛 작성 시각과 글로도 봄
-        val seenLegacy = local.filter { it.legacyCreateDate != null }.mapTo(HashSet()) { it.legacyCreateDate to it.plainText }
-        // 같은 파일 안에서는 초까지 찍힌 시각과 사진으로 구분
-        // 분까지만 보면 글이 같고 사진이 다른 일기가 빠짐
-        val inFile = HashSet<Triple<Triple<String, String, String>, String?, String?>>()
+        val seen = LegacyMatches(local)
+        val inFile = LegacyMatches(emptyList())
         val usedLegacyIds = local.mapNotNullTo(HashSet()) { it.legacyId }
         val items = ArrayList<LegacyItem>()
+        val matches = ArrayList<LegacyItem>()
         var unchanged = 0
-        for (note in notes) {
+        // 초가 다른 두 편이 시각 없는 한 줄과 먼저 합쳐지지 않도록 원래 시각이 있는 줄부터 대조
+        for (note in notes.sortedBy { it.createDate == null }) {
             val mapped = mapper.map(note).entry.asEntity()
-            val same = Triple(mapped.date, mapped.time, mapped.plainText)
-            val known = same in seen || (note.createDate != null && (note.createDate to mapped.plainText) in seenLegacy)
-            if (known || !inFile.add(Triple(same, note.createDate, note.picture))) {
+            val photos = PhotoPaths.fragments(note.picture)
+            val existing = seen.match(mapped)
+            if (existing != null || inFile.find(mapped) != null) {
                 unchanged++
+                if (photos.isNotEmpty() || (existing != null && existing.legacyCreateDate == null)) {
+                    matches += LegacyItem(mapped, photos, null)
+                }
                 continue
             }
+            inFile.add(mapped.legacyRow())
             val legacyId = mapped.legacyId?.takeIf { usedLegacyIds.add(it) }
-            items +=
-                LegacyItem(
-                    mapped.copy(legacyId = legacyId),
-                    PhotoPaths.fragments(note.picture),
-                    sameTime[mapped.date to mapped.time]?.first()?.id
-                )
+            items += LegacyItem(mapped.copy(legacyId = legacyId), photos, seen.sameTime(mapped))
         }
-        return LegacyPlan(items, unchanged)
+        return LegacyPlan(items, unchanged, matches = matches)
     }
 
     /**
@@ -183,19 +188,25 @@ class LegacyBackupImporter(
     suspend fun apply(plan: LegacyPlan, arriving: suspend (suspend () -> Unit) -> Unit = { it() }): RestoreResult {
         val now = clock.now().toEpochMilliseconds()
         val rows =
-            plan.items.flatMap { item ->
-                item.photos.mapIndexed { order, fragment ->
+            (plan.items + plan.matches).associate { item ->
+                item.entry.id to item.photos.mapIndexed { order, fragment ->
                     copier.copy(item.entry.id, order, fragment)
                         ?: missing(item, order, fragment, now)
                 }
             }
         var added = emptyList<LegacyItem>()
+        val kept = mutableListOf<MediaEntity>()
+        val updated = mutableSetOf<String>()
         arriving {
             added =
                 db.withWriteTransaction {
                     // 미리보기 뒤에 같은 일기가 다른 길로 들어왔을 수 있어 넣기 직전에 다시 가름
-                    val items = stillNew(plan.items)
-                    val ids = items.mapTo(HashSet()) { it.entry.id }
+                    val local = db.entryDao().legacyRows()
+                    val seen = LegacyMatches(local)
+                    plan.matches.forEach { seen.match(it.entry) }
+                    val (matched, incoming) = plan.items.partition { seen.match(it.entry) != null }
+                    seen.saveOriginals(db.entryDao())
+                    val items = stillNew(incoming, local, seen)
                     val marks =
                         items.flatMap { item ->
                             item.sameTimeAs?.let { other ->
@@ -206,17 +217,25 @@ class LegacyBackupImporter(
                             }.orEmpty()
                         }
                     db.entryDao().insertAll(items.map { it.entry })
-                    db.mediaDao().insertAll(rows.filter { it.entryId in ids })
+                    kept += items.flatMap { rows.getValue(it.entry.id) }
+                    db.mediaDao().insertAll(kept)
                     db.backupDao().mark(marks)
+                    val photos = LegacyPhotoMerge(db, now, fileSystem, workDir)
+                    val inserted = LegacyMatches(items.map { it.entry.legacyRow() })
+                    for (item in matched + plan.matches) {
+                        val old = seen.find(item.entry)
+                        val id = old?.id ?: inserted.find(item.entry)?.id ?: continue
+                        val merged = photos.merge(id, rows.getValue(item.entry.id))
+                        if (old != null && merged.isNotEmpty()) updated += id
+                        kept += merged
+                    }
                     items
                 }
         }
-        val ids = added.mapTo(HashSet()) { it.entry.id }
-        val kept = rows.filter { it.entryId in ids }
         val copied = kept.count { it.status == MediaStatus.NORMAL.id }
         return RestoreResult(
             entriesAdded = added.size,
-            entriesUpdated = 0,
+            entriesUpdated = updated.size,
             entriesKeptBoth = added.count { it.sameTimeAs != null },
             photosRestored = copied,
             photosMissing = kept.size - copied,
@@ -226,20 +245,12 @@ class LegacyBackupImporter(
     }
 
     /** 지금 기기에 없는 것만 남김. 옛 번호가 그사이 쓰였으면 번호를 비움 */
-    private suspend fun stillNew(items: List<LegacyItem>): List<LegacyItem> {
-        val local = db.backupDao().allEntries()
-        val seen = local.mapTo(HashSet()) { Triple(it.date, it.time, it.plainText) }
-        val seenLegacy = local.filter { it.legacyCreateDate != null }.mapTo(HashSet()) { it.legacyCreateDate to it.plainText }
+    private fun stillNew(items: List<LegacyItem>, local: List<LegacyEntryRow>, seen: LegacyMatches): List<LegacyItem> {
         val usedLegacyIds = local.mapNotNullTo(HashSet()) { it.legacyId }
         return items
-            .filter { item ->
-                val entry = item.entry
-                Triple(entry.date, entry.time, entry.plainText) !in seen &&
-                    (entry.legacyCreateDate == null || (entry.legacyCreateDate to entry.plainText) !in seenLegacy)
-            }
             .map { item ->
-                val legacyId = item.entry.legacyId
-                if (legacyId != null && !usedLegacyIds.add(legacyId)) item.copy(entry = item.entry.copy(legacyId = null)) else item
+                val legacyId = item.entry.legacyId?.takeIf { usedLegacyIds.add(it) }
+                item.copy(entry = item.entry.copy(legacyId = legacyId), sameTimeAs = seen.sameTime(item.entry))
             }
     }
 

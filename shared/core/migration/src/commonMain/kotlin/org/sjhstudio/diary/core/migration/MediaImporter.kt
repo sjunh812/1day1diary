@@ -85,7 +85,7 @@ class MediaImporter(
     /** 다시 잰 해시가 파일 이름과 같은지(검증 단계) */
     fun verify(fileName: String): Boolean {
         val path = mediaDir / fileName
-        return fileSystem.exists(path) && sha256(path) == fileName.substringBefore('.')
+        return (fileSystem.metadataOrNull(path)?.size ?: 0L) > 0L && sha256(path) == fileName.substringBefore('.')
     }
 
     private class Copied(val fileName: String, val sha256: String, val bytes: Long, val size: Pair<Int, Int>?)
@@ -101,7 +101,7 @@ class MediaImporter(
     }
 
     private fun copy(source: Path): Copied? {
-        val meta = fileSystem.metadataOrNull(source)?.takeIf { it.isRegularFile } ?: return null
+        val meta = fileSystem.metadataOrNull(source)?.takeIf { it.isRegularFile && it.size != 0L } ?: return null
         fileSystem.createDirectories(mediaDir)
         // 줄이다 예외가 나도 사진을 잃지 않게 원본 복사로 넘어감
         return runCatching { shrunk(source) }.getOrNull() ?: copyOriginal(source, meta.size)
@@ -112,7 +112,8 @@ class MediaImporter(
         val temp = mediaDir / ".import-${newId()}.tmp"
         val hashing = HashingSink.sha256(fileSystem.sink(temp))
         try {
-            hashing.buffer().use { sink -> fileSystem.source(source).use { sink.writeAll(it) } }
+            val bytes = hashing.buffer().use { sink -> fileSystem.source(source).use { sink.writeAll(it) } }
+            check(bytes > 0 && (size == null || bytes == size)) { "사진을 끝까지 읽지 못함" }
             val sha = hashing.hash.hex()
             val name = PhotoPaths.fileName(sha, PhotoPaths.extension(source.toString(), head))
             val target = mediaDir / name

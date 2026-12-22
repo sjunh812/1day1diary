@@ -140,4 +140,17 @@ class MediaImporterShrinkTest {
             assertEquals(listOf(photo.media.fileName), dir.fs.list(dir.root / "media").map { it.name })
         }
     }
+
+    @Test
+    fun an_empty_original_never_replaces_a_verified_copy() {
+        TempDir().use { dir ->
+            val source = dir.write("cache/p.jpg", "photo".encodeToByteArray())
+            val reader = importer(dir, Encoder())
+            val saved = reader.importOne("e", 0, source.toString())
+            dir.fs.write(source) {}
+
+            assertEquals(MediaStatus.MISSING, reader.importOne("e", 0, source.toString()).media.status)
+            assertEquals(saved.media.sha256, reader.importOne("e", 0, source.toString(), saved.media.sha256).media.sha256)
+        }
+    }
 }

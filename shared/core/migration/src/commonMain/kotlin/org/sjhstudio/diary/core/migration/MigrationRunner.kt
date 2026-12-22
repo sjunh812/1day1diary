@@ -48,7 +48,8 @@ data class MigrationPaths(
     val migrationDir: Path,
     val mediaDir: Path,
     /** 이전이 끝나면 새 DB가 이 이름이 됨(`databases/diary.db`) */
-    val databasePath: Path
+    val databasePath: Path,
+    val backupDir: Path = migrationDir
 ) {
     val newDatabase: Path get() = migrationDir / "diary-new.db"
     val photosJson: Path get() = snapshotDir / "photos.json"
@@ -187,6 +188,8 @@ class MigrationRunner(
         val state = store.readState()
         if (state.step != MigrationStep.PARTIAL || versionCode <= state.retriedVersionCode) return@withContext null
         val (notes, summary) = files.readSnapshot() ?: return@withContext PartialRetry.Added(0)
+        // 일부만 옮긴 사본에 일기가 하나도 없으면 정상적으로 읽은 것이 아님
+        if (notes.isEmpty()) return@withContext PartialRetry.Added(0)
         // 이미 옮긴 일기는 사용자가 고쳤을 수 있어 글은 견주지 않음
         // 옮긴 뒤 완전히 삭제한 일기는 표에 없어도 못 옮긴 일기가 아님
         val known = moved.read()
@@ -199,7 +202,7 @@ class MigrationRunner(
             if (shortage > 0) return@withContext PartialRetry.NoSpace(shortage)
             leftOut = transfer.addVerified(db, notes.size, missing, fragments.size, counts)
         }
-        val added = missing.size - leftOut
+        val added = missing.size - leftOut - counts.matched
         val unreadable = summary.unreadable + leftOut
         val old = store.readReport() ?: emptyReport(clock.now())
         val report =
@@ -265,7 +268,7 @@ class MigrationRunner(
                     return@withContext MigrationResult.Failed(MigrationStep.VERIFYING, MigrationFailureKind.MISMATCH)
                 }
             }
-            val report = counts.report(missing.size - leftOut, summary.unreadable + leftOut)
+            val report = counts.report(missing.size - leftOut - counts.matched, summary.unreadable + leftOut)
             store.writeReport(report)
             journal.writeFinal(
                 if (report.outcome ==
@@ -583,14 +586,25 @@ class MigrationRunner(
                 val added = counts.added(missing)
                 val leftOut = Verification(staging, counts).verify(expectedRows, only = added)
                 val entries = added.values.mapNotNull { id -> id?.let { staging.entryDao().get(it) } }
-                val media = entries.flatMap { staging.mediaDao().forEntry(it.id) }
+                val media = entries.associate { it.id to staging.mediaDao().forEntry(it.id) }
                 arriving {
                     db.withWriteTransaction {
                         // 옮길 일기의 번호를 쥔 일기는 번호만 비움(`docs/migration.md` "미룬 이전과 합친 일기")
                         // 그사이 합치기가 같은 번호를 넣어도 막히지 않게 같은 트랜잭션에서 비움
-                        entries.mapNotNull { it.legacyId }.chunked(SQL_ARGS).forEach { db.entryDao().clearLegacyIds(it) }
-                        db.entryDao().insertAll(entries)
-                        db.mediaDao().insertAll(media)
+                        val written = LegacyMatches(db.entryDao().legacyRows())
+                        val (matching, incoming) = entries.partition { written.match(it) != null }
+                        written.saveOriginals(db.entryDao())
+                        val merger = LegacyPhotoMerge(db, clock.now().toEpochMilliseconds(), fileSystem, paths.backupDir)
+                        counts.matched = matching.size
+                        for (entry in matching) {
+                            val match = requireNotNull(written.find(entry)).id
+                            val photos = media.getValue(entry.id)
+                            val merged = merger.merge(match, photos)
+                            counts.remove(photos.filterNot { it in merged }.map { it.asModel() })
+                        }
+                        incoming.mapNotNull { it.legacyId }.chunked(SQL_ARGS).forEach { db.entryDao().clearLegacyIds(it) }
+                        db.entryDao().insertAll(incoming)
+                        db.mediaDao().insertAll(incoming.flatMap { media.getValue(it.id) })
                     }
                 }
                 // 다른 기기에서 합친 일기의 옛 번호는 제외
@@ -615,8 +629,10 @@ class MigrationRunner(
             val written = rows.filter { it.legacyCreateDate != null }.mapTo(HashSet()) { it.legacyCreateDate to it.plainText }
             val (matched, remaining) = notes.partition { note ->
                 val text = note.contents.orEmpty()
-                val row = byNumber[note.id.toInt()]?.takeIf { it.legacyCreateDate == note.createDate }
-                (note.createDate to text) in written || (row != null && (editsAreOurs || row.plainText == text))
+                val row = byNumber[note.id.toInt()]?.takeIf { note.createDate != null && it.legacyCreateDate == note.createDate }
+                val same = (note.createDate to text) in written || row?.plainText == text
+                // 같은 글이어도 이 기기에만 있는 사진은 사본에서 검증한 뒤 합침
+                if (same) PhotoPaths.fragments(note.picture).isEmpty() else row != null && editsAreOurs
             }
             // 합쳐 온 같은 일기도 삭제 후 다시 옮기지 않도록 이 기기의 원본 번호로 기록
             if (matched.isNotEmpty()) moved.add(matched.map { it.id.toInt() })
@@ -865,6 +881,7 @@ private fun emptyReport(finishedAt: Instant) = MigrationReport(
 private class CopiedRow(val mapped: MappedEntry, val photos: List<ImportedPhoto>)
 
 private class Counts(
+    var matched: Int = 0,
     var photosFound: Int = 0,
     var photosMissing: Int = 0,
     var dateDiffers: Int = 0,

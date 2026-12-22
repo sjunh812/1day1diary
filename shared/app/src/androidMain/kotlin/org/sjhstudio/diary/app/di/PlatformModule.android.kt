@@ -161,7 +161,8 @@ internal actual val platformModule: Module =
                 snapshotDir = requireNotNull(files.legacySnapshotDirectory).toPath(),
                 migrationDir = requireNotNull(files.migrationDirectory).toPath(),
                 mediaDir = files.mediaDirectory.toPath(),
-                databasePath = files.databasePath.toPath()
+                databasePath = files.databasePath.toPath(),
+                backupDir = files.backupDirectory.toPath()
             )
         }
         // 보기 화면마다 새로. 한 번 읽은 사진 목록이 다음 보기까지 남지 않음

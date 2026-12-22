@@ -766,7 +766,8 @@ private fun YearMap(year: Int, pixels: Map<LocalDate, Mood?>, today: LocalDate) 
                     val month = YearMonth(year, number)
                     Canvas(Modifier.weight(1f).height(cell)) {
                         val gap = DiaryInsightSize.mapGap.toPx()
-                        val side = size.height
+                        // 줄 높이는 화소로 반올림돼 31칸을 더하면 오른쪽 여백을 넘음. 폭에서 나눔
+                        val side = (size.width - gap * (DAYS_MAX - 1)) / DAYS_MAX
                         val radius = CornerRadius(DiaryInsightSize.mapRadius.toPx())
                         for (day in 1..month.numberOfDays) {
                             val date = month.onDay(day)

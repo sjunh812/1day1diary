@@ -31,6 +31,7 @@ import org.sjhstudio.diary.core.model.ReleaseNote
 import org.sjhstudio.diary.core.model.StoreCheck
 import org.sjhstudio.diary.core.model.UpdateNotice
 import org.sjhstudio.diary.core.model.orElseOnFailure
+import org.sjhstudio.diary.core.model.passed
 import org.sjhstudio.diary.core.model.quietly
 
 /**
@@ -165,12 +166,11 @@ class AppUpdateRepository(
                 if (id.isNotEmpty() && AppVersion.isNewer(id, store.installed)) StoreCheck.Available(id) else StoreCheck.None
             }
             val remembers = store.checkEvery > Duration.ZERO
-            val checkedAt = prefs.updateCheckedAt
             if (remembers && known != null) {
                 // 기억한 값으로 먼저 정해 홈 맨 위 칸이 네트워크를 기다리지 않음
                 state.update { it.settle(known) }
                 checked.value = true
-                if (checkedAt != null && clock.now() - checkedAt < store.checkEvery) {
+                if (!prefs.updateCheckedAt.passed(store.checkEvery, clock.now())) {
                     retryNeeded = false
                     return true
                 }

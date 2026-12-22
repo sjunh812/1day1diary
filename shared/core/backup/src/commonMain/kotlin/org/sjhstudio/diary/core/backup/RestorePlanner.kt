@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.backup
 
+import androidx.room3.withWriteTransaction
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -303,11 +304,23 @@ class PhotoFetcher(
     ): PhotoTally {
         val archive = fileSystem.openZip(zip)
         val media = "/".toPath() / BundleExporter.MEDIA
-        return settle(tally, onProgress, repairs) { _, name, target ->
-            val entry = media / name
+        // 예전 묶음은 같은 사진을 확장자 하나로만 담음. 목록에 있는 사진만 다른 이름으로도 복원
+        val aliases by lazy {
+            val manifest = "/".toPath() / BundleExporter.MANIFEST
+            if (!archive.exists(manifest)) {
+                emptyMap()
+            } else {
+                val included = ManifestCodec.decode(archive.read(manifest) { readUtf8() })?.media.orEmpty()
+                    .filter { it.inBackup }.mapTo(HashSet()) { it.sha256 }
+                archive.listOrNull(media).orEmpty()
+                    .filter { RestoreNames.isPhoto(it.name, null) && it.name.substringBefore('.') in included }
+                    .associateBy { it.name.substringBefore('.') }
+            }
+        }
+        return settle(tally, onProgress, repairs) { sha256, name, target ->
             val photo =
                 try {
-                    if (!archive.exists(entry)) return@settle false
+                    val entry = (media / name).takeIf { archive.exists(it) } ?: aliases[sha256] ?: return@settle false
                     archive.source(entry)
                 } catch (_: IOException) {
                     // 이 항목의 머리가 깨짐
@@ -397,8 +410,10 @@ class PhotoFetcher(
                     fileSystem.atomicMove(partial, target)
                     // 같은 이름의 손상 파일에서 만든 썸네일은 새 파일에서 다시 만듦
                     thumbnails.discard(target)
-                    dao.settlePending(photo.sha256, name, MediaStatus.NORMAL.id)
-                    db.draftDao().adoptArrived(photo.sha256)
+                    db.withWriteTransaction {
+                        db.draftDao().adoptArriving(photo.sha256, name, MediaStatus.PENDING.id)
+                        dao.settlePending(photo.sha256, name, MediaStatus.NORMAL.id)
+                    }
                     Settled.FETCHED
                 }
             }

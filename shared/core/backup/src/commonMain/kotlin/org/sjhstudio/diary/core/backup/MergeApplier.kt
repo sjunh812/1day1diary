@@ -133,8 +133,10 @@ class MergeApplier(
         for (photo in dao.missingFiles().filter { it.sha256 in inBackup }) {
             val name = photo.fileName ?: continue
             val here = intact(name, photo.sha256)
-            dao.reviveMissing(photo.sha256, name, (if (here) MediaStatus.NORMAL else MediaStatus.PENDING).id)
-            if (here) db.draftDao().adoptArrived(photo.sha256)
+            db.withWriteTransaction {
+                if (here) db.draftDao().adoptArriving(photo.sha256, name, MediaStatus.MISSING.id)
+                dao.reviveMissing(photo.sha256, name, (if (here) MediaStatus.NORMAL else MediaStatus.PENDING).id)
+            }
         }
     }
 
@@ -142,7 +144,7 @@ class MergeApplier(
      * 이번 백업에 든 사진인데 이 기기 파일이 없거나 내용이 다른 사진
      * 줄은 그대로 두고, 확인된 사본이 올 때만 파일을 바꿈([PhotoFetcher])
      */
-    suspend fun damaged(inBackup: Set<String>): List<LocalPhotoRow> = db.backupDao().localPhotos().filter { photo ->
+    suspend fun damaged(inBackup: Set<String>): List<LocalPhotoRow> = db.backupDao().localPhotoFiles().filter { photo ->
         val name = photo.fileName
         photo.sha256 in inBackup && name != null && !intact(name, photo.sha256)
     }

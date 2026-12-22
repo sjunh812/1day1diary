@@ -185,4 +185,32 @@ class DamagedPhotoTest {
         a.clock.advance(1.days)
         assertEquals(1, assertIs<BackupOutcome.Done>(a.runner().runIfChanged()).photosUploaded)
     }
+
+    @Test
+    fun repairing_a_file_does_not_restore_a_photo_removed_from_an_edit() = runTest {
+        val (first, _) = restoredOnB(backgroundScope)
+        val drafts = b.db.draftDao()
+        drafts.openEdit("one", 1, b.db.entryDao(), b.db.mediaDao())
+        drafts.removeMedia("one", "$first.jpg", 0)
+        damage(first)
+
+        assertEquals(1, b.controller(backgroundScope).restoreLatest().photosRestored)
+
+        assertEquals(emptyList(), drafts.media("one"))
+    }
+
+    @Test
+    fun a_photo_of_the_replacement_does_not_enter_the_original_draft() = runTest {
+        val (first, _) = restoredOnB(backgroundScope)
+        val drafts = b.db.draftDao()
+        drafts.openEdit("one", 1, b.db.entryDao(), b.db.mediaDao())
+        drafts.markEntryChanged("one")
+        val row = b.db.backupDao().allMedia().single { it.sha256 == first }
+        b.db.mediaDao().update(row.copy(status = MediaStatus.PENDING.id))
+
+        b.fetcher().fetch()
+
+        assertEquals(MediaStatus.NORMAL.id, b.db.mediaDao().forEntry("one").single().status)
+        assertEquals(1, drafts.media("one").size)
+    }
 }

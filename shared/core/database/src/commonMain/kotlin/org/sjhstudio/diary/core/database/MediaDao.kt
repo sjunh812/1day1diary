@@ -34,8 +34,8 @@ interface MediaDao : LegacyMediaRows {
     @Query("DELETE FROM media WHERE entry_id = :entryId")
     suspend fun deleteForEntry(entryId: String)
 
-    /** 사진 정리가 남길 파일 이름(휴지통 일기 포함) */
-    @Query("SELECT DISTINCT file_name FROM media WHERE file_name IS NOT NULL")
+    /** 임시 저장본이 일기로 바뀌는 사이에 사진을 놓치지 않도록 한 번에 조회 */
+    @Query("SELECT file_name FROM media WHERE file_name IS NOT NULL UNION SELECT file_name FROM draft_media")
     suspend fun fileNames(): List<String>
 
     @Query("SELECT COUNT(*) FROM media")

@@ -5,6 +5,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import okio.Path
 import org.sjhstudio.diary.core.database.DiaryDatabase
+import org.sjhstudio.diary.core.database.DraftMediaEntity
 import org.sjhstudio.diary.core.database.MediaEntity
 import org.sjhstudio.diary.core.model.MigrationStep
 
@@ -41,7 +42,9 @@ internal class MissingPhotoRecheck(
             db.withWriteTransaction {
                 val rows = db.mediaDao().found(row.id, fileName, sha256, photo.width, photo.height, photo.byteSize)
                 // 수정 중인 일기의 저장본에도 넣어 저장할 때 빠지지 않게
-                if (rows > 0) db.draftDao().adoptArrived(sha256)
+                if (rows > 0 && db.draftDao().get(row.entryId)?.entryChanged == false) {
+                    db.draftDao().appendMedia(DraftMediaEntity(row.entryId, fileName, sha256, photo.width, photo.height, photo.byteSize, 0))
+                }
                 rows > 0
             }
         if (filled) recordFound()

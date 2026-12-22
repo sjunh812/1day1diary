@@ -136,6 +136,11 @@ class CompressedBackupTest {
         val prepared = planner().prepare(listed)
 
         assertEquals(3, prepared.preview.entriesAdded)
+        val applier = MergeApplier(phoneB, fs, dir / "b" / "media")
+        applier.apply(prepared.plan, "drive")
+        applier.apply(planner().prepare(listed).plan, "drive")
+        assertEquals(3, phoneB.backupDao().allEntries().size)
+        assertTrue(phoneB.backupDao().allEntries().all { it.plainText == body })
     }
 
     /** 확인값까지 맞춰 올린 파일이라도 풀리지 않으면 아무것도 쓰지 않고 받은 파일도 남기지 않음 */

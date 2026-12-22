@@ -26,7 +26,7 @@ class DefaultMediaRepository(
 ) : MediaRepository {
     override suspend fun cleanUnused(now: Instant) {
         if (keepEverything()) return
-        val used = (db.mediaDao().fileNames() + db.draftDao().fileNames()).toHashSet()
+        val used = db.mediaDao().fileNames().toHashSet()
         val before = (now - 1.days).toEpochMilliseconds()
         withContext(io) {
             for (file in fileSystem.listOrNull(mediaDir).orEmpty()) {

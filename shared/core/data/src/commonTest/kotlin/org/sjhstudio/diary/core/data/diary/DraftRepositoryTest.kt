@@ -164,8 +164,8 @@ class DraftRepositoryTest {
         val draft = assertNotNull(repository.openEdit("e1")).draft
         assertEquals(1, draft.photos.size)
 
+        db.draftDao().adoptArriving("late", "late.jpg", MediaStatus.PENDING.id)
         db.backupDao().settlePending("late", "late.jpg", MediaStatus.NORMAL.id)
-        db.draftDao().adoptArrived("late")
         repository.save(draft.copy(bodyHtml = "<p>고침</p>"))
         repository.commit(DraftKey.Edit("e1"))
 
@@ -228,8 +228,11 @@ class DraftRepositoryTest {
         val draft = assertNotNull(repository.openEdit("e1")).draft
         repository.save(draft.copy(bodyHtml = "<p>남겨 둔 글</p>"))
         db.backupDao().clearEntries()
+        db.draftDao().markAllEntriesChanged()
 
-        val saved = repository.commit(DraftKey.Edit("e1"))
+        val recovered = assertNotNull(repository.latestNew())
+        assertEquals(DraftKey.Edit("e1"), recovered.key)
+        val saved = repository.commit(recovered.key)
 
         assertEquals("남겨 둔 글", assertNotNull(db.entryDao().get(saved)).plainText)
     }

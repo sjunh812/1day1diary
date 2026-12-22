@@ -443,4 +443,22 @@ class BundleTest {
 
         assertEquals(0, phoneB.backupDao().allEntries().size)
     }
+
+    @Test
+    fun a_bundle_restores_every_name_of_a_shared_photo() = runTest {
+        exportFromA()
+        fs.write(dir / "a" / "media" / "$hash.jpeg") { write(photo) }
+        phoneA.mediaDao().insertAll(listOf(MediaEntity("n", "two", 0, "normal", "$hash.jpeg", hash, 1, 1, photo.size.toLong(), null, 1)))
+        val zip = dir / "aliases.zip"
+        exporterA().write({ fs.sink(zip) })
+
+        val prepared = planner().prepareBundle(zip)
+        MergeApplier(phoneB, fs, dir / "b" / "media").apply(prepared.plan, "bundle")
+        fetcher().fetchFrom(zip)
+
+        assertTrue(phoneB.backupDao().pendingFiles().isEmpty())
+        for (ext in listOf("jpg", "jpeg")) {
+            assertEquals(hash, fs.hashes(dir / "b" / "media" / "$hash.$ext").sha256)
+        }
+    }
 }

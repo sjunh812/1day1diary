@@ -62,6 +62,13 @@ interface BackupPhotoQueries {
      */
     @Query(LOCAL_PHOTOS)
     suspend fun localPhotos(): List<LocalPhotoRow>
+
+    /** 같은 사진도 이름별로 파일을 확인해야 하나만 손상된 경우를 찾을 수 있음 */
+    @Query(
+        "SELECT sha256, file_name AS fileName, MAX(byte_size) AS byteSize FROM media " +
+            "WHERE status = 'normal' AND sha256 IS NOT NULL AND file_name IS NOT NULL GROUP BY sha256, file_name"
+    )
+    suspend fun localPhotoFiles(): List<LocalPhotoRow>
 }
 
 interface RestorePhotoQueries {

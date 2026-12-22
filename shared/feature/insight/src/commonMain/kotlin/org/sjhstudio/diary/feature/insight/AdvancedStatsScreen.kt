@@ -155,7 +155,6 @@ internal fun AdvancedStatsScreen(
     onWrite: () -> Unit = {},
     onRetry: () -> Unit = {}
 ) {
-    val colors = DiaryTheme.colors
     DiaryPageScaffold(bar = { DiaryTopBar(stringResource(Res.string.insight_adv_title), onBack = onBack) }, modifier = modifier) { top ->
         if (state == null) return@DiaryPageScaffold
         val stats = state.data

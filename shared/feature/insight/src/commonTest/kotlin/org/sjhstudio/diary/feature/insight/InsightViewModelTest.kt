@@ -166,6 +166,19 @@ class InsightViewModelTest {
         assertEquals(StatsPeriod.Month(YearMonth(2026, 11)), model.period.value)
     }
 
+    /** 앱이 꺼진 사이 달이 바뀌어도 이번 달을 보던 사람은 새 달을 봄 */
+    @Test
+    fun a_new_month_after_the_app_was_killed_moves_the_current_period_along() {
+        val saved = SavedStateHandle()
+        testInsightViewModel(NoStats, { today }, saved = saved)
+
+        today = LocalDate(2026, 11, 1)
+        val model = testInsightViewModel(NoStats, { today }, saved = saved)
+        model.refreshToday()
+
+        assertEquals(StatsPeriod.Month(YearMonth(2026, 11)), model.period.value)
+    }
+
     /** 켜 둔 채 해가 바뀌면 올해를 보던 사람은 새해를 보고, 새해 첫 주는 지난해 마지막 주와 이어짐 */
     @Test
     fun a_new_year_moves_this_year_and_this_week_along() = runTest(dispatcher) {

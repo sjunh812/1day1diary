@@ -61,27 +61,28 @@ class CalendarViewModel(
     private val today: () -> LocalDate = { currentDate() },
     private val saved: SavedStateHandle
 ) : ViewModel() {
-    // 시스템이 앱을 끄고 다시 띄워도 고른 날 유지
-    private val _selected =
-        MutableStateFlow<LocalDate?>(saved.get<String>(SELECTED_KEY)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: today())
+    // 시스템이 앱을 끄고 다시 띄워도 고른 날과 그때의 오늘 유지. 날이 바뀌었으면 화면이 보일 때 [refreshToday]가 옮김
+    private val _selected = MutableStateFlow<LocalDate?>(savedDate(SELECTED_KEY) ?: today())
+    private val _todayState = MutableStateFlow(savedDate(TODAY_KEY) ?: today())
+
+    /** 화면이 보는 오늘. 앱이 돌아올 때 [refreshToday]가 바꿈 */
+    val todayState: StateFlow<LocalDate> = _todayState.asStateFlow()
 
     /** 일기 줄 길게 누르기 메뉴(홈과 같음) */
     val menu = EntryMenuWork(viewModelScope, entries)
 
     init {
         viewModelScope.launchSafely { _selected.collect { date -> date?.let { saved[SELECTED_KEY] = it.toString() } } }
+        viewModelScope.launchSafely { _todayState.collect { saved[TODAY_KEY] = it.toString() } }
     }
+
+    private fun savedDate(key: String): LocalDate? = saved.get<String>(key)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
     val selected: StateFlow<LocalDate?> = _selected.asStateFlow()
 
     fun retry() {
         attempt.value++
     }
-
-    private val _todayState = MutableStateFlow(today())
-
-    /** 화면이 보는 오늘. 앱이 돌아올 때 [refreshToday]가 바꿈 */
-    val todayState: StateFlow<LocalDate> = _todayState.asStateFlow()
 
     /** 다시 시도마다 올라 고른 날을 새로 읽음 */
     private val attempt = MutableStateFlow(0)
@@ -230,3 +231,4 @@ private const val MONTHS = 12
 private const val MONTH_CACHE_SIZE = 7
 
 private const val SELECTED_KEY = "calendar_selected"
+private const val TODAY_KEY = "calendar_today"

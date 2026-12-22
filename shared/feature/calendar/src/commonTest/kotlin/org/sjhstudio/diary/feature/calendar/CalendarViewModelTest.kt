@@ -317,6 +317,19 @@ class CalendarViewModelTest {
         assertEquals(today, model.selected.value)
     }
 
+    /** 앱이 꺼진 사이 달이 바뀌어도 오늘을 보던 사람은 새 오늘을 봄 */
+    @Test
+    fun a_new_month_after_the_app_was_killed_moves_the_selection_along() {
+        val saved = SavedStateHandle()
+        CalendarViewModel(FakeEntryRepository(), FakeSettingsRepository(), NoFonts, today = { today }, saved = saved)
+
+        today = LocalDate(2026, 11, 1)
+        val model = CalendarViewModel(FakeEntryRepository(), FakeSettingsRepository(), NoFonts, today = { today }, saved = saved)
+
+        assertEquals(true, model.refreshToday())
+        assertEquals(today, model.selected.value)
+    }
+
     @Test
     fun the_same_day_changes_nothing() {
         val model = viewModel()

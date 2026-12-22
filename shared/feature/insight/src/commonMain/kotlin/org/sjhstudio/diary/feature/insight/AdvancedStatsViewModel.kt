@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.feature.insight
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,8 +32,18 @@ import org.sjhstudio.diary.core.ui.stateInSafely
 data class AdvancedState(val period: AdvancedPeriod, val data: AdvancedStats?, val failed: Boolean = false, val recent: RecentMood? = null)
 
 /** 고급 통계. 차이를 찾으려면 일기가 많을수록 좋아 전체부터 보임 */
-class AdvancedStatsViewModel(private val stats: StatsRepository, private val today: () -> LocalDate = { currentDate() }) : ViewModel() {
-    private val selected = MutableStateFlow(AdvancedPeriod.ALL)
+class AdvancedStatsViewModel(
+    private val stats: StatsRepository,
+    private val saved: SavedStateHandle,
+    private val today: () -> LocalDate = { currentDate() }
+) : ViewModel() {
+    // 시스템이 앱을 끄고 다시 띄워도 보던 기간 유지
+    private val selected =
+        MutableStateFlow(
+            saved.get<String>(PERIOD_KEY).let { name ->
+                AdvancedPeriod.entries.firstOrNull { it.name == name }
+            } ?: AdvancedPeriod.ALL
+        )
 
     private val day = MutableStateFlow(today())
 
@@ -94,7 +105,7 @@ class AdvancedStatsViewModel(private val stats: StatsRepository, private val tod
     }
 
     fun select(period: AdvancedPeriod) {
-        if (period == selected.value) return
+        saved[PERIOD_KEY] = period.name
         selected.value = period
     }
 
@@ -105,3 +116,5 @@ class AdvancedStatsViewModel(private val stats: StatsRepository, private val tod
     /** 기분을 눌러 그 일기들을 볼 때 쓰는 기간 */
     fun range(): DateRange? = selected.value.range(today())
 }
+
+private const val PERIOD_KEY = "advanced_period"

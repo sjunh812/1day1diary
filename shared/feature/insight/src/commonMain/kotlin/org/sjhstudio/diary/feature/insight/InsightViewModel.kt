@@ -76,18 +76,20 @@ class InsightViewModel(
      */
     suspend fun advancedAllowed(): Boolean = advancedOpen.value || plans.awaitConfirmed().advancedStats
 
-    // 시스템이 앱을 끄고 다시 띄워도 보던 기간 유지
+    // 시스템이 앱을 끄고 다시 띄워도 보던 기간과 그때의 오늘 유지. 날이 바뀌었으면 화면이 보일 때 [refreshToday]가 옮김
     private val _period = MutableStateFlow(saved.get<String>(PERIOD_KEY)?.let(::decodePeriod) ?: StatsPeriod.Month(today().yearMonth))
     val period: StateFlow<StatsPeriod> = _period.asStateFlow()
 
-    init {
-        viewModelScope.launchSafely { _period.collect { saved[PERIOD_KEY] = encodePeriod(it) } }
-    }
-
-    private val _todayState = MutableStateFlow(today())
+    private val _todayState =
+        MutableStateFlow(saved.get<String>(TODAY_KEY)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: today())
 
     /** 화면이 보는 오늘. 앱이 돌아올 때 [refreshToday]가 바꿈 */
     val todayState: StateFlow<LocalDate> = _todayState.asStateFlow()
+
+    init {
+        viewModelScope.launchSafely { _period.collect { saved[PERIOD_KEY] = encodePeriod(it) } }
+        viewModelScope.launchSafely { _todayState.collect { saved[TODAY_KEY] = it.toString() } }
+    }
 
     /** 읽어 둔 기간. 탭마다 비웠다 그리면 번쩍여, 있는 값을 바로 보이고 새 값으로 바꿈 */
     private val cache = mutableMapOf<StatsPeriod, InsightData>()
@@ -291,6 +293,7 @@ private const val MONTHS = 12
 private const val LAST_DAY_OF_DECEMBER = 31
 
 private const val PERIOD_KEY = "insight_period"
+private const val TODAY_KEY = "insight_today"
 
 internal fun encodePeriod(period: StatsPeriod): String = when (period) {
     is StatsPeriod.Week -> "w:${period.start}"

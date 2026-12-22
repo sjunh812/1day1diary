@@ -2,15 +2,11 @@ package org.sjhstudio.diary.feature.export
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
@@ -36,6 +32,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryCover
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverFrame
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverOption
+import org.sjhstudio.diary.core.designsystem.component.DiaryCoverOptions
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverPickMark
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverSceneThumb
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
@@ -114,10 +111,7 @@ internal fun ExportCoverSheet(
         Label(Res.string.export_cover_title)
         TitleField(cover.title, period, onTitle)
         Label(Res.string.export_cover_art)
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)
-        ) {
+        DiaryCoverOptions {
             val pickLabel = stringResource(Res.string.export_cover_pick)
             DiaryCoverOption(pickLabel, cover.art is CoverArt.Photo, onPickPhoto) {
                 val art = cover.art

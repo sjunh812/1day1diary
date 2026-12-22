@@ -4,12 +4,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -237,6 +240,24 @@ fun DiaryCoverSceneThumb(scene: DiaryCoverScene, accent: Color, modifier: Modifi
                 .align(Alignment.BottomCenter)
         ) { drawCoverScene(scene, palette) }
     }
+}
+
+/**
+ * 시트 안의 표지 그림 줄(Figma "표지 시트" 그림 줄)
+ * 시트 끝까지 밀려 다음 그림이 이어져 보이고, 첫 그림은 위 제목 글자와 왼쪽 선이 맞음
+ */
+@Composable
+fun DiaryCoverOptions(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier
+            .diaryTouchOutset(horizontal = DiarySpacing.x6)
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            // 고름 고리 자리만큼 빼야 그림 끝이 시트 안쪽 선에 섬
+            .padding(horizontal = DiarySpacing.x6 - (OPTION_RING - OPTION_TILE) / 2),
+        horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5),
+        content = content
+    )
 }
 
 /**

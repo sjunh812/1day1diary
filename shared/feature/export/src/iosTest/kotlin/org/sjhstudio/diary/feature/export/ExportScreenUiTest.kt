@@ -1,17 +1,28 @@
 package org.sjhstudio.diary.feature.export
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.datetime.LocalDate
@@ -83,6 +94,22 @@ class ExportScreenUiTest {
 
         onNodeWithText(action).assertIsEnabled().performClick()
         assertEquals(1, exported)
+    }
+
+    /** 큰 글자에서 한쪽 설명만 두 줄이 되어도 나란한 두 칸의 높이가 같음 */
+    @Test
+    fun both_format_cards_keep_the_same_height_at_double_text_size() = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                Box(Modifier.size(360.dp, 3000.dp)) { Screen(12) }
+            }
+        }
+
+        val cards = onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+        val pdf = cards[0].getUnclippedBoundsInRoot()
+        val text = cards[1].getUnclippedBoundsInRoot()
+        assertEquals(pdf.top, text.top)
+        assertEquals(pdf.bottom, text.bottom)
     }
 
     /** 세기 전에는 0편으로 보이지 않게 편 수 없이 */

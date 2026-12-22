@@ -5,8 +5,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -390,7 +392,7 @@ fun ExportScreen(
                 )
                 DiarySettingsHeader(stringResource(Res.string.export_format), gapAbove = true)
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = LocalScreenGutter.current),
+                    Modifier.fillMaxWidth().padding(horizontal = LocalScreenGutter.current).height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
                 ) {
                     DiarySelectCard(
@@ -398,14 +400,14 @@ fun ExportScreen(
                         stringResource(Res.string.export_pdf_body),
                         choice.format == ExportFormat.PDF,
                         { onFormat(ExportFormat.PDF) },
-                        Modifier.weight(1f)
+                        Modifier.weight(1f).fillMaxHeight()
                     )
                     DiarySelectCard(
                         stringResource(Res.string.export_text),
                         stringResource(Res.string.export_text_body),
                         choice.format == ExportFormat.TEXT,
                         { onFormat(ExportFormat.TEXT) },
-                        Modifier.weight(1f)
+                        Modifier.weight(1f).fillMaxHeight()
                     )
                 }
                 if (choice.range !is ExportRange.Single) {

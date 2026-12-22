@@ -4,7 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -107,8 +107,13 @@ private fun FontRow(font: DiaryFont, state: FontUiState, selected: Boolean, new:
         onClick = onClick,
         title = {
             // 새로 들어온 글꼴은 옆에 회색 꼬리표. 다음 기능 업데이트 때 저절로 빠짐
-            Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f, fill = false)) { FontName(font, name) }
+            // 큰 글자에서 이름과 나란히 들어가지 않으면 아랫줄로 내림
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5),
+                verticalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5),
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
+                FontName(font, name)
                 if (new) DiaryTag(stringResource(Res.string.font_new_tag))
             }
         },
@@ -150,7 +155,9 @@ private fun FontName(font: DiaryFont, name: String) {
     val preview = font.namePreview(korean = diaryLanguage() == "ko")
     if (preview != null) {
         // 이름 그림은 본문 기본 크기(17/28)의 줄 상자. 기기 글자 크기를 따라 같이 커짐
-        val height = with(LocalDensity.current) { BodyTextSize.DEFAULT.lineHeightSp.sp.toDp() }
+        // Android 14부터 큰 sp는 덜 커져, 줄 높이도 글자 크기에서 구해야 글자로 그린 이름과 크기가 맞음
+        val text = BodyTextSize.DEFAULT
+        val height = with(LocalDensity.current) { text.fontSizeSp.sp.toDp() * text.lineHeightSp / text.fontSizeSp }
         Image(
             painterResource(preview),
             contentDescription = null,

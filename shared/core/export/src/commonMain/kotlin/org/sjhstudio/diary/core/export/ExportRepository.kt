@@ -225,8 +225,10 @@ class ExportController(
                 folders.delete(work)
                 throw e
             } catch (e: Exception) {
+                // 만들던 파일을 지우면 공간이 다시 생겨 까닭부터 정함
+                val reason = freeSpace.writeFailure()
                 folders.delete(work)
-                ExportProgress.Failed(writeFailure())
+                ExportProgress.Failed(reason)
             }
         }
         emit(result)
@@ -271,27 +273,23 @@ class ExportController(
         scope.launch(io) { copying.withLock { folders.delete(work) } }
     }
 
-    // 예외 글에 파일 이름(날짜)만 있어도 남기지 않음
-    @Suppress("SwallowedException")
     private suspend fun place(file: ExportProgress.Done, folder: String): ExportSaveResult = try {
         saver.save(file.path, file.name, file.format.mimeType, folder)?.let(ExportSaveResult::Saved) ?: ExportSaveResult.NeedsPicker
-    } catch (e: IOException) {
-        ExportSaveResult.Failed(writeFailure())
+    } catch (e: ExportSaveException) {
+        ExportSaveResult.Failed(e.reason)
     }
 
+    // 예외 글에 파일 이름(날짜)만 있어도 남기지 않음
     @Suppress("SwallowedException")
     private suspend fun copyTo(file: ExportProgress.Done, open: () -> Sink, discard: suspend () -> Unit): ExportSaveResult = try {
         fileSystem.source(file.path.toPath()).use { source -> open().buffer().use { it.writeAll(source) } }
         ExportSaveResult.Saved(ExportPlace.Picked)
     } catch (e: IOException) {
+        val reason = freeSpace.writeFailure()
         // 쓰다 만 파일이 고른 곳에 남지 않게
         discard()
-        ExportSaveResult.Failed(writeFailure())
+        ExportSaveResult.Failed(reason)
     }
-
-    // 쓰기 실패는 남은 공간으로만 가름. 모자랄 때만 원인을 알림
-    private fun writeFailure(): ExportProgress.Reason =
-        if (freeSpace.bytes() < ROOM_MARGIN) ExportProgress.Reason.NoSpace else ExportProgress.Reason.Other
 
     /** 다 쓰면 실제로 담은 첫·마지막 날짜. 일기가 없으면 null */
     private suspend fun write(
@@ -511,8 +509,5 @@ class ExportController(
         // 표지 쪽을 그리기에 넉넉한 긴 변
         const val COVER_PHOTO_SIDE = 1600
         const val ENTRY_GAP = "\n\n\n"
-
-        // 복원 준비와 같은 여유(RestoreController)
-        const val ROOM_MARGIN = 10L * 1024 * 1024
     }
 }

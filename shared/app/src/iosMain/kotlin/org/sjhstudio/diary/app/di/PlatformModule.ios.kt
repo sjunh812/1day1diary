@@ -101,7 +101,7 @@ internal actual val platformModule: Module =
         single<BackupScheduler> { NoBackupScheduler }
         single<BackupNotifier> { IosBackupNotifier() }
         single<PdfRenderer> { IosPdfRenderer() }
-        single<ExportSaver> { DocumentsExportSaver() }
+        single<ExportSaver> { DocumentsExportSaver(get()) }
         single<FreeSpace> { IosFreeSpace() }
         // iOS에는 레거시 사진 경로가 없어 예전 백업의 사진은 찾을 수 없는 사진으로 남음
         single { LegacyPhotoCopier { _, _, _ -> null } }

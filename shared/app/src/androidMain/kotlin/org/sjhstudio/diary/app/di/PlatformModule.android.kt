@@ -133,7 +133,7 @@ internal actual val platformModule: Module =
         single<BackupScheduler> { AndroidBackupScheduler(androidContext()) }
         single<BackupNotifier> { AndroidBackupNotifier(androidContext()) }
         single<PdfRenderer> { AndroidPdfRenderer() }
-        single<ExportSaver> { DownloadsExportSaver(androidContext()) }
+        single<ExportSaver> { DownloadsExportSaver(androidContext(), get()) }
         single<FreeSpace> { AndroidFreeSpace(androidContext()) }
         single {
             val importer =

@@ -42,6 +42,7 @@ import org.sjhstudio.diary.core.model.Media
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.PickedImage
+import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.LongWork
 
 class ExportControllerTest {
@@ -50,7 +51,12 @@ class ExportControllerTest {
     private val renderer = FakeRenderer()
     private val photos = FakePhotos()
     private val longWork = LongWork()
-    private var freeBytes = Long.MAX_VALUE
+    private var freeBytes: Long
+        get() = free()
+        set(value) {
+            free = { value }
+        }
+    private var free: () -> Long = { Long.MAX_VALUE }
     private val today = LocalDate(2026, 11, 30)
     private var saver = ExportSaver { _, _, _, _ -> ExportPlace.Downloads }
 
@@ -109,7 +115,7 @@ class ExportControllerTest {
 
     @Test
     fun save_failure_tells_only_known_cause() = runTest {
-        saver = ExportSaver { _, _, _, _ -> throw IOException("full") }
+        saver = ExportSaver { _, _, _, _ -> throw ExportSaveException(FreeSpace { freeBytes }.writeFailure()) }
         val repository = repository(UnconfinedTestDispatcher(testScheduler))
         val file = file()
 
@@ -368,6 +374,38 @@ class ExportControllerTest {
         freeBytes = 1024
         assertEquals(ExportProgress.Failed(ExportProgress.Reason.NoSpace), repository.export(request, today, FakeText).last())
         assertTrue(leftovers().isEmpty())
+    }
+
+    /** 쓰다 만 파일을 지우면 공간이 돌아와 모자랐는지 알 수 없음 */
+    @Test
+    fun a_disk_filled_by_the_unfinished_file_is_reported_as_no_space() = runTest {
+        seed(entry("a", "2026-11-01"))
+        renderer.failure = IOException("full")
+        free = { if (leftovers().isEmpty()) Long.MAX_VALUE else 0 }
+
+        val result = repository(UnconfinedTestDispatcher(testScheduler))
+            .export(ExportRequest(ExportRange.ThisMonth, ExportFormat.PDF, PageSize.A4), today, FakeText).last()
+
+        assertEquals(ExportProgress.Failed(ExportProgress.Reason.NoSpace), result)
+        assertTrue(leftovers().isEmpty())
+    }
+
+    @Test
+    fun a_disk_filled_by_the_picked_copy_is_reported_as_no_space() = runTest {
+        var copied = 0L
+        free = { Long.MAX_VALUE - copied }
+        val full = { copied = Long.MAX_VALUE }
+
+        val result = repository(UnconfinedTestDispatcher(testScheduler)).copy(
+            file(),
+            open = {
+                full()
+                throw IOException("full")
+            },
+            discard = { copied = 0 }
+        )
+
+        assertEquals(ExportSaveResult.Failed(ExportProgress.Reason.NoSpace), result)
     }
 
     @Test

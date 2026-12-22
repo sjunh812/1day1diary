@@ -3,7 +3,7 @@ package org.sjhstudio.diary.feature.write
 import org.sjhstudio.diary.core.data.diary.canSave
 import org.sjhstudio.diary.core.model.Draft
 
-/** 편집기를 읽는 시점과 원문 HTML 보존을 관리한다. */
+/** 편집기를 읽는 시점과 원문 HTML 보존을 관리 */
 internal class WriteEditor(private val onEdit: () -> Unit, private val onBodyChanged: () -> Unit, private val onRead: () -> Unit) {
     private var body: String = ""
 

@@ -26,8 +26,10 @@ The app is in Korean, English, Japanese, Traditional Chinese, Simplified Chinese
 | Write | Text, photos, 15 moods, 7 weather types, and a place in one entry. Weather and place can fill in on their own when you turn it on. Bold, underline, text color, highlight, and lists. Drafts survive the app being closed. |
 | Look back | Find past entries by list, calendar, search, or favorites. Shared entries include the date and mood. |
 | Insights | See which moods came up most by week, month, or year. |
+| Streaks and badges | Keep track of days in a row and collect badges as you write. Share them as images without any diary text. |
 | Mood themes | 9 face styles for moods: 5 free, 4 with Plus. |
 | Backup and restore | Backs up entries and photos to your Google Drive once a day, on Android and iOS alike. Restoring merges with the entries already on the phone instead of erasing them. You can also move everything as a single file, without Drive. |
+| Export | Save entries as PDF or text files. |
 | Migration from 1.7.x | Moves existing entries, photos, and settings as they are. The original data is never changed or deleted. |
 | Lock and trash | Lock with a PIN or biometrics. Deleted entries stay in the trash for 30 days. |
 | Personalize | 7 app theme colors, 11 diary fonts, body text size, dark mode, and list styles. Tablets show the list and the entry side by side. |
@@ -39,7 +41,7 @@ There are two paid options.
 | Product | Price | What you get |
 | --- | --- | --- |
 | Remove ads | ₩9,900, one-time | No ads |
-| Plus | ₩14,900 per year or ₩1,900 per month | No ads, 30 photos per entry (10 on free), 4 extra mood themes, checklists, advanced insights, a theme color of your own, formatting kept in the list |
+| Plus | ₩14,900 per year or ₩1,900 per month | No ads, 30 photos per entry (10 on free), 4 extra mood themes, checklists, advanced insights, a theme color of your own, formatting kept in the list, book-style PDF |
 
 ## Principles
 
@@ -147,7 +149,7 @@ The project documents are written in Korean.
 | [`docs/design.md`](docs/design.md) | Design system and large-screen rules |
 | [`docs/business.md`](docs/business.md) | Business model and free/paid scope |
 | [`docs/release.md`](docs/release.md) | Store release preparation and countries |
-| [`docs/store/listing.md`](docs/store/listing.md) | Store copy, keywords, release notes, screenshots |
+| [`docs/store/listing.md`](docs/store/listing.md) | Store copy, keywords, release notes, screenshots up to 2.7.0. Later versions are in `docs/store/<version>/` |
 | [`docs/marketing-posts.md`](docs/marketing-posts.md) | Promotion post drafts |
 | [`docs/web-review.md`](docs/web-review.md) | Review of a possible web version (not decided) |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Decision log |

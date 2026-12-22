@@ -68,13 +68,23 @@ Google Play에서 글꼴을 받는 과정을 시험할 때만 아래 옵션을 �
 3. 백업과 복원을 왕복한다(`/backup-roundtrip`).
 4. 출시 빌드를 깔아 난독화로 깨진 곳이 없는지 본다. 개발 빌드만 보고 끝내지 않는다.
 
-## 6. 스토어
+## 6. 겨울 아이콘 되돌리기 (1월 첫 업데이트)
+
+2.6.0부터 쓴 산타 모자 아이콘을 1월 첫 업데이트에서 되돌린다. 아이콘 파일 여덟 개만 겨울 아이콘 앞 커밋에서 가져온다.
+
+```bash
+git checkout 0adaf8475^ -- composeApp/src/main/res/drawable/ic_launcher_background.xml composeApp/src/main/res/drawable/ic_launcher_foreground.xml composeApp/src/main/res/drawable/ic_launcher_monochrome.xml composeApp/src/main/res/mipmap/ic_launcher.xml composeApp/src/main/res/mipmap/ic_launcher_round.xml iosApp/iosApp/Assets.xcassets/AppIcon.appiconset
+```
+
+그 뒤에 아이콘 파일을 고친 커밋이 있으면(`git log 0adaf8475.. -- <파일>`) 함께 본다. Play 등록정보 아이콘도 `docs/store/play-512.png`로 되돌린다.
+
+## 7. 스토어
 
 `docs/release.md` "출시 전 확인"을 위에서부터 본다. 체크되지 않은 줄을 사용자에게 보여주고 이번 판에 필요한 것을 묻는다.
 Play "새로운 기능" 문구는 아홉 언어로 쓰고 넣기 전에 확인받으며(`docs/release.md`), `korean-humanizer`와 `korean-spell-check`로 다듬는다.
 새 버전이 스토어에 열리면 Remote Config 새 버전 안내 값(`update_note_*`, 필요할 때만 `update_min_version`)을 `docs/release.md` "새 버전 안내 원격 값"대로 적을지 사용자에게 묻는다.
 
-## 7. 커밋과 태그
+## 8. 커밋과 태그
 
 ```bash
 git checkout main

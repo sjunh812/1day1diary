@@ -364,7 +364,7 @@ D11은 닫혔다. 2026-11-27에 중국 본토와 러시아·벨라루스를 뺀 
 | 항목 | 상태 | 자리 |
 | --- | --- | --- |
 | 권한 문구(Face ID, 카메라, 위치, 추적, 사진 저장) 아홉 언어 | 있음 | `iosApp/project.yml`, `*.lproj/InfoPlist.strings` |
-| 사진 | 고르기는 권한 문구가 필요 없다. 시스템 사진 고르기는 앱에 보관함 권한을 주지 않는다. 연속 기록 이미지를 사진에 저장할 때만 추가 권한(`NSPhotoLibraryAddUsageDescription`)을 묻는다 | FileKit, 연속 기록 공유 화면 |
+| 사진 | 고르기는 권한 문구가 필요 없다. 시스템 사진 고르기는 앱에 보관함 권한을 주지 않는다. 연속 기록이나 배지 이미지를 사진에 저장할 때만 추가 권한(`NSPhotoLibraryAddUsageDescription`)을 묻는다 | FileKit, 연속 기록·배지 공유 화면 |
 | 알림 | 쓰기 알림, 연속 기록 알림, 백업 알림 모두 기기 안 알림이다. 푸시 권한(APNs)과 인증서는 쓰지 않는다 | `IosReminderScheduler`, `IosStreakReminderScheduler`, `IosBackupNotifier` |
 | 추적 동의(ATT) | 광고를 볼 사람이 온보딩 뒤 홈에 처음 올 때 한 번 묻는다. 새 기능 시트나 광고 안내가 떠 있으면 닫힌 뒤 묻는다. 거절해도 광고는 나온다 | `GoogleAdsBridge` |
 | 광고 동의 창(UMP) | EEA·영국·스위스에서만 첫 목록 광고 직전에 뜨고, 그다음 추적 허용을 묻는다(`docs/business.md` 광고 동의) | `GoogleAdsBridge` |
@@ -375,7 +375,7 @@ D11은 닫혔다. 2026-11-27에 중국 본토와 러시아·벨라루스를 뺀 
 | 구매 | RevenueCat KMP SDK. 광고 제거, Plus 연·월 구독, 구매 복원, 구독 관리 링크. 복원은 Apple 계정 로그인 창을 띄울 수 있다 | `IosBilling.kt` |
 | 전면 광고 원격 스위치 | Firebase Remote Config `interstitial_enabled`. Android와 같은 값을 본다 | `FirebaseReporter` |
 
-설정의 "리뷰 남기기"는 App Store 리뷰 쓰기 주소(앱 Apple ID 6835116731)로 보낸다. iOS에는 아직 개발자 모드가 없다. 실행 인자 `-diaryPlan PLUS`로 요금제만 바꾼다.
+설정의 "리뷰 남기기"는 App Store 리뷰 쓰기 주소(앱 Apple ID 6835116731)로 보낸다. 개발자 모드는 iOS 개발 빌드에도 있다. 실행 인자 `-diaryPlan PLUS`로도 요금제를 바꿀 수 있다.
 
 ### 남은 일
 

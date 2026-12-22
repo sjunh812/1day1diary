@@ -84,8 +84,8 @@ internal actual val platformModule: Module =
         single<StartupWork> { StartupWork { get<IosBilling>() } }
         single<PlanRepository> { get<IosBilling>().plans }
         single<PurchaseRepository> { get<IosBilling>().purchases }
-        // 날마다 되풀이하는 달력 알림 하나
         single<TelemetrySink> { IosTelemetry.sink }
+        // 날마다 되풀이하는 달력 알림 하나
         single<ReminderScheduler> { IosReminderScheduler() }
         single<StreakReminderScheduler> { IosStreakReminderScheduler() }
         single<NotificationPermission> { IosNotificationPermission() }

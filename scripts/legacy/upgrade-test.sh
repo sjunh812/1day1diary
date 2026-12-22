@@ -1,5 +1,5 @@
 #!/bin/sh
-# 1.7.4 → 새 앱 업그레이드를 에뮬레이터에서 시험(스펙 001 T050, quickstart §2)
+# 1.7.4 → 새 앱 업그레이드를 에뮬레이터에서 시험(specs/001-foundation-migration/quickstart.md §2)
 # 실기기 사용 금지
 # NEW_APK=<경로>: 다른 빌드로 올림(예: 출시본에서 만든 APK로 한 단계 올린 뒤 이번 빌드로 다시 올리기)
 #
@@ -9,12 +9,12 @@
 # 확인: 옛 DB와 설정, 사진 원본의 SHA-256과 이전한 일기·사진 수.
 # 새 앱은 한국어로 실행
 # APP_LOCALE=ja-JP: 그 언어로 실행(Android 13 이상, 그 아래는 기기 언어, docs/design.md 여러 언어)
-# COUNT=1000: 일기를 그만큼 추가(seed.sh, T051 큰 견본)
+# COUNT=1000: 일기를 그만큼 추가(seed.sh, 큰 견본)
 # PHOTO_EVERY=3: 세 편마다 사진 한 장
 # WAIT=1800: 이전을 기다리는 시간(초)
 # KILL_AT=Copying: 그 단계에서 앱을 끊었다가 다시 실행(개발 빌드의 KillAtHook, quickstart §3)
 # Snapshotting, Verifying, Committing도 가능
-# INSTRUMENT=1: 끝난 뒤 기기 안에서 계측 시험 UpgradeVerificationTest 실행(T050)
+# INSTRUMENT=1: 끝난 뒤 기기 안에서 계측 시험 UpgradeVerificationTest 실행
 # 먼저 :composeApp:assembleDebugAndroidTest.
 # LOCK=0427: 1.7.4에 그 비밀번호로 잠금을 켜 두고(seed.sh), 새 앱이 잠금 화면부터 띄우는지와 잠긴 동안 이전이 시작되지 않는지 본 뒤
 # 하드웨어 키로 비밀번호 입력(스펙 001 US2, quickstart §4)

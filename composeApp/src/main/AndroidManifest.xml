@@ -8,7 +8,7 @@
     <!-- 사용자 구글 드라이브와 주고받는다(헌법 II, 사용자가 고른 저장소만). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- 장소 시트의 현재 위치 가져오기를 누를 때만 쓴다. 정확한 위치를 물어도 사용자가 대략 위치를 고를 수 있다. -->
+    <!-- 장소 시트의 내 위치 가져오기를 누르거나, 날씨·장소 자동 입력을 켜고 오늘 새 일기를 열 때만 쓴다. 정확한 위치를 물어도 사용자가 대략 위치를 고를 수 있다. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- 일기·사진·설정·잠금은 시스템 백업과 기기 간 이전으로 나가지 않는다(헌법 II, 스펙 001 research O5).
@@ -112,7 +112,7 @@
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
-        <!-- 복구 문의 묶음(files/migration/support, FR-010a)과 연속 기록 공유 그림(cache/share, 스펙 016)만 읽기 권한으로 넘긴다. -->
+        <!-- 복구 문의 묶음(files/migration/support, FR-010a)과 연속 기록·배지 공유 그림(cache/share)만 읽기 권한으로 넘긴다. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.support"

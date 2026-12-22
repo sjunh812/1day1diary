@@ -798,13 +798,7 @@ private fun Content(
                             if (!splitWindow || homeStack.none { it is EntryDetailKey }) {
                                 AdSlot(
                                     "home-$order",
-                                    if (order ==
-                                        0
-                                    ) {
-                                        AdShape.Row
-                                    } else {
-                                        AdShape.Card
-                                    },
+                                    if (order == 0) AdShape.Row else AdShape.Card,
                                     shell.showAds,
                                     shell.onAdClose,
                                     sheetOver,

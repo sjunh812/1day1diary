@@ -18,11 +18,11 @@ import org.sjhstudio.diary.core.model.badge.BadgeBook
 import org.sjhstudio.diary.core.model.badge.BadgeView
 import org.sjhstudio.diary.core.ui.launchSafely
 
-/** 직접 쓴 일기와 즐겨찾기만 구분한다. 복원·이전으로 늘어난 수는 홈에서 알리지 않는다. */
+/** 직접 쓴 일기와 즐겨찾기만 구분. 복원·이전으로 늘어난 수는 홈에서 알리지 않음 */
 class BadgeHintEvents(internal val badges: BadgeRepository) {
     private val saved = MutableStateFlow<BadgeBook?>(null)
 
-    // 잠금이나 화면 이동 전 시작한 쓰기는 뒤늦게 끝나도 안내하지 않는다.
+    // 잠금이나 화면 이동 전 시작한 쓰기는 뒤늦게 끝나도 안내하지 않음
     private val turn = MutableStateFlow(Any())
 
     internal class Favorite(val before: BadgeBook, val turn: Any)
@@ -54,7 +54,7 @@ class BadgeHintEvents(internal val badges: BadgeRepository) {
     }
 }
 
-/** 저장 전에 읽어 둔 수와 같은 작업 뒤의 수를 비교한다. 새 작업이나 화면 이탈은 앞선 후보를 취소한다. */
+/** 저장 전에 읽어 둔 수와 같은 작업 뒤의 수를 비교. 새 작업이나 화면 이탈은 앞선 후보를 취소 */
 internal class HomeBadgeHints(private val scope: CoroutineScope, private val events: BadgeHintEvents?) {
     private val visible = MutableStateFlow<BadgeView?>(null)
     val hint = visible.asStateFlow()
@@ -88,11 +88,11 @@ internal class HomeBadgeHints(private val scope: CoroutineScope, private val eve
     private fun lookUp(before: BadgeBook, favorite: Boolean) {
         val badges = events?.badges ?: return
         lookup = scope.launchSafely {
-            // 쓰기가 끝났어도 DB 관찰 결과가 아직 도착하지 않았을 수 있다.
+            // 쓰기가 끝났어도 DB 관찰 결과가 아직 오지 않았을 수 있음
             val previous = before.badges.associate { it.badge to it.status.progress }
             fun grew(next: BadgeView) = (!favorite || next.badge == Badge.FAVORITES) &&
                 next.status.progress > (previous[next.badge] ?: Int.MAX_VALUE)
-            // 일기 수와 사진 수는 별도로 갱신된다. 중간 집계만 보고 조회를 끝내지 않는다.
+            // 일기 수와 사진 수는 따로 갱신돼 중간 집계만 보고 끝내지 않음
             val after = withTimeoutOrNull(BOOK_WAIT_MS) {
                 badges.book.first { book -> book == null || book.nearby.any(::grew) }
             } ?: return@launchSafely

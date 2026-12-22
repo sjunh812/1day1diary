@@ -31,11 +31,11 @@ class DataStoreFactory(private val directory: String, private val scope: Corouti
         produceFile = { deviceFile(BACKUP_FILE) }
     )
 
-    // 새 기기로 옮기지 않는 안내 이력. 받은 배지는 기존 파일에 남긴다.
+    // 새 기기로 옮기지 않는 안내 이력. 받은 배지는 [badges]
     fun badgeHints(): DataStore<Preferences> = PreferenceDataStoreFactory.createWithPath(
         corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         scope = scope,
-        produceFile = { "$deviceDirectory/badge_hints.preferences_pb".toPath() }
+        produceFile = { "$deviceDirectory/$BADGE_HINTS_FILE".toPath() }
     )
 
     fun welcome(): DataStore<Preferences> = create(WELCOME_FILE, ReplaceFileCorruptionHandler { emptyPreferences() })
@@ -77,5 +77,6 @@ class DataStoreFactory(private val directory: String, private val scope: Corouti
         const val PROMPT_FILE = "prompt.preferences_pb"
         const val STREAK_FILE = "streak.preferences_pb"
         const val BADGES_FILE = "badges.preferences_pb"
+        const val BADGE_HINTS_FILE = "badge_hints.preferences_pb"
     }
 }

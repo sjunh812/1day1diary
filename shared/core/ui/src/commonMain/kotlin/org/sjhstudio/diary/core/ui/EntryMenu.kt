@@ -33,7 +33,7 @@ import org.sjhstudio.diary.core.ui.resources.entry_menu_unfavorite
 
 typealias EntryMenuContent = @Composable (EntryRow, () -> Unit) -> Unit
 
-/** 메뉴를 연 일기가 목록에서 빠지면 메뉴도 함께 사라진다. */
+/** 메뉴를 연 일기가 목록에서 빠지면 메뉴도 함께 사라짐 */
 @Composable
 fun EntryMenuAnchor(row: EntryRow?, menu: EntryMenuContent, modifier: Modifier = Modifier, content: @Composable (() -> Unit) -> Unit) {
     var expanded by remember(row?.id) { mutableStateOf(false) }

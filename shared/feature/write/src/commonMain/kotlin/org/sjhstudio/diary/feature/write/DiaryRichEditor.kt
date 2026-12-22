@@ -40,6 +40,8 @@ import com.mohamedrejeb.richeditor.clipboard.ClipboardEventEffect
 import com.mohamedrejeb.richeditor.model.RichTextState
 import com.mohamedrejeb.richeditor.ui.adjustTextIndicatorOffset
 import com.mohamedrejeb.richeditor.ui.drawRichSpanStyle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.sjhstudio.diary.core.ui.rememberChecklistIndent
 import org.sjhstudio.diary.core.ui.withChecklistIndent
 
@@ -63,7 +65,9 @@ internal fun DiaryRichEditor(
     val richClipboard = remember(state, clipboard) { diaryClipboard(state, clipboard) }
     val interactionSource = remember { MutableInteractionSource() }
     val noPadding = remember { PaddingValues() }
-    val input = remember(state) { EditorInput(state) }
+    val scope = rememberCoroutineScope()
+    // 키보드는 키 한 번의 입력을 한 차례에 모두 넘김. 메인 큐의 다음 차례면 그 키가 끝난 뒤임
+    val input = remember(state) { EditorInput(state) { endKey -> scope.launch(Dispatchers.Main) { endKey() } } }
     if (enabled) ClipboardEventEffect(richTextState = state)
     LaunchedEffect(interactionSource) {
         interactionSource.interactions.collect { interaction ->
@@ -107,7 +111,7 @@ internal fun DiaryRichEditor(
                     contentPadding = noPadding,
                     density = density,
                     layoutDirection = layoutDirection,
-                    scope = rememberCoroutineScope()
+                    scope = scope
                 ),
             textStyle = textStyle,
             visualTransformation = transformation,
@@ -127,11 +131,21 @@ internal data class Mark(val start: Int, val end: Int, val color: Color)
 
 /**
  * 형광펜 구간. 라이브러리가 고른 글 아래에 넣는 투명 바탕(선택 가림)은 형광펜이 아니라 뺌
- * 겹치면 안쪽 구간이 뒤에 와 위에 칠해짐
+ * 굵은 글이 섞이면 서식이 나뉘므로, 맞닿은 같은 색은 이어 실금이 보이지 않게 함
  */
-internal fun AnnotatedString.marks(): List<Mark> = spanStyles.mapNotNull { span ->
-    val color = span.item.background
-    Mark(span.start, span.end, color).takeIf { color.isSpecified && color.alpha > 0f && span.start < span.end }
+internal fun AnnotatedString.marks(): List<Mark> {
+    val marks = mutableListOf<Mark>()
+    for (span in spanStyles) {
+        val color = span.item.background
+        if (!color.isSpecified || color.alpha == 0f || span.start >= span.end) continue
+        val last = marks.lastOrNull()
+        if (last != null && last.color == color && last.end == span.start) {
+            marks[marks.lastIndex] = last.copy(end = span.end)
+        } else {
+            marks += Mark(span.start, span.end, color)
+        }
+    }
+    return marks
 }
 
 /**

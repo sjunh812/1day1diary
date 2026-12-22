@@ -17,7 +17,7 @@ import kotlin.test.assertNull
 // Gboard 한글은 낱말 전체를 조합 중으로 잡음. 서식 버튼은 조합을 먼저 확정해야 누른 뒤 글자부터 바뀜
 class CommitCompositionTest {
     private fun composing(word: String) = RichTextState().apply {
-        onTextFieldValueChange(TextFieldValue(word, TextRange(word.length), composition = TextRange(0, word.length)))
+        input(TextFieldValue(word, TextRange(word.length), composition = TextRange(0, word.length)))
     }
 
     @Test
@@ -34,12 +34,11 @@ class CommitCompositionTest {
     @Test
     fun underline_turned_off_mid_word_stays_off_for_the_next_letters() {
         val state = composing("")
-        state.toggleSpanStyle(SpanStyle(textDecoration = TextDecoration.Underline))
-        state.onTextFieldValueChange(TextFieldValue("밑줄", TextRange(2), composition = TextRange(0, 2)))
+        state.toggleStyle(SpanStyle(textDecoration = TextDecoration.Underline))
+        state.input(TextFieldValue("밑줄", TextRange(2), composition = TextRange(0, 2)))
 
-        state.commitComposition()
-        state.toggleSpanStyle(SpanStyle(textDecoration = TextDecoration.Underline))
-        state.onTextFieldValueChange(TextFieldValue("밑줄 끝", TextRange(4), composition = TextRange(3, 4)))
+        state.toggleStyle(SpanStyle(textDecoration = TextDecoration.Underline))
+        state.input(TextFieldValue("밑줄 끝", TextRange(4), composition = TextRange(3, 4)))
 
         assertFalse(state.currentSpanStyle.textDecoration?.contains(TextDecoration.Underline) == true)
     }
@@ -48,16 +47,15 @@ class CommitCompositionTest {
     @Test
     fun a_keyboard_taking_the_word_back_keeps_the_picked_style() {
         val state = RichTextState()
-        val input = EditorInput(state, fixKeyboard = false)
+        val input = EditorInput(state, fixKeyboard = false) {}
         fun compose(text: String, from: Int) = input.apply(TextFieldValue(text, TextRange(text.length), TextRange(from, text.length)))
         val red = SpanStyle(color = Color.Red)
         val blue = SpanStyle(color = Color.Blue)
         val bold = SpanStyle(fontWeight = FontWeight.Bold)
 
-        state.addSpanStyle(red)
+        state.restyle(add = red)
         listOf("ㅎ", "하", "한").forEach { compose(it, 0) }
-        state.commitComposition()
-        state.addSpanStyle(blue + bold)
+        state.restyle(add = blue + bold)
         listOf("한", "한ㅎ", "한하", "한한", "한하나").forEach { compose(it, 0) }
         state.commitComposition()
         state.removeSpanStyle(bold)

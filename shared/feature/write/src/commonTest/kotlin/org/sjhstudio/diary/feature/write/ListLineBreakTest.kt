@@ -31,7 +31,7 @@ class ListLineBreakTest {
     private fun reopenedAfterPaste(): Pair<RichTextState, EditorInput> {
         val state = RichTextState()
         state.loadBody(bodyToEditor("<ul><li>오늘은</li></ul><p>비가 왔다</p>"), 6, writing = true)
-        val input = EditorInput(state, fixKeyboard = false)
+        val input = EditorInput(state, fixKeyboard = false) {}
         state.selection = TextRange(4, 5)
         state.pendingClipboardHtml = "가<br><b>나다</b>라"
         state.pendingClipboardPlainText = "가\n나다라"

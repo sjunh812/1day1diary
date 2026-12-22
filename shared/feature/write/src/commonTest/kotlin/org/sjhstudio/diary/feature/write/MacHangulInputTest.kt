@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
  */
 class MacHangulInputTest {
     private class Field(val state: RichTextState, fix: Boolean) {
-        private val input = EditorInput(state, fix)
+        private val input = EditorInput(state, fix) {}
         private val processor = EditProcessor()
         private var drawn = TextFieldValue()
 

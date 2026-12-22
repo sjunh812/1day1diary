@@ -140,8 +140,7 @@ internal class WriteTools(
         }
         val bold = style.fontWeight == FontWeight.Bold
         ToolButton(DiaryIcons.Bold, stringResource(Res.string.write_format_bold), tint(bold), modifier = slot, active = bold, onClick = {
-            rich.commitComposition()
-            rich.toggleSpanStyle(SpanStyle(fontWeight = FontWeight.Bold))
+            rich.toggleStyle(SpanStyle(fontWeight = FontWeight.Bold))
         })
         val underline = style.textDecoration?.contains(TextDecoration.Underline) == true
         ToolButton(
@@ -151,8 +150,7 @@ internal class WriteTools(
             modifier = slot,
             active = underline,
             onClick = {
-                rich.commitComposition()
-                rich.toggleSpanStyle(SpanStyle(textDecoration = TextDecoration.Underline))
+                rich.toggleStyle(SpanStyle(textDecoration = TextDecoration.Underline))
             }
         )
         // 글자색 도구는 지금 고른 색을 그대로 보임
@@ -227,26 +225,21 @@ internal class WriteTools(
         val style = rich.currentSpanStyle
         ToolButton(DiaryIcons.ChevronLeft, stringResource(Res.string.write_palette_back), theme.textPrimary, onClick = close)
         // 고른 색이 몇 개든 한 번에 풀어 여러 색이 섞인 글도 기본으로 돌아감
-        // 고르는 동안 조합 중인 글자는 먼저 확정해 고른 색이 되돌아가지 않게 함
-        fun clearInk() {
-            rich.commitComposition()
-            colors().ink.values.forEach { rich.removeSpanStyle(SpanStyle(color = it)) }
-        }
-        fun clearMark() {
-            rich.commitComposition()
-            colors().mark.values.forEach { rich.removeSpanStyle(SpanStyle(background = it)) }
-        }
+        fun pickInk(color: Color?) = rich.restyle(colors().ink.values.map { SpanStyle(color = it) }, color?.let { SpanStyle(color = it) })
+        fun pickMark(color: Color?) =
+            rich.restyle(colors().mark.values.map { SpanStyle(background = it) }, color?.let { SpanStyle(background = it) })
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             when (kind) {
                 PaletteKind.Ink -> {
-                    Swatch(stringResource(Res.string.write_ink_default), selected = style.color.isUnspecified, onClick = ::clearInk) {
+                    Swatch(stringResource(Res.string.write_ink_default), selected = style.color.isUnspecified, onClick = {
+                        pickInk(null)
+                    }) {
                         ColorChip(theme.textPrimary, DiaryShapes.full)
                     }
                     for (ink in InkColor.entries) {
                         val color = colors().ink.getValue(ink)
                         Swatch(stringResource(ink.label()), selected = style.color == color, onClick = {
-                            clearInk()
-                            rich.addSpanStyle(SpanStyle(color = color))
+                            pickInk(color)
                         }) { ColorChip(color, DiaryShapes.full) }
                     }
                 }
@@ -256,7 +249,7 @@ internal class WriteTools(
                         stringResource(Res.string.write_mark_none),
                         selected = style.background.isUnspecified,
                         ring = DiaryShapes.r12,
-                        onClick = ::clearMark
+                        onClick = { pickMark(null) }
                     ) {
                         Box(
                             Modifier.size(DiaryWriteSize.swatch).border(DiarySpacing.hairline, theme.lineStrong, DiaryShapes.r8),
@@ -268,8 +261,7 @@ internal class WriteTools(
                     for (mark in MarkColor.entries) {
                         val color = colors().mark.getValue(mark)
                         Swatch(stringResource(mark.label()), selected = style.background == color, ring = DiaryShapes.r12, onClick = {
-                            clearMark()
-                            rich.addSpanStyle(SpanStyle(background = color))
+                            pickMark(color)
                         }) { ColorChip(color, DiaryShapes.r8) }
                     }
                 }

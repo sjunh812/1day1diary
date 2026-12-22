@@ -926,10 +926,13 @@ private val WriteFailure.message: StringResource
             WriteFailure.CLOSE -> Res.string.write_close_failed
         }
 
-internal fun RichTextState.applyEdit(edit: ChecklistEdit) = when {
-    edit.start == edit.end -> addTextAtIndex(edit.start, edit.text)
-    edit.text.isEmpty() -> removeTextRange(TextRange(edit.start, edit.end))
-    else -> replaceTextRange(TextRange(edit.start, edit.end), edit.text)
+internal fun RichTextState.applyEdit(edit: ChecklistEdit) {
+    when {
+        edit.start == edit.end -> addTextAtIndex(edit.start, edit.text)
+        edit.text.isEmpty() -> removeTextRange(TextRange(edit.start, edit.end))
+        else -> replaceTextRange(TextRange(edit.start, edit.end), edit.text)
+    }
+    normalize()
 }
 
 /** 칩 줄 아래 자동 입력 팁. 처음 알리기와 권한 꺼짐은 함께 뜨지 않음 */

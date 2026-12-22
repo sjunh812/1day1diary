@@ -155,6 +155,7 @@ private fun WriteTarget.viewModelKey(): String = when (this) {
  */
 internal fun RichTextState.loadBody(html: String, caret: Int, writing: Boolean) {
     setHtml(html)
+    normalize()
     val end = annotatedString.text.length
     selection = TextRange(
         when {

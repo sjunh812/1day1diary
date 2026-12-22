@@ -6,15 +6,9 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.TextFieldValue
-import com.mohamedrejeb.richeditor.model.RichSpan
 import com.mohamedrejeb.richeditor.model.RichTextState
-import com.mohamedrejeb.richeditor.paragraph.type.DefaultParagraph
-import com.mohamedrejeb.richeditor.paragraph.type.OrderedList
-import com.mohamedrejeb.richeditor.paragraph.type.ParagraphType.Companion.startText
 import com.mohamedrejeb.richeditor.platform.currentPlatform
 
-private const val HANGUL_START = 'ㄱ'
-private const val HANGUL_END = '힣'
 private const val SHOWN_TAG = "shown"
 
 /**
@@ -23,9 +17,14 @@ private const val SHOWN_TAG = "shown"
  * 편집기는 줄바꿈과 목록 기호 뒤를 공백으로 들고 있어, 이 순서를 그대로 받으면 줄이 합쳐지고 목록 기호가 깨짐
  * 그래서 공백은 그대로 두고 글자만 바꿈
  * 바꿔 넣는 글자의 서식은 [RetypedStyle]이 이어 감
+ * 이 순서는 키 한 번 안에서 끝남. [onKeyEnd]는 그 키의 입력을 모두 받은 뒤에 넘긴 일을 부름
  * 안드로이드는 이 순서로 입력하지 않아 [fixKeyboard]가 꺼져 있고 입력을 그대로 넘김
  */
-internal class EditorInput(private val state: RichTextState, private val fixKeyboard: Boolean = currentPlatform.isIOS) {
+internal class EditorInput(
+    private val state: RichTextState,
+    private val fixKeyboard: Boolean = currentPlatform.isIOS,
+    private val onKeyEnd: (() -> Unit) -> Unit
+) {
     /** 지켜야 할 공백 바로 뒤 위치. 키보드가 공백과 글자를 고른 동안만 있음 */
     private var kept: Int? = null
 
@@ -37,8 +36,15 @@ internal class EditorInput(private val state: RichTextState, private val fixKeyb
     fun apply(new: TextFieldValue) {
         // [shown]으로 입력칸의 거르기를 끄면 그대로인 값도 들어옴
         if (new == state.textFieldValue) return
-        applyInput(new)
-        state.flattenOrderedLists()
+        if (isHandleDrag(state.textFieldValue, new)) {
+            // 선택 핸들을 끄는 중이면 일반 입력칸처럼 선택만 바꿈
+            // 라이브러리는 선택마다 끌기 끝을 손가락 줄과 문단 시작에 맞춰 고치는데,
+            // 그 보정이 끌던 끝을 붙잡아 핸들이 가다가 멈춤
+            // 커서를 놓거나 새로 고를 때(길게 누르기)는 라이브러리 보정을 그대로 거침
+            state.selection = new.selection
+        } else {
+            type(new)
+        }
     }
 
     /**
@@ -59,30 +65,27 @@ internal class EditorInput(private val state: RichTextState, private val fixKeyb
         )
     }
 
-    /** 하드웨어 키 입력(되돌리기·다시 하기 포함)을 편집기에 넘김. 기록이 되살린 번호 목록도 풂 */
-    fun key(event: KeyEvent): Boolean = state.onPreviewKeyEvent(event).also { afterKey() }
-
-    internal fun afterKey() = state.flattenOrderedLists()
-
-    private fun applyInput(new: TextFieldValue) {
-        if (isHandleDrag(state.textFieldValue, new)) {
-            // 선택 핸들을 끄는 중이면 일반 입력칸처럼 선택만 바꿈
-            // 라이브러리는 선택마다 끌기 끝을 손가락 줄과 문단 시작에 맞춰 고치는데,
-            // 그 보정이 끌던 끝을 붙잡아 핸들이 가다가 멈춤
-            // 커서를 놓거나 새로 고를 때(길게 누르기)는 라이브러리 보정을 그대로 거침
-            state.selection = new.selection
-        } else {
-            type(new)
-        }
-    }
+    /** 하드웨어 키 입력(되돌리기·다시 하기 포함)을 편집기에 넘김. 기록이 되살린 문단도 이 앱의 모양으로 맞춤 */
+    fun key(event: KeyEvent): Boolean = state.onPreviewKeyEvent(event).also { state.normalize() }
 
     private fun type(new: TextFieldValue) {
         val old = state.textFieldValue
         when {
             new.text == old.text && new.selection == old.selection -> state.changeComposition(new)
-            fixKeyboard -> withoutEcho(old, new)?.let { style.change(keepSpace(old, it)) }
-            else -> state.onTextFieldValueChange(new)
+
+            fixKeyboard -> {
+                withoutEcho(old, new)?.let { style.change(keepSpace(old, it)) }
+                if (kept != null || echoed != null || style.isWaiting) onKeyEnd(::endKey)
+            }
+
+            else -> state.input(new)
         }
+    }
+
+    private fun endKey() {
+        kept = null
+        echoed = null
+        style.endKey()
     }
 
     /** 공백과 글자를 고르면 글자만 고르고, 그 범위를 지우면 글자만 지움 */
@@ -138,7 +141,7 @@ internal class EditorInput(private val state: RichTextState, private val fixKeyb
 }
 
 /** 키보드가 고른 범위가 공백과 한글 한 자인지 */
-private fun pickedText(text: String, picked: TextRange) = text[picked.min] == ' ' && text[picked.max - 1] in HANGUL_START..HANGUL_END
+private fun pickedText(text: String, picked: TextRange) = text[picked.min] == ' ' && text[picked.max - 1].isHangul()
 
 /**
  * 키보드가 조합 중인 글자를 확정
@@ -155,28 +158,6 @@ internal fun RichTextState.commitComposition() {
  */
 private fun RichTextState.changeComposition(new: TextFieldValue) {
     val picked = currentSpanStyle
-    onTextFieldValueChange(new)
+    input(new)
     typeWith(picked)
-}
-
-/**
- * 번호 목록을 글자 줄로 풂. 줄 맨 앞에 `1. `을 치거나 번호 목록을 붙여넣으면 라이브러리가 번호 목록을 만듦
- * 이 앱의 형식에는 번호 목록이 없어(contracts/rich-text-html.md) 그 자리에서 `1. 글`로 두고, 줄을 바꿔도 다음 번호가 붙지 않음
- * 앞 글자가 문단의 글로 옮겨질 뿐 보이는 글과 길이는 같아 커서가 그대로임
- */
-internal fun RichTextState.flattenOrderedLists() {
-    val numbered = richParagraphList.filter { it.type is OrderedList }
-    if (numbered.isEmpty()) return
-    for (paragraph in numbered) {
-        val marker = paragraph.type.startText
-        paragraph.type = DefaultParagraph()
-        val first = paragraph.children.firstOrNull()
-        if (first == null) {
-            paragraph.children.add(RichSpan(paragraph = paragraph, text = marker))
-        } else {
-            first.text = marker + first.text
-        }
-    }
-    // 글은 같고 문단 모양만 바뀌어 같은 선택을 다시 넣어 다시 그림
-    selection = selection
 }

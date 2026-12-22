@@ -14,7 +14,7 @@ import kotlin.test.assertEquals
  */
 class EditorInputTest {
     private class Keyboard(val state: RichTextState, iosFix: Boolean = true) {
-        private val input = EditorInput(state, iosFix)
+        private val input = EditorInput(state, iosFix) {}
 
         /** 수정 전 경로: 키보드가 고른 범위를 그대로 받음 */
         fun type(text: String) {
@@ -112,14 +112,14 @@ class EditorInputTest {
         val keyboard = Keyboard(state)
         keyboard.type("ab c")
         val value = state.textFieldValue
-        EditorInput(state).apply(value.copy(selection = TextRange(2, 4)))
+        EditorInput(state) {}.apply(value.copy(selection = TextRange(2, 4)))
         assertEquals(TextRange(2, 4), state.selection)
     }
 
     @Test
     fun androidPassesEverythingThrough() {
         val state = RichTextState()
-        val input = EditorInput(state, fixKeyboard = false)
+        val input = EditorInput(state, fixKeyboard = false) {}
         input.apply(TextFieldValue("가 나", TextRange(3)))
         input.apply(state.textFieldValue.copy(selection = TextRange(1, 3)))
         assertEquals(TextRange(1, 3), state.selection)
@@ -131,7 +131,7 @@ class EditorInputTest {
     fun handleDragKeepsTheExactRange() {
         val state = RichTextState()
         state.setText("alpha beta gamma delta epsilon zeta eta")
-        val input = EditorInput(state, fixKeyboard = false)
+        val input = EditorInput(state, fixKeyboard = false) {}
         state.selection = TextRange(17, 22)
         input.apply(state.textFieldValue.copy(selection = TextRange(17, 35)))
         assertEquals(TextRange(17, 35), state.selection)
@@ -141,7 +141,7 @@ class EditorInputTest {
     @Test
     fun typedNumberStaysText() {
         val state = RichTextState()
-        val input = EditorInput(state, fixKeyboard = false)
+        val input = EditorInput(state, fixKeyboard = false) {}
         for (typed in listOf("1", "1.", "1. ", "1. a", "1. a\n")) input.apply(TextFieldValue(typed, TextRange(typed.length)))
 
         assertEquals(false, state.isOrderedList)
@@ -153,7 +153,7 @@ class EditorInputTest {
     fun typedNumberInTheMiddleStaysText() {
         val state = RichTextState()
         state.setText("첫 줄\n")
-        val input = EditorInput(state, fixKeyboard = false)
+        val input = EditorInput(state, fixKeyboard = false) {}
         for (typed in listOf("첫 줄\n3", "첫 줄\n3.", "첫 줄\n3. ")) input.apply(TextFieldValue(typed, TextRange(typed.length)))
 
         assertEquals(false, state.isOrderedList)
@@ -166,13 +166,13 @@ class EditorInputTest {
     @Test
     fun redoWouldBringTheListBackSoKeysFlattenToo() {
         val state = RichTextState()
-        val input = EditorInput(state, fixKeyboard = false)
+        val input = EditorInput(state, fixKeyboard = false) {}
         for (typed in listOf("1", "1.", "1. ")) input.apply(TextFieldValue(typed, TextRange(typed.length)))
         state.history.undo()
         state.history.redo()
         assertEquals(true, state.isOrderedList)
 
-        input.afterKey()
+        state.normalize()
 
         assertEquals(false, state.isOrderedList)
         assertEquals("1. ", state.toText())

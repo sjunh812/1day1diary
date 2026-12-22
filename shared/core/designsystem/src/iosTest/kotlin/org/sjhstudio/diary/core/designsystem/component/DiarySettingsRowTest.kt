@@ -3,6 +3,7 @@ package org.sjhstudio.diary.core.designsystem.component
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -108,6 +109,50 @@ class DiarySettingsRowTest {
         val value = onNodeWithText("Lavender · System default", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertTrue(value.left > title.right, "값이 이름 오른쪽에 있어야 함")
         assertTrue(value.top < title.bottom, "값이 이름과 같은 줄에 있어야 함")
+    }
+
+    @Test
+    fun value_stays_on_one_line_when_it_fits_beside_the_title() = runComposeUiTest {
+        val rows =
+            listOf(
+                "Design" to "Lavendel · Systemstandard",
+                "Theme" to "Lavender · System default",
+                "テーマ" to "ラベンダー · システム設定"
+            )
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Column(Modifier.width(width)) { rows.forEach { (title, value) -> DiarySettingsRow(title, onClick = {}, value = value) } }
+            }
+        }
+        for ((title, value) in rows) {
+            val name = onNodeWithText(title, useUnmergedTree = true)
+            val side = onNodeWithText(value, useUnmergedTree = true)
+            assertEquals(1, side.layout().lineCount, "$value: 빈자리가 있으면 꺾이면 안 됨")
+            assertEquals(1, name.layout().lineCount, "$title: 값에 밀려 꺾이면 안 됨")
+            assertTrue(side.getUnclippedBoundsInRoot().left >= name.getUnclippedBoundsInRoot().right + 12.dp, "$title: 이름과 값 사이 12")
+        }
+    }
+
+    // 폭을 조금씩 줄여 옆 한 줄에서 두 줄, 이름 아래로 바뀌는 경계를 모두 지나감
+    @Test
+    fun title_and_value_never_clip_or_split_at_any_width() = runComposeUiTest {
+        val rowWidth = mutableStateOf(width)
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Column(Modifier.width(rowWidth.value)) { DiarySettingsRow("Design", onClick = {}, value = "Lavendel · Systemstandard") }
+            }
+        }
+        val title = onNodeWithText("Design", useUnmergedTree = true)
+        val value = onNodeWithText("Lavendel · Systemstandard", useUnmergedTree = true)
+        for (step in 360 downTo 200 step 2) {
+            rowWidth.value = step.dp
+            waitForIdle()
+            assertEquals(1, title.layout().lineCount, "폭 $step")
+            assertFalse(value.layout().hasVisualOverflow || value.layout().splitsWord(), "폭 $step")
+            val name = title.getUnclippedBoundsInRoot()
+            val side = value.getUnclippedBoundsInRoot()
+            assertTrue(side.left >= name.right || side.top >= name.bottom, "폭 $step: 이름과 값이 겹치면 안 됨")
+        }
     }
 
     private fun SemanticsNodeInteraction.layout(): TextLayoutResult {

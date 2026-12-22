@@ -54,7 +54,7 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 // 설정 줄(`docs/design.md` 설정 줄, TDS ListRow, M3 1줄 56)
 // 최소 56 · 위아래 14 · 좌우 화면 여백 · 이름 reading. 설명이 붙으면 이름 아래 caption 두 줄짜리
 
-/** 오른쪽 값이 줄에서 차지할 수 있는 최대 몫. 넘으면 값을 말줄임해 이름 자리를 남김 */
+/** 값이 이름 옆에 한 줄로 들어가지 않을 때 차지할 수 있는 최대 몫 */
 private const val VALUE_MAX_SHARE = 0.5f
 
 /** 오른쪽 값 최대 줄 수 */
@@ -154,7 +154,8 @@ private fun valueText(value: String?, action: String?, actionColor: Color): Anno
 
 /**
  * 값이 있는 줄(이름 · 값 · 화살표)
- * 값은 남은 폭의 반까지 두 줄 안에 들어가면 화살표 옆에 두고, 넘치면 이름 아래 온 폭으로 내림
+ * 값은 이름을 뺀 자리에 한 줄로 들어가면 화살표 옆에 둠
+ * 한 줄로 안 되면 남은 폭의 반까지 두 줄로 두고, 그래도 넘치면 이름 아래 온 폭으로 내림
  * 큰 글자에서 값을 말줄임하지 않으려는 것(HIG 값 셀이 큰 글자에서 아래로 내려가는 것과 같음)
  * `weight`로 나누면 짧은 값일 때 이름 칸이 반으로 고정돼 값과 화살표가 줄 가운데에 뜸
  */
@@ -209,7 +210,10 @@ private fun ValueRowFrame(
         val textWidth = (constraints.maxWidth - start).coerceAtLeast(0)
         val arrowWidth = arrow?.width ?: 0
         val tail = if (arrow != null) valueGap + arrowWidth else 0
-        val sideMax = ((textWidth - gap - tail) * VALUE_MAX_SHARE).toInt().coerceAtLeast(0)
+        val room = (textWidth - gap - tail).coerceAtLeast(0)
+        val valueLine = value?.let { measurer.lineWidth(it, valueStyle, layoutDirection) } ?: 0
+        val fitsBeside = measurer.lineWidth(AnnotatedString(title), titleStyle, layoutDirection) + valueLine <= room
+        val sideMax = if (fitsBeside) valueLine else (room * VALUE_MAX_SHARE).toInt()
         val side = value?.let {
             measurer.measure(
                 it,
@@ -219,7 +223,7 @@ private fun ValueRowFrame(
                 layoutDirection = layoutDirection
             )
         }
-        val titleRoom = (textWidth - gap - (side?.size?.width ?: 0) - tail).coerceAtLeast(0)
+        val titleRoom = (room - (side?.size?.width ?: 0)).coerceAtLeast(0)
         // 값이 옆에 넘치거나, 값이나 이름이 낱말 중간에서 끊길 때 내림
         val stacked = side != null &&
             (
@@ -260,6 +264,10 @@ private fun ValueRowFrame(
         }
     }
 }
+
+/** 줄을 바꾸지 않았을 때의 폭 */
+private fun TextMeasurer.lineWidth(text: AnnotatedString, style: TextStyle, direction: LayoutDirection): Int =
+    measure(text, style, softWrap = false, maxLines = 1, layoutDirection = direction).size.width
 
 /** 띄어쓰기 없는 값(일본어·중국어)은 꺾인 자리가 낱말 가운데라 두 줄이면 내림 */
 private fun TextLayoutResult.wrapsUnspaced(): Boolean = lineCount > 1 && layoutInput.text.none { it.isWhitespace() }

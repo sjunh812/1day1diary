@@ -40,7 +40,11 @@ object Checklist {
     /** 새 항목의 앞머리 */
     const val PREFIX: String = "$OPEN "
 
-    private val ITEM_IN_HTML = Regex("""(?:<p\b[^>]*>|<br\s*/?>)(?:<[a-z][^>]*>)*([$OPEN$DONE]) """, RegexOption.IGNORE_CASE)
+    // 표시와 뒤 공백 사이에 서식이 끝나거나 시작해도 같은 항목
+    private val ITEM_IN_HTML = Regex(
+        """(?:<p\b[^>]*>|<br\s*/?>)(?:<[a-z][^>]*>)*[$OPEN$DONE](?=(?:</?(?:b|strong|i|em|u|s|strike|span|a|font|del|mark)\b[^>]*>)*(?: |&#(?:0*32|x0*20);))""",
+        RegexOption.IGNORE_CASE
+    )
 
     fun isItem(line: String): Boolean = startsItem(line, 0)
 
@@ -75,8 +79,7 @@ object Checklist {
     /** 저장된 본문에서 [index]번째 항목을 뒤집음. 그런 항목이 없으면 null */
     fun toggleInHtml(html: String, index: Int): String? {
         val match = ITEM_IN_HTML.findAll(html).elementAtOrNull(index) ?: return null
-        // 표시는 맞은 글 끝 공백 바로 앞. 그룹 자리(MatchGroup.range)는 공통 코드에 없음
-        val at = match.range.last - 1
+        val at = match.range.last
         val flipped = if (html[at] == OPEN) DONE else OPEN
         return html.replaceRange(at, at + 1, flipped.toString())
     }

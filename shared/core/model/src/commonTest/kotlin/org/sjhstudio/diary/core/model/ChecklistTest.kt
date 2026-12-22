@@ -5,6 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.sjhstudio.diary.core.model.richtext.bodyToEditor
+import org.sjhstudio.diary.core.model.richtext.editorToBody
 
 class ChecklistTest {
     private val open = Checklist.OPEN
@@ -158,5 +160,23 @@ class ChecklistTest {
     fun plain_typing_leaves_the_text_alone() {
         assertNull(Checklist.afterEdit("우유", "우유\n", 3))
         assertNull(Checklist.afterEdit("$open 우", "$open 우유", 4))
+    }
+
+    @Test
+    fun a_format_change_before_the_space_does_not_shift_the_item_index() {
+        val html = "<p><b>☐</b> 우유<br>☐<i> 달걀</i></p>"
+        assertEquals("<p><b>☑</b> 우유<br>☐<i> 달걀</i></p>", Checklist.toggleInHtml(html, 0))
+        assertEquals("<p><b>☐</b> 우유<br>☑<i> 달걀</i></p>", Checklist.toggleInHtml(html, 1))
+        assertNull(Checklist.toggleInHtml("<p>☐<br> 우유</p>", 0))
+    }
+
+    @Test
+    fun html_toggle_keeps_the_index_when_the_editor_escapes_a_space() {
+        val html = editorToBody(bodyToEditor("<p><b>☐</b> 우유<br>☐ 달걀</p>"))
+        assertTrue("&#32;" in html)
+        assertEquals(html.replaceFirst("☐", "☑"), Checklist.toggleInHtml(html, 0))
+        assertEquals(html.replace("☐ 달걀", "☑ 달걀"), Checklist.toggleInHtml(html, 1))
+        assertEquals("<p>☑&#x20;우유</p>", Checklist.toggleInHtml("<p>☐&#x20;우유</p>", 0))
+        assertNull(Checklist.toggleInHtml("<p>☐&#9;우유</p>", 0))
     }
 }

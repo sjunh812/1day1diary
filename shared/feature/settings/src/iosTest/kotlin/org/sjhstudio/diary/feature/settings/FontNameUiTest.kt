@@ -18,6 +18,7 @@ import kotlin.test.assertTrue
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.diaryLanguage
 import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.feature.settings.resources.Res
@@ -40,10 +41,12 @@ class FontNameUiTest {
         var tag = ""
         setContent {
             tag = stringResource(Res.string.font_new_tag)
+            // 어느 언어에서나 목록에 있는 글꼴
+            val newFont = DiaryFont.defaultFor(diaryLanguage())
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 DiaryTheme(darkTheme = false) {
                     Box(Modifier.size(width, 3000.dp)) {
-                        FontSettingsScreen(FontUiState(AppSettings()), {}, {}, newFonts = setOf(DiaryFont.PRETENDARD))
+                        FontSettingsScreen(FontUiState(AppSettings()), {}, {}, newFonts = setOf(newFont))
                     }
                 }
             }

@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -83,8 +84,11 @@ internal actual fun NativeAdCard(key: String, shape: AdShape, covered: Boolean, 
                 .padding(start = DiarySpacing.x4, end = DiarySpacing.minTouchTarget)
                 .then(if (card) Modifier.padding(vertical = DiarySpacing.x4) else Modifier)
         ) {
-            NativeAdFrame(ad, minHeight) { adView ->
-                if (card) AdCard(ad, adView) else AdRow(ad, adView)
+            // 광고가 바뀌면 그림과 눌림을 새 광고로 다시 등록
+            key(ad) {
+                NativeAdFrame(ad, minHeight) { adView ->
+                    if (card) AdCard(ad, adView) else AdRow(ad, adView)
+                }
             }
         }
     }

@@ -37,6 +37,31 @@ class DefaultLockRepository(
     /** 파일에 적지 못한 틀린 횟수와 기다림 */
     private var unsaved: Attempts? = null
 
+    override suspend fun capWait(expected: Instant, now: Instant): Instant = withContext(keyWork) {
+        val capped = minOf(expected, now + LockRepository.WAIT)
+        var deadline = capped
+        var pending: Attempts? = null
+        try {
+            store.update { saved ->
+                val current = saved.with(unsaved)
+                if (current.retryAfter?.toEpochMilliseconds() == expected.toEpochMilliseconds()) {
+                    pending = Attempts(current.failedAttempts, capped)
+                    current.copy(retryAfter = capped)
+                } else {
+                    deadline = current.retryAfter ?: now
+                    current
+                }
+            }
+            unsaved = null
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            // 공간이 없을 때도 같은 대기를 처음부터 되풀이하지 않도록 다음 판정까지 보관
+            unsaved = pending ?: unsaved
+        }
+        deadline
+    }
+
     override suspend fun needsNewPin(): Boolean = withContext(keyWork) {
         val lock = store.lock.first()
         lock.enabled && !verifier.canCheck(lock)

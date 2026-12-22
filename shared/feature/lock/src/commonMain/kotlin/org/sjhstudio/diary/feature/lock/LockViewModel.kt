@@ -195,8 +195,11 @@ class LockViewModel(
         ticker?.cancel()
         ticker =
             viewModelScope.launchSafely {
+                var deadline = until
                 while (true) {
-                    val left = waitLeft(until, clock.now())
+                    val now = clock.now()
+                    if (deadline - now > LockRepository.WAIT) deadline = repository.capWait(deadline, now)
+                    val left = waitLeft(deadline, now)
                     if (!left.isPositive()) break
                     val seconds = left.inWholeSeconds.toInt() + if (left.inWholeMilliseconds % 1000 > 0) 1 else 0
                     _state.value = _state.value.freshEntry(LockMessage.Waiting(seconds))

@@ -7,6 +7,7 @@ class Pin                                              // ASCII 숫자 정확히
 
 interface LockRepository {
     val settings: Flow<LockSettings>                   // enabled, pinMac, pinSalt, biometricEnabled, relockAfter, failedAttempts, retryAfter
+    suspend fun capWait(expected: Instant, now: Instant): Instant // 시계를 뒤로 돌렸을 때 기존 대기 시각만 조정
     suspend fun needsNewPin(): Boolean                 // 켜졌는데 확인값이나 기기 키가 없음
     suspend fun setPin(pin: Pin)                       // 새 salt, 확인값 저장, enabled = true, 틀린 횟수 0
     suspend fun verify(pin: Pin, now: Instant): VerifyResult

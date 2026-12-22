@@ -304,4 +304,40 @@ class LockViewModelTest {
         assertEquals(false, vm.turnOffWithoutPin())
         assertEquals(LockMessage.KeyUnavailable, vm.state.value.message)
     }
+
+    @Test
+    fun moving_the_clock_back_does_not_restart_a_finished_wait() = runTest(dispatcher) {
+        repository.setPin(checkNotNull(Pin.of("0427")))
+        val clock = clock()
+        val future = Instant.fromEpochMilliseconds(clock.now().toEpochMilliseconds() + 86_400_000)
+        repeat(5) { repository.verify(checkNotNull(Pin.of("1111")), future) }
+        val vm = LockViewModel(repository, clock, TestTelemetry)
+        testScheduler.runCurrent()
+        assertEquals(LockMessage.Waiting(30), vm.state.value.message)
+        testScheduler.advanceTimeBy(3_000)
+        testScheduler.runCurrent()
+        assertEquals(LockMessage.Waiting(27), vm.state.value.message)
+        testScheduler.advanceTimeBy(27_001)
+        assertEquals(LockUiState(), vm.state.value)
+        assertEquals(VerifyResult.Ok, repository.verify(checkNotNull(Pin.of("0427")), clock.now()))
+    }
+
+    @Test
+    fun moving_the_clock_back_on_a_full_disk_still_ends_the_wait() = runTest(dispatcher) {
+        repository.setPin(checkNotNull(Pin.of("0427")))
+        val clock = clock()
+        val future = Instant.fromEpochMilliseconds(clock.now().toEpochMilliseconds() + 86_400_000)
+        repeat(5) { repository.verify(checkNotNull(Pin.of("1111")), future) }
+        dataStore.failWrites = true
+
+        val vm = LockViewModel(repository, clock, TestTelemetry)
+        testScheduler.runCurrent()
+        assertEquals(LockMessage.Waiting(30), vm.state.value.message)
+        testScheduler.advanceTimeBy(29_000)
+        testScheduler.runCurrent()
+        assertEquals(LockMessage.Waiting(1), vm.state.value.message)
+        testScheduler.advanceTimeBy(1_001)
+        assertEquals(LockUiState(), vm.state.value)
+        assertEquals(VerifyResult.Ok, repository.verify(checkNotNull(Pin.of("0427")), clock.now()))
+    }
 }

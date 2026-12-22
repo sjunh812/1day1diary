@@ -535,6 +535,78 @@ class DraftRepositoryTest {
         assertEquals(listOf(0, 1, 2), db.draftDao().media(DraftKey.New().value).map { it.sortOrder })
     }
 
+    /** 사진을 넣는 동안 앱이 꺼져도 그사이 쓴 글이 남음 */
+    @Test
+    fun text_is_saved_while_photos_are_being_added() = runTest {
+        repository.save(newDraft("<p>앞</p>"))
+
+        duringSlowAdd {
+            repository.save(newDraft("<p>앞 뒤</p>"))
+            assertEquals("<p>앞 뒤</p>", db.draftDao().get(DraftKey.New().value)?.bodyHtml)
+        }
+
+        val draft = assertNotNull(repository.draft(DraftKey.New()).first())
+        assertEquals("<p>앞 뒤</p>", draft.bodyHtml)
+        assertEquals(1, draft.photos.size)
+    }
+
+    /** 사진을 넣는 동안 앞 사진을 빼도 새 사진이 끝에 붙음 */
+    @Test
+    fun a_photo_can_be_removed_while_others_are_being_added() = runTest {
+        repository.save(newDraft())
+        repository.addPhotos(DraftKey.New(), listOf(image("a"), image("b")))
+        val (_, b) = assertNotNull(repository.draft(DraftKey.New()).first()).photos
+
+        duringSlowAdd { repository.removeAt(DraftKey.New(), 0) }
+
+        val media = db.draftDao().media(DraftKey.New().value)
+        assertEquals(b.fileName, media.first().fileName)
+        assertEquals(2, media.size)
+    }
+
+    /** 넣는 동안 되돌린 사진이 마지막 자리를 채우면 한도 안내로 끝남 */
+    @Test
+    fun undoing_a_removal_while_adding_stays_within_the_limit() = runTest {
+        limit = 1
+        repository.save(newDraft())
+        repository.addPhotos(DraftKey.New(), listOf(image("a")))
+        val removed = assertNotNull(repository.removeAt(DraftKey.New(), 0))
+
+        val result = duringSlowAdd { assertTrue(repository.restorePhoto(DraftKey.New(), removed)) }
+
+        assertEquals(AddPhotosResult.LimitReached(1, canUpgrade = true, added = 0), result)
+        assertEquals(listOf(removed.photo.fileName), db.draftDao().media(DraftKey.New().value).map { it.fileName })
+    }
+
+    /** 넣는 동안 임시 저장본이 지워지면 줄을 남기지 않음 */
+    @Test
+    fun a_draft_discarded_while_adding_gets_no_photo() = runTest {
+        repository.save(newDraft())
+
+        val result = duringSlowAdd { repository.discard(DraftKey.New()) }
+
+        assertEquals(AddPhotosResult.Added(0, failed = 1), result)
+        assertEquals(emptyList(), db.draftDao().media(DraftKey.New().value))
+    }
+
+    /** 사진 한 장을 읽는 사이에 [block]을 함. [block]이 사진을 기다리면 실패 */
+    private suspend fun duringSlowAdd(block: suspend () -> Unit): AddPhotosResult = withContext(Dispatchers.Default) {
+        val reading = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val slow = bytesImage {
+            reading.complete(Unit)
+            release.await()
+            "slow".encodeToByteArray()
+        }
+        val adding = async { repository.addPhotos(DraftKey.New(), listOf(slow)) }
+        reading.await()
+        val done = withTimeoutOrNull(BLOCKED_MILLIS) { block() }
+        release.complete(Unit)
+        val result = adding.await()
+        assertNotNull(done, "사진을 읽는 동안 막힘")
+        result
+    }
+
     /**
      * 사진을 지우는 사이에 만든 순서는 사진 수가 맞지 않음
      * 앱이 죽지 않고 그대로 둠
@@ -666,6 +738,7 @@ private class FullDisk(delegate: FileSystem, private val full: () -> Boolean) : 
 
 private const val ROUNDS = 30
 private const val WAIT_MILLIS = 300L
+private const val BLOCKED_MILLIS = 3_000L
 
 /** 지금 [index]번째 사진을 뺌 */
 internal suspend fun DraftRepository.removeAt(key: DraftKey, index: Int): RemovedPhoto? =

@@ -406,6 +406,13 @@ class WriteViewModel(
         }
 
         fun photoNoticeShown() = _state.update { it.copy(photoNotice = null) }
+
+        /** 하던 사진 작업을 기다림. 그사이 앱이 꺼져도 남게 글부터 씀 */
+        suspend fun finishWork() {
+            if (photoWork.isEmpty()) return
+            autosave.flush(force = true)
+            photoWork.toList().joinAll()
+        }
     }
 
     /**
@@ -447,7 +454,7 @@ class WriteViewModel(
             }
         ) {
             pending?.cancel()
-            photoWork.toList().joinAll()
+            photos.finishWork()
             if (!hasContent()) {
                 _state.update { it.copy(saving = false, canSave = false) }
                 leaving = false
@@ -480,7 +487,7 @@ class WriteViewModel(
         editor.takeEditorBody()
         // 임시 저장본을 쓰지 못하면 닫지 않음. 닫으면 쓴 글이 어디에도 남지 않음(헌법 I)
         write(WriteFailure.CLOSE, onFailure = { leaving = false }) {
-            photoWork.toList().joinAll()
+            photos.finishWork()
             val edit = key as? DraftKey.Edit
             when {
                 !hasContent() -> {

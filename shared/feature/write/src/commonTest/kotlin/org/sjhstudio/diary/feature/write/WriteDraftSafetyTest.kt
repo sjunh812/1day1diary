@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
@@ -176,6 +177,30 @@ class WriteDraftSafetyTest {
         assertEquals(1, repository.saved.single().photos.size)
         assertEquals(listOf<WriteEvent>(WriteEvent.Closed(keptDraft = true)), events)
         assertFalse(vm.state.value.addingPhotos)
+    }
+
+    /** 사진을 기다리는 사이 앱이 꺼져도 마지막에 쓴 글이 남음 */
+    @Test
+    fun leaving_writes_the_text_before_waiting_for_photos() = runTest(dispatcher) {
+        val leave = mapOf<String, (WriteViewModel) -> Unit>("닫기" to { it.close() }, "저장" to { it.save() })
+        for ((name, tap) in leave) {
+            val gate = CompletableDeferred<Unit>()
+            val repository = FakeDraftRepository().apply { addGate = gate }
+            val vm = vm(repository)
+            advanceUntilIdle()
+            val editor = FakeEditor(vm)
+            editor.type("<p>글</p>")
+            vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+            advanceUntilIdle()
+
+            editor.type("<p>글과 뒤에 쓴 글</p>")
+            tap(vm)
+            runCurrent()
+
+            assertEquals("<p>글과 뒤에 쓴 글</p>", repository.saved.single().bodyHtml, name)
+            gate.complete(Unit)
+            advanceUntilIdle()
+        }
     }
 
     /** Room은 사진을 적은 뒤 조금 늦게 알림. 화면이 아직 모른다고 빈 글로 보면 사진을 잃음 */

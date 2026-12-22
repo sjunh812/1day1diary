@@ -126,7 +126,7 @@ fun DiaryColorPicker(
                     .padding(top = DiarySpacing.x3 - BAR_SLACK)
                     .fillMaxWidth()
                     .clip(DiaryShapes.r12)
-                    .background(colors.sunken)
+                    .background(colors.sheetPanel)
                     .semantics { contentDescription = hexLabel },
             // 고른 색은 판을 덮지 않는 이 칸 앞에도 늘 보임
             decorator = { field ->

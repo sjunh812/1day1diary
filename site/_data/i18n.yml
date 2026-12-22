@@ -60,7 +60,7 @@ ko:
       d: 글자 색과 형광펜으로 중요한 부분을 표시해요.
   trust_title: 일기는 나만 봐요
   trust1_title: 개발자도 볼 수 없어요
-  trust1_body: 일기를 모아두는 서버가 없어요. 일기와 사진은 이 기기와 내 구글 드라이브에만 있어요.
+  trust1_body: 일기를 모아두는 서버가 없어요. 일기와 사진은 이 기기와 내 백업(구글 드라이브, iCloud 백업)에만 있어요.
   trust2_title: 회원가입이 없어요
   trust2_body: 설치하고 바로 쓰면 돼요. 백업할 때만 구글 계정을 연결해요.
   trust3_title: 잠금을 걸 수 있어요
@@ -75,7 +75,7 @@ ko:
     - 테마 색 7가지, 다양한 글꼴
     - 잠금, 달력, 검색, 돌아보기
   plus_sub: 광고 없이 쓰고, 더 다양하게 꾸며요.
-  plus_items: [광고 제거, 사진 30장, 고급 통계, 테마 색 커스텀, 기분 테마, 체크리스트, 서식 그대로 보기]
+  plus_items: [광고 제거, 사진 30장, 고급 통계, 테마 색 커스텀, 기분 테마, 체크리스트, 서식 그대로 보기, 책처럼 꾸민 PDF]
   plans_note: 광고만 없애고 싶다면 일회성 구매인 광고 제거도 있어요. 가격은 앱에서 확인할 수 있어요.
   faq_title: 자주 묻는 질문
   faq:
@@ -88,9 +88,9 @@ ko:
     - q: 예전 버전에서 쓴 일기도 남아 있나요?
       a: 네. 안드로이드에서 쓰던 일기는 앱을 업데이트하면 사진까지 그대로 옮겨져요.
     - q: 어떤 언어로 쓸 수 있나요?
-      a: 한국어, 영어, 일본어, 중국어(번체), 스페인어, 포르투갈어, 독일어, 프랑스어를 지원해요. 휴대폰 언어를 따라 자동으로 바뀌어요.
+      a: 한국어, 영어, 일본어, 중국어(번체·간체), 스페인어, 포르투갈어, 독일어, 프랑스어를 지원해요. 휴대폰 언어를 따라 자동으로 바뀌어요.
     - q: 일기 내용을 다른 곳에 보내나요?
-      a: 아니요. 일기와 사진은 이 기기와 내가 연결한 구글 드라이브에만 있어요. 광고나 사용 통계에도 쓰지 않아요.
+      a: 아니요. 일기와 사진은 이 기기와 내 백업(구글 드라이브, iCloud 백업)에만 있어요. 광고나 사용 통계에도 쓰지 않아요.
   cta_title: 오늘부터 <em class="hl">1일 1일기</em><br>시작해 보세요
   cta_body: iPhone, iPad, Android에서 무료로 쓸 수 있어요.
   badge_apple: App Store에서 다운로드
@@ -158,7 +158,7 @@ en:
       d: Mark what matters with text color and highlights.
   trust_title: Your diary is yours alone
   trust1_title: Not even the developer can see it
-  trust1_body: There's no server that collects entries. Your entries and photos stay on this device and in your Google Drive.
+  trust1_body: There's no server that collects entries. Your entries and photos stay on this device and in your own backups (Google Drive and iCloud Backup).
   trust2_title: No sign-up
   trust2_body: Install it and start writing. You only connect a Google account to back up.
   trust3_title: Lock it
@@ -173,7 +173,7 @@ en:
     - 7 theme colors and a variety of fonts
     - Lock, calendar, search, and look back
   plus_sub: No ads, and more ways to make it your own.
-  plus_items: [No ads, 30 photos, Advanced stats, Custom theme color, Mood themes, Checklists, Keep formatting]
+  plus_items: [No ads, 30 photos, Advanced stats, Custom theme color, Mood themes, Checklists, Keep formatting, Book-style PDF]
   plans_note: Only want to get rid of ads? There's a one-time Remove Ads purchase too. You'll find prices in the app.
   faq_title: FAQ
   faq:
@@ -184,9 +184,9 @@ en:
     - q: What happens to my entries when I switch phones?
       a: Restore them on your new phone with the same Google account. You can move between iPhone and Android too.
     - q: Which languages are supported?
-      a: English, Korean, Japanese, Traditional Chinese, Spanish, Portuguese, German, and French. It switches automatically to match your phone.
+      a: English, Korean, Japanese, Chinese (Traditional and Simplified), Spanish, Portuguese, German, and French. It switches automatically to match your phone.
     - q: Do you send my entries anywhere?
-      a: No. Your entries and photos stay on this device and in the Google Drive you connect. They're never used for ads or usage stats.
+      a: No. Your entries and photos stay on this device and in your own backups (Google Drive and iCloud Backup). They're never used for ads or usage stats.
   cta_title: Start your <em class="hl">1 Day 1 Diary</em><br>today
   cta_body: Free on iPhone, iPad, and Android.
   badge_apple: Download on the App Store
@@ -227,8 +227,8 @@ ja:
   alt_insight: 気分の流れをふりかえる画面
   backup_label: バックアップ
   backup_title: 機種変更しても<br>日記はそのまま
-  backup_body: 日記と写真を自分のGoogleドライブにバックアップできます。iPhoneとAndroidの間でも、同じアカウントで復元できます。
-  alt_backup: 写真までGoogleドライブにバックアップする画面
+  backup_body: 日記と写真を自分のGoogle ドライブにバックアップできます。iPhoneとAndroidの間でも、同じアカウントで復元できます。
+  alt_backup: 写真までGoogle ドライブにバックアップする画面
   theme_label: 気分テーマ
   theme_title: 気分の顔も<br>好みに合わせて
   theme_body: テーマを変えると、アプリ中の気分の顔がまとめて変わります。無料テーマ5種類に加えて、Plusテーマが4種類あります。
@@ -254,9 +254,9 @@ ja:
       d: 文字色やマーカーで、大事なところを目立たせられます。
   trust_title: 日記は自分だけのもの
   trust1_title: 開発者も見られません
-  trust1_body: 日記を集めるサーバーはありません。日記と写真は、この端末と自分のGoogleドライブにだけ保存されます。
+  trust1_body: 日記を集めるサーバーはありません。日記と写真は、この端末と自分のバックアップ（Google ドライブ、iCloudバックアップ）にだけ保存されます。
   trust2_title: 会員登録は不要
-  trust2_body: インストールしてすぐ使えます。Googleアカウントをつなぐのはバックアップのときだけです。
+  trust2_body: インストールしてすぐ使えます。Google アカウントをつなぐのはバックアップのときだけです。
   trust3_title: ロックをかけられます
   trust3_body: パスコードや生体認証をオンにすれば、自分だけが開けます。
   plans_title: 無料とPlus
@@ -264,12 +264,12 @@ ja:
   free_sub: いま無料の機能は、これからも無料です。
   free_items:
     - 日記1件に写真10枚まで
-    - 写真までGoogleドライブにバックアップ
+    - 写真までGoogle ドライブにバックアップ
     - 15種類の気分と無料の気分テーマ5種類
     - テーマカラー7色、さまざまなフォント
     - ロック、カレンダー、検索、ふりかえり
   plus_sub: 広告なしで、もっと自分らしく。
-  plus_items: [広告なし, 写真30枚, 詳しい統計, テーマカラーのカスタム, 気分テーマ, チェックリスト, 書式をそのまま表示]
+  plus_items: [広告なし, 写真30枚, 詳しい統計, テーマカラーのカスタム, 気分テーマ, チェックリスト, 書式をそのまま表示, 本のようなPDF]
   plans_note: 広告だけを消したい場合は、広告削除（買い切り）もあります。価格はアプリで確認できます。
   faq_title: よくある質問
   faq:
@@ -278,11 +278,11 @@ ja:
     - q: 気分テーマも無料ですか？
       a: ベーシック、かたち、ガッシュ、ふちどり、ドットは無料です。シャボン玉、らくがき、やさい・くだもの、ねんどはPlusで使えます。
     - q: 機種変更したら日記はどうなりますか？
-      a: 新しいスマホで同じGoogleアカウントから復元できます。iPhoneとAndroidの間でも移せます。
+      a: 新しいスマホで同じGoogle アカウントから復元できます。iPhoneとAndroidの間でも移せます。
     - q: どの言語で使えますか？
-      a: 日本語、韓国語、英語、中国語（繁体字）、スペイン語、ポルトガル語、ドイツ語、フランス語で使えます。スマホの言語に合わせて切り替わります。
+      a: 日本語、韓国語、英語、中国語（繁体字・簡体字）、スペイン語、ポルトガル語、ドイツ語、フランス語で使えます。スマホの言語に合わせて切り替わります。
     - q: 日記の内容をどこかに送っていますか？
-      a: いいえ。日記と写真は、この端末とつないだGoogleドライブにだけ置かれます。広告や利用統計にも使いません。
+      a: いいえ。日記と写真は、この端末と自分のバックアップ（Google ドライブ、iCloudバックアップ）にだけ保存されます。広告や利用統計にも使いません。
   cta_title: 今日から<em class="hl">1日1日記</em><br>始めてみませんか
   cta_body: iPhone・iPad・Androidで無料で使えます。
   badge_apple: App Storeからダウンロード
@@ -350,7 +350,7 @@ zh-hant:
       d: 用文字顏色和螢光筆標出重點。
   trust_title: 日記只有你看得到
   trust1_title: 連開發者也看不到
-  trust1_body: 沒有收集日記的伺服器。日記和照片只會在這台裝置和你的 Google 雲端硬碟裡。
+  trust1_body: 沒有收集日記的伺服器。日記和照片只會在這台裝置和你自己的備份（Google 雲端硬碟、iCloud 備份）裡。
   trust2_title: 不用註冊
   trust2_body: 安裝後馬上就能寫。只有備份時才需要連結 Google 帳號。
   trust3_title: 可以上鎖
@@ -365,7 +365,7 @@ zh-hant:
     - 7 種主題顏色、多種字型
     - 鎖定、月曆、搜尋、回顧
   plus_sub: 沒有廣告，也能打造更有你風格的日記。
-  plus_items: [無廣告, 30張照片, 進階統計, 自訂主題顏色, 心情主題, 核取清單, 保留格式]
+  plus_items: [無廣告, 30張照片, 進階統計, 自訂主題顏色, 心情主題, 核取清單, 保留格式, 書本風 PDF]
   plans_note: 只想去除廣告的話，也有一次購買的「移除廣告」。價格請在 App 內查看。
   faq_title: 常見問題
   faq:
@@ -376,9 +376,9 @@ zh-hant:
     - q: 換手機的話，日記會怎樣？
       a: 在新手機上用同一個 Google 帳號還原就可以了。iPhone 和 Android 之間也能轉移。
     - q: 支援哪些語言？
-      a: 支援繁體中文、韓文、英文、日文、西班牙文、葡萄牙文、德文和法文，會依手機的語言自動切換。
+      a: 支援繁體中文、簡體中文、韓文、英文、日文、西班牙文、葡萄牙文、德文和法文，會依手機的語言自動切換。
     - q: 會把日記內容傳到別的地方嗎？
-      a: 不會。日記和照片只會在這台裝置和你連結的 Google 雲端硬碟裡，也不會用於廣告或使用統計。
+      a: 不會。日記和照片只會在這台裝置和你自己的備份（Google 雲端硬碟、iCloud 備份）裡，也不會用於廣告或使用統計。
   cta_title: 從今天開始<br><em class="hl">1日1日記</em>
   cta_body: iPhone、iPad、Android 都能免費使用。
   badge_apple: 在 App Store 下載
@@ -446,7 +446,7 @@ es:
       d: Resalta lo importante con color de texto y marcador.
   trust_title: Tu diario es solo tuyo
   trust1_title: Ni el desarrollador puede verlo
-  trust1_body: No hay un servidor que guarde tus entradas. Tus entradas y fotos se quedan en este dispositivo y en tu Google Drive.
+  trust1_body: No hay un servidor que guarde tus entradas. Tus entradas y fotos se quedan en este dispositivo y en tus propias copias (Google Drive y Copia en iCloud).
   trust2_title: Sin registro
   trust2_body: Instala la app y empieza a escribir. Solo conectas una cuenta de Google para la copia de seguridad.
   trust3_title: Ponle bloqueo
@@ -461,7 +461,7 @@ es:
     - 7 colores de tema y distintas fuentes
     - Bloqueo, calendario, búsqueda y repaso
   plus_sub: Sin anuncios y con más formas de personalizarla.
-  plus_items: [Sin anuncios, 30 fotos, Estadísticas avanzadas, Color de tema personalizado, Temas de ánimo, Listas de tareas, Conservar formato]
+  plus_items: [Sin anuncios, 30 fotos, Estadísticas avanzadas, Color de tema personalizado, Temas de ánimo, Listas de tareas, Conservar formato, PDF como un libro]
   plans_note: ¿Solo quieres quitar los anuncios? También puedes comprar Quitar anuncios una sola vez. Los precios están en la app.
   faq_title: Preguntas frecuentes
   faq:
@@ -472,9 +472,9 @@ es:
     - q: ¿Qué pasa con mis entradas si cambio de teléfono?
       a: Restáuralas en tu nuevo teléfono con la misma cuenta de Google. También puedes pasar de iPhone a Android y al revés.
     - q: ¿En qué idiomas está?
-      a: En español, inglés, coreano, japonés, chino tradicional, portugués, alemán y francés. La app sigue el idioma de tu teléfono.
+      a: En español, inglés, coreano, japonés, chino (tradicional y simplificado), portugués, alemán y francés. La app sigue el idioma de tu teléfono.
     - q: ¿Envían mis entradas a algún lado?
-      a: No. Tus entradas y fotos se quedan en este dispositivo y en el Google Drive que conectes. Nunca se usan para anuncios ni estadísticas.
+      a: No. Tus entradas y fotos se quedan en este dispositivo y en tus propias copias (Google Drive y Copia en iCloud). Nunca se usan para anuncios ni estadísticas.
   cta_title: Empieza hoy tu<br><em class="hl">1 Day 1 Diary</em>
   cta_body: Gratis en iPhone, iPad y Android.
   badge_apple: Descargar en el App Store
@@ -542,7 +542,7 @@ pt:
       d: Destaque o que importa com cor de texto e marca-texto.
   trust_title: Seu diário é só seu
   trust1_title: Nem o desenvolvedor pode ver
-  trust1_body: Não há servidor que guarde suas entradas. Entradas e fotos ficam neste aparelho e no seu Google Drive.
+  trust1_body: Não há servidor que guarde suas entradas. Entradas e fotos ficam neste aparelho e nos seus próprios backups (Google Drive e Backup do iCloud).
   trust2_title: Sem cadastro
   trust2_body: Instale e comece a escrever. Você só conecta uma conta Google para fazer backup.
   trust3_title: Proteja com bloqueio
@@ -557,7 +557,7 @@ pt:
     - 7 cores de tema e várias fontes
     - Bloqueio, calendário, busca e relembrar
   plus_sub: Sem anúncios e com mais jeitos de deixar com a sua cara.
-  plus_items: [Sem anúncios, 30 fotos, Estatísticas avançadas, Cor do tema personalizada, Temas de humor, Checklists, Manter formatação]
+  plus_items: [Sem anúncios, 30 fotos, Estatísticas avançadas, Cor do tema personalizada, Temas de humor, Checklists, Manter formatação, PDF como um livro]
   plans_note: Só quer tirar os anúncios? Também dá para comprar Remover anúncios uma única vez. Os preços aparecem no app.
   faq_title: Perguntas frequentes
   faq:
@@ -568,9 +568,9 @@ pt:
     - q: O que acontece com as entradas se eu trocar de celular?
       a: Restaure no celular novo com a mesma conta Google. Dá para passar entre iPhone e Android também.
     - q: Em quais idiomas funciona?
-      a: Em português, inglês, coreano, japonês, chinês tradicional, espanhol, alemão e francês. O app segue o idioma do seu celular.
+      a: Em português, inglês, coreano, japonês, chinês (tradicional e simplificado), espanhol, alemão e francês. O app segue o idioma do seu celular.
     - q: Vocês enviam minhas entradas para algum lugar?
-      a: Não. Entradas e fotos ficam neste aparelho e no Google Drive que você conectar. Nunca são usadas para anúncios ou estatísticas.
+      a: Não. Entradas e fotos ficam neste aparelho e nos seus próprios backups (Google Drive e Backup do iCloud). Nunca são usadas para anúncios ou estatísticas.
   cta_title: Comece hoje o seu<br><em class="hl">1 Day 1 Diary</em>
   cta_body: Grátis no iPhone, iPad e Android.
   badge_apple: Baixar na App Store
@@ -638,7 +638,7 @@ de:
       d: Markiere Wichtiges mit Textfarbe und Textmarker.
   trust_title: Dein Tagebuch gehört nur dir
   trust1_title: Nicht einmal der Entwickler sieht es
-  trust1_body: Es gibt keinen Server, der Einträge sammelt. Einträge und Fotos bleiben auf diesem Gerät und in deinem Google Drive.
+  trust1_body: Es gibt keinen Server, der Einträge sammelt. Einträge und Fotos bleiben auf diesem Gerät und in deinen eigenen Backups (Google Drive und iCloud-Backup).
   trust2_title: Keine Registrierung
   trust2_body: Installieren und losschreiben. Ein Google-Konto verbindest du nur fürs Backup.
   trust3_title: Mit Sperre schützen
@@ -653,7 +653,7 @@ de:
     - 7 Designfarben und verschiedene Schriftarten
     - Sperre, Kalender, Suche und Rückblick
   plus_sub: Ohne Werbung und mit mehr Möglichkeiten, sie zu deiner zu machen.
-  plus_items: [Keine Werbung, 30 Fotos, Erweiterte Statistik, Eigene Designfarbe, Stimmungsthemen, Checklisten, Formatierung zeigen]
+  plus_items: [Keine Werbung, 30 Fotos, Erweiterte Statistik, Eigene Designfarbe, Stimmungsthemen, Checklisten, Formatierung zeigen, PDF wie ein Buch]
   plans_note: Nur die Werbung entfernen? Dafür gibt es auch einen einmaligen Kauf. Preise siehst du in der App.
   faq_title: Häufige Fragen
   faq:
@@ -664,9 +664,9 @@ de:
     - q: Was passiert mit meinen Einträgen, wenn ich das Handy wechsle?
       a: Stelle sie auf dem neuen Handy mit demselben Google-Konto wieder her. Auch zwischen iPhone und Android.
     - q: In welchen Sprachen gibt es die App?
-      a: Auf Deutsch, Englisch, Koreanisch, Japanisch, traditionellem Chinesisch, Spanisch, Portugiesisch und Französisch. Die App folgt der Sprache deines Handys.
+      a: Auf Deutsch, Englisch, Koreanisch, Japanisch, Chinesisch (traditionell und vereinfacht), Spanisch, Portugiesisch und Französisch. Die App folgt der Sprache deines Handys.
     - q: Werden meine Einträge irgendwohin geschickt?
-      a: Nein. Einträge und Fotos bleiben auf diesem Gerät und in dem Google Drive, das du verbindest. Sie werden nie für Werbung oder Statistiken genutzt.
+      a: Nein. Einträge und Fotos bleiben auf diesem Gerät und in deinen eigenen Backups (Google Drive und iCloud-Backup). Sie werden nie für Werbung oder Statistiken genutzt.
   cta_title: Starte heute dein<br><em class="hl">1 Day 1 Diary</em>
   cta_body: Kostenlos für iPhone, iPad und Android.
   badge_apple: Laden im App Store
@@ -734,7 +734,7 @@ fr:
       d: Faites ressortir l’essentiel avec la couleur du texte et le surligneur.
   trust_title: Votre journal n’est qu’à vous
   trust1_title: Même le développeur ne peut pas le lire
-  trust1_body: Aucun serveur ne collecte vos entrées. Vos entrées et photos restent sur cet appareil et dans votre Google Drive.
+  trust1_body: Aucun serveur ne collecte vos entrées. Vos entrées et photos restent sur cet appareil et dans vos propres sauvegardes (Google Drive et Sauvegarde iCloud).
   trust2_title: Sans inscription
   trust2_body: Installez et commencez à écrire. Vous ne connectez un compte Google que pour la sauvegarde.
   trust3_title: Verrouillez-le
@@ -749,7 +749,7 @@ fr:
     - 7 couleurs de thème et différentes polices
     - Verrouillage, calendrier, recherche et bilan
   plus_sub: Sans pub, avec plus de façons de le personnaliser.
-  plus_items: [Sans pub, 30 photos, Statistiques avancées, Couleur du thème personnalisée, Thèmes d’humeur, Listes à cocher, Garder la mise en forme]
+  plus_items: [Sans pub, 30 photos, Statistiques avancées, Couleur du thème personnalisée, Thèmes d’humeur, Listes à cocher, Garder la mise en forme, PDF façon livre]
   plans_note: Vous voulez seulement retirer la pub ? Un achat unique « Supprimer la pub » existe aussi. Les prix sont indiqués dans l’app.
   faq_title: Questions fréquentes
   faq:
@@ -760,9 +760,9 @@ fr:
     - q: Que deviennent mes entrées si je change de téléphone ?
       a: Restaurez-les sur le nouveau téléphone avec le même compte Google, même entre iPhone et Android.
     - q: Dans quelles langues est disponible l’app ?
-      a: En français, anglais, coréen, japonais, chinois traditionnel, espagnol, portugais et allemand. L’app suit la langue de votre téléphone.
+      a: En français, anglais, coréen, japonais, chinois (traditionnel et simplifié), espagnol, portugais et allemand. L’app suit la langue de votre téléphone.
     - q: Envoyez-vous mes entrées quelque part ?
-      a: Non. Vos entrées et photos restent sur cet appareil et dans le Google Drive que vous connectez. Elles ne servent jamais à la pub ni aux statistiques.
+      a: Non. Vos entrées et photos restent sur cet appareil et dans vos propres sauvegardes (Google Drive et Sauvegarde iCloud). Elles ne servent jamais à la pub ni aux statistiques.
   cta_title: Commencez votre<br><em class="hl">1 Day 1 Diary</em> aujourd’hui
   cta_body: Gratuit sur iPhone, iPad et Android.
   badge_apple: Télécharger dans l’App Store

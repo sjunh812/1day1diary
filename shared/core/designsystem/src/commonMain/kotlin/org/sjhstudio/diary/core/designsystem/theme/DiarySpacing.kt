@@ -366,6 +366,18 @@ object DiaryExportSize {
 
 /** 배지(스펙 018, `docs/design.md` 배지 줄) */
 object DiaryBadgeSize {
+    /** 모음 안내 카드의 메달 그림 칸 */
+    val nearbyMedal: Dp = 48.dp
+
+    /** 다음 배지 카드에서 겹쳐 놓은 메달 중심 사이 거리 */
+    val nearbyStep: Dp = 20.dp
+
+    /** 다음 배지 카드에서 글을 메달 옆에 둘 최소 폭 */
+    val nearbyTextMin: Dp = 144.dp
+
+    /** 다음 배지 시트의 그림 칸 */
+    val nearbyArt: Dp = 60.dp
+
     /** 모음 격자 배지 */
     val grid: Dp = 88.dp
 

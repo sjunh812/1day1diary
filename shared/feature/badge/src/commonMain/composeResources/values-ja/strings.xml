@@ -5,6 +5,10 @@
     <string name="badges_heading_all">%1$d個すべて集めました</string>
     <plurals name="badges_fresh_count"><item quantity="other">新しく獲得したバッジが%1$d個あります。</item></plurals>
     <string name="badges_fresh_badge">新しく獲得</string>
+    <string name="badges_nearby_title">もうすぐ獲得できるバッジ</string>
+    <plurals name="badges_nearby_count"><item quantity="other">あと少しで獲得できるバッジが%1$d個あります</item></plurals>
+    <plurals name="badges_nearby_entries"><item quantity="other">あと%1$d件</item></plurals>
+    <plurals name="badges_nearby_places"><item quantity="other">あと%1$dか所</item></plurals>
     <string name="badges_group_steady">コツコツ</string>
     <string name="badges_group_moment">特別な瞬間</string>
     <string name="badges_group_time_weather">時間と天気</string>

@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="home_badge_photos">%1$s Einträge mit Fotos</string>
+    <string name="home_badge_photos_one">Noch ein Fotoeintrag bis zum Abzeichen</string>
+    <string name="home_badge_photos_two">Noch zwei Fotoeinträge bis zum Abzeichen</string>
+    <string name="home_badge_favorites">%1$s Favoriten</string>
+    <string name="home_badge_favorites_one">Noch ein Favorit bis zum Abzeichen</string>
+    <string name="home_badge_favorites_two">Noch zwei Favoriten bis zum Abzeichen</string>
+    <string name="home_badge_places">%1$s Orte festgehalten</string>
+    <string name="home_badge_places_one">Noch ein Ort bis zum Abzeichen</string>
+    <string name="home_badge_places_two">Noch zwei Orte bis zum Abzeichen</string>
+    <string name="home_badge_entries">%1$s Einträge geschrieben</string>
+    <string name="home_badge_entries_one">Noch ein Eintrag bis zum Abzeichen für %1$s Einträge</string>
+    <string name="home_badge_entries_two">Noch zwei Einträge bis zum Abzeichen für %1$s Einträge</string>
     <string name="home_favorites_only">Nur Favoriten</string>
     <string name="home_favorites_empty">Keine Favoriten</string>
     <string name="home_favorites_show_all">Alle Einträge zeigen</string>

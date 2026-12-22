@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.badge.BadgeBackup
 import org.sjhstudio.diary.core.model.badge.BadgeBook
+import org.sjhstudio.diary.core.model.badge.BadgeView
 import org.sjhstudio.diary.core.model.badge.NewBadge
 
 /**
@@ -24,6 +25,12 @@ interface BadgeRepository {
      * 업데이트 뒤 첫 세기와 복원 뒤에는 지난 날로 적고 빈 목록을 돌려줌(점만)
      */
     suspend fun recount(): List<NewBadge>
+
+    /** 진행이 늘어난 후보 중 이 기기에서 아직 안내할 수 있는 첫 배지 */
+    suspend fun eligibleHint(candidates: List<BadgeView>): BadgeView?
+
+    /** 홈에서 실제로 보인 단계만 기록 */
+    suspend fun hintShown(view: BadgeView)
 
     /** 배지 상세를 엶. 그 배지의 새 표시를 지움 */
     suspend fun seen(badge: Badge)

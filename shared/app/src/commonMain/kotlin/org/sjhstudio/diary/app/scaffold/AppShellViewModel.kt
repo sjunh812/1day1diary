@@ -26,6 +26,7 @@ import org.sjhstudio.diary.app.ads.AdRemovalFlow
 import org.sjhstudio.diary.app.ads.AdRemovalViewModel
 import org.sjhstudio.diary.app.lock.LockController
 import org.sjhstudio.diary.app.navigation.EntryDetailKey
+import org.sjhstudio.diary.app.navigation.HomeKey
 import org.sjhstudio.diary.app.navigation.WriteKey
 import org.sjhstudio.diary.core.data.AdRepository
 import org.sjhstudio.diary.core.data.AfterSaveTurn
@@ -97,6 +98,7 @@ class AppShellViewModel(
     private val notificationAskDue: suspend () -> Boolean = { false },
     /** 알림 허용을 물었음. 그 뒤로 [notificationAskDue]가 거짓 */
     private val notificationAsked: suspend () -> Unit = {},
+    badgeHintEvents: BadgeHintEvents? = null,
     private val screen: (String) -> Unit
 ) : ViewModel() {
     /** 일기가 있는지. 읽기 전에는 null(그동안 홈 쓰기 버튼을 숨김) */
@@ -121,6 +123,8 @@ class AppShellViewModel(
 
     private val _adNotice = MutableStateFlow(AdNotice.None)
 
+    internal val badgeHints = HomeBadgeHints(viewModelScope, badgeHintEvents)
+
     private val streakTurn = StreakNewsTurn(streaks, recountBadges, notificationAskDue, notificationAsked)
 
     /** 광고 차례가 끝난 뒤의 저장 소식, 기념일 카드, 기록 시트 */
@@ -139,6 +143,7 @@ class AppShellViewModel(
         // 잠기면 저장 뒤 차례를 끝냄. 잠금을 풀자마자 안내나 광고가 뜨지 않게 함
         viewModelScope.launchSafely {
             locked.filter { it }.collect {
+                badgeHints.clear()
                 turn?.cancel()
                 review?.cancel()
                 _adNotice.value = AdNotice.None
@@ -173,6 +178,7 @@ class AppShellViewModel(
     /** 보는 화면이 바뀜. 통계에는 화면 키 이름만 */
     fun screenShown(top: NavKey) {
         screen(top.toString())
+        if (top != HomeKey && top != savedEntry) badgeHints.clear()
         // 쓰는 동안 받아 둠. 저장한 순간 바로 띄워야 하고, 받아 둔 광고는 1시간이 지나면 버려짐
         if (top is WriteKey) viewModelScope.launchSafely { ads.prepare() }
         // 저장한 일기 상세를 떠나면 리뷰를 묻지 않음
@@ -188,6 +194,7 @@ class AppShellViewModel(
      */
     fun saved(entryId: String) {
         savedEntry = EntryDetailKey(entryId)
+        badgeHints.saving()
         // 차례는 하나. 앞 저장의 토스트·알림 묻기는 새 저장 소식이 대신함. 잠금이 거둘 차례도 하나로 남음
         turn?.cancel()
         review?.cancel()
@@ -217,7 +224,8 @@ class AppShellViewModel(
             // 띄우기 시작한 광고는 저장소가 끝까지 감(AdRepository.showAfterSave)
             else -> when (ads.turn()) {
                 AfterSaveTurn.Notice -> _adNotice.value = AdNotice.Showing
-                AfterSaveTurn.Ad, AfterSaveTurn.None -> afterAdTurn()
+                AfterSaveTurn.Ad -> afterAdTurn()
+                AfterSaveTurn.None -> afterAdTurn(allowHint = true)
             }
         }
     }
@@ -226,8 +234,11 @@ class AppShellViewModel(
      * 광고 자리가 끝난 뒤(리뷰 창이 썼거나, 광고가 없었거나 닫힘). 기념일이면 카드, 늘었으면 2일째부터 연속 토스트, 둘 다 아니면 저장 토스트
      * 이 광고·리뷰 차례는 본 것으로 적지 않아 다음 저장에 다시 옴
      */
-    private suspend fun afterAdTurn(card: Boolean = true) {
-        if (!streakTurn.afterSave(card)) streakTurn.show(SaveNews.Saved)
+    private suspend fun afterAdTurn(card: Boolean = true, allowHint: Boolean = false) {
+        val announced = streakTurn.afterSave(card) {
+            if (allowHint) badgeHints.savedWithoutPrompt()
+        }
+        if (!announced) streakTurn.show(SaveNews.Saved)
     }
 
     /** 홈이 앞에 있고 다른 시트가 없는지. 닿은 기념일이나 리뷰 창 때문에 미룬 배지가 있으면 카드 */
@@ -283,6 +294,7 @@ class AppShellViewModel(
 /** 앱 틀 화면 모델 등록. 앱과 화면 시험이 함께 씀 */
 val appShellModule =
     module {
+        single { BadgeHintEvents(get()) }
         viewModel {
             AppRootViewModel(
                 get(), get(), get(), get(), get(), get(), get(), get(), get(),
@@ -301,6 +313,7 @@ val appShellModule =
                 removal = get<AdRemoval>(),
                 locked = get<LockController>().appLocked,
                 showAds = ads.showAds,
+                badgeHintEvents = get(),
                 freshBadges = get<BadgeRepository>().book.map { it?.hasNews == true },
                 recountBadges = get<BadgeRepository>()::recount,
                 badgesEarnedOutsideSave = get<BadgeRepository>().earnedOutsideSave,

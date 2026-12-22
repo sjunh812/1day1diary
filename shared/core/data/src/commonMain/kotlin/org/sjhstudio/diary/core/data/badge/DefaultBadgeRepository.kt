@@ -1,5 +1,7 @@
 package org.sjhstudio.diary.core.data.badge
 
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -68,7 +70,8 @@ class DefaultBadgeRepository(
     private val inUse: Flow<Set<Badge>> = flowOf(emptySet()),
     /** 모음·카드·탭 점이 한 번 센 결과를 나눠 보는 범위 */
     scope: CoroutineScope,
-    private val compute: CoroutineDispatcher = Dispatchers.Default
+    private val compute: CoroutineDispatcher = Dispatchers.Default,
+    private val clock: Clock = Clock.System
 ) : BadgeRepository {
     private val entries get() = db.value.entryDao()
     private val counting = Mutex()
@@ -137,6 +140,12 @@ class DefaultBadgeRepository(
         if (added.isEmpty() && !earlier) return null
         return BadgeGain(days = if (past) achieved else had + added, added = added)
     }
+
+    override suspend fun eligibleHint(candidates: List<BadgeView>): BadgeView? = orElseOnFailure(null) {
+        store.eligibleHint(candidates, clock.now() - HINT_WINDOW)
+    }
+
+    override suspend fun hintShown(view: BadgeView) = quietly { store.hintShown(view, clock.now()) }
 
     override suspend fun seen(badge: Badge) = quietly { store.seen(badge.id) }
 
@@ -227,6 +236,7 @@ class DefaultBadgeRepository(
     }
 
     private companion object {
+        val HINT_WINDOW = 7.days
         const val STOP_SHARING_MS = 5_000L
 
         /** 계절을 뒤집는 나라. 땅 대부분이 남위 10도 아래(브라질 포함). 더 가까운 적도 나라는 그대로 */

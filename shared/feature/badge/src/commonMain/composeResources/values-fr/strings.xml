@@ -5,6 +5,10 @@
     <string name="badges_heading_all">Tous les %1$d obtenus</string>
     <plurals name="badges_fresh_count"><item quantity="one">Vous avez %1$d nouveau badge.</item><item quantity="other">Vous avez %1$d nouveaux badges.</item></plurals>
     <string name="badges_fresh_badge">Nouveau</string>
+    <string name="badges_nearby_title">Badges à portée de main</string>
+    <plurals name="badges_nearby_count"><item quantity="one">Vous êtes sur le point de gagner %1$d badge</item><item quantity="other">Vous êtes sur le point de gagner %1$d badges</item></plurals>
+    <plurals name="badges_nearby_entries"><item quantity="one">Encore %1$d entrée</item><item quantity="other">Encore %1$d entrées</item></plurals>
+    <plurals name="badges_nearby_places"><item quantity="one">Encore %1$d lieu</item><item quantity="other">Encore %1$d lieux</item></plurals>
     <string name="badges_group_steady">Régularité</string>
     <string name="badges_group_moment">Moments spéciaux</string>
     <string name="badges_group_time_weather">Heure et météo</string>

@@ -5,6 +5,10 @@
     <string name="badges_heading_all">%1$d个全部收集完成</string>
     <plurals name="badges_fresh_count"><item quantity="other">有%1$d个新获得的徽章。</item></plurals>
     <string name="badges_fresh_badge">新获得</string>
+    <string name="badges_nearby_title">即将获得的徽章</string>
+    <plurals name="badges_nearby_count"><item quantity="other">有%1$d个徽章快要到手了</item></plurals>
+    <plurals name="badges_nearby_entries"><item quantity="other">还差%1$d篇</item></plurals>
+    <plurals name="badges_nearby_places"><item quantity="other">还差%1$d个地点</item></plurals>
     <string name="badges_group_steady">持之以恒</string>
     <string name="badges_group_moment">特别时刻</string>
     <string name="badges_group_time_weather">时间与天气</string>

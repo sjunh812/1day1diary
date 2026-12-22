@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="home_badge_photos">사진 일기를 %1$s편 썼어요</string>
+    <string name="home_badge_photos_one">한 편 더 쓰면 배지를 받아요</string>
+    <string name="home_badge_photos_two">두 편 더 쓰면 배지를 받아요</string>
+    <string name="home_badge_favorites">즐겨찾기한 일기가 %1$s편이에요</string>
+    <string name="home_badge_favorites_one">한 편 더 추가하면 배지를 받아요</string>
+    <string name="home_badge_favorites_two">두 편 더 추가하면 배지를 받아요</string>
+    <string name="home_badge_places">장소 %1$s곳을 기록했어요</string>
+    <string name="home_badge_places_one">한 곳 더 기록하면 배지를 받아요</string>
+    <string name="home_badge_places_two">두 곳 더 기록하면 배지를 받아요</string>
+    <string name="home_badge_entries">일기를 %1$s편 썼어요</string>
+    <string name="home_badge_entries_one">한 편 더 쓰면 %1$s편 배지를 받아요</string>
+    <string name="home_badge_entries_two">두 편 더 쓰면 %1$s편 배지를 받아요</string>
     <string name="home_favorites_only">즐겨찾기만 보기</string>
     <string name="home_favorites_empty">즐겨찾기한 일기가 없어요</string>
     <string name="home_favorites_show_all">모든 일기 보기</string>

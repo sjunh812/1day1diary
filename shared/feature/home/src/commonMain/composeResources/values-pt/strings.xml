@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="home_badge_photos">%1$s entradas com fotos</string>
+    <string name="home_badge_photos_one">Falta uma para ganhar a insígnia</string>
+    <string name="home_badge_photos_two">Faltam duas para ganhar a insígnia</string>
+    <string name="home_badge_favorites">%1$s entradas favoritas</string>
+    <string name="home_badge_favorites_one">Falta uma favorita para ganhar a insígnia</string>
+    <string name="home_badge_favorites_two">Faltam duas favoritas para ganhar a insígnia</string>
+    <string name="home_badge_places">%1$s lugares registrados</string>
+    <string name="home_badge_places_one">Falta um lugar para ganhar a insígnia</string>
+    <string name="home_badge_places_two">Faltam dois lugares para ganhar a insígnia</string>
+    <string name="home_badge_entries">%1$s entradas escritas</string>
+    <string name="home_badge_entries_one">Falta uma para a insígnia de %1$s entradas</string>
+    <string name="home_badge_entries_two">Faltam duas para a insígnia de %1$s entradas</string>
     <string name="home_favorites_only">Só favoritos</string>
     <string name="home_favorites_empty">Nenhuma entrada favorita</string>
     <string name="home_favorites_show_all">Mostrar todas as entradas</string>

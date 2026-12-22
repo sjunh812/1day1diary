@@ -168,6 +168,8 @@ Gmail·Photos와 공유)을 쓴다.
 
 ## 이전된 기록과 백업에 넣지 않는 것
 
+곧 받을 배지 안내 이력(배지와 단계, 최근 노출 시각 두 개)은 기기에만 둔다. 복원으로 덮어쓰지 않는다(022).
+
 이전된 기록이 백업에 어떻게 실리는지와 백업에서 빼는 값이다(스펙 001 `data-model.md`, 스펙 003 `contracts/backup-format.md`).
 
 - 이전된 일기의 `legacy_id`, `legacy_create_date`, `legacy_location`, 사진의 `legacy_path`는 스냅샷에 그대로 실린다. 이전 버전 백업(`note.db`)을 합칠 때 같은 일기를 찾는 데 쓴다.

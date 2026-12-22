@@ -59,6 +59,7 @@ internal class ShellFixture {
         entries: EntryRepository = FakeEntryRepository(),
         ads: AfterSaveAds = FakeAds(),
         screens: MutableList<String> = mutableListOf(),
+        badgeHintEvents: BadgeHintEvents? = null,
         badgesEarnedOutsideSave: Flow<List<NewBadge>> = emptyFlow()
     ) = AppShellViewModel(
         entries,
@@ -77,6 +78,7 @@ internal class ShellFixture {
         refreshReminders = { refreshed++ },
         notificationAskDue = { askDue },
         notificationAsked = { askDue = false },
+        badgeHintEvents = badgeHintEvents,
         badgesEarnedOutsideSave = badgesEarnedOutsideSave
     ) { screens += it }
 }

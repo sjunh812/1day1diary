@@ -22,6 +22,7 @@ private const val SHOWN_TAG = "shown"
  * iOS 한글 키보드는 공백 뒤 글자를 조합할 때 공백과 글자를 함께 골라 지운 뒤 공백과 새 글자를 다시 넣음
  * 편집기는 줄바꿈과 목록 기호 뒤를 공백으로 들고 있어, 이 순서를 그대로 받으면 줄이 합쳐지고 목록 기호가 깨짐
  * 그래서 공백은 그대로 두고 글자만 바꿈
+ * 바꿔 넣는 글자의 서식은 [RetypedStyle]이 이어 감
  * 안드로이드는 이 순서로 입력하지 않아 [fixKeyboard]가 꺼져 있고 입력을 그대로 넘김
  */
 internal class EditorInput(private val state: RichTextState, private val fixKeyboard: Boolean = currentPlatform.isIOS) {
@@ -30,6 +31,8 @@ internal class EditorInput(private val state: RichTextState, private val fixKeyb
 
     /** 키보드가 다시 넣을 공백의 위치 */
     private var echoed: Int? = null
+
+    private val style = RetypedStyle(state)
 
     fun apply(new: TextFieldValue) {
         // [shown]으로 입력칸의 거르기를 끄면 그대로인 값도 들어옴
@@ -74,13 +77,12 @@ internal class EditorInput(private val state: RichTextState, private val fixKeyb
     }
 
     private fun type(new: TextFieldValue) {
-        if (!fixKeyboard) {
-            state.onTextFieldValueChange(new)
-            return
-        }
         val old = state.textFieldValue
-        val value = withoutEcho(old, new) ?: return
-        state.onTextFieldValueChange(keepSpace(old, value))
+        when {
+            new.text == old.text && new.selection == old.selection -> state.changeComposition(new)
+            fixKeyboard -> withoutEcho(old, new)?.let { style.change(keepSpace(old, it)) }
+            else -> state.onTextFieldValueChange(new)
+        }
     }
 
     /** 공백과 글자를 고르면 글자만 고르고, 그 범위를 지우면 글자만 지움 */
@@ -144,7 +146,17 @@ private fun pickedText(text: String, picked: TextRange) = text[picked.min] == ' 
  * 조합 범위를 비우면 입력칸이 키보드를 다시 붙여 조합이 끝남
  */
 internal fun RichTextState.commitComposition() {
-    if (composition != null) onTextFieldValueChange(textFieldValue.copy(composition = null))
+    if (composition != null) changeComposition(textFieldValue.copy(composition = null))
+}
+
+/**
+ * 글과 커서는 두고 조합 범위만 바꿈
+ * 삼성 키보드는 확정한 낱말을 다시 조합으로 잡고 이어 씀. 편집기는 이때도 고른 서식을 비우므로 다시 맞춤
+ */
+private fun RichTextState.changeComposition(new: TextFieldValue) {
+    val picked = currentSpanStyle
+    onTextFieldValueChange(new)
+    typeWith(picked)
 }
 
 /**

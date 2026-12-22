@@ -90,7 +90,7 @@
     <string name="restore_value_updated">Entrées mises à jour vers la version récente</string>
     <string name="restore_value_both">Entrées gardées en deux versions</string>
     <string name="restore_value_photos">Photos à télécharger</string>
-    <string name="restore_settings_note">Votre police, la taille du texte, l’apparence, la couleur du thème, le thème d’humeur, l’affichage de la liste et le rappel prennent aussi les réglages de la sauvegarde.</string>
+    <string name="restore_settings_note">Votre police, la taille du texte, l’apparence, la couleur du thème, le thème d’humeur, l’affichage de la liste et le rappel quotidien prennent aussi les réglages de la sauvegarde.</string>
     <string name="restore_no_space">Il vous faut %1$s de plus pour les photos. Libérez de l’espace sur cet appareil et réessayez.</string>
     <string name="restore_merge">Fusionner</string>
     <string name="restore_running_title">Restauration du journal</string>

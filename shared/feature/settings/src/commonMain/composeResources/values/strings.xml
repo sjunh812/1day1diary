@@ -180,7 +180,7 @@
     <string name="list_formatting">Keep formatting</string>
     <string name="list_formatting_body">Bold, underline, text color, and highlights show in the list too.</string>
     <string name="list_formatting_plus_title">Keeping formatting is a Plus feature</string>
-    <string name="list_formatting_plus_body">Formatting still shows as is when you open a diary.</string>
+    <string name="list_formatting_plus_body">Formatting still shows as is when you open an entry.</string>
     <string name="list_plus_later">Not now</string>
     <string name="list_plus_action">See Plus</string>
     <string name="list_value">%1$s · %2$s</string>

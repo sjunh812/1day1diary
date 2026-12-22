@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 移行結果(M5) -->
+    <!-- 옮기기 결과(M5) -->
     <string name="migration_report_title">移行結果</string>
     <string name="migration_report_when">%1$sに以前のアプリから移行しました。</string>
     <string name="migration_report_entries">移行した日記</string>

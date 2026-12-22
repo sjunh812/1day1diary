@@ -91,7 +91,7 @@
     <string name="restore_value_updated">Auf neuere Version aktualisiert</string>
     <string name="restore_value_both">In beiden Versionen behalten</string>
     <string name="restore_value_photos">Zu ladende Fotos</string>
-    <string name="restore_settings_note">Schrift, Textgröße, Erscheinungsbild, Designfarbe, Stimmungsthema, Listenansicht und Erinnerung werden ebenfalls auf die Werte aus dem Backup gesetzt.</string>
+    <string name="restore_settings_note">Schrift, Textgröße, Erscheinungsbild, Designfarbe, Stimmungsthema, Listenansicht und tägliche Erinnerung werden ebenfalls auf die Werte aus dem Backup gesetzt.</string>
     <string name="restore_no_space">Für die Fotos brauchst du noch %1$s. Gib auf diesem Gerät Speicher frei und versuch es erneut.</string>
     <string name="restore_merge">Zusammenführen</string>
     <string name="restore_running_title">Tagebuch wird wiederhergestellt</string>

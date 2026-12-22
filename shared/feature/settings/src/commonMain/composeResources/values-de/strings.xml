@@ -246,7 +246,7 @@
     <string name="clay_skin_6">Dunkel</string>
     <string name="mood_theme_apply">Anwenden</string>
     <string name="mood_theme_current">Aktiv</string>
-    <string name="mood_theme_preview_body">Dieses Design ist mit Plus verfügbar.</string>
+    <string name="mood_theme_preview_body">Dieses Thema ist mit Plus verfügbar.</string>
     <string name="mood_theme_sticker_body">Fügt einen weißen Rand und Schatten hinzu.</string>
     <string name="clay_look_value">%1$s · %2$s</string>
     <string name="settings_convenience">Praktische Funktionen</string>

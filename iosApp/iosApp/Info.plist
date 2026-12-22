@@ -76,7 +76,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your location is checked only to add weather and place to your entries. It isn't stored.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Used only to save your streak image to Photos.</string>
+	<string>Used only to save your streak and badge images to Photos.</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>If you allow, you'll see ads that match your interests. Your diary entries are never used for ads.</string>
 	<key>RevenueCatKey</key>

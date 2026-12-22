@@ -24,7 +24,7 @@
     <string name="onboarding_insight_title">依心情查看日記</string>
     <string name="onboarding_insight_body">在「回顧」中，可以只看某個心情的日記。</string>
     <string name="onboarding_trash_title">不小心刪掉了嗎？</string>
-    <string name="onboarding_trash_body">刪除後 30 天內都能從垃圾桶還原日記。</string>
+    <string name="onboarding_trash_body">刪除後30天內都能從垃圾桶還原日記。</string>
     <string name="onboarding_tablet_title">大螢幕更好讀</string>
     <string name="onboarding_tablet_body">日記列表和內容可以並排顯示。</string>
     <string name="onboarding_next">下一步</string>

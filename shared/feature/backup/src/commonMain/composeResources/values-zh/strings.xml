@@ -89,7 +89,7 @@
     <string name="restore_value_updated">更新為較新版本的日記</string>
     <string name="restore_value_both">保留兩個版本的日記</string>
     <string name="restore_value_photos">要下載的照片</string>
-    <string name="restore_settings_note">字型、日記文字大小、外觀、主題顏色、心情主題、列表顯示和提醒設定，也會改成備份中的設定。</string>
+    <string name="restore_settings_note">字型、日記文字大小、外觀、主題顏色、心情主題、列表顯示和每日提醒，也會改成備份中的設定。</string>
     <string name="restore_no_space">照片還需要%1$s的空間，請釋放這部裝置的空間後再試一次。</string>
     <string name="restore_merge">合併</string>
     <string name="restore_running_title">正在還原日記</string>

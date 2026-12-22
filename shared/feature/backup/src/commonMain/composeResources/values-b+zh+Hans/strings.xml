@@ -89,7 +89,7 @@
     <string name="restore_value_updated">更新为较新版本的日记</string>
     <string name="restore_value_both">保留两个版本的日记</string>
     <string name="restore_value_photos">要下载的照片</string>
-    <string name="restore_settings_note">字体、日记文字大小、外观、主题颜色、心情主题、列表显示和提醒设置，也会改成备份中的设置。</string>
+    <string name="restore_settings_note">字体、日记文字大小、外观、主题颜色、心情主题、列表显示和每日提醒，也会改成备份中的设置。</string>
     <string name="restore_no_space">照片还需要%1$s的空间，请释放这台设备的空间后再试一次。</string>
     <string name="restore_merge">合并</string>
     <string name="restore_running_title">正在恢复日记</string>

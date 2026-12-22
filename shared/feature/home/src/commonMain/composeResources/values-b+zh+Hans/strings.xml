@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_badge_photos">已写了 %1$s 篇照片日记</string>
-    <string name="home_badge_photos_one">再写 1 篇就能获得徽章</string>
-    <string name="home_badge_photos_two">再写 2 篇就能获得徽章</string>
-    <string name="home_badge_favorites">已收藏 %1$s 篇日记</string>
-    <string name="home_badge_favorites_one">再收藏 1 篇就能获得徽章</string>
-    <string name="home_badge_favorites_two">再收藏 2 篇就能获得徽章</string>
-    <string name="home_badge_places">已记录 %1$s 个地点</string>
-    <string name="home_badge_places_one">再记录 1 个新地点就能获得徽章</string>
-    <string name="home_badge_places_two">再记录 2 个新地点就能获得徽章</string>
-    <string name="home_badge_entries">已写了 %1$s 篇日记</string>
-    <string name="home_badge_entries_one">再写 1 篇就能获得 %1$s 篇徽章</string>
-    <string name="home_badge_entries_two">再写 2 篇就能获得 %1$s 篇徽章</string>
+    <string name="home_badge_photos">已写了%1$s篇照片日记</string>
+    <string name="home_badge_photos_one">再写1篇就能获得徽章</string>
+    <string name="home_badge_photos_two">再写2篇就能获得徽章</string>
+    <string name="home_badge_favorites">已收藏%1$s篇日记</string>
+    <string name="home_badge_favorites_one">再收藏1篇就能获得徽章</string>
+    <string name="home_badge_favorites_two">再收藏2篇就能获得徽章</string>
+    <string name="home_badge_places">已记录%1$s个地点</string>
+    <string name="home_badge_places_one">再记录1个新地点就能获得徽章</string>
+    <string name="home_badge_places_two">再记录2个新地点就能获得徽章</string>
+    <string name="home_badge_entries">已写了%1$s篇日记</string>
+    <string name="home_badge_entries_one">再写1篇就能获得%1$s篇徽章</string>
+    <string name="home_badge_entries_two">再写2篇就能获得%1$s篇徽章</string>
     <string name="home_favorites_only">只看收藏</string>
     <string name="home_favorites_empty">没有收藏的日记</string>
     <string name="home_favorites_show_all">显示所有日记</string>

@@ -6,7 +6,7 @@
     <plurals name="badges_fresh_count"><item quantity="one">Du hast %1$d neues Abzeichen.</item><item quantity="other">Du hast %1$d neue Abzeichen.</item></plurals>
     <string name="badges_fresh_badge">Neu</string>
     <string name="badges_nearby_title">Fast erreichte Abzeichen</string>
-    <plurals name="badges_nearby_count"><item quantity="one">Du hast fast %1$d Abzeichen verdient</item><item quantity="other">Du hast fast %1$d Abzeichen verdient</item></plurals>
+    <plurals name="badges_nearby_count"><item quantity="one">%1$d Abzeichen ist zum Greifen nah</item><item quantity="other">%1$d Abzeichen sind zum Greifen nah</item></plurals>
     <plurals name="badges_nearby_entries"><item quantity="one">Noch %1$d Eintrag</item><item quantity="other">Noch %1$d Einträge</item></plurals>
     <plurals name="badges_nearby_places"><item quantity="one">Noch %1$d Ort</item><item quantity="other">Noch %1$d Orte</item></plurals>
     <string name="badges_group_steady">Beständigkeit</string>

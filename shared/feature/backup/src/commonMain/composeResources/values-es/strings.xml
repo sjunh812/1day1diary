@@ -90,7 +90,7 @@
     <string name="restore_value_updated">Entradas que pasan a la versión más reciente</string>
     <string name="restore_value_both">Entradas que conservan ambas versiones</string>
     <string name="restore_value_photos">Fotos que se descargarán</string>
-    <string name="restore_settings_note">La fuente, el tamaño del texto del diario, la apariencia, el color del tema, el tema de ánimo, la vista de lista y el recordatorio también cambian a los de la copia.</string>
+    <string name="restore_settings_note">La fuente, el tamaño del texto del diario, la apariencia, el color del tema, el tema de ánimo, la vista de lista y el recordatorio diario también cambian a los de la copia.</string>
     <string name="restore_no_space">Necesitas %1$s más de espacio para las fotos. Libera espacio en este dispositivo y vuelve a intentarlo.</string>
     <string name="restore_merge">Combinar</string>
     <string name="restore_running_title">Restaurando tu diario</string>

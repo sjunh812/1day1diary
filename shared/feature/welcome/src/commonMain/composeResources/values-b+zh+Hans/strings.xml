@@ -24,7 +24,7 @@
     <string name="onboarding_insight_title">按心情查看日记</string>
     <string name="onboarding_insight_body">在“回顾”中，可以只看某种心情的日记。</string>
     <string name="onboarding_trash_title">不小心删掉了吗？</string>
-    <string name="onboarding_trash_body">删除后 30 天内都能从回收站恢复日记。</string>
+    <string name="onboarding_trash_body">删除后30天内都能从回收站恢复日记。</string>
     <string name="onboarding_tablet_title">大屏幕阅读更方便</string>
     <string name="onboarding_tablet_body">日记列表和内容可以并排显示。</string>
     <string name="onboarding_next">下一步</string>

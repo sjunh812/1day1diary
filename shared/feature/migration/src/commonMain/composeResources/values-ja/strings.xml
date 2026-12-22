@@ -63,7 +63,7 @@
         <item quantity="other">見つからなかった写真%1$s枚が見つかりました</item>
     </plurals>
 
-    <!-- 以前の日記(M4) -->
+    <!-- 예전 일기(M4) -->
     <string name="legacy_reader_title">以前の日記</string>
     <string name="legacy_reader_notice">読むことだけできます。新しいアプリに移行すると編集できます。</string>
     <string name="legacy_reader_empty">読める以前の日記がありません</string>

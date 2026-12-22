@@ -7,7 +7,7 @@
     <string name="badges_fresh_badge">Nova</string>
     <string name="badges_nearby_title">Insígnias ao seu alcance</string>
     <plurals name="badges_nearby_count"><item quantity="one">Falta pouco para ganhar %1$d insígnia</item><item quantity="other">Falta pouco para ganhar %1$d insígnias</item></plurals>
-    <plurals name="badges_nearby_entries"><item quantity="one">Falta %1$d registro</item><item quantity="other">Faltam %1$d registros</item></plurals>
+    <plurals name="badges_nearby_entries"><item quantity="one">Falta %1$d entrada</item><item quantity="other">Faltam %1$d entradas</item></plurals>
     <plurals name="badges_nearby_places"><item quantity="one">Falta %1$d lugar</item><item quantity="other">Faltam %1$d lugares</item></plurals>
     <string name="badges_group_steady">Constância</string>
     <string name="badges_group_moment">Momentos especiais</string>

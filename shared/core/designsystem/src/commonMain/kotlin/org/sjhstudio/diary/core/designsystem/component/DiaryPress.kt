@@ -122,11 +122,16 @@ private enum class PressLook { Solid, Glass, FocusOnly }
  * 작은 부품의 터치 영역을 48로 넓혀도 옆 내용과의 간격은 규격 그대로
  * 이 수식어 뒤에 `clickable`을 달고, 그 안쪽에 같은 값만큼 패딩을 줘 보이는 면을 제자리에 둠
  */
-fun Modifier.diaryTouchOutset(horizontal: Dp = Dp.Hairline, vertical: Dp = Dp.Hairline): Modifier = layout { measurable, constraints ->
+fun Modifier.diaryTouchOutset(horizontal: Dp = Dp.Hairline, vertical: Dp = Dp.Hairline): Modifier =
+    diaryTouchOutset(horizontal, top = vertical, bottom = vertical)
+
+/** 위아래를 다르게 넓힘. 바로 위에 누르는 것이 있으면 아래로 더 넓혀 48을 채움 */
+fun Modifier.diaryTouchOutset(horizontal: Dp, top: Dp, bottom: Dp): Modifier = layout { measurable, constraints ->
     val sides = horizontal.roundToPx()
-    val ends = vertical.roundToPx()
-    val placeable = measurable.measure(constraints.offset(sides * 2, ends * 2))
-    layout(placeable.width - sides * 2, placeable.height - ends * 2) { placeable.placeRelative(-sides, -ends) }
+    val above = top.roundToPx()
+    val ends = above + bottom.roundToPx()
+    val placeable = measurable.measure(constraints.offset(sides * 2, ends))
+    layout(placeable.width - sides * 2, placeable.height - ends) { placeable.placeRelative(-sides, -above) }
 }
 
 /** 누르는 칸 전체가 터치를 받고, 누른 칸에만 효과를 만든다. */

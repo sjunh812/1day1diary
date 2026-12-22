@@ -115,17 +115,18 @@ private fun StatusLineRow(line: Line, onClick: () -> Unit, modifier: Modifier = 
     val interaction = remember { MutableInteractionSource() }
     val caption = DiaryTheme.typography.caption
     // 글줄 모양은 그대로 두고 누르는 곳만 48로 넓힘
-    // 누름 면은 글자에서 위아래 6, 옆 8까지만 나와 위 큰 제목에 닿지 않음
+    // 위는 누름 면(글자에서 6)까지만. 더 올리면 큰 제목 아래쪽을 눌러도 백업이 열림
     val lineHeight = with(LocalDensity.current) { caption.lineHeight.toDp() }
-    val touch = ((DiarySpacing.minTouchTarget - lineHeight) / 2).coerceAtLeast(DiarySpacing.x1_5)
+    val above = DiarySpacing.x1_5
+    val below = (DiarySpacing.minTouchTarget - lineHeight - above).coerceAtLeast(above)
     Row(
         modifier
             .padding(horizontal = LocalScreenGutter.current)
-            .diaryTouchOutset(horizontal = DiarySpacing.x2, vertical = touch)
+            .diaryTouchOutset(horizontal = DiarySpacing.x2, top = above, bottom = below)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .padding(vertical = touch - DiarySpacing.x1_5)
+            .padding(bottom = below - above)
             .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-            .padding(horizontal = DiarySpacing.x2, vertical = DiarySpacing.x1_5),
+            .padding(horizontal = DiarySpacing.x2, vertical = above),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),
         verticalAlignment = Alignment.Top
     ) {

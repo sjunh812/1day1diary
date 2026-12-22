@@ -25,6 +25,8 @@ disable-model-invocation: false
 
 ## 3. 디자인
 
+`/design-check`로 앱 전체를 검수한다. 큰 변경은 현행과 추천 시안을 먼저 보여 주고 선택을 받는다. 여기서 고친 것도 1단계부터 다시 점검한다.
+
 - Figma "화면" 페이지 전체를 `scripts/figma/audit.js`로 섹션별로 재고, 페이지 전체를 눈으로 훑는다(섹션 밖 조각, 겹친 섹션 포함)
 - 모든 화면을 앱과 견준다. 문구는 앱 문자열 리소스가 원본이다
 - "디자인 시스템" 페이지의 변수·부품이 `docs/design.md`, `shared/core/designsystem` 토큰과 같은지

@@ -27,16 +27,20 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
+import org.sjhstudio.diary.core.designsystem.theme.DiaryFontMetrics
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTypeface
+import org.sjhstudio.diary.core.designsystem.theme.pretendardFamily
 
 // 하단 탭·레일 이름이 기기 글자 크기 200%에서도 칸 안에서 잘리지 않음(docs/design.md 하단 탭)
-// 글이 긴 언어까지 이름을 직접 넣어 시뮬레이터 언어와 상관없이 봄
+// 이름과 글꼴을 직접 넣어 시뮬레이터 언어와 상관없이 봄
 @OptIn(ExperimentalTestApi::class)
 class DiaryNavigationTest {
     private val labels =
@@ -144,13 +148,23 @@ class DiaryNavigationTest {
 
     private fun items(names: List<String>) = names.map { DiaryNavItem(it, DiaryIcons.TabHome, DiaryIcons.TabHomeSelected) }
 
-    private fun clippedLabels(fontScale: Float, width: Dp = 360.dp, content: @Composable () -> Unit): List<String> {
+    /** 기본 글꼴과, 글자 폭이 더 넓은 시스템 글꼴 모두에서 봄 */
+    private fun clippedLabels(fontScale: Float, width: Dp = 360.dp, content: @Composable () -> Unit): List<String> =
+        clippedLabels(fontScale, width, { DiaryTypeface(pretendardFamily(), DiaryFontMetrics.Pretendard) }, content) +
+            clippedLabels(fontScale, width, { DiaryTypeface(FontFamily.Default, metrics = null) }, content)
+
+    private fun clippedLabels(
+        fontScale: Float,
+        width: Dp,
+        typeface: @Composable () -> DiaryTypeface,
+        content: @Composable () -> Unit
+    ): List<String> {
         var clipped = emptyList<String>()
         runComposeUiTest {
             setContent {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                    DiaryTheme(darkTheme = false) { Box(Modifier.width(width).height(640.dp)) { content() } }
+                    DiaryTheme(darkTheme = false, typeface()) { Box(Modifier.width(width).height(640.dp)) { content() } }
                 }
             }
             clipped = layouts().filter { it.isClipped() }.map {

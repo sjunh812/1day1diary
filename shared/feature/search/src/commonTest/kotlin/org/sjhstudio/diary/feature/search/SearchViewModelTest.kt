@@ -146,4 +146,12 @@ class SearchViewModelTest {
         assertEquals(SearchFilter(), decodeFilter(encodeFilter(SearchFilter())))
         assertEquals(null, decodeFilter("깨진 값"))
     }
+
+    @Test
+    fun a_large_paste_is_searched_but_does_not_fill_saved_state() {
+        val text = "글".repeat(300_000)
+        val filter = SearchFilter(query = text, hasPhoto = true)
+        assertEquals(filter.copy(query = ""), decodeFilter(encodeFilter(filter)))
+        assertEquals(300_000, filter.query.length)
+    }
 }

@@ -153,13 +153,15 @@ class SearchViewModel(
     }
 }
 
+// 검색은 원문 그대로. 앱이 종료될 때 화면 상태에 넣는 글만 제한
+private const val SAVED_QUERY_LENGTH = 8_192
 private const val FILTER_KEY = "search_filter"
 private const val PERIOD_KEY = "search_period"
 private const val SEP = "\u001F"
 
 /** 저장 상태에 넣게 글자 하나로 접음. 기분과 날씨는 이름, 기간은 날짜 */
 internal fun encodeFilter(filter: SearchFilter): String = listOf(
-    filter.query,
+    filter.query.takeIf { it.length <= SAVED_QUERY_LENGTH }.orEmpty(),
     filter.moods.joinToString(",") { it.name },
     filter.weathers.joinToString(",") { it.name },
     filter.hasPhoto.toString(),

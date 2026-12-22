@@ -35,7 +35,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -141,13 +140,11 @@ fun SearchRoute(initial: SearchFilter, selectedId: String?, onBack: () -> Unit, 
     val family = rememberFileFontFamily(look.fontPath)
     var sheet by rememberSaveable(stateSaver = SheetSaver) { mutableStateOf<SheetRequest?>(null) }
     val list = rememberLazyListState()
-    // 상세에 다녀오면 이 화면을 다시 그려, 조건이 그대로면 보던 자리에 두려고 마지막 조건을 저장
-    // hashCode는 기분·날씨(enum) 값이 앱을 다시 띄우면 바뀌어 화면 모델이 저장하는 꼴로 비교
-    var listedFilter by rememberSaveable { mutableStateOf(encodeFilter(filter)) }
+    // 상세에서 돌아올 때는 현재 조건과 보던 자리를 그대로 사용
+    var listedFilter by remember { mutableStateOf(filter) }
     LaunchedEffect(filter) {
-        val encoded = encodeFilter(filter)
-        if (encoded == listedFilter) return@LaunchedEffect
-        listedFilter = encoded
+        if (filter == listedFilter) return@LaunchedEffect
+        listedFilter = filter
         // 찾기는 잠깐 멈춘 뒤 돌아 결과가 늦게 옴
         // 목록이 보던 줄을 따라가려 해 새 결과가 와도 맨 위로 되돌림
         withTimeoutOrNull(RESULTS_SETTLE_MILLIS) {
@@ -155,8 +152,8 @@ fun SearchRoute(initial: SearchFilter, selectedId: String?, onBack: () -> Unit, 
                 .collect { list.scrollToItem(0) }
         }
     }
-    // 입력칸 글은 이 상태가 들고 화면 모델에는 바뀐 값만 넘김
-    val query = rememberTextFieldState(filter.query)
+    // 긴 검색어와 편집 기록이 화면 저장 상태에 중복되지 않도록 화면 모델에서만 복원
+    val query = remember { TextFieldState(filter.query) }
     LaunchedEffect(query) { snapshotFlow { query.text.toString() }.collect(viewModel::setQuery) }
     val focus = remember { FocusRequester() }
     var focused by rememberSaveable { mutableStateOf(false) }

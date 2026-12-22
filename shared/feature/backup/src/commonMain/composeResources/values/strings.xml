@@ -62,6 +62,7 @@
     </plurals>
     <plurals name="backup_photos_waiting"><item quantity="one">%1$s photo uploads on Wi-Fi.</item><item quantity="other">%1$s photos upload on Wi-Fi.</item></plurals>
     <plurals name="backup_photos_next"><item quantity="one">%1$s photo uploads at the next backup.</item><item quantity="other">%1$s photos upload at the next backup.</item></plurals>
+    <plurals name="backup_photos_on_wifi"><item quantity="one">%1$s photo uploads when you back up on Wi-Fi.</item><item quantity="other">%1$s photos upload when you back up on Wi-Fi.</item></plurals>
     <!-- 복원(B2~B6) -->
     <string name="restore_row">Restore from Google Drive</string>
     <string name="restore_row_body">Merge a backup from another device or the previous version.</string>
@@ -243,7 +244,7 @@
     <string name="backup_space_trash">Empty Trash in Drive</string>
     <string name="backup_space_note">Photos that weren't backed up are still on this device.</string>
     <string name="backup_space_retry">Back up again</string>
-    <plurals name="backup_space_photos"><item quantity="one">Your entries are backed up. You need %2$s more on Drive for the remaining photo.</item><item quantity="other">Your entries are backed up. You need %2$s more on Drive for the remaining %1$s photos.</item></plurals>
+    <plurals name="backup_space_photos"><item quantity="one">You need %2$s more on Drive for the remaining photo.</item><item quantity="other">You need %2$s more on Drive for the remaining %1$s photos.</item></plurals>
     <string name="restore_contact">Contact us</string>
     <string name="backup_interrupted_body">Uploaded photos are safe. Tap Back up now to continue.</string>
     <string name="backup_restored_title">Restored from your %1$s backup</string>
@@ -251,7 +252,7 @@
     <string name="backup_done_title">Backup finished</string>
     <string name="backup_done_body">Your entries and photos are all on Drive.</string>
     <string name="backup_done_left">Remaining photos will upload on Wi-Fi (%1$s).</string>
-    <plurals name="backup_done_left_space"><item quantity="one">%1$s photo wasn't uploaded because Drive is out of space.</item><item quantity="other">%1$s photos weren't uploaded because Drive is out of space.</item></plurals>
+    <plurals name="backup_done_left_space"><item quantity="one">%1$s photo wasn't uploaded because there isn't enough space on Drive.</item><item quantity="other">%1$s photos weren't uploaded because there isn't enough space on Drive.</item></plurals>
     <string name="backup_stopped_title">Backup didn't finish</string>
     <string name="restore_stopped_title">Couldn't finish the restore</string>
     <string name="restore_see_result">View</string>

@@ -59,6 +59,7 @@
     <plurals name="backup_photos_unusable"><item quantity="other">찾을 수 없는 사진 %1$s장은 백업하지 못했어요.</item></plurals>
     <plurals name="backup_photos_waiting"><item quantity="other">사진 %1$s장은 Wi-Fi에 연결되면 올려요.</item></plurals>
     <plurals name="backup_photos_next"><item quantity="other">사진 %1$s장은 다음 백업 때 올려요.</item></plurals>
+    <plurals name="backup_photos_on_wifi"><item quantity="other">사진 %1$s장은 Wi-Fi에서 백업할 때 올려요.</item></plurals>
     <!-- 복원(B2~B6) -->
     <string name="restore_row">구글 드라이브에서 복원하기</string>
     <string name="restore_row_body">다른 기기나 예전 앱의 백업을 합쳐요.</string>
@@ -240,7 +241,7 @@
     <string name="backup_space_trash">드라이브 휴지통 비우기</string>
     <string name="backup_space_note">못 올린 사진도 이 기기에는 그대로 있어요.</string>
     <string name="backup_space_retry">다시 백업</string>
-    <plurals name="backup_space_photos"><item quantity="other">일기 글은 모두 올렸어요. 사진 %1$s장을 마저 올리려면 드라이브에 %2$s가 더 필요해요.</item></plurals>
+    <plurals name="backup_space_photos"><item quantity="other">사진 %1$s장을 마저 올리려면 드라이브에 %2$s가 더 필요해요.</item></plurals>
     <string name="restore_contact">문의하기</string>
     <string name="backup_interrupted_body">올린 사진은 그대로예요. [지금 백업]을 누르면 이어서 올려요.</string>
     <string name="backup_restored_title">%1$s 백업으로 복원했어요</string>

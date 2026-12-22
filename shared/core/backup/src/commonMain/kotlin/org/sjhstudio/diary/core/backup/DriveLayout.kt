@@ -3,10 +3,12 @@ package org.sjhstudio.diary.core.backup
 import okio.FileSystem
 import okio.Path
 import org.sjhstudio.diary.core.drive.DriveApi
+import org.sjhstudio.diary.core.drive.DriveException
 import org.sjhstudio.diary.core.drive.DriveFile
 import org.sjhstudio.diary.core.drive.DriveQuery
 import org.sjhstudio.diary.core.drive.NewFile
 import org.sjhstudio.diary.core.drive.listAll
+import org.sjhstudio.diary.core.model.BackupFailure
 
 /**
  * 드라이브의 백업 폴더 셋
@@ -42,7 +44,12 @@ class DriveLayout(private val drive: DriveApi, private val fileSystem: FileSyste
         fileSystem.createDirectories(workDir)
         val path = workDir / "README.txt"
         fileSystem.write(path) { writeUtf8(text) }
-        drive.uploadSmall(NewFile("README.txt", root, "text/plain"), path)
+        try {
+            drive.uploadSmall(NewFile("README.txt", root, "text/plain"), path)
+        } catch (error: DriveException) {
+            // 안내 파일도 못 넣을 만큼 찼으면 넘어감. 얼마나 부족한지는 백업이 셈
+            if (error.kind != BackupFailure.NO_SPACE) throw error
+        }
         fileSystem.delete(path)
     }
 

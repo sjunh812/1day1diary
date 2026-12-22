@@ -95,6 +95,7 @@ import org.sjhstudio.diary.feature.backup.resources.backup_disconnect
 import org.sjhstudio.diary.feature.backup.resources.backup_disconnect_body
 import org.sjhstudio.diary.feature.backup.resources.backup_disconnect_message
 import org.sjhstudio.diary.feature.backup.resources.backup_disconnect_title
+import org.sjhstudio.diary.feature.backup.resources.backup_done_left_space
 import org.sjhstudio.diary.feature.backup.resources.backup_failed_drive
 import org.sjhstudio.diary.feature.backup.resources.backup_failed_local
 import org.sjhstudio.diary.feature.backup.resources.backup_failed_offline
@@ -121,6 +122,7 @@ import org.sjhstudio.diary.feature.backup.resources.backup_no_space_title
 import org.sjhstudio.diary.feature.backup.resources.backup_now
 import org.sjhstudio.diary.feature.backup.resources.backup_options
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_next
+import org.sjhstudio.diary.feature.backup.resources.backup_photos_on_wifi
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_unusable
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_waiting
 import org.sjhstudio.diary.feature.backup.resources.backup_reconnect
@@ -463,15 +465,17 @@ private fun FileRestoreNotice(state: FileBackupUi) {
 @Composable
 private fun NoSpace(status: BackupStatus, onRetry: () -> Unit, onFile: () -> Unit, onLink: (String) -> Unit) {
     val size = sizeText(status.bytesShort)
+    val needed =
+        if (status.failingSince != null) {
+            stringResource(Res.string.backup_space_text, size)
+        } else {
+            pluralStringResource(Res.plurals.backup_space_photos, status.photosNotBackedUp, status.photosNotBackedUp.grouped(), size)
+        }
     DiaryResultHeader(
         DiaryIcons.CircleAlert,
         stringResource(Res.string.backup_no_space_title),
-        description =
-            if (status.failingSince != null) {
-                stringResource(Res.string.backup_space_text, size)
-            } else {
-                pluralStringResource(Res.plurals.backup_space_photos, status.photosNotBackedUp, status.photosNotBackedUp.grouped(), size)
-            },
+        // 그 뒤에 쓴 글은 아직 안 올렸을 수 있어, 다 올렸다고 하지 않고 언제까지 백업됐는지 보임
+        description = listOfNotNull(needed, status.lastSuccessAt?.let { lastBackupText(it) }).joinToString(separator = "\n"),
         tone = DiaryBadgeTone.Danger
     )
     DiarySettingsRow(stringResource(Res.string.backup_space_manage), onClick = { onLink(STORAGE_URL) })
@@ -627,20 +631,12 @@ private fun Status(status: BackupStatus, onCellular: () -> Unit) {
         // 올린 사진은 남아 있음
         status.lastFailure != null -> FailedStatus(status.lastFailure, last)
 
-        // 마지막 백업이 Wi-Fi를 기다리느라 남긴 사진이 아니면 다음 백업이 올림(새로 넣은 사진, 모바일 데이터 허용)
-        status.photosNotBackedUp > 0 && last != null && !status.photosHeldForWifi ->
-            DiaryStatusBox(
-                DiaryIcons.ShieldCheck,
-                last,
-                pluralStringResource(Res.plurals.backup_photos_next, status.photosNotBackedUp, status.photosNotBackedUp.grouped())
-            )
-
         status.photosNotBackedUp > 0 && last != null ->
             DiaryStatusBox(
                 DiaryIcons.ShieldCheck,
                 last,
-                pluralStringResource(Res.plurals.backup_photos_waiting, status.photosNotBackedUp, status.photosNotBackedUp.grouped()),
-                actionLabel = stringResource(Res.string.backup_upload_cellular),
+                photosLeftText(status),
+                actionLabel = if (status.photosHeldForWifi) stringResource(Res.string.backup_upload_cellular) else null,
                 onAction = onCellular
             )
 
@@ -664,6 +660,26 @@ private fun Status(status: BackupStatus, onCellular: () -> Unit) {
             )
         }
     }
+}
+
+/** 아직 올리지 못한 사진을 언제 올리는지. 드라이브에 들어가지 않는 사진이 섞였으면 까닭을 나눠 말함 */
+@Composable
+private fun photosLeftText(status: BackupStatus): String {
+    val noRoom = status.photosWithoutRoom
+    val waiting = status.photosNotBackedUp - noRoom
+    val next =
+        when {
+            !status.photosHeldForWifi -> Res.plurals.backup_photos_next
+
+            status.autoEnabled -> Res.plurals.backup_photos_waiting
+
+            // 자동 백업을 껐으면 Wi-Fi에 연결돼도 저절로 올리지 않음
+            else -> Res.plurals.backup_photos_on_wifi
+        }
+    return listOfNotNull(
+        pluralStringResource(next, waiting, waiting.grouped()),
+        if (noRoom > 0) pluralStringResource(Res.plurals.backup_done_left_space, noRoom, noRoom.grouped()) else null
+    ).joinToString(separator = "\n")
 }
 
 /**

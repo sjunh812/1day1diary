@@ -23,6 +23,7 @@ import org.sjhstudio.diary.feature.backup.resources.backup_done_title
 import org.sjhstudio.diary.feature.backup.resources.backup_folder_body
 import org.sjhstudio.diary.feature.backup.resources.backup_folder_title
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_next
+import org.sjhstudio.diary.feature.backup.resources.backup_photos_on_wifi
 import org.sjhstudio.diary.feature.backup.resources.backup_running
 import org.sjhstudio.diary.feature.backup.resources.backup_running_photos
 import org.sjhstudio.diary.feature.backup.resources.backup_stopped_title
@@ -66,17 +67,28 @@ suspend fun backupFolderText(): Pair<String, String> = getString(Res.string.back
 /**
  * 앱을 나가 있는 동안 지금 백업이 끝났을 때의 알림
  * 남은 사진은 드라이브 공간 부족([driveFull]), Wi-Fi 기다림([waitingForWifi]), 그 밖(다음 백업)으로 나눠 말함
+ * 남은 사진 가운데 드라이브에 들어가지 않는 장수([withoutRoom])는 따로 말함
+ * 자동 백업([auto])을 껐으면 Wi-Fi에 연결돼도 저절로 올리지 않음
  * 일기 내용은 넣지 않음(헌법 II)
  */
-suspend fun backupDoneText(photosLeft: Int, driveFull: Boolean, waitingForWifi: Boolean): Pair<String, String> {
+suspend fun backupDoneText(
+    photosLeft: Int,
+    driveFull: Boolean,
+    waitingForWifi: Boolean,
+    auto: Boolean,
+    withoutRoom: Int = 0
+): Pair<String, String> {
+    val waiting = photosLeft - withoutRoom
     val body =
         when {
             photosLeft == 0 -> getString(Res.string.backup_done_body)
             driveFull -> getPluralString(Res.plurals.backup_done_left_space, photosLeft, photosLeft.groupedText())
-            waitingForWifi -> getString(Res.string.backup_done_left, photosLeft.groupedText())
-            else -> getPluralString(Res.plurals.backup_photos_next, photosLeft, photosLeft.groupedText())
+            waitingForWifi && auto -> getString(Res.string.backup_done_left, waiting.groupedText())
+            waitingForWifi -> getPluralString(Res.plurals.backup_photos_on_wifi, waiting, waiting.groupedText())
+            else -> getPluralString(Res.plurals.backup_photos_next, waiting, waiting.groupedText())
         }
-    return getString(Res.string.backup_done_title) to body
+    val noRoom = if (withoutRoom > 0) getPluralString(Res.plurals.backup_done_left_space, withoutRoom, withoutRoom.groupedText()) else null
+    return getString(Res.string.backup_done_title) to listOfNotNull(body, noRoom).joinToString(separator = "\n")
 }
 
 /** 앱을 나가 있는 동안 지금 백업이 멈췄을 때의 알림 */

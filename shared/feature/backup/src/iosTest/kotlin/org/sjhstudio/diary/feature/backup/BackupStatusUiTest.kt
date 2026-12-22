@@ -22,12 +22,15 @@ import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BackupStatus
 import org.sjhstudio.diary.core.model.PLATFORM_LEGACY
 import org.sjhstudio.diary.core.model.PhotoProgress
+import org.sjhstudio.diary.core.ui.sizeText
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.backup_all_done
 import org.sjhstudio.diary.feature.backup.resources.backup_auto
 import org.sjhstudio.diary.feature.backup.resources.backup_connect_failed_offline
+import org.sjhstudio.diary.feature.backup.resources.backup_done_left_space
 import org.sjhstudio.diary.feature.backup.resources.backup_failed_offline
 import org.sjhstudio.diary.feature.backup.resources.backup_finding_title
+import org.sjhstudio.diary.feature.backup.resources.backup_last
 import org.sjhstudio.diary.feature.backup.resources.backup_line_all
 import org.sjhstudio.diary.feature.backup.resources.backup_line_days
 import org.sjhstudio.diary.feature.backup.resources.backup_line_failed
@@ -36,6 +39,9 @@ import org.sjhstudio.diary.feature.backup.resources.backup_no_space_title
 import org.sjhstudio.diary.feature.backup.resources.backup_now
 import org.sjhstudio.diary.feature.backup.resources.backup_options
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_next
+import org.sjhstudio.diary.feature.backup.resources.backup_photos_on_wifi
+import org.sjhstudio.diary.feature.backup.resources.backup_photos_waiting
+import org.sjhstudio.diary.feature.backup.resources.backup_space_photos
 import org.sjhstudio.diary.feature.backup.resources.backup_stopped_title
 import org.sjhstudio.diary.feature.backup.resources.backup_upload_cellular
 import org.sjhstudio.diary.feature.backup.resources.restore_legacy_row
@@ -113,6 +119,47 @@ class BackupStatusUiTest {
             Screen(connected.copy(photosNotBackedUp = 2, photosHeldForWifi = true))
         }
 
+        onNodeWithText(cellular).assertExists()
+    }
+
+    /** 드라이브에 들어가지 않는 사진까지 Wi-Fi에 연결되면 올린다고 말하지 않음 */
+    @Test
+    fun photos_without_room_are_told_apart_from_photos_held_for_wifi() = runComposeUiTest {
+        var text = ""
+        setContent {
+            text = pluralStringResource(Res.plurals.backup_photos_waiting, 1, "1") + "\n" +
+                pluralStringResource(Res.plurals.backup_done_left_space, 2, "2")
+            Screen(connected.copy(photosNotBackedUp = 3, photosHeldForWifi = true, photosWithoutRoom = 2, autoEnabled = true))
+        }
+
+        onNodeWithText(text).assertExists()
+    }
+
+    /** 모바일 데이터를 허용했어도 드라이브에 들어가지 않는 사진까지 다음에 올린다고 말하지 않음 */
+    @Test
+    fun photos_without_room_are_told_apart_from_the_next_backup() = runComposeUiTest {
+        var text = ""
+        setContent {
+            text = pluralStringResource(Res.plurals.backup_photos_next, 1, "1") + "\n" +
+                pluralStringResource(Res.plurals.backup_done_left_space, 2, "2")
+            Screen(connected.copy(photosNotBackedUp = 3, photosWithoutRoom = 2))
+        }
+
+        onNodeWithText(text).assertExists()
+    }
+
+    /** 자동 백업을 끄면 Wi-Fi에 연결돼도 저절로 올리지 않아, Wi-Fi에서 백업할 때라고 말함 */
+    @Test
+    fun photos_held_for_wifi_with_auto_off_wait_for_a_backup_on_wifi() = runComposeUiTest {
+        var next = ""
+        var cellular = ""
+        setContent {
+            next = pluralStringResource(Res.plurals.backup_photos_on_wifi, 2, "2")
+            cellular = stringResource(Res.string.backup_upload_cellular)
+            Screen(connected.copy(photosNotBackedUp = 2, photosHeldForWifi = true, autoEnabled = false))
+        }
+
+        onNodeWithText(next).assertExists()
         onNodeWithText(cellular).assertExists()
     }
 
@@ -206,6 +253,20 @@ class BackupStatusUiTest {
         }
 
         onNodeWithText(days).assertExists()
+    }
+
+    /** 백업한 뒤에 쓴 글이 있을 수 있어, 필요한 공간과 함께 언제까지 백업됐는지 보임 */
+    @Test
+    fun running_out_of_drive_space_says_when_the_last_backup_was() = runComposeUiTest {
+        var needed = ""
+        var last = ""
+        setContent {
+            needed = pluralStringResource(Res.plurals.backup_space_photos, 1, "1", sizeText(2_300_000_000))
+            last = stringResource(Res.string.backup_last, backupWhen(requireNotNull(connected.lastSuccessAt), withTime = true))
+            Screen(connected.copy(lastFailure = BackupFailure.NO_SPACE, bytesShort = 2_300_000_000, photosNotBackedUp = 1))
+        }
+
+        onNode(hasText(needed, substring = true) and hasText(last, substring = true)).assertExists()
     }
 
     /** 드라이브 공간이 부족해도 복원, 자동 백업, 백업 설정 길이 사라지면 안 됨 */

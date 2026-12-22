@@ -61,6 +61,7 @@
     </plurals>
     <plurals name="backup_photos_waiting"><item quantity="other">%1$s張照片會在連上 Wi-Fi 時上傳。</item></plurals>
     <plurals name="backup_photos_next"><item quantity="other">%1$s張照片會在下次備份時上傳。</item></plurals>
+    <plurals name="backup_photos_on_wifi"><item quantity="other">%1$s張照片會在使用 Wi-Fi 備份時上傳。</item></plurals>
     <string name="restore_row">從 Google 雲端硬碟還原</string>
     <string name="restore_row_body">合併其他裝置或舊版 App 的備份。</string>
     <string name="restore_keep_note">這部裝置上的日記會保留。</string>
@@ -241,7 +242,7 @@
     <string name="backup_space_trash">清空雲端硬碟的垃圾桶</string>
     <string name="backup_space_note">沒有備份的照片仍在這部裝置上。</string>
     <string name="backup_space_retry">重新備份</string>
-    <plurals name="backup_space_photos"><item quantity="other">日記已備份。剩下的%1$s張照片還需要雲端硬碟%2$s的空間。</item></plurals>
+    <plurals name="backup_space_photos"><item quantity="other">剩下的%1$s張照片還需要雲端硬碟%2$s的空間。</item></plurals>
     <string name="restore_contact">聯絡我們</string>
     <string name="backup_interrupted_body">已上傳的照片都安全無虞。點「立即備份」即可繼續。</string>
     <string name="backup_restored_title">已從%1$s的備份還原</string>

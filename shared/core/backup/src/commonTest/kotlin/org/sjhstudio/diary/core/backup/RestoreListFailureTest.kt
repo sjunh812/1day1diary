@@ -33,7 +33,7 @@ class RestoreListFailureTest {
     fun setUp() {
         dir = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "restore-list-${Random.nextLong()}"
         drive = FakeDrive(fs)
-        phone = TestPhone(dir, drive)
+        phone = TestPhone(dir, drive, connected = true)
     }
 
     @AfterTest

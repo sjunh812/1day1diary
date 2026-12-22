@@ -61,6 +61,7 @@
     </plurals>
     <plurals name="backup_photos_waiting"><item quantity="other">%1$s张照片会在连接 Wi-Fi 时上传。</item></plurals>
     <plurals name="backup_photos_next"><item quantity="other">%1$s张照片会在下次备份时上传。</item></plurals>
+    <plurals name="backup_photos_on_wifi"><item quantity="other">%1$s张照片会在使用 Wi-Fi 备份时上传。</item></plurals>
     <string name="restore_row">从 Google 云端硬盘恢复</string>
     <string name="restore_row_body">合并其他设备或旧版 App 的备份。</string>
     <string name="restore_keep_note">这台设备上的日记会保留。</string>
@@ -241,7 +242,7 @@
     <string name="backup_space_trash">清空云端硬盘的回收站</string>
     <string name="backup_space_note">没有备份的照片仍在这台设备上。</string>
     <string name="backup_space_retry">重新备份</string>
-    <plurals name="backup_space_photos"><item quantity="other">日记已备份。剩下的%1$s张照片还需要云端硬盘%2$s的空间。</item></plurals>
+    <plurals name="backup_space_photos"><item quantity="other">剩下的%1$s张照片还需要云端硬盘%2$s的空间。</item></plurals>
     <string name="restore_contact">联系我们</string>
     <string name="backup_interrupted_body">已上传的照片都已安全保存。点“立即备份”即可继续。</string>
     <string name="backup_restored_title">已从%1$s的备份恢复</string>

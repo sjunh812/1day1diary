@@ -47,14 +47,15 @@ interface BackupPhotoQueries {
     suspend fun forget(accountKey: String, hashes: List<String>)
 
     /**
-     * 아직 올리지 못한 사진 파일 수
-     * 기기에 파일이 있는 것만 집계
+     * 아직 올리지 못한 사진
+     * 기기에 파일이 있는 것만, 사진마다 하나씩 올릴 차례대로([localPhotos])
      */
     @Query(
-        "SELECT COUNT(DISTINCT m.sha256) FROM media m WHERE m.status = 'normal' AND m.sha256 IS NOT NULL " +
-            "AND m.sha256 NOT IN (SELECT sha256 FROM backup_media WHERE account_key = :accountKey)"
+        "SELECT m.sha256 AS sha256, MIN(m.file_name) AS fileName, MAX(m.byte_size) AS byteSize " + FROM_LOCAL_PHOTOS +
+            "AND m.sha256 NOT IN (SELECT sha256 FROM backup_media WHERE account_key = :accountKey) " +
+            "GROUP BY m.sha256 " + LATEST_ENTRY_FIRST
     )
-    fun notBackedUp(accountKey: String): Flow<Int>
+    fun notBackedUp(accountKey: String): Flow<List<LocalPhotoRow>>
 
     /**
      * 같은 사진도 이름별로 조회해 정상 사본을 고름
@@ -199,11 +200,15 @@ interface BackupCounts {
  */
 data class LocalPhotoRow(val sha256: String, val fileName: String?, val byteSize: Long?)
 
+private const val FROM_LOCAL_PHOTOS =
+    "FROM media m JOIN entry e ON e.id = m.entry_id WHERE m.status = 'normal' AND m.sha256 IS NOT NULL "
+
+private const val LATEST_ENTRY_FIRST = "ORDER BY MAX(e.date || e.time) DESC"
+
 /** [BackupDao.localPhotos]. 백업이 스냅샷 파일에도 같은 쿼리를 씀 */
 const val LOCAL_PHOTOS =
-    "SELECT m.sha256 AS sha256, m.file_name AS fileName, MAX(m.byte_size) AS byteSize FROM media m " +
-        "JOIN entry e ON e.id = m.entry_id WHERE m.status = 'normal' AND m.sha256 IS NOT NULL " +
-        "GROUP BY m.sha256, m.file_name ORDER BY MAX(e.date || e.time) DESC, m.file_name"
+    "SELECT m.sha256 AS sha256, m.file_name AS fileName, MAX(m.byte_size) AS byteSize " + FROM_LOCAL_PHOTOS +
+        "GROUP BY m.sha256, m.file_name " + LATEST_ENTRY_FIRST + ", m.file_name"
 
 /** [BackupDao.pendingFiles]. 백업이 스냅샷 파일에도 같은 쿼리를 씀 */
 const val PENDING_FILES =

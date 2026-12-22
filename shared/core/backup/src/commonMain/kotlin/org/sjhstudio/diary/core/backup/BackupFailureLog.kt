@@ -13,11 +13,27 @@ import org.sjhstudio.diary.core.model.BackupFailure
  * 자동 백업을 켜고 연결한 사람에게만 거는 규칙은 [AutoBackupNotifier]가 맡음
  */
 class BackupFailureLog(private val store: BackupStore, private val clock: Clock = Clock.System, private val alerts: BackupAlerts? = null) {
-    suspend fun record(kind: BackupFailure) {
+    /**
+     * [onWifi]에서도 실패했으면 남은 사진은 Wi-Fi를 기다리는 것이 아님. 다음은 실패 뒤 다시 시도하는 간격을 따름
+     * [bytesShort]는 공간 부족일 때 일기 글을 올리는 데 더 필요한 양
+     * 그사이 연결을 끊었으면 적지 않음. 남기면 다음에 연결한 계정의 일처럼 보임
+     */
+    suspend fun record(kind: BackupFailure, onWifi: Boolean = false, bytesShort: Long = 0) {
         try {
             val now = clock.now()
-            store.update { it.copy(lastFailure = kind, failingSince = it.failingSince ?: now) }
+            store.update {
+                if (it.accountKey == null) return@update it
+                it.copy(
+                    lastFailure = kind,
+                    failingSince = it.failingSince ?: now,
+                    photosWaitingForWifi = it.photosWaitingForWifi && !onWifi,
+                    bytesShort = if (kind == BackupFailure.NO_SPACE) bytesShort else it.bytesShort,
+                    // 글도 못 올렸으면 사진이 들어갈 자리도 없음
+                    photoRoom = if (kind == BackupFailure.NO_SPACE) 0 else it.photoRoom
+                )
+            }
             val prefs = store.current()
+            if (prefs.accountKey == null) return
             val at = prefs.alertAt ?: ((prefs.lastSuccessAt ?: prefs.failingSince ?: now) + ALERT_AFTER)
             // 걸어 둔 시각은 두고 까닭만 바꿈. 때가 지났으면 이미 한 번 알렸음
             if (at > now) remind(at, kind)

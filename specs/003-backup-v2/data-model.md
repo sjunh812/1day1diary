@@ -111,6 +111,8 @@ Android 시스템 백업(클라우드 자동 백업, 기기 간 이전)에는 �
 | `last_failure` | String? | 없음 | `AUTH`·`NO_SPACE`·`OFFLINE`·`DRIVE_ERROR`·`LOCAL_IO`·`UNKNOWN` |
 | `failure_notified_at` | Long? | 없음 | 7일 실패 알림을 보낸 시각. 성공하면 지운다(FR-016) |
 | `photos_not_backed_up` | Int | 0 | 마지막 백업에서 못 올린 사진 수 |
+| `photos_waiting_for_wifi` | Boolean | false | 마지막 백업이 사진을 올릴 수 없는 연결이라 올릴 사진을 남김 |
+| `photo_room` | Long? | 없음 | 마지막 백업이 사진까지 올린 뒤 남은 드라이브 공간. 제한이 없거나 모르면 비운다. 일기 글도 들어가지 않아 실패했으면 0이다. 다음에 올릴 사진과 들어가지 않는 사진, 부족한 용량을 지금 남은 사진으로 센다(2026-12-23) |
 | `nudge_dismiss_count` | Int | 0 | 권하기 카드 "나중에" 횟수(FR-036) |
 | `nudge_hidden_until` | Long? | 없음 | 이때까지 카드를 숨긴다 |
 | `user_disconnected` | Boolean | false | 스스로 연결을 끊었으면 true. 카드를 다시 띄우지 않는다 |

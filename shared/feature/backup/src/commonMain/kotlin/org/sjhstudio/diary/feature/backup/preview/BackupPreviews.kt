@@ -43,6 +43,11 @@ private fun ConnectedDark() = Screen(Connected, dark = true)
 @Composable
 private fun PhotosWaitingLight() = Screen(Connected.copy(photosNotBackedUp = 3), dark = false)
 
+@Preview(name = "Wi-Fi 기다림과 공간 부족", locale = "ko")
+@Composable
+private fun PhotosWithoutRoomLight() =
+    Screen(Connected.copy(photosNotBackedUp = 3, photosHeldForWifi = true, photosWithoutRoom = 2, autoEnabled = true), dark = false)
+
 @Preview(locale = "ko")
 @Composable
 private fun NeedsReconnectLight() = Screen(Connected.copy(connection = BackupConnection.NeedsReconnect("diary@gmail.com")), dark = false)

@@ -87,9 +87,11 @@ data class BackupStatus(
     val lastFailure: BackupFailure? = null,
     val autoEnabled: Boolean = false,
     val photosOnCellular: Boolean = false,
-    /** 마지막 백업이 Wi-Fi를 기다리느라 사진을 남김. 그 뒤 새로 넣은 사진은 다음 백업이 올림 */
+    /** 마지막 백업이 Wi-Fi를 기다리느라 사진을 남김. 그 뒤 새로 넣은 사진도 함께 올라감 */
     val photosHeldForWifi: Boolean = false,
-    /** 공간이 부족해 못 올린 사진의 양 */
+    /** 다음에 올릴 사진과 함께 남은, 드라이브에 들어가지 않는 사진. [photosNotBackedUp]에 듦 */
+    val photosWithoutRoom: Int = 0,
+    /** 일기 글이나 사진을 마저 올리려면 드라이브에 더 필요한 양 */
     val bytesShort: Long = 0,
     /** 드라이브 백업을 복원했으면 그 백업을 만든 시각 */
     val restoredBackupAt: Instant? = null,

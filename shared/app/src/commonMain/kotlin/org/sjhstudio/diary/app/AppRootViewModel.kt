@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
+import org.sjhstudio.diary.app.backup.catchUpWithDrive
 import org.sjhstudio.diary.app.maintenance.DiaryCleanup
 import org.sjhstudio.diary.app.scaffold.HomeTopState
 import org.sjhstudio.diary.core.data.AppUpdateRepository
@@ -29,7 +30,7 @@ import org.sjhstudio.diary.feature.home.HomeMonths
  */
 class AppRootViewModel(
     cleanup: DiaryCleanup,
-    backup: BackupRepository,
+    private val backup: BackupRepository,
     private val restore: RestoreRepository,
     private val updates: AppUpdateRepository,
     private val today: Today,
@@ -50,8 +51,6 @@ class AppRootViewModel(
         // 홈 큰 제목이 첫 장면부터 맞는 달이게 홈보다 먼저 읽기 시작
         homeMonths.start()
         viewModelScope.launchSafely { cleanup.run() }
-        // 시스템이 자동 백업을 못 돌렸을 수 있어 앱을 열 때도 봄. iOS에서는 이게 주된 길
-        viewModelScope.launchSafely { backup.backUpIfDue() }
         // 복원한 기록으로 이미 지난 기념일은 띄우지 않음. 합친 일기가 DB에 들어간 때
         viewModelScope.launchSafely {
             restore.state
@@ -71,7 +70,8 @@ class AppRootViewModel(
     fun resumed() {
         // 잠든 사이 자정이 지났거나 시간대가 바뀌었을 수 있음
         today.refresh()
-        viewModelScope.launchSafely { restore.resumePhotos() }
+        // 시스템이 자동 백업을 못 돌렸을 수 있어 돌아올 때도 봄. iOS에서는 이게 주된 길
+        viewModelScope.launchSafely { catchUpWithDrive(restore, backup) }
         viewModelScope.launchSafely { updates.refresh() }
         // 업데이트 뒤 첫 세기는 지난 일기로 조용히. 그 뒤로는 앱을 열 때 넘은 배지(함께한 해 등)를 점으로
         viewModelScope.launchSafely { badges.recount() }

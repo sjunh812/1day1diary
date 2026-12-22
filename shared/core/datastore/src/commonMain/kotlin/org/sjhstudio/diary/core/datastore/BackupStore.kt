@@ -56,6 +56,8 @@ data class BackupPrefs(
     val photosNotBackedUp: Int = 0,
     /** 마지막 백업이 사진을 올릴 수 없는 연결이라 올릴 사진을 남김 */
     val photosWaitingForWifi: Boolean = false,
+    /** 마지막 백업이 사진까지 올린 뒤 남은 드라이브 공간. 제한이 없거나 모르면 null */
+    val photoRoom: Long? = null,
     val nudgeDismissCount: Int = 0,
     val nudgeHiddenUntil: Instant? = null,
     val userDisconnected: Boolean = false,
@@ -65,7 +67,7 @@ data class BackupPrefs(
      * 같으면 자동 백업을 건너뜀
      */
     val lastSuccessFingerprint: String? = null,
-    /** 사진을 마저 올리려면 드라이브에 더 필요한 양 */
+    /** 일기 글이나 사진을 마저 올리려면 드라이브에 더 필요한 양 */
     val bytesShort: Long = 0,
     /**
      * 이 기기로 드라이브 백업을 복원했을 때 그 백업을 만든 시각
@@ -150,6 +152,7 @@ class BackupStore(private val dataStore: DataStore<Preferences>) {
         alertAt = instant(Keys.ALERT_AT),
         photosNotBackedUp = this[Keys.PHOTOS_NOT_BACKED_UP] ?: 0,
         photosWaitingForWifi = this[Keys.PHOTOS_WAITING_FOR_WIFI] ?: false,
+        photoRoom = this[Keys.PHOTO_ROOM],
         nudgeDismissCount = this[Keys.NUDGE_DISMISS_COUNT] ?: 0,
         nudgeHiddenUntil = instant(Keys.NUDGE_HIDDEN_UNTIL),
         userDisconnected = this[Keys.USER_DISCONNECTED] ?: false,
@@ -186,6 +189,7 @@ class BackupStore(private val dataStore: DataStore<Preferences>) {
         setOrRemove(Keys.ALERT_AT, prefs.alertAt?.toEpochMilliseconds())
         this[Keys.PHOTOS_NOT_BACKED_UP] = prefs.photosNotBackedUp
         this[Keys.PHOTOS_WAITING_FOR_WIFI] = prefs.photosWaitingForWifi
+        setOrRemove(Keys.PHOTO_ROOM, prefs.photoRoom)
         this[Keys.NUDGE_DISMISS_COUNT] = prefs.nudgeDismissCount
         setOrRemove(Keys.NUDGE_HIDDEN_UNTIL, prefs.nudgeHiddenUntil?.toEpochMilliseconds())
         this[Keys.USER_DISCONNECTED] = prefs.userDisconnected
@@ -228,6 +232,7 @@ class BackupStore(private val dataStore: DataStore<Preferences>) {
         val ALERT_AT = longPreferencesKey("failure_alert_at")
         val PHOTOS_NOT_BACKED_UP = intPreferencesKey("photos_not_backed_up")
         val PHOTOS_WAITING_FOR_WIFI = booleanPreferencesKey("photos_waiting_for_wifi")
+        val PHOTO_ROOM = longPreferencesKey("photo_room")
         val NUDGE_DISMISS_COUNT = intPreferencesKey("nudge_dismiss_count")
         val NUDGE_HIDDEN_UNTIL = longPreferencesKey("nudge_hidden_until")
         val USER_DISCONNECTED = booleanPreferencesKey("user_disconnected")

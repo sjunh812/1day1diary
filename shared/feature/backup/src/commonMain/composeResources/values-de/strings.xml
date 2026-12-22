@@ -62,6 +62,7 @@
     </plurals>
     <plurals name="backup_photos_waiting"><item quantity="one">%1$s Foto wird über WLAN hochgeladen.</item><item quantity="other">%1$s Fotos werden über WLAN hochgeladen.</item></plurals>
     <plurals name="backup_photos_next"><item quantity="one">%1$s Foto wird beim nächsten Backup hochgeladen.</item><item quantity="other">%1$s Fotos werden beim nächsten Backup hochgeladen.</item></plurals>
+    <plurals name="backup_photos_on_wifi"><item quantity="one">%1$s Foto wird beim nächsten Backup über WLAN hochgeladen.</item><item quantity="other">%1$s Fotos werden beim nächsten Backup über WLAN hochgeladen.</item></plurals>
     <!-- 복원(B2~B6) -->
     <string name="restore_row">Aus Google Drive wiederherstellen</string>
     <string name="restore_row_body">Ein Backup von einem anderen Gerät oder der vorherigen Version zusammenführen.</string>
@@ -243,7 +244,7 @@
     <string name="backup_space_trash">Drive-Papierkorb leeren</string>
     <string name="backup_space_note">Nicht gesicherte Fotos sind weiter auf diesem Gerät.</string>
     <string name="backup_space_retry">Erneut sichern</string>
-    <plurals name="backup_space_photos"><item quantity="one">Deine Einträge sind gesichert. Für das restliche Foto brauchst du noch %2$s in Drive.</item><item quantity="other">Deine Einträge sind gesichert. Für die restlichen %1$s Fotos brauchst du noch %2$s in Drive.</item></plurals>
+    <plurals name="backup_space_photos"><item quantity="one">Für das restliche Foto brauchst du noch %2$s in Drive.</item><item quantity="other">Für die restlichen %1$s Fotos brauchst du noch %2$s in Drive.</item></plurals>
     <string name="restore_contact">Kontakt</string>
     <string name="backup_interrupted_body">Hochgeladene Fotos sind sicher. Tippe auf „Jetzt sichern“, um weiterzumachen.</string>
     <string name="backup_restored_title">Aus deinem Backup vom %1$s wiederhergestellt</string>
@@ -251,7 +252,7 @@
     <string name="backup_done_title">Backup abgeschlossen</string>
     <string name="backup_done_body">Deine Einträge und Fotos sind alle in Drive.</string>
     <string name="backup_done_left">Restliche Fotos werden über WLAN hochgeladen (%1$s).</string>
-    <plurals name="backup_done_left_space"><item quantity="one">%1$s Foto wurde nicht hochgeladen, weil Drive voll ist.</item><item quantity="other">%1$s Fotos wurden nicht hochgeladen, weil Drive voll ist.</item></plurals>
+    <plurals name="backup_done_left_space"><item quantity="one">%1$s Foto wurde nicht hochgeladen, weil der Speicherplatz in Drive nicht reicht.</item><item quantity="other">%1$s Fotos wurden nicht hochgeladen, weil der Speicherplatz in Drive nicht reicht.</item></plurals>
     <string name="backup_stopped_title">Backup nicht abgeschlossen</string>
     <string name="restore_stopped_title">Wiederherstellung nicht abgeschlossen</string>
     <string name="restore_see_result">Ansehen</string>

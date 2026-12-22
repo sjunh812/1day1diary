@@ -9,6 +9,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
+import androidx.work.ListenableWorker
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
@@ -38,7 +39,6 @@ import org.sjhstudio.diary.core.platform.BackupAlertPoster
 import org.sjhstudio.diary.core.platform.BackupNotifier
 import org.sjhstudio.diary.core.platform.BackupProgressNotifications
 import org.sjhstudio.diary.core.platform.BackupScheduler
-import org.sjhstudio.diary.core.platform.NetworkState
 import org.sjhstudio.diary.core.platform.appIsVisible
 import org.sjhstudio.diary.feature.backup.backupChannelName
 import org.sjhstudio.diary.feature.backup.backupDoneText
@@ -51,29 +51,18 @@ import org.sjhstudio.diary.feature.backup.restoreProgressTitle
 
 /**
  * 시스템이 때를 골라 돌리는 백업
- * 네트워크가 있을 때만 돌고, 잠깐 실패면 시스템이 다시 부름
+ * 네트워크가 있을 때만 돌고, 잠깐 실패하거나 다른 일과 겹치면 시스템이 다시 부름
  */
 class BackupWorker(context: Context, params: WorkerParameters) :
     CoroutineWorker(context, params),
     KoinComponent {
-    override suspend fun doWork(): Result = when (val outcome = get<BackupController>().runAutomatic()) {
-        is BackupOutcome.Failed -> if (outcome.kind == BackupFailure.OFFLINE ||
-            outcome.kind == BackupFailure.DRIVE_ERROR
-        ) {
-            Result.retry()
-        } else {
-            Result.success()
-        }
+    override suspend fun doWork(): Result = get<BackupController>().runAutomatic().asWorkResult()
+}
 
-        is BackupOutcome.Done -> {
-            // 글은 올렸고 사진은 요금 없는 연결에서 이어 감
-            // 그 연결에서 남은 것은 공간 때문이라 다시 걸지 않음
-            if (outcome.photosLeft > 0 && !get<NetworkState>().isUnmetered) get<BackupScheduler>().scheduleWifiPhotos()
-            Result.success()
-        }
-
-        else -> Result.success()
-    }
+/** 복원과 겹쳐 돌지 못한 것을 끝났다고 하면 Wi-Fi를 기다리던 예약이 사라짐 */
+internal fun BackupOutcome.asWorkResult(): ListenableWorker.Result {
+    val again = this == BackupOutcome.Busy || (this is BackupOutcome.Failed && kind in RESUMABLE)
+    return if (again) ListenableWorker.Result.retry() else ListenableWorker.Result.success()
 }
 
 /**
@@ -140,7 +129,13 @@ class BackupNowWorker(context: Context, params: WorkerParameters) :
                 // 짐작하지 않고 이번 백업이 기록한 부족 공간과 Wi-Fi 기다림으로 까닭 구분
                 is BackupOutcome.Done -> {
                     val prefs = get<BackupStore>().current()
-                    backupDoneText(outcome.photosLeft, driveFull = prefs.bytesShort > 0, waitingForWifi = prefs.photosWaitingForWifi)
+                    backupDoneText(
+                        outcome.photosLeft,
+                        prefs.bytesShort > 0,
+                        prefs.photosWaitingForWifi,
+                        prefs.autoEnabled,
+                        outcome.photosWithoutRoom
+                    )
                 }
 
                 is BackupOutcome.Failed -> backupStoppedText(outcome.kind)

@@ -62,6 +62,7 @@
     </plurals>
     <plurals name="backup_photos_waiting"><item quantity="one">%1$s photo sera envoyée en Wi-Fi.</item><item quantity="other">%1$s photos seront envoyées en Wi-Fi.</item></plurals>
     <plurals name="backup_photos_next"><item quantity="one">%1$s photo sera envoyée à la prochaine sauvegarde.</item><item quantity="other">%1$s photos seront envoyées à la prochaine sauvegarde.</item></plurals>
+    <plurals name="backup_photos_on_wifi"><item quantity="one">%1$s photo sera envoyée à la prochaine sauvegarde en Wi-Fi.</item><item quantity="other">%1$s photos seront envoyées à la prochaine sauvegarde en Wi-Fi.</item></plurals>
     <string name="restore_row">Restaurer depuis Google Drive</string>
     <string name="restore_row_body">Fusionnez une sauvegarde d’un autre appareil ou de l’ancienne version.</string>
     <string name="restore_keep_note">Les entrées de cet appareil sont conservées.</string>
@@ -242,7 +243,7 @@
     <string name="backup_space_trash">Vider la corbeille de Drive</string>
     <string name="backup_space_note">Les photos non sauvegardées sont toujours sur cet appareil.</string>
     <string name="backup_space_retry">Sauvegarder à nouveau</string>
-    <plurals name="backup_space_photos"><item quantity="one">Vos entrées sont sauvegardées. Il vous faut %2$s de plus sur Drive pour la photo restante.</item><item quantity="other">Vos entrées sont sauvegardées. Il vous faut %2$s de plus sur Drive pour les %1$s photos restantes.</item></plurals>
+    <plurals name="backup_space_photos"><item quantity="one">Il vous faut %2$s de plus sur Drive pour la photo restante.</item><item quantity="other">Il vous faut %2$s de plus sur Drive pour les %1$s photos restantes.</item></plurals>
     <string name="restore_contact">Nous contacter</string>
     <string name="backup_interrupted_body">Les photos envoyées ne risquent rien. Touchez « Sauvegarder » pour continuer.</string>
     <string name="backup_restored_title">Restauré depuis la sauvegarde du %1$s</string>
@@ -250,7 +251,7 @@
     <string name="backup_done_title">Sauvegarde terminée</string>
     <string name="backup_done_body">Vos entrées et vos photos sont toutes sur Drive.</string>
     <string name="backup_done_left">Les photos restantes seront envoyées en Wi-Fi (%1$s).</string>
-    <plurals name="backup_done_left_space"><item quantity="one">%1$s photo n’a pas été envoyée, car Drive est plein.</item><item quantity="other">%1$s photos n’ont pas été envoyées, car Drive est plein.</item></plurals>
+    <plurals name="backup_done_left_space"><item quantity="one">%1$s photo n’a pas été envoyée, car l’espace sur Drive est insuffisant.</item><item quantity="other">%1$s photos n’ont pas été envoyées, car l’espace sur Drive est insuffisant.</item></plurals>
     <string name="backup_stopped_title">Sauvegarde inachevée</string>
     <string name="restore_stopped_title">Impossible de terminer la restauration</string>
     <string name="restore_see_result">Voir</string>

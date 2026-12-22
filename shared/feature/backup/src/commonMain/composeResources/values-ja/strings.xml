@@ -59,6 +59,7 @@
     <plurals name="backup_photos_unusable"><item quantity="other">見つからない写真%1$s枚はバックアップできませんでした。</item></plurals>
     <plurals name="backup_photos_waiting"><item quantity="other">写真%1$s枚はWi-Fi接続時にアップロードします。</item></plurals>
     <plurals name="backup_photos_next"><item quantity="other">写真%1$s枚は次のバックアップでアップロードします。</item></plurals>
+    <plurals name="backup_photos_on_wifi"><item quantity="other">写真%1$s枚はWi-Fi接続中のバックアップでアップロードします。</item></plurals>
     <!-- 복원(B2~B6) -->
     <string name="restore_row">Google ドライブから復元</string>
     <string name="restore_row_body">別のデバイスや以前のアプリのバックアップを統合します。</string>
@@ -240,7 +241,7 @@
     <string name="backup_space_trash">ドライブのゴミ箱を空にする</string>
     <string name="backup_space_note">アップロードできなかった写真もこのデバイスにそのまま残っています。</string>
     <string name="backup_space_retry">もう一度バックアップ</string>
-    <plurals name="backup_space_photos"><item quantity="other">日記の文章はすべてアップロードしました。残りの写真%1$s枚をアップロードするには、ドライブにあと%2$s必要です。</item></plurals>
+    <plurals name="backup_space_photos"><item quantity="other">残りの写真%1$s枚をアップロードするには、ドライブにあと%2$s必要です。</item></plurals>
     <string name="restore_contact">お問い合わせ</string>
     <string name="backup_interrupted_body">アップロード済みの写真はそのままです。［今すぐバックアップ］で続きから再開します。</string>
     <string name="backup_restored_title">%1$sのバックアップから復元しました</string>

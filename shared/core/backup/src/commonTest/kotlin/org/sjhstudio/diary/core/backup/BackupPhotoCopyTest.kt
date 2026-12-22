@@ -70,6 +70,7 @@ internal class BackupPhotoCopyTest : RestoreFixture() {
     @Test
     fun a_revoked_permission_is_reported_even_without_new_entries() = runTest {
         a.write("diary")
+        a.store.update { it.copy(accountKey = "sub-1") }
         done()
         drive.faults.addLast(DriveFault.UNAUTHORIZED)
 

@@ -9,6 +9,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -151,7 +152,9 @@ class BackupAlertTest {
         assertFalse(controller.runIfDue())
 
         phone.drive.faults.clear()
+        phone.clock.advance(1.hours)
         assertTrue(controller.runIfDue())
+        assertEquals(phone.clock.now(), phone.store.current().lastSuccessAt)
     }
 
     /** 바뀐 것이 없으면 지난 실패는 지나간 일. 백업은 이미 드라이브에 있음 */

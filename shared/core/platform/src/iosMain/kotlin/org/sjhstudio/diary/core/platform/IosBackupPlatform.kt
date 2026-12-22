@@ -122,8 +122,10 @@ class IosNetworkState : NetworkState {
 
     init {
         nw_path_monitor_set_update_handler(monitor) { path ->
-            connected.store(if (nw_path_get_status(path) == nw_path_status_satisfied) 1 else 0)
-            unmetered.store(if (nw_path_is_expensive(path)) 0 else 1)
+            val satisfied = nw_path_get_status(path) == nw_path_status_satisfied
+            connected.store(if (satisfied) 1 else 0)
+            // 끊긴 경로는 요금이 없다고 나옴. Android처럼 연결됐을 때만 사진을 올릴 수 있는 연결로 봄
+            unmetered.store(if (satisfied && !nw_path_is_expensive(path)) 1 else 0)
         }
         nw_path_monitor_set_queue(monitor, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT.toLong(), 0u))
         nw_path_monitor_start(monitor)

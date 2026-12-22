@@ -69,6 +69,7 @@ jobs:
               - ".editorconfig"
               - ".githooks/**"
               - "scripts/test-commit-msg.sh"
+              - "scripts/qa/test-nearby-copy.py"
             ios:
               - *common
               - "iosApp/**"
@@ -102,6 +103,8 @@ jobs:
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY }}
       - name: 커밋 형식 검사 시험
         run: sh scripts/test-commit-msg.sh
+      - name: 배지 안내 문구 시험
+        run: python3 scripts/qa/test-nearby-copy.py
       - name: 빌드 규칙 시험(디자인 토큰 검사)
         run: ./gradlew -p build-logic :convention:test
       # --continue: 앞 검사가 실패해도 뒤 검사 결과까지 한 번에 본다.

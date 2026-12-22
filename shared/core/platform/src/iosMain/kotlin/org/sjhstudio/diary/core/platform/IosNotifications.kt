@@ -43,7 +43,7 @@ class IosNotificationPermission : NotificationPermission {
  * 알림 글은 iosApp의 `Localizable.strings`에 있고, 일기 내용은 넣지 않음(헌법 II)
  */
 class IosReminderScheduler : ReminderScheduler {
-    private val center = UNUserNotificationCenter.currentNotificationCenter()
+    private val center get() = UNUserNotificationCenter.currentNotificationCenter()
 
     override fun schedule(upcoming: List<WriteReminder>) {
         upcoming.take(SLOTS).forEachIndexed { slot, reminder ->
@@ -89,7 +89,7 @@ class IosReminderScheduler : ReminderScheduler {
  * 문구는 걸 때 정해 저장하거나 앱을 열 때 다시 검
  */
 class IosStreakReminderScheduler : StreakReminderScheduler {
-    private val center = UNUserNotificationCenter.currentNotificationCenter()
+    private val center get() = UNUserNotificationCenter.currentNotificationCenter()
 
     override fun schedule(at: Instant, text: ReminderText) {
         val content =

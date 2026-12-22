@@ -208,7 +208,6 @@ fun CalendarRoute(
             }
         }
     }
-    val canvas = Modifier.fillMaxSize().background(DiaryTheme.colors.canvas).statusBarsPadding()
     val scroll = rememberScrollState()
     val header = rememberDiaryCollapsingHeaderState()
     OnTabReselected {
@@ -219,10 +218,11 @@ fun CalendarRoute(
         }
     }
     if (twoPane) {
-        Row(modifier.then(canvas)) {
+        // 가운데 선은 홈·설정 두 칸처럼 화면 맨 위부터 그어, 상태 바 여백은 칸마다 둠
+        Row(modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {
             // 창이 넓어지면 왼쪽 칸만 늘고 달력은 그 칸 가운데. 왼쪽으로 치우치지 않게
             Column(
-                Modifier.weight(1f).fillMaxHeight().verticalScroll(scroll),
+                Modifier.weight(1f).fillMaxHeight().statusBarsPadding().verticalScroll(scroll),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Column(Modifier.widthIn(max = DiaryCalendarSize.pane).fillMaxWidth()) { calendar() }
@@ -232,6 +232,7 @@ fun CalendarRoute(
                 Modifier
                     .width(DiaryWriteSize.sidePanel)
                     .fillMaxHeight()
+                    .statusBarsPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(top = DiarySpacing.x6)
             ) {

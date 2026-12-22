@@ -123,7 +123,7 @@ fun ClayLookSettingsScreen(
                 DiarySettingsHeader(stringResource(Res.string.clay_hair_title), gapAbove = true)
                 HairGrid(look, onHair)
                 DiarySettingsHeader(stringResource(Res.string.clay_skin_title), gapAbove = true)
-                SkinRow(look.skin, onSkin)
+                SkinRow(look.skin, onSkin, Modifier.align(Alignment.Start))
                 Spacer(Modifier.size(DiarySpacing.x4))
                 DiarySettingsSwitchRow(stringResource(Res.string.clay_glasses), checked = look.glasses, onCheckedChange = onGlasses)
             }
@@ -182,7 +182,7 @@ private fun HairCell(hair: ClayHair, selected: Boolean, look: MoodLook, onClick:
 
 /** 피부톤: 지름 36 원을 누르는 칸 48 안에, 사이 8, 고른 원은 `accent` 고리 2 */
 @Composable
-private fun SkinRow(selected: ClaySkin, onSkin: (ClaySkin) -> Unit) {
+private fun SkinRow(selected: ClaySkin, onSkin: (ClaySkin) -> Unit, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
     val skins = ClaySkin.entries
     // 누르는 칸 48은 늘 지킴. 보이는 원(36)이 칸 안쪽에 있어 양 끝 칸은 화면 여백 쪽으로 6 내보냄
@@ -191,7 +191,7 @@ private fun SkinRow(selected: ClaySkin, onSkin: (ClaySkin) -> Unit) {
     val widest = DiaryWriteSize.claySkinTouch * skins.size + DiarySpacing.x2 * (skins.size - 1)
     // 화면 분할처럼 창이 더 좁으면 칸을 줄이지 않고 다음 줄로 넘김
     FlowRow(
-        Modifier
+        modifier
             .padding(horizontal = LocalScreenGutter.current - inset)
             .widthIn(max = widest)
             .fillMaxWidth()

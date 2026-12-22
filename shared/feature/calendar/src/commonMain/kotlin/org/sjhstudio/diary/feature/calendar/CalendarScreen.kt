@@ -473,7 +473,8 @@ private fun DayCell(
         Box(
             Modifier
                 .defaultMinSize(DiaryCalendarSize.todayWidth, DiaryCalendarSize.todayHeight)
-                .then(if (today) Modifier.background(colors.accent, DiaryShapes.full) else Modifier),
+                // 큰 글자에서 숫자가 오늘 표시 테두리에 닿지 않게 좌우를 띄움
+                .then(if (today) Modifier.background(colors.accent, DiaryShapes.full).padding(horizontal = DiarySpacing.x1) else Modifier),
             contentAlignment = Alignment.Center
         ) {
             BasicText(

@@ -226,6 +226,23 @@ private fun SheetTitle(title: String) {
     PhraseText(text = title, style = DiaryTheme.typography.title2.copy(color = DiaryTheme.colors.textPrimary))
 }
 
+/** 시트 줄의 내용 정렬은 그대로 두고 누름 면만 양옆 12까지 확장 */
+@Composable
+fun Modifier.diarySheetRowAction(onClick: () -> Unit): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    return this
+        .fillMaxWidth()
+        .layout { measurable, constraints ->
+            val outset = DiarySpacing.x3.roundToPx()
+            val width = constraints.maxWidth + outset * 2
+            val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+            layout(constraints.maxWidth, placeable.height) { placeable.place(-outset, 0) }
+        }
+        .diaryPress(interaction, DiaryTheme.colors.textPrimary, DiaryShapes.r12)
+        .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+        .padding(horizontal = DiarySpacing.x3)
+}
+
 /**
  * 시트 안의 동작 줄(`docs/design.md` 누름)
  * 글자는 시트 안쪽 선에 맞추고, 누름 면은 양옆 12 나와 글자에 여백이 보임
@@ -233,19 +250,8 @@ private fun SheetTitle(title: String) {
  */
 @Composable
 fun DiarySheetAction(icon: ImageVector, label: String, tint: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val interaction = remember { MutableInteractionSource() }
     Row(
-        modifier
-            .fillMaxWidth()
-            .layout { measurable, constraints ->
-                val outset = DiarySpacing.x3.roundToPx()
-                val width = constraints.maxWidth + outset * 2
-                val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-                layout(constraints.maxWidth, placeable.height) { placeable.place(-outset, 0) }
-            }
-            .diaryPress(interaction, DiaryTheme.colors.textPrimary, DiaryShapes.r12)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = DiarySpacing.x3, vertical = DiarySpacing.x3),
+        modifier.diarySheetRowAction(onClick).padding(vertical = DiarySpacing.x3),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3),
         verticalAlignment = Alignment.CenterVertically
     ) {

@@ -15,3 +15,4 @@
 | 시트 메달 간격 | [Material 3 목록 소스](https://raw.githubusercontent.com/androidx/androidx/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt)는 앞 요소 뒤 16dp, [SEED 목록](https://seed-design.io/components/list)은 일관된 행 정렬을 권한다. | Android에서 투명 여백을 제외한 간격이 9~12dp로 측정됐다. 그림 칸을 24에서 원안의 16으로 옮기고 글과 막대는 84에 유지한다. |
 | 홈 문장 간격 | 제목 15/22, 설명 14/20 사이의 간격 4·2·0 비교 | 기본 크기와 여러 줄에서 두 문장이 한 묶음으로 읽히도록 원안의 2로 맞췄다. |
 | 홈 여백 | 높이 72·80·88을 390·320 폭에서 비교했다. 앱의 DiaryStatusBox 안쪽은 20, [Android 터치 기준](https://developer.android.com/develop/ui/compose/accessibility/api-defaults)은 48 이상이다. | 높이 80일 때 보이는 여백은 메달 왼쪽 약 17, 닫기 오른쪽 약 19다. 문구가 길어지면 위아래 최소 16으로 높이를 늘린다. |
+| 시트 누름 면 | 기존 DiarySheetAction과 같은 양옆 12, 반경 12, 행 높이 68 이상 | 화면에 보이는 내용은 고정하고 메달과 막대 바깥까지 누를 수 있게 했다. 분류 칩은 상세에서만 보여준다. |

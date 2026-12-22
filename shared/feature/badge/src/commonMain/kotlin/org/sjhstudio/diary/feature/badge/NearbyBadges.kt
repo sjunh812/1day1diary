@@ -36,6 +36,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryProgressBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryProgressSize
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diarySheetRowAction
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
@@ -134,12 +135,9 @@ private fun NearbyRow(view: BadgeView, onClick: () -> Unit) {
     val left = pluralStringResource(unit, view.remaining, view.remaining)
     val counts = rememberDiaryCountFormat()
     val progress = stringResource(Res.string.badges_progress, counts.format(view.status.progress), counts.format(view.goal))
-    val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
-            .fillMaxWidth()
-            .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .diarySheetRowAction(onClick)
             .clearAndSetSemantics { contentDescription = listOf(name, progress, left).joinToString(", ") }
             .padding(vertical = DiarySpacing.x1),
         verticalAlignment = Alignment.CenterVertically

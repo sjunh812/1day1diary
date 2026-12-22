@@ -1,15 +1,19 @@
 package org.sjhstudio.diary.feature.badge
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.datetime.LocalDate
@@ -133,6 +137,31 @@ class BadgeGridUiTest {
             }
         }
         onNode(hasContentDescription(name, substring = true)).performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(Badge.PLACES, opened)
+    }
+
+    @Test
+    fun sheet_left_inset_opens_the_badge() = checkRowInset(left = true)
+
+    @Test
+    fun sheet_right_inset_opens_the_badge() = checkRowInset(left = false)
+
+    private fun checkRowInset(left: Boolean) = runComposeUiTest {
+        val views = listOf(Badge.PHOTO_ENTRIES, Badge.PLACES).map { badge ->
+            BadgeView(BadgeStatus(badge, emptyList(), 9, 10), emptyList(), false)
+        }
+        var opened: Badge? = null
+        var name = ""
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                name = badgeName(Badge.PLACES)
+                NearbyBadgeSheet(views, onDismiss = {}, onOpen = { opened = it })
+            }
+        }
+        onNode(hasContentDescription(name, substring = true)).assertIsDisplayed().performTouchInput {
+            val inset = 6.dp.toPx()
+            click(Offset(if (left) inset else width - inset, center.y))
+        }
         assertEquals(Badge.PLACES, opened)
     }
 }

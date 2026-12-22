@@ -25,6 +25,9 @@ private val SHEET_WIDTH = 292.dp
 /** 시트 제목 줄에서 달 화살표 둘과 닫기를 뺀 연월 자리 */
 private val TITLE_WIDTH = 140.dp
 
+/** 폭 320(화면 크게 보기)의 연월 자리 */
+private val NARROW_TITLE_WIDTH = 100.dp
+
 @OptIn(ExperimentalTestApi::class)
 class DatePickerLargeTextUiTest {
     /** 영어 200%에서 "Tu/e"로 꺾이던 것 */
@@ -48,8 +51,22 @@ class DatePickerLargeTextUiTest {
         assertEquals(true, title.multiParagraph.intrinsics.maxIntrinsicWidth <= title.size.width + 1f, "글이 잘림")
     }
 
-    private fun ComposeUiTest.setLargeText(content: @Composable () -> Unit) = setContent {
-        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+    /** 폭 320에서 "2026년 1…"로 잘려 몇 월인지 안 보이던 것 */
+    @Test
+    fun month_title_shows_the_month_on_a_narrow_phone() {
+        for (fontScale in listOf(1f, 2f)) {
+            runComposeUiTest {
+                setLargeText(fontScale) {
+                    MonthTitle("2026년\u00a012월", open = false, DiaryTheme.typography.title2, {}, Modifier.width(NARROW_TITLE_WIDTH))
+                }
+                val title = textLayouts().single()
+                assertEquals(true, title.multiParagraph.intrinsics.maxIntrinsicWidth <= title.size.width + 1f, "글자 $fontScale 배에서 잘림")
+            }
+        }
+    }
+
+    private fun ComposeUiTest.setLargeText(fontScale: Float = 2f, content: @Composable () -> Unit) = setContent {
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
             DiaryTheme(darkTheme = false) { content() }
         }
     }

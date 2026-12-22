@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -40,11 +39,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.offset
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
@@ -176,8 +177,12 @@ internal fun MonthTitle(text: String, open: Boolean, style: TextStyle, onClick: 
     Box(modifier, contentAlignment = Alignment.CenterStart) {
         Row(
             Modifier
-                // 글자는 본문과 맞추고 눌림 영역만 시작선 밖으로 넓힘
-                .offset(x = -DiarySpacing.x2)
+                // 글자는 본문과 맞추고 눌림 영역만 양옆으로 넓힘
+                .layout { measurable, constraints ->
+                    val side = DiarySpacing.x2.roundToPx()
+                    val placeable = measurable.measure(constraints.offset(horizontal = side * 2))
+                    layout(placeable.width - side * 2, placeable.height) { placeable.placeRelative(-side, 0) }
+                }
                 .heightIn(min = DiarySpacing.minTouchTarget)
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
@@ -193,7 +198,7 @@ internal fun MonthTitle(text: String, open: Boolean, style: TextStyle, onClick: 
                 style = fitted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                autoSize = shrinkToFit(fitted)
+                autoSize = shrinkToFit(fitted, TITLE_MIN_SCALE)
             )
             DiaryIcon(
                 DiaryIcons.ChevronDown,
@@ -354,10 +359,14 @@ private fun DayCell(
         contentAlignment = Alignment.Center
     ) {
         // 숫자만 읽으면 앞뒤 달 날과 헷갈려 달과 요일까지 읽음
+        val style = DiaryTheme.typography.body.copy(color = color)
         BasicText(
             date.day.toString(),
             Modifier.clearAndSetSemantics { contentDescription = name },
-            style = DiaryTheme.typography.body.copy(color = color)
+            style = style,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = shrinkToFit(style)
         )
     }
 }
@@ -365,3 +374,6 @@ private fun DayCell(
 private const val DAYS_IN_WEEK = 7
 private const val MONTHS = 12
 private const val HALF_TURN = 180f
+
+/** 폭 320에서도 몇 월인지 잘리지 않음. 가장 큰 글자를 반으로 줄여도 13sp */
+private const val TITLE_MIN_SCALE = 0.5f

@@ -79,6 +79,7 @@ import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryCollapsingHeaderState
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.component.titleCollapse
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryCalendarSize
@@ -478,10 +479,9 @@ private fun DayCell(
                 .then(if (today) Modifier.background(colors.accent, DiaryShapes.full).padding(horizontal = DiarySpacing.x1) else Modifier),
             contentAlignment = Alignment.Center
         ) {
-            BasicText(
-                date.day.toString(),
-                // 고른 칸은 selected 바탕이라 일요일 색 대비가 부족함(4.2:1)
-                style = DiaryTheme.typography.captionStrong.copy(
+            // 고른 칸은 selected 바탕이라 일요일 색 대비가 부족함(4.2:1)
+            val style =
+                DiaryTheme.typography.captionStrong.copy(
                     color =
                         when {
                             outside -> colors.placeholder
@@ -489,9 +489,13 @@ private fun DayCell(
                             selected -> colors.textPrimary
                             else -> dayColor(date, colors.textPrimary)
                         }
-                ),
+                )
+            BasicText(
+                date.day.toString(),
+                style = style,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                autoSize = shrinkToFit(style)
             )
         }
         if (day == null) {

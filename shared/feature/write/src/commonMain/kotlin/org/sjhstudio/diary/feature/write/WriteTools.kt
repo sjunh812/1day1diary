@@ -21,7 +21,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
@@ -216,8 +218,11 @@ internal class WriteTools(
         toggleChecklist()
     }
 
+    @OptIn(ExperimentalComposeUiApi::class)
     @Composable
     private fun RowScope.Palette(kind: PaletteKind, close: () -> Unit) {
+        // 뒤로 가기는 쓰기 화면보다 팔레트를 먼저 닫음
+        BackHandler(onBack = close)
         val theme = DiaryTheme.colors
         val style = rich.currentSpanStyle
         ToolButton(DiaryIcons.ChevronLeft, stringResource(Res.string.write_palette_back), theme.textPrimary, onClick = close)

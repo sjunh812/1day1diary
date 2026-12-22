@@ -39,7 +39,7 @@ class DamagedPhotoTest {
     fun setUp() {
         dir = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "damaged-photo-${Random.nextLong()}"
         drive = FakeDrive(fs)
-        a = TestPhone(dir / "a", drive, name = "A")
+        a = TestPhone(dir / "a", drive, name = "A", connected = true)
         b = TestPhone(dir / "b", drive, name = "B")
     }
 
@@ -171,5 +171,18 @@ class DamagedPhotoTest {
             if (file in broken) throw IOException("읽지 못함")
             return super.source(file)
         }
+    }
+
+    @Test
+    fun drive_skips_only_the_unreadable_photo_and_retries_when_readable() = runTest {
+        a.write("one")
+        val first = a.photo("one", 0, "첫째")
+        a.photo("one", 1, "둘째")
+        val files = Unreadable(fs, setOf(a.media / "$first.jpg"))
+
+        assertEquals(1, assertIs<BackupOutcome.Done>(a.runner(files = files).run()).photosUploaded)
+        assertEquals(BackupOutcome.Unchanged, a.runner(files = files).runIfChanged())
+        a.clock.advance(1.days)
+        assertEquals(1, assertIs<BackupOutcome.Done>(a.runner().runIfChanged()).photosUploaded)
     }
 }

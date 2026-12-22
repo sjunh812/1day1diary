@@ -800,4 +800,27 @@ class BackupFailureTest {
             return real.uploadSmall(meta, body)
         }
     }
+
+    @Test
+    fun removing_only_the_snapshot_triggers_another_backup() = runTest {
+        phone.write("diary")
+        done()
+        drive.deleteByUser(drive.visible.single { it.props[DriveLayout.KEY_KIND] == DriveLayout.KIND_SNAPSHOT }.id)
+        phone.clock.advance(1.days)
+
+        assertIs<BackupOutcome.Done>(phone.runner().runIfChanged())
+    }
+
+    @Test
+    fun finding_a_missing_photo_triggers_an_automatic_backup() = runTest {
+        phone.write("diary")
+        val hash = phone.photo("diary", 0, "사진")
+        val row = phone.db.backupDao().allMedia().single()
+        phone.db.mediaDao().update(row.copy(status = "missing", sha256 = null, fileName = null))
+        done()
+        phone.clock.advance(1.days)
+        phone.db.mediaDao().found(row.id, "$hash.jpg", hash, 1, 1, row.byteSize)
+
+        assertEquals(1, assertIs<BackupOutcome.Done>(phone.runner().runIfChanged()).photosUploaded)
+    }
 }

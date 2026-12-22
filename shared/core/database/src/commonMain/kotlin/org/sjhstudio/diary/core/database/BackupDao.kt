@@ -155,8 +155,12 @@ interface BackupCounts {
     @Query("SELECT COUNT(*) FROM entry")
     suspend fun entryRows(): Int
 
-    @Query("SELECT COUNT(*) FROM media")
-    suspend fun mediaRows(): Int
+    /** 이전 뒤 사진을 다시 찾아도 일기 수정 시각과 사진 줄 수는 그대로 */
+    @Query(
+        "SELECT COUNT(*) || ':' || COUNT(CASE WHEN status = 'normal' THEN 1 END) || ':' || " +
+            "COUNT(CASE WHEN status = 'pending' THEN 1 END) FROM media"
+    )
+    suspend fun mediaFingerprint(): String
 
     @Query("SELECT COUNT(*) FROM entry WHERE deleted_at IS NULL")
     fun visibleEntries(): Flow<Int>

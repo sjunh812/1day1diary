@@ -90,12 +90,17 @@ internal class TestPhone(
 
     fun close() = db.close()
 
-    fun runner(api: DriveApi = drive, deviceName: String = name, alerts: BackupAlerts? = null, authorizer: DriveAuthorizer = auth) =
-        BackupRunner(
-            db, api, authorizer, store, network, DeviceName { deviceName }, fs, media, work,
-            BackupAppInfo("2.0.0", 37, "android"), { "README" }, { ManifestSettings(font = "pretendard") }, clock, { zone }, alerts, gate,
-            io = EmptyCoroutineContext
-        )
+    fun runner(
+        api: DriveApi = drive,
+        deviceName: String = name,
+        alerts: BackupAlerts? = null,
+        authorizer: DriveAuthorizer = auth,
+        files: FileSystem = fs
+    ) = BackupRunner(
+        db, api, authorizer, store, network, DeviceName { deviceName }, files, media, work,
+        BackupAppInfo("2.0.0", 37, "android"), { "README" }, { ManifestSettings(font = "pretendard") }, clock, { zone }, alerts, gate,
+        io = EmptyCoroutineContext
+    )
 
     fun applier(files: FileSystem = fs) = MergeApplier(db, files, media, clock)
 

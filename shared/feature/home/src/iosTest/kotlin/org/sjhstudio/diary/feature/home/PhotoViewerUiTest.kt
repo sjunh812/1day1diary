@@ -41,7 +41,7 @@ class PhotoViewerUiTest {
                     HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
                         val zoom = remember { PhotoZoom(Size(2000f, 1000f)) }
                         zooms[page] = zoom
-                        ZoomablePhoto(photos[page], zoom)
+                        ZoomablePhoto(photos[page], "", zoom)
                     }
                 }
             }

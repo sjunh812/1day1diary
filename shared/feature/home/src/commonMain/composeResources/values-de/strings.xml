@@ -28,6 +28,7 @@
     <string name="detail_trash">In den Papierkorb</string>
     <string name="detail_photo_close">Schließen</string>
     <string name="detail_photo_page">%1$d / %2$d</string>
+    <string name="detail_photo_label">Foto %1$d</string>
     <string name="detail_missing_photo">Foto nicht gefunden</string>
     <string name="home_search">Suchen</string>
     <string name="detail_kept_both_title">Als zwei Versionen behalten</string>

@@ -419,25 +419,25 @@ private fun Gallery(photos: List<EntryPhoto>, onPhoto: (Int) -> Unit) {
 }
 
 @Composable
-private fun GalleryCells(photos: List<EntryPhoto>, onPhoto: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun GalleryCells(photos: List<EntryPhoto>, onPhoto: (Int) -> Unit, modifier: Modifier = Modifier) {
     Box(modifier) {
         val gap = DiarySpacing.x0_5
         when (photos.size) {
-            1 -> Cell(photos[0], onClick = { onPhoto(0) }, modifier = Modifier.fillMaxSize())
+            1 -> Cell(photos, 0, onPhoto, Modifier.fillMaxSize())
 
             2 ->
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    Cell(photos[0], onClick = { onPhoto(0) }, modifier = Modifier.weight(1f))
-                    Cell(photos[1], onClick = { onPhoto(1) }, modifier = Modifier.weight(1f))
+                    Cell(photos, 0, onPhoto, Modifier.weight(1f))
+                    Cell(photos, 1, onPhoto, Modifier.weight(1f))
                 }
 
             else ->
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    Cell(photos[0], onClick = { onPhoto(0) }, modifier = Modifier.weight(2f))
+                    Cell(photos, 0, onPhoto, Modifier.weight(2f))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
-                        Cell(photos[1], onClick = { onPhoto(1) }, modifier = Modifier.weight(1f))
+                        Cell(photos, 1, onPhoto, Modifier.weight(1f))
                         Box(Modifier.weight(1f).fillMaxWidth()) {
-                            Cell(photos[2], onClick = { onPhoto(2) }, modifier = Modifier.fillMaxSize())
+                            Cell(photos, 2, onPhoto, Modifier.fillMaxSize())
                             if (photos.size > 3) {
                                 BasicText(
                                     "+${photos.size - 3}",
@@ -459,7 +459,9 @@ private fun GalleryCells(photos: List<EntryPhoto>, onPhoto: (Int) -> Unit, modif
 }
 
 @Composable
-private fun Cell(photo: EntryPhoto, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun Cell(photos: List<EntryPhoto>, index: Int, onPhoto: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val photo = photos[index]
+    val label = photoLabel(photo, index)
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
     Box(
@@ -467,13 +469,13 @@ private fun Cell(photo: EntryPhoto, onClick: () -> Unit, modifier: Modifier = Mo
             .fillMaxSize()
             .diaryPress(interaction, colors.textPrimary)
             .background(colors.sunken)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Image, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null, role = Role.Image, onClick = { onPhoto(index) }),
         contentAlignment = Alignment.Center
     ) {
         if (photo.path == null) {
-            DiaryIcon(if (photo.pending) DiaryIcons.Image else DiaryIcons.ImageOff, contentDescription = null, tint = colors.textTertiary)
+            DiaryIcon(if (photo.pending) DiaryIcons.Image else DiaryIcons.ImageOff, label, tint = colors.textTertiary)
         } else {
-            AsyncImage(model = photo.path, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            AsyncImage(model = photo.path, contentDescription = label, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
     }
 }

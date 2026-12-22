@@ -28,6 +28,7 @@
     <string name="detail_trash">ゴミ箱に移動</string>
     <string name="detail_photo_close">閉じる</string>
     <string name="detail_photo_page">%1$d / %2$d</string>
+    <string name="detail_photo_label">%1$d枚目の写真</string>
     <string name="detail_missing_photo">写真が見つかりません</string>
     <string name="home_search">検索</string>
     <string name="detail_kept_both_title">2つのバージョンを残しました</string>

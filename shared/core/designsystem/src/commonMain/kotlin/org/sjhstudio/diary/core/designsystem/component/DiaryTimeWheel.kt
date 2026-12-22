@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.resources.Res
@@ -85,7 +84,7 @@ private const val LOOP_REPEAT = 400
  * 바텀 시트 안에 둠
  * 오전·오후 / 시 / 분(1분 단위) 세 열이고, [is24Hour]면 오전·오후 열 없이 0~23시
  * 한중일은 오전·오후가 앞, 그 밖의 언어는 뒤(플랫폼 시각 형식과 같은 순서)
- * 돌리다 멈출 때마다 [onChange]로 하루 중 몇 분째인지(0~1439) 알림
+ * 가운데 칸이 바뀔 때마다 [onChange]로 하루 중 몇 분째인지(0~1439) 알림
  * 칸이 정해져 있어 글자는 기기 글자 크기를 1.3배까지만 따름
  * [rows]는 보이는 칸 수(홀수). 달력과 한 시트에 놓일 때는 3으로 줄여 시트가 스크롤되지 않게 함
  */
@@ -233,7 +232,7 @@ private fun WheelColumn(
         }
     }
     LaunchedEffect(state) {
-        snapshotFlow { state.isScrollInProgress }.filter { !it }.collect { select(center % size) }
+        snapshotFlow { center % size }.collect { select(it) }
     }
     val typography = DiaryTheme.typography
     val previous = stringResource(Res.string.ds_previous)
@@ -255,7 +254,7 @@ private fun WheelColumn(
                 .width(width)
                 .height(WheelRow * rows)
                 .nestedScroll(ConsumeRemaining)
-                // 스크린 리더은 열 하나를 "시, 10"처럼 읽고 이전·다음 동작으로 한 칸씩 옮김
+                // 화면 읽기는 열 하나를 "시, 10"처럼 읽고 이전·다음 동작으로 한 칸씩 옮김
                 .clearAndSetSemantics {
                     contentDescription = description
                     stateDescription = labels[center % size]

@@ -110,6 +110,9 @@ class BackupStore(private val dataStore: DataStore<Preferences>) {
 
     suspend fun current(): BackupPrefs = prefs.first()
 
+    /** 사본 정리와 계정 확인에 사용. 읽기 실패를 빈 설정으로 보지 않음 */
+    suspend fun readOrThrow(): BackupPrefs = dataStore.data.first().toPrefs()
+
     suspend fun update(transform: (BackupPrefs) -> BackupPrefs) {
         dataStore.edit { preferences -> preferences.write(transform(preferences.toPrefs())) }
     }

@@ -1,9 +1,12 @@
 package org.sjhstudio.diary.core.datastore
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -12,9 +15,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
+import okio.IOException
 import okio.Path
 import okio.SYSTEM
 
@@ -108,5 +114,19 @@ class BackupStoreDeviceTest {
     private suspend fun close() {
         scopes.forEach { it.coroutineContext.job.cancelAndJoin() }
         scopes.clear()
+    }
+
+    @Test
+    fun a_read_error_is_not_permission_to_delete_restore_files() = runTest {
+        val unreadable =
+            object : DataStore<Preferences> {
+                override val data = flow<Preferences> { throw IOException("읽기 실패") }
+
+                override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = error("쓰기")
+            }
+        val store = BackupStore(unreadable)
+
+        assertEquals(BackupPrefs(), store.prefs.first())
+        assertFailsWith<IOException> { store.readOrThrow() }
     }
 }

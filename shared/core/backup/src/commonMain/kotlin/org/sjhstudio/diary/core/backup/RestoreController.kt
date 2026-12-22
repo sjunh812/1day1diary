@@ -693,7 +693,7 @@ class RestoreController(
          */
         suspend fun unpackLeftovers() {
             if (!fileSystem.exists(heldBundle)) return
-            val until = store.current().unpackUntil
+            val until = store.readOrThrow().unpackUntil
             val total = db.value.backupDao().pendingFiles().size
             if (total == 0 || until == null || clock.now() >= until) {
                 dropBundle()

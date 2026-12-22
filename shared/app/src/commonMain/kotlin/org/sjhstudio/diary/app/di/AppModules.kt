@@ -362,7 +362,7 @@ private val diaryDataModule =
                 files.mediaDirectory.toPath(),
                 files.thumbnailDirectory.toPath(),
                 // 되돌릴 수 있는 동안에는 바꾸기 전 일기가 가리키던 사진을 지우지 않음
-                keepEverything = { get<BackupStore>().current().rollbackUntil != null }
+                keepEverything = { get<BackupStore>().readOrThrow().rollbackUntil != null }
             )
         }
         single { DiaryCleanup(get(), get(), keepPhotos = { get<LegacyMigration>().keepsPhotoCopies() }) }

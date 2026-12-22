@@ -339,7 +339,7 @@ fun AppScaffold(
         BadgeReceiveCard(
             badges,
             onOpen = {
-                shell.streakNews.badgeCardClosed()
+                shell.badgesOpened()
                 nav.openInTab(InsightKey, receivedBadgeDestination(badges))
             },
             onDismiss = shell.streakNews::badgeCardClosed

@@ -228,6 +228,30 @@ class StreakNewsTest {
         assertFalse(fixture.askDue)
     }
 
+    /** [배지 보기]로 연 화면 위에 알림 허용 창이 뜨지 않음. 묻지 않았으니 다음 저장 소식 뒤에 물음 */
+    @Test
+    fun opening_the_badge_leaves_the_ask_for_the_next_save() = runTest(dispatcher) {
+        fixture.askDue = true
+        fixture.earnable = listOf(NewBadge(Badge.FIRST_ENTRY, 1, LocalDate(2026, 12, 1)))
+        val shell = growingShell(3, FakeAds(due = false))
+        val news = newsOf(shell)
+        shell.saved("e1")
+        advanceUntilIdle()
+        assertEquals(1, shell.streakNews.badgeCard.value?.size)
+
+        shell.badgesOpened()
+        advanceUntilIdle()
+        assertNull(shell.streakNews.badgeCard.value)
+        assertEquals(emptyList(), news)
+        assertTrue(fixture.askDue)
+
+        fixture.earnable = emptyList()
+        fixture.streaks.streak.value = streakOf(4)
+        shell.saved("e2")
+        advanceUntilIdle()
+        assertEquals(listOf(SaveNews.Streak(4), SaveNews.AskNotification), news)
+    }
+
     /** 홈을 열 때도 카드. 저장 뒤 카드와 겹쳐도 한 번만 */
     @Test
     fun home_shows_the_card_once() = runTest(dispatcher) {

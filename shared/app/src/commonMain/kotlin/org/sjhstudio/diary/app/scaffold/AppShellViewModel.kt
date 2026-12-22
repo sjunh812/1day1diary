@@ -75,6 +75,7 @@ interface AfterSaveAds {
  * 앱 틀이 하던 업무 규칙(광고 차례, 리뷰 창, 화면 통계, 휴지통 되돌리기, 홈 쓰기 버튼)을 맡는 화면 모델
  * 돈과 관련된 규칙이라 화면 밖에서 시험
  */
+@Suppress("TooManyFunctions") // 저장, 광고 안내, 배지 보기, 잠금이 저장 뒤 차례 하나를 함께 봄
 class AppShellViewModel(
     private val entries: EntryRepository,
     plans: PlanRepository,
@@ -244,6 +245,12 @@ class AppShellViewModel(
     /** 홈이 앞에 있고 다른 시트가 없는지. 닿은 기념일이나 리뷰 창 때문에 미룬 배지가 있으면 카드 */
     fun homeClear(clear: Boolean) {
         homeClear.value = clear
+    }
+
+    /** 배지 카드의 [배지 보기]. 저장 뒤 차례를 끝내 배지 화면 위에 알림 허용 창이 뜨지 않음 */
+    fun badgesOpened() {
+        turn?.cancel()
+        streakTurn.badgeCardClosed()
     }
 
     /** 휴지통으로 옮긴 일기 되돌리기 */

@@ -72,6 +72,6 @@ fun BackupNudgeContent(nudge: BackupNudge, onConnect: () -> Unit, onLater: () ->
         onAction = onConnect,
         secondaryLabel = stringResource(Res.string.backup_nudge_later),
         onSecondary = onLater,
-        secondaryKind = DiaryButtonKind.Text
+        secondaryKind = DiaryButtonKind.QuietText
     )
 }

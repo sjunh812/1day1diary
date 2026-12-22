@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
@@ -28,6 +29,7 @@ import org.sjhstudio.diary.core.model.ContextTip
 import org.sjhstudio.diary.core.model.Draft
 import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.model.DraftPhoto
+import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.RemovedPhoto
 import org.sjhstudio.diary.core.testing.FakeContextTips
@@ -98,7 +100,8 @@ class WriteStorageFailureTest {
 
     @Test
     fun a_new_entry_opens_blank_when_the_old_draft_cannot_be_read() = runTest(dispatcher) {
-        val drafts = FakeDraftRepository().apply { failReads = true }
+        val original = draft(DraftKey.New(), photo("a"))
+        val drafts = FakeDraftRepository(listOf(original)).apply { failReads = true }
         val vm = vm(WriteTarget.New(), drafts)
         advanceUntilIdle()
 
@@ -109,6 +112,9 @@ class WriteStorageFailureTest {
         editor.type("<p>바로 쓴다</p>")
         advanceUntilIdle()
         assertEquals(true, vm.state.value.canSave)
+        assertEquals(2, drafts.saved.size)
+        assertTrue(original in drafts.saved)
+        assertTrue(drafts.saved.single { it.key != original.key }.photos.isEmpty())
     }
 
     @Test
@@ -320,5 +326,28 @@ class WriteStorageFailureTest {
         advanceUntilIdle()
 
         assertEquals(listOf(ContextTip.PHOTO_REORDER), tips.done)
+    }
+
+    @Test
+    fun finishing_an_earlier_autosave_does_not_mark_a_later_edit_saved() = runTest(dispatcher) {
+        val release = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        val slow = object : DraftRepository by repository {
+            override suspend fun save(draft: Draft) {
+                started.complete(Unit)
+                release.await()
+                repository.save(draft)
+            }
+        }
+        val model = testWriteViewModel(WriteTarget.New(), slow, clock, TimeZone.UTC)
+        advanceUntilIdle()
+        FakeEditor(model).type("<p>글</p>")
+        model.fields.selectMood(Mood.entries.first())
+        advanceTimeBy(1_100)
+        assertTrue(started.isCompleted)
+        model.fields.selectMood(Mood.entries.last())
+        release.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(Mood.entries.last(), repository.saved.single().mood)
     }
 }

@@ -163,8 +163,9 @@ class WriteViewModel(
             auto.leaving = value
         }
 
-    /** 저장본에 쓴 뒤로 바뀐 것이 있는가 */
-    private var dirty = false
+    /** 임시 저장을 기다리는 동안 바뀐 글은 다음 저장에 포함 */
+    private var revision = 0L
+    private var savedRevision = 0L
 
     /** 임시 저장본이 저장소에 있는가 */
     private var stored = false
@@ -172,7 +173,7 @@ class WriteViewModel(
     private val autosave = Autosave()
     internal val editor = WriteEditor(
         onEdit = { autosave.changed(contentChanged = false) },
-        onBodyChanged = { dirty = true },
+        onBodyChanged = { revision++ },
         onRead = autosave::refreshCanSave
     )
     internal val fields: WriteFields = WriteFields(_state, auto, { currentDate(clock, timeZone) }) { autosave.changed() }
@@ -222,9 +223,13 @@ class WriteViewModel(
 
         suspend fun openNew(new: WriteTarget.New) {
             restoredKey?.let { value ->
-                val restored = DraftKey.New(value)
+                val restored = if (value.startsWith(DraftKey.New.PREFIX)) DraftKey.New(value) else DraftKey.Edit(value)
                 val draft = drafts.draft(restored).first()
-                if (draft != null) load(draft, isEdit = false, resumed = false) else startBlank(new.date, restored)
+                if (draft != null) {
+                    load(draft, isEdit = false, resumed = false)
+                } else {
+                    startBlank(new.date, restored as? DraftKey.New ?: freshKey())
+                }
                 return
             }
             val existing = drafts.latestNew()
@@ -244,14 +249,14 @@ class WriteViewModel(
             key = draftKey
             editor.load("")
             stored = false
-            dirty = false
+            savedRevision = revision
             _state.update { blank(date).copy(loading = false, draftKey = draftKey.value, bodyVersion = it.bodyVersion + 1) }
             ready.complete(Unit)
             auto.begin(eligible = target is WriteTarget.New && _state.value.date == currentDate(clock, timeZone))
         }
 
         fun startBlankIfNotReady(date: LocalDate?) {
-            if (!ready.isCompleted) startBlank(date, key)
+            if (!ready.isCompleted) startBlank(date, freshKey())
         }
 
         suspend fun openEdit(entry: WriteTarget.Edit) {
@@ -522,7 +527,7 @@ class WriteViewModel(
 
     private inner class Autosave {
         fun changed(contentChanged: Boolean = true) {
-            if (contentChanged) dirty = true
+            if (contentChanged) revision++
             refreshCanSave()
             pending?.cancel()
             pending =
@@ -555,10 +560,11 @@ class WriteViewModel(
             if (!ready.isCompleted) return
             editor.takeEditorBody()
             // 저장 중이면 곧 임시 저장본이 지워져 다시 만들지 않음
-            if (force || (dirty && !_state.value.saving)) writeDraft(force)
+            if (force || (revision != savedRevision && !_state.value.saving)) writeDraft(force)
         }
 
         private suspend fun writeDraft(force: Boolean) {
+            val writing = revision
             val draft = currentDraft()
             // 빈 글은 저장본을 만들지 않음. 다음에 "쓰던 일기가 있어요"가 뜨지 않게
             if (!stored && !draft.canSave() && !force) return
@@ -566,7 +572,7 @@ class WriteViewModel(
             // 화면을 떠나며 화면 모델이 정리되면 쓰기가 취소돼 마지막 입력을 잃을 수 있음
             withContext(NonCancellable) { drafts.save(draft) }
             stored = true
-            dirty = false
+            savedRevision = writing
             _state.update { it.copy(saveFailed = false) }
             watchPhotos()
         }

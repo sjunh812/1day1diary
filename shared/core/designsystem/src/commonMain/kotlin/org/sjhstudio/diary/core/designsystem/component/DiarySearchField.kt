@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -33,6 +34,9 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
+/** 이보다 긴 글을 붙여 넣으면 DB가 찾기 조건으로 받지 못함 */
+private const val MAX_QUERY = 200
+
 /**
  * 찾기 입력 칸(`docs/design.md` 검색 칸, Figma "찾기 (S1-a)")
  * 떠 있는 유리 알약. 높이 44, 글이 있으면 지우기 버튼이 나옴
@@ -47,6 +51,7 @@ fun DiarySearchField(state: TextFieldState, hint: String, clearLabel: String, mo
     BasicTextField(
         state = state,
         modifier = modifier,
+        inputTransformation = InputTransformation.keepFirst(MAX_QUERY),
         lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = typography.body.copy(color = colors.textPrimary),
         cursorBrush = SolidColor(colors.accentIcon),

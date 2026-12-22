@@ -367,6 +367,22 @@ class DiaryReadRepositoryTest {
         assertEquals(setOf("a", "b"), ids(SearchFilter(period = october)).toSet())
     }
 
+    /** SQLite LIKE는 영어만 대소문자를 같게 봄 */
+    @Test
+    fun search_ignores_case_in_european_languages() = runTest {
+        db.seed(
+            entry("de", text = "Übung macht den Meister"),
+            entry("fr", text = "un été à la mer"),
+            entry("plain", text = "Ubung"),
+            entry("signs", text = "[a] *b* 왜?")
+        )
+
+        assertEquals(listOf("de"), ids(SearchFilter(query = "übung")))
+        assertEquals(listOf("fr"), ids(SearchFilter(query = "ÉTÉ À")))
+        for (sign in listOf("[a]", "*b*", "왜?", "]")) assertEquals(listOf("signs"), ids(SearchFilter(query = sign)), sign)
+        assertEquals(emptyList(), ids(SearchFilter(query = "M*r")))
+    }
+
     @Test
     fun search_combines_conditions() = runTest {
         db.seed(

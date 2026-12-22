@@ -213,13 +213,13 @@ interface TimelineQueries {
 
     /**
      * 찾기
-     * [like]는 이스케이프한 `%글자%`이고 빈 글자면 조건에서 빠짐
+     * [glob]은 대소문자를 함께 적은 `*글자*`이고 빈 글자면 조건에서 빠짐. `LIKE`는 영어만 대소문자를 같게 봄
      * 목록 조건은 빈 목록이 `IN ()`이 되지 않게 [anyMood], [anyWeather]로 끔
      * 찾은 글자가 뒤에 있어도 미리보기에 보여야 해서 `plain_text`는 다 읽음
      */
     @Query(
         "SELECT id, date, time, plain_text, mood, weather, place_name, is_favorite FROM entry WHERE deleted_at IS NULL " +
-            "AND (:like = '' OR plain_text LIKE :like ESCAPE '\\' OR place_name LIKE :like ESCAPE '\\') " +
+            "AND (:glob = '' OR plain_text GLOB :glob OR place_name GLOB :glob) " +
             "AND (:anyMood OR mood IN (:moods)) " +
             "AND (:anyWeather OR weather IN (:weathers)) " +
             "AND (:favoritesOnly = 0 OR is_favorite = 1) " +
@@ -228,7 +228,7 @@ interface TimelineQueries {
             "ORDER BY date DESC, time DESC, created_at DESC"
     )
     fun search(
-        like: String,
+        glob: String,
         anyMood: Boolean,
         moods: List<String>,
         anyWeather: Boolean,

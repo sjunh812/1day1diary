@@ -117,6 +117,11 @@ class MoodThemeViewModelTest {
         vm.setTheme(MoodTheme.GOUACHE)
         advanceUntilIdle()
         assertEquals(MoodTheme.GOUACHE, data.settings.value.moodLook.theme)
+        vm.setTheme(MoodTheme.SHAPE)
+        vm.setTheme(MoodTheme.GOUACHE)
+        vm.setTheme(MoodTheme.SHAPE)
+        advanceUntilIdle()
+        assertEquals(MoodTheme.SHAPE, data.settings.value.moodLook.theme)
     }
 
     @Test
@@ -128,9 +133,11 @@ class MoodThemeViewModelTest {
         advanceUntilIdle()
         assertEquals(MoodTheme.BASIC, data.settings.value.moodLook.theme)
         plans.known.value = true
+        val failure = async(UnconfinedTestDispatcher(testScheduler)) { WriteFailures.events.first() }
         vm.setTheme(MoodTheme.CLAY)
         plans.plan.value = Plan.FREE
         advanceUntilIdle()
+        assertEquals(true, failure.isCompleted)
         assertEquals(MoodTheme.BASIC, data.settings.value.moodLook.theme)
     }
 }

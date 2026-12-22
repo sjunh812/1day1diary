@@ -122,6 +122,18 @@ private fun FontDark() = Font(dark = true, fontSample)
 @Composable
 private fun FontDownloading() = Font(dark = false, fontSample.copy(downloading = mapOf(DiaryFont.SEJONG_GEULGGOT to 0.42f)))
 
+@Preview(name = "G5 기분 테마 · 넓은 화면", locale = "ko", widthDp = 1024, heightDp = 720)
+@Composable
+private fun MoodWidePreview() = DiaryTheme(darkTheme = false) {
+    MoodThemePreviewSheet(MoodTheme.CLAY, MoodLook(), true, {}, {}, {})
+}
+
+@Preview(name = "G5 기분 테마 · 권한 확인 중", locale = "ko", widthDp = 390, heightDp = 844)
+@Composable
+private fun MoodPendingPreview() = DiaryTheme(darkTheme = false) {
+    MoodThemePreviewSheet(MoodTheme.CLAY, MoodLook(), null, {}, {}, {})
+}
+
 @Preview(locale = "ko")
 @Composable
 private fun MoodApplyPreview() = DiaryTheme(darkTheme = false) {

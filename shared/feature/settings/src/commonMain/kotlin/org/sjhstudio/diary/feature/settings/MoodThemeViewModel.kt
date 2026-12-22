@@ -20,6 +20,7 @@ import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.platform.AnalyticsEvents
 import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.ui.WhileUiSubscribed
+import org.sjhstudio.diary.core.ui.WriteFailures
 import org.sjhstudio.diary.core.ui.launchWrite
 import org.sjhstudio.diary.core.ui.stateInSafely
 
@@ -48,7 +49,10 @@ class MoodThemeViewModel(private val settings: SettingsRepository, private val p
         if (previous?.theme == theme) return
         val job = viewModelScope.launchWrite {
             previous?.job?.join()
-            if (theme.plus && plans.confirmedNow?.moodThemes != true) return@launchWrite
+            if (theme.plus && plans.confirmedNow?.moodThemes != true) {
+                WriteFailures.report()
+                return@launchWrite
+            }
             settings.updateMoodLook { it.withTheme(theme) }
             telemetry.log(AnalyticsEvents.SETTINGS_CHANGED, mapOf("name" to "mood_theme", "value" to theme.id))
         }

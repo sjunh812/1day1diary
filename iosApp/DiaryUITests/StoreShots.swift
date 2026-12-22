@@ -82,13 +82,11 @@ final class StoreShots: DeviceTestCase {
             "ko": "적용하기", "en": "Apply", "ja": "適用する", "zh-Hant": "套用",
             "zh-Hans": "应用", "es": "Aplicar", "pt": "Aplicar", "de": "Anwenden", "fr": "Appliquer",
         ]
-        tap(w(key))
-        if element(apply[lang]!).waitForExistence(timeout: 2) {
-            tap(apply[lang]!)
-        } else {
-            tap(w("close"))
-        }
-        sleep(1)
+        let current = [
+            "ko": "사용 중", "en": "In use", "ja": "使用中", "zh-Hant": "使用中",
+            "zh-Hans": "使用中", "es": "En uso", "pt": "Em uso", "de": "Aktiv", "fr": "En cours d’utilisation",
+        ]
+        selectMoodTheme(w(key), apply: apply[lang]!, current: current[lang]!, close: w("close"))
     }
 
     func testCapture() {

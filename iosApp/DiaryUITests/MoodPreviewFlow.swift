@@ -29,8 +29,8 @@ final class MoodPreviewFlow: DeviceTestCase {
         XCTAssertTrue(element("Plus 알아보기").waitForExistence(timeout: 5))
         shot("locked")
         tap("닫기")
-        tap("기본")
-        tap("적용하기")
+        selectMoodTheme("기본", apply: "적용하기", current: "사용 중", close: "닫기")
+        selectMoodTheme("기본", apply: "적용하기", current: "사용 중", close: "닫기")
         #else
         throw XCTSkip("일회용 시뮬레이터 전용")
         #endif

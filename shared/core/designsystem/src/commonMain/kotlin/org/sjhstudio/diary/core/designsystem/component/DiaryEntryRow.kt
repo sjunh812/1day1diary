@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -31,8 +32,22 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 
-/** 날짜 열 최소 폭(요일 + 날짜 숫자). 큰 글자에서는 열이 늘어나 숫자가 두 줄로 꺾이지 않음 */
-val DiaryEntryDateColumn = 36.dp
+/** 날짜 열 최소 폭(요일 + 날짜 숫자) */
+private val DateColumnMin = 36.dp
+
+/** 기본 글자 크기에서 가장 넓은 요일("dom.")과 두 자리 날짜가 들어가는 폭 */
+private val DateLabelWidth = 32.dp
+
+/**
+ * 날짜 열 폭. 큰 글자에서는 글자와 같은 배율로 늘어나 숫자가 꺾이지 않음
+ * 줄마다 다른 요일과 숫자의 폭을 따르지 않아 모든 줄의 글이 같은 자리에서 시작함
+ */
+@Composable
+fun diaryEntryDateColumn(): Dp {
+    val label = DiaryTheme.typography.captionStrong.fontSize
+    val scale = with(LocalDensity.current) { label.toDp().value } / label.value
+    return maxOf(DateColumnMin, DateLabelWidth * scale)
+}
 
 /** 날짜 열과 글 사이 */
 val DiaryEntryDateGap = 14.dp
@@ -58,7 +73,7 @@ fun DiaryEntryRow(
 
 /**
  * 일기 줄(피드, `docs/design.md` 일기 줄·구분선, Day One 목록)
- * 위아래 16 · 좌우 화면 여백 · 날짜 열 36 · 사이 14 · 메타 한 줄 · 미리보기 `body` 3줄 · 사진 칸 64.
+ * 위아래 16 · 좌우 화면 여백 · 날짜 열 [diaryEntryDateColumn] · 사이 14 · 메타 한 줄 · 미리보기 `body` 3줄 · 사진 칸 64.
  * 날짜 열은 그날 첫 줄에만 보임
  * 구분선은 날짜가 바뀌면 좌우 20부터, 같은 날이면 글 시작점부터
  *
@@ -88,13 +103,14 @@ fun DiaryEntryRow(
 ) {
     val colors = DiaryTheme.colors
     val gutter = LocalScreenGutter.current
+    val dateWidth = diaryEntryDateColumn()
     Column(modifier.fillMaxWidth()) {
         if (dividerAbove) {
             Box(
                 Modifier
                     .padding(
                         // 같은 날 두 번째 줄부터는 글 시작점에서 그음
-                        start = if (day != null || !dateColumn) gutter else gutter + DiaryEntryDateColumn + DiaryEntryDateGap,
+                        start = if (day != null || !dateColumn) gutter else gutter + dateWidth + DiaryEntryDateGap,
                         end = gutter
                     )
                     .fillMaxWidth()
@@ -107,7 +123,7 @@ fun DiaryEntryRow(
             horizontalArrangement = Arrangement.spacedBy(DiaryEntryDateGap)
         ) {
             if (dateColumn) {
-                Column(Modifier.widthIn(min = DiaryEntryDateColumn), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.widthIn(min = dateWidth), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (weekday != null) {
                         BasicText(
                             weekday,

@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.core.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +23,7 @@ import kotlinx.datetime.LocalDate
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.DiaryPreviewText
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diarySelectedFill
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryHomeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -54,7 +54,7 @@ fun DiaryEntryCard(
             .fillMaxWidth()
             .then(if (onClick == null) Modifier else Modifier.diaryPress(interaction, colors.textPrimary, DiaryShapes.r16))
             .clip(DiaryShapes.r16)
-            .background(if (selected) colors.selected else colors.surfaceCard)
+            .diarySelectedFill(selected, colors.surfaceCard)
             .then(
                 if (onClick == null) {
                     Modifier

@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.feature.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -55,6 +54,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryTabTopBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarScaffold
 import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diarySelectedFill
 import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
 import org.sjhstudio.diary.core.designsystem.component.glassContentLayer
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryCollapsingHeaderState
@@ -543,7 +543,7 @@ private fun Feed(
                         modifier =
                             (if (row.previewLines == PreviewText.UNLIMITED) Modifier else previewLayer)
                                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-                                .background(if (row.id == selectedId) colors.selected else colors.canvas)
+                                .diarySelectedFill(row.id == selectedId, colors.canvas)
                                 .combinedClickable(
                                     interactionSource = interaction,
                                     indication = null,

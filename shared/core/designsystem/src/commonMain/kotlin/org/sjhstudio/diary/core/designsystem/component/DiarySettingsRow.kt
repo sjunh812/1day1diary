@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.core.designsystem.component
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -113,7 +112,7 @@ fun DiarySettingsRow(
         modifier =
             modifier
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-                .background(if (selected) colors.selected else Color.Transparent)
+                .diarySelectedFill(selected)
                 .clickable(
                     interactionSource = interaction,
                     indication = null,

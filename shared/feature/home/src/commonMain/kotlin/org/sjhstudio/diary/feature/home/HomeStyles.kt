@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.feature.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +29,7 @@ import kotlinx.datetime.LocalDate
 import org.sjhstudio.diary.core.designsystem.component.DiaryMonthHeader
 import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diarySelectedFill
 import org.sjhstudio.diary.core.designsystem.theme.DiaryHomeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -149,7 +149,7 @@ internal fun PhotoGrid(
                     Modifier
                         .aspectRatio(1f)
                         .diaryPress(interaction, colors.textPrimary)
-                        .background(if (row?.id == selectedId) colors.selected else colors.sunken)
+                        .diarySelectedFill(row != null && row.id == selectedId, colors.sunken)
                         .combinedClickable(
                             interactionSource = interaction,
                             indication = null,

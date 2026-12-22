@@ -145,6 +145,7 @@
     <string name="migration_deferred_title">Vos entrées précédentes ne sont pas encore transférées</string>
     <string name="migration_deferred_body">Réessayez pour les ajouter. Les entrées écrites depuis sont conservées.</string>
     <string name="migration_deferred_failed">Le transfert a encore échoué. Nous réessaierons après la prochaine mise à jour de l’app.</string>
+    <string name="migration_deferred_no_space">Il vous faut %1$s de plus pour le transfert. Libérez de l’espace sur cet appareil et réessayez.</string>
     <string name="migration_deferred_retry">Réessayer</string>
     <string name="migration_deferred_running">Transfert en cours</string>
     <string name="settings_backup">Sauvegarde et restauration</string>

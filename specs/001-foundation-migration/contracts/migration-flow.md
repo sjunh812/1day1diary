@@ -6,7 +6,7 @@
 
 ```text
 프로세스 시작
- ├─ state.json이 Done·Partial → 이전 없음(관문 통과)
+ ├─ state.json이 Done·Partial → 이전 없음(관문 통과). state.json을 읽지 못해도 report.json이 있으면 같다
  ├─ 원본(databases/note.db 또는 shared_prefs/pref.xml)이 없음 → 이전 없음(새 설치). 상태 파일을 쓰지 않는다
  └─ 원본 있음
      ├─ (스플래시 동안) 잠금·설정 잇기: pref.xml, pref2.xml을 읽기만 해서 lock·settings 저장소에 쓴다. 이미 했으면 건너뜀
@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | `Snapshotting` | 남은 공간 확인(research R8 식). `note.db`, `-wal`, `-shm`을 스트림으로 `legacy-snapshot/`에 복사하며 원본 SHA-256을 잰다. `pref.xml`(비밀번호 줄 뺌), `pref2.xml` 복사. `snapshot.json` 쓰기 | `NO_SPACE`(필요한 양 함께), `SNAPSHOT_IO` |
 | (판단) | 사본을 열어 `Note` 줄 수를 센다. 0이면 `Done`(결과 화면 없음, US1-9) | `READ_ERROR` |
-| `Copying` | 사본을 `_id` 순으로 읽어 `contracts/legacy-mapping.md`대로 바꾸고 `diary-new.db`에 200줄씩 트랜잭션으로 쓴다. 사진은 `media/`로 복사하고 `photos.json`에 적는다. 썸네일은 최대 3개씩 나란히(실패는 세기만). 깨진 범위는 반씩 나눠 읽히는 줄만 건진다 | `READ_ERROR`, `WRITE_ERROR` |
+| `Copying` | 사본을 `_id` 순으로 읽어 `contracts/legacy-mapping.md`대로 바꾸고 `diary-new.db`에 200줄씩 트랜잭션으로 쓴다. 사진은 `media/`로 복사하고 `photos.json`에 적는다. 썸네일은 최대 3개씩 나란히(실패는 세기만). 깨진 범위는 반씩 나눠 읽히는 줄만 건진다. 앞선 시도의 `photos.json`이 있는데 읽기 오류가 나면 덮지 않고 실패로 끝낸다. 내용이 깨졌으면 빈 목록으로 본다 | `READ_ERROR`, `WRITE_ERROR` |
 | `Verifying` | 사본을 다시 읽어 줄마다 `legacyCanonical`과 새 DB의 `restoredCanonical`을 견주고, 사진 파일 해시를 본다. 지문이 다른 일기는 새 DB에서 빼고 못 읽은 일기로 센다. 사진 파일이 깨졌으면 일기는 두고 그 사진만 `missing`으로 바꾼다 | 한 편도 남지 않을 때만 `MISMATCH` |
 | `Committing` | `diary-new.db`를 닫고 `diary.db`로 이름을 바꾼 뒤 `report.json`, `Done`(못 읽은 줄이 있으면 `Partial`)을 쓴다 | 다음 시작에서 지문만 다시 보고 맞으면 `Done` |
 
@@ -62,19 +62,19 @@
 ## `Partial`에서 다시 읽기 (FR-011)
 
 사용자가 누르는 버튼은 없다. `state.json`이 `Partial`이고 지금 앱의 `versionCode`가 `retriedVersionCode`보다 크면, 앱을 연 뒤(잠금을 연 뒤) 백그라운드에서
-한 번 다시 읽고 `retriedVersionCode`를 지금 버전으로 쓴다. 새 DB를 버리지 않는다. 사본에서 `legacy_id`가 아직 `entry`에 없는 줄만 다시 읽어 더하고,
+한 번 다시 읽고 `retriedVersionCode`를 지금 버전으로 쓴다. 옮긴 번호(`moved-entries.txt`)를 읽지 못하면 삭제한 일기를 다시 넣지 않게 다음으로 미룬다. 새 DB를 버리지 않는다. 사본에서 `legacy_id`가 아직 `entry`에 없는 줄만 다시 읽어 더하고,
 더한 줄만 지문으로 검증한다. 그 사이 사용자가 쓴 일기는 그대로다. 더한 일기가 있으면 "못 읽었던 일기 n편을 옮겼어요"를 한 번 알리고,
 모두 읽히면 `Done`으로 바꾼다. 처음 옮길 때도 그 버전을 `retriedVersionCode`에 적어 같은 버전에서는 다시 읽지 않는다.
 더할 일기의 사진을 옮길 공간이 모자라면 아무것도 더하지 않고 `retriedVersionCode`도 그대로 둔다. 결과는 "더한 일기 n편"과 "공간 부족(더 필요한 양)"으로 나뉘고,
-공간 부족이면 이전 실패 화면과 같은 공간 부족 안내를 토스트로 띄운다. 앱을 다시 열면 다시 읽는다.
-`Deferred`의 자동 다시 옮기기가 공간 부족으로 멈춰도 같은 안내를 띄운다.
-두 후속 작업은 `MigrationFollowUp`이 관문을 지난 뒤 한 번 돌리고, 알림은 앱 틀의 토스트로 띄운다.
+공간 부족이면 "앱을 다시 열면 이어서 옮겨요"를 토스트로 띄운다. 이전 실패 화면의 글과는 따로 쓴다. 앱을 다시 열거나 앱으로 돌아오면 다시 읽는다.
+`Deferred`의 자동 다시 옮기기가 공간 부족으로 멈춰도 같은 토스트를 띄운다. 설정의 기록 이전 결과는 누가 시작했든 `MigrationFollowUp.retries`의 진행과 까닭을 보여주기만 한다.
+두 후속 작업은 `MigrationFollowUp`이 관문을 지난 뒤 한 번 돌리고, 알림은 앱 틀의 토스트로 띄운다. 공간이 부족해 멈췄을 때만 앱으로 돌아올 때 다시 돌리고, 공간 부족 토스트는 앱을 켠 동안 한 번만 띄운다.
 
 ## 찾을 수 없는 사진 다시 찾기 (FR-011)
 
 하루 한 번 앱을 열 때 `media.status = missing`이고 `legacy_path`가 있는 줄의 원래 경로에 파일이 있는지 본다. 있으면 이전과 같은 방법으로
 `media/<sha256>.<ext>`로 복사하고 해시를 다시 잰 뒤 `normal`로 바꾼다. 찾은 것이 있으면 "찾을 수 없던 사진 n장을 찾았어요"를 한 번 알린다.
-캐시에서 지워진 사진은 다시 찾을 수 없다. 이 일은 일기를 쓰고 읽는 것을 막지 않는다.
+원래 경로에 없으면 읽지 못해 빠졌던 사본(`rejectedSha256`)을 다시 재보고, 해시가 맞으면 그것을 쓴다. 이번에도 읽지 못하면 다음 날 다시 본다. 읽히는데 내용이 다르면 깨진 것이라 더 기다리지 않는다. `Partial`에서는 아직 못 옮긴 일기의 사본일 수 있어, 찾는 사진에 없는 `rejectedSha256`도 그대로 둔다. 둘 다 없는 사진은 다시 찾을 수 없다. 이 일은 일기를 쓰고 읽는 것을 막지 않는다.
 
 ## 보내도 되는 값 (FR-013)
 

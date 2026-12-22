@@ -72,6 +72,25 @@ class MigrationViewModelTest {
         assertEquals(listOf<MigrationNotice>(MigrationNotice.NoSpace(1_200)), notices)
     }
 
+    /** "앱을 다시 열면 이어서 옮겨요"라고 했으니 켜 둔 채 돌아와도 이어 함. 안내는 한 번만 */
+    @Test
+    fun returning_after_freeing_space_continues_the_follow_up() = runTest(dispatcher) {
+        val results = listOf(FollowUpResult(bytesShort = 1_200), FollowUpResult(bytesShort = 900), FollowUpResult(entriesRecovered = 2))
+        var calls = 0
+        val vm = MigrationViewModel(NoLegacyMigration, followUp = { results[calls++ % results.size] }, background = dispatcher)
+        val notices = mutableListOf<MigrationNotice>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.notices.toList(notices) }
+        advanceUntilIdle()
+
+        repeat(4) {
+            vm.resumed()
+            advanceUntilIdle()
+        }
+
+        assertEquals(results.size, calls, "다 옮긴 뒤에는 돌아와도 다시 부르지 않음")
+        assertEquals(listOf(MigrationNotice.NoSpace(1_200), MigrationNotice.EntriesRecovered(2)), notices)
+    }
+
     /** 방금 옮긴 기기: 결과 화면을 닫은 뒤에야 후속 작업을 하고, 시작하기를 여러 번 눌러도 한 번 */
     @Test
     fun follow_up_waits_for_the_result_screen() = runTest(dispatcher) {

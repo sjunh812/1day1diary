@@ -145,6 +145,7 @@
     <string name="migration_deferred_title">Tus entradas anteriores aún no se transfirieron</string>
     <string name="migration_deferred_body">Vuelve a intentarlo para agregarlas. Las entradas que escribiste desde entonces se conservan.</string>
     <string name="migration_deferred_failed">Tampoco se pudieron transferir esta vez. Lo intentaremos de nuevo después de la próxima actualización.</string>
+    <string name="migration_deferred_no_space">Necesitas %1$s más de espacio para transferirlas. Libera espacio en este dispositivo y vuelve a intentarlo.</string>
     <string name="migration_deferred_retry">Reintentar</string>
     <string name="migration_deferred_running">Transfiriendo</string>
     <string name="settings_backup">Copia de seguridad y restauración</string>

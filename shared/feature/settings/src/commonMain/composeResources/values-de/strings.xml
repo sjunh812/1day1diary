@@ -151,6 +151,7 @@
     <string name="migration_deferred_title">Deine früheren Einträge sind noch nicht übertragen</string>
     <string name="migration_deferred_body">Versuch es erneut, um sie hinzuzufügen. Einträge, die du seitdem geschrieben hast, bleiben erhalten.</string>
     <string name="migration_deferred_failed">Auch diesmal hat die Übertragung nicht geklappt. Wir versuchen es nach dem nächsten App-Update erneut.</string>
+    <string name="migration_deferred_no_space">Für die Übertragung brauchst du noch %1$s. Gib auf diesem Gerät Speicher frei und versuch es erneut.</string>
     <string name="migration_deferred_retry">Erneut versuchen</string>
     <string name="migration_deferred_running">Wird übertragen</string>
     <string name="settings_backup">Backup und Wiederherstellung</string>

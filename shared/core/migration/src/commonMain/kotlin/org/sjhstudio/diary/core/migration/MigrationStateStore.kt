@@ -23,24 +23,33 @@ class MigrationStateStore(private val fileSystem: FileSystem, private val dir: P
     private val statePath get() = dir / "state.json"
     private val reportPath get() = dir / "report.json"
 
-    fun readState(): MigrationState = read(statePath, StateJson.serializer())?.let { s ->
-        MigrationState(
-            version = s.version,
-            step = MigrationStep.fromId(s.step) ?: MigrationStep.NOT_STARTED,
-            attempt = s.attempt,
-            retriedVersionCode = s.retriedVersionCode,
-            photoRecheckAt = s.photoRecheckAt?.let(Instant::fromEpochMilliseconds),
-            startedAt = s.startedAt?.let(Instant::fromEpochMilliseconds),
-            updatedAt = s.updatedAt?.let(Instant::fromEpochMilliseconds),
-            failure =
-                s.failure?.let { f ->
-                    MigrationFailure(
-                        MigrationStep.fromId(f.step) ?: MigrationStep.NOT_STARTED,
-                        runCatching { MigrationFailureKind.valueOf(f.kind) }.getOrDefault(MigrationFailureKind.UNKNOWN)
-                    )
-                }
-        )
-    } ?: MigrationState()
+    fun readState(): MigrationState = readStateOrNull() ?: finished() ?: MigrationState()
+
+    /** 결과 파일은 다 옮긴 뒤에만 씀. 상태를 읽지 못해도 끝난 이전을 처음부터 다시 하지 않음 */
+    private fun finished(): MigrationState? = readReport()?.let {
+        MigrationState(step = if (it.outcome == MigrationOutcome.PARTIAL) MigrationStep.PARTIAL else MigrationStep.DONE)
+    }
+
+    /** 파일이 있는데 읽지 못하면 null. 시작 전과 달라 사진 사본을 지울지 정할 때 씀 */
+    fun readStateOrNull(): MigrationState? =
+        if (fileSystem.exists(statePath)) read(statePath, StateJson.serializer())?.asState() else MigrationState()
+
+    private fun StateJson.asState() = MigrationState(
+        version = version,
+        step = MigrationStep.fromId(step) ?: MigrationStep.NOT_STARTED,
+        attempt = attempt,
+        retriedVersionCode = retriedVersionCode,
+        photoRecheckAt = photoRecheckAt?.let(Instant::fromEpochMilliseconds),
+        startedAt = startedAt?.let(Instant::fromEpochMilliseconds),
+        updatedAt = updatedAt?.let(Instant::fromEpochMilliseconds),
+        failure =
+            failure?.let { f ->
+                MigrationFailure(
+                    MigrationStep.fromId(f.step) ?: MigrationStep.NOT_STARTED,
+                    runCatching { MigrationFailureKind.valueOf(f.kind) }.getOrDefault(MigrationFailureKind.UNKNOWN)
+                )
+            }
+    )
 
     fun writeState(state: MigrationState) = write(
         statePath,

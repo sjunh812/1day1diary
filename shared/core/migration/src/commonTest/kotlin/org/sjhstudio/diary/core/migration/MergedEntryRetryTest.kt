@@ -2,6 +2,8 @@ package org.sjhstudio.diary.core.migration
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -9,6 +11,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import okio.IOException
 import org.sjhstudio.diary.core.database.DraftEntity
 import org.sjhstudio.diary.core.database.DraftMediaEntity
 import org.sjhstudio.diary.core.database.asEntity
@@ -82,6 +85,106 @@ class MergedEntryRetryTest {
             } finally {
                 db.close()
             }
+        }
+    }
+
+    /** 옮긴 번호를 읽지 못한 것은 없는 것과 다름. 빈 값으로 보면 삭제한 일기가 되살아남 */
+    @Test
+    fun partial_retry_waits_when_the_moved_numbers_cannot_be_read() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val photo = env.photo("b.png", png)
+            LegacyFixtures.create(
+                env.legacy.noteDb,
+                listOf(
+                    LegacyFixtures.Row("2024-01-01 10:00:00", contents = "첫째"),
+                    LegacyFixtures.Row("2024-01-02 10:00:00", contents = "둘째", picture = photo.toString())
+                )
+            ).close()
+            assertIs<MigrationResult.Finished>(env.runner(events = env.onVerifying { env.breakFingerprintOf(photo) }).run())
+            env.restoreFingerprintOf(photo)
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                db.entryDao().deletePermanently(assertNotNull(db.entryDao().getByLegacyId(1)).id)
+                val blocked = env.unreadable(env.paths.migrationDir / "moved-entries.txt")
+                assertFailsWith<IOException> { env.runner(versionCode = 38, fileSystem = blocked).retryPartial(db) }
+
+                assertEquals(PartialRetry.Added(1), env.runner(versionCode = 38).retryPartial(db))
+                assertNull(db.entryDao().getByLegacyId(1))
+            } finally {
+                db.close()
+            }
+        }
+    }
+
+    /** 2.8.0에서 일부만 옮긴 기기는 옮긴 번호가 예전 이름의 파일에 있음 */
+    @Test
+    fun numbers_recorded_by_the_previous_app_still_keep_deleted_entries_out() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val photo = env.photo("b.png", png)
+            LegacyFixtures.create(
+                env.legacy.noteDb,
+                listOf(
+                    LegacyFixtures.Row("2024-01-01 10:00:00", contents = "첫째"),
+                    LegacyFixtures.Row("2024-01-02 10:00:00", contents = "둘째", picture = photo.toString()),
+                    LegacyFixtures.Row("2024-01-03 10:00:00", contents = "셋째")
+                )
+            ).close()
+            assertIs<MigrationResult.Finished>(env.runner(events = env.onVerifying { env.breakFingerprintOf(photo) }).run())
+            env.restoreFingerprintOf(photo)
+            dir.fs.atomicMove(env.paths.migrationDir / "moved-entries.txt", env.paths.migrationDir / "moved-numbers.txt")
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                db.entryDao().deletePermanently(assertNotNull(db.entryDao().getByLegacyId(1)).id)
+
+                assertEquals(PartialRetry.Added(1), env.runner(versionCode = 38).retryPartial(db))
+                assertNull(db.entryDao().getByLegacyId(1))
+                assertEquals(2, db.entryDao().countAll())
+            } finally {
+                db.close()
+            }
+        }
+    }
+
+    /** DB를 바꾸기 전에 끊긴 시도의 번호를 믿으면, 이번에 못 옮긴 일기를 삭제한 일기로 보고 다시 읽지 않음 */
+    @Test
+    fun numbers_left_by_an_unfinished_attempt_do_not_hide_an_entry() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val photo = env.photo("b.png", png)
+            LegacyFixtures.create(
+                env.legacy.noteDb,
+                listOf(
+                    LegacyFixtures.Row("2024-01-01 10:00:00", contents = "첫째"),
+                    LegacyFixtures.Row("2024-01-02 10:00:00", contents = "둘째", picture = photo.toString())
+                )
+            ).close()
+            dir.write("files/migration/moved-numbers.txt", "1,2")
+            assertIs<MigrationResult.Finished>(env.runner(events = env.onVerifying { env.breakFingerprintOf(photo) }).run())
+            env.restoreFingerprintOf(photo)
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                assertEquals(PartialRetry.Added(1), env.runner(versionCode = 38).retryPartial(db))
+            } finally {
+                db.close()
+            }
+        }
+    }
+
+    /** 끝난 이전의 상태 파일이 깨져도 미룬 이전으로 돌아가지 않음. 돌아가면 삭제한 일기까지 다시 옮김 */
+    @Test
+    fun a_broken_state_file_does_not_undo_a_finished_migration() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            LegacyFixtures.create(env.legacy.noteDb, listOf(LegacyFixtures.Row("2024-01-01 10:00:00", contents = "첫째"))).close()
+            assertIs<MigrationResult.Finished>(env.runner().run())
+            dir.write("files/migration/state.json", "{\"step\":")
+
+            assertFalse(env.runner().needsMigration())
+            assertIs<MigrationResult.AlreadyFinished>(env.runner().run())
+
+            assertEquals(MigrationStep.DONE, env.runner().state().step)
         }
     }
 
@@ -200,6 +303,33 @@ class MergedEntryRetryTest {
         }
     }
 
+    /** 앞선 시도가 읽었던 일기를 미룬 이전이 못 읽었을 때, 그 시도의 번호 때문에 삭제한 일기로 보지 않음 */
+    @Test
+    fun numbers_left_before_a_deferred_retry_do_not_hide_an_unreadable_entry() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val healthy = dir.root / "healthy.db"
+            LegacyFixtures.create(healthy, LegacyFixtures.manyRows(500, contentLength = 300)).close()
+            dir.fs.createDirectories(env.legacy.noteDb.parent!!)
+            dir.fs.copy(healthy, env.legacy.noteDb)
+            LegacyFixtures.corruptMiddlePages(env.legacy.noteDb)
+            assertIs<MigrationResult.Failed>(env.runner(events = env.failAtVerifying()).run())
+            dir.write("files/migration/moved-numbers.txt", (1..500).joinToString(","))
+            env.runner().defer()
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                assertIs<MigrationResult.Finished>(env.runner().retryDeferred(db))
+                val left = 500 - db.entryDao().countAll()
+                assertTrue(left > 0)
+
+                dir.fs.copy(healthy, env.paths.snapshotDir / "note.db")
+                assertEquals(PartialRetry.Added(left), env.runner(versionCode = 38).retryPartial(db))
+            } finally {
+                db.close()
+            }
+        }
+    }
+
     @Test
     fun a_merged_number_does_not_hide_an_unreadable_entry_on_the_next_retry() = runTest {
         TempDir().use { dir ->
@@ -258,6 +388,28 @@ class MergedEntryRetryTest {
                 db.close()
             }
             assertEquals(MigrationStep.DONE, env.runner().state().step)
+        }
+    }
+
+    /** 공간이 부족해 한 번 멈췄어도, 합친 백업으로 이미 보이던 일기를 이번에 옮겼다고 알리지 않음 */
+    @Test
+    fun the_notice_counts_only_what_this_retry_added() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            env.deferredWithTwoOldEntries()
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                db.entryDao().insertAll(listOf(env.mergedFromOtherPhone(7, "2024-01-02 10:00:00", "둘째").asEntity()))
+                env.free = 1
+                val followUp = MigrationFollowUp(env.runner(versionCode = 38), backgroundScope) { db }
+                assertTrue(followUp.run().bytesShort > 0)
+                env.free = Long.MAX_VALUE
+
+                assertEquals(1, followUp.run().entriesRecovered)
+                assertEquals(2, db.entryDao().countAll())
+            } finally {
+                db.close()
+            }
         }
     }
 

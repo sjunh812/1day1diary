@@ -151,6 +151,7 @@
     <string name="migration_deferred_title">以前の日記をまだ移行できていません</string>
     <string name="migration_deferred_body">もう一度試すと、今の日記はそのままで以前の日記を追加します。</string>
     <string name="migration_deferred_failed">今回も移行できませんでした。アプリをアップデートすると、もう一度試します。</string>
+    <string name="migration_deferred_no_space">移行に必要な空き容量があと%1$s足りません。空き容量を増やしてもう一度お試しください。</string>
     <string name="migration_deferred_retry">もう一度試す</string>
     <string name="migration_deferred_running">移行しています</string>
     <string name="settings_backup">バックアップと復元</string>

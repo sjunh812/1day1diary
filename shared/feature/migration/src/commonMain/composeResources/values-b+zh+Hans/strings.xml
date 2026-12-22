@@ -47,6 +47,7 @@
     <string name="migration_retry">再试一次</string>
     <string name="migration_no_space_title">设备存储空间不足</string>
     <string name="migration_no_space_body">迁移需要再多%1$s的设备空间。请删除不用的照片或 App 后再检查一次。原本的日记会完整保留。</string>
+    <string name="migration_no_space_notice">迁移之前的日记还需要%1$s的设备空间。释放空间后重新打开 App，就会继续迁移。</string>
     <string name="migration_check_again">再检查一次</string>
 
     <plurals name="migration_entries_recovered">

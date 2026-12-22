@@ -8,9 +8,13 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.IOException
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.MigrationFailureKind
@@ -41,6 +45,7 @@ class MigrationFollowUpTest {
                 env.photo("later.jpg", byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 1, 2, 3))
                 val followUp = MigrationFollowUp(env.runner(), backgroundScope) { db }
                 assertEquals(FollowUpResult(entriesRecovered = 0, photosFound = 1), followUp.run())
+                assertEquals(1, followUp.retries.value.finished, "열어 둔 결과 화면이 숫자를 다시 읽음")
             } finally {
                 db.close()
             }
@@ -131,6 +136,52 @@ class MigrationFollowUpTest {
         }
     }
 
+    /** 공간이 꽉 차 사진을 다시 찾지 못해도, 일기를 못 옮긴 까닭은 알려야 함 */
+    @Test
+    fun a_failed_photo_recheck_does_not_hide_the_shortage() = runTest {
+        val migration =
+            object : LegacyMigration by NoLegacyMigration {
+                override suspend fun state(): MigrationState = MigrationState(step = MigrationStep.PARTIAL)
+
+                override suspend fun retryPartial(db: DiaryDatabase): PartialRetry = PartialRetry.NoSpace(1_200)
+
+                override suspend fun recheckMissingPhotos(db: DiaryDatabase): Int? = throw IOException("ENOSPC")
+            }
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                assertEquals(FollowUpResult(bytesShort = 1_200), MigrationFollowUp(migration, backgroundScope) { db }.run())
+            } finally {
+                db.close()
+            }
+        }
+    }
+
+    /** 못 옮긴 일기를 다시 읽지 못해도 사진은 다시 찾고, 열어 둔 결과 화면에 알림 */
+    @Test
+    fun a_failed_retry_does_not_stop_the_photo_recheck() = runTest {
+        val migration =
+            object : LegacyMigration by NoLegacyMigration {
+                override suspend fun state(): MigrationState = MigrationState(step = MigrationStep.PARTIAL)
+
+                override suspend fun retryPartial(db: DiaryDatabase): PartialRetry = throw IOException("EIO")
+
+                override suspend fun recheckMissingPhotos(db: DiaryDatabase): Int = 1
+            }
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                val followUp = MigrationFollowUp(migration, backgroundScope) { db }
+                assertEquals(FollowUpResult(photosFound = 1), followUp.run())
+                assertEquals(1, followUp.retries.value.finished)
+            } finally {
+                db.close()
+            }
+        }
+    }
+
     /** 설정의 다시 시도는 화면을 떠나도 끝까지 돎. 도중에 끊기면 다시 옮길 일만 남음 */
     @Test
     fun deferred_retry_from_settings_finishes_after_leaving_the_screen() = runTest {
@@ -159,7 +210,7 @@ class MigrationFollowUpTest {
 
                 screen.cancel()
                 // 화면을 다시 열면 진행 중으로 보이고, 다시 눌러도 같은 작업을 기다림
-                assertTrue(followUp.retryingDeferred)
+                assertTrue(followUp.retries.value.running)
                 val again = async { followUp.retryDeferredNow() }
                 testScheduler.advanceUntilIdle()
                 release.complete(Unit)
@@ -168,7 +219,7 @@ class MigrationFollowUpTest {
 
                 assertTrue(screen.isCancelled)
                 assertEquals(1, runs)
-                assertFalse(followUp.retryingDeferred)
+                assertFalse(followUp.retries.value.running)
             } finally {
                 db.close()
             }
@@ -198,8 +249,9 @@ class MigrationFollowUpTest {
             try {
                 val followUp = MigrationFollowUp(migration, backgroundScope) { db }
                 val opening = async { followUp.run() }
-                testScheduler.advanceUntilIdle()
-                assertTrue(followUp.retryingDeferred)
+                // 앱 범위의 일은 advanceUntilIdle이 돌리지 않음
+                testScheduler.runCurrent()
+                assertTrue(followUp.retries.value.running)
                 val settings = async { followUp.retryDeferredNow() }
                 testScheduler.advanceUntilIdle()
                 release.complete(Unit)
@@ -240,6 +292,40 @@ class MigrationFollowUpTest {
                 opening.await()
                 settings.await()
                 assertEquals(listOf(true, false), kinds)
+            } finally {
+                db.close()
+            }
+        }
+    }
+
+    /** 옮기지 못한 까닭은 다음에 옮길 때까지 남음. 앱을 다시 열 때 옮기지 않고 지나간 것은 결과가 아님 */
+    @Test
+    fun the_last_failure_stays_until_the_next_real_try() = runTest {
+        val full = MigrationResult.Failed(MigrationStep.SNAPSHOTTING, MigrationFailureKind.NO_SPACE, neededBytes = 1_200)
+        val skipped = MigrationResult.AlreadyFinished(MigrationState(step = MigrationStep.DEFERRED))
+        val results = ArrayDeque(listOf<() -> MigrationResult>({ full }, { skipped }, { throw IOException("EIO") }))
+        val migration =
+            object : LegacyMigration by NoLegacyMigration {
+                override suspend fun state(): MigrationState = MigrationState(step = MigrationStep.DEFERRED)
+
+                override suspend fun retryDeferred(db: DiaryDatabase, onlyAfterUpdate: Boolean): MigrationResult = results.removeFirst()()
+            }
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                // 앱 범위처럼 하나가 실패해도 나머지는 살아 있음
+                val app = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+                val followUp = MigrationFollowUp(migration, app) { db }
+                followUp.retryDeferredNow()
+                assertEquals(DeferredRetries(finished = 1, failure = full), followUp.retries.value)
+
+                followUp.run()
+                assertEquals(DeferredRetries(finished = 2, failure = full), followUp.retries.value)
+
+                assertFailsWith<IOException> { followUp.retryDeferredNow() }
+                assertEquals(MigrationFailureKind.UNKNOWN, followUp.retries.value.failure?.kind)
+                assertFalse(followUp.retries.value.running)
             } finally {
                 db.close()
             }

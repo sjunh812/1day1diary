@@ -16,6 +16,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
@@ -51,6 +52,10 @@ fun MigrationGate(modifier: Modifier = Modifier, content: @Composable () -> Unit
     val scope = rememberCoroutineScope()
     // 관문을 지난 뒤의 알림은 앱 틀 위에 한 번 띄움
     LaunchedEffect(viewModel) { viewModel.notices.collect { toast.show(it.message()) } }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.resumed()
+        onPauseOrDispose {}
+    }
     var reading by rememberSaveable { mutableStateOf(false) }
     Box(modifier.fillMaxSize()) {
         if (state == MigrationUiState.Passed) {

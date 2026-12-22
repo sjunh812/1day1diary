@@ -142,6 +142,7 @@
     <string name="migration_deferred_title">之前的日記還沒有轉移</string>
     <string name="migration_deferred_body">再試一次就能加入。之後寫的日記會保留。</string>
     <string name="migration_deferred_failed">這次還是無法轉移。我們會在下次 App 更新後再試一次。</string>
+    <string name="migration_deferred_no_space">轉移還需要%1$s的空間，請釋放這部裝置的空間後再試一次。</string>
     <string name="migration_deferred_retry">再試一次</string>
     <string name="migration_deferred_running">正在轉移</string>
     <string name="settings_backup">備份與還原</string>

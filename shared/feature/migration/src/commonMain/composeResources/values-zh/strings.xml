@@ -47,6 +47,7 @@
     <string name="migration_retry">再試一次</string>
     <string name="migration_no_space_title">裝置儲存空間不足</string>
     <string name="migration_no_space_body">轉移需要再多%1$s的裝置空間。請刪除不用的照片或 App 後再檢查一次。原本的日記會完整保留。</string>
+    <string name="migration_no_space_notice">轉移之前的日記還需要%1$s的裝置空間。釋放空間後重新開啟 App，就會繼續轉移。</string>
     <string name="migration_check_again">再檢查一次</string>
 
     <plurals name="migration_entries_recovered">

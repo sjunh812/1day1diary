@@ -142,6 +142,7 @@
     <string name="migration_deferred_title">之前的日记还没有迁移</string>
     <string name="migration_deferred_body">再试一次就能加入。之后写的日记会保留。</string>
     <string name="migration_deferred_failed">这次还是无法迁移。我们会在下次 App 更新后再试一次。</string>
+    <string name="migration_deferred_no_space">迁移还需要%1$s的空间，请释放这台设备的空间后再试一次。</string>
     <string name="migration_deferred_retry">再试一次</string>
     <string name="migration_deferred_running">正在迁移</string>
     <string name="settings_backup">备份与恢复</string>

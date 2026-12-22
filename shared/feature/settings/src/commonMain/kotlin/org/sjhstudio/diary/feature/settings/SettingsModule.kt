@@ -21,8 +21,8 @@ val settingsFeatureModule =
             MigrationReportViewModel(
                 get(),
                 TimeZone.currentSystemDefault(),
-                retryDeferred = followUp::retryDeferredNow,
-                retryingDeferred = { followUp.retryingDeferred }
+                retryDeferred = { followUp.retryDeferredNow() },
+                retries = followUp.retries
             )
         }
         viewModel {

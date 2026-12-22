@@ -1,7 +1,9 @@
 package org.sjhstudio.diary.core.database
 
 import androidx.room3.Room
+import androidx.room3.executeSQL
 import androidx.room3.useReaderConnection
+import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -43,6 +45,35 @@ class DiaryDatabaseTest {
         db.entryDao().insertAll(listOf(entry.asEntity()))
 
         assertEquals(entry, db.entryDao().get("e1")?.asModel())
+    }
+
+    /** 디스크까지 내리는 것은 그 트랜잭션뿐. 실패해도 평소 설정으로 돌아옴 */
+    @Test
+    fun a_durable_transaction_reaches_the_disk_and_restores_the_usual_mode() = runTest {
+        suspend fun synchronous() = db.useWriterConnection { connection ->
+            connection.usePrepared("PRAGMA synchronous") {
+                it.step()
+                it.getLong(0)
+            }
+        }
+        db.useWriterConnection { it.executeSQL("PRAGMA synchronous = NORMAL") }
+        val normal = synchronous()
+
+        val inside =
+            db.withDurableTransaction {
+                db.entryDao().insertAll(listOf(entry("e1").asEntity()))
+                synchronous()
+            }
+        assertFailsWith<IllegalStateException> {
+            db.withDurableTransaction {
+                db.entryDao().insertAll(listOf(entry("e2").asEntity()))
+                error("넣다 멈춤")
+            }
+        }
+
+        assertEquals(2, inside)
+        assertEquals(normal, synchronous())
+        assertEquals(listOf("e1"), listOf("e1", "e2").filter { db.entryDao().get(it) != null })
     }
 
     @Test

@@ -3,7 +3,11 @@ package org.sjhstudio.diary.core.migration
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import kotlinx.datetime.TimeZone
+import okio.FileSystem
+import okio.ForwardingFileSystem
+import okio.IOException
 import okio.Path
+import okio.Source
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.DiaryDatabaseConstructor
 import org.sjhstudio.diary.core.database.configured
@@ -41,9 +45,10 @@ internal class MigrationEnv(val dir: TempDir) {
         makeThumbnail: (suspend (Path) -> Boolean)? = null,
         openDb: (String) -> DiaryDatabase = ::open,
         events: MigrationEvents = object : MigrationEvents {},
-        arriving: suspend (suspend () -> Unit) -> Unit = { it() }
+        arriving: suspend (suspend () -> Unit) -> Unit = { it() },
+        fileSystem: FileSystem = dir.fs
     ) = MigrationRunner(
-        fileSystem = dir.fs,
+        fileSystem = fileSystem,
         paths = paths,
         clock = clock,
         timeZone = TimeZone.of("Asia/Seoul"),
@@ -87,7 +92,14 @@ internal class MigrationEnv(val dir: TempDir) {
 
     fun photo(name: String, bytes: ByteArray): Path = dir.write("cache/$name", bytes)
 
+    fun migrationFiles(): Set<String> = dir.fs.list(paths.migrationDir).map { it.name }.toSet()
+
     fun sha(path: Path) = LegacySnapshotter(dir.fs, clock).sha256(path)
+
+    /** [blocked]가 있지만 읽으면 실패하는 저장소 */
+    fun unreadable(blocked: Path): FileSystem = object : ForwardingFileSystem(dir.fs) {
+        override fun source(file: Path): Source = if (file == blocked) throw IOException("EIO") else super.source(file)
+    }
 
     /** 검증 단계에서 끊긴 이전. 사진 사본과 목록은 남고 일기는 아직 안 옮겨짐 */
     fun failAtVerifying() = object : MigrationEvents {

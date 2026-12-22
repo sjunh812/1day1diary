@@ -52,6 +52,7 @@
     <string name="migration_retry">Réessayer</string>
     <string name="migration_no_space_title">Stockage presque plein</string>
     <string name="migration_no_space_body">Il vous faut %1$s d’espace en plus sur votre appareil pour le transfert. Supprimez des photos ou des apps inutilisées, puis vérifiez à nouveau. Votre journal d’origine reste intact.</string>
+    <string name="migration_no_space_notice">Il faut %1$s d’espace en plus pour transférer vos entrées précédentes. Libérez de l’espace, puis rouvrez l’app pour continuer.</string>
     <string name="migration_check_again">Vérifier à nouveau</string>
 
     <plurals name="migration_entries_recovered">

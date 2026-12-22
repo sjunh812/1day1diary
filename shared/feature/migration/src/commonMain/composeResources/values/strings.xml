@@ -58,6 +58,7 @@
     <string name="migration_retry">Try again</string>
     <string name="migration_no_space_title">Your device is low on storage</string>
     <string name="migration_no_space_body">You need %1$s more space on your device for the transfer. Delete photos or apps you don't use, then check again. Your original diary is untouched.</string>
+    <string name="migration_no_space_notice">Your earlier entries need %1$s more space on your device. Free up space, then reopen the app to finish the transfer.</string>
     <string name="migration_check_again">Check again</string>
 
     <!-- 관문을 지난 뒤 한 번 알림 -->

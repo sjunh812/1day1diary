@@ -88,19 +88,26 @@ class LegacySnapshotter(private val fileSystem: FileSystem, private val clock: C
 
     /** 스트림으로 복사하며 원본 해시를 재고, 사본 해시가 같은지 다시 봄 */
     private fun copyAndHash(source: Path, target: Path): SnapshotFile {
-        val temp = target.parent!! / "${target.name}.tmp"
-        val hashing = HashingSink.sha256(fileSystem.sink(temp))
-        hashing.buffer().use { sink -> fileSystem.source(source).use { sink.writeAll(it) } }
-        val hash = hashing.hash.hex()
-        check(sha256(temp) == hash) { "사본 해시가 원본과 다르다: ${source.name}" }
-        fileSystem.atomicMove(temp, target)
+        val hash =
+            replace(target) { temp ->
+                val hashing = HashingSink.sha256(fileSystem.sink(temp))
+                hashing.buffer().use { sink -> fileSystem.source(source).use { sink.writeAll(it) } }
+                hashing.hash.hex().also { check(sha256(temp) == it) { "사본 해시가 원본과 다르다: ${source.name}" } }
+            }
         return SnapshotFile(source.name, fileSystem.metadata(target).size ?: 0, hash)
     }
 
-    private fun writeAtomically(target: Path, write: okio.BufferedSink.() -> Unit) {
+    private fun writeAtomically(target: Path, write: okio.BufferedSink.() -> Unit) =
+        replace(target) { temp -> fileSystem.write(temp) { write() } }
+
+    /** 다 쓴 뒤에 바꿈. 공간이 차서 멈췄으면 쓰다 만 파일을 지워야 상태 파일을 적을 자리가 남음 */
+    private fun <T> replace(target: Path, write: (temp: Path) -> T): T {
         val temp = target.parent!! / "${target.name}.tmp"
-        fileSystem.write(temp) { write() }
-        fileSystem.atomicMove(temp, target)
+        return try {
+            write(temp).also { fileSystem.atomicMove(temp, target) }
+        } finally {
+            fileSystem.delete(temp, mustExist = false)
+        }
     }
 
     companion object {

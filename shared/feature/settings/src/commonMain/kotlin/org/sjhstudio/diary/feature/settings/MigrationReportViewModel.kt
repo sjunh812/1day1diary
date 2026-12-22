@@ -4,22 +4,35 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import org.sjhstudio.diary.core.migration.DeferredRetries
 import org.sjhstudio.diary.core.migration.LegacyMigration
 import org.sjhstudio.diary.core.migration.MigrationResult
+import org.sjhstudio.diary.core.model.MigrationFailureKind
 import org.sjhstudio.diary.core.model.MigrationReport
 import org.sjhstudio.diary.core.model.MigrationStep
-import org.sjhstudio.diary.core.model.orElseOnFailure
+import org.sjhstudio.diary.core.ui.WhileUiSubscribed
 import org.sjhstudio.diary.core.ui.launchSafely
+import org.sjhstudio.diary.core.ui.stateInSafely
 
 /** 미뤄 둔 이전의 다시 시도 상태 */
-enum class MigrationRetry { Idle, Running, Failed }
+sealed interface MigrationRetry {
+    data object Idle : MigrationRetry
+
+    data object Running : MigrationRetry
+
+    data object Failed : MigrationRetry
+
+    /** 기기에 [neededBytes]를 더 비우고 다시 시도해야 함 */
+    data class NoSpace(val neededBytes: Long) : MigrationRetry
+}
 
 /**
  * 기록 이전 결과(M5) 화면 상태
@@ -49,43 +62,37 @@ class MigrationReportViewModel(
     private val background: CoroutineDispatcher = Dispatchers.Default,
     /**
      * 미뤄 둔 이전을 다시 함(`MigrationFollowUp.retryDeferredNow`)
-     * 앱 범위에서 돌아 화면을 떠나도 끝까지 감
+     * 앱 범위에서 돌아 화면을 떠나도 끝까지 가고, 결과는 [retries]로 옴
      */
-    private val retryDeferred: suspend () -> MigrationResult = { MigrationResult.NoLegacy },
-    /** 앞서 누른 다시 시도가 아직 도는지(`MigrationFollowUp.retryingDeferred`) */
-    private val retryingDeferred: () -> Boolean = { false }
+    private val retryDeferred: suspend () -> Unit = {},
+    /** 다시 시도의 상태(`MigrationFollowUp.retries`). 앱을 열거나 돌아올 때 시작한 것도 포함 */
+    retries: Flow<DeferredRetries> = flowOf(DeferredRetries())
 ) : ViewModel() {
-    private val _state = MutableStateFlow(MigrationReportUiState())
-    val state: StateFlow<MigrationReportUiState> = _state.asStateFlow()
-
-    init {
-        viewModelScope.launchSafely {
-            load()
-            // 화면을 떠난 뒤에도 도는 다시 시도면 그 결과를 이어서 기다림
-            if (retryingDeferred()) retry()
-        }
-    }
+    val state: StateFlow<MigrationReportUiState> =
+        retries.map(::uiState).stateInSafely(viewModelScope, WhileUiSubscribed, MigrationReportUiState())
 
     fun retry() {
-        if (_state.value.retry == MigrationRetry.Running) return
-        _state.value = _state.value.copy(retry = MigrationRetry.Running)
-        viewModelScope.launchSafely {
-            // 화면을 떠나 취소된 것은 실패가 아님
-            val result =
-                orElseOnFailure(null) { withContext(background) { retryDeferred() } }
-            // 앱을 열 때의 후속 작업이 먼저 끝냈으면 이미 끝난 결과
-            if (result is MigrationResult.Finished || result is MigrationResult.AlreadyFinished) {
-                load()
-            } else {
-                _state.value = _state.value.copy(retry = MigrationRetry.Failed)
-            }
-        }
+        viewModelScope.launchSafely { retryDeferred() }
     }
 
-    private suspend fun load() {
-        val (report, deferred) = withContext(background) { migration.report() to (migration.state().step == MigrationStep.DEFERRED) }
-        _state.value = MigrationReportUiState(report, report?.finishedAt?.toLocalDateTime(timeZone)?.date, deferred)
+    /** 끝날 때마다 결과 파일을 다시 읽음 */
+    private suspend fun uiState(retries: DeferredRetries): MigrationReportUiState = withContext(background) {
+        val report = migration.report()
+        val deferred = migration.state().step == MigrationStep.DEFERRED
+        MigrationReportUiState(
+            report = report,
+            migratedOn = report?.finishedAt?.toLocalDateTime(timeZone)?.date,
+            deferred = deferred,
+            retry = if (deferred) retries.asRetry() else MigrationRetry.Idle
+        )
     }
+}
+
+private fun DeferredRetries.asRetry(): MigrationRetry = if (running) MigrationRetry.Running else failure?.asRetry() ?: MigrationRetry.Idle
+
+private fun MigrationResult.Failed.asRetry(): MigrationRetry {
+    val needed = neededBytes.takeIf { kind == MigrationFailureKind.NO_SPACE }
+    return needed?.let(MigrationRetry::NoSpace) ?: MigrationRetry.Failed
 }
 
 /**

@@ -52,6 +52,7 @@
     <string name="migration_retry">Tentar de novo</string>
     <string name="migration_no_space_title">Armazenamento quase cheio</string>
     <string name="migration_no_space_body">A transferência precisa de mais %1$s de espaço no dispositivo. Exclua fotos ou apps que você não usa e verifique de novo. Seu diário original não é alterado.</string>
+    <string name="migration_no_space_notice">Para transferir suas entradas anteriores, faltam %1$s de espaço. Libere espaço e abra o app de novo para continuar.</string>
     <string name="migration_check_again">Verificar de novo</string>
 
     <plurals name="migration_entries_recovered">

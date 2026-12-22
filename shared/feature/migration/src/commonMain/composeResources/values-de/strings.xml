@@ -57,6 +57,7 @@
     <string name="migration_retry">Erneut versuchen</string>
     <string name="migration_no_space_title">Zu wenig Speicher auf deinem Gerät</string>
     <string name="migration_no_space_body">Für die Übertragung brauchst du noch %1$s freien Speicher. Lösche Fotos oder Apps, die du nicht nutzt, und prüfe dann erneut. Dein ursprüngliches Tagebuch bleibt unverändert.</string>
+    <string name="migration_no_space_notice">Für deine früheren Einträge brauchst du noch %1$s freien Speicher. Gib Speicher frei und öffne die App erneut, dann geht die Übertragung weiter.</string>
     <string name="migration_check_again">Erneut prüfen</string>
 
     <!-- 관문을 지난 뒤 한 번 알림 -->

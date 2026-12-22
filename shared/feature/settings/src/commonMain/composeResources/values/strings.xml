@@ -156,6 +156,7 @@
     <string name="migration_deferred_title">Your earlier entries haven't been transferred yet</string>
     <string name="migration_deferred_body">Try again to add them. Entries you've written since are kept.</string>
     <string name="migration_deferred_failed">Couldn't transfer them this time either. We'll try again after the next app update.</string>
+    <string name="migration_deferred_no_space">You need %1$s more space to transfer them. Free up space on this device and try again.</string>
     <string name="migration_deferred_retry">Try again</string>
     <string name="migration_deferred_running">Transferring</string>
     <string name="settings_backup">Backup and restore</string>

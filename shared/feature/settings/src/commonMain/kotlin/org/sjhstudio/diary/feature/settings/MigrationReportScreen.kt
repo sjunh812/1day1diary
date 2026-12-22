@@ -23,9 +23,11 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
+import org.sjhstudio.diary.core.ui.sizeText
 import org.sjhstudio.diary.feature.settings.resources.Res
 import org.sjhstudio.diary.feature.settings.resources.migration_deferred_body
 import org.sjhstudio.diary.feature.settings.resources.migration_deferred_failed
+import org.sjhstudio.diary.feature.settings.resources.migration_deferred_no_space
 import org.sjhstudio.diary.feature.settings.resources.migration_deferred_retry
 import org.sjhstudio.diary.feature.settings.resources.migration_deferred_running
 import org.sjhstudio.diary.feature.settings.resources.migration_deferred_title
@@ -68,13 +70,14 @@ fun MigrationReportScreen(
                     icon = DiaryIcons.Info,
                     title = stringResource(Res.string.migration_deferred_title),
                     body =
-                        stringResource(
-                            if (state.retry == MigrationRetry.Failed) {
-                                Res.string.migration_deferred_failed
-                            } else {
-                                Res.string.migration_deferred_body
-                            }
-                        ),
+                        when (val retry = state.retry) {
+                            MigrationRetry.Failed -> stringResource(Res.string.migration_deferred_failed)
+
+                            is MigrationRetry.NoSpace ->
+                                stringResource(Res.string.migration_deferred_no_space, sizeText(retry.neededBytes))
+
+                            else -> stringResource(Res.string.migration_deferred_body)
+                        },
                     modifier = Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x4),
                     actionLabel =
                         stringResource(

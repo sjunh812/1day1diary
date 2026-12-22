@@ -80,7 +80,7 @@ class MigrationViewModel(
     private val migration: LegacyMigration,
     /**
      * 이전이 끝난 기기의 후속 작업(`MigrationFollowUp.run`)
-     * 관문을 지난 뒤 한 번만 부름
+     * 관문을 지난 뒤 한 번 부르고, 공간이 부족해 멈췄으면 앱으로 돌아올 때 다시 부름
      */
     private val followUp: suspend () -> FollowUpResult,
     /**
@@ -94,7 +94,8 @@ class MigrationViewModel(
 
     private val _notices = Channel<MigrationNotice>(Channel.BUFFERED)
     val notices: Flow<MigrationNotice> = _notices.receiveAsFlow()
-    private var followedUp = false
+    private var followUpDue = true
+    private var toldNoSpace = false
     private var running: Job? = null
 
     init {
@@ -135,10 +136,19 @@ class MigrationViewModel(
      */
     fun acknowledgeResult() = pass()
 
+    /** 앱으로 돌아올 때. 공간을 비우고 왔으면 앱을 껐다 켜지 않아도 이어서 옮김 */
+    fun resumed() {
+        if (_state.value == MigrationUiState.Passed) followUpIfDue()
+    }
+
     private fun pass() {
         _state.value = MigrationUiState.Passed
-        if (followedUp) return
-        followedUp = true
+        followUpIfDue()
+    }
+
+    private fun followUpIfDue() {
+        if (!followUpDue) return
+        followUpDue = false
         viewModelScope.launchSafely {
             // 후속 작업이 실패해도 일기 쓰기·읽기는 막지 않음
             // 다음에 앱을 열 때 다시 봄
@@ -146,8 +156,16 @@ class MigrationViewModel(
                 orElseOnFailure(null) { withContext(background) { followUp() } } ?: return@launchSafely
             if (result.entriesRecovered > 0) _notices.send(MigrationNotice.EntriesRecovered(result.entriesRecovered))
             if (result.photosFound > 0) _notices.send(MigrationNotice.PhotosFound(result.photosFound))
-            if (result.bytesShort > 0) _notices.send(MigrationNotice.NoSpace(result.bytesShort))
+            if (result.bytesShort > 0) tellNoSpace(result.bytesShort)
         }
+    }
+
+    /** 돌아올 때마다 다시 보되 안내는 앱을 켠 동안 한 번만 */
+    private suspend fun tellNoSpace(bytesShort: Long) {
+        followUpDue = true
+        if (toldNoSpace) return
+        toldNoSpace = true
+        _notices.send(MigrationNotice.NoSpace(bytesShort))
     }
 
     private fun start() {

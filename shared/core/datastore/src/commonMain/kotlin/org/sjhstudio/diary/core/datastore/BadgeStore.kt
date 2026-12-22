@@ -5,13 +5,17 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import org.sjhstudio.diary.core.model.badge.BadgeProgress
 import org.sjhstudio.diary.core.model.badge.BadgeState
+import org.sjhstudio.diary.core.model.badge.BadgeView
 import org.sjhstudio.diary.core.model.badge.SEARCH_DAYS_KEPT
 import org.sjhstudio.diary.core.model.badge.merge
 import org.sjhstudio.diary.core.model.badge.mergeAchieved
@@ -21,10 +25,11 @@ import org.sjhstudio.diary.core.model.badge.mergeAchieved
  * 받은 배지는 `id|날짜,날짜` 한 줄씩. 모르는 id는 그대로 두고 읽지 못하는 날짜는 건너뜀
  */
 @Suppress("TooManyFunctions") // 받은 배지·진행 기록을 한 파일에 둠
-class BadgeStore(dataStore: DataStore<Preferences>) {
+class BadgeStore(dataStore: DataStore<Preferences>, hintHistory: DataStore<Preferences>) {
+    private val hints = OverlaidPreferences(hintHistory)
     private val store = OverlaidPreferences(dataStore)
 
-    val state: Flow<BadgeState> = store.data.map { it.toState() }
+    val state: Flow<BadgeState> = store.data.map { it.toState() }.distinctUntilChanged()
 
     suspend fun current(): BadgeState = state.first()
 
@@ -44,6 +49,32 @@ class BadgeStore(dataStore: DataStore<Preferences>) {
 
     /** 배지 모음을 엶. 배지마다의 새 표시는 상세를 열 때까지 남김 */
     suspend fun noticed() = store.edit { prefs -> prefs[NOTICED] = prefs[FRESH].orEmpty() }
+
+    /** 안내 이력은 기기에만 두고 백업과 복원에서 제외 */
+    suspend fun eligibleHint(candidates: List<BadgeView>, since: Instant): BadgeView? {
+        val prefs = hints.data.first()
+        val previous = prefs[PREVIOUS_HINT]
+        if (previous != null && previous > since.toEpochMilliseconds()) return null
+        val shown = prefs[SHOWN_HINTS].orEmpty()
+        return candidates.firstOrNull { it.hintKey() !in shown }
+    }
+
+    /** 같은 단계가 다시 그려지거나 저장을 재시도해도 한 번만 셈 */
+    suspend fun hintShown(view: BadgeView, now: Instant) {
+        val key = view.hintKey()
+        hints.edit { prefs ->
+            val shown = prefs[SHOWN_HINTS].orEmpty()
+            if (key !in shown) {
+                prefs[SHOWN_HINTS] = shown + key
+                val time = now.toEpochMilliseconds()
+                val last = prefs[LAST_HINT]
+                if (last != null) prefs[PREVIOUS_HINT] = minOf(last, time)
+                prefs[LAST_HINT] = maxOf(last ?: time, time)
+            }
+        }
+    }
+
+    private fun BadgeView.hintKey(): String = badge.id + SEPARATOR + goal
 
     suspend fun retroDone() = store.edit { it[RETRO_DONE] = true }
 
@@ -126,6 +157,9 @@ class BadgeStore(dataStore: DataStore<Preferences>) {
         val EARNED = stringSetPreferencesKey("earned")
         val FRESH = stringSetPreferencesKey("fresh")
         val NOTICED = stringSetPreferencesKey("noticed")
+        val SHOWN_HINTS = stringSetPreferencesKey("shown_hints")
+        val LAST_HINT = longPreferencesKey("last_hint_ms")
+        val PREVIOUS_HINT = longPreferencesKey("previous_hint_ms")
         val RETRO_DONE = booleanPreferencesKey("retro_done")
         val PAST_PENDING = booleanPreferencesKey("past_pending")
         val SEARCH_DAYS = stringSetPreferencesKey("search_open_days")

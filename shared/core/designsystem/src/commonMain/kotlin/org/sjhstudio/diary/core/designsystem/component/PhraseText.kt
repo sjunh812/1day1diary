@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
  * 그릴 때만 한글 글자 사이에 붙임 글자를 넣어 낱말 단위로 줄을 바꾸고, 화면 읽기와 시험에는 원래 글을 줌
  * 사용자가 쓴 일기 글에는 쓰지 않음(안내 문구 전용)
  * 화면 읽기 정보를 이 글로 바꿔 써서 제목·알림 같은 의미 정보는 [modifier] 대신 [semantics]로 줌
+ * [allowBreakBeforeCount]는 좁은 칸에서 숫자와 단위를 함께 다음 줄로 보낼 수 있게 함
  * [autoSize]는 자리가 정해진 한 줄 글이 넘칠 때 글자를 줄임
  */
 @Composable
@@ -31,8 +32,14 @@ fun PhraseText(
     overflow: TextOverflow = TextOverflow.Clip,
     semantics: SemanticsPropertyReceiver.() -> Unit = {},
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
-    autoSize: TextAutoSize? = null
-) = PhraseText(AnnotatedString(text), style, modifier, maxLines, minLines, overflow, semantics, onTextLayout, autoSize)
+    autoSize: TextAutoSize? = null,
+    allowBreakBeforeCount: Boolean = false
+) = PhraseText(
+    AnnotatedString(
+        text
+    ),
+    style, modifier, maxLines, minLines, overflow, semantics, onTextLayout, autoSize, allowBreakBeforeCount
+)
 
 /** 강조한 낱말이 있는 [PhraseText]. 글자 꾸밈과 문단 꾸밈만 옮김 */
 @Composable
@@ -45,10 +52,11 @@ fun PhraseText(
     overflow: TextOverflow = TextOverflow.Clip,
     semantics: SemanticsPropertyReceiver.() -> Unit = {},
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
-    autoSize: TextAutoSize? = null
+    autoSize: TextAutoSize? = null,
+    allowBreakBeforeCount: Boolean = false
 ) {
     BasicText(
-        remember(text) { keepWords(text) },
+        remember(text, allowBreakBeforeCount) { keepWords(text, allowBreakBeforeCount) },
         modifier.clearAndSetSemantics {
             this.text = text
             semantics()

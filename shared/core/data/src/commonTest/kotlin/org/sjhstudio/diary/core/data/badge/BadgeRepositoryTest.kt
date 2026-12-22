@@ -5,6 +5,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
@@ -50,7 +51,8 @@ class BadgeRepositoryTest {
     private val clock = TestClock(today.atStartOfDayIn(TimeZone.UTC) + 12.hours)
     private val db = memoryDatabase()
     private val prefs = InMemoryDataStore(emptyPreferences())
-    private val store = BadgeStore(prefs)
+    private val hints = InMemoryDataStore(emptyPreferences())
+    private val store = BadgeStore(prefs, hints)
 
     private val inUse = MutableStateFlow(emptySet<Badge>())
 
@@ -63,8 +65,40 @@ class BadgeRepositoryTest {
         region = { region },
         inUse = inUse,
         scope = backgroundScope,
-        compute = StandardTestDispatcher(testScheduler)
+        compute = StandardTestDispatcher(testScheduler),
+        clock = clock
     )
+
+    @Test
+    fun failed_hint_write_is_remembered_until_next_launch_and_does_not_change_backup() = runTest {
+        val repo = repo()
+        write(0, 1, 2, 3, 4, 5, 6, 7)
+        repo.recount()
+        val before = repo.backup()
+        val entry = repo.book.filterNotNull().first().nearby.single()
+        assertEquals(entry, repo.eligibleHint(listOf(entry)))
+        hints.failWrites = true
+        repo.hintShown(entry)
+        assertNull(repo.eligibleHint(listOf(entry)))
+        assertEquals(before, repo.backup())
+    }
+
+    @Test
+    fun a_third_hint_waits_until_the_first_is_exactly_a_week_old() = runTest {
+        db.seed(*Array(9) { entry("d$it", favorite = true, placeName = "장소 $it") })
+        val repo = repo()
+        repo.recount()
+        val candidates = repo.book.filterNotNull().first().nearby
+        assertEquals(listOf(Badge.FAVORITES, Badge.PLACES, Badge.ENTRY_COUNT), candidates.map { it.badge })
+        val before = repo.backup()
+        repo.hintShown(candidates.first())
+        repo.hintShown(candidates[1])
+        clock.advance(168.hours - 1.seconds)
+        assertNull(repo.eligibleHint(candidates))
+        clock.advance(1.seconds)
+        assertEquals(candidates.last(), repo.eligibleHint(candidates))
+        assertEquals(before, repo.backup())
+    }
 
     @AfterTest
     fun tearDown() {

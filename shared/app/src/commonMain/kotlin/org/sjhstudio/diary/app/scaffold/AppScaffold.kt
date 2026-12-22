@@ -296,7 +296,8 @@ fun AppScaffold(
             shell::saved,
             shell::restoreTrashed,
             adRemoval::open,
-            shell.streakNews::openSheet
+            shell.streakNews::openSheet,
+            shell.badgeHints
         )
     }
     AdRemovalSheets(adRemoval)
@@ -370,6 +371,12 @@ fun AppScaffold(
     // 광고를 볼 사람이 홈에 처음 오면 앱 추적 허용(iOS)을 물음. 새 기능 시트·광고 안내가 떠 있지 않을 때만
     val showAds by shell.showAds.collectAsStateWithLifecycle()
     val homeClear = homeInFront && !introPending && !otherSheet
+    val hint by shell.badgeHints.hint.collectAsStateWithLifecycle()
+    val promptPending = homeTop != HomeTop.Empty || introPending || otherSheet
+    val hintBlocked = promptPending || nav.tab != HomeKey || badgeToasts.isNotEmpty()
+    LaunchedEffect(hint, hintBlocked) {
+        if (hintBlocked) shell.badgeHints.clear()
+    }
     if (showAds && homeClear) LaunchedEffect(shell) { shell.homeReady() }
     // 저장 없이 닿은 기념일(미래 일기, 복원)은 홈을 열 때 카드
     // 잠금으로 앱 틀이 빠지면 홈도 가려진 것. 풀린 뒤 다시 찾게
@@ -626,7 +633,8 @@ private class ShellActions(
     val onSave: (entryId: String) -> Unit,
     val onRestore: (String) -> Unit,
     val onAdClose: () -> Unit,
-    val onStreak: () -> Unit
+    val onStreak: () -> Unit,
+    val badgeHints: HomeBadgeHints
 )
 
 /** 토스트는 탭과 레일 위, 화면 아래쪽에 뜸(`docs/design.md` 토스트) */
@@ -749,7 +757,13 @@ private fun Content(
                 entry<HomeKey>(metadata = ListPane + tabRoot(HomeKey)) {
                     val top by koinInject<HomeTopState>().top.collectAsStateWithLifecycle()
                     // 홈에서 여는 설정 화면은 홈 위에 밀어 엶. 탭을 바꾸면 밀기 없이 바뀌고 뒤로 가기가 홈으로 오지 않음
+                    val hint by shell.badgeHints.hint.collectAsStateWithLifecycle()
+                    val onHome = nav.tab == HomeKey && (nav.top == HomeKey || (splitWindow && nav.top is EntryDetailKey))
                     HomeRoute(
+                        badgeHint = hint.takeIf { onHome && !sheetOver },
+                        onShowHint = shell.badgeHints::shown,
+                        onDismissHint = shell.badgeHints::clear,
+                        onOpenHint = { nav.push(BadgeDetailKey(it)) },
                         onStreakChip = shell.onStreak,
                         backupLine = {
                             BackupStatusLine(onOpen = { nav.push(BackupSettingsKey) })

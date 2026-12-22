@@ -26,6 +26,7 @@ import org.sjhstudio.diary.app.font.ChosenFontDownload
 import org.sjhstudio.diary.app.lock.LockController
 import org.sjhstudio.diary.app.maintenance.DiaryCleanup
 import org.sjhstudio.diary.app.navigation.AppLaunch
+import org.sjhstudio.diary.app.scaffold.BadgeHintEvents
 import org.sjhstudio.diary.app.scaffold.HomeTopState
 import org.sjhstudio.diary.app.scaffold.appLocked
 import org.sjhstudio.diary.app.scaffold.appShellModule
@@ -303,7 +304,7 @@ private val streakModule =
 /** 배지. 받은 배지는 기기 파일, 판정은 일기 DB로 */
 private val badgeModule =
     module {
-        single { BadgeStore(get<DataStoreFactory>().badges()) }
+        single { get<DataStoreFactory>().let { BadgeStore(it.badges(), it.badgeHints()) } }
         single<BadgeRepository> {
             DefaultBadgeRepository(
                 db = lazy { get<DiaryDatabase>() },
@@ -345,7 +346,11 @@ private val diaryDataModule =
         // 개발 빌드가 요금제를 바꿔 끼울 수 있게 부를 때마다 찾음
         single<DraftRepository> {
             val koin = getKoin()
-            DefaultDraftRepository(get(), get(), photoLimit = { koin.get<PlanRepository>().awaitConfirmed().photoLimit })
+            get<BadgeHintEvents>().drafts(
+                DefaultDraftRepository(get(), get(), photoLimit = {
+                    koin.get<PlanRepository>().awaitConfirmed().photoLimit
+                })
+            )
         }
         single<StatsRepository> { DefaultStatsRepository(get()) }
         single<TrashRepository> { DefaultTrashRepository(get(), get<AppFiles>().mediaDirectory.toPath()) }
@@ -361,7 +366,7 @@ private val diaryDataModule =
             )
         }
         single { DiaryCleanup(get(), get(), keepPhotos = { get<LegacyMigration>().keepsPhotoCopies() }) }
-        single<EntryRepository> { DefaultEntryRepository(get(), get<AppFiles>().mediaDirectory.toPath()) }
+        single<EntryRepository> { get<BadgeHintEvents>().entries(DefaultEntryRepository(get(), get<AppFiles>().mediaDirectory.toPath())) }
         single { WriteMediaPath { name -> (get<AppFiles>().mediaDirectory.toPath() / name).toString() } }
         // 이전이 끝난 기기의 후속 작업
         // 일기 DB는 이전이 끝난 뒤에만 꺼냄

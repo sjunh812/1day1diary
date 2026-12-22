@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="home_badge_photos">写真付きの日記が%1$s件になりました</string>
+    <string name="home_badge_photos_one">あと1件でバッジがもらえます</string>
+    <string name="home_badge_photos_two">あと2件でバッジがもらえます</string>
+    <string name="home_badge_favorites">お気に入りの日記が%1$s件になりました</string>
+    <string name="home_badge_favorites_one">あと1件でバッジがもらえます</string>
+    <string name="home_badge_favorites_two">あと2件でバッジがもらえます</string>
+    <string name="home_badge_places">%1$sか所を記録しました</string>
+    <string name="home_badge_places_one">あと1か所でバッジがもらえます</string>
+    <string name="home_badge_places_two">あと2か所でバッジがもらえます</string>
+    <string name="home_badge_entries">日記を%1$s件書きました</string>
+    <string name="home_badge_entries_one">あと1件で%1$s件のバッジがもらえます</string>
+    <string name="home_badge_entries_two">あと2件で%1$s件のバッジがもらえます</string>
     <string name="home_favorites_only">お気に入りのみ</string>
     <string name="home_favorites_empty">お気に入りの日記はありません</string>
     <string name="home_favorites_show_all">すべての日記を見る</string>

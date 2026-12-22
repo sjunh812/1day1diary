@@ -24,7 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -140,6 +143,8 @@ private fun BadgeGrid(
     // 칸마다 만들지 않게 격자에서 한 번
     val formats = CellFormats(rememberDiaryDateFormat(), rememberDiaryCountFormat())
     val groups = remember(book.badges) { book.badges.groupBy { it.badge.group } }
+    val nearby = remember(book.badges) { book.nearby }
+    var showNearby by rememberSaveable { mutableStateOf(false) }
     val start = remember(groups, initialBadge) { badgeGridStart(groups, initialBadge) }
     val grid = rememberLazyGridState(initialFirstVisibleItemIndex = start)
     DiaryPageEdge(grid)
@@ -150,7 +155,12 @@ private fun BadgeGrid(
             modifier = Modifier.fillMaxSize(),
             contentPadding = diaryPageContentPadding(top, horizontal = gutter, bottom = DiarySpacing.x6)
         ) {
-            item(key = "heading", span = { GridItemSpan(maxLineSpan) }, contentType = "heading") { Heading(book) }
+            item(key = "heading", span = { GridItemSpan(maxLineSpan) }, contentType = "heading") {
+                Column {
+                    Heading(book)
+                    if (nearby.isNotEmpty()) NearbyBadgeCard(nearby) { showNearby = true }
+                }
+            }
             BadgeGroup.entries.forEachIndexed { index, group ->
                 // 숨은 배지까지 내려야 보이지 않게 계절 다음에 둠. 광고가 없으면 여백도 없게 묶음 제목과 한 칸
                 val adAbove = BadgeGroup.entries.getOrNull(index - 1) == BadgeGroup.SEASON
@@ -166,6 +176,9 @@ private fun BadgeGrid(
                 endAdSlot(Modifier.padding(top = DiaryBadgeSize.groupGap - DiaryBadgeSize.cellBottom))
             }
         }
+    }
+    if (showNearby) {
+        NearbyBadgeSheet(nearby, onDismiss = { showNearby = false }, onOpen = onOpen)
     }
 }
 

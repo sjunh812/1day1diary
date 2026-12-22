@@ -29,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -70,6 +72,8 @@ import org.sjhstudio.diary.core.model.ContextTip
 import org.sjhstudio.diary.core.model.ListStyle
 import org.sjhstudio.diary.core.model.MonthCount
 import org.sjhstudio.diary.core.model.PreviewLength
+import org.sjhstudio.diary.core.model.badge.Badge
+import org.sjhstudio.diary.core.model.badge.BadgeView
 import org.sjhstudio.diary.core.model.monthAt
 import org.sjhstudio.diary.core.model.richtext.PreviewText
 import org.sjhstudio.diary.core.ui.ContextTipBar
@@ -131,7 +135,11 @@ fun HomeRoute(
     listTop: @Composable (listRead: Boolean) -> Unit = {},
     adSlot: @Composable (Int, Modifier) -> Unit = { _, _ -> },
     onListStyle: (() -> Unit)? = null,
-    onStreakChip: () -> Unit = {}
+    onStreakChip: () -> Unit = {},
+    badgeHint: BadgeView? = null,
+    onShowHint: (BadgeView) -> Unit = {},
+    onDismissHint: () -> Unit = {},
+    onOpenHint: (Badge) -> Unit = {}
 ) {
     val viewModel = koinViewModel<HomeViewModel>()
     val chip by viewModel.chip.collectAsStateWithLifecycle()
@@ -177,7 +185,7 @@ fun HomeRoute(
     val today = rememberToday()
     var picking by rememberSaveable { mutableStateOf(false) }
     // 스크롤마다 다시 그리지 않게 맨 위 줄의 달이 바뀔 때만 값이 바뀜
-    val shown by remember(rows, list, grid, monthCounts, today, favoritesOnly) {
+    val shown by remember(rows, list, grid, style, monthCounts, today, favoritesOnly) {
         derivedStateOf {
             if (style == ListStyle.PHOTO_GRID) {
                 pickedGridMonth?.let { return@derivedStateOf YearMonth.parse(it) }
@@ -189,6 +197,32 @@ fun HomeRoute(
             val counts = monthCounts ?: emptyList<MonthCount>().takeIf { rows.loadState.refresh !is LoadState.Loading }
             shownMonth(loaded, counts, position, today)
         }
+    }
+    val tip = rememberFirstOpenTip(
+        if (onListStyle == null || previewLength == null || fullPreviewKept == null) {
+            emptyList()
+        } else {
+            buildList {
+                // 사진 격자는 본문 길이를 따르지 않음
+                if (style != ListStyle.PHOTO_GRID) {
+                    // 팁이 미뤄진 사이 길이를 직접 골랐으면 "예전처럼 전체"가 사실이 아님
+                    if (fullPreviewKept == true) add(ContextTip.HOME_FULL_PREVIEW_KEPT)
+                    if (previewLength != PreviewLength.FULL) add(ContextTip.HOME_FULL_PREVIEW)
+                }
+                // 목록 보기가 설정 안에만 있어 처음 한 번 알림. 일기가 생기고 아직 기본 피드일 때만
+                if (style == ListStyle.FEED && rows.entryCount >= LIST_STYLE_TIP_AFTER) add(ContextTip.HOME_LIST_STYLE)
+            }
+        }
+    )
+    val atTop by remember(list, grid, style) {
+        derivedStateOf { if (style == ListStyle.PHOTO_GRID) grid.firstVisibleItemIndex == 0 else list.firstVisibleItemIndex == 0 }
+    }
+    val preferencesReady = previewLength != null && fullPreviewKept != null
+    val listReady = shown != null && preferencesReady && rows.loadState.refresh !is LoadState.Loading
+    val currentMonth = atTop && !favoritesOnly && !picking && shown == today.yearMonth
+    val hintAllowed = currentMonth && tip == null && onListStyle != null && preferencesReady && rows.entryCount > 0
+    LaunchedEffect(badgeHint, hintAllowed, listReady, onDismissHint) {
+        if (!hintAllowed && listReady) onDismissHint()
     }
     HomeScreen(
         // 맨 위 달을 알기 전에는 자리만 둠. 오늘 달을 먼저 보였다가 바꾸지 않게
@@ -223,25 +257,24 @@ fun HomeRoute(
             // 자리는 늘 두어 카드가 닫히고 팁이 생길 때도 처음 그리기로 보지 않고 같은 움직임을 씀
             // 설정을 읽기 전에는 팁을 고르지 않음. 다른 팁이 먼저 그날의 팁으로 적힘
             HomeTip(
+                currentTip = tip,
                 listRead = listRead,
-                candidates =
-                    if (onListStyle == null || previewLength == null || fullPreviewKept == null) {
-                        emptyList()
-                    } else {
-                        buildList {
-                            // 사진 격자는 본문 길이를 따르지 않음
-                            if (style != ListStyle.PHOTO_GRID) {
-                                // 팁이 미뤄진 사이 길이를 직접 골랐으면 "예전처럼 전체"가 사실이 아님
-                                if (fullPreviewKept == true) add(ContextTip.HOME_FULL_PREVIEW_KEPT)
-                                if (previewLength != PreviewLength.FULL) add(ContextTip.HOME_FULL_PREVIEW)
-                            }
-                            // 목록 보기가 설정 안에만 있어 처음 한 번 알림. 일기가 생기고 아직 기본 피드일 때만
-                            if (style == ListStyle.FEED && rows.entryCount >= LIST_STYLE_TIP_AFTER) add(ContextTip.HOME_LIST_STYLE)
-                        }
-                    },
                 onListStyle = onListStyle ?: {},
                 onLength = viewModel::setPreviewLength
             )
+            if (badgeHint != null && hintAllowed) {
+                HomeBadgeHint(
+                    badgeHint,
+                    onOpen = {
+                        onDismissHint()
+                        onOpenHint(badgeHint.badge)
+                    },
+                    onDismiss = onDismissHint,
+                    modifier = Modifier.onGloballyPositioned { layout ->
+                        if (!layout.boundsInWindow().isEmpty) onShowHint(badgeHint)
+                    }
+                )
+            }
         },
         adSlot = adSlot
     )
@@ -580,10 +613,10 @@ internal class ClippedFlag(var value: Boolean = false)
  * 옛 설정 이음 > 전체 보기 > 목록 보기 순서
  */
 @Composable
-private fun HomeTip(candidates: List<ContextTip>, listRead: Boolean, onListStyle: () -> Unit, onLength: (PreviewLength) -> Unit) {
+private fun HomeTip(currentTip: ContextTip?, listRead: Boolean, onListStyle: () -> Unit, onLength: (PreviewLength) -> Unit) {
     val modifier = Modifier.padding(top = DiarySpacing.x2, bottom = DiarySpacing.x3)
     // 목록을 읽기 전에 고른 팁은 목록과 함께 처음 정해지는 것이라 움직이지 않음
-    DiaryDismissSlot(TipSlot(rememberFirstOpenTip(candidates), listRead), key = { it.tip }, known = { it.listRead }) { slot ->
+    DiaryDismissSlot(TipSlot(currentTip, listRead), key = { it.tip }, known = { it.listRead }) { slot ->
         when (val tip = slot.tip) {
             ContextTip.HOME_FULL_PREVIEW_KEPT ->
                 ContextTipBar(

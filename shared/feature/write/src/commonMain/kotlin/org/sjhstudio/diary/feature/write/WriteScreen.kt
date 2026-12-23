@@ -896,9 +896,7 @@ private fun Editor(
                             down.consume()
                             val up = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
                             up.consume()
-                            val cursor = state.selection
                             state.applyEdit(Checklist.toggle(state.toText(), start))
-                            state.selection = cursor
                         }
                     },
             textStyle = style.copy(color = colors.textPrimary),
@@ -926,13 +924,24 @@ private val WriteFailure.message: StringResource
             WriteFailure.CLOSE -> Res.string.write_close_failed
         }
 
-internal fun RichTextState.applyEdit(edit: ChecklistEdit) {
-    when {
-        edit.start == edit.end -> addTextAtIndex(edit.start, edit.text)
-        edit.text.isEmpty() -> removeTextRange(TextRange(edit.start, edit.end))
-        else -> replaceTextRange(TextRange(edit.start, edit.end), edit.text)
+internal fun RichTextState.applyEdit(edit: ChecklistEdit) = applyEdits(listOf(edit))
+
+/** 뒤에서부터 온 [edits]로 글을 바꿈. 커서와 고른 범위는 같은 글을 가리키게 옮김 */
+internal fun RichTextState.applyEdits(edits: List<ChecklistEdit>) {
+    if (edits.isEmpty()) return
+    val picked = selection
+    // 고른 채로 그 안을 바꾸면 라이브러리가 고른 글 전체를 첫 글자의 서식으로 맞춤
+    if (!picked.collapsed) selection = TextRange(edits.first().start)
+    for (edit in edits) {
+        when {
+            edit.start == edit.end -> addTextAtIndex(edit.start, edit.text)
+            edit.text.isEmpty() -> removeTextRange(TextRange(edit.start, edit.end))
+            else -> replaceTextRange(TextRange(edit.start, edit.end), edit.text)
+        }
     }
     normalize()
+    val moved = edits.fold(picked) { at, edit -> TextRange(edit.shifted(at.start), edit.shifted(at.end)) }
+    if (selection != moved) selection = moved
 }
 
 /** 칩 줄 아래 자동 입력 팁. 처음 알리기와 권한 꺼짐은 함께 뜨지 않음 */

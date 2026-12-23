@@ -66,6 +66,107 @@ class ListLineBreakTest {
         assertEquals(listOf("• 오늘가", "• 나", "• 다라", "비가 왔다"), state.toText().lines())
     }
 
+    /** 커서가 글머리 기호 앞이나 가운데에 있어도 줄바꿈이 다른 글자를 지우지 않음 */
+    @Test
+    fun enter_at_any_caret_position_keeps_every_letter() {
+        val bodies =
+            listOf(
+                "<ul><li></li><li>한글입니다</li></ul>",
+                "<p>앞</p><ul><li>첫째</li><li></li><li>둘째</li></ul>",
+                "<p>앞</p><ul><li></li><li>둘째</li></ul><p>끝</p>",
+                "<ul><li>첫째</li><li><b>둘</b>째</li></ul>"
+            )
+        for (body in bodies) {
+            for (fixKeyboard in listOf(false, true)) {
+                var at = 0
+                while (true) {
+                    val state = RichTextState().apply { loadBody(bodyToEditor(body), 0, writing = false) }
+                    val input = EditorInput(state, fixKeyboard) { it() }
+                    val before = state.textFieldValue
+                    if (at > before.text.length) break
+                    input.apply(before.copy(selection = TextRange(at)))
+                    val text = before.text.substring(0, at) + "\n" + before.text.substring(at)
+                    input.apply(TextFieldValue(text, TextRange(at + 1)))
+
+                    val letters = state.annotatedString.text.filter { it.isLetter() }
+                    assertEquals(before.text.filter { it.isLetter() }, letters, "$body $at")
+                    assertTrue(linked(state))
+                    at++
+                }
+            }
+        }
+    }
+
+    private fun EditorInput.type(state: RichTextState, letters: String) {
+        for (letter in letters) {
+            val old = state.textFieldValue
+            val at = old.selection.min
+            apply(TextFieldValue(old.text.substring(0, at) + letter + old.text.substring(at), TextRange(at + 1)))
+        }
+    }
+
+    /** 목록 가운데 빈 줄에서 줄을 바꾸면 목록만 끝나고, 이어 쓴 글은 그 줄에 들어감 */
+    @Test
+    fun enter_on_an_empty_bullet_keeps_writing_on_that_line() {
+        for (below in listOf(
+            "<ul><li></li><li>나</li></ul>",
+            "<ul><li></li></ul><p>나</p>",
+            "<ul><li></li></ul><p></p><p>나</p>",
+            "<ul><li></li></ul>"
+        )) {
+            val body = "<ul><li>가</li></ul>$below"
+            for (fixKeyboard in listOf(false, true)) {
+                fun opened() = RichTextState().apply { loadBody(bodyToEditor(body), 0, writing = false) }
+                val bullet = opened().richParagraphList[1].type.startRichSpan.textRange
+                for (at in bullet.min..bullet.max) {
+                    val state = opened()
+                    val input = EditorInput(state, fixKeyboard) { it() }
+                    val lines = state.toText().lines()
+                    input.apply(state.textFieldValue.copy(selection = TextRange(at)))
+                    input.type(state, "\n다라")
+
+                    assertEquals(lines.toMutableList().apply { set(1, "다라") }, state.toText().lines(), "$body $at $fixKeyboard")
+                    assertTrue(linked(state))
+                }
+            }
+        }
+    }
+
+    /** 커서가 글머리 기호 앞이나 가운데에 있어도 친 글자가 모두 남고 다른 글자를 지우지 않음 */
+    @Test
+    fun letters_typed_at_any_caret_position_are_all_kept() {
+        for (body in listOf("<p>앞</p><ul><li>첫째</li><li></li><li>둘째</li></ul>", "<ul><li></li><li><b>둘</b>째</li></ul><p>끝</p>")) {
+            for (fixKeyboard in listOf(false, true)) {
+                val length = RichTextState().apply { loadBody(bodyToEditor(body), 0, writing = false) }.textFieldValue.text.length
+                for (at in 0..length) {
+                    val state = RichTextState().apply { loadBody(bodyToEditor(body), 0, writing = false) }
+                    val input = EditorInput(state, fixKeyboard) { it() }
+                    val before = state.textFieldValue.text.filter { it.isLetter() }
+                    input.apply(state.textFieldValue.copy(selection = TextRange(at)))
+                    input.type(state, "xyz")
+
+                    val letters = state.annotatedString.text.filter { it.isLetter() }
+                    assertEquals(before, letters.filterNot { it in "xyz" }, "$body $at $fixKeyboard")
+                    assertEquals("xyz", letters.filter { it in "xyz" }, "$body $at $fixKeyboard")
+                }
+            }
+        }
+    }
+
+    /** 라이트·다크가 바뀌면 같은 편집기에 본문을 다시 넣음. 그 뒤에도 커서 자리에서 줄이 바뀜 */
+    @Test
+    fun enter_breaks_at_the_caret_after_the_body_is_put_back() {
+        for ((at, expected) in listOf(1 to "앞 줄 • ", 2 to "앞줄  • ")) {
+            val state = RichTextState()
+            repeat(2) { state.loadBody("<p>앞줄</p><ul><li></li></ul>", at, writing = true) }
+            val text = state.textFieldValue.text
+            state.input(TextFieldValue(text.substring(0, at) + "\n" + text.substring(at), TextRange(at + 1)))
+
+            assertEquals(expected, state.annotatedString.text)
+            assertEquals(at + 1, state.selection.min)
+        }
+    }
+
     /** 저장하고 다시 열기를 거듭해도 줄·서식이 늘거나 줄지 않음 */
     @Test
     fun reopeningAgainKeepsEveryLineAndStyle() {

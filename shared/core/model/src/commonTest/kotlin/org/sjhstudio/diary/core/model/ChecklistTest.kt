@@ -87,17 +87,19 @@ class ChecklistTest {
 
         val add = Checklist.toggleLines(text, start, end)
         val added = text.apply(add)
-        assertEquals("유\n$open 달걀", added.substring(ChecklistEdit.shifted(start, add), ChecklistEdit.shifted(end, add)))
+        assertEquals("유\n$open 달걀", added.substring(add.shifted(start), add.shifted(end)))
 
         val remove = Checklist.toggleLines(added, added.indexOf("우유"), added.length)
         val removed = added.apply(remove)
         assertEquals(
             "우유\n달걀",
-            removed.substring(ChecklistEdit.shifted(added.indexOf("우유"), remove), ChecklistEdit.shifted(added.length, remove))
+            removed.substring(remove.shifted(added.indexOf("우유")), remove.shifted(added.length))
         )
         // 표시 안에 있던 자리는 줄 맨 앞으로
-        assertEquals(removed.indexOf("우유"), ChecklistEdit.shifted(added.indexOf("우유") - 1, remove))
+        assertEquals(removed.indexOf("우유"), remove.shifted(added.indexOf("우유") - 1))
     }
+
+    private fun List<ChecklistEdit>.shifted(index: Int) = fold(index) { at, edit -> edit.shifted(at) }
 
     /** 첫 줄만 항목이면 켜짐이 아님. 누르면 표시가 생겨 Plus 확인을 거쳐야 함 */
     @Test

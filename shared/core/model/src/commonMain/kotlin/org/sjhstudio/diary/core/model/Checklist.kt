@@ -4,18 +4,14 @@ package org.sjhstudio.diary.core.model
 data class ChecklistEdit(val start: Int, val end: Int, val text: String) {
     override fun toString(): String = "ChecklistEdit"
 
-    companion object {
-        /**
-         * [edits]를 차례로 고친 뒤의 [index] 자리. 고르던 범위가 표시를 넣고 빼도 같은 글을 가리키게 함
-         * 줄 맨 앞에 표시를 넣으면 그 뒤로 밀고, 빼는 표시 안에 있던 자리는 줄 맨 앞으로 옮김
-         */
-        fun shifted(index: Int, edits: List<ChecklistEdit>): Int = edits.fold(index) { at, edit ->
-            when {
-                at >= edit.end -> at + edit.text.length - (edit.end - edit.start)
-                at > edit.start -> edit.start
-                else -> at
-            }
-        }
+    /**
+     * 고친 뒤의 [index] 자리. 고르던 범위가 표시를 넣고 빼도 같은 글을 가리키게 함
+     * 줄 맨 앞에 표시를 넣으면 그 뒤로 밀고, 빼는 표시 안에 있던 자리는 줄 맨 앞으로 옮김
+     */
+    fun shifted(index: Int): Int = when {
+        index >= end -> index + text.length - (end - start)
+        index > start -> start
+        else -> index
     }
 }
 

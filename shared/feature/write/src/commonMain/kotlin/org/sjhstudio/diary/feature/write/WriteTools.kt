@@ -270,17 +270,11 @@ internal class WriteTools(
     }
 }
 
-/**
- * 고른 줄의 체크리스트 표시를 [change]대로 넣거나 뺌. 바꾼 줄이 있으면 참
- * 편집기는 끼워 넣을 때 고른 범위를 풀어서, 표시를 넣고 뺀 만큼 옮겨 다시 고름
- */
+/** 고른 줄의 체크리스트 표시를 [change]대로 넣거나 뺌. 바꾼 줄이 있으면 참 */
 internal fun RichTextState.changeChecklistLines(change: (text: String, start: Int, end: Int) -> List<ChecklistEdit>): Boolean {
-    val picked = selection
-    val edits = change(toText(), picked.min, picked.max)
-    if (edits.isEmpty()) return false
-    edits.forEach { applyEdit(it) }
-    selection = TextRange(ChecklistEdit.shifted(picked.start, edits), ChecklistEdit.shifted(picked.end, edits))
-    return true
+    val edits = change(toText(), selection.min, selection.max)
+    applyEdits(edits)
+    return edits.isNotEmpty()
 }
 
 /**

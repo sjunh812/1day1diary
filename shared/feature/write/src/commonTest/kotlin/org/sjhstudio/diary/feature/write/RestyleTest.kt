@@ -12,6 +12,7 @@ import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.sjhstudio.diary.core.model.Checklist
 
 /** 도구로 서식을 바꿔도 고르지 않은 글자의 자리와 서식은 그대로인지 */
 class RestyleTest {
@@ -85,6 +86,61 @@ class RestyleTest {
         assertEquals(before, state.letters())
     }
 
+    /** 색을 바꾸는 일은 되돌리기 한 번 */
+    @Test
+    fun one_undo_takes_back_a_color() {
+        for (first in listOf(null, blue)) {
+            val state = RichTextState()
+            state.restyle(inks, first)
+            state.write("ab")
+            state.selection = TextRange(0, 2)
+            val before = state.letters()
+
+            state.restyle(inks, red)
+            assertEquals("a:R b:R", state.letters())
+            state.history.undo()
+            state.normalize()
+
+            assertEquals(before, state.letters())
+        }
+    }
+
+    /** 표시까지 통째로 고르고 체크리스트나 글머리 목록을 눌러도 낱말의 색은 그대로 */
+    @Test
+    fun a_list_tool_on_a_picked_line_keeps_the_color() {
+        val tools =
+            listOf<RichTextState.() -> Unit>(
+                { changeChecklistLines(Checklist::toggleLines) },
+                { toggleList() }
+            )
+        for (tool in tools) {
+            val state = RichTextState()
+            state.write("ab c")
+            state.changeChecklistLines(Checklist::toggleLines)
+            state.selection = TextRange(2, 4)
+            state.restyle(inks, red)
+            state.selection = TextRange(0, state.annotatedString.text.length)
+            state.tool()
+
+            assertEquals("a:R b:R  :- c:-", state.letters().removePrefix("•:-  :- "))
+        }
+    }
+
+    /** 체크 표시를 눌러도 고른 범위와 서식은 그대로 */
+    @Test
+    fun checking_an_item_keeps_the_selection_and_the_color() {
+        val state = RichTextState()
+        state.write("ab c")
+        state.changeChecklistLines(Checklist::toggleLines)
+        state.selection = TextRange(2, 4)
+        state.restyle(inks, red)
+        state.selection = TextRange(0, 6)
+        state.applyEdit(Checklist.toggle(state.toText(), 0))
+
+        assertEquals(TextRange(0, 6), state.selection)
+        assertEquals("${Checklist.DONE}:-  :- a:R b:R  :- c:-", state.letters())
+    }
+
     /** 무작위로 쓰고 지우고 서식을 바꿈. 바뀐 글자 말고는 모두 그대로이고, 새 글자는 도구 줄에 보이는 서식을 따름 */
     @Test
     fun random_edits_only_change_what_was_edited() {
@@ -93,6 +149,36 @@ class RestyleTest {
             val state = RichTextState()
             val log = mutableListOf<String>()
             repeat(STEPS) { step(state, random, log) }
+        }
+    }
+
+    /** 목록 도구와 줄바꿈은 어디에서 눌러도 글자와 서식을 바꾸지 않음 */
+    @Test
+    fun random_list_edits_keep_every_letter_and_style() {
+        repeat(ROUNDS) { seed ->
+            val random = Random(seed)
+            val state = RichTextState()
+            val log = mutableListOf<String>()
+            repeat(STEPS / 2) { step(state, random, log) }
+            repeat(STEPS) {
+                val before = state.marks().filter { it.first.isLetter() }
+                val size = state.annotatedString.text.length
+                val at = random.nextInt(size + 1)
+                state.selection = TextRange(at, if (random.nextBoolean()) at else random.nextInt(at, size + 1))
+                log += "${state.selection} ${state.letters()}"
+                when (random.nextInt(3)) {
+                    0 -> state.changeChecklistLines(Checklist::toggleLines)
+
+                    1 -> state.toggleList()
+
+                    else -> {
+                        state.selection = TextRange(state.selection.min)
+                        state.write("\n")
+                    }
+                }
+                val after = state.marks().filter { it.first.isLetter() }
+                assertEquals(before, after, (log.takeLast(3) + state.letters()).joinToString("\n"))
+            }
         }
     }
 

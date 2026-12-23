@@ -126,7 +126,7 @@ private fun removes(old: TextFieldValue, new: TextFieldValue) = new.selection ==
     new.text.length == old.text.length - old.selection.length
 
 /** 커서 자리에 새로 넣은 글자. 자동 수정처럼 글이 짧아지면 넣은 것이 아님 */
-private fun typed(old: TextFieldValue, new: TextFieldValue): String {
+internal fun typed(old: TextFieldValue, new: TextFieldValue): String {
     val grown = new.text.length - old.text.length
     val inserts = grown > 0 && new.selection == TextRange(old.selection.min + grown)
     return if (inserts) new.text.substring(old.selection.min, new.selection.max) else ""

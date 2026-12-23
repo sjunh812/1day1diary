@@ -154,7 +154,7 @@ class WriteViewModel(
      */
     private val ready = CompletableDeferred<Unit>()
 
-    /** 넣는 중인 사진. 닫기와 저장은 이 일이 끝나길 기다림 */
+    /** 사진 추가, 삭제, 되돌리기, 순서 변경. 화면을 떠나기 전에 모두 마칠 때까지 기다림 */
     private val photoWork = mutableListOf<Job>()
 
     /**
@@ -162,9 +162,10 @@ class WriteViewModel(
      * 실패해 남게 되면 다시 해제하고 자동 입력도 다시 받음
      * 떠나기 시작하면 기다리던 사진·체크리스트 누름도 끝냄. 떠나는 화면에서 고르기를 열거나 표시를 넣지 않게
      */
-    private var leaving = false
+    private var leaving: Boolean
+        get() = _state.value.leaving
         set(value) {
-            field = value
+            _state.update { it.copy(leaving = value) }
             if (value) picks.dropWaitingPicks()
             auto.leaving = value
         }
@@ -337,7 +338,7 @@ class WriteViewModel(
 
     internal inner class Photos {
         fun addPhotos(picked: List<PickedImage>) {
-            if (picked.isEmpty() || _state.value.saving || _state.value.openFailed) return
+            if (picked.isEmpty() || leaving || _state.value.openFailed) return
             _state.update { it.copy(addingPhotos = true) }
             val work = viewModelScope.launchSafely {
                 ready.await()
@@ -347,6 +348,10 @@ class WriteViewModel(
                 val notice = if (saved) orElseOnFailure(PhotoNotice.Failed) { addToDraft(picked) } else PhotoNotice.Failed
                 _state.update { it.copy(photoNotice = notice) }
             }
+            track(work)
+        }
+
+        private fun track(work: Job) {
             photoWork += work
             work.invokeOnCompletion {
                 photoWork -= work
@@ -369,9 +374,11 @@ class WriteViewModel(
          * 자리 번호가 아닌 파일로 찾아, 화면이 앞 빼기를 알기 전에 눌러도 다음 사진을 빼지 않음
          */
         fun removePhoto(photo: DraftPhoto, index: Int) {
-            write(WriteFailure.PHOTO_REMOVE) {
+            if (leaving) return
+            val work = write(WriteFailure.PHOTO_REMOVE) {
                 drafts.removePhoto(key, photo.fileName, index)?.let { _photoRemovals.send(it) }
             }
+            track(work)
         }
 
         /**
@@ -379,21 +386,23 @@ class WriteViewModel(
          * 사진 칸의 빼기 단추가 72 칸의 절반 가까이를 덮어 잘못 누르기 쉬움(TDS 토스트의 되돌리기)
          */
         fun undoRemovePhoto(removed: RemovedPhoto) {
-            viewModelScope.launchSafely {
+            if (leaving) return
+            val work = viewModelScope.launchSafely {
                 if (!orElseOnFailure(false) { drafts.restorePhoto(key, removed) }) _failures.send(WriteFailure.PHOTO_UNDO)
             }
+            track(work)
         }
 
         /** [from]번째 사진을 [by]칸 옮김. 범위는 지금 목록으로 자름(화면이 쥔 목록은 옛것일 수 있음) */
-        fun movePhoto(from: Int, by: Int) {
+        fun movePhoto(from: Int, by: Int, onFailure: () -> Unit = {}) {
             val size = _state.value.photos.size
-            if (from !in 0 until size) return
+            if (leaving || from !in 0 until size) return onFailure()
             val to = (from + by).coerceIn(0, size - 1)
             if (from == to) return
             val order = (0 until size).toMutableList().apply { add(to, removeAt(from)) }
             // 팁이 알리려던 것을 이미 해 봤으니 다시 띄우지 않음
             tips?.done(ContextTip.PHOTO_REORDER)
-            write(WriteFailure.PHOTO_MOVE) { drafts.reorderPhotos(key, order) }
+            track(write(WriteFailure.PHOTO_MOVE, onFailure) { drafts.reorderPhotos(key, order) })
         }
 
         fun photoNoticeShown() = _state.update { it.copy(photoNotice = null) }
@@ -439,6 +448,11 @@ class WriteViewModel(
         ) {
             pending?.cancel()
             photoWork.toList().joinAll()
+            if (!hasContent()) {
+                _state.update { it.copy(saving = false, canSave = false) }
+                leaving = false
+                return@launchSafely
+            }
             autosave.flush(force = true)
             val id = drafts.commit(key)
             if (key is DraftKey.Edit) editSaved()
@@ -469,7 +483,7 @@ class WriteViewModel(
             photoWork.toList().joinAll()
             val edit = key as? DraftKey.Edit
             when {
-                !withStoredPhotos(autosave.currentDraft()).canSave() -> {
+                !hasContent() -> {
                     if (stored) drafts.discard(key)
                     closed(keptDraft = false)
                 }
@@ -489,12 +503,15 @@ class WriteViewModel(
         }
     }
 
-    /**
-     * 화면이 아직 모르는 사진까지 넣은 임시 저장본
-     * DB는 사진을 적은 뒤 조금 늦게 알려 줘, 화면 값만 보고 빈 글로 치면 방금 넣은 사진을 버림
-     */
-    private suspend fun withStoredPhotos(draft: Draft): Draft =
-        if (draft.photos.isEmpty() && stored) draft.copy(photos = drafts.draft(key).first()?.photos.orEmpty()) else draft
+    /** 사진 추가·삭제가 화면에 늦게 반영돼도 마지막 사진의 유무는 저장소에서 확인 */
+    private suspend fun hasContent(): Boolean {
+        val draft = autosave.currentDraft()
+        return when {
+            !stored -> draft.canSave()
+            draft.copy(photos = emptyList()).canSave() -> true
+            else -> !drafts.draft(key).first()?.photos.isNullOrEmpty()
+        }
+    }
 
     /**
      * [버리기]. 화면이 한 번 물은 뒤에 불림

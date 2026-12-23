@@ -51,6 +51,7 @@ import org.sjhstudio.diary.core.ui.withChecklistIndent
 @Composable
 internal fun DiaryRichEditor(
     state: RichTextState,
+    enabled: Boolean,
     textStyle: TextStyle,
     cursorBrush: Brush,
     onTextLayout: (TextLayoutResult) -> Unit,
@@ -63,7 +64,7 @@ internal fun DiaryRichEditor(
     val interactionSource = remember { MutableInteractionSource() }
     val noPadding = remember { PaddingValues() }
     val input = remember(state) { EditorInput(state) }
-    ClipboardEventEffect(richTextState = state)
+    if (enabled) ClipboardEventEffect(richTextState = state)
     LaunchedEffect(interactionSource) {
         interactionSource.interactions.collect { interaction ->
             when (interaction) {
@@ -84,6 +85,7 @@ internal fun DiaryRichEditor(
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     CompositionLocalProvider(LocalClipboard provides richClipboard) {
         BasicTextField(
+            enabled = enabled,
             value = remember(state.textFieldValue) { input.shown(state.textFieldValue) },
             onValueChange = input::apply,
             modifier = modifier

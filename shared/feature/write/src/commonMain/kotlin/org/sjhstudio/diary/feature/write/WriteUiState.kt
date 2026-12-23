@@ -109,6 +109,8 @@ data class WriteUiState(
     val draftKey: String? = null,
     /** 저장을 누름. 끝나고 화면이 닫힐 때까지 다시 누를 수 없음 */
     val saving: Boolean = false,
+    /** 저장·닫기·버리기 중에는 마지막으로 읽은 내용이 바뀌지 않게 편집을 멈춤 */
+    val leaving: Boolean = false,
     /** 자동 입력의 날씨 칸 */
     val autoWeather: AutoSlot = AutoSlot.Idle,
     /** 자동 입력의 장소 칸 */

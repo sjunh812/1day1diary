@@ -79,7 +79,13 @@ internal fun PhotoRow(state: WriteUiState, actions: WriteActions, onPick: () -> 
             keyed.moved(from, to)
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         },
-        onDrop = { from, to -> vm.photos.movePhoto(from, to - from) }
+        onDrop = { from, to ->
+            val saved = state.photos
+            vm.photos.movePhoto(from, to - from) {
+                order = saved.indices.toList()
+                keyed.assign(saved)
+            }
+        }
     )
     LazyRow(
         modifier = Modifier.pointerInput(drag) {

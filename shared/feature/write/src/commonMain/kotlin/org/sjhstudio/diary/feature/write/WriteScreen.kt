@@ -309,7 +309,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     val keyboard =
         Modifier.onPreviewKeyEvent { event ->
             val save = event.type == KeyEventType.KeyDown && (event.isCtrlPressed || event.isMetaPressed) && event.key == Key.S
-            if (save && state.canSave && !state.saving) vm.save()
+            if (save && state.canSave && !state.leaving) vm.save()
             save
         }
     // 사진을 빼면 5초 동안 되돌릴 수 있음(TDS 토스트, 버튼이 있으면 5초)
@@ -399,6 +399,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                                         if (!wide) NarrowAttachments(state, actions, location, openPicker, openSheet)
                                         Editor(
                                             actions.rich,
+                                            !state.leaving,
                                             tools::plainText,
                                             bodyStyle,
                                             editorFocus,
@@ -623,7 +624,7 @@ private fun TopRow(state: WriteUiState, onClose: () -> Unit, onDate: () -> Unit,
                     slowSave = true
                 }
             }
-            val canSave = state.canSave && !state.saving
+            val canSave = state.canSave && !state.leaving
             DiaryGlassTextButton(
                 stringResource(Res.string.write_save),
                 onSave,
@@ -799,6 +800,7 @@ private fun NarrowAttachments(
 @Composable
 private fun Editor(
     state: RichTextState,
+    editable: Boolean,
     plain: () -> String,
     style: TextStyle,
     focus: FocusRequester,
@@ -872,6 +874,7 @@ private fun Editor(
             }
         DiaryRichEditor(
             state = state,
+            enabled = editable,
             modifier =
                 Modifier
                     // 최소 높이를 두지 않음

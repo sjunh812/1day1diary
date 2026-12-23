@@ -173,8 +173,10 @@ class WriteStorageFailureTest {
         repository.failWrites = true
 
         vm.close()
+        assertTrue(vm.state.value.leaving)
         advanceUntilIdle()
 
+        assertFalse(vm.state.value.leaving)
         assertTrue(events.isEmpty(), "저장본이 없는데 닫으면 글을 잃는다")
         assertEquals(listOf(WriteFailure.CLOSE), failures)
         assertFalse(vm.state.value.saveFailed, "[저장]을 누르지 않았는데 저장 실패라고 하지 않는다")
@@ -238,9 +240,11 @@ class WriteStorageFailureTest {
         vm.photos.removePhoto(vm.state.value.photos[0], 0)
         advanceUntilIdle()
 
-        vm.photos.movePhoto(0, 1)
+        var restored = false
+        vm.photos.movePhoto(0, 1) { restored = true }
         advanceUntilIdle()
 
+        assertTrue(restored)
         assertEquals(listOf(WriteFailure.PHOTO_REMOVE, WriteFailure.PHOTO_MOVE), failures)
         assertFalse(vm.state.value.saveFailed, "저장하던 것이 없어 저장 실패라고 하지 않는다")
 
@@ -301,6 +305,55 @@ class WriteStorageFailureTest {
         assertEquals(listOf(WriteFailure.DISCARD), failures)
     }
 
+    @Test
+    fun removing_the_last_photo_during_save_does_not_commit_an_empty_entry() = runTest(dispatcher) {
+        val release = CompletableDeferred<Unit>()
+        val only = photo("a")
+        val original = draft(DraftKey.Edit("e1"), only).copy(bodyHtml = "")
+        val fake = FakeDraftRepository(editable = mapOf("e1" to original))
+        val drafts = object : DraftRepository by fake {
+            override suspend fun removePhoto(key: DraftKey, fileName: String, near: Int): RemovedPhoto? {
+                release.await()
+                return fake.removePhoto(key, fileName, near)
+            }
+        }
+        val vm = testWriteViewModel(WriteTarget.Edit("e1"), drafts, clock, TimeZone.UTC)
+        val events = events(vm)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.canSave)
+        vm.photos.removePhoto(only, 0)
+        vm.save()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.saving)
+        release.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(events.isEmpty())
+        assertFalse(vm.state.value.leaving)
+        assertFalse(vm.state.value.canSave)
+    }
+
+    @Test
+    fun leaving_waits_for_a_photo_reorder() = runTest(dispatcher) {
+        val release = CompletableDeferred<Unit>()
+        val fake = FakeDraftRepository(editable = mapOf("e1" to draft(DraftKey.Edit("e1"), photo("a"), photo("b"))))
+        val drafts = object : DraftRepository by fake {
+            override suspend fun reorderPhotos(key: DraftKey, order: List<Int>) {
+                release.await()
+                fake.reorderPhotos(key, order)
+            }
+        }
+        val vm = testWriteViewModel(WriteTarget.Edit("e1"), drafts, clock, TimeZone.UTC)
+        val events = events(vm)
+        advanceUntilIdle()
+        vm.photos.movePhoto(0, 1)
+        vm.discard()
+        advanceUntilIdle()
+        assertTrue(events.isEmpty())
+        release.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(WriteEvent.Discarded, events.single())
+    }
+
     /** 화면은 옮긴 칸 수만 넘김. 끝을 넘겨 끌면 지금 목록의 맨 끝에 놓임 */
     @Test
     fun dragging_a_photo_past_the_end_puts_it_last() = runTest(dispatcher) {
@@ -349,5 +402,27 @@ class WriteStorageFailureTest {
         release.complete(Unit)
         advanceUntilIdle()
         assertEquals(Mood.entries.last(), repository.saved.single().mood)
+    }
+
+    @Test
+    fun saving_stops_editing_until_the_screen_closes_or_the_write_fails() = runTest(dispatcher) {
+        val release = CompletableDeferred<Unit>()
+        val slow = object : DraftRepository by repository {
+            override suspend fun save(draft: Draft) {
+                release.await()
+                repository.save(draft)
+            }
+        }
+        val model = testWriteViewModel(WriteTarget.New(), slow, clock, TimeZone.UTC)
+        advanceUntilIdle()
+        FakeEditor(model).type("<p>기록</p>")
+        model.save()
+        advanceUntilIdle()
+        assertTrue(model.state.value.leaving)
+        repository.failWrites = true
+        release.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(model.state.value.saveFailed)
+        assertFalse(model.state.value.leaving)
     }
 }

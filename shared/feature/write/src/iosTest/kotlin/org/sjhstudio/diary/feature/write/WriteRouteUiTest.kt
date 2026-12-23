@@ -17,7 +17,10 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
@@ -33,6 +36,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,14 +47,18 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.getString
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
+import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.Draft
 import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.testing.FakeDraftRepository
+import org.sjhstudio.diary.feature.write.resources.Res
+import org.sjhstudio.diary.feature.write.resources.write_place
 import platform.UIKit.UIViewController
 
 // 화면을 돌리거나 다른 화면에 가렸다 돌아와도 편집기가 옛 글로 돌아가지 않는지(헌법 I)
@@ -450,6 +458,19 @@ class WriteRouteUiTest {
         val selection = editor.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
         assertEquals(TextRange(0, 3), selection)
         assertEquals("고르던 글", editorText())
+    }
+
+    /** 넓은 화면 옆 칸의 "장소"에서 보이는 칩까지 8 */
+    @Test
+    fun the_side_panel_keeps_the_place_chip_close_to_its_name() = runComposeUiTest {
+        val place = runBlocking { getString(Res.string.write_place) }
+        showWrite(editViewModel(), width = { 1000.dp }) { true }
+
+        val chip = onNode(hasText(place) and hasClickAction()).getUnclippedBoundsInRoot()
+        val name = onNode(hasText(place) and hasClickAction().not()).getUnclippedBoundsInRoot()
+        // 누르는 곳 48의 가운데에 보이는 칩 32
+        val gap = chip.top + (chip.bottom - chip.top - DiarySpacing.x8) / 2 - name.bottom
+        assertTrue(abs((gap - DiarySpacing.x2).value) < 1f, "이름과 칩 사이 $gap")
     }
 
     @AfterTest

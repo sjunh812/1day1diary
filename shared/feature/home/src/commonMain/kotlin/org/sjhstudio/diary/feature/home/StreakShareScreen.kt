@@ -160,8 +160,8 @@ internal fun StreakShareScreen(
                                         stringResource(ratio.label()),
                                         selected = ratio == state.ratio,
                                         onClick = { onRatio(ratio) },
-                                        modifier = Modifier.diaryTouchOutset(vertical = TOUCH_OUTSET),
-                                        role = Role.RadioButton
+                                        role = Role.RadioButton,
+                                        fitVisible = true
                                     )
                                 }
                             }
@@ -251,7 +251,7 @@ private fun Swatch(background: DiaryShareBackground, selected: Boolean, onClick:
     }
 }
 
-/** 견본과 칩은 보이는 높이가 32로 같음. 누르는 곳만 위아래로 넓혀 48 */
+/** 견본은 보이는 원이 32. 누르는 곳만 사방으로 넓혀 48 */
 private val TOUCH_OUTSET = (DiarySpacing.minTouchTarget - DiaryStreakSize.shareSwatch) / 2
 
 /** 원에서 2 띄운 고리. 자리를 차지하지 않고 바깥으로 그림 */

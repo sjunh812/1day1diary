@@ -217,11 +217,20 @@ fun FaceLabel(name: String, selected: Boolean, modifier: Modifier = Modifier, co
  */
 @Composable
 fun DiaryWeatherGrid(isSelected: (Weather) -> Boolean, onToggle: (Weather) -> Unit, modifier: Modifier = Modifier) {
-    // 칩 줄 높이가 누르는 곳 48이라 줄 사이를 더 띄우지 않음
-    // 보이는 틈은 16
-    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
+    // 줄 사이 16이면 누르는 곳 48끼리 겹치지 않음
+    FlowRow(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),
+        verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
+    ) {
         for (weather in Weather.entries) {
-            DiaryChip(weatherName(weather), isSelected(weather), { onToggle(weather) }, leadingIcon = weather.icon())
+            DiaryChip(
+                weatherName(weather),
+                isSelected(weather),
+                { onToggle(weather) },
+                leadingIcon = weather.icon(),
+                fitVisible = true
+            )
         }
     }
 }

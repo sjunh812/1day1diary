@@ -692,7 +692,7 @@ private fun WeatherChip(state: WriteUiState, autoFilled: Flow<AutoField>, onClic
 }
 
 @Composable
-private fun PlaceChip(state: WriteUiState, autoFilled: Flow<AutoField>, onClick: () -> Unit) {
+private fun PlaceChip(state: WriteUiState, autoFilled: Flow<AutoField>, onClick: () -> Unit, fitVisible: Boolean = false) {
     val pop = rememberAutoPop(AutoField.PLACE, autoFilled)
     DiaryChip(
         text = state.placeName.ifEmpty { stringResource(Res.string.write_place) },
@@ -700,7 +700,8 @@ private fun PlaceChip(state: WriteUiState, autoFilled: Flow<AutoField>, onClick:
         onClick = onClick,
         modifier = Modifier.popScale(pop),
         leadingIcon = DiaryIcons.Pin,
-        trailing = if (state.autoPlace == AutoSlot.Finding) ({ AutoFindingDots() }) else null
+        trailing = if (state.autoPlace == AutoSlot.Finding) ({ AutoFindingDots() }) else null,
+        fitVisible = fitVisible
     )
 }
 
@@ -966,7 +967,7 @@ private fun SidePanel(state: WriteUiState, actions: WriteActions, location: Loca
                 location = location
             )
         }
-        Section(stringResource(Res.string.write_place)) { PlaceChip(state, vm.autoFilled, onPlace) }
+        Section(stringResource(Res.string.write_place)) { PlaceChip(state, vm.autoFilled, onPlace, fitVisible = true) }
         Section(stringResource(Res.string.write_add_photo)) {
             PhotoRow(state, actions, onPick, inset = null)
             PhotoReorderTip(state)

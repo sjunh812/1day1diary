@@ -415,7 +415,7 @@ fun ExportScreen(
                     RangeChips(choice.range, onRange, onCustom = { picking = true })
                 }
                 if (choice.format == ExportFormat.PDF) {
-                    Spacer(Modifier.height(DiarySpacing.x4))
+                    Spacer(Modifier.height(DiarySpacing.x2_5))
                     DiarySettingsSwitchRow(
                         stringResource(Res.string.export_decorate),
                         checked = decorated,
@@ -662,8 +662,10 @@ private fun RangeChips(range: ExportRange, onRange: (ExportRange) -> Unit, onCus
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = LocalScreenGutter.current),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
     ) {
-        for ((preset, label) in presets) DiaryChip(stringResource(label), range == preset, { onRange(preset) })
-        DiaryChip(stringResource(Res.string.export_custom), range is ExportRange.Custom, onCustom)
+        for ((preset, label) in presets) {
+            DiaryChip(stringResource(label), range == preset, { onRange(preset) }, fitVisible = true)
+        }
+        DiaryChip(stringResource(Res.string.export_custom), range is ExportRange.Custom, onCustom, fitVisible = true)
     }
 }
 

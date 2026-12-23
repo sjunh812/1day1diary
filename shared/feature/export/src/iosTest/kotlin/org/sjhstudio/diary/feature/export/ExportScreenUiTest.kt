@@ -23,11 +23,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.export.ExportFormat
 import org.sjhstudio.diary.core.export.ExportPlace
@@ -44,6 +47,7 @@ import org.sjhstudio.diary.feature.export.resources.export_font_confirm_make
 import org.sjhstudio.diary.feature.export.resources.export_font_confirm_title
 import org.sjhstudio.diary.feature.export.resources.export_font_left_out
 import org.sjhstudio.diary.feature.export.resources.export_last_month
+import org.sjhstudio.diary.feature.export.resources.export_period
 import org.sjhstudio.diary.feature.export.resources.export_plus
 import org.sjhstudio.diary.feature.export.resources.export_progress_value
 import org.sjhstudio.diary.feature.export.resources.export_save
@@ -110,6 +114,24 @@ class ExportScreenUiTest {
         val text = cards[1].getUnclippedBoundsInRoot()
         assertEquals(pdf.top, text.top)
         assertEquals(pdf.bottom, text.bottom)
+    }
+
+    /** "기간"에서 보이는 칩까지 8. 누르는 곳은 48 그대로 */
+    @Test
+    fun period_chips_sit_close_to_their_name() = runComposeUiTest {
+        var period = ""
+        var lastMonth = ""
+        setContent {
+            period = stringResource(Res.string.export_period)
+            lastMonth = stringResource(Res.string.export_last_month)
+            Box(Modifier.size(400.dp, 1200.dp)) { Screen(12) }
+        }
+
+        val chip = onNode(hasText(lastMonth) and hasClickAction()).getUnclippedBoundsInRoot()
+        val height = chip.bottom - chip.top
+        val gap = chip.top + (height - DiarySpacing.x8) / 2 - onNodeWithText(period).getUnclippedBoundsInRoot().bottom
+        assertTrue(abs((height - DiarySpacing.minTouchTarget).value) < 1f, "누르는 곳 $height")
+        assertTrue(abs((gap - DiarySpacing.x2).value) < 1f, "이름과 칩 사이 $gap")
     }
 
     /** 세기 전에는 0편으로 보이지 않게 편 수 없이 */

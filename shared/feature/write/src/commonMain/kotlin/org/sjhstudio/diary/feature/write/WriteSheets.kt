@@ -385,9 +385,12 @@ private fun PlaceChips(title: String, places: List<String>, onPick: (String) -> 
     if (places.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
         BasicText(title, style = DiaryTheme.typography.label.copy(color = DiaryTheme.colors.textSecondary))
-        // 칩 줄 높이가 누르는 곳 48이라 줄 사이를 더 띄우지 않음. 보이는 틈은 16
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
-            for (place in places) DiaryChip(place, selected = false, onClick = { onPick(place) })
+        // 줄 사이 16이면 누르는 곳 48끼리 겹치지 않음
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),
+            verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
+        ) {
+            for (place in places) DiaryChip(place, selected = false, onClick = { onPick(place) }, fitVisible = true)
         }
     }
 }

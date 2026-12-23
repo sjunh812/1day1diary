@@ -12,6 +12,7 @@ import org.sjhstudio.diary.core.model.MigrationFailureKind
 import org.sjhstudio.diary.core.model.MigrationOutcome
 import org.sjhstudio.diary.core.model.MigrationReport
 import org.sjhstudio.diary.core.model.Mood
+import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.feature.migration.LegacyReaderScreen
 import org.sjhstudio.diary.feature.migration.LegacyReaderState
 import org.sjhstudio.diary.feature.migration.MigrationScreen
@@ -72,7 +73,7 @@ private fun entry(id: Long, day: Int, hour: Int, text: String, mood: Mood?, favo
     time = LocalTime(hour, 10),
     text = text,
     mood = mood,
-    weather = null,
+    weather = Weather.SUNNY,
     placeName = "망원동",
     favorite = favorite,
     photos = emptyList()

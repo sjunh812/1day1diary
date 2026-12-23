@@ -26,6 +26,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.diaryPageContentPadding
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
+import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
@@ -33,8 +34,11 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.ui.DiaryEntryFaceSize
 import org.sjhstudio.diary.core.ui.DiaryPhotoCell
 import org.sjhstudio.diary.core.ui.MoodFace
+import org.sjhstudio.diary.core.ui.WeatherIcon
 import org.sjhstudio.diary.core.ui.monthHeader
+import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
+import org.sjhstudio.diary.core.ui.weatherName
 import org.sjhstudio.diary.feature.migration.resources.Res
 import org.sjhstudio.diary.feature.migration.resources.legacy_reader_empty
 import org.sjhstudio.diary.feature.migration.resources.legacy_reader_failed
@@ -108,13 +112,16 @@ fun LegacyReaderScreen(
                         dividerAbove = index > 0 && !newMonth,
                         photo = if (entry.photos.isEmpty()) null else ({ DiaryPhotoCell(entry.photos) }),
                         meta = {
-                            entry.mood?.let { MoodFace(it, DiaryEntryFaceSize) }
+                            entry.mood?.let { MoodFace(it, DiaryEntryFaceSize, contentDescription = moodName(it)) }
                             BasicText(
                                 dates.time(entry.time),
                                 style = DiaryTheme.typography.captionStrong.copy(color = colors.textSecondary),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            entry.weather?.let {
+                                WeatherIcon(it, DiaryIconSize.i16, colors.textSecondary, contentDescription = weatherName(it))
+                            }
                             entry.placeName?.let {
                                 // 장소가 길어도 뒤의 즐겨찾기 별을 밀어내지 않음
                                 BasicText(

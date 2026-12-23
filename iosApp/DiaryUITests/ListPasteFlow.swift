@@ -28,8 +28,20 @@ final class ListPasteFlow: DeviceTestCase {
         handleSystemAlert()
         closeBadgeIntroIfShown()
         tap("일기 쓰기")
-        tapIfExists("새로 쓰기", timeout: 2)
-        sleep(1)
+        let newEntry = element("새로 쓰기")
+        if newEntry.waitForExistence(timeout: 10) {
+            newEntry.tap()
+            guard newEntry.waitForNonExistence(timeout: 10) else {
+                XCTFail("임시 저장 선택창이 닫히지 않음")
+                return
+            }
+        }
+        let editable = NSPredicate { [self] _, _ in field.exists && field.isHittable }
+        let check = XCTNSPredicateExpectation(predicate: editable, object: nil)
+        guard XCTWaiter.wait(for: [check], timeout: 10) == .completed else {
+            XCTFail("본문을 누를 수 없음")
+            return
+        }
         field.tap()
 
         // 앱 안에서 두 줄 복사(앱 복사는 줄을 br로 이음)

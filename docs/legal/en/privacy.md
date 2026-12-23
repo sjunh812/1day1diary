@@ -24,12 +24,21 @@ Your entries, photos, moods, weather, places, and lock passcode are never sent t
 
 | Purpose | Kept for | What we receive |
 | --- | --- | --- |
-| Improving the app (usage statistics) | Up to 14 months | Screens opened, buttons tapped, item counts (as ranges, not exact values), device model, OS, app version, app install ID |
+| Improving the app (usage statistics) | Up to 14 months | Screens opened, tips and notices displayed, buttons tapped, previous and new list views, app preferences listed below, item counts (as ranges, not exact values), device model, OS, app version, app install ID |
 | Fixing errors (crash reports) | 90 days | Time and code location of the error, device model, OS, app version, app install ID |
 | Showing ads (free version) | Per the ad provider's policy | Advertising ID, approximate region estimated from IP address, ad impression and click records |
 | Verifying and restoring purchases | 5 years after the subscription ends | Product purchased, purchase time, subscription status, anonymous buyer ID |
 | Answering inquiries | 3 years after the reply | Email address, inquiry content, app version, OS, device model |
 | Improving the app (feedback survey, optional) | 3 years after the response | Features you'd like, age range, gender, and any comments you leave (we don't ask for your name or email) |
+
+Usage statistics include these 12 current preferences.
+
+- List view, preview length, and whether to show text formatting in the list
+- Font selected for the current app language, entry text size, mood icon theme, display mode, and theme color
+- Whether automatic weather entry, automatic place entry, writing reminders, and streak reminders are on
+
+For mood icons, we record only the design theme. If you choose a custom color, we record only that you chose a custom color.
+Usage statistics exclude the moods you log, your custom color value, weather, location, and reminder times.
 
 Payment details such as card numbers are never sent to the developer. Payments are handled by the store you downloaded the app from (Google Play or the App Store).
 

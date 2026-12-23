@@ -309,7 +309,9 @@ val appShellModule =
                     get(),
                     get()
                 ),
-                ListTipRule(get(), get())
+                ListTipRule(get(), get()),
+                settings = get(),
+                telemetry = get()
             )
         }
         viewModel {

@@ -13,7 +13,9 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryStatusBox
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.model.BackupNudge
+import org.sjhstudio.diary.core.platform.AnalyticsEvents
 import org.sjhstudio.diary.core.ui.grouped
+import org.sjhstudio.diary.core.ui.rememberGuideAnalytics
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.backup_nudge_action
 import org.sjhstudio.diary.feature.backup.resources.backup_nudge_body
@@ -30,7 +32,19 @@ import org.sjhstudio.diary.feature.backup.resources.restore_count_photos
 @Composable
 fun BackupNudgeCard(nudge: BackupNudge, modifier: Modifier = Modifier) {
     val viewModel = koinViewModel<BackupViewModel>()
-    BackupNudgeContent(nudge, { viewModel.connect(nudge.suggestedAccount) }, viewModel::dismissNudge, modifier)
+    val analytics = rememberGuideAnalytics(AnalyticsEvents.BACKUP_NUDGE)
+    BackupNudgeContent(
+        nudge,
+        onConnect = {
+            analytics.report("accept")
+            viewModel.connect(nudge.suggestedAccount)
+        },
+        onLater = {
+            analytics.report("dismiss")
+            viewModel.dismissNudge()
+        },
+        modifier = modifier.then(analytics.impression)
+    )
 }
 
 /**

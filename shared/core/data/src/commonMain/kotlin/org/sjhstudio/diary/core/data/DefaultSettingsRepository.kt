@@ -14,11 +14,20 @@ import org.sjhstudio.diary.core.model.ThemeMode
 class DefaultSettingsRepository(private val store: SettingsStore) : SettingsRepository {
     override val settings: Flow<AppSettings> = store.settings
 
+    override val savedSettings = store.savedSettings
+
     override val fontPreferences = FontPreferences(store::update)
 
     override suspend fun setFont(font: DiaryFont) = store.update { it.copy(font = font) }
 
-    override suspend fun setListStyle(style: ListStyle) = store.update { it.copy(list = it.list.copy(listStyle = style)) }
+    override suspend fun setListStyle(style: ListStyle): ListStyle {
+        var previous = style
+        store.update {
+            previous = it.list.listStyle
+            it.copy(list = it.list.copy(listStyle = style))
+        }
+        return previous
+    }
 
     override suspend fun setPreviewLength(length: PreviewLength, chosen: Boolean) =
         store.update { it.copy(list = it.list.copy(previewLength = length, previewChosen = it.list.previewChosen || chosen)) }

@@ -157,7 +157,12 @@ class SettingsViewModel(
     }
 
     fun setListStyle(style: ListStyle) {
-        viewModelScope.launchWrite { settings.setListStyle(style) }
+        viewModelScope.launchWrite {
+            val previous = settings.setListStyle(style)
+            if (previous != style) {
+                telemetry.log(AnalyticsEvents.LIST_STYLE_CHANGED, mapOf("from_style" to previous.id, "to_style" to style.id))
+            }
+        }
     }
 
     fun setThemeMode(mode: ThemeMode) {

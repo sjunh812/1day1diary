@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.platform
 
+import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.MigrationStep
 
 /**
@@ -7,6 +8,9 @@ import org.sjhstudio.diary.core.model.MigrationStep
  * Android는 Firebase Analytics·Crashlytics, iOS는 Swift가 Firebase iOS SDK로 구현해 넘김
  */
 interface TelemetrySink {
+    /** Analytics 사용자 속성. Crashlytics에는 보내지 않음 */
+    fun setUserProperty(name: String, value: String) = Unit
+
     fun log(event: String, params: Map<String, String>)
 
     /**
@@ -60,6 +64,17 @@ object NoTelemetrySink : TelemetrySink {
  */
 class Telemetry(private val sink: TelemetrySink, private val strict: Boolean) : ErrorReporter {
     private val recentScreens = ArrayDeque<String>()
+    private val shownGuides = mutableSetOf<Pair<String, String?>>()
+    private var lastPreferences = emptyMap<String, String>()
+
+    /** 처음에는 전체, 그 뒤에는 바뀐 설정만 보냄 */
+    fun preferences(settings: AppSettings, language: String) {
+        val current = AnalyticsEvents.preferences(settings, language)
+        current.forEach { (name, value) ->
+            if (lastPreferences[name] != value) sink.setUserProperty(name, value)
+        }
+        lastPreferences = current
+    }
 
     fun log(event: String, params: Map<String, String> = emptyMap()) {
         val violation = AnalyticsEvents.violation(event, params)
@@ -67,6 +82,8 @@ class Telemetry(private val sink: TelemetrySink, private val strict: Boolean) : 
             if (strict) throw IllegalArgumentException(violation)
             return
         }
+        // 탭 이동과 스크롤로 같은 안내가 다시 보여도 한 실행에 한 번
+        if (event in AnalyticsEvents.GUIDES && params["action"] == "shown" && !shownGuides.add(event to params["tip"])) return
         sink.log(event, params)
     }
 

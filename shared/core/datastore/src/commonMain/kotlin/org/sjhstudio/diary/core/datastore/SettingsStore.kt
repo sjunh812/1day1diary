@@ -32,10 +32,9 @@ import org.sjhstudio.diary.core.model.ThemeMode
  * 이 저장소가 모르는 키는 건드리지 않음
  */
 class SettingsStore(private val dataStore: DataStore<Preferences>) {
-    val settings: Flow<AppSettings> =
-        dataStore.data
-            .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-            .map { it.toAppSettings() }
+    /** 읽기에 실패했을 때 화면에 쓰는 기본값은 통계에서 제외 */
+    val savedSettings: Flow<AppSettings> = dataStore.data.map { it.toAppSettings() }
+    val settings: Flow<AppSettings> = savedSettings.catch { if (it is IOException) emit(emptyPreferences().toAppSettings()) else throw it }
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {
         dataStore.edit { preferences ->

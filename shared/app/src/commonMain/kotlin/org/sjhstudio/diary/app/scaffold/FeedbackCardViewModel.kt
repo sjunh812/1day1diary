@@ -28,8 +28,10 @@ import org.sjhstudio.diary.core.data.PromptRepository
 import org.sjhstudio.diary.core.designsystem.theme.diaryLanguage
 import org.sjhstudio.diary.core.model.BackupNudge
 import org.sjhstudio.diary.core.model.UpdateNotice
+import org.sjhstudio.diary.core.platform.AnalyticsEvents
 import org.sjhstudio.diary.core.platform.deviceInfo
 import org.sjhstudio.diary.core.ui.launchSafely
+import org.sjhstudio.diary.core.ui.rememberGuideAnalytics
 import org.sjhstudio.diary.core.ui.rememberOpenLink
 import org.sjhstudio.diary.feature.home.FeedbackCard
 import org.sjhstudio.diary.feature.settings.featureSurveyUrl
@@ -129,12 +131,18 @@ internal fun HomeFeedbackCard(onNoMail: (String) -> Unit) {
     val device = remember { deviceInfo() }
     val feedback = rememberFeedbackLink(app.versionName, device.os, device.model)
     val language = diaryLanguage()
+    val analytics = rememberGuideAnalytics(AnalyticsEvents.FEEDBACK_CARD)
     LaunchedEffect(Unit) { viewModel.shown() }
     FeedbackCard(
         onSend = {
+            analytics.report("open")
             viewModel.surveyOpened()
             if (!openLink(featureSurveyUrl(language)) && !openLink(feedback.url)) onNoMail(feedback.noMail)
         },
-        onClose = viewModel::close
+        onClose = {
+            analytics.report("dismiss")
+            viewModel.close()
+        },
+        modifier = analytics.impression
     )
 }

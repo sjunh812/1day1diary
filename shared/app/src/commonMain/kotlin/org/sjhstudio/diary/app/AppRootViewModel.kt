@@ -2,8 +2,10 @@ package org.sjhstudio.diary.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import org.sjhstudio.diary.app.maintenance.DiaryCleanup
 import org.sjhstudio.diary.app.scaffold.HomeTopState
@@ -12,10 +14,12 @@ import org.sjhstudio.diary.core.data.BackupRepository
 import org.sjhstudio.diary.core.data.ListTipRule
 import org.sjhstudio.diary.core.data.PlusLookReset
 import org.sjhstudio.diary.core.data.RestoreRepository
+import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.data.Today
 import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.data.streak.StreakRepository
 import org.sjhstudio.diary.core.model.RestoreState
+import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.ui.launchSafely
 import org.sjhstudio.diary.feature.home.HomeMonths
 
@@ -34,10 +38,13 @@ class AppRootViewModel(
     homeTop: HomeTopState,
     homeMonths: HomeMonths,
     plusLook: PlusLookReset,
-    listTips: ListTipRule
+    listTips: ListTipRule,
+    settings: SettingsRepository,
+    telemetry: Telemetry
 ) : ViewModel() {
     init {
         viewModelScope.launchSafely { plusLook.watch() }
+        viewModelScope.launchSafely { telemetry.watchSettings(settings) }
         viewModelScope.launchSafely { listTips.watch() }
         homeTop.start()
         // 홈 큰 제목이 첫 장면부터 맞는 달이게 홈보다 먼저 읽기 시작
@@ -69,4 +76,11 @@ class AppRootViewModel(
         // 업데이트 뒤 첫 세기는 지난 일기로 조용히. 그 뒤로는 앱을 열 때 넘은 배지(함께한 해 등)를 점으로
         viewModelScope.launchSafely { badges.recount() }
     }
+}
+
+/** 이전이 끝나고 설정과 앱 언어를 모두 읽은 뒤에만 집계 */
+internal suspend fun Telemetry.watchSettings(repository: SettingsRepository) {
+    repository.savedSettings.combine(repository.fontPreferences.language.filterNotNull()) { settings, language ->
+        settings to language
+    }.collect { (settings, language) -> preferences(settings, language) }
 }

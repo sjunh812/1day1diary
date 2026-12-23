@@ -23,6 +23,8 @@ private class FirebaseTelemetrySink(context: Context) : TelemetrySink {
         analytics.logEvent(event, bundle)
     }
 
+    override fun setUserProperty(name: String, value: String) = analytics.setUserProperty(name, value)
+
     override fun setCustomKey(key: String, value: String) = crashlytics.setCustomKey(key, value)
 
     // 메시지와 원인은 버리고 예외 종류와 호출 위치만 남김. 메시지에 일기 글이 섞일 수 있음

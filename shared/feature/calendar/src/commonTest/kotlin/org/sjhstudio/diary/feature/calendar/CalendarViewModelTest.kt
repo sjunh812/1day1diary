@@ -184,6 +184,48 @@ class CalendarViewModelTest {
         assertEquals(CalendarDay(empty, emptyList()), model.day.value)
     }
 
+    /** 달을 넘기면 골라지는 날과 격자에 보이는 앞뒤 달 날은 이미 읽어 두어 비었다 채워지지 않음 */
+    @Test
+    fun the_day_picked_by_turning_the_page_is_there_at_once() = runTest {
+        val previous = LocalDate(2026, 9, 1)
+        val shownBeside = LocalDate(2026, 11, 3)
+        val hidden = LocalDate(2026, 9, 10)
+        val rows = listOf(previous, shownBeside, hidden, today).map { fakeEntryRow(it.toString(), it) }
+        val read = mutableSetOf<LocalDate>()
+        var slow = false
+        val entries =
+            object : EntryRepository by FakeEntryRepository(rows.associate { it.date to DayMood(it.date, null, 1) }) {
+                override fun day(date: LocalDate): Flow<List<EntryRow>> = flow {
+                    if (slow) awaitCancellation()
+                    read += date
+                    emit(rows.filter { it.date == date })
+                }
+            }
+        val model = CalendarViewModel(entries, FakeSettingsRepository(), NoFonts, today = { today }, saved = SavedStateHandle())
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.day.collect() }
+        for (month in 9..11) {
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                model.moods(YearMonth(2026, month)).collect()
+            }
+        }
+        // 보이지 않는 옆 달 날까지는 읽지 않음
+        assertEquals(setOf(previous, shownBeside, today), read)
+
+        slow = true
+        model.select(shownBeside)
+        assertEquals(CalendarDay(shownBeside, listOf(rows[1])), model.day.value)
+        model.showMonth(today.yearMonth)
+        assertEquals(CalendarDay(today, listOf(rows[3])), model.day.value)
+
+        // 두 달 떨어졌던 9월은 비웠으므로 10월을 보는 동안 다시 읽음
+        slow = false
+        model.showMonth(YearMonth(2026, 11))
+        model.showMonth(today.yearMonth)
+        slow = true
+        model.showMonth(previous.yearMonth)
+        assertEquals(CalendarDay(previous, listOf(rows[0])), model.day.value)
+    }
+
     /** 새 날짜 아래에 지난 날 일기가 보이지 않음 */
     @Test
     fun picking_another_day_hides_the_rows_of_the_last_one() = runTest {

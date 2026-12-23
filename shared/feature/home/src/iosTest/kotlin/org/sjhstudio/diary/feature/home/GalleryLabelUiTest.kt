@@ -6,6 +6,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
@@ -40,15 +42,30 @@ class GalleryLabelUiTest {
 
         assertEquals(
             listOf(
-                name(1),
-                "${name(2)}, ${text(Res.string.detail_elsewhere_photo)}",
-                "${name(3)}, ${text(Res.string.detail_missing_photo)}"
+                name(1, photos.size),
+                "${name(2, photos.size)}, ${text(Res.string.detail_elsewhere_photo)}",
+                "${name(3, photos.size)}, ${text(Res.string.detail_missing_photo)}"
             ),
             read
         )
     }
 
-    private fun name(number: Int) = runBlocking { getString(Res.string.detail_photo_label, number) }
+    @Test
+    fun gallery_counts_all_photos_and_opens_the_announced_one() = runComposeUiTest {
+        val photos = List(5) { EntryPhoto("p$it", "/p$it.jpg", 2000, 1000) }
+        val opened = mutableListOf<Int>()
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                GalleryCells(photos, { opened.add(it) }, Modifier.size(320.dp, 240.dp))
+            }
+        }
+        for (position in 1..3) {
+            onNodeWithContentDescription(name(position, photos.size)).performClick()
+        }
+        runOnIdle { assertEquals(listOf(0, 1, 2), opened) }
+    }
+
+    private fun name(number: Int, count: Int) = runBlocking { getString(Res.string.detail_photo_label, number, count) }
 
     private fun text(resource: StringResource) = runBlocking { getString(resource) }
 }

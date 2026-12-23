@@ -461,7 +461,7 @@ internal fun GalleryCells(photos: List<EntryPhoto>, onPhoto: (Int) -> Unit, modi
 @Composable
 private fun Cell(photos: List<EntryPhoto>, index: Int, onPhoto: (Int) -> Unit, modifier: Modifier = Modifier) {
     val photo = photos[index]
-    val label = photoLabel(photo, index)
+    val label = photoLabel(photo, index, photos.size)
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
     Box(

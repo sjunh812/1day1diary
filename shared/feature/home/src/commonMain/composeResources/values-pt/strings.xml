@@ -28,7 +28,7 @@
     <string name="detail_trash">Mover para a lixeira</string>
     <string name="detail_photo_close">Fechar</string>
     <string name="detail_photo_page">%1$d / %2$d</string>
-    <string name="detail_photo_label">Foto %1$d</string>
+    <string name="detail_photo_label">Foto %1$d de %2$d</string>
     <string name="detail_missing_photo">Foto não encontrada</string>
     <string name="home_search">Buscar</string>
     <string name="detail_kept_both_title">Mantida em duas versões</string>

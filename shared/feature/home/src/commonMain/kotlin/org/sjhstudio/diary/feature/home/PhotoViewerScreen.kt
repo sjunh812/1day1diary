@@ -96,7 +96,7 @@ fun PhotoViewerRoute(entryId: String, index: Int, onClose: () -> Unit, modifier:
         Box(Modifier.fillMaxSize().background(DiaryTheme.colors.photoBackdrop), contentAlignment = Alignment.Center) {
             when {
                 photos.isNotEmpty() -> HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
-                    ZoomablePhoto(photos[page], photoLabel(photos[page], page))
+                    ZoomablePhoto(photos[page], photoLabel(photos[page], page, photos.size))
                 }
 
                 state != EntryDetailState.Loading -> PhotoNotice(pending = false)
@@ -162,8 +162,8 @@ private fun noticeText(pending: Boolean) =
 
 /** 화면 읽기가 읽는 사진 이름. 보여줄 사진이 없으면 까닭까지 */
 @Composable
-internal fun photoLabel(photo: EntryPhoto, index: Int): String {
-    val name = stringResource(Res.string.detail_photo_label, index + 1)
+internal fun photoLabel(photo: EntryPhoto, index: Int, count: Int): String {
+    val name = stringResource(Res.string.detail_photo_label, index + 1, count)
     return if (photo.path == null) "$name, ${noticeText(photo.pending)}" else name
 }
 

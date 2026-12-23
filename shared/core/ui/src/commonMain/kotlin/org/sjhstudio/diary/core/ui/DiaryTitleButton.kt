@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.offset
 import kotlin.math.max
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
@@ -62,7 +63,9 @@ fun DiaryTitleButton(text: String, onClick: (() -> Unit)?, modifier: Modifier = 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1)
     ) {
-        val style = DiaryTheme.typography.display.copy(color = colors.textPrimary)
+        // 줄 높이도 글자와 함께 줄임. Android는 작은 글자를 더 크게 늘려, sp로 두면 줄인 글의 줄이 제목 자리를 넘쳐 아래로 쏠림
+        val token = DiaryTheme.typography.display
+        val style = token.copy(color = colors.textPrimary, lineHeight = (token.lineHeight.value / token.fontSize.value).em)
         BasicText(
             text,
             modifier = Modifier.weight(1f, fill = false),

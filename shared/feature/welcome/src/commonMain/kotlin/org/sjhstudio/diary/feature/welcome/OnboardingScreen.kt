@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -122,21 +123,29 @@ private fun OnboardingPager(pages: List<OnboardingPage>, initialPage: Int, onFin
     }
 }
 
+internal data class OnboardingLayout(val top: Dp, val artHeight: Dp, val gap: Dp)
+
+internal fun onboardingLayout(height: Dp, titleLine: Dp, bodyLine: Dp): OnboardingLayout {
+    // 설명이 한 줄이어도 두 줄 자리를 남기고, 줄바꿈에 대비해 아래 한 줄을 더 비움
+    val copyHeight = titleLine + DiarySpacing.x2 + bodyLine * 2
+    val available = height - copyHeight - bodyLine - DiarySpacing.x8
+    val gap = (available - DiaryArtSize.height).coerceIn(DiarySpacing.x4, DiarySpacing.x6)
+    val artHeight = (available - gap).coerceIn(DiaryArtSize.height / 2, DiaryArtSize.height)
+    // 그림 아래의 투명 여백을 감안해 그림과 글을 함께 올림
+    val centered = (height - copyHeight - gap - artHeight) / 2 - DiarySpacing.x3
+    val top = minOf(centered, available - gap - artHeight).coerceAtLeast(DiarySpacing.x1)
+    return OnboardingLayout(top, artHeight, gap)
+}
+
 /** 장마다 글 길이가 달라도 그림과 제목은 같은 높이에서 시작한다. */
 @Composable
 private fun ArtPage(title: StringResource, body: StringResource, art: @Composable () -> Unit) {
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography
     BoxWithConstraints(Modifier.fillMaxSize().padding(vertical = DiarySpacing.x4)) {
-        // 제목 한 줄과 설명 두 줄을 가운데에 맞추고, 줄이 바뀔 때를 위해 아래 한 줄을 더 비워 둠
-        val density = LocalDensity.current
-        val bodyLine = with(density) { typography.body.lineHeight.toDp() }
-        val copyHeight = with(density) { typography.title1.lineHeight.toDp() } + DiarySpacing.x2 + bodyLine * 2
-        val available = maxHeight - copyHeight - bodyLine - DiarySpacing.x8
-        val gap = (available - DiaryArtSize.height).coerceIn(DiarySpacing.x4, DiarySpacing.x10)
-        val artHeight = (available - gap).coerceIn(DiaryArtSize.height / 2, DiaryArtSize.height)
-        val centered = (maxHeight - copyHeight - gap - artHeight) / 2
-        val top = minOf(centered, available - gap - artHeight).coerceAtLeast(DiarySpacing.x1)
+        val layout = with(LocalDensity.current) {
+            onboardingLayout(maxHeight, typography.title1.lineHeight.toDp(), typography.body.lineHeight.toDp())
+        }
         val scroll = rememberScrollState()
         Column(
             Modifier
@@ -144,11 +153,11 @@ private fun ArtPage(title: StringResource, body: StringResource, art: @Composabl
                 .diaryScrollFade(scroll, colors.canvas)
                 .verticalScroll(scroll)
                 .padding(horizontal = LocalScreenGutter.current)
-                .padding(top = top),
+                .padding(top = layout.top),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(Modifier.height(artHeight), contentAlignment = Alignment.Center) { art() }
-            Spacer(Modifier.height(gap))
+            Box(Modifier.height(layout.artHeight), contentAlignment = Alignment.Center) { art() }
+            Spacer(Modifier.height(layout.gap))
             PhraseText(
                 stringResource(title),
                 style = typography.title1.copy(

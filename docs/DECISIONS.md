@@ -3762,3 +3762,9 @@ iPhone에서 스크롤한 뒤 상단 바에 완전히 가려진 백업 버튼과
 - 개발자 모드에서 요금제와 업데이트 설정을 처음 읽을 때 화면 스레드가 [SharedPreferences](https://developer.android.com/reference/android/content/SharedPreferences) 파일을 기다렸다. 개발 빌드는 시작 화면에서 두 설정을 뒤에서 읽는다. 알림으로 먼저 깬 경우에도 설정을 읽은 뒤 화면을 만든다. 개발자 도구를 바로 열 때도 같은 설정을 화면 스레드 밖에서 읽는다.
 - 네트워크 라이브러리의 로그에는 일기나 위치 정보가 섞일 수 있다. Android 앱에 [SLF4J가 제공하는 NOP](https://www.slf4j.org/codes.html#noProviders)를 지정해 기존처럼 이 로그를 저장하지 않는다. StrictMode와 앱의 오류 보고는 유지한다.
 - 설정 파일이 없으면 [FirebaseInitProvider](https://firebase.google.com/docs/reference/android/com/google/firebase/provider/FirebaseInitProvider)가 기본 앱을 초기화할 수 없다. 이 빌드에서는 초기화를 건너뛰고 [사용 통계 수집을 끈다](https://firebase.google.com/docs/analytics/android/configure-data-collection). 설정이 있으면 기존대로 개발 빌드에서만 수집 여부를 따로 정할 수 있다. 광고는 계속 작동한다.
+
+## 2026-12-23 온보딩 그림과 글 위치 (사용자 결정)
+
+- 갤럭시 S25와 iPhone 16 Plus에서 첫 장의 그림과 글이 본문 영역의 중심보다 약 15 아래에 보였다. 그림 칸의 투명 여백을 포함하면 그림과 제목 사이가 약 74였다.
+- 세 가지 시안 중 간격을 좁히고 묶음도 올린 안을 골랐다. 그림 칸과 제목 사이의 최대 간격을 40에서 24로 줄이고 묶음을 12 올린다. 높이가 충분하면 그림은 전보다 4, 제목과 설명은 20 올라간다.
+- 첫 실행과 기록 이전, 넓은 화면의 마지막 장과 개발자 모드에서 같은 배치를 쓴다. 그림 크기, 글자 규격과 하단 조작 위치는 유지한다.

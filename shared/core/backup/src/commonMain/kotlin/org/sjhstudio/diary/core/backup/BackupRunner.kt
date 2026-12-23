@@ -327,7 +327,7 @@ class BackupRunner(
         /** 깨졌던 사진 파일이 돌아왔으면 올릴 수 있음 */
         suspend fun repaired(unusable: Set<String>): Boolean {
             if (unusable.isEmpty()) return false
-            return db.backupDao().localPhotos().any { row ->
+            return db.backupDao().localPhotoFiles().any { row ->
                 row.sha256 in unusable && row.fileName?.let { fileSystem.isIntact(mediaDir / it, row.sha256) } == true
             }
         }
@@ -337,7 +337,7 @@ class BackupRunner(
 
         /**
          * 사용자가 드라이브에서 지웠으면 일기가 그대로여도 백업이 없는 것
-         * 드라이브를 볼 수 없으면 있다고 보고 다음 기회를 기다림
+         * 연결 권한을 잃었으면 재연결을 알리고 일시적인 조회 실패는 다음 기회에 확인
          */
         private suspend fun stillOnDrive(snapshot: String?): Boolean {
             if (snapshot == null) return false
@@ -346,6 +346,9 @@ class BackupRunner(
                     (exists("$snapshot$PACKED_SUFFIX", DriveLayout.KIND_SNAPSHOT) || exists("$snapshot.db", DriveLayout.KIND_SNAPSHOT))
             } catch (error: CancellationException) {
                 throw error
+            } catch (error: DriveException) {
+                if (error.kind == BackupFailure.AUTH) throw error
+                true
             } catch (_: Exception) {
                 true
             }
@@ -369,7 +372,9 @@ class BackupRunner(
             val props = mapOf(DriveLayout.KEY_KIND to DriveLayout.KIND_PHOTO)
             val listed = drive.listAll(DriveQuery(parentId = folders.media, props = props))
             // 깨진 사본은 없는 사진으로 보아 다시 올리고 뒷정리에서 휴지통에 넣음
-            val (damaged, onDrive) = listed.partition(RestoreNames::isDamaged)
+            val local = snapshot.photos.onePerPhoto(fileSystem, mediaDir)
+            val pending = snapshot.pendingFiles
+            val (damaged, onDrive) = checkPhotos(listed, local)
             val driveHashes = onDrive.associateBy { it.name.substringBefore('.') }
             val dao = db.backupDao()
             // 드라이브가 원본
@@ -381,9 +386,6 @@ class BackupRunner(
                 }
             )
 
-            // 스냅샷을 뜬 뒤 뺀 사진도 그 스냅샷이 가리키므로 지금 DB가 아니라 스냅샷에서 고름
-            val local = snapshot.photos
-            val pending = snapshot.pendingFiles
             val present = driveHashes - drive.reclaim((local + pending).mapNotNullTo(HashSet()) { driveHashes[it.sha256] })
             val missing = local.filter { it.sha256 !in present && it.fileName != null }
             val allowed = cellularOnce || mayUploadPhotos(store.readOrThrow().photosOnCellular)
@@ -420,6 +422,36 @@ class BackupRunner(
                 damaged,
                 waitingForWifi = !allowed && missing.isNotEmpty()
             )
+        }
+
+        /** 드라이브가 SHA-256을 주지 않으면 검증한 기기 파일의 MD5와 대조 */
+        private fun checkPhotos(listed: List<DriveFile>, local: List<LocalPhotoRow>): Pair<List<DriveFile>, List<DriveFile>> {
+            val byHash by lazy { local.associateBy { it.sha256 } }
+            val damaged = mutableListOf<DriveFile>()
+            val verified = mutableListOf<DriveFile>()
+            for (file in listed) {
+                val hash = file.name.substringBefore('.')
+                when {
+                    RestoreNames.isDamaged(file) -> damaged += file
+
+                    file.sha256 != null -> verified += file
+
+                    else -> {
+                        // 대조할 원본이 없으면 휴지통에 넣지 않고 복원할 때 실제 내용으로 확인
+                        val source = byHash[hash]?.fileName?.let { hashesOrNull(mediaDir / it) }
+                        if (source != null && source.sha256 == hash && file.md5 != null) {
+                            if (file.md5 == source.md5) verified += file else damaged += file
+                        }
+                    }
+                }
+            }
+            return damaged to verified
+        }
+
+        private fun hashesOrNull(path: Path): FileHashes? = try {
+            fileSystem.hashes(path)
+        } catch (_: IOException) {
+            null
         }
 
         /** 공간이 부족하면 앞(최근 일기)에서부터 들어가는 만큼만 고름 */
@@ -501,11 +533,7 @@ class BackupRunner(
         /** 사진 한 장. 공간 부족 말고 다른 드라이브 오류는 백업을 멈춤 */
         private suspend fun sendPhoto(photo: LocalPhotoRow, folders: DriveFolders, accountKey: String): Sent {
             val path = mediaDir / requireNotNull(photo.fileName)
-            val hashes = try {
-                fileSystem.hashes(path)
-            } catch (_: IOException) {
-                null
-            }
+            val hashes = hashesOrNull(path)
             if (hashes == null || hashes.sha256 != photo.sha256) return Sent.Unusable(photo.sha256)
             return try {
                 val file =

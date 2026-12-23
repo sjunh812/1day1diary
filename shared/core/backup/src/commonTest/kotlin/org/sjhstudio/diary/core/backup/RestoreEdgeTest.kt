@@ -97,6 +97,25 @@ internal abstract class RestoreFixture {
 }
 
 internal class RestoreEdgeTest : RestoreFixture() {
+    @Test
+    fun a_same_device_restore_checks_a_drive_copy_that_could_not_be_verified_at_backup() = runTest {
+        drive.omitSha256 = true
+        a.write("one")
+        val hash = a.photo("one", 0, "사진")
+        a.backUp()
+        val local = a.media / "$hash.jpg"
+        fs.write(local) { writeUtf8("다른 내용") }
+        a.backUp()
+        assertFalse(latest(a.catalog().list()).manifest!!.media.single().inBackup)
+
+        val controller = a.controller(backgroundScope)
+        controller.ready()
+        controller.mergedResult()
+
+        assertEquals(hash, fs.hashes(local).sha256)
+        assertEquals(1, a.entries().size)
+    }
+
     // 복원 중 끊김
 
     @Test

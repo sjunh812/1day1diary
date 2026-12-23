@@ -4,6 +4,8 @@ import androidx.room3.useWriterConnection
 import androidx.room3.withWriteTransaction
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import okio.FileSystem
 import okio.Path
 import org.sjhstudio.diary.core.database.DiaryDatabase
@@ -13,6 +15,19 @@ import org.sjhstudio.diary.core.database.PENDING_FILES
 import org.sjhstudio.diary.core.database.SyncBaseEntity
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.Mood
+
+/** 같은 사진의 파일이 여럿이면 내용이 맞는 이름을 우선하고, 모두 손상돼도 목록에는 한 장만 남김 */
+internal suspend fun List<LocalPhotoRow>.onePerPhoto(fileSystem: FileSystem, mediaDir: Path): List<LocalPhotoRow> =
+    groupBy { it.sha256 }.values.map { copies ->
+        if (copies.size == 1) {
+            copies.first()
+        } else {
+            copies.firstOrNull { row ->
+                currentCoroutineContext().ensureActive()
+                row.fileName?.let { fileSystem.isIntact(mediaDir / it, row.sha256) } == true
+            } ?: copies.firstOrNull { it.fileName != null } ?: copies.first()
+        }
+    }
 
 /**
  * 뜬 스냅샷

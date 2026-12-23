@@ -560,7 +560,9 @@ class RestoreController(
             val inBackup = ready.manifest.media.filter { it.inBackup }.mapTo(HashSet()) { it.sha256 }
             quietly { applier.value.revive(inBackup) }
             quietly { applySettings(ready.manifest.settings) }
-            return orElseOnFailure(emptyList()) { applier.value.damaged(inBackup) }
+            // 드라이브의 사진은 여러 백업이 공유. 백업 당시 확인하지 못한 사본도 지금 받을 수 있으면 내용 검증 뒤 복구
+            val candidates = if (ready.bundle == null) ready.manifest.media.mapTo(HashSet()) { it.sha256 } else inBackup
+            return orElseOnFailure(emptyList()) { applier.value.damaged(candidates) }
         }
 
         private suspend fun settle(counts: MergeCounts, ready: PreparedRestore, repairs: List<LocalPhotoRow>): RestoreResult {

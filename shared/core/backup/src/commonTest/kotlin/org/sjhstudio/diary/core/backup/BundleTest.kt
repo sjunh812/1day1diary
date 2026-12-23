@@ -461,4 +461,25 @@ class BundleTest {
             assertEquals(hash, fs.hashes(dir / "b" / "media" / "$hash.$ext").sha256)
         }
     }
+
+    @Test
+    fun a_bundle_uses_the_intact_copy_when_another_name_is_damaged() = runTest {
+        exportFromA()
+        fs.write(dir / "a" / "media" / "$hash.jpeg") { writeUtf8("손상") }
+        phoneA.mediaDao().insertAll(listOf(MediaEntity("n", "two", 0, "normal", "$hash.jpeg", hash, 1, 1, photo.size.toLong(), null, 1)))
+        val zip = dir / "aliases.zip"
+        val estimate = exporterA().estimate()
+        exporterA().write({ fs.sink(zip) })
+
+        assertEquals(1, estimate.photos)
+        val item = checkNotNull(ManifestCodec.decode(read(zip, "manifest.json"))).media.single()
+        assertTrue(item.inBackup)
+        assertEquals("jpg", item.ext)
+        val prepared = planner().prepareBundle(zip)
+        MergeApplier(phoneB, fs, dir / "b" / "media").apply(prepared.plan, "bundle")
+        fetcher().fetchFrom(zip)
+        for (ext in listOf("jpg", "jpeg")) {
+            assertEquals(hash, fs.hashes(dir / "b" / "media" / "$hash.$ext").sha256)
+        }
+    }
 }

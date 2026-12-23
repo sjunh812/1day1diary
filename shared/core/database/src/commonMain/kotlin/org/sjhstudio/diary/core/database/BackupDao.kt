@@ -57,17 +57,10 @@ interface BackupPhotoQueries {
     fun notBackedUp(accountKey: String): Flow<Int>
 
     /**
-     * 올릴 사진
+     * 같은 사진도 이름별로 조회해 정상 사본을 고름
      * 공간이 부족하면 앞에서부터 들어가는 만큼 올리도록 최근 일기의 사진이 먼저
      */
     @Query(LOCAL_PHOTOS)
-    suspend fun localPhotos(): List<LocalPhotoRow>
-
-    /** 같은 사진도 이름별로 파일을 확인해야 하나만 손상된 경우를 찾을 수 있음 */
-    @Query(
-        "SELECT sha256, file_name AS fileName, MAX(byte_size) AS byteSize FROM media " +
-            "WHERE status = 'normal' AND sha256 IS NOT NULL AND file_name IS NOT NULL GROUP BY sha256, file_name"
-    )
     suspend fun localPhotoFiles(): List<LocalPhotoRow>
 }
 
@@ -208,9 +201,9 @@ data class LocalPhotoRow(val sha256: String, val fileName: String?, val byteSize
 
 /** [BackupDao.localPhotos]. 백업이 스냅샷 파일에도 같은 쿼리를 씀 */
 const val LOCAL_PHOTOS =
-    "SELECT m.sha256 AS sha256, MIN(m.file_name) AS fileName, MAX(m.byte_size) AS byteSize FROM media m " +
+    "SELECT m.sha256 AS sha256, m.file_name AS fileName, MAX(m.byte_size) AS byteSize FROM media m " +
         "JOIN entry e ON e.id = m.entry_id WHERE m.status = 'normal' AND m.sha256 IS NOT NULL " +
-        "GROUP BY m.sha256 ORDER BY MAX(e.date || e.time) DESC"
+        "GROUP BY m.sha256, m.file_name ORDER BY MAX(e.date || e.time) DESC, m.file_name"
 
 /** [BackupDao.pendingFiles]. 백업이 스냅샷 파일에도 같은 쿼리를 씀 */
 const val PENDING_FILES =

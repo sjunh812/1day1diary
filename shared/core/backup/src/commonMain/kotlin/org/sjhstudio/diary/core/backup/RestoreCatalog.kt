@@ -19,7 +19,7 @@ import org.sjhstudio.diary.core.model.DamageReason
 import org.sjhstudio.diary.core.model.PLATFORM_LEGACY
 
 /** 복원 목록의 한 줄과 받을 때 쓸 정보 */
-data class RestoreCandidate(val entry: BackupEntry, val manifest: Manifest?, val snapshot: DriveFile?, val legacy: DriveFile? = null)
+data class RestoreCandidate(val entry: BackupEntry, val manifest: Manifest?, val snapshots: List<DriveFile>, val legacy: DriveFile? = null)
 
 /**
  * 목록 파일을 모아 읽고 끝까지 된 백업인지 확인(contracts/backup-format.md)
@@ -42,14 +42,14 @@ class RestoreCatalog(
                 val files = async { drive.listAll(MANIFEST_FILES) }
                 val snapshots = async { drive.listAll(DriveQuery(props = mapOf(DriveLayout.KEY_KIND to DriveLayout.KIND_SNAPSHOT))) }
                 val old = async { legacy() }
-                Triple(files.await(), snapshots.await().associateBy { it.name }, old.await())
+                Triple(files.await(), snapshots.await().groupBy { it.name }, old.await())
             }
         // 올리다 끊겨 다시 보내면 같은 백업의 목록 파일이 둘 생길 수 있음. 백업 하나는 한 줄로
         val backups =
             manifests.readAll(files).map { (file, manifest) ->
-                candidate(file, manifest, manifest?.let { snapshots[it.snapshot.fileName] })
+                candidate(file, manifest, snapshots[manifest?.snapshot?.fileName].orEmpty())
             }
-                .sortedBy { it.entry.state != BackupEntryState.Ready }
+                .sortedWith(compareBy({ it.entry.state != BackupEntryState.Ready }, { it.snapshots.firstOrNull()?.sha256 == null }))
                 .distinctBy { it.entry.snapshotName }
                 .sortedByDescending { it.entry.createdAt }
         backups + oldBackups.map(::legacyCandidate)
@@ -78,28 +78,25 @@ class RestoreCatalog(
             state = BackupEntryState.Ready
         ),
         null,
-        null,
+        emptyList(),
         file
     )
 
-    private fun candidate(file: DriveFile, manifest: Manifest?, snapshot: DriveFile?): RestoreCandidate {
+    private fun candidate(file: DriveFile, manifest: Manifest?, copies: List<DriveFile>): RestoreCandidate {
+        // 같은 이름의 사본 중 확인값이 다른 파일만 제외. 확인값이 없는 사본은 받은 뒤 검증
+        val snapshots = copies.filter { it.sha256 == null || it.sha256 == manifest?.snapshot?.sha256 }
         val state =
             when {
                 ManifestCodec.check(manifest) == ManifestCheck.BROKEN -> BackupEntryState.Damaged(DamageReason.MANIFEST)
-
                 ManifestCodec.check(manifest) == ManifestCheck.NEEDS_NEWER_APP -> BackupEntryState.NeedsNewerApp
-
-                snapshot == null -> BackupEntryState.Damaged(DamageReason.SNAPSHOT_MISSING)
-
-                snapshot.sha256 != null && snapshot.sha256 != manifest?.snapshot?.sha256 ->
-                    BackupEntryState.Damaged(DamageReason.SNAPSHOT_MISMATCH)
-
+                copies.isEmpty() -> BackupEntryState.Damaged(DamageReason.SNAPSHOT_MISSING)
+                snapshots.isEmpty() -> BackupEntryState.Damaged(DamageReason.SNAPSHOT_MISMATCH)
                 else -> BackupEntryState.Ready
             }
         return RestoreCandidate(
             entryOf(manifest, manifest?.snapshot?.fileName ?: file.name, manifest?.createdAt?.takeIf { it > 0 } ?: file.createdAt, state),
             manifest,
-            snapshot
+            snapshots.sortedBy { it.sha256 == null }
         )
     }
 

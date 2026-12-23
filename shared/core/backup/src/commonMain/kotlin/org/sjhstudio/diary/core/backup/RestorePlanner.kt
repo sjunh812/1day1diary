@@ -22,6 +22,7 @@ import org.sjhstudio.diary.core.database.hasReadableDate
 import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.drive.DriveException
 import org.sjhstudio.diary.core.drive.DriveFile
+import org.sjhstudio.diary.core.drive.DriveNotFound
 import org.sjhstudio.diary.core.drive.DriveQuery
 import org.sjhstudio.diary.core.drive.listAll
 import org.sjhstudio.diary.core.model.BackupFailure
@@ -68,6 +69,19 @@ internal object RestoreNames {
     fun isSingleName(name: String): Boolean = name.isNotEmpty() && name != "." && name != ".." && name.none { it in "/\\\u0000" }
 }
 
+/** 목록을 읽은 뒤 사라지거나 손상된 사본은 건너뜀. 최종 확인은 호출하는 쪽에서 함 */
+private suspend fun DriveApi.downloadCopy(copies: List<DriveFile>, target: Path, sha256: String, fileSystem: FileSystem) {
+    for ((index, file) in copies.withIndex()) {
+        try {
+            download(file.id, target)
+        } catch (e: DriveNotFound) {
+            if (index == copies.lastIndex) throw e
+            continue
+        }
+        if (index == copies.lastIndex || fileSystem.hashes(target).sha256 == sha256) return
+    }
+}
+
 /**
  * 받아서 확인까지 끝난 백업
  * 사용자가 확인하면 이 계획대로 합침
@@ -97,7 +111,7 @@ class RestorePlanner(
 ) {
     suspend fun prepare(candidate: RestoreCandidate): PreparedRestore {
         val manifest = readable(candidate.manifest)
-        val file = candidate.snapshot ?: throw RestoreMismatch()
+        if (candidate.snapshots.isEmpty()) throw RestoreMismatch()
         if (!RestoreNames.isSingleName(manifest.snapshot.fileName)) throw RestoreMismatch()
         val incoming = workDir / INCOMING
         fileSystem.createDirectories(incoming)
@@ -106,8 +120,10 @@ class RestorePlanner(
         val received = if (isPacked(manifest)) incoming / PACKED else path
         // 백업을 권할지 보려고 막 받아 둔 같은 스냅샷이면 다시 받지 않음
         // 확인값이 같아야만 쓰고, 합치기 계획은 지금 기기의 일기로 새로 짬
-        if (!alreadyHere(received, manifest.snapshot.sha256)) drive.download(file.id, received)
-        verify(received, manifest.snapshot.sha256)
+        if (!fileSystem.isIntact(received, manifest.snapshot.sha256)) {
+            drive.downloadCopy(candidate.snapshots, received, manifest.snapshot.sha256, fileSystem)
+            verify(received, manifest.snapshot.sha256)
+        }
         return opened(manifest, received, path)
     }
 
@@ -144,8 +160,6 @@ class RestorePlanner(
             throw RestoreMismatch()
         }
     }
-
-    private fun alreadyHere(path: Path, sha256: String): Boolean = fileSystem.isIntact(path, sha256)
 
     /** 묶음 파일의 `manifest.json`을 먼저 읽고 스냅샷을 꺼내 드라이브와 같은 확인을 거침 */
     suspend fun prepareBundle(zip: Path): PreparedRestore {
@@ -240,7 +254,7 @@ data class PhotoTally(var fetched: Int = 0, var broken: Int = 0, var notThere: I
  * 드라이브에서 찾아본 대기 사진과 고칠 사진
  * 드라이브에 없는 대기 사진은 받을 길이 없어 [notThere]로 따로 집계
  */
-class DrivePhotos(val files: Map<String, DriveFile>, val reachable: Int, val notThere: Int)
+class DrivePhotos(val files: Map<String, List<DriveFile>>, val reachable: Int, val notThere: Int)
 
 /**
  * 합친 뒤 대기 중인 사진과 손상된 사진([MergeApplier.damaged])을 받음
@@ -262,10 +276,10 @@ class PhotoFetcher(
     suspend fun look(repairs: List<LocalPhotoRow> = emptyList()): DrivePhotos {
         val pending = db.backupDao().pendingFiles()
         if (pending.isEmpty() && repairs.isEmpty()) return DrivePhotos(emptyMap(), 0, 0)
-        val onDrive: Map<String, DriveFile> =
+        val onDrive =
             drive.listAll(DriveQuery(props = mapOf(DriveLayout.KEY_KIND to DriveLayout.KIND_PHOTO)))
                 .filterNot(RestoreNames::isDamaged)
-                .associateBy { it.name.substringBefore('.') }
+                .groupBy { it.name.substringBefore('.') }
         val waiting = pending.count { it.sha256 in onDrive }
         return DrivePhotos(onDrive, waiting + repairs.count { it.sha256 in onDrive }, pending.size - waiting)
     }
@@ -287,7 +301,8 @@ class PhotoFetcher(
         tally.notThere += found.notThere
         if (found.reachable == 0) return tally
         return settle(tally, onProgress, repairs, PARALLEL_DOWNLOADS, { it.sha256 in found.files }) { sha256, _, target ->
-            drive.download(requireNotNull(found.files[sha256]).id, target)
+            val copies = found.files.getValue(sha256)
+            drive.downloadCopy(copies.sortedBy { it.sha256 == null }, target, sha256, fileSystem)
             true
         }
     }

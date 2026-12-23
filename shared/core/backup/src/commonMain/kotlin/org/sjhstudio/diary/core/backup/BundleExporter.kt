@@ -36,7 +36,7 @@ class BundleExporter(
     /** 파일에 실제로 담길 만큼만 계산. 줄만 있고 파일이 없거나 읽지 못하는 사진은 담기지 않음 */
     suspend fun estimate(): BundleEstimate = withContext(Dispatchers.IO) {
         val dao = db.backupDao()
-        val photos = intactPhotos(dao.localPhotos())
+        val photos = intactPhotos(dao.localPhotoFiles().onePerPhoto(fileSystem, mediaDir))
         BundleEstimate(
             entries = dao.entrySizes().visibleEntries,
             photos = photos.size,
@@ -71,7 +71,7 @@ class BundleExporter(
         try {
             val snapshot = SnapshotWriter(db, fileSystem).write(dir / SNAPSHOT)
             // 파일이 없는 사진도 목록에는 "백업에 없음"으로 적음. 빼 버리면 복원한 기기가 없는 사진을 계속 기다림
-            val known = snapshot.photos.filter { it.fileName != null }
+            val known = snapshot.photos.onePerPhoto(fileSystem, mediaDir).filter { it.fileName != null }
             val local = intactPhotos(known)
             val inBundle = local.mapTo(HashSet()) { it.sha256 }
             val manifest =

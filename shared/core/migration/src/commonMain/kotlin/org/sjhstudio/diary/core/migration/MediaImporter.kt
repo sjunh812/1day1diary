@@ -52,7 +52,7 @@ class MediaImporter(
     /** 큰 사진을 줄이는 인코더. 없으면 모두 그대로 복사 */
     private val shrink: ThumbnailEncoder? = null
 ) {
-    /** [known]은 앞선 시도가 적어 둔 목록. 원본이 사라졌으면 여기 적힌 사본을 씀 */
+    /** [known]은 앞선 시도가 적어 둔 목록. 캐시가 바뀌어도 검증한 사본을 먼저 씀 */
     fun import(entryId: String, fragments: List<String>, known: Map<String, PhotoRecord> = emptyMap()): List<ImportedPhoto> =
         fragments.mapIndexed { order, fragment -> importOne(entryId, order, fragment, known[fragment]?.sha256) }
 
@@ -62,9 +62,11 @@ class MediaImporter(
      */
     fun importOne(entryId: String, sortOrder: Int, fragment: String, knownSha256: String? = null): ImportedPhoto {
         val now = clock.now()
-        val copied =
-            PhotoPaths.candidates(fragment).firstNotNullOfOrNull { candidate -> runCatching { copy(candidate.toPath()) }.getOrNull() }
-                ?: knownSha256?.let { sha256 -> runCatching { earlierCopy(sha256, fragment) }.getOrNull() }
+        val earlier = knownSha256?.let { sha256 -> runCatching { earlierCopy(sha256, fragment) }.getOrNull() }
+        val copied = earlier?.takeIf { it.size != null }
+            ?: PhotoPaths.candidates(fragment).firstNotNullOfOrNull { candidate -> runCatching { copy(candidate.toPath()) }.getOrNull() }
+                ?.takeIf { earlier == null || it.size != null }
+            ?: earlier
         val media =
             Media(
                 id = newId(),

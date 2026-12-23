@@ -193,7 +193,7 @@ class MigrationRunner(
         // 이미 옮긴 일기는 사용자가 고쳤을 수 있어 글은 견주지 않음
         // 옮긴 뒤 완전히 삭제한 일기는 표에 없어도 못 옮긴 일기가 아님
         val known = moved.read()
-        val missing = transfer.remainingAfterMatching(db, notes, editsAreOurs = true).filterNot { it.id.toInt() in known }
+        val missing = transfer.remainingAfterMatching(db, notes.filterNot { it.id.toInt() in known })
         val counts = Counts()
         var leftOut = 0
         if (missing.isNotEmpty()) {
@@ -253,7 +253,7 @@ class MigrationRunner(
             files.readSnapshot() ?: return@withContext MigrationResult.Failed(MigrationStep.SNAPSHOTTING, MigrationFailureKind.READ_ERROR)
         // 미룬 이전은 아직 한 편도 옮기지 않아 같은 시각의 일기는 다른 곳에서 온 것
         // 글까지 같아야 같은 일기
-        val missing = transfer.remainingAfterMatching(db, notes, editsAreOurs = false)
+        val missing = transfer.remainingAfterMatching(db, notes)
         val fragments = missing.flatMap { PhotoPaths.fragments(it.picture) }
         val shortage = files.spaceShortage(fragments)
         if (shortage > 0) return@withContext MigrationResult.Failed(MigrationStep.SNAPSHOTTING, MigrationFailureKind.NO_SPACE, shortage)
@@ -621,18 +621,13 @@ class MigrationRunner(
          * 옛 번호는 기기 안에서만 유일해서 다른 기기에서 합쳐 온 일기와 겹침
          * 번호만 보면 그 일기를 옮긴 것으로 치고 건너뛰어 이 기기의 옛 일기가 영영 안 옮겨짐
          * 옛 작성 시각은 초 단위까지 기기 안에서 유일하니 이 값과 글로 같은 일기를 찾음
-         * [editsAreOurs]가 참이면 번호와 작성 시각이 같은 일기는 글이 달라도 이미 옮겨 고친 일기로 봄
          */
-        suspend fun remainingAfterMatching(db: DiaryDatabase, notes: List<LegacyNote>, editsAreOurs: Boolean): List<LegacyNote> {
+        suspend fun remainingAfterMatching(db: DiaryDatabase, notes: List<LegacyNote>): List<LegacyNote> {
             val rows = db.entryDao().legacyRows()
-            val byNumber = rows.filter { it.legacyId != null }.associateBy { it.legacyId }
             val written = rows.filter { it.legacyCreateDate != null }.mapTo(HashSet()) { it.legacyCreateDate to it.plainText }
             val (matched, remaining) = notes.partition { note ->
-                val text = note.contents.orEmpty()
-                val row = byNumber[note.id.toInt()]?.takeIf { note.createDate != null && it.legacyCreateDate == note.createDate }
-                val same = (note.createDate to text) in written || row?.plainText == text
                 // 같은 글이어도 이 기기에만 있는 사진은 사본에서 검증한 뒤 합침
-                if (same) PhotoPaths.fragments(note.picture).isEmpty() else row != null && editsAreOurs
+                (note.createDate to note.contents.orEmpty()) in written && PhotoPaths.fragments(note.picture).isEmpty()
             }
             // 합쳐 온 같은 일기도 삭제 후 다시 옮기지 않도록 이 기기의 원본 번호로 기록
             if (matched.isNotEmpty()) moved.add(matched.map { it.id.toInt() })

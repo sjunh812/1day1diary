@@ -153,4 +153,21 @@ class MediaImporterShrinkTest {
             assertEquals(saved.media.sha256, reader.importOne("e", 0, source.toString(), saved.media.sha256).media.sha256)
         }
     }
+
+    @Test
+    fun a_damaged_cache_file_does_not_replace_a_verified_copy() {
+        TempDir().use { dir ->
+            val source = dir.write("cache/p.jpg", "photo".encodeToByteArray())
+            val sizes = ImageSizeReader { path -> if (dir.fs.read(path.toPath()) { readUtf8() } == "broken") null else 800 to 600 }
+            val reader = MediaImporter(dir.fs, dir.root / "media", sizes, TestClock(), newId = { "id" })
+            val saved = reader.importOne("e", 0, source.toString())
+            dir.fs.write(source) { writeUtf8("broken") }
+
+            assertEquals(saved.media.sha256, reader.importOne("e", 0, source.toString(), saved.media.sha256).media.sha256)
+
+            val broken = reader.importOne("e", 0, source.toString())
+            dir.fs.write(source) { writeUtf8("photo") }
+            assertEquals(saved.media.sha256, reader.importOne("e", 0, source.toString(), broken.media.sha256).media.sha256)
+        }
+    }
 }

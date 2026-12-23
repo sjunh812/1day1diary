@@ -36,12 +36,14 @@ class MigrationFollowUp(
 
             MigrationStep.DONE, MigrationStep.PARTIAL -> {
                 val db = database()
-                val retried = migration.retryPartial(db)
-                FollowUpResult(
-                    entriesRecovered = (retried as? PartialRetry.Added)?.entries ?: 0,
-                    photosFound = migration.recheckMissingPhotos(db) ?: 0,
-                    bytesShort = (retried as? PartialRetry.NoSpace)?.bytesShort ?: 0
-                )
+                when (val retried = migration.retryPartial(db)) {
+                    is PartialRetry.NoSpace -> FollowUpResult(bytesShort = retried.bytesShort)
+
+                    else -> FollowUpResult(
+                        entriesRecovered = (retried as? PartialRetry.Added)?.entries ?: 0,
+                        photosFound = migration.recheckMissingPhotos(db) ?: 0
+                    )
+                }
             }
 
             else -> FollowUpResult()

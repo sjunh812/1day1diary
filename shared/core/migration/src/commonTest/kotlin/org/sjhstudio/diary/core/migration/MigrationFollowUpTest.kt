@@ -56,12 +56,13 @@ class MigrationFollowUpTest {
             LegacyFixtures.create(
                 env.legacy.noteDb,
                 listOf(
-                    LegacyFixtures.Row("2024-01-01 10:00:00", contents = "첫째"),
+                    LegacyFixtures.Row("2024-01-01 10:00:00", contents = "첫째", picture = (dir.root / "cache" / "a.png").toString()),
                     LegacyFixtures.Row("2024-01-02 10:00:00", contents = "둘째", picture = photo.toString())
                 )
             ).close()
             assertIs<MigrationResult.Finished>(env.runner(events = env.onVerifying { env.breakFingerprintOf(photo) }).run())
             env.restoreFingerprintOf(photo)
+            env.photo("a.png", byteArrayOf(0x50, 0x4E, 0x47))
             val db = env.open(env.paths.databasePath.toString())
             try {
                 env.free = 0
@@ -69,6 +70,7 @@ class MigrationFollowUpTest {
 
                 assertEquals(0, result.entriesRecovered)
                 assertTrue(result.bytesShort > 0)
+                assertEquals(0, result.photosFound)
                 assertEquals(1, db.entryDao().countAll())
                 assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
             } finally {

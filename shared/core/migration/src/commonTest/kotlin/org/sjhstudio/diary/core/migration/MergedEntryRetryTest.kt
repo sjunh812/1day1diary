@@ -285,7 +285,12 @@ class MergedEntryRetryTest {
 
     /** 일부만 옮긴 기기에서도 번호가 같다고 빠진 일기를 옮긴 일기로 치지 않음. 사용자가 고친 일기는 다시 넣지 않음 */
     @Test
-    fun partial_retry_tells_a_merged_entry_from_an_edited_one() = runTest {
+    fun partial_retry_tells_a_merged_entry_from_an_edited_one() = checkPartialRetry("2020-05-05 08:00:00")
+
+    @Test
+    fun partial_retry_keeps_different_text_at_the_same_second_and_number() = checkPartialRetry("2024-01-02 10:00:00")
+
+    private fun checkPartialRetry(otherTime: String) = runTest {
         TempDir().use { dir ->
             val env = MigrationEnv(dir)
             val first = env.photo("a.jpg", jpeg)
@@ -304,7 +309,7 @@ class MergedEntryRetryTest {
             val db = env.open(env.paths.databasePath.toString())
             try {
                 val moved = assertNotNull(db.entryDao().getByLegacyId(1))
-                db.entryDao().insertAll(listOf(env.mergedFromOtherPhone(2, "2020-05-05 08:00:00", "다른 기기 일기").asEntity()))
+                db.entryDao().insertAll(listOf(env.mergedFromOtherPhone(2, otherTime, "다른 기기 일기").asEntity()))
                 db.backupDao().updateEntry(moved.copy(plainText = "고친 글", bodyHtml = "<p>고친 글</p>"))
 
                 // 공간이 모자라면 아무것도 더하지 않고 얼마나 모자란지 알림. 상태를 두어 다음에 다시 읽음

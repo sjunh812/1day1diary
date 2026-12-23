@@ -5,18 +5,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingCommand
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.plus
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.number
@@ -106,7 +110,37 @@ class CalendarViewModel(
         combine(_selected, readDay) { date, read -> read.takeIf { it.date == date } ?: CalendarDay(date, date?.let(::knownRows)) }
             .stateInSafely(viewModelScope, WhileUiSubscribed, CalendarDay(_selected.value, null))
 
-    private val monthMoods = HashMap<YearMonth, StateFlow<Map<LocalDate, DayMood>>>()
+    private val monthMoods = mutableMapOf<YearMonth, MonthMoods>()
+
+    private inner class MonthMoods(val month: YearMonth) {
+        val job = SupervisorJob(viewModelScope.coroutineContext[Job])
+        var active = false
+            private set
+        private val sharing = SharingStarted { subscribers ->
+            WhileUiSubscribed.command(subscribers).onEach { command ->
+                active = command == SharingCommand.START
+                if (!active) trimMonths()
+            }
+        }
+        val moods = entries.month(month)
+            .onEach { map ->
+                readMonths += month
+                if (month == _selected.value?.yearMonth) prefetch(map.keys)
+            }
+            .stateInSafely(viewModelScope + job, sharing, emptyMap())
+    }
+
+    /** 옆 달 칸까지 다섯 달과 앞뒤로 한 달씩 유지. 아직 화면에서 보고 있는 달은 남김 */
+    private fun trimMonths() {
+        if (monthMoods.size <= MONTH_CACHE_SIZE) return
+        val old = monthMoods.values.take(monthMoods.size - MONTH_CACHE_SIZE)
+        for (cached in old) {
+            if (cached.active || cached.month == _selected.value?.yearMonth) continue
+            monthMoods.remove(cached.month)
+            readMonths -= cached.month
+            cached.job.cancel()
+        }
+    }
 
     /**
      * 날마다 읽어 둔 일기
@@ -118,19 +152,26 @@ class CalendarViewModel(
     private val readMonths = HashSet<YearMonth>()
 
     /** 미리 아는 그날 일기. 모르면 null */
-    private fun knownRows(date: LocalDate): List<EntryRow>? =
-        dayRows[date] ?: if (date.yearMonth in readMonths && date !in monthMoods[date.yearMonth]?.value.orEmpty()) emptyList() else null
+    private fun knownRows(date: LocalDate): List<EntryRow>? = dayRows[date]
+        ?: if (date.yearMonth in readMonths && date !in monthMoods[date.yearMonth]?.moods?.value.orEmpty()) emptyList() else null
 
-    /** 달마다 미리 읽는 일. 달 일기가 바뀌면 앞의 것을 멈춤 */
-    private val prefetches = HashMap<YearMonth, Job>()
+    private var prefetchJob: Job? = null
 
-    /** 일기가 있는 날을 미리 읽어 둠. 한 달 일기는 많지 않음 */
-    private fun prefetch(month: YearMonth, days: Collection<LocalDate>) {
-        prefetches.remove(month)?.cancel()
-        prefetches[month] =
-            viewModelScope.launchSafely {
-                for (date in days) if (date !in dayRows) dayRows[date] = entries.day(date).first()
+    init {
+        viewModelScope.launchSafely {
+            selected.map { it?.yearMonth }.distinctUntilChanged().collect { month ->
+                prefetch(monthMoods[month]?.moods?.value.orEmpty().keys)
             }
+        }
+    }
+
+    /** 옆 달은 기분만 표시. 고른 달이나 그달 일기가 바뀌면 미리 읽던 작업을 멈춤 */
+    private fun prefetch(days: Collection<LocalDate>) {
+        prefetchJob?.cancel()
+        dayRows.clear()
+        prefetchJob = viewModelScope.launchSafely {
+            for (date in days) if (date !in dayRows) dayRows[date] = entries.day(date).first()
+        }
     }
 
     /** 넘길 수 있는 마지막 달. 작성·검색 날짜 고르기와 같은 끝 */
@@ -146,16 +187,11 @@ class CalendarViewModel(
     fun thisMonth(): YearMonth = today().yearMonth
 
     /** 달의 기분. 읽은 달은 값을 들고 있어 달·탭을 옮겼다 와도 얼굴이 사라졌다 나타나지 않음 */
-    fun moods(month: YearMonth): StateFlow<Map<LocalDate, DayMood>> = monthMoods.getOrPut(month) {
-        entries
-            .month(month)
-            .onEach { map ->
-                readMonths += month
-                // 이 달 일기가 바뀌어 미리 읽은 것을 버리고 다시 읽음
-                dayRows.keys.removeAll { it.yearMonth == month }
-                prefetch(month, map.keys)
-            }
-            .stateInSafely(viewModelScope, WhileUiSubscribed, emptyMap())
+    fun moods(month: YearMonth): StateFlow<Map<LocalDate, DayMood>> {
+        val cached = monthMoods.remove(month) ?: MonthMoods(month)
+        monthMoods[month] = cached
+        trimMonths()
+        return cached.moods
     }
 
     fun select(date: LocalDate) {
@@ -191,5 +227,6 @@ internal fun YearMonth.pageIndex(): Int = (year - DiaryFirstMonth.year) * MONTHS
 
 internal fun monthOfPage(page: Int): YearMonth = YearMonth(DiaryFirstMonth.year + page / MONTHS, page % MONTHS + 1)
 private const val MONTHS = 12
+private const val MONTH_CACHE_SIZE = 7
 
 private const val SELECTED_KEY = "calendar_selected"

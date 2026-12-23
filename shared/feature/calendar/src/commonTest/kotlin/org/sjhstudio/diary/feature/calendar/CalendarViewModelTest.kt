@@ -247,10 +247,38 @@ class CalendarViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.moods(month).collect() }
 
         moods.emit(mapOf(day to DayMood(day, null, 1)))
+        assertEquals(0, reading)
+        model.select(day)
+        assertEquals(1, reading)
         moods.emit(mapOf(day to DayMood(day, null, 2)))
         advanceUntilIdle()
 
         assertEquals(1, reading)
+        model.showMonth(today.yearMonth)
+        assertEquals(0, reading)
+    }
+
+    @Test
+    fun a_fast_swipe_keeps_the_incoming_month_while_previous_pages_are_subscribed() = runTest {
+        val target = LocalDate(2026, 8, 1)
+        val model = viewModel(target)
+        for (month in 1..7) {
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.moods(YearMonth(2026, month)).collect() }
+        }
+        val incoming = model.moods(target.yearMonth)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { incoming.collect() }
+        assertEquals(setOf(target), incoming.value.keys)
+    }
+
+    @Test
+    fun old_months_are_released_but_visible_months_keep_updating() = runTest {
+        val model = viewModel(today)
+        val visible = model.moods(YearMonth(2026, 1))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { visible.collect() }
+        val old = model.moods(YearMonth(2026, 2))
+        for (month in 3..12) model.moods(YearMonth(2026, month))
+        assertEquals(true, visible === model.moods(YearMonth(2026, 1)))
+        assertEquals(false, old === model.moods(YearMonth(2026, 2)))
     }
 
     /** 켜 둔 채 자정을 넘기면 오늘을 보던 사람은 새 오늘을 봄 */

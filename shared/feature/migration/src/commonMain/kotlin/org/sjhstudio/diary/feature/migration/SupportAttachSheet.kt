@@ -42,7 +42,17 @@ fun SupportAttachSheet(onDismiss: () -> Unit, onContactWithout: () -> Unit, onCo
         modifier = modifier,
         onDismiss = onDismiss,
         title = stringResource(Res.string.support_sheet_title),
-        description = stringResource(Res.string.support_sheet_body)
+        description = stringResource(Res.string.support_sheet_body),
+        actions = {
+            DiaryButtonPair(
+                stringResource(Res.string.support_without),
+                onContactWithout,
+                stringResource(Res.string.support_with),
+                onContactWith,
+                size = DiaryButtonSize.XLarge,
+                stacked = true
+            )
+        }
     ) {
         val colors = DiaryTheme.colors
         // 아이콘 줄 목록(`docs/design.md` 상태 상자): 아이콘 16, 사이 12, 줄 사이 16
@@ -59,14 +69,6 @@ fun SupportAttachSheet(onDismiss: () -> Unit, onContactWithout: () -> Unit, onCo
             Line(DiaryIcons.Trash, stringResource(Res.string.support_sheet_deleted))
             Line(DiaryIcons.History, stringResource(Res.string.support_sheet_restore))
         }
-        DiaryButtonPair(
-            stringResource(Res.string.support_without),
-            onContactWithout,
-            stringResource(Res.string.support_with),
-            onContactWith,
-            size = DiaryButtonSize.XLarge,
-            stacked = true
-        )
     }
 }
 

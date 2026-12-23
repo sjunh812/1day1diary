@@ -1,9 +1,11 @@
 package org.sjhstudio.diary.core.designsystem.component
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -34,16 +36,23 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -65,6 +74,15 @@ import org.sjhstudio.diary.core.designsystem.theme.toOkLch
 
 /** 시트 최대 높이. 창 높이 대비 비율(`docs/design.md` 바텀 시트) */
 private const val MAX_HEIGHT_RATIO = 0.9f
+
+/** 이보다 낮은 창(가로로 든 폰)은 버튼까지 함께 스크롤. M3 compact height */
+private val CompactHeight = 480.dp
+
+/** 버튼을 고정할 때 내용에 남길 가장 낮은 높이. 설명 한 줄과 입력 칸이 들어감 */
+private val MinBodyHeight = 120.dp
+
+/** 스크롤한 내용이 제목과 버튼에 닿기 전에 흐려지는 높이 */
+private val EdgeFade = DiarySpacing.x8
 
 /** [DiaryBottomSheet] 내용이 받는 범위 */
 interface DiarySheetScope : ColumnScope {
@@ -92,6 +110,7 @@ private class SheetScope(column: ColumnScope, private val onClose: () -> Unit) :
  * [wideDialogWidth]를 지정하면 두 칸 화면에서는 이 폭으로 가운데에 표시
  * [listContent]는 첫 줄에 이미 위쪽 여백이 있는 선택·동작 목록용
  * [art]는 제목 위 그림. 그림과 제목 사이는 24(결제 화면과 같음)
+ * [actions]는 시트 맨 아래 버튼. 내용이 길어도 스크롤되지 않고 제자리에 남음(낮은 창은 함께 스크롤)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,17 +124,18 @@ fun DiaryBottomSheet(
     listContent: Boolean = false,
     topPadding: Dp = DiarySpacing.x3,
     wideDialogWidth: Dp? = null,
-    content: @Composable DiarySheetScope.() -> Unit
+    actions: (@Composable DiarySheetScope.() -> Unit)? = null,
+    content: @Composable DiarySheetScope.() -> Unit = {}
 ) {
     val glass = if (rememberOpaqueGlass()) null else LocalWindowGlass.current
     val base = DiaryTheme.colors
     val colors = remember(base, glass) { if (glass == null) base else base.sheetColors(glass.dark) }
-    val maxHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * MAX_HEIGHT_RATIO
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     DismissBehindKeyboard()
     SheetContainer(onDismiss, wideDialogWidth, colors, modifier) { bounds ->
         Column(
             modifier = bounds
-                .heightIn(max = maxHeight)
+                .heightIn(max = windowHeight * MAX_HEIGHT_RATIO)
                 .modalGlass(glass, DiaryRadius.r34, base.sheetTint(glass?.dark == true), topOnly = true)
                 .padding(top = topPadding)
         ) {
@@ -132,15 +152,7 @@ fun DiaryBottomSheet(
                     else -> DiarySpacing.x2_5
                 }
                 Spacer(Modifier.height(gap))
-                Column(
-                    modifier =
-                        Modifier
-                            .weight(1f, fill = false)
-                            .verticalScroll(rememberScrollState())
-                            .graphicsLayer()
-                            .padding(start = DiarySpacing.x6, end = DiarySpacing.x6, bottom = DiarySpacing.x8),
-                    verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)
-                ) {
+                SheetBody(onDismiss, actions, pinned = windowHeight >= CompactHeight, Modifier.weight(1f, fill = false)) {
                     if (art != null) {
                         Box(Modifier.padding(bottom = DiarySpacing.x3)) { art() }
                         if (title != null) SheetTitle(title)
@@ -148,12 +160,95 @@ fun DiaryBottomSheet(
                     if (description != null) {
                         PhraseText(text = description, style = DiaryTheme.typography.body.copy(color = colors.textSecondary))
                     }
-                    remember(this, onDismiss) { SheetScope(this, onDismiss) }.content()
+                    content()
                 }
             }
         }
     }
 }
+
+/**
+ * [pinned]면 내용만 스크롤하고 [actions]는 아래에 남기는 시트 몸통
+ * 키보드나 큰 글자로 내용 자리가 [MinBodyHeight]보다 낮아지면 버튼까지 함께 스크롤
+ */
+@Composable
+private fun SheetBody(
+    onDismiss: () -> Unit,
+    actions: (@Composable DiarySheetScope.() -> Unit)?,
+    pinned: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable DiarySheetScope.() -> Unit
+) {
+    val scroll = rememberScrollState()
+    val whole = rememberScrollState()
+    val bodyScroll = if (pinned) Modifier.fadeScrollEdges(scroll, bottom = actions != null).verticalScroll(scroll) else Modifier
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxHeight
+        Layout(
+            content = {
+                // 버튼이 있으면 아래 12에 버튼 묶음의 위 여백 12를 더해 24
+                SheetColumn(
+                    onDismiss,
+                    bottom = if (actions == null) DiarySpacing.x8 else DiarySpacing.x3,
+                    modifier = bodyScroll.graphicsLayer(),
+                    content = content
+                )
+                if (actions != null) SheetColumn(onDismiss, bottom = DiarySpacing.x8, content = actions)
+            },
+            modifier = Modifier.fadeScrollEdges(whole, bottom = false).verticalScroll(whole)
+        ) { parts, limits ->
+            val loose = limits.copy(minHeight = 0)
+            val bar = parts.getOrNull(1)?.measure(loose)
+            val barHeight = bar?.height ?: 0
+            val bodyMax = if (pinned) maxOf(room - barHeight, MinBodyHeight.roundToPx()) else Constraints.Infinity
+            val body = parts[0].measure(loose.copy(maxHeight = bodyMax))
+            layout(limits.maxWidth, body.height + barHeight) {
+                body.place(0, 0)
+                bar?.place(0, body.height)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetColumn(onDismiss: () -> Unit, bottom: Dp, modifier: Modifier = Modifier, content: @Composable DiarySheetScope.() -> Unit) =
+    Column(
+        modifier.padding(start = DiarySpacing.x6, end = DiarySpacing.x6, bottom = bottom),
+        verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)
+    ) {
+        remember(this, onDismiss) { SheetScope(this, onDismiss) }.content()
+    }
+
+/**
+ * 스크롤에 가려지는 위아래 끝을 서서히 지움(HIG scroll edge effect)
+ * 색을 덮지 않고 투명하게 지워 유리 바탕에 띠가 생기지 않음
+ * 끝에 가까울수록 낮아져, 다 보이는 쪽에는 흐림이 없음
+ * 낮은 화면에서 글까지 흐려지지 않게 보이는 높이의 1/4까지만
+ */
+private fun Modifier.fadeScrollEdges(scroll: ScrollState, bottom: Boolean): Modifier = this
+    .graphicsLayer { if (scroll.maxValue > 0) compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val reach = minOf(EdgeFade.toPx(), size.height / 4)
+        val above = scroll.value.toFloat().coerceAtMost(reach)
+        val below = if (bottom) (scroll.maxValue - scroll.value).toFloat().coerceAtMost(reach) else 0f
+        if (above > 0f) {
+            drawRect(
+                Brush.verticalGradient(listOf(Color.Transparent, Color.Black), endY = above),
+                size = size.copy(height = above),
+                blendMode = BlendMode.DstIn
+            )
+        }
+        if (below > 0f) {
+            val start = size.height - below
+            drawRect(
+                Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = start, endY = size.height),
+                topLeft = Offset(0f, start),
+                size = size.copy(height = below),
+                blendMode = BlendMode.DstIn
+            )
+        }
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -206,21 +301,35 @@ private fun SheetContainer(
     }
 }
 
+/** 제목이 여러 줄이어도 닫기 버튼은 첫 줄 옆. 가운데에 맞추면 오른쪽 위에서 내려옴 */
 @Composable
 private fun SheetHeader(title: String?, header: (@Composable () -> Unit)?, onDismiss: () -> Unit) {
+    val titled = header == null && title != null
+    val firstLine = with(LocalDensity.current) { DiaryTheme.typography.title2.lineHeight.toDp() } + DiarySpacing.x2 * 2
+    val rowHeight = maxOf(firstLine, DiarySpacing.minTouchTarget)
     Row(
         Modifier.fillMaxWidth().padding(start = DiarySpacing.x6, end = DiarySpacing.x3),
         horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = if (titled) Alignment.Top else Alignment.CenterVertically
     ) {
         if (header != null) {
             Box(Modifier.weight(1f).padding(end = DiarySpacing.x2)) { header() }
         } else if (title != null) {
-            Box(Modifier.weight(1f).padding(end = DiarySpacing.x3, top = DiarySpacing.x2, bottom = DiarySpacing.x2)) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .padding(end = DiarySpacing.x3)
+                    .padding(vertical = (rowHeight - firstLine) / 2 + DiarySpacing.x2)
+            ) {
                 SheetTitle(title)
             }
         }
-        DiaryGlassIconButton(DiaryIcons.Close, stringResource(Res.string.ds_close), onDismiss)
+        DiaryGlassIconButton(
+            DiaryIcons.Close,
+            stringResource(Res.string.ds_close),
+            onDismiss,
+            if (titled) Modifier.padding(top = (rowHeight - DiarySpacing.minTouchTarget) / 2) else Modifier
+        )
     }
 }
 
@@ -261,6 +370,30 @@ fun DiarySheetAction(icon: ImageVector, label: String, tint: Color, onClick: () 
         DiaryIcon(icon, contentDescription = null, tint = tint)
         BasicText(label, style = DiaryTheme.typography.body.copy(color = tint))
     }
+}
+
+/**
+ * 시트 맨 아래 버튼 하나(`docs/design.md` 바텀 시트)
+ * 앞 내용과 24 띄움. 나란한 두 버튼은 [DiaryButtonPair]
+ */
+@Composable
+fun DiarySheetButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    kind: DiaryButtonKind = DiaryButtonKind.Primary,
+    enabled: Boolean = true,
+    loading: Boolean = false
+) {
+    DiaryButton(
+        text,
+        onClick,
+        modifier.padding(top = DiarySpacing.x3).fillMaxWidth(),
+        size = DiaryButtonSize.XLarge,
+        kind = kind,
+        enabled = enabled,
+        loading = loading
+    )
 }
 
 /**

@@ -231,19 +231,20 @@ private fun FormattingPlusSheet(onPlus: () -> Unit, onDismiss: () -> Unit) {
     DiaryBottomSheet(
         onDismiss,
         title = stringResource(Res.string.list_formatting_plus_title),
-        description = stringResource(Res.string.list_formatting_plus_body)
-    ) {
-        DiaryButtonPair(
-            secondary = stringResource(Res.string.list_plus_later),
-            onSecondary = onDismiss,
-            primary = stringResource(Res.string.list_plus_action),
-            onPrimary = {
-                onDismiss()
-                onPlus()
-            },
-            size = DiaryButtonSize.XLarge
-        )
-    }
+        description = stringResource(Res.string.list_formatting_plus_body),
+        actions = {
+            DiaryButtonPair(
+                secondary = stringResource(Res.string.list_plus_later),
+                onSecondary = onDismiss,
+                primary = stringResource(Res.string.list_plus_action),
+                onPrimary = {
+                    onDismiss()
+                    onPlus()
+                },
+                size = DiaryButtonSize.XLarge
+            )
+        }
+    )
 }
 
 private val SAMPLE_TIME = LocalTime(9, 0)

@@ -27,14 +27,13 @@ import androidx.compose.ui.text.font.FontFamily
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
-import org.sjhstudio.diary.core.designsystem.component.DiaryButton
-import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryCover
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverFrame
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverOption
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverOptions
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverPickMark
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverSceneThumb
+import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -104,7 +103,11 @@ internal fun ExportCoverSheet(
     onDone: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(Res.string.export_cover)) {
+    DiaryBottomSheet(
+        onDismiss = onDismiss,
+        title = stringResource(Res.string.export_cover),
+        actions = { DiarySheetButton(stringResource(Res.string.export_cover_done), onDone, loading = readingPhoto) }
+    ) {
         Box(Modifier.fillMaxWidth().padding(vertical = DiarySpacing.x2), contentAlignment = Alignment.Center) {
             DiaryCoverFrame { ExportCoverArt(cover, period, accent, spine = true, Modifier.fillMaxSize()) }
         }
@@ -127,13 +130,6 @@ internal fun ExportCoverSheet(
                 }
             }
         }
-        DiaryButton(
-            stringResource(Res.string.export_cover_done),
-            onDone,
-            Modifier.fillMaxWidth().padding(top = DiarySpacing.x3),
-            size = DiaryButtonSize.XLarge,
-            loading = readingPhoto
-        )
     }
 }
 

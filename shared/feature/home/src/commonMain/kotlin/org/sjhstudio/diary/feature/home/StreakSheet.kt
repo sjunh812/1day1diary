@@ -75,7 +75,13 @@ fun StreakSheet(
         onDismiss = onDismiss,
         modifier = modifier,
         header = { StreakHeader(streak.current) },
-        topPadding = DiarySpacing.x5
+        topPadding = DiarySpacing.x5,
+        // 다른 시트 끝 버튼처럼 폭을 채워 가운데. 누르는 곳도 줄 전체
+        actions = if (state.shareable) {
+            { DiarySheetTextButton(stringResource(Res.string.detail_share), onShare, Modifier.fillMaxWidth()) }
+        } else {
+            null
+        }
     ) {
         streak.start?.let { start -> StartedLine(start, today) }
         RecentDays(state.recent, onOpen, onWrite)
@@ -83,8 +89,6 @@ fun StreakSheet(
             Stat(stringResource(Res.string.streak_longest), streak.longest, Modifier.weight(1f))
             Stat(stringResource(Res.string.streak_days_written), streak.daysWritten, Modifier.weight(1f))
         }
-        // 다른 시트 끝 버튼처럼 폭을 채워 가운데. 누르는 곳도 줄 전체
-        if (state.shareable) DiarySheetTextButton(stringResource(Res.string.detail_share), onShare, Modifier.fillMaxWidth())
     }
 }
 

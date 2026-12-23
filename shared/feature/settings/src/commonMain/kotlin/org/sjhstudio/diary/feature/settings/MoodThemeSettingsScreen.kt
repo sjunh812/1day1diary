@@ -173,7 +173,30 @@ internal fun MoodThemePreviewSheet(
     DiaryBottomSheet(
         onDismiss = onDismiss,
         wideDialogWidth = DiaryWriteSize.moodPreviewWidth,
-        header = { MoodPreviewHeader(theme, locked, current) }
+        header = { MoodPreviewHeader(theme, locked, current) },
+        actions = when {
+            locked -> {
+                {
+                    DiaryButton(
+                        stringResource(Res.string.settings_plus_action),
+                        onPlus,
+                        Modifier.fillMaxWidth().padding(top = DiarySpacing.x3)
+                    )
+                }
+            }
+
+            !current && (!theme.plus || canPlus == true) -> {
+                {
+                    DiaryButton(
+                        stringResource(Res.string.mood_theme_apply),
+                        onApply,
+                        Modifier.fillMaxWidth().padding(top = DiarySpacing.x3)
+                    )
+                }
+            }
+
+            else -> null
+        }
     ) {
         // 맞춤 헤더 아래 8에 2를 더해 고르기 시트와 같은 10
         Column(Modifier.fillMaxWidth().padding(top = DiarySpacing.x0_5), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)) {
@@ -188,9 +211,6 @@ internal fun MoodThemePreviewSheet(
                     )
                     if (theme == MoodTheme.CLAY) DiaryTag(stringResource(Res.string.mood_theme_clay_tag))
                 }
-                DiaryButton(stringResource(Res.string.settings_plus_action), onPlus, Modifier.fillMaxWidth())
-            } else if (!current && (!theme.plus || canPlus == true)) {
-                DiaryButton(stringResource(Res.string.mood_theme_apply), onApply, Modifier.fillMaxWidth())
             }
         }
     }

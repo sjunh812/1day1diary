@@ -49,6 +49,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryResultHeader
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsHeader
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsRow
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsSwitchRow
+import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryStatusBox
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
@@ -272,15 +273,9 @@ fun BackupConnectFailedSheet(failure: BackupFailure, onDismiss: () -> Unit, modi
         onDismiss,
         modifier,
         title = stringResource(Res.string.backup_connect_failed_title),
-        description = stringResource(body)
-    ) {
-        DiaryButton(
-            stringResource(Res.string.backup_connect_failed_close),
-            onDismiss,
-            Modifier.fillMaxWidth(),
-            size = DiaryButtonSize.XLarge
-        )
-    }
+        description = stringResource(body),
+        actions = { DiarySheetButton(stringResource(Res.string.backup_connect_failed_close), onDismiss) }
+    )
 }
 
 /**
@@ -290,25 +285,11 @@ fun BackupConnectFailedSheet(failure: BackupFailure, onDismiss: () -> Unit, modi
  */
 @Composable
 fun BackupFoundSheet(entry: BackupEntry, onLater: () -> Unit, onRestore: () -> Unit, modifier: Modifier = Modifier) {
-    DiaryBottomSheet(modifier = modifier, onDismiss = onLater, title = stringResource(Res.string.restore_found_title)) {
-        Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
-            if (entry.platform == PLATFORM_LEGACY) {
-                DiaryStatusBox(
-                    DiaryIcons.ShieldCheck,
-                    rememberDiaryDateFormat().fullDate(entry.createdAt.toLocalDateTime(TimeZone.currentSystemDefault()).date),
-                    stringResource(Res.string.restore_legacy_row)
-                )
-            } else {
-                DiaryStatusBox(
-                    DiaryIcons.ShieldCheck,
-                    stringResource(Res.string.restore_device_group, deviceName(entry), whenText(entry)),
-                    countsText(entry)
-                )
-            }
-            PhraseText(
-                stringResource(Res.string.restore_found_body),
-                style = DiaryTheme.typography.body.copy(color = DiaryTheme.colors.textSecondary)
-            )
+    DiaryBottomSheet(
+        modifier = modifier,
+        onDismiss = onLater,
+        title = stringResource(Res.string.restore_found_title),
+        actions = {
             DiaryButtonPair(
                 stringResource(Res.string.restore_found_later),
                 onLater,
@@ -317,6 +298,24 @@ fun BackupFoundSheet(entry: BackupEntry, onLater: () -> Unit, onRestore: () -> U
                 size = DiaryButtonSize.XLarge
             )
         }
+    ) {
+        if (entry.platform == PLATFORM_LEGACY) {
+            DiaryStatusBox(
+                DiaryIcons.ShieldCheck,
+                rememberDiaryDateFormat().fullDate(entry.createdAt.toLocalDateTime(TimeZone.currentSystemDefault()).date),
+                stringResource(Res.string.restore_legacy_row)
+            )
+        } else {
+            DiaryStatusBox(
+                DiaryIcons.ShieldCheck,
+                stringResource(Res.string.restore_device_group, deviceName(entry), whenText(entry)),
+                countsText(entry)
+            )
+        }
+        PhraseText(
+            stringResource(Res.string.restore_found_body),
+            style = DiaryTheme.typography.body.copy(color = DiaryTheme.colors.textSecondary)
+        )
     }
 }
 
@@ -581,8 +580,8 @@ private fun NotConnected(connecting: Boolean, receivingPhotos: Boolean, onConnec
         Spacer(Modifier.height(DiarySpacing.x4))
     }
 }
-/** 아이콘이 상태를 말함. 방패는 사진까지 모두 백업했을 때만(홈 백업 줄과 같음) */
 
+/** 아이콘이 상태를 말함. 방패는 사진까지 모두 백업했을 때만(홈 백업 줄과 같음) */
 @Composable
 private fun Status(status: BackupStatus, onCellular: () -> Unit) {
     val running = status.running

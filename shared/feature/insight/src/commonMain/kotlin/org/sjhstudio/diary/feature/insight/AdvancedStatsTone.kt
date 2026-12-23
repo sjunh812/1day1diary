@@ -40,8 +40,8 @@ import kotlinx.datetime.DayOfWeek
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
-import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
+import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryTextTabs
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
@@ -354,11 +354,22 @@ internal fun ToneBar(good: Float, hard: Float, modifier: Modifier = Modifier) {
 @Composable
 internal fun ToneSheet(onDismiss: () -> Unit) {
     val typography = DiaryTheme.typography
-    DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(Res.string.insight_adv_tone_info)) {
+    DiaryBottomSheet(
+        onDismiss = onDismiss,
+        title = stringResource(Res.string.insight_adv_tone_info),
+        // 묶음 사이가 20이라 시트 규칙인 24면 버튼이 내용에 붙어 보여 8을 더해 32
+        actions = {
+            DiarySheetButton(
+                stringResource(Res.string.insight_adv_tone_ok),
+                onDismiss,
+                Modifier.padding(top = DiarySpacing.x2),
+                kind = DiaryButtonKind.Secondary
+            )
+        }
+    ) {
         val colors = DiaryTheme.colors
         PhraseText(stringResource(Res.string.insight_adv_tone_sheet_body), style = typography.body.copy(color = colors.textSecondary))
-        // 설명 → 첫 묶음 16, 묶음 사이 20, 마지막 묶음 → 확인 32(시트 기본 사이 12 + 8에 버튼 둘레 여백, 재서 맞춤)
-        // 시트 규칙은 글과 버튼 사이 24지만, 여기는 묶음 사이가 20이라 24면 버튼이 내용에 붙어 보임
+        // 설명과 첫 묶음 사이 16, 묶음 사이 20
         Column(Modifier.padding(top = DiarySpacing.x1), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x5)) {
             ToneGroup(colors.toneGood, stringResource(Res.string.insight_adv_change_good), Mood.entries.filter { it.tone == MoodTone.GOOD })
             ToneGroup(colors.toneHard, stringResource(Res.string.insight_adv_change_hard), Mood.entries.filter { it.tone == MoodTone.HARD })
@@ -371,8 +382,6 @@ internal fun ToneSheet(onDismiss: () -> Unit) {
                 }
             )
         }
-        Spacer(Modifier.height(DiarySpacing.x2))
-        DiaryButton(stringResource(Res.string.insight_adv_tone_ok), onDismiss, Modifier.fillMaxWidth(), kind = DiaryButtonKind.Secondary)
     }
 }
 

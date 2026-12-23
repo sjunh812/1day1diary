@@ -11,8 +11,12 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsEqualTo
@@ -29,6 +33,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -229,16 +234,21 @@ class DiaryComponentLayoutTest {
     }
 
     @Test
-    fun sheet_stops_at_90_percent_and_scrolls_to_the_buttons() = runComposeUiTest {
+    fun sheet_stops_at_90_percent_and_keeps_the_buttons_in_view() = runComposeUiTest {
         var dismissed = 0
         lateinit var label: String
         setContent {
             DiaryTheme(darkTheme = false) {
                 label = stringResource(Res.string.ds_close)
                 Box(Modifier.fillMaxSize().testTag("window")) {
-                    DiaryBottomSheet(onDismiss = { dismissed++ }, title = "제목", description = "설명") {
+                    DiaryBottomSheet(
+                        onDismiss = { dismissed++ },
+                        title = "제목",
+                        description = "설명",
+                        actions = { DiaryButtonPair("초기화", {}, "완료", {}) }
+                    ) {
                         Box(Modifier.fillMaxWidth().height(3000.dp))
-                        DiaryButtonPair("초기화", {}, "완료", {})
+                        BasicText("마지막 줄")
                     }
                 }
             }
@@ -253,7 +263,11 @@ class DiaryComponentLayoutTest {
         assertTrue(title.right <= before.left)
         assertEquals(title.left, description.left)
         assertEquals(before.bottom, description.top)
-        onNodeWithText("완료").performScrollTo().assertIsDisplayed()
+        // 스크롤 전에도 버튼이 보이고, 끝까지 내려도 닫기와 버튼은 제자리
+        val done = onNodeWithText("완료").assertIsDisplayed().getBoundsInRoot()
+        val last = onNodeWithText("마지막 줄").performScrollTo().assertIsDisplayed().getBoundsInRoot()
+        assertEquals(done, onNodeWithText("완료").getBoundsInRoot())
+        assertTrue(last.bottom <= done.top)
         assertEquals(before, close.getBoundsInRoot())
         close.performClick()
         runOnIdle { assertEquals(1, dismissed) }
@@ -295,6 +309,29 @@ class DiaryComponentLayoutTest {
         onNodeWithText("이번 달").assertIsNotSelected()
     }
 
+    /** 제목이 길거나 글자가 커져도 닫기 버튼은 첫 줄 옆 */
+    @Test
+    fun the_close_button_stays_beside_the_first_title_line() = runComposeUiTest {
+        lateinit var close: String
+        var scale by mutableFloatStateOf(1f)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
+                DiaryTheme(darkTheme = false) {
+                    close = stringResource(Res.string.ds_close)
+                    DiaryBottomSheet(onDismiss = {}, title = "첫 줄\n둘째 줄\n셋째 줄") {}
+                }
+            }
+        }
+        for (next in listOf(1f, 2f)) {
+            scale = next
+            waitForIdle()
+            val title = onNodeWithText("첫 줄", substring = true).getBoundsInRoot()
+            val button = onNodeWithContentDescription(close).getBoundsInRoot()
+            val firstLine = title.top + (title.bottom - title.top) / 6
+            assertEquals(firstLine.value, (button.top + button.bottom).value / 2, 1f, "글자 $next")
+        }
+    }
+
     @Test
     fun sheet_puts_24_above_the_buttons_and_12_between_contents() = runComposeUiTest {
         lateinit var close: String
@@ -302,10 +339,9 @@ class DiaryComponentLayoutTest {
             DiaryTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize()) {
                     close = stringResource(Res.string.ds_close)
-                    DiaryBottomSheet(onDismiss = {}, title = "직접 선택") {
+                    DiaryBottomSheet(onDismiss = {}, title = "직접 선택", actions = { DiaryButtonPair("닫기", {}, "완료", {}) }) {
                         BasicText("하나", Modifier.testTag("one"))
                         BasicText("둘", Modifier.testTag("two"))
-                        DiaryButtonPair("닫기", {}, "완료", {})
                     }
                 }
             }

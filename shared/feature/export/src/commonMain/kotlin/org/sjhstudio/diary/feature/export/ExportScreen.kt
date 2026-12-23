@@ -621,16 +621,17 @@ private fun DecoratePlusSheet(onPlus: () -> Unit, onDismiss: () -> Unit, book: @
                 Modifier.fillMaxWidth().clip(DiaryShapes.r20).background(DiaryTheme.colors.sheetArt).padding(vertical = DiarySpacing.x8),
                 contentAlignment = Alignment.Center
             ) { Box(Modifier.scaled(SHEET_BOOK_SCALE)) { book() } }
+        },
+        actions = {
+            DiaryButtonPair(
+                secondary = stringResource(Res.string.export_plus_later),
+                onSecondary = { close() },
+                primary = stringResource(Res.string.export_plus_action),
+                onPrimary = onPlus,
+                size = DiaryButtonSize.XLarge
+            )
         }
-    ) {
-        DiaryButtonPair(
-            secondary = stringResource(Res.string.export_plus_later),
-            onSecondary = { close() },
-            primary = stringResource(Res.string.export_plus_action),
-            onPrimary = onPlus,
-            size = DiaryButtonSize.XLarge
-        )
-    }
+    )
 }
 
 /** 차지하는 자리까지 함께 줄임. graphicsLayer만 쓰면 자리는 그대로라 칸이 꽉 차 보임 */

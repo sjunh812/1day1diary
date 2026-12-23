@@ -118,16 +118,21 @@ private fun BlockedReminder.title() = when (this) {
 @Composable
 fun ReminderTimeSheet(minuteOfDay: Int, is24Hour: Boolean, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
     var picked by rememberSaveable { mutableIntStateOf(minuteOfDay) }
-    DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(Res.string.reminder_time)) {
+    DiaryBottomSheet(
+        onDismiss = onDismiss,
+        title = stringResource(Res.string.reminder_time),
+        actions = {
+            DiaryButtonPair(
+                stringResource(DsRes.string.ds_close),
+                onDismiss,
+                stringResource(Res.string.reminder_save),
+                { onSave(picked) },
+                size = DiaryButtonSize.XLarge
+            )
+        }
+    ) {
         // 회전 뒤에도 돌려 둔 값에서 시작
         DiaryTimeWheel(minuteOfDay = picked, onChange = { picked = it }, is24Hour = is24Hour)
-        DiaryButtonPair(
-            stringResource(DsRes.string.ds_close),
-            onDismiss,
-            stringResource(Res.string.reminder_save),
-            { onSave(picked) },
-            size = DiaryButtonSize.XLarge
-        )
     }
 }
 

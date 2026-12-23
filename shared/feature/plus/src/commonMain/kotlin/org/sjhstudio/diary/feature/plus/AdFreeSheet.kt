@@ -2,14 +2,12 @@ package org.sjhstudio.diary.feature.plus
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -73,30 +71,11 @@ internal fun AdFreeSheetContent(
     val price = state.price(ProductId.AD_FREE)?.label()
     // 가격을 못 받으면 결제 버튼 자리가 곧 다시 시도
     val noPrice = price == null && !state.loading
-    DiaryBottomSheet(onDismiss, title = stringResource(Res.string.adfree_title), description = stringResource(Res.string.adfree_body)) {
-        val colors = DiaryTheme.colors
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
-            Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
-                if (price != null) {
-                    BasicText(stringResource(Res.string.adfree_price, price), style = typography.title2.copy(color = colors.textPrimary))
-                } else if (noPrice) {
-                    PhraseText(stringResource(Res.string.plus_no_store), style = typography.body.copy(color = colors.textSecondary))
-                }
-                when (state.adFreeNotice) {
-                    // 시트에는 구매 복원이 없어 있는 곳을 알림
-                    PlusMessage.Failed -> PhraseText(
-                        stringResource(Res.string.adfree_failed),
-                        style = typography.body.copy(color = colors.danger)
-                    )
-
-                    PlusMessage.Pending -> PhraseText(
-                        stringResource(Res.string.plus_pending),
-                        style = typography.body.copy(color = colors.textSecondary)
-                    )
-
-                    else -> Unit
-                }
-            }
+    DiaryBottomSheet(
+        onDismiss,
+        title = stringResource(Res.string.adfree_title),
+        description = stringResource(Res.string.adfree_body),
+        actions = {
             Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
                 DiaryButtonPair(
                     secondary = stringResource(Res.string.adfree_close),
@@ -113,6 +92,27 @@ internal fun AdFreeSheetContent(
                     )
                 }
             }
+        }
+    ) {
+        val colors = DiaryTheme.colors
+        if (price != null) {
+            BasicText(stringResource(Res.string.adfree_price, price), style = typography.title2.copy(color = colors.textPrimary))
+        } else if (noPrice) {
+            PhraseText(stringResource(Res.string.plus_no_store), style = typography.body.copy(color = colors.textSecondary))
+        }
+        when (state.adFreeNotice) {
+            // 시트에는 구매 복원이 없어 있는 곳을 알림
+            PlusMessage.Failed -> PhraseText(
+                stringResource(Res.string.adfree_failed),
+                style = typography.body.copy(color = colors.danger)
+            )
+
+            PlusMessage.Pending -> PhraseText(
+                stringResource(Res.string.plus_pending),
+                style = typography.body.copy(color = colors.textSecondary)
+            )
+
+            else -> Unit
         }
     }
 }

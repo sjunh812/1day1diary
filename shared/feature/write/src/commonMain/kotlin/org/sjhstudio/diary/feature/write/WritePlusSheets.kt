@@ -26,16 +26,17 @@ internal fun ChecklistPlusSheet(onPlus: () -> Unit, onDismiss: () -> Unit) {
     DiaryBottomSheet(
         onDismiss,
         title = stringResource(Res.string.write_checklist_plus_title),
-        description = stringResource(Res.string.write_checklist_plus_body)
-    ) {
-        DiaryButtonPair(
-            secondary = stringResource(Res.string.write_limit_later),
-            onSecondary = { close() },
-            primary = stringResource(Res.string.write_limit_plus),
-            onPrimary = onPlus,
-            size = DiaryButtonSize.XLarge
-        )
-    }
+        description = stringResource(Res.string.write_checklist_plus_body),
+        actions = {
+            DiaryButtonPair(
+                secondary = stringResource(Res.string.write_limit_later),
+                onSecondary = { close() },
+                primary = stringResource(Res.string.write_limit_plus),
+                onPrimary = onPlus,
+                size = DiaryButtonSize.XLarge
+            )
+        }
+    )
 }
 
 /**
@@ -47,14 +48,15 @@ internal fun PhotoLimitSheet(limit: Int, onPlus: () -> Unit, onDismiss: () -> Un
     DiaryBottomSheet(
         onDismiss,
         title = stringResource(Res.string.write_limit_title, limit),
-        description = stringResource(Res.string.write_limit_body, PhotoLimit.PLUS)
-    ) {
-        DiaryButtonPair(
-            secondary = stringResource(Res.string.write_limit_later),
-            onSecondary = { close() },
-            primary = stringResource(Res.string.write_limit_plus),
-            onPrimary = onPlus,
-            size = DiaryButtonSize.XLarge
-        )
-    }
+        description = stringResource(Res.string.write_limit_body, PhotoLimit.PLUS),
+        actions = {
+            DiaryButtonPair(
+                secondary = stringResource(Res.string.write_limit_later),
+                onSecondary = { close() },
+                primary = stringResource(Res.string.write_limit_plus),
+                onPrimary = onPlus,
+                size = DiaryButtonSize.XLarge
+            )
+        }
+    )
 }

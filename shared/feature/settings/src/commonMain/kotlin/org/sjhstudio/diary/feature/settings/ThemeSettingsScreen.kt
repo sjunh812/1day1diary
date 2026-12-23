@@ -242,7 +242,20 @@ private fun CustomColorSheet(initial: Int, onApply: (Int) -> Unit, onDismiss: ()
     var picked by rememberSaveable { mutableIntStateOf(initial) }
     // 색 코드를 덜 넣는 동안은 적용할 수 없음
     var complete by rememberSaveable { mutableStateOf(true) }
-    DiaryBottomSheet(onDismiss, title = stringResource(Res.string.theme_custom)) {
+    DiaryBottomSheet(
+        onDismiss,
+        title = stringResource(Res.string.theme_custom),
+        actions = {
+            DiaryButtonPair(
+                secondary = stringResource(Res.string.theme_custom_cancel),
+                onSecondary = onDismiss,
+                primary = stringResource(Res.string.theme_custom_apply),
+                onPrimary = { onApply(picked) },
+                size = DiaryButtonSize.XLarge,
+                primaryEnabled = complete
+            )
+        }
+    ) {
         DiaryColorPicker(
             initial = initial,
             onChange = { rgb ->
@@ -253,14 +266,6 @@ private fun CustomColorSheet(initial: Int, onApply: (Int) -> Unit, onDismiss: ()
             hueLabel = stringResource(Res.string.theme_custom_hue),
             hexLabel = stringResource(Res.string.theme_custom_hex)
         )
-        DiaryButtonPair(
-            secondary = stringResource(Res.string.theme_custom_cancel),
-            onSecondary = onDismiss,
-            primary = stringResource(Res.string.theme_custom_apply),
-            onPrimary = { onApply(picked) },
-            size = DiaryButtonSize.XLarge,
-            primaryEnabled = complete
-        )
     }
 }
 
@@ -270,19 +275,20 @@ private fun ThemePlusSheet(onPlus: () -> Unit, onDismiss: () -> Unit) {
     DiaryBottomSheet(
         onDismiss,
         title = stringResource(Res.string.theme_plus_title),
-        description = stringResource(Res.string.theme_plus_body)
-    ) {
-        DiaryButtonPair(
-            secondary = stringResource(Res.string.list_plus_later),
-            onSecondary = onDismiss,
-            primary = stringResource(Res.string.list_plus_action),
-            onPrimary = {
-                onDismiss()
-                onPlus()
-            },
-            size = DiaryButtonSize.XLarge
-        )
-    }
+        description = stringResource(Res.string.theme_plus_body),
+        actions = {
+            DiaryButtonPair(
+                secondary = stringResource(Res.string.list_plus_later),
+                onSecondary = onDismiss,
+                primary = stringResource(Res.string.list_plus_action),
+                onPrimary = {
+                    onDismiss()
+                    onPlus()
+                },
+                size = DiaryButtonSize.XLarge
+            )
+        }
+    )
 }
 
 private fun ListStyle.miniHome(): MiniHomeLayout = when (this) {

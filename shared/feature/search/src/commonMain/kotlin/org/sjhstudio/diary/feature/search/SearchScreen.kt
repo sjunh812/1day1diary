@@ -89,6 +89,7 @@ import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.SearchFilter
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.ui.DiaryEntryLine
+import org.sjhstudio.diary.core.ui.DiaryRangeDone
 import org.sjhstudio.diary.core.ui.DiaryRangePicker
 import org.sjhstudio.diary.core.ui.LoadFailed
 import org.sjhstudio.diary.core.ui.SkeletonEntryRows
@@ -99,6 +100,7 @@ import org.sjhstudio.diary.core.ui.loadMoreFailed
 import org.sjhstudio.diary.core.ui.monthHeader
 import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
+import org.sjhstudio.diary.core.ui.rememberDiaryRangeDraft
 import org.sjhstudio.diary.core.ui.rememberFileFontFamily
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.core.ui.rememberToday
@@ -218,26 +220,35 @@ private fun PeriodSheet(
         targetValue = if (custom) 1f else 0f,
         animationSpec = tween(DiaryMotion.QUICK_MILLIS, easing = DiaryMotion.decelerate)
     )
+    val appear = if (rememberReduceMotion()) Modifier else Modifier.graphicsLayer { alpha = reveal.value }
+    val today = rememberToday()
+    val draft = rememberDiaryRangeDraft(range, today)
     val title = if (custom) Res.string.search_period_custom else Res.string.search_chip_period
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(title),
-        listContent = !custom
+        listContent = !custom,
+        actions = if (custom) {
+            {
+                DiaryRangeDone(
+                    draft,
+                    onDone = {
+                        onDone(it)
+                        close()
+                    },
+                    modifier = appear
+                )
+            }
+        } else {
+            null
+        }
     ) {
         if (custom) {
-            DiaryRangePicker(
-                initial = range,
-                today = rememberToday(),
-                onDone = {
-                    onDone(it)
-                    close()
-                },
-                modifier = if (rememberReduceMotion()) Modifier else Modifier.graphicsLayer { alpha = reveal.value }
-            )
+            DiaryRangePicker(draft, today, appear)
         } else {
             PeriodChoices(
                 selected = selected,
-                customRange = range?.takeIf { selected == SearchPeriod.Custom }?.let { rangeLabel(it, rememberToday()) },
+                customRange = range?.takeIf { selected == SearchPeriod.Custom }?.let { rangeLabel(it, today) },
                 onPick = {
                     onPick(it)
                     close()

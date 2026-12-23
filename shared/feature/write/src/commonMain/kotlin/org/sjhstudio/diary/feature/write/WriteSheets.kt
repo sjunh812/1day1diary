@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
@@ -36,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
@@ -61,6 +64,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryChip
 import org.sjhstudio.diary.core.designsystem.component.DiaryChipLabel
 import org.sjhstudio.diary.core.designsystem.component.DiaryLoadingDots
 import org.sjhstudio.diary.core.designsystem.component.DiaryNoteLine
+import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryTimeWheel
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
@@ -143,7 +147,17 @@ internal fun MoodSheet(mood: Mood?, onMood: (Mood) -> Unit, onClear: () -> Unit,
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(Res.string.write_mood_title),
-        description = stringResource(Res.string.write_mood_body)
+        description = stringResource(Res.string.write_mood_body),
+        actions = if (clearable) {
+            {
+                ClearButton {
+                    onClear()
+                    close()
+                }
+            }
+        } else {
+            null
+        }
     ) {
         MoodGrid(mood, { picked ->
             if (!closing) {
@@ -156,12 +170,6 @@ internal fun MoodSheet(mood: Mood?, onMood: (Mood) -> Unit, onClear: () -> Unit,
                 }
             }
         })
-        if (clearable) {
-            ClearButton {
-                onClear()
-                close()
-            }
-        }
     }
 }
 
@@ -179,19 +187,23 @@ internal fun WeatherSheet(
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(Res.string.write_weather_title),
-        description = stringResource(Res.string.write_weather_body)
+        description = stringResource(Res.string.write_weather_body),
+        actions = if (clearable) {
+            {
+                ClearButton {
+                    onClear()
+                    close()
+                }
+            }
+        } else {
+            null
+        }
     ) {
         WeatherGrid(weather, { picked ->
             onWeather(picked)
             close()
         })
         autoLine()
-        if (clearable) {
-            ClearButton {
-                onClear()
-                close()
-            }
-        }
     }
 }
 
@@ -233,15 +245,19 @@ internal fun PlaceSheet(
         if (!typed && text.text.isEmpty() && autoName.isNotEmpty()) text.setTextAndPlaceCursorAtEnd(autoName)
     }
     val autoFinding = auto == AutoSlot.Finding && locating == PlaceLocating.Idle
+    val finish: (String) -> Unit = {
+        onDone(it)
+        onDismiss()
+    }
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(Res.string.write_place),
-        description = stringResource(Res.string.write_place_body)
-    ) {
-        val finish: (String) -> Unit = {
-            onDone(it)
-            close()
+        description = stringResource(Res.string.write_place_body),
+        actions = {
+            DiarySheetButton(stringResource(Res.string.write_done), { finish(text.text.toString()) })
+            if (initial.isNotEmpty()) ClearButton { finish("") }
         }
+    ) {
         Column {
             PlaceField(
                 text,
@@ -270,13 +286,6 @@ internal fun PlaceSheet(
             },
             finish
         )
-        DiaryButton(
-            stringResource(Res.string.write_done),
-            { finish(text.text.toString()) },
-            Modifier.fillMaxWidth().padding(top = DiarySpacing.x3),
-            size = DiaryButtonSize.XLarge
-        )
-        if (initial.isNotEmpty()) ClearButton { finish("") }
     }
 }
 
@@ -408,7 +417,11 @@ internal fun ResumeSheet(offer: ResumeOffer, onContinue: () -> Unit, onFresh: ()
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(Res.string.write_resume_title),
-        description = stringResource(Res.string.write_resume_body, dates.fullDate(offer.date), dates.time(offer.time))
+        description = stringResource(Res.string.write_resume_body, dates.fullDate(offer.date), dates.time(offer.time)),
+        actions = {
+            SheetButtons(stringResource(Res.string.write_new_entry), onFresh, stringResource(Res.string.write_resume_continue), onContinue)
+            DiarySheetTextButton(stringResource(Res.string.write_discard), onDiscard, Modifier.fillMaxWidth(), DiaryButtonKind.DangerText)
+        }
     ) {
         val colors = DiaryTheme.colors
         // 기분이나 사진만 남긴 글은 미리 보여 줄 글자가 없음
@@ -422,8 +435,6 @@ internal fun ResumeSheet(offer: ResumeOffer, onContinue: () -> Unit, onFresh: ()
                 overflow = TextOverflow.Ellipsis
             )
         }
-        SheetButtons(stringResource(Res.string.write_new_entry), onFresh, stringResource(Res.string.write_resume_continue), onContinue)
-        DiarySheetTextButton(stringResource(Res.string.write_discard), onDiscard, Modifier.fillMaxWidth(), DiaryButtonKind.DangerText)
     }
 }
 
@@ -447,6 +458,15 @@ internal fun DateTimeSheet(date: LocalDate, time: LocalTime, onDone: (LocalDate,
                 showTime = false
                 calendar.choosingMonth = !calendar.choosingMonth
             }
+        },
+        actions = {
+            DiarySheetButton(
+                stringResource(Res.string.write_done),
+                onClick = {
+                    onDone(picked, pickedTime)
+                    close()
+                }
+            )
         }
     ) {
         DiaryMonthBody(calendar) { shown ->
@@ -462,15 +482,6 @@ internal fun DateTimeSheet(date: LocalDate, time: LocalTime, onDone: (LocalDate,
         ) {
             DiaryTimeWheel(minuteOfDay = minute, onChange = { minute = it }, is24Hour = dates.is24Hour, rows = CALENDAR_TIME_ROWS)
         }
-        DiaryButton(
-            stringResource(Res.string.write_done),
-            onClick = {
-                onDone(picked, pickedTime)
-                close()
-            },
-            modifier = Modifier.fillMaxWidth().padding(top = DiarySpacing.x3),
-            size = DiaryButtonSize.XLarge
-        )
     }
 }
 
@@ -480,7 +491,16 @@ private fun TimePickerRow(label: String, expanded: Boolean, onToggle: () -> Unit
     val type = DiaryTheme.typography
     val interaction = remember { MutableInteractionSource() }
     val motion = if (rememberReduceMotion()) Modifier else Modifier.animateContentSize(tween(DiaryMotion.QUICK_MILLIS))
-    Column(Modifier.fillMaxWidth().then(motion)) {
+    val scope = rememberCoroutineScope()
+    val reveal = remember { BringIntoViewRequester() }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(reveal)
+            // 작은 폰에서 펼친 휠이 아래 버튼에 가리지 않게 늘어나는 만큼 따라 올림
+            .onSizeChanged { if (expanded) scope.launch { reveal.bringIntoView() } }
+            .then(motion)
+    ) {
         DiaryActionDivider()
         Row(
             Modifier.fillMaxWidth().heightIn(min = DiarySpacing.minTouchTarget)

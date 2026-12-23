@@ -14,7 +14,7 @@ final class ThemeFlow: DeviceTestCase {
         sleep(1)
         shot("settings")
 
-        tap("테마")
+        tapRow("테마,")
         sleep(1)
         app.swipeUp()
         shot("theme")

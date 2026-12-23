@@ -169,7 +169,7 @@ final class FeatureFlow: DeviceTestCase {
             tapIfExists("뒤로 가기", timeout: 2)
         } else { XCTFail("첫 일기 없음") }
         tap("설정")
-        tap("휴지통")
+        tapRow("휴지통")
         sleep(1)
         shot("trash")
         let trashed = contains("First entry on a real device")
@@ -191,7 +191,7 @@ final class FeatureFlow: DeviceTestCase {
         sleep(1)
         shot("theme-light")
         tapIfExists("뒤로 가기", timeout: 2)
-        tap("본문 글자 크기")
+        tapRow("본문 글자 크기")
         sleep(1)
         tapIfExists("가장 크게")
         sleep(1)
@@ -208,7 +208,7 @@ final class FeatureFlow: DeviceTestCase {
         shot("home-card-light-largest")
         // 되돌리기
         tap("설정")
-        tap("본문 글자 크기"); tapIfExists("보통"); tapIfExists("뒤로 가기", timeout: 2)
+        tapRow("본문 글자 크기"); tapIfExists("보통"); tapIfExists("뒤로 가기", timeout: 2)
         tapRow("테마,"); tapIfExists("시스템 설정 따르기"); tapIfExists("뒤로 가기", timeout: 2)
         tapRow("목록 보기"); tapIfExists("피드"); tapIfExists("뒤로 가기", timeout: 2)
 

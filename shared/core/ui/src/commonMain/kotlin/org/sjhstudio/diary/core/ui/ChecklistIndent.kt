@@ -81,8 +81,10 @@ private fun AnnotatedString.Range<SpanStyle>.withoutPaintAt(ends: List<Int>): Li
     if (!item.background.isSpecified && item.textDecoration == null) return listOf(this)
     val pieces = ArrayList<AnnotatedString.Range<SpanStyle>>()
     var from = start
-    for (at in ends) {
-        if (at < from || at >= end) continue
+    val first = ends.binarySearch(start).let { if (it < 0) it.inv() else it }
+    for (index in first until ends.size) {
+        val at = ends[index]
+        if (at >= end) break
         if (at > from) pieces += AnnotatedString.Range(item, from, at, tag)
         from = at + 1
     }

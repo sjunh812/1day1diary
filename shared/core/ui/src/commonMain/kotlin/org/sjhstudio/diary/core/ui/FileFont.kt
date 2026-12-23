@@ -1,10 +1,16 @@
 package org.sjhstudio.diary.core.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.text.font.FontFamily
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.sjhstudio.diary.core.model.orElseOnFailure
 
 /**
@@ -12,7 +18,14 @@ import org.sjhstudio.diary.core.model.orElseOnFailure
  * 경로가 없거나 읽지 못하면 null
  */
 @Composable
-fun rememberFileFontFamily(path: String?): FontFamily? = remember(path) { path?.let(::cachedFontFamily) }
+fun rememberFileFontFamily(path: String?): FontFamily? {
+    if (path == null) return null
+    return key(path) {
+        produceState(loadedFamily(path)) {
+            if (value == null) value = cachedFontFamily(path)
+        }.value
+    }
+}
 
 /**
  * 마지막으로 읽은 글꼴 하나를 들고 있음
@@ -23,11 +36,17 @@ fun rememberFileFontFamily(path: String?): FontFamily? = remember(path) { path?.
 @OptIn(ExperimentalAtomicApi::class)
 private val lastFont = AtomicReference<Pair<String, FontFamily>?>(null)
 
-/** [path]의 받은 글꼴. 읽지 못하면 null */
+private val fontRead = Mutex()
+
 @OptIn(ExperimentalAtomicApi::class)
-fun cachedFontFamily(path: String): FontFamily? {
-    lastFont.load()?.let { (cachedPath, family) -> if (cachedPath == path) return family }
-    return orElseOnFailure(null) { fontFamilyFromFile(path) }?.also { lastFont.store(path to it) }
+private fun loadedFamily(path: String) = lastFont.load()?.takeIf { it.first == path }?.second
+
+/** 미리 읽기와 화면이 겹쳐도 같은 파일은 한 번만 읽음 */
+@OptIn(ExperimentalAtomicApi::class)
+suspend fun cachedFontFamily(path: String): FontFamily? = fontRead.withLock {
+    loadedFamily(path) ?: withContext(Dispatchers.IO) {
+        orElseOnFailure(null) { fontFamilyFromFile(path) }?.also { lastFont.store(path to it) }
+    }
 }
 
 internal expect fun fontFamilyFromFile(path: String): FontFamily

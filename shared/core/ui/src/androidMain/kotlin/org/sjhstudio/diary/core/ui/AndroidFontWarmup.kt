@@ -38,7 +38,7 @@ class AndroidFontWarmup(context: Context, private val installedPath: (DiaryFont)
 
         font in BUNDLED_FONT_FILES -> FontFamily(Font(asset(BUNDLED_FONT_FILES.getValue(font)), app.assets))
 
-        else -> installedPath(font)?.let(::cachedFontFamily)
+        else -> installedPath(font)?.let { cachedFontFamily(it) }
     }
 
     // pretendardFamily()와 같은 파일, 같은 굵기

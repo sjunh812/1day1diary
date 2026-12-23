@@ -142,8 +142,9 @@ private fun RichTextState.replacePicked(typed: String) {
  */
 internal fun RichTextState.removePicked() {
     if (selection.collapsed) return
-    val first = lineAt(selection.min)
-    val picked = withWholeMarks(TextRange(if (selection.min < first.body.min) first.start else selection.min, selection.max))
+    val range = withLineMark(selection)
+    val first = lineAt(range.min)
+    val picked = withWholeMarks(TextRange(if (range.min < first.body.min) first.start else range.min, range.max))
     if (picked.min >= first.body.min && picked.max <= first.body.max) {
         erase(picked)
         return

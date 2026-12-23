@@ -15,6 +15,13 @@ internal fun RichTextState.checkMarkAt(index: Int): TextRange? {
     return mark.takeIf { it.max <= end && Checklist.startsItem(annotatedString.text, start) }
 }
 
+/** 표시 바로 뒤에서 다음 줄 앞까지 고르면 줄째 고른 것으로 보고 표시까지 넓힘 */
+internal fun RichTextState.withLineMark(range: TextRange): TextRange {
+    val mark = checkMarkAt(range.min)
+    val wholeLines = !range.collapsed && annotatedString.paragraphStyles.any { it.start == range.max }
+    return if (wholeLines && mark?.max == range.min) TextRange(mark.min, range.max) else range
+}
+
 /** 표시의 일부만 지우거나 앞줄에 이으면 표시가 글자로 남아, 표시까지 지울 범위로 넓힘 */
 internal fun RichTextState.withWholeMarks(range: TextRange): TextRange {
     if (range.collapsed) return range

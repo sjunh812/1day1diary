@@ -57,6 +57,45 @@ class HiddenSpaceTest {
         }
     }
 
+    /** 첫 줄의 표시는 글에 있어 커서가 표시 뒤에서 시작함. 줄째 고르면 둘째 줄부터처럼 표시도 함께 옮김 */
+    @Test
+    fun the_first_line_moves_with_its_mark() {
+        for ((body, left) in listOf(
+            "<p>☐ 가<br>☐ 나<br>☑ 다</p>" to "☐ 나\n☐ 가\n☑ 다",
+            "<ul><li>가</li><li>나</li><li>다</li></ul>" to "• 나\n• 가\n• 다"
+        )) {
+            for (reversed in listOf(false, true)) {
+                with(Screen(body)) {
+                    val first = TextRange(text.indexOf('가'), text.indexOf('나'))
+                    pick(if (reversed) TextRange(first.end, first.start) else first)
+                    val line = assertNotNull(cut(), body)
+                    pick(TextRange(text.indexOf('다')))
+                    input.clipboard.preparePaste(line)
+                    replace(input.field.selection, line.plain)
+                    assertEquals(left, state.toText(), "$body $reversed")
+                }
+            }
+        }
+    }
+
+    /** Shift+↓로 고른 줄을 Shift+↑로 풀면 커서가 처음 자리로 돌아옴. 시작점이 옮겨지면 표시가 골라진 채 남음 */
+    @Test
+    fun picking_a_line_keeps_where_it_started() {
+        for (body in listOf("<p>☐ 가<br>☐ 나<br>☐ 다</p>", "<ul><li>가</li><li>나</li><li>다</li></ul>")) {
+            with(Screen(body)) {
+                val first = text.indexOf('가')
+                pick(TextRange(first))
+                for (end in listOf(text.indexOf('나'), text.indexOf('다'), text.indexOf('나'))) {
+                    pick(TextRange(first, end))
+                    assertEquals(TextRange(first, end), input.field.selection, body)
+                }
+                pick(TextRange(first))
+                replace(input.field.selection, "하")
+                assertEquals(body.replace("가", "하가"), state.toHtml(), body)
+            }
+        }
+    }
+
     @Test
     fun copying_after_a_tap_before_an_item_keeps_every_mark() = with(Screen("<ul><li>가</li><li>나</li></ul>")) {
         pick(TextRange(text.indexOf('나')))

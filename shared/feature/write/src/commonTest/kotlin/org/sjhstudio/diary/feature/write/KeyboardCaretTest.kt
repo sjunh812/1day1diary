@@ -304,6 +304,26 @@ class KeyboardCaretTest {
         }
     }
 
+    /** 첫 줄을 지우면 편집기의 커서가 새 첫 줄의 표시 앞에 남음 */
+    @Test
+    fun the_caret_is_after_the_mark_once_the_first_line_is_gone() {
+        for ((body, left) in listOf(
+            "<p>☐ 가<br>☑ 나</p>" to "☑ 하나",
+            "<ul><li>가</li><li>나</li></ul>" to "• 하나"
+        )) {
+            for (from in listOf(0, 2)) {
+                with(Connection(body)) {
+                    pick(TextRange(from, 4))
+                    edit("", input.field.selection.min, input.field.selection.max)
+                    assertEquals(TextRange(2), input.field.selection, "$body $from")
+                    assertTold()
+                    type("하")
+                    assertEquals(left, state.toText(), "$body $from")
+                }
+            }
+        }
+    }
+
     /** 첫 줄을 지우며 다음 줄의 체크를 옮겨 그리면 지운 것을 알리지 못함. 삼성 키보드는 이어 친 글자로 다음 줄을 덮음 */
     @Test
     fun the_keyboard_knows_the_caret_after_keys_from_another_keyboard() {

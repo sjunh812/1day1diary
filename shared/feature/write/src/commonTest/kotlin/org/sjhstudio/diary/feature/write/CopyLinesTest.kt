@@ -210,4 +210,36 @@ class CopyLinesTest {
             }
         }
     }
+
+    /** 목록에서 복사한 줄은 일반 글에 붙여도 목록 칸으로 남음. 글머리가 글자로 들어가면 줄을 바꿔도 목록이 이어지지 않음 */
+    @Test
+    fun itemsPastedIntoPlainTextStayItems() {
+        val list = "<ul><li>가</li><li><b>나</b>라</li></ul>"
+        for ((source, target, expected) in listOf(
+            Triple(list, "" to 0, list),
+            Triple("<ul><li>가</li></ul>", "" to 0, "<ul><li>가</li></ul>"),
+            Triple("<p>앞</p>$list<p>뒤</p>", "" to 0, "<p>앞</p>$list<p>뒤</p>"),
+            // 글과 끝 사이의 빈 줄
+            Triple(list, "<p>글</p><p>끝</p>" to 2, "<p>글</p>$list<p>끝</p>"),
+            // 줄 가운데에 붙인 첫 줄은 고른 글 그대로 이어짐
+            Triple(list, "<p>글</p>" to 1, "<p>글• 가</p><ul><li><b>나</b>라</li></ul>")
+        )) {
+            for (fixKeyboard in listOf(false, true)) {
+                val from = state(source)
+                val copied = from.textIn(TextRange(0, from.annotatedString.length))
+                val state = RichTextState().apply { loadBody(bodyToEditor(target.first), 0, writing = true) }
+                val before = editorToBody(state.toHtml())
+                state.selection = TextRange(target.second)
+                val input = EditorInput(state, fixKeyboard)
+                input.clipboard.preparePaste(copied)
+                input.replace(state.selection, copied.plain)
+
+                val name = "$source → $target iOS $fixKeyboard"
+                assertEquals(expected, editorToBody(state.toHtml()), name)
+                assertEquals(state.annotatedString.length, if (target.second == 2) state.selection.max + 2 else state.selection.max, name)
+                state.history.undo()
+                assertEquals(before, editorToBody(state.toHtml()), name)
+            }
+        }
+    }
 }

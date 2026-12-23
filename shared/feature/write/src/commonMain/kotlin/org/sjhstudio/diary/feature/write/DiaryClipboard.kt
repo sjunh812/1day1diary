@@ -76,10 +76,11 @@ internal class EditorClipboard(private val state: RichTextState, private val hid
 }
 
 /**
- * 고른 글. 목록은 줄마다 글머리를 붙이고, 한 칸 안에서 고른 글은 글만 옮김
+ * 고른 글. 목록은 줄마다 글머리를 붙이고, 한 칸 안에서 고른 글은 글만 옮김. 체크리스트도 줄째 고르면 표시까지 옮김
  * 라이브러리는 고른 끝의 줄바꿈과 빈 줄을 빼고 칸의 일부만 골라도 목록 한 칸으로 내보내, 줄마다 글만 꺼내 이음
  */
-internal fun RichTextState.textIn(range: TextRange): ClipboardText {
+internal fun RichTextState.textIn(selected: TextRange): ClipboardText {
+    val range = withLineMark(selected)
     val lines = lines().filter { range.max >= it.start && range.min <= it.body.max }
     val inItem = lines.size == 1 && range.min >= lines.first().body.min
     val plain = ArrayList<String>()
@@ -96,27 +97,42 @@ internal fun RichTextState.textIn(range: TextRange): ClipboardText {
     return ClipboardText(plain.joinToString("\n"), html.joinToString("<br>"))
 }
 
-/** 여러 줄을 목록에 붙여넣으면 줄마다 한 칸으로 만들고 원래 글머리 깊이를 유지 */
 @OptIn(ExperimentalRichTextApi::class)
 private fun RichTextState.htmlToPaste(html: String, from: EditorLine, withBullet: Boolean): String {
     val literal = if (html.contains("<ol", ignoreCase = true)) bodyToEditor(editorToBody(html)) else html
     // 마지막 br은 편집기가 닫는 표시로 읽으므로 빈 문단으로 넘김
     val pasted = RichTextState().apply { setHtml(if (literal.endsWith("<br>")) literal + "<br>" else literal) }
-    val landing = lineAt(selection.min)
     val lines = pasted.lines()
-    val ownsItem = selection.min <= landing.body.min || lines.size > 1
-    val items = lines.mapIndexed { i, line ->
-        val bullet = pasted.annotatedString.text.startsWith(BULLET_PREFIX, line.start)
-        val joins = i == lines.lastIndex && line.body.collapsed && landing.isItem
-        from.isItem && !line.isItem && (!withBullet || joins || bullet)
-    }
-    if (ownsItem) pasted.removeCopiedBullets(lines, items)
+    val items = itemsToPaste(pasted, lines, from, withBullet)
+    if (selection.min <= lineAt(selection.min).body.min || lines.size > 1) pasted.removeCopiedBullets(lines, items)
     val doc = pasted.toRichTextDocument()
     val blocks = doc.blocks.mapIndexed { i, block ->
-        val type = if (items[i]) RichTextBlockType.ListItem(ordered = false, indent = from.level - 1) else block.type
+        val type = if (items[i]) RichTextBlockType.ListItem(ordered = false, indent = (from.level - 1).coerceAtLeast(0)) else block.type
         block.copy(type = type, isLineBreak = false)
     }
     return pasted.setRichTextDocument(doc.copy(blocks = blocks)).toHtml()
+}
+
+/**
+ * 붙여넣는 [lines]에서 줄마다 목록 칸으로 만들지 정함
+ * 목록에 붙여넣으면 줄마다 한 칸으로 만들고, 일반 글에 붙여넣으면 줄 맨 앞에 오는 목록 줄만 칸으로 만듦
+ */
+private fun RichTextState.itemsToPaste(
+    pasted: RichTextState,
+    lines: List<EditorLine>,
+    from: EditorLine,
+    withBullet: Boolean
+): List<Boolean> {
+    val landing = lineAt(selection.min)
+    return lines.mapIndexed { i, line ->
+        val bullet = pasted.annotatedString.text.startsWith(BULLET_PREFIX, line.start)
+        val joins = i == lines.lastIndex && line.body.collapsed && landing.isItem
+        when {
+            line.isItem -> false
+            from.isItem -> !withBullet || joins || bullet
+            else -> bullet && (i > 0 || selection.min <= landing.body.min)
+        }
+    }
 }
 
 private fun RichTextState.removeCopiedBullets(lines: List<EditorLine>, items: List<Boolean>) {

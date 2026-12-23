@@ -124,7 +124,7 @@ internal class KeyboardLines(private val state: RichTextState) {
         val text = state.keyboardValue.text
         letters = false
         if (new.text == old.text) {
-            return new.copy(text, afterFirstMark(place.of(new.selection)), new.composition?.let(place::of))
+            return new.copy(text, place.of(new.selection), new.composition?.let(place::of))
         }
         val change = changeOf(old, new.text)
         val typedEnd = new.text.length - (old.text.length - change.max)
@@ -147,9 +147,11 @@ internal class KeyboardLines(private val state: RichTextState) {
         return TextFieldValue(typed, new.selection.moved(), new.composition?.moved())
     }
 
-    /** 첫 줄의 표시는 글에 있어 커서가 그 앞에 올 수 있음. 둘째 줄부터처럼 표시 바로 뒤에 둠 */
-    private fun afterFirstMark(picked: TextRange): TextRange =
-        if (picked.collapsed) TextRange(maxOf(picked.start, state.markOf(state.lines().first()).max)) else picked
+    /** 첫 줄의 표시는 글에 있어, 커서를 옮기거나 윗줄을 지우면 커서가 그 앞에 올 수 있음. 둘째 줄부터처럼 표시 바로 뒤에 둠 */
+    fun leaveFirstMark() {
+        val mark = state.markOf(lines.first())
+        if (state.selection.collapsed && state.selection.min < mark.max) state.selection = TextRange(mark.max)
+    }
 
     /**
      * 입력칸이 든 글 [from]의 자리를 편집기의 자리로 바꿈. [to]는 지금 넘길 글

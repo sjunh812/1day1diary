@@ -67,6 +67,7 @@ internal class EditorInput(
         if (new == state.keyboardValue) return
         clipboard.prepareCopy(picked)
         if (!clipboard.paste(new)) applyInput(new)
+        lines?.leaveFirstMark()
     }
 
     fun key(event: KeyEvent): Boolean {

@@ -76,7 +76,6 @@ internal fun DiaryRichEditor(
             inputTransformation = remember(input) { InputTransformation { input.accept(this) } },
             outputTransformation = output,
             modifier = modifier
-                .typingArrows()
                 .onPreviewKeyEvent { !readOnly && input.key(it) }
                 .pointerInput(input) {
                     awaitPointerEventScope {

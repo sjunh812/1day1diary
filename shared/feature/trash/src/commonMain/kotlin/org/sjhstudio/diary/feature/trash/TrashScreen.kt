@@ -262,7 +262,8 @@ private fun TrashRow(item: TrashedEntry, dividerAbove: Boolean, thisYear: Int, d
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x4),
-            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3)
+            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5), verticalAlignment = Alignment.CenterVertically) {

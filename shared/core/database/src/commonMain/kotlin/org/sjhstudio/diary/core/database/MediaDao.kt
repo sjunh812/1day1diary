@@ -62,6 +62,10 @@ interface LegacyMediaRows {
     @Query("SELECT * FROM media WHERE status = 'missing' AND legacy_path IS NOT NULL ORDER BY entry_id, sort_order")
     suspend fun missingWithLegacyPath(): List<MediaEntity>
 
+    /** 일기에 보이는 옛 사진의 원래 경로 */
+    @Query("SELECT DISTINCT legacy_path FROM media WHERE status = 'normal' AND legacy_path IS NOT NULL")
+    suspend fun foundLegacyPaths(): List<String>
+
     /**
      * 다시 찾은 파일만 채움. 그사이 바뀐 사진 순서는 그대로
      * 고친 줄 수. 지운 사진이면 0

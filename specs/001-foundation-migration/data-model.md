@@ -18,6 +18,7 @@
 | 설정 | `files/datastore/settings.preferences_pb` | `Application Support/datastore/` | 목록 파일의 `settings`로 올림(스펙 003 `contracts/backup-format.md`) |
 | 잠금 | `files/datastore/lock.preferences_pb` | 같음 | 안 올림. Android 자동 백업에서도 뺀다 |
 | 이전 상태·결과·작업 DB | `files/migration/state.json`, `report.json`, `diary-new.db` | 없음 | 안 올림 |
+| 옮긴 일기 번호 | `files/migration/moved-entries.txt`(쓰는 동안 `moved-entries.tmp`, 2.8.0까지 `moved-numbers.txt`) | 없음 | 안 올림 |
 | 원본 사본 | `files/legacy-snapshot/` | 없음 | 안 올림 |
 
 ## DB: `diary.db` (Room 3, 버전 2)

@@ -208,15 +208,18 @@ class MigrationRunner(
         val added = missing.size - leftOut - counts.matched
         val unreadable = summary.unreadable + leftOut
         val old = store.readReport() ?: emptyReport(clock.now())
+        // 지난 결과에 더하지 않고 다시 셈. 앞선 시도가 일기를 넣고 결과를 적기 전에 끊겼을 수 있음
+        val known = moved.read()
+        val total = countMoved(db, notes.filter { it.id.toInt() in known })
         val report =
             old.copy(
                 entriesTotal = notes.size + summary.unreadable,
-                entriesMigrated = old.entriesMigrated + added,
+                entriesMigrated = notes.size - leftOut,
                 entriesUnreadable = unreadable,
-                photosFound = old.photosFound + counts.photosFound,
-                photosMissing = old.photosMissing + counts.photosMissing,
-                dateDiffers = old.dateDiffers + counts.dateDiffers,
-                dateUnparsed = old.dateUnparsed + counts.dateUnparsed,
+                photosFound = total.photosFound,
+                photosMissing = total.photosMissing,
+                dateDiffers = total.dateDiffers,
+                dateUnparsed = total.dateUnparsed,
                 thumbnailsFailed = old.thumbnailsFailed + counts.thumbnailsFailed,
                 finishedAt = clock.now(),
                 outcome = if (unreadable > 0) MigrationOutcome.PARTIAL else MigrationOutcome.DONE
@@ -290,6 +293,24 @@ class MigrationRunner(
         return notes.filter { (it.id.toInt() to it.createDate) in written }.map { it.id.toInt() }
     }
 
+    /**
+     * 이미 [db]에 들어 있는 [notes]의 사진과 날짜를 다시 셈
+     * 2.8.0까지는 나중에 다시 찾은 사진을 사진 목록에 적지 않아 일기에 보이는 사진도 함께 봄
+     */
+    private suspend fun countMoved(db: DiaryDatabase, notes: List<LegacyNote>): Counts {
+        val copied = photoRecords.readUnlessBroken().filter { it.sha256 != null }.mapTo(HashSet()) { it.path }
+        copied += db.mediaDao().foundLegacyPaths()
+        val (found, missing) = notes.photos().partition { it in copied }
+        val mapper = LegacyEntryMapper(currentDate(clock, timeZone), timeZone) { "" }
+        val mapped = notes.mapNotNull { orElseOnFailure(null) { mapper.map(it) } }
+        return Counts(
+            photosFound = found.size,
+            photosMissing = missing.size,
+            dateDiffers = mapped.count { it.dateDiffers },
+            dateUnparsed = mapped.count { it.dateUnparsed }
+        )
+    }
+
     private class MismatchException : Exception()
 
     /** 미뤄 둔 이전. 이미 쓰는 [db]에 없는 일기만 더함 */
@@ -328,7 +349,7 @@ class MigrationRunner(
             val shortage = files.spaceShortage(fragments)
             if (shortage > 0) return noSpace(shortage)
             return migrationAttempt {
-                val counts = countPhotos(arrived.photos().toSet())
+                val counts = countMoved(db, arrived)
                 val leftOut = if (missing.isEmpty()) 0 else transfer.addVerified(db, notes.size, missing, fragments.size, counts)
                 // 이미 들어 있는 일기가 있으면 남은 일기가 모두 빠져도 일부만 옮긴 이전
                 if (leftOut > 0 && leftOut == notes.size) {
@@ -338,11 +359,6 @@ class MigrationRunner(
                     finish(counts.report(arrived.size + added, unreadable + leftOut), added)
                 }
             }.getOrElse { files.failure(MigrationStep.COPYING, MigrationFailureKind.WRITE_ERROR) }
-        }
-
-        private fun countPhotos(paths: Set<String>): Counts {
-            val records = photoRecords.readUnlessBroken().filter { it.path in paths }
-            return Counts(photosFound = records.count { it.sha256 != null }, photosMissing = records.count { it.sha256 == null })
         }
 
         private fun finish(report: MigrationReport, added: Int): MigrationResult {
@@ -515,15 +531,12 @@ class MigrationRunner(
             val report =
                 try {
                     moved.forgetUnsure()
-                    moved.add(numbersIn(db, notes))
+                    val numbers = numbersIn(db, notes).toSet()
+                    moved.add(numbers)
                     // 앱이 이미 열렸던 길이라 다른 일기는 사용자가 고친 글일 수 있음
                     val leftOut = Verification(db, keep = true).verify(notes.size)
                     if (leftOut == notes.size) throw MismatchException()
-                    val records = photoRecords.read()
-                    Counts(
-                        photosFound = records.count { it.sha256 != null },
-                        photosMissing = records.count { it.sha256 == null }
-                    ).report(notes.size - leftOut, summary.unreadable + leftOut)
+                    countMoved(db, notes.filter { it.id.toInt() in numbers }).report(notes.size - leftOut, summary.unreadable + leftOut)
                 } finally {
                     db.close()
                 }

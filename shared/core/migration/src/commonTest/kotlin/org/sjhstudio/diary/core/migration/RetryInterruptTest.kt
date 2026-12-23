@@ -41,17 +41,24 @@ class RetryInterruptTest {
     }
 
     /** 일기를 일기 DB에 넣은 뒤, 결과를 적기 전에 끊김 */
-    private suspend fun MigrationEnv.cutAfterAdding(db: DiaryDatabase, fileSystem: FileSystem = dir.fs) = coroutineScope {
+    private suspend fun MigrationEnv.cutAfterAdding(
+        db: DiaryDatabase,
+        fileSystem: FileSystem = dir.fs,
+        versionCode: Int = 37,
+        retry: suspend (MigrationRunner) -> Unit = { it.retryDeferred(db) }
+    ) = coroutineScope {
         val added = CompletableDeferred<Unit>()
         val job = launch {
-            runner(
+            val runner = runner(
                 fileSystem = fileSystem,
+                versionCode = versionCode,
                 arriving = {
                     it()
                     added.complete(Unit)
                     awaitCancellation()
                 }
-            ).retryDeferred(db)
+            )
+            retry(runner)
         }
         added.await()
         job.cancelAndJoin()
@@ -116,7 +123,7 @@ class RetryInterruptTest {
                 assertNull(db.entryDao().getByLegacyId(2))
                 // 끊기기 전에 옮긴 일기와 사진도 결과에 나옴
                 assertEquals(3, result.report.entriesMigrated)
-                assertEquals(1, result.report.photosFound)
+                assertEquals(3, result.report.photosFound)
             } finally {
                 db.close()
             }
@@ -148,6 +155,73 @@ class RetryInterruptTest {
 
                 assertEquals(1 to 1, result.report.entriesMigrated to result.report.entriesUnreadable)
                 assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
+            } finally {
+                db.close()
+            }
+        }
+    }
+
+    /** 일부만 옮긴 기기에서 빠진 일기를 넣고 끊겨도, 다음 결과에 옮긴 일기로 셈 */
+    @Test
+    fun an_entry_added_before_a_cut_is_counted_in_the_next_report() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val bad = env.photo("b.jpg", jpeg)
+            LegacyFixtures.create(
+                env.legacy.noteDb,
+                listOf(
+                    LegacyFixtures.Row("2024-01-01 10:00:00", contents = "첫째"),
+                    LegacyFixtures.Row("2024-01-02 10:00:00", contents = "둘째", picture = "$bad,")
+                )
+            ).close()
+            val first = assertIs<MigrationResult.Finished>(env.runner(events = env.onVerifying { env.breakFingerprintOf(bad) }).run())
+            assertEquals(1 to 1, first.report.entriesMigrated to first.report.entriesUnreadable)
+            env.restoreFingerprintOf(bad)
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                env.cutAfterAdding(db, versionCode = 38) { it.retryPartial(db) }
+                assertEquals(2, db.entryDao().countAll())
+
+                env.runner(versionCode = 38).retryPartial(db)
+
+                val report = assertNotNull(env.runner().report())
+                assertEquals(Triple(2, 2, 0), Triple(report.entriesTotal, report.entriesMigrated, report.entriesUnreadable))
+                assertEquals(1, report.photosFound)
+            } finally {
+                db.close()
+            }
+        }
+    }
+
+    /** 2.8.0까지는 다시 찾은 사진을 사진 목록에 적지 않음. 일기에 보이는 사진을 찾지 못한 사진으로 세면 안 됨 */
+    @Test
+    fun photos_found_again_by_an_older_app_stay_found_in_the_next_report() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val late = env.photo("a.jpg", jpeg)
+            val bad = env.photo("b.jpg", jpeg + 4)
+            LegacyFixtures.create(
+                env.legacy.noteDb,
+                listOf(
+                    LegacyFixtures.Row("2024-01-01 10:00:00", contents = "첫째", picture = "$late,"),
+                    LegacyFixtures.Row("2024-01-02 10:00:00", contents = "둘째", picture = "$bad,")
+                )
+            ).close()
+            dir.fs.delete(late)
+            val first = assertIs<MigrationResult.Finished>(env.runner(events = env.onVerifying { env.breakFingerprintOf(bad) }).run())
+            assertEquals(1, first.report.photosMissing)
+            env.restoreFingerprintOf(bad)
+            val listed = dir.fs.read(env.paths.photosJson) { readUtf8() }
+            env.photo("a.jpg", jpeg)
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                assertEquals(1, env.runner().recheckMissingPhotos(db))
+                dir.fs.write(env.paths.photosJson) { writeUtf8(listed) }
+
+                assertEquals(PartialRetry.Added(1), env.runner(versionCode = 38).retryPartial(db))
+
+                val report = assertNotNull(env.runner().report())
+                assertEquals(2 to 0, report.photosFound to report.photosMissing)
             } finally {
                 db.close()
             }

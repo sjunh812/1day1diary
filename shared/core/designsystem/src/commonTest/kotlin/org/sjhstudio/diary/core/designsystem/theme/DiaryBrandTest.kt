@@ -150,6 +150,43 @@ class DiaryBrandTest {
         assertTrue(contrast(navy.dark.accent.rgb(), DarkDiaryColors.canvas.rgb()) >= 3.0)
     }
 
+    @Test
+    fun switch_that_is_on_stands_out_more_in_dark() {
+        for ((name, brand) in presets) assertSwitch(name, brand)
+        for (hue in 0 until 360 step 15) {
+            for (l in listOf(0.25, 0.45, 0.6, 0.75, 0.9, 0.97)) {
+                val seed = okLchToRgb(l, 0.12, hue.toDouble())
+                assertSwitch(hex(seed), DiaryBrand.custom(seed))
+            }
+        }
+    }
+
+    @Test
+    fun switch_knob_is_white_unless_the_track_is_bright() {
+        for ((name, brand) in presets) {
+            assertEquals(Color.White, brand.light.onAccentIcon, name)
+            assertEquals(if (name == "흑백") Color(0xFF1A1C20) else Color.White, brand.dark.onAccentIcon, name)
+        }
+    }
+
+    /** 다크는 켜진 트랙이 꺼진 트랙보다 밝게, 손잡이는 두 모드 모두 트랙과 구분되게 */
+    private fun assertSwitch(name: String, brand: DiaryBrand) {
+        for (dark in listOf(false, true)) {
+            val c = diaryColors(dark, brand)
+            val mode = if (dark) "다크" else "라이트"
+            check(name, mode, "onSwitchOff/switchOff", c.onSwitchOff, c.switchOff, LARGE)
+            val lc = apca(c.onAccentIcon.rgb(), c.accentIcon.rgb())
+            assertTrue(lc >= BUTTON_LC, "$name $mode onAccentIcon/accentIcon: Lc ${lc.toInt()} < $BUTTON_LC")
+            if (!dark) {
+                assertEquals(Color.White, c.onAccentIcon, "$name 라이트 손잡이")
+                continue
+            }
+            val on = contrast(c.accentIcon.rgb(), c.canvas.rgb())
+            val off = contrast(c.switchOff.rgb(), c.canvas.rgb())
+            assertTrue(on > off, "$name 켜짐 $on ≤ 꺼짐 $off")
+        }
+    }
+
     /**
      * 브랜드 글자는 모든 바탕 위 4.5:1, 버튼 위 글자는 APCA Lc 45 이상(정한 색은 WCAG 4.5:1도)
      * 다크 버튼은 다크 바탕과 3:1, 토스트 버튼 글자는 토스트 위 4.5:1

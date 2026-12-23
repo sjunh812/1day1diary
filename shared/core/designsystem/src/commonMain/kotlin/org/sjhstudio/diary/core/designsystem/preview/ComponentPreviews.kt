@@ -48,6 +48,7 @@ import org.sjhstudio.diary.core.designsystem.component.LocalReduceMotion
 import org.sjhstudio.diary.core.designsystem.component.MiniHomeLayout
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DarkDiaryColors
+import org.sjhstudio.diary.core.designsystem.theme.DiaryBrand
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LightDiaryColors
@@ -291,6 +292,25 @@ private fun PlusChipRows() = Column {
         DiaryPlusChip("Plus", separator = DiaryTheme.colors.accent)
     }
 }
+
+/** 라벤더, 흑백, 직접 고른 밝은색에서 켜짐과 꺼짐 */
+@Composable
+private fun SwitchRows(dark: Boolean) = Column {
+    for (brand in listOf(DiaryBrand.Lavender, DiaryBrand.Black, DiaryBrand.custom(0xEBCB8B))) {
+        DiaryTheme(darkTheme = dark, brand = brand) {
+            DiarySettingsSwitchRow("쓰기 알림", checked = true, onCheckedChange = {})
+            DiarySettingsSwitchRow("연속 기록 알림", checked = false, onCheckedChange = {})
+        }
+    }
+}
+
+@Preview(name = "스위치 · 라이트", locale = "ko", widthDp = 360)
+@Composable
+private fun SwitchLight() = PreviewCanvas(dark = false) { SwitchRows(dark = false) }
+
+@Preview(name = "스위치 · 다크", locale = "ko", widthDp = 360)
+@Composable
+private fun SwitchDark() = PreviewCanvas(dark = true) { SwitchRows(dark = true) }
 
 @Preview(name = "Plus 칩 · 라이트", locale = "ko", widthDp = 360)
 @Composable

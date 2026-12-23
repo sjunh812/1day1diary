@@ -11,7 +11,7 @@ import org.sjhstudio.diary.buildlogic.useCatalog
 class AndroidFontConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("com.android.dynamic-feature")
-        dependencies.add("implementation", project(":composeApp"))
+        dependencies.add("implementation", dependencies.project(":composeApp"))
 
         extensions.configure<DynamicFeatureExtension> {
             namespace = diaryNamespace

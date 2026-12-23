@@ -2,6 +2,7 @@
 
 package org.sjhstudio.diary.feature.write
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
@@ -25,6 +26,9 @@ internal class EditorInput(
     private val fixKeyboard: Boolean = currentPlatform.isIOS,
     private val onKeyEnd: (() -> Unit) -> Unit
 ) {
+    /** 입력칸에 닿은 손가락의 자리. 뗀 이벤트가 끝나면 비움 */
+    var finger: Offset? = null
+
     /** 지켜야 할 공백 바로 뒤 위치. 키보드가 공백과 글자를 고른 동안만 있음 */
     private var kept: Int? = null
 
@@ -39,7 +43,8 @@ internal class EditorInput(
     /** 복사하거나 잘라낸 글 */
     fun copied(): CopiedText? = if (state.selection.collapsed) picked else state.textIn(state.selection)
 
-    fun apply(new: TextFieldValue) {
+    fun apply(value: TextFieldValue) {
+        val new = finger?.let { state.onPressedLine(value, it.y) } ?: value
         // [shown]으로 입력칸의 거르기를 끄면 그대로인 값도 들어옴
         if (new == state.textFieldValue) return
         picked = if (new.selection.collapsed && !state.selection.collapsed) state.textIn(state.selection) else null
@@ -145,6 +150,21 @@ internal class EditorInput(
         !old.selection.collapsed &&
         !new.selection.collapsed &&
         new.selection != old.selection
+}
+
+/**
+ * 누른 줄의 오른쪽 빈 곳이면 그 줄 끝에 커서를 둠. [y]는 누른 높이
+ * 편집기는 줄 사이를 공백으로 들고 있어, 입력칸은 그 공백 뒤인 다음 줄 맨 앞으로 계산함
+ * 라이브러리는 누른 지 0.3초까지만 고쳐, 길게 누르면 다음 줄에 놓임
+ */
+private fun RichTextState.onPressedLine(new: TextFieldValue, y: Float): TextFieldValue {
+    val layout = textLayoutResult
+    val caret = new.selection.start
+    val moved = new.text == textFieldValue.text && new.selection.collapsed
+    val startsLine = caret > 0 && annotatedString.paragraphStyles.any { it.start == caret }
+    if (layout == null || !moved || !startsLine) return new
+    val isBelow = layout.getLineForOffset(caret) > layout.getLineForVerticalPosition(y)
+    return if (isBelow) new.copy(selection = TextRange(caret - 1)) else new
 }
 
 /** 키보드가 고른 범위가 공백과 한글 한 자인지 */

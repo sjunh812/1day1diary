@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -99,11 +98,15 @@ internal fun DiaryRichEditor(
                 .onPreviewKeyEvent { !readOnly && input.key(it) }
                 .drawRichSpanStyle(richTextState = state, topPadding = 0f, startPadding = 0f)
                 .drawMarks(marks, { state.selection }, { layout })
-                .pointerInput(state) {
+                .pointerInput(input) {
                     awaitPointerEventScope {
                         while (true) {
-                            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed } ?: continue
-                            state.onSelectionGesturePointerMove(Offset(change.position.x, change.position.y))
+                            // 입력칸이 커서를 놓기 전에 손가락 자리를 알리고, 뗀 이벤트까지 처리한 뒤 비움
+                            val touch = awaitPointerEvent(PointerEventPass.Initial).changes.first()
+                            input.finger = touch.position
+                            if (touch.pressed) state.onSelectionGesturePointerMove(touch.position)
+                            awaitPointerEvent(PointerEventPass.Final)
+                            if (!touch.pressed) input.finger = null
                         }
                     }
                 }

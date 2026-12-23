@@ -43,7 +43,7 @@ class HangulStyleTest {
         fun replaceAll(text: String) = key { input.apply(TextFieldValue(text, TextRange(text.length))) }
 
         private fun insert(text: String) {
-            val value = state.textFieldValue
+            val value = input.draw(state)
             val (start, end) = value.selection.min to value.selection.max
             input.apply(TextFieldValue(value.text.replaceRange(start, end, text), TextRange(start + text.length)))
         }
@@ -55,10 +55,10 @@ class HangulStyleTest {
             type(text)
         }
 
-        private fun pick(start: Int, end: Int) = input.apply(state.textFieldValue.copy(selection = TextRange(start, end)))
+        private fun pick(start: Int, end: Int) = input.apply(input.draw(state).copy(selection = TextRange(start, end)))
 
         private fun erase() {
-            val value = state.textFieldValue
+            val value = input.draw(state)
             val (start, end) = value.selection.min to value.selection.max
             input.apply(TextFieldValue(value.text.removeRange(start, end), TextRange(start)))
         }

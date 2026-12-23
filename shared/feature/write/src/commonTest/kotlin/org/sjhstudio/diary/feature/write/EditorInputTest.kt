@@ -13,19 +13,18 @@ import kotlin.test.assertEquals
  * 공백 뒤의 `ㄴ`을 `나`로 바꿀 때: 공백과 글자 고르기, 지우기, 공백 넣기, 글자 넣기
  */
 class EditorInputTest {
-    private class Keyboard(val state: RichTextState, iosFix: Boolean = true) {
-        private val input = EditorInput(state, iosFix) {}
+    private class Keyboard(val state: RichTextState) {
+        private val input = EditorInput(state, fixKeyboard = true) {}
 
-        /** 수정 전 경로: 키보드가 고른 범위를 그대로 받음 */
         fun type(text: String) {
-            val value = state.textFieldValue
+            val value = input.draw(state)
             val caret = value.selection.max
             val start = value.selection.min
             input.apply(TextFieldValue(value.text.substring(0, start) + text + value.text.substring(caret), TextRange(start + text.length)))
         }
 
         private fun backspace() {
-            val value = state.textFieldValue
+            val value = input.draw(state)
             val start = if (value.selection.collapsed) value.selection.min - 1 else value.selection.min
             input.apply(TextFieldValue(value.text.removeRange(start, value.selection.max), TextRange(start)))
         }
@@ -33,7 +32,7 @@ class EditorInputTest {
         /** 시뮬레이터 로그와 같은 순서로 글자를 바꿈 */
         fun compose(jamo: String, syllable: String) {
             type(jamo)
-            val value = state.textFieldValue
+            val value = input.draw(state)
             val caret = value.selection.min
             val spaceBefore = caret >= 2 && value.text[caret - 2] == ' '
             input.apply(value.copy(selection = TextRange(caret - if (spaceBefore) 2 else 1, caret)))
@@ -43,15 +42,6 @@ class EditorInputTest {
         }
 
         fun lines() = state.toText().split("\n")
-    }
-
-    @Test
-    fun theOldOrderJoinsTheLines() {
-        val keyboard = Keyboard(RichTextState(), iosFix = false)
-        keyboard.compose("ㄱ", "가")
-        keyboard.type("\n")
-        keyboard.compose("ㄴ", "나")
-        assertEquals(listOf("가 나"), keyboard.lines())
     }
 
     @Test
@@ -117,11 +107,11 @@ class EditorInputTest {
     }
 
     @Test
-    fun androidPassesEverythingThrough() {
+    fun androidPassesPicksThrough() {
         val state = RichTextState()
         val input = EditorInput(state, fixKeyboard = false) {}
         input.apply(TextFieldValue("가 나", TextRange(3)))
-        input.apply(state.textFieldValue.copy(selection = TextRange(1, 3)))
+        input.apply(input.draw(state).copy(selection = TextRange(1, 3)))
         assertEquals(TextRange(1, 3), state.selection)
     }
 
@@ -143,7 +133,7 @@ class EditorInputTest {
         val input = EditorInput(state) {}
         state.selection = TextRange(3, 5)
         assertEquals("다라", input.copied()?.plain)
-        input.apply(state.textFieldValue.copy(selection = TextRange(5)))
+        input.apply(input.draw(state).copy(selection = TextRange(5)))
         assertEquals("다라", input.copied()?.plain)
     }
 
@@ -155,7 +145,7 @@ class EditorInputTest {
         state.setText("alpha beta gamma delta epsilon zeta eta")
         val input = EditorInput(state, fixKeyboard = false) {}
         state.selection = TextRange(17, 22)
-        input.apply(state.textFieldValue.copy(selection = TextRange(17, 35)))
+        input.apply(input.draw(state).copy(selection = TextRange(17, 35)))
         assertEquals(TextRange(17, 35), state.selection)
     }
 

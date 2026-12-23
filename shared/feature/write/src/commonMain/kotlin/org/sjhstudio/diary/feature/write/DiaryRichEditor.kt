@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,10 +88,13 @@ internal fun DiaryRichEditor(
     val shown = remember(plain, indent) { plain.withChecklistIndent(indent) }
     val transformation = remember(shown) { VisualTransformation { TransformedText(shown, OffsetMapping.Identity) } }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val value = remember(state.textFieldValue, state.annotatedString) { input.shown(state.textFieldValue) }
+    // 입력칸은 다시 그릴 때 든 글을 넘긴 글로 바꿈
+    input.lines?.let { if (it.held != value) SideEffect { it.drawn(value) } }
     CompositionLocalProvider(LocalClipboard provides richClipboard) {
         BasicTextField(
             readOnly = readOnly,
-            value = remember(state.textFieldValue) { input.shown(state.textFieldValue) },
+            value = value,
             onValueChange = input::apply,
             modifier = modifier
                 .typingArrows()

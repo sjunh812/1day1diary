@@ -34,9 +34,10 @@ class CopyLinesTest {
         selection = TextRange(at, end)
         pendingClipboardHtml = copied.html
         pendingClipboardPlainText = copied.plain
-        val text = textFieldValue.text
+        val input = EditorInput(this, fixKeyboard = false) {}
+        val text = input.draw(this).text
         val pasted = text.substring(0, at) + copied.plain + text.substring(end)
-        EditorInput(this, fixKeyboard = false) {}.apply(TextFieldValue(pasted, TextRange(at + copied.plain.length)))
+        input.apply(TextFieldValue(pasted, TextRange(at + copied.plain.length)))
     }
 
     private fun copied(state: RichTextState, range: TextRange) = state.textIn(range).html

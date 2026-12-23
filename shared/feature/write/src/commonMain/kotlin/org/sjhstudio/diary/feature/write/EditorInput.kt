@@ -19,13 +19,16 @@ private const val SHOWN_TAG = "shown"
  * 그래서 공백은 그대로 두고 글자만 바꿈
  * 바꿔 넣는 글자의 서식은 [RetypedStyle]이 이어 감
  * 이 순서는 키 한 번 안에서 끝남. [onKeyEnd]는 그 키의 입력을 모두 받은 뒤에 넘긴 일을 부름
- * 안드로이드는 이 순서로 입력하지 않아 [fixKeyboard]가 꺼져 있고 입력을 그대로 넘김
+ * 안드로이드는 이 순서로 입력하지 않아 [fixKeyboard]가 꺼져 있고 줄 사이만 바꿔 넘김([lines])
  */
 internal class EditorInput(
     private val state: RichTextState,
     private val fixKeyboard: Boolean = currentPlatform.isIOS,
     private val onKeyEnd: (() -> Unit) -> Unit
 ) {
+    /** 안드로이드 입력칸의 줄. iOS는 없음 */
+    val lines: KeyboardLines? = if (fixKeyboard) null else KeyboardLines(state)
+
     /** 입력칸에 닿은 손가락의 자리. 뗀 이벤트가 끝나면 비움 */
     var finger: Offset? = null
 
@@ -44,7 +47,8 @@ internal class EditorInput(
     fun copied(): CopiedText? = if (state.selection.collapsed) picked else state.textIn(state.selection)
 
     fun apply(value: TextFieldValue) {
-        val new = finger?.let { state.onPressedLine(value, it.y) } ?: value
+        val typed = lines?.receive(value) ?: value
+        val new = finger?.let { state.onPressedLine(typed, it.y) } ?: typed
         // [shown]으로 입력칸의 거르기를 끄면 그대로인 값도 들어옴
         if (new == state.textFieldValue) return
         picked = if (new.selection.collapsed && !state.selection.collapsed) state.textIn(state.selection) else null
@@ -66,16 +70,12 @@ internal class EditorInput(
      * 가운데 확정이 걸러지면 선택이 남아 다음 자모가 앞 음절을 덮음("안ㄴ"이 "ㄴ")
      * 입력칸이 내는 값에는 표시가 없어, 표시를 단 그린 값과 같다고 보지 않음
      */
-    fun shown(value: TextFieldValue): TextFieldValue = if (!fixKeyboard) {
-        value
-    } else {
-        value.copy(
-            annotatedString = buildAnnotatedString {
-                append(value.text)
-                addStringAnnotation(SHOWN_TAG, "", 0, value.text.length)
-            }
-        )
-    }
+    fun shown(value: TextFieldValue): TextFieldValue = lines?.shown(value) ?: value.copy(
+        annotatedString = buildAnnotatedString {
+            append(value.text)
+            addStringAnnotation(SHOWN_TAG, "", 0, value.text.length)
+        }
+    )
 
     /** 하드웨어 키 입력(되돌리기·다시 하기 포함)을 편집기에 넘김. 기록이 되살린 문단도 이 앱의 모양으로 맞춤 */
     fun key(event: KeyEvent): Boolean = state.onPreviewKeyEvent(event).also { state.normalize() }

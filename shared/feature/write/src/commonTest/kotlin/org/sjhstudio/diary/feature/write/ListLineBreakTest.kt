@@ -35,7 +35,7 @@ class ListLineBreakTest {
         state.selection = TextRange(4, 5)
         state.pendingClipboardHtml = "가<br><b>나다</b>라"
         state.pendingClipboardPlainText = "가\n나다라"
-        val text = state.textFieldValue.text
+        val text = input.draw(state).text
         input.apply(TextFieldValue(text.substring(0, 4) + "가\n나다라" + text.substring(5), TextRange(9)))
         reopen(state)
         return state to input
@@ -44,7 +44,7 @@ class ListLineBreakTest {
     @Test
     fun keyboardEditInAReopenedListItemDoesNotCrash() {
         val (state, input) = reopenedAfterPaste()
-        val before = state.textFieldValue
+        val before = input.draw(state)
         // 조합 중인 줄바꿈이 다음 칸의 표시 자리에 들어옴(무작위 시험이 찾은 입력)
         input.apply(TextFieldValue(before.text.substring(0, 6) + "\n" + before.text.substring(7), TextRange(7), TextRange(6, 7)))
         assertTrue(linked(state))
@@ -57,7 +57,7 @@ class ListLineBreakTest {
         assertEquals(listOf("• 오늘가", "• 나다라", "비가 왔다"), state.toText().lines())
 
         // "나" 뒤에서 줄 바꿈
-        val before = state.textFieldValue
+        val before = input.draw(state)
         val at = before.text.indexOf('나') + 1
         input.apply(before.copy(selection = TextRange(at)))
         input.apply(TextFieldValue(before.text.substring(0, at) + "\n" + before.text.substring(at), TextRange(at + 1)))
@@ -82,7 +82,7 @@ class ListLineBreakTest {
                 while (true) {
                     val state = RichTextState().apply { loadBody(bodyToEditor(body), 0, writing = false) }
                     val input = EditorInput(state, fixKeyboard) { it() }
-                    val before = state.textFieldValue
+                    val before = input.draw(state)
                     if (at > before.text.length) break
                     input.apply(before.copy(selection = TextRange(at)))
                     val text = before.text.substring(0, at) + "\n" + before.text.substring(at)
@@ -99,7 +99,7 @@ class ListLineBreakTest {
 
     private fun EditorInput.type(state: RichTextState, letters: String) {
         for (letter in letters) {
-            val old = state.textFieldValue
+            val old = draw(state)
             val at = old.selection.min
             apply(TextFieldValue(old.text.substring(0, at) + letter + old.text.substring(at), TextRange(at + 1)))
         }
@@ -122,7 +122,7 @@ class ListLineBreakTest {
                     val state = opened()
                     val input = EditorInput(state, fixKeyboard) { it() }
                     val lines = state.toText().lines()
-                    input.apply(state.textFieldValue.copy(selection = TextRange(at)))
+                    input.apply(input.draw(state).copy(selection = TextRange(at)))
                     input.type(state, "\n다라")
 
                     assertEquals(lines.toMutableList().apply { set(1, "다라") }, state.toText().lines(), "$body $at $fixKeyboard")
@@ -142,7 +142,7 @@ class ListLineBreakTest {
                     val state = RichTextState().apply { loadBody(bodyToEditor(body), 0, writing = false) }
                     val input = EditorInput(state, fixKeyboard) { it() }
                     val before = state.textFieldValue.text.filter { it.isLetter() }
-                    input.apply(state.textFieldValue.copy(selection = TextRange(at)))
+                    input.apply(input.draw(state).copy(selection = TextRange(at)))
                     input.type(state, "xyz")
 
                     val letters = state.annotatedString.text.filter { it.isLetter() }

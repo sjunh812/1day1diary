@@ -47,7 +47,7 @@ class DiaryClipboardTest {
     fun checkingForTextDoesNotReadTheContents() = runTest {
         val state = RichTextState()
         copy("<b>a</b>", "a")
-        val entry = diaryClipboard(state, platform).getClipEntry()
+        val entry = diaryClipboard(state, platform) { null }.getClipEntry()
         assertEquals(true, entry?.hasPlainText())
         assertNull(state.pendingClipboardHtml)
     }
@@ -56,7 +56,7 @@ class DiaryClipboardTest {
     fun pastingPicksUpTheHtml() = runTest {
         val state = RichTextState()
         copy("<b>a</b>", "a")
-        val text = diaryClipboard(state, platform).getClipEntry()?.getPlainText()
+        val text = diaryClipboard(state, platform) { null }.getClipEntry()?.getPlainText()
         assertEquals("a", text)
         assertEquals("<b>a</b>", state.pendingClipboardHtml)
         assertEquals("a", state.pendingClipboardPlainText)

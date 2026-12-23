@@ -33,9 +33,16 @@ internal class EditorInput(
 
     private val style = RetypedStyle(state)
 
+    /** 풀리거나 지워지기 직전에 고른 글. 입력칸은 복사하면 고른 것을 풀고, 잘라내면 글을 지운 뒤에 클립보드에 넣음 */
+    private var picked: CopiedText? = null
+
+    /** 복사하거나 잘라낸 글 */
+    fun copied(): CopiedText? = if (state.selection.collapsed) picked else state.textIn(state.selection)
+
     fun apply(new: TextFieldValue) {
         // [shown]으로 입력칸의 거르기를 끄면 그대로인 값도 들어옴
         if (new == state.textFieldValue) return
+        picked = if (new.selection.collapsed && !state.selection.collapsed) state.textIn(state.selection) else null
         if (isHandleDrag(state.textFieldValue, new)) {
             // 선택 핸들을 끄는 중이면 일반 입력칸처럼 선택만 바꿈
             // 라이브러리는 선택마다 끌기 끝을 손가락 줄과 문단 시작에 맞춰 고치는데,

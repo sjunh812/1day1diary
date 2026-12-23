@@ -8,21 +8,24 @@ import androidx.compose.ui.platform.Clipboard
 import com.mohamedrejeb.richeditor.clipboard.createRichTextClipboardManager
 import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlinx.cinterop.BetaInteropApi
-import org.sjhstudio.diary.core.model.richtext.editorToClipboard
 import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
 
-internal actual fun diaryClipboard(state: RichTextState, platform: Clipboard): Clipboard =
-    DiaryIosClipboard(state, platform, createRichTextClipboardManager(richTextState = state, clipboard = platform))
+internal actual fun diaryClipboard(state: RichTextState, platform: Clipboard, copied: () -> CopiedText?): Clipboard =
+    DiaryIosClipboard(state, platform, createRichTextClipboardManager(richTextState = state, clipboard = platform), copied)
 
 /**
  * 붙여넣을 글이 있는지 볼 때는 내용을 읽지 않고, 글을 꺼낼 때(붙여넣기) HTML을 함께 읽음
  * 라이브러리는 확인만 해도 내용을 읽어 다른 앱 글이면 iOS가 붙여넣기 허용을 물음
  */
-private class DiaryIosClipboard(private val state: RichTextState, private val platform: Clipboard, private val rich: Clipboard) :
-    Clipboard by rich {
+private class DiaryIosClipboard(
+    private val state: RichTextState,
+    private val platform: Clipboard,
+    private val rich: Clipboard,
+    private val copied: () -> CopiedText?
+) : Clipboard by rich {
     @OptIn(ExperimentalComposeUiApi::class)
     override suspend fun getClipEntry(): ClipEntry? {
         val entry = platform.getClipEntry()
@@ -46,11 +49,10 @@ private class DiaryIosClipboard(private val state: RichTextState, private val pl
 
     @OptIn(ExperimentalComposeUiApi::class, BetaInteropApi::class)
     override suspend fun setClipEntry(clipEntry: ClipEntry?) {
-        val copied = state.copySelection
-        if (clipEntry == null || copied == null || copied.collapsed) return rich.setClipEntry(clipEntry)
-        val text = state.toText(copied)
-        val html = NSString.create(string = editorToClipboard(state.toHtml(copied))).dataUsingEncoding(NSUTF8StringEncoding)
-        val plain = NSString.create(string = text).dataUsingEncoding(NSUTF8StringEncoding)
+        val text = copied()
+        if (clipEntry == null || text == null) return rich.setClipEntry(clipEntry)
+        val html = NSString.create(string = text.html).dataUsingEncoding(NSUTF8StringEncoding)
+        val plain = NSString.create(string = text.plain).dataUsingEncoding(NSUTF8StringEncoding)
         if (html == null || plain == null) return rich.setClipEntry(clipEntry)
         platform.nativeClipboard.items = listOf(mapOf(HTML_TYPE to html, PLAIN_TYPE to plain))
     }

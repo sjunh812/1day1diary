@@ -7,7 +7,6 @@ import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.sjhstudio.diary.core.model.richtext.editorToClipboard
 import org.sjhstudio.diary.core.model.richtext.toPlainText
 
 /**
@@ -27,7 +26,7 @@ class CopyLinesTest {
 
     private fun state(html: String) = RichTextState().apply { setHtml(html) }
 
-    private fun copied(state: RichTextState, range: TextRange) = editorToClipboard(state.toHtml(range))
+    private fun copied(state: RichTextState, range: TextRange) = state.textIn(range).html
 
     @Test
     fun anotherAppReadsTheSameLines() {

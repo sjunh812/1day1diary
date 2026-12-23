@@ -63,12 +63,12 @@ internal fun DiaryRichEditor(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val clipboard = LocalClipboard.current
-    val richClipboard = remember(state, clipboard) { diaryClipboard(state, clipboard) }
     val interactionSource = remember { MutableInteractionSource() }
     val noPadding = remember { PaddingValues() }
     val scope = rememberCoroutineScope()
     // 키보드는 키 한 번의 입력을 한 차례에 모두 넘김. 메인 큐의 다음 차례면 그 키가 끝난 뒤임
     val input = remember(state) { EditorInput(state) { endKey -> scope.launch(Dispatchers.Main) { endKey() } } }
+    val richClipboard = remember(state, clipboard, input) { diaryClipboard(state, clipboard, input::copied) }
     if (!readOnly) ClipboardEventEffect(richTextState = state)
     LaunchedEffect(interactionSource) {
         interactionSource.interactions.collect { interaction ->

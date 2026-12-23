@@ -125,6 +125,28 @@ class EditorInputTest {
         assertEquals(TextRange(1, 3), state.selection)
     }
 
+    @Test
+    fun theCutTextIsWhatWasRemoved() {
+        val state = RichTextState()
+        state.setHtml("<p><b>가나</b> 다라</p>")
+        val input = EditorInput(state) {}
+        state.selection = TextRange(0, 2)
+        input.apply(TextFieldValue(" 다라", TextRange(0)))
+        assertEquals("가나", input.copied()?.plain)
+        assertEquals("<b>가나</b>", input.copied()?.html)
+    }
+
+    @Test
+    fun theCopiedTextIsWhatWasPicked() {
+        val state = RichTextState()
+        state.setText("가나 다라")
+        val input = EditorInput(state) {}
+        state.selection = TextRange(3, 5)
+        assertEquals("다라", input.copied()?.plain)
+        input.apply(state.textFieldValue.copy(selection = TextRange(5)))
+        assertEquals("다라", input.copied()?.plain)
+    }
+
     // 선택 핸들을 끄는 중에는 손가락이 가리킨 범위를 그대로 씀
     // 라이브러리 보정을 거치면 끝이 붙잡혀 핸들이 가다가 멈춤
     @Test

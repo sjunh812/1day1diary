@@ -47,6 +47,8 @@ internal class EditorInput(
     fun copied(): CopiedText? = if (state.selection.collapsed) picked else state.textIn(state.selection)
 
     fun apply(value: TextFieldValue) {
+        // 라이브러리는 휴대폰의 선택을 모두 손가락으로 끈 것으로 보아, 키보드로 줄을 골라도 끝의 줄바꿈을 뺌
+        state.treatSelectionChangesAsGesture = finger != null
         val typed = lines?.receive(value) ?: value
         val new = finger?.let { state.onPressedLine(typed, it.y) } ?: typed
         // [shown]으로 입력칸의 거르기를 끄면 그대로인 값도 들어옴

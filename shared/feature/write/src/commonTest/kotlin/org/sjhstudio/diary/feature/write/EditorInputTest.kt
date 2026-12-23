@@ -2,6 +2,7 @@
 
 package org.sjhstudio.diary.feature.write
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.mohamedrejeb.richeditor.model.RichTextState
@@ -135,6 +136,21 @@ class EditorInputTest {
         assertEquals("다라", input.copied()?.plain)
         input.apply(input.draw(state).copy(selection = TextRange(5)))
         assertEquals("다라", input.copied()?.plain)
+    }
+
+    // Shift+↓로 줄을 고르면 줄바꿈까지 고름. 줄 끝에서 손가락으로 끌 때만 라이브러리가 줄바꿈을 뺌
+    @Test
+    fun keysPickTheLineBreakButAFingerDoesNot() {
+        fun picked(finger: Offset?): TextRange {
+            val state = RichTextState().apply { setHtml("<p>one</p><p>two</p>") }
+            val input = EditorInput(state, fixKeyboard = false) {}
+            input.finger = finger
+            state.selection = TextRange(0)
+            input.apply(input.draw(state).copy(selection = TextRange(0, 4)))
+            return state.selection
+        }
+        assertEquals(TextRange(0, 4), picked(finger = null))
+        assertEquals(TextRange(0, 3), picked(finger = Offset.Zero))
     }
 
     // 선택 핸들을 끄는 중에는 손가락이 가리킨 범위를 그대로 씀

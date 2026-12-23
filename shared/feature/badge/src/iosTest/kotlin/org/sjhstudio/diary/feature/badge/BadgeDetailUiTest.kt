@@ -40,7 +40,8 @@ class BadgeDetailUiTest {
                 }
             }
         }
-        waitForIdle()
+        // 메달 그림은 Compose 시계 밖에서 읽음
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(flip)).fetchSemanticsNodes().isNotEmpty() }
 
         val screen = onNodeWithTag("화면").getUnclippedBoundsInRoot()
         val medal = onNode(hasContentDescription(flip)).getUnclippedBoundsInRoot()

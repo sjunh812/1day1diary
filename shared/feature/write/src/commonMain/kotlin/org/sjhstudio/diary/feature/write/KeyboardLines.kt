@@ -90,13 +90,13 @@ internal class KeyboardLines(private val state: RichTextState) {
     /**
      * 편집기가 받은 글로 바꾼 값. 입력칸에 바로 넣어도 되면 돌려줌
      * 조합 중인 글을 바꾸면 입력칸이 키보드를 다시 연결함. 글자는 조합 중일 수 있어 확정할 때 넣음
-     * 안드로이드는 커서가 마지막에 알린 자리로 돌아오면 알리지 않음. 키보드가 옮긴 커서를 먼저 알리고 다시 그릴 때 넣음
+     * 바로 넣으면 안드로이드는 넣기 전과 다른 커서만 키보드에 알리고, 마지막에 알린 자리면 알리지 않음
+     * 커서가 두 자리와 모두 다를 때만 바로 넣고, 아니면 입력칸이 옮긴 커서를 먼저 알리고 다시 그릴 때 넣음
      */
     fun settle(): TextFieldValue? {
         val told = known.selection
         known = shown(state.keyboardValue)
-        val returned = known.selection == told && held.value.selection != told
-        if (letters || returned) return null
+        if (letters || known.selection == told || known.selection == held.value.selection) return null
         held = FieldText(known, hidden.space)
         return known
     }

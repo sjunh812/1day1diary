@@ -24,19 +24,39 @@ class KeyboardCaretTest {
         private var sent = told
 
         fun edit(text: String, from: Int, to: Int = from) {
-            change {
-                var entered = input.field.value()
-                input.field.edit {
-                    replace(from, to, text)
-                    selection = TextRange(from + text.length)
-                    entered = TextFieldValue(toString(), selection)
-                    input.accept(this)
-                }
-                told = entered.selection
-                entered.takeIf { it != input.field.value() }
-            }
+            change { enter(text, from, to).also { told = TextRange(from + text.length) } }
             // 글자는 조합 중이라 다시 그리지 않음
             if (text.isBlank()) redraw()
+        }
+
+        /**
+         * [range]를 고르고 연결한 키보드나 편집 메뉴로 바꿈. 커서만 있으면 [before]와 [after]만큼 앞뒤를 지움
+         * 알려 주지 않으면 화면 키보드는 아직 [range]를 고른 것으로 봄
+         */
+        fun key(range: TextRange, text: String, before: Int = 0, after: Int = 0) {
+            change {
+                pick(range)
+                null
+            }
+            redraw()
+            assertTold()
+            val picked = input.field.selection
+            val from = (picked.min - before).coerceAtLeast(0)
+            change { enter(text, from, (picked.max + after).coerceAtMost(input.field.text.length)) }
+            redraw()
+            assertTold()
+        }
+
+        /** 앱이 고쳤으면 고치기 전의 글을 돌려줌 */
+        private fun enter(text: String, from: Int, to: Int): TextFieldValue? {
+            var entered = input.field.value()
+            input.field.edit {
+                replace(from, to, text)
+                selection = TextRange(from + text.length)
+                entered = TextFieldValue(toString(), selection)
+                input.accept(this)
+            }
+            return entered.takeIf { it != input.field.value() }
         }
 
         /** 키보드의 커서 이동. 스페이스바를 밀거나 Home을 누름 */
@@ -80,7 +100,7 @@ class KeyboardCaretTest {
             assertTold()
         }
 
-        private fun assertTold() = assertEquals(input.hidden.shown(state.selection), told)
+        fun assertTold() = assertEquals(input.hidden.shown(state.selection), told)
 
         private fun redraw(edit: () -> Unit = {}) = change {
             edit()
@@ -117,12 +137,11 @@ class KeyboardCaretTest {
 
         private fun drawn(value: TextFieldValue) = TextFieldState(value.text, value.selection).run {
             edit { with(output) { transformOutput() } }
-            value().copy(selection = TextRange(caretOf(value)))
+            value().copy(selection = TextRange(drawnAt(value, value.selection.start), drawnAt(value, value.selection.end)))
         }
 
         /** 입력칸은 앱이 그린 커서를 쓰지 않고, 바뀐 범위의 뒤에 있던 커서만 늘어난 만큼 옮김 */
-        private fun caretOf(value: TextFieldValue): Int {
-            val caret = value.selection.max
+        private fun drawnAt(value: TextFieldValue, caret: Int): Int {
             val drawn = input.lines?.drawnFrom(value.text, value.selection) ?: return caret
             val range = replacement(value.text, drawn.text, drawn.selection.min)
             return when {
@@ -283,6 +302,31 @@ class KeyboardCaretTest {
                 }
             }
         }
+    }
+
+    /** 첫 줄을 지우며 다음 줄의 체크를 옮겨 그리면 지운 것을 알리지 못함. 삼성 키보드는 이어 친 글자로 다음 줄을 덮음 */
+    @Test
+    fun the_keyboard_knows_the_caret_after_keys_from_another_keyboard() {
+        val wrong = listOf(
+            "<p>☐ 가<br>☑ 나<br>☐ 다</p>",
+            "<p>☑ 가<br>☐ 나<br>글<br>☐ </p>",
+            "<ul><li>가</li><li>나</li><li></li></ul><p>글</p>",
+            "<p>글</p><ul><li>가</li><li>나 다</li></ul>"
+        ).flatMap { body ->
+            val length = Connection(body).input.field.text.length
+            val ranges = (0..length).flatMap { from -> (from..length).map { TextRange(from, it) } }
+            ranges.flatMap { range ->
+                val keys = listOf("", "\n", "a", " ").associate<String, String, Connection.() -> Unit> { "'$it'" to { key(range, it) } }
+                val erasers = mapOf<String, Connection.() -> Unit>(
+                    "지우기" to { key(range, "", before = 1) },
+                    "Delete" to { key(range, "", after = 1) }
+                )
+                (if (range.collapsed) keys + erasers else keys)
+                    .filter { (_, press) -> runCatching { Connection(body).press() }.isFailure }
+                    .map { (name, _) -> "$body $range $name" }
+            }
+        }
+        assertEquals(emptyList(), wrong)
     }
 
     /** 첫 줄의 표시 앞에서 친 글자는 표시 뒤로 옮겨져 키보드가 조합을 놓치고 첫 자음이 빠짐 */

@@ -845,14 +845,6 @@ private fun Editor(
         }
         var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
         val touch = with(LocalDensity.current) { DiarySpacing.minTouchTarget.toPx() }
-        LaunchedEffect(state, plain) {
-            var before = plain()
-            snapshotFlow { plain() }.collect { after ->
-                val edit = Checklist.afterEdit(before, after, state.selection.min)
-                edit?.let(state::applyEdit)
-                before = if (edit == null) after else state.toText()
-            }
-        }
         // 선택 핸들을 끄는 동안 움직이는 끝을 가장자리에서 띄워 보이게
         // 편집기는 스스로 스크롤하지 않아 핸들을 화면 끝으로 끌면 도구 줄·키보드 밑으로 숨어 더 끌 수 없음
         // 바깥 스크롤이 [EditorScrollMargin]의 여백만큼 따라 올라와 이어서 끌 수 있음

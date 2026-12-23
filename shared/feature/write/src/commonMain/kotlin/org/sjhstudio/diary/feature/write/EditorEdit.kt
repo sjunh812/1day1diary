@@ -20,11 +20,17 @@ internal fun RichTextState.applyKeyboardValue(new: TextFieldValue) {
 
 @OptIn(ExperimentalRichTextApi::class)
 private fun RichTextState.editText(old: String, new: TextFieldValue) {
-    val edit = replacement(old, new.text, new.selection.min)
-    val inserted = new.text.substring(edit.min, new.text.length - (old.length - edit.max))
-    if (inserted == "\n" && edit.collapsed && breakBullet(edit.min)) return
+    val changed = replacement(old, new.text, new.selection.min)
+    val inserted = new.text.substring(changed.min, new.text.length - (old.length - changed.max))
+    val edit = withWholeMarks(changed)
+    // 표시에 닿은 글자는 표시 뒤에 넣어 입력칸의 커서보다 뒤에 커서를 둠
+    val touchesMark = checkMarkAt(edit.min).let { it != null && edit.min < it.max }
     when {
-        edit.collapsed -> insertStyled(edit.min, inserted)
+        edit.collapsed && inserted == "\n" -> if (!breakBullet(edit.min)) insertTyped(edit.min, inserted, endsEmpty = true)
+
+        edit.collapsed && inserted == " " && startBullet(edit.min) -> return
+
+        edit.collapsed -> insertTyped(edit.min, inserted)
 
         inserted.isEmpty() -> erase(edit)
 
@@ -33,64 +39,68 @@ private fun RichTextState.editText(old: String, new: TextFieldValue) {
             history.group {
                 erase(edit)
                 typeWith(typing)
-                insertStyled(edit.min.coerceAtMost(annotatedString.length), inserted)
+                insertTyped(edit.min.coerceAtMost(annotatedString.length), inserted)
             }
         }
     }
-    if (annotatedString.text == new.text && selection != new.selection) selection = new.selection
+    if (!touchesMark && annotatedString.text == new.text && selection != new.selection) selection = new.selection
 }
 
-/** 같은 글자가 이어지면 편집기는 뒤쪽을 지움. 앞쪽에 남은 글자에 뒷글자의 서식을 옮김 */
+/**
+ * 라이브러리는 글만 비교해 바뀐 자리를 찾고 줄 사이도 공백으로 셈
+ * 같은 글자가 이어지면 고른 자리 대신 뒤쪽을 바꿔 다음 줄이 합쳐지므로, 본문에 없는 글자를 앞에 두어 자리를 정함
+ */
+private const val ANCHOR = "\uE000"
+
 @OptIn(ExperimentalRichTextApi::class)
 private fun RichTextState.erase(range: TextRange) {
-    val text = annotatedString.text
-    // 줄바꿈도 공백이라 글만 비교하면 지우려던 공백 대신 다음 줄까지 합쳐짐
-    val lines = annotatedString.paragraphStyles
-    val start = range.min
-    val end = range.max
-    val ambiguous = text[start] == ' ' && text.getOrNull(end) == ' ' &&
-        lines.any { it.start == start + 1 } != lines.any { it.start == end + 1 }
-    val split = if (ambiguous) (start until end).firstOrNull { text[it] != text[start] } else null
-    if (split != null) {
-        history.group {
-            val tail = text.length - end
-            removeTextRange(TextRange(start, split))
-            removeTextRange(TextRange(start, annotatedString.length - tail))
-        }
-        return
-    }
-    var shared = 0
-    while (range.max + shared < text.length && text[range.min + shared] == text[range.max + shared]) shared++
-    if (shared == 0) {
+    if (!repeats(range.max, annotatedString.text[range.min])) {
         removeTextRange(range)
         return
     }
-    val kept = styleRuns(TextRange(end, end + shared)).map { it to getSpanStyle(it) }
     history.group {
-        removeTextRange(range)
-        for ((part, style) in kept) {
-            val moved = TextRange(part.min - range.length, part.max - range.length)
-            for (run in styleRuns(moved)) applyStyle(run, style)
-        }
+        addTextAtIndex(range.min, ANCHOR)
+        removeTextRange(TextRange(range.min, range.max + ANCHOR.length))
     }
 }
 
-/** 서식이 달라지는 지점에서는 앞 글자의 서식 안에 새 글자를 넣지 않고 별도로 칠함 */
+private fun RichTextState.repeats(index: Int, letter: Char): Boolean = annotatedString.text.getOrNull(index) == letter
+
+/** 체크리스트 표시에 닿은 글자는 표시 뒤에 넣음 */
+private fun RichTextState.insertTyped(at: Int, text: String, endsEmpty: Boolean = false) {
+    if (text == "\n" && breakCheck(at, endsEmpty)) return
+    insertStyled(maxOf(at, checkMarkAt(at)?.max ?: at), text)
+}
+
+/** 앞 글자와 다른 서식으로 바로 넣으면 라이브러리가 글자를 다른 자리에 둠. 앞 글자의 서식으로 넣고 그 글만 칠함 */
 @OptIn(ExperimentalRichTextApi::class)
 private fun RichTextState.insertStyled(at: Int, text: String) {
+    if (repeats(at, text.first())) {
+        insertAnchored(at, text)
+        return
+    }
     val base = getSpanStyle(TextRange(at))
     val style = currentSpanStyle
-    val repeated = annotatedString.text.getOrNull(at) == text.first()
-    val simple = !repeated && (base == style || base == SpanStyle())
-    if (simple || '\n' in text) {
+    if (base == style || base == SpanStyle() || '\n' in text) {
         addTextAtIndex(at, text)
         return
     }
     history.group {
-        val content = RichTextState().setText(text).toHtml()
-        insertHtml(content, at)
-        val range = TextRange(at, selection.end)
-        if (style == SpanStyle()) clearSpanStyles(range) else addSpanStyle(style, range)
+        typeWith(base)
+        addTextAtIndex(at, text)
+        for (run in styleRuns(TextRange(selection.max - text.length, selection.max))) applyStyle(run, style)
+    }
+}
+
+@OptIn(ExperimentalRichTextApi::class)
+private fun RichTextState.insertAnchored(at: Int, text: String) {
+    // 글머리 기호 사이에 넣은 글은 기호 뒤로 감
+    val start = maxOf(at, lineAt(at).body.min)
+    history.group {
+        insertStyled(start, ANCHOR + text)
+        val caret = selection.max - ANCHOR.length
+        removeTextRange(TextRange(start, start + ANCHOR.length))
+        selection = TextRange(caret)
     }
 }
 
@@ -123,7 +133,7 @@ private fun RichTextState.replacePicked(typed: String) {
     removePicked()
     if (typed.isEmpty()) return
     typeWith(style)
-    insertStyled(selection.min, typed)
+    insertTyped(selection.min, typed)
 }
 
 /**
@@ -133,17 +143,16 @@ private fun RichTextState.replacePicked(typed: String) {
 internal fun RichTextState.removePicked() {
     if (selection.collapsed) return
     val first = lineAt(selection.min)
-    val last = lineAt(selection.max)
-    val start = if (selection.min < first.body.min) first.start else selection.min
-    val rest = maxOf(selection.max, last.body.min)
-    val column = (start - first.body.min).coerceAtLeast(0)
-    if (start == selection.min && selection.max <= first.body.max && start >= first.body.min) {
-        erase(selection)
+    val picked = withWholeMarks(TextRange(if (selection.min < first.body.min) first.start else selection.min, selection.max))
+    if (picked.min >= first.body.min && picked.max <= first.body.max) {
+        erase(picked)
         return
     }
+    val last = lineAt(picked.max)
+    val column = (picked.min - first.body.min).coerceAtLeast(0)
     val paragraph = currentParagraphStyle
-    val end = if (selection.max > last.start) rest else selection.max
-    erase(TextRange(start, end))
+    val end = if (picked.max > last.start) maxOf(picked.max, last.body.min) else picked.max
+    erase(TextRange(picked.min, end))
     val kept = lineAt(first.start)
     selection = TextRange((kept.body.min + column).coerceAtMost(kept.body.max))
     // 다시 실행해도 커서가 이 자리에 놓임

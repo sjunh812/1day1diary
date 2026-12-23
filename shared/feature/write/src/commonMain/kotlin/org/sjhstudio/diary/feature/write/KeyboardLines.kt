@@ -14,8 +14,16 @@ import com.mohamedrejeb.richeditor.model.RichTextState
  */
 internal class KeyboardLines(private val state: RichTextState) {
     /** 입력칸이 든 글. 편집기가 글머리를 넣거나 빼면 다시 그릴 때까지 편집기의 글과 다름 */
-    var held: TextFieldValue by mutableStateOf(shown(state.keyboardValue))
-        private set
+    private var held: TextFieldValue by mutableStateOf(shown(state.keyboardValue))
+
+    /** [held]를 받았을 때 그린 글. 키보드가 아는 글 */
+    private var known = held
+
+    /** 마지막에 받은 것이 글자인지. 줄바꿈과 공백, 지우기는 조합이 끝난 뒤에 옴 */
+    private var letters = false
+
+    /** 바로 앞의 [held]와 [known] */
+    private var last = held to known
 
     /** 입력칸에 넘길 값. 편집기의 글과 길이가 같음 */
     fun shown(value: TextFieldValue): TextFieldValue {
@@ -28,15 +36,40 @@ internal class KeyboardLines(private val state: RichTextState) {
 
     /** 입력칸을 [value]로 다시 그림 */
     fun drawn(value: TextFieldValue) {
+        last = held to known
         held = value
+        known = value
+    }
+
+    /**
+     * 편집기가 받은 글로 바꾼 값. 입력칸에 바로 넣어도 되면 돌려줌
+     * 조합 중인 글을 바꾸면 입력칸이 키보드를 다시 연결함. 글자는 조합 중일 수 있어 확정할 때 넣음
+     */
+    fun settle(): TextFieldValue? {
+        known = shown(state.keyboardValue)
+        if (letters) return null
+        held = known
+        return known
+    }
+
+    /**
+     * 입력칸의 글을 화면에 그릴 글로 바꿈
+     * 입력칸은 바뀌기 앞뒤의 글을 모두 그려 보고 커서가 다를 때만 키보드에 알리므로, 앞의 글은 그때 그린 글로 돌려줌
+     */
+    fun drawnFrom(text: String, selection: TextRange): TextFieldValue? = when {
+        held.text == text && held.selection == selection -> shown(state.keyboardValue)
+        last.first.text == text && last.first.selection == selection -> last.second
+        else -> null
     }
 
     /** 입력칸이 바꾼 글을 편집기의 글로 바꿈. 입력칸이 들고 있던 글과 다른 곳만 편집기의 같은 자리에 넣음 */
     fun receive(new: TextFieldValue): TextFieldValue {
         val old = held
+        last = old to known
         held = new
         val place = Places(old, shown(state.keyboardValue))
         val text = state.keyboardValue.text
+        letters = false
         if (new.text == old.text) {
             return new.copy(text, place.of(new.selection), new.composition?.let(place::of))
         }
@@ -44,7 +77,9 @@ internal class KeyboardLines(private val state: RichTextState) {
         val start = place.of(change.min)
         val end = place.of(change.max)
         val typedEnd = new.text.length - (old.text.length - change.max)
-        val typed = text.take(start) + new.text.substring(change.min, typedEnd) + text.drop(end)
+        val added = new.text.substring(change.min, typedEnd)
+        letters = added.isNotEmpty() && !added.last().isWhitespace()
+        val typed = text.take(start) + added + text.drop(end)
 
         fun moved(at: Int) = when {
             at < change.min -> place.of(at)

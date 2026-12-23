@@ -60,6 +60,7 @@ internal class EditorClipboard(private val state: RichTextState) {
         state.history.group {
             state.removePicked()
             state.selection = TextRange(maxOf(state.selection.min, state.lineAt(state.selection.min).body.min))
+            state.placeByCheck(content.plain)
             state.insertHtmlAfterSelection(state.htmlToPaste(content.html, from, withBullet))
             // 마지막 줄은 원래 문단 서식을 이어 가고 붙여넣기 한 번으로 되돌림
             state.addParagraphStyle(paragraph)

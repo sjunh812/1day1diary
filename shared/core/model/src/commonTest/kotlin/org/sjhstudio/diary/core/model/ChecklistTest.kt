@@ -135,36 +135,6 @@ class ChecklistTest {
     }
 
     @Test
-    fun enter_continues_the_list() {
-        val before = "$done 우유"
-        val after = "$before\n"
-
-        assertEquals(ChecklistEdit(after.length, after.length, "$open "), Checklist.afterEdit(before, after, after.length))
-    }
-
-    @Test
-    fun enter_on_an_empty_item_ends_the_list() {
-        val before = "$open 우유\n$open "
-        val after = "$before\n"
-
-        assertEquals("$open 우유\n", after.apply(listOfNotNull(Checklist.afterEdit(before, after, after.length))))
-    }
-
-    @Test
-    fun deleting_the_space_takes_the_mark_away() {
-        val before = "우유\n$open "
-        val after = "우유\n$open"
-
-        assertEquals("우유\n", after.apply(listOfNotNull(Checklist.afterEdit(before, after, after.length))))
-    }
-
-    @Test
-    fun plain_typing_leaves_the_text_alone() {
-        assertNull(Checklist.afterEdit("우유", "우유\n", 3))
-        assertNull(Checklist.afterEdit("$open 우", "$open 우유", 4))
-    }
-
-    @Test
     fun a_format_change_before_the_space_does_not_shift_the_item_index() {
         val html = "<p><b>☐</b> 우유<br>☐<i> 달걀</i></p>"
         assertEquals("<p><b>☑</b> 우유<br>☐<i> 달걀</i></p>", Checklist.toggleInHtml(html, 0))

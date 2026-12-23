@@ -60,21 +60,28 @@ internal class EditorInput(
         if (!clipboard.paste(new)) applyInput(new)
     }
 
-    fun key(event: KeyEvent): Boolean = when {
-        event.type != KeyEventType.KeyDown -> false
+    fun key(event: KeyEvent): Boolean {
+        val shortcut = if (event.type == KeyEventType.KeyDown) shortcut(event) else null
+        if (shortcut == null) return false
+        commitComposition()
+        shortcut()
+        return true
+    }
 
+    private fun shortcut(event: KeyEvent): (() -> Unit)? = when {
         event.isMetaPressed || event.isCtrlPressed -> when (event.key) {
-            Key.Z -> if (event.isShiftPressed) state.history.redo() else state.history.undo()
-            Key.Y -> state.history.redo()
-            else -> false
+            // 되돌릴 것이 없어도 키를 넘기지 않음. 입력칸이 스스로 되돌리면 화면의 글이 저장할 글과 달라짐
+            Key.Z -> if (event.isShiftPressed) state.history::redo else state.history::undo
+
+            Key.Y -> state.history::redo
+
+            else -> null
         }
 
-        event.key == Key.Tab && !event.isAltPressed && state.isList -> {
-            if (event.isShiftPressed) state.decreaseListLevel() else state.increaseListLevel()
-            true
-        }
+        event.key == Key.Tab && !event.isAltPressed && state.isList ->
+            if (event.isShiftPressed) state::decreaseListLevel else state::increaseListLevel
 
-        else -> false
+        else -> null
     }
 
     private fun applyInput(new: TextFieldValue) {
@@ -180,7 +187,8 @@ internal val RichTextState.keyboardValue: TextFieldValue
 internal fun EditorInput.accept(buffer: TextFieldBuffer) {
     val entered = buffer.toString()
     apply(TextFieldValue(entered, buffer.selection))
-    if (lines == null) buffer.show(entered, state.keyboardValue)
+    val value = if (lines == null) state.keyboardValue else lines.settle()
+    if (value != null) buffer.show(entered, value)
 }
 
 internal fun EditorInput.show(editor: TextFieldValue) {
@@ -221,11 +229,14 @@ private fun EditorInput.onPressedLine(new: TextFieldValue, y: Float): TextFieldV
 
 internal fun EditorInput.shown(value: TextFieldValue): TextFieldValue = lines?.shown(value) ?: value
 
+/** 조합 중인 글을 확정하고 미뤄 둔 글머리를 입력칸에 넣음. 단추와 단축키는 편집기를 바꾸기 전에 부름 */
 internal fun EditorInput.commitComposition(range: TextRange? = field.composition) {
-    val composing = range ?: return
-    field.edit {
-        val caret = selection
-        replace(composing.min, composing.max, asCharSequence().subSequence(composing.min, composing.max).toString())
-        selection = caret
+    if (range != null) {
+        field.edit {
+            val caret = selection
+            replace(range.min, range.max, asCharSequence().subSequence(range.min, range.max).toString())
+            selection = caret
+        }
     }
+    show(state.keyboardValue)
 }

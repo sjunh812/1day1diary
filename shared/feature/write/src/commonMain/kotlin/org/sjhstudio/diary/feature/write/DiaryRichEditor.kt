@@ -2,7 +2,6 @@ package org.sjhstudio.diary.feature.write
 
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -29,7 +28,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import org.sjhstudio.diary.core.ui.rememberMarkIndent
-import org.sjhstudio.diary.core.ui.withMarkIndent
 
 @Composable
 private fun rememberDiaryClipboard(input: EditorInput): Clipboard {
@@ -49,22 +47,9 @@ internal fun DiaryRichEditor(
     clipboard: Clipboard = rememberDiaryClipboard(input)
 ) {
     val state = input.state
-    val indent = rememberMarkIndent(textStyle)
+    val indent = rememberUpdatedState(rememberMarkIndent(textStyle))
     val marks = remember(state.annotatedString) { state.annotatedString.marks() }
-    val shown = rememberUpdatedState(
-        remember(state.annotatedString, indent) { state.annotatedString.withoutBackgrounds().withMarkIndent(indent) }
-    )
-    val keyboard = rememberUpdatedState(input.shown(state.keyboardValue))
-    val output = remember(input) {
-        OutputTransformation {
-            val text = shown.value
-            if (input.lines != null && length != text.length) show(toString(), keyboard.value)
-            if (text.length == length) {
-                text.spanStyles.forEach { addStyle(it.item, it.start, it.end) }
-                text.paragraphStyles.forEach { if (it.start < it.end) addStyle(it.item, it.start, it.end) }
-            }
-        }
-    }
+    val output = remember(input) { EditorOutput(input, indent) }
     var layout by remember(input) { mutableStateOf<TextLayoutResult?>(null) }
     LaunchedEffect(input) {
         snapshotFlow { state.keyboardValue to input.field.composition }.collect { (value, _) -> input.show(value) }

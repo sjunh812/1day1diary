@@ -15,6 +15,21 @@ internal fun RichTextState.breakBullet(index: Int): Boolean {
     return true
 }
 
+/** 줄에 `-`나 `*`만 있을 때 공백을 넣으면 목록으로 바꿈 */
+@OptIn(ExperimentalRichTextApi::class)
+internal fun RichTextState.startBullet(index: Int): Boolean {
+    val line = lineAt(index)
+    val body = line.body
+    if (line.isItem || index != body.max || annotatedString.text.substring(body.min, body.max) !in BULLET_KEYS) return false
+    history.group {
+        removeTextRange(body)
+        addUnorderedList()
+    }
+    return true
+}
+
+private val BULLET_KEYS = setOf("-", "*")
+
 /** 선택한 글의 서식을 바꾸거나, 커서만 있으면 다음 글자의 서식을 지정 */
 internal fun RichTextState.restyle(remove: List<SpanStyle> = emptyList(), add: SpanStyle? = null) {
     val range = selection

@@ -100,30 +100,6 @@ object Checklist {
         pickedLines(text, selectionStart, selectionEnd).asReversed().mapNotNull { (at, line) ->
             ChecklistEdit(at, at + PREFIX_LENGTH, "").takeIf { isItem(line) }
         }
-
-    /**
-     * 글이 바뀐 뒤 목록을 이어 갈 편집. [cursor]는 바뀐 뒤 커서 자리
-     * 줄바꿈하면 다음 항목을 잇고, 빈 항목에서 줄바꿈하거나 표시 뒤 칸을 지우면 항목을 끝냄
-     */
-    fun afterEdit(before: String, after: String, cursor: Int): ChecklistEdit? = when {
-        after.length == before.length + 1 && cursor > 0 && after[cursor - 1] == '\n' -> {
-            val start = lineStart(after, cursor - 1)
-            val line = after.substring(start, cursor - 1)
-            when {
-                !isItem(line) -> null
-                line.length == PREFIX_LENGTH -> ChecklistEdit(start, cursor, "")
-                else -> ChecklistEdit(cursor, cursor, PREFIX)
-            }
-        }
-
-        after.length == before.length - 1 && cursor > 0 -> {
-            val start = lineStart(after, cursor)
-            val line = after.substring(start, lineEnd(after, cursor))
-            if (line.length == 1 && isMark(line[0])) ChecklistEdit(start, start + 1, "") else null
-        }
-
-        else -> null
-    }
 }
 
 private fun isMark(char: Char) = char == Checklist.OPEN || char == Checklist.DONE

@@ -15,6 +15,9 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
         static let rewarded = "ca-app-pub-3940256099942544/1712485313"
     }
 
+    /// 동의 정보를 새로 받은 상태
+    private enum ConsentUpdate { case none, asking, failed, done }
+
     /// 들고 있는 네이티브 광고 수의 끝. 메모리를 많이 써 오래된 것부터 치움
     private static let maxNatives = 5
     private static let nativeLifetime: TimeInterval = 60 * 60
@@ -45,8 +48,7 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
     private var activeObservers: [NSObjectProtocol] = []
     private var activeWaiters: [() -> Void] = []
     /// 광고 동의(UMP). 앱을 켤 때마다 한 번 새로 받음
-    private var consentUpdated = false
-    private var consentUpdating = false
+    private var consentUpdate = ConsentUpdate.none
     private var afterConsentUpdate: [() -> Void] = []
     /// 받아 둔 동의 창. 띄울 때는 Kotlin `ConsentFormGate`가 정함
     private var consentForm: ConsentForm?
@@ -109,17 +111,21 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
         }
     }
 
-    /// 앱을 켤 때마다 한 번 동의 정보를 새로 받은 뒤 [then]. 받지 못해도 지난번 답으로 이어 감
+    /// 앱을 켤 때마다 한 번 동의 정보를 새로 받은 뒤 [then]
+    /// 받지 못해도 지난번 답으로 이어 가고, 설정을 열 때 [refreshConsent]가 다시 받음
     private func whenConsentKnown(_ then: @escaping () -> Void) {
-        if consentUpdated { return then() }
+        if consentUpdate == .failed || consentUpdate == .done { return then() }
         afterConsentUpdate.append(then)
-        guard !consentUpdating else { return }
-        consentUpdating = true
-        ConsentInformation.shared.requestConsentInfoUpdate(with: consentParameters()) { [weak self] _ in
+        updateConsent()
+    }
+
+    private func updateConsent() {
+        guard consentUpdate != .asking, consentUpdate != .done else { return }
+        consentUpdate = .asking
+        ConsentInformation.shared.requestConsentInfoUpdate(with: consentParameters()) { [weak self] error in
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
-                consentUpdating = false
-                consentUpdated = true
+                consentUpdate = error == nil ? .done : .failed
                 notifyConsent()
                 let works = afterConsentUpdate
                 afterConsentUpdate = []
@@ -132,6 +138,10 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
 
     func afterConsentKnown(then: @escaping () -> Void) {
         onMain { [self] in whenConsentKnown(then) }
+    }
+
+    func refreshConsent() {
+        onMain { [self] in updateConsent() }
     }
 
     func prepareConsentForm(onReady: @escaping () -> Void, onFailed: @escaping () -> Void) {

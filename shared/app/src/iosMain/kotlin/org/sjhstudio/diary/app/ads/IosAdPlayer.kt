@@ -67,6 +67,9 @@ interface IosConsentBridge {
     /** 앱을 켠 뒤 동의 정보를 받으면 [then]. 받지 못해도 지난번 답으로 이어 감 */
     fun afterConsentKnown(then: () -> Unit)
 
+    /** 아직 받지 못한 동의 정보를 다시 받음 */
+    fun refreshConsent()
+
     /** 광고를 받을 수 있는지와 동의를 다시 고르는 곳이 필요한지 알림. 등록하면 지금 값부터 */
     fun setConsentListener(listener: (allowed: Boolean, choicesRequired: Boolean) -> Unit)
 
@@ -128,7 +131,7 @@ class IosAdConsent(private val bridge: IosConsentBridge) : AdPrivacy {
 
     internal fun prepare() = gate.prepare()
 
-    override fun refreshChoices() = bridge.afterConsentKnown {}
+    override fun refreshChoices() = bridge.refreshConsent()
 
     override fun showChoices(onFailed: () -> Unit) = bridge.showPrivacyChoices(onFailed)
 }
@@ -194,6 +197,8 @@ class IosAdPlayer(private val bridge: IosAdBridge) : AdPlayer {
 
     internal fun loadNative(key: String) {
         if (!available || loaded[key] == true) return
+        // 오프라인으로 켜 시작할 때 못 받은 동의 창을 다시 받음
+        consent.prepare()
         bridge.loadNative(key, onLoaded = { loaded[key] = true }, onDropped = { loaded.remove(key) })
     }
 

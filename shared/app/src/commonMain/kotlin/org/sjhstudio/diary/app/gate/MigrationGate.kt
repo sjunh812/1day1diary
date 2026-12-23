@@ -2,7 +2,6 @@ package org.sjhstudio.diary.app.gate
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,12 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
-import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
+import org.sjhstudio.diary.core.designsystem.component.diaryToastBottom
 import org.sjhstudio.diary.core.model.currentDate
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.migration.LegacyReaderScreen
@@ -33,10 +33,6 @@ import org.sjhstudio.diary.feature.migration.MigrationViewModel
 import org.sjhstudio.diary.feature.migration.SupportAttachSheet
 import org.sjhstudio.diary.feature.migration.message
 import org.sjhstudio.diary.feature.migration.rememberMigrationActions
-
-/** 결과·실패 화면의 아래 버튼 위 16. 화면 끝 20 + 큰 버튼 56 + 사이 8 + 글자 버튼 48 위에 뜸 */
-private val ToastAboveButtons =
-    DiarySpacing.x5 + DiarySpacing.x14 + DiarySpacing.x2 + DiarySpacing.minTouchTarget + DiarySpacing.x4
 
 /**
  * 기록 이전 관문(contracts/migration-flow.md "화면 상태")
@@ -100,15 +96,10 @@ fun MigrationGate(modifier: Modifier = Modifier, content: @Composable () -> Unit
                 )
             }
         }
-        val bottom =
-            when {
-                state == MigrationUiState.Passed -> toastBottomOverApp()
-                reading && state is MigrationUiState.Failed -> DiarySpacing.x4
-                else -> ToastAboveButtons
-            }
+        val tabBar = if (state == MigrationUiState.Passed) tabBarOverApp() else Dp.Hairline
         DiaryToastHost(
             toast,
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = bottom),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = diaryToastBottom(tabBar)),
             reduceMotion = rememberReduceMotion()
         )
     }

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -83,6 +82,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryValueRow
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.diaryToastBottom
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.designsystem.theme.DiaryPaperColors
@@ -293,7 +293,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
         }
         DiaryToastHost(
             toast,
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = DiarySpacing.x14 + DiarySpacing.x6),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = diaryToastBottom()),
             reduceMotion = rememberReduceMotion()
         )
     }

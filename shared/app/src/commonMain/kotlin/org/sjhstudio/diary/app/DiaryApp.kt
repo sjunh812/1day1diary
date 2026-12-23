@@ -26,7 +26,9 @@ import org.sjhstudio.diary.app.scaffold.AppScaffold
 import org.sjhstudio.diary.core.data.PlanRepository
 import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.data.photo.ThumbnailRepository
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionArea
 import org.sjhstudio.diary.core.designsystem.component.DiaryPresentationHost
+import org.sjhstudio.diary.core.designsystem.component.LocalDiaryActionArea
 import org.sjhstudio.diary.core.designsystem.component.LocalReduceMotion
 import org.sjhstudio.diary.core.designsystem.component.ProvideScreenGutter
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -104,7 +106,8 @@ fun DiaryApp() {
         CompositionLocalProvider(
             LocalChosenFont provides look.font,
             LocalMoodLook provides shownMood,
-            LocalReduceMotion provides observeReduceMotion()
+            LocalReduceMotion provides observeReduceMotion(),
+            LocalDiaryActionArea provides remember { DiaryActionArea() }
         ) {
             DiaryPresentationHost(darkTheme) {
                 ProvideScreenGutter {

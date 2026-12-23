@@ -84,7 +84,13 @@ fun DiaryActionBar(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x3),
+        modifier
+            .fillMaxWidth()
+            .padding(top = DiarySpacing.x3)
+            .reportActionArea()
+            .navigationBarsPadding()
+            .padding(horizontal = LocalScreenGutter.current)
+            .padding(bottom = DiarySpacing.x3),
         verticalArrangement = Arrangement.spacedBy(gap),
         horizontalAlignment = horizontalAlignment,
         content = content

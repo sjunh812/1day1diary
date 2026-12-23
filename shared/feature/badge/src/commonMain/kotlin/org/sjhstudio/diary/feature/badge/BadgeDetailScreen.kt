@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -43,6 +42,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
@@ -139,19 +139,14 @@ internal fun BadgeDetailScreen(
                     DetailBody(state, view, unknown, onOpen, onOpenEntry)
                 }
                 if (view.earned) {
-                    DiaryButton(
-                        text = stringResource(Res.string.badge_share),
-                        onClick = { onShare(view.badge) },
-                        size = DiaryButtonSize.XLarge,
-                        modifier =
-                            Modifier
-                                .align(Alignment.CenterHorizontally)
-                                .widthIn(max = DiaryWriteSize.bodyMax)
-                                .fillMaxWidth()
-                                .navigationBarsPadding()
-                                .padding(horizontal = LocalScreenGutter.current)
-                                .padding(top = DiarySpacing.x3, bottom = DiarySpacing.x3)
-                    )
+                    DiaryActionBar(Modifier.align(Alignment.CenterHorizontally).widthIn(max = DiaryWriteSize.bodyMax)) {
+                        DiaryButton(
+                            stringResource(Res.string.badge_share),
+                            { onShare(view.badge) },
+                            Modifier.fillMaxWidth(),
+                            size = DiaryButtonSize.XLarge
+                        )
+                    }
                 }
             }
         }

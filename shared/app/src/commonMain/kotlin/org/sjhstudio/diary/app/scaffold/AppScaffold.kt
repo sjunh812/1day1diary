@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -184,6 +184,7 @@ import org.sjhstudio.diary.core.designsystem.component.LocalGlassSource
 import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
 import org.sjhstudio.diary.core.designsystem.component.diaryNavigationBarHeight
+import org.sjhstudio.diary.core.designsystem.component.diaryToastBottom
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -677,13 +678,12 @@ private fun ContentWithToast(
             }
         )
         val density = LocalDensity.current
-        // 탭 바 높이에 시스템 내비게이션 높이가 이미 들어 있어 또 더하면 그만큼 높이 뜸
         DiaryToastHost(
             toast,
             Modifier
                 .align(Alignment.BottomCenter)
-                .then(if (bottomInset > Dp.Hairline) Modifier else Modifier.navigationBarsPadding())
-                .padding(start = LocalRailWidth.current, bottom = DiarySpacing.x4 + bottomInset)
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+                .padding(start = LocalRailWidth.current, bottom = diaryToastBottom(bottomInset))
                 .onSizeChanged { size ->
                     if (size.height > 0) onToastHeight(with(density) { size.height.toDp() })
                 },

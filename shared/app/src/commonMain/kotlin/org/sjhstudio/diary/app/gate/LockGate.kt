@@ -3,7 +3,6 @@ package org.sjhstudio.diary.app.gate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +22,7 @@ import org.sjhstudio.diary.app.lock.LockState
 import org.sjhstudio.diary.core.data.lock.LockRepository
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
+import org.sjhstudio.diary.core.designsystem.component.diaryToastBottom
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.LockSettings
 import org.sjhstudio.diary.core.platform.DeviceAuthenticator
@@ -90,7 +90,7 @@ fun LockGate(
         // 잠금을 끈 알림은 잠금이 풀린 뒤 앱 틀 위에 뜸
         DiaryToastHost(
             toast,
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = toastBottomOverApp()),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = diaryToastBottom(tabBarOverApp())),
             reduceMotion = rememberReduceMotion()
         )
     }

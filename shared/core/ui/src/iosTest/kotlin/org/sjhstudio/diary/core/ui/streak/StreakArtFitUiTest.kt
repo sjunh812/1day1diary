@@ -1,16 +1,28 @@
 package org.sjhstudio.diary.core.ui.streak
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShareBackground
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.Anniversary
+import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.StreakArt
 import org.sjhstudio.diary.core.model.YearWritten
 
@@ -43,5 +55,29 @@ class StreakArtFitUiTest {
     fun story_keeps_one_column_when_the_years_fit() = share(6, ShareRatio.Story) { first, middle ->
         assertTrue(abs(middle.left - first.left) < 1f, "한 열 그대로")
         assertTrue(middle.top > first.bottom)
+    }
+
+    /** 간격이 정수 픽셀로 떨어지지 않는 밀도(450dpi 등)에서도 7일 얼굴은 한 줄 */
+    @Test
+    fun week_faces_stay_in_one_row_on_every_density() = runComposeUiTest {
+        var density by mutableFloatStateOf(1f)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density)) {
+                DiaryTheme(darkTheme = false) {
+                    StreakArtDrawing(StreakArt.Days(List(7) { Mood.GOOD }), StreakArtColors.app(), Modifier.width(240.dp).testTag(ART))
+                }
+            }
+        }
+        for (dpi in listOf(240, 320, 360, 420, 440, 450, 480, 560, 640)) {
+            density = dpi / 160f
+            waitForIdle()
+            val size = onNodeWithTag(ART).fetchSemanticsNode().size
+            assertTrue(size.height * FACES <= size.width, "${dpi}dpi에서 얼굴이 두 줄: $size")
+        }
+    }
+
+    private companion object {
+        const val ART = "art"
+        const val FACES = 7
     }
 }

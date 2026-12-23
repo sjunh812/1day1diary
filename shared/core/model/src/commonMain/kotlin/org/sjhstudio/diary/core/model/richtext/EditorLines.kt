@@ -13,6 +13,7 @@ private val BREAK = Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE)
 private val LIST_EDGE = Regex("""<(/?)(?:ul|ol)\b[^>]*>""", RegexOption.IGNORE_CASE)
 private val LIST_ITEM = Regex("""<li\b[^>]*>""", RegexOption.IGNORE_CASE)
 private val LIST_TAGS = Regex("""</?(?:ul|ol|li)\b[^>]*>""", RegexOption.IGNORE_CASE)
+private val LINE_TAGS = Regex("""</?(?:p|ul|ol|li)\b[^>]*>""", RegexOption.IGNORE_CASE)
 private val ANY_TAG = Regex("""<[^>]*>""")
 private val KEPT_SPACE = Regex("""^[ \t]+|(?<=[>\s])[ \t]+| {2,}|\t+|[ \t]+$""")
 private val LIST_MARK = Regex("""^\s*(?:•|\d+\.)(?:\s|$)""")
@@ -106,27 +107,8 @@ fun editorToBody(html: String): String {
     return out.toString()
 }
 
-/** 글머리 목록을 `• `가 붙은 줄로. 서식 없는 글(`toPlainText`)과 같은 표시 */
-private fun bulletLines(list: String): List<String> = itemsOf(list).filter { it.isNotBlank() }.map { "• $it" }
-
-/** 목록 칸의 글. 고른 띄어쓰기를 잃지 않게 다듬지 않음 */
-private fun itemsOf(list: String): List<String> = list.split(LIST_ITEM).drop(1).map { it.replace(LIST_TAGS, "") }
-
-/**
- * 에디터 HTML을 복사용으로 바꿈. 줄은 `br`로만 잇고 문단·목록 태그는 남기지 않음
- * 다른 앱은 HTML을 붙여넣을 때 문단·목록 사이를 빈 줄로 바꿔 줄바꿈이 두 번씩 들어감
- * 에디터는 `br`로 이은 줄을 다시 문단으로 읽음
- * 목록 한 칸 안에서 고른 글은 [bullets]를 꺼 글만 옮김
- */
-fun editorToClipboard(html: String, bullets: Boolean = true): String = blocksOf(html)
-    .flatMap { block ->
-        when (block) {
-            is Block.Bullets -> if (bullets) bulletLines(block.html) else itemsOf(block.html)
-            is Block.Numbers -> numberedLines(block.html)
-            Block.Blank -> listOf("")
-            is Block.Line -> listOf(block.html.takeUnless { BREAK.matches(it.trim()) }.orEmpty())
-        }
-    }.joinToString("<br>")
+/** 에디터 한 줄의 HTML에서 문단·목록 태그를 뺌. 고른 띄어쓰기를 잃지 않게 다듬지 않음 */
+fun lineToClipboard(html: String): String = html.replace(LINE_TAGS, "")
 
 /** 저장 형식을 에디터에 넣을 HTML로 바꿈. 문단 안의 `br`은 줄로, 문단 사이는 빈 줄로 폄 */
 fun bodyToEditor(html: String): String {

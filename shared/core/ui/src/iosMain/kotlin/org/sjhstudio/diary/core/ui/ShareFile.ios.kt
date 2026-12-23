@@ -13,7 +13,7 @@ import platform.UIKit.popoverPresentationController
 // 파일 주소를 넘겨 "파일에 저장"·메일 첨부에 이름이 그대로 감
 @OptIn(ExperimentalForeignApi::class)
 @Composable
-actual fun rememberShareFile(): (path: String, mimeType: String) -> Unit {
+actual fun rememberShareFile(): suspend (path: String, mimeType: String) -> Boolean {
     val controller = LocalUIViewController.current
     return remember(controller) {
         { path, _ ->
@@ -23,6 +23,7 @@ actual fun rememberShareFile(): (path: String, mimeType: String) -> Unit {
             sheet.popoverPresentationController?.sourceRect =
                 controller.view.bounds.useContents { CGRectMake(size.width / 2, size.height / 2, 0.0, 0.0) }
             controller.presentViewController(sheet, animated = true, completion = null)
+            true
         }
     }
 }

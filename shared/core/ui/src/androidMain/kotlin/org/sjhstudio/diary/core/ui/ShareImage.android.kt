@@ -31,8 +31,7 @@ actual fun rememberShareImage(): suspend (ImageBitmap) -> Boolean {
                         null
                     }
                 }
-            file?.let { sheet.send(it, PNG) }
-            file != null
+            file != null && sheet.send(file, PNG)
         }
     }
 }

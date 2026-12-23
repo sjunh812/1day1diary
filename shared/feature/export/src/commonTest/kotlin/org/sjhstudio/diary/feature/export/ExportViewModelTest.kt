@@ -294,15 +294,46 @@ class ExportViewModelTest {
     }
 
     @Test
-    fun shared_file_is_kept_for_the_receiving_app() = runTest {
+    fun an_unopened_share_sheet_does_not_keep_a_file() = runTest {
         val viewModel = done()
         val events = collectEvents(viewModel)
-
-        viewModel.share()
-        viewModel.close()
+        viewModel.share { _, _ -> false }
         advanceUntilIdle()
+        viewModel.close()
+        assertEquals(listOf<ExportEvent>(ExportEvent.Failed(ExportProgress.Reason.Other)), events)
+        assertEquals(listOf(PDF), repository.discarded)
+        assertTrue(repository.released.isEmpty())
+    }
 
-        assertEquals(listOf<ExportEvent>(ExportEvent.Share("/share/a.pdf", "application/pdf")), events)
+    @Test
+    fun closing_while_preparing_a_share_cancels_the_request() = runTest {
+        val viewModel = done()
+        val release = CompletableDeferred<Unit>()
+        var opened = false
+        viewModel.share { _, _ ->
+            release.await()
+            opened = true
+            true
+        }
+        advanceUntilIdle()
+        viewModel.close()
+        release.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(opened)
+        assertEquals(listOf(PDF), repository.discarded)
+    }
+
+    @Test
+    fun shared_file_is_kept_for_the_receiving_app() = runTest {
+        val viewModel = done()
+        var sent: Pair<String, String>? = null
+        viewModel.share { path, type ->
+            sent = path to type
+            true
+        }
+        advanceUntilIdle()
+        viewModel.close()
+        assertEquals("/share/a.pdf" to "application/pdf", sent)
         assertTrue(repository.discarded.isEmpty())
         assertEquals(listOf(PDF), repository.released)
     }
@@ -311,12 +342,13 @@ class ExportViewModelTest {
     @Test
     fun text_file_is_shared_as_a_file() = runTest {
         val viewModel = done(ExportProgress.Done("/share/a.txt", "a.txt", ExportFormat.TEXT, 2))
-        val events = collectEvents(viewModel)
-
-        viewModel.share()
+        var sent: Pair<String, String>? = null
+        viewModel.share { path, type ->
+            sent = path to type
+            true
+        }
         advanceUntilIdle()
-
-        assertEquals(listOf<ExportEvent>(ExportEvent.Share("/share/a.txt", "application/octet-stream")), events)
+        assertEquals("/share/a.txt" to "application/octet-stream", sent)
     }
 
     @Test

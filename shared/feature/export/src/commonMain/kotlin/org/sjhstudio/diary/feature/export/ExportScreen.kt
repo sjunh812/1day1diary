@@ -230,8 +230,6 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is ExportEvent.Share -> share(event.path, event.mimeType)
-
                 is ExportEvent.Pick -> systemDialog.open { picker.launch(suggestedName = event.name, defaultExtension = event.extension) }
 
                 // 알림이 떠 있는 동안에도 다음 일(공유, 결제 화면)은 바로
@@ -257,7 +255,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
                     current,
                     busy = busy,
                     onSave = { viewModel.save(text.filePrefix) },
-                    onShare = viewModel::share,
+                    onShare = { viewModel.share(share) },
                     onBack = viewModel::close
                 )
 

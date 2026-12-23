@@ -8,4 +8,4 @@ import androidx.compose.runtime.Composable
  * 파일은 공유 폴더(`AppFiles.shareDirectory`)에 있어야 하고 다음 내보내기 때 지움
  */
 @Composable
-expect fun rememberShareFile(): (path: String, mimeType: String) -> Unit
+expect fun rememberShareFile(): suspend (path: String, mimeType: String) -> Boolean

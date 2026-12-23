@@ -99,8 +99,6 @@ sealed interface CoverEdit {
 
 /** 한 번만 일어날 일 */
 sealed interface ExportEvent {
-    data class Share(val path: String, val mimeType: String) : ExportEvent
-
     /** 이 기기는 묻지 않고 둘 수 없어 저장 창으로 고름 */
     data class Pick(val name: String, val extension: String) : ExportEvent
 
@@ -343,6 +341,7 @@ class ExportViewModel(
     /** 완료 화면에서 고르기로 */
     fun close() {
         val done = _stage.value as? ExportStage.Done ?: return
+        sharing?.cancel()
         _stage.value = ExportStage.Choosing
         repository.close(done.file, done.shared)
     }
@@ -370,11 +369,20 @@ class ExportViewModel(
         }
     }
 
-    fun share() {
+    private var sharing: Job? = null
+
+    /** 공유 창이 실제로 열린 뒤에만 받는 앱을 위해 사본을 남김 */
+    fun share(open: suspend (String, String) -> Boolean) {
         val done = _stage.value as? ExportStage.Done ?: return
-        _stage.value = done.copy(shared = true)
-        viewModelScope.launchSafely { _events.send(ExportEvent.Share(done.file.path, done.file.format.shareType)) }
-        exported()
+        if (sharing?.isActive == true) return
+        sharing = viewModelScope.launchSafely {
+            if (open(done.file.path, done.file.format.shareType)) {
+                _stage.update { (it as? ExportStage.Done)?.copy(shared = true) ?: it }
+                exported()
+            } else {
+                _events.send(ExportEvent.Failed(ExportProgress.Reason.Other))
+            }
+        }
     }
 
     // 기기에 두거나 공유 창으로 보냄

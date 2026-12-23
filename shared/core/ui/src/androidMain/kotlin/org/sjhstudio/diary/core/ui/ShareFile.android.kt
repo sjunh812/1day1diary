@@ -9,11 +9,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.sjhstudio.diary.core.model.orElseOnFailure
 
 @Composable
-actual fun rememberShareFile(): (path: String, mimeType: String) -> Unit {
+actual fun rememberShareFile(): suspend (path: String, mimeType: String) -> Boolean {
     val sheet = rememberShareSheet()
-    return remember(sheet) { { path, mimeType -> if (!sheet.open) sheet.send(File(path), mimeType) } }
+    return remember(sheet) { { path, mimeType -> sheet.send(File(path), mimeType) } }
 }
 
 /**
@@ -37,9 +40,11 @@ internal class ShareSheet(private val context: Context) {
         private set
 
     /** 공유 폴더의 파일을 FileProvider 주소로 넘김(res/xml/support_paths.xml) */
-    fun send(file: File, mimeType: String) {
-        open = true
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.support", file)
+    suspend fun send(file: File, mimeType: String): Boolean = orElseOnFailure(false) {
+        if (open) return@orElseOnFailure true
+        val uri = withContext(Dispatchers.IO) { FileProvider.getUriForFile(context, "${context.packageName}.support", file) }
+        // 주소를 받는 사이 다른 공유 창이 열렸으면 그 창을 유지
+        if (open) return@orElseOnFailure true
         val send =
             Intent(Intent.ACTION_SEND).apply {
                 type = mimeType
@@ -48,6 +53,8 @@ internal class ShareSheet(private val context: Context) {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
         context.startActivity(Intent.createChooser(send, null))
+        open = true
+        true
     }
 
     fun closed() {

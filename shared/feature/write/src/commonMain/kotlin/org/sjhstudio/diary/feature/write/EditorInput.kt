@@ -34,7 +34,9 @@ internal class EditorInput(
     private val onKeyEnd: (() -> Unit) -> Unit = {}
 ) {
     var fingerY: Float? = null
-    var layout: TextLayoutResult? = null
+
+    /** 지금 글의 배치 */
+    var layout: () -> TextLayoutResult? = { null }
 
     /** 지켜야 할 공백 바로 뒤 위치. 키보드가 공백과 글자를 고른 동안만 있음 */
     private var kept: Int? = null
@@ -51,20 +53,24 @@ internal class EditorInput(
     val lines = if (fixKeyboard) null else KeyboardLines(state)
     val field = TextFieldState(shown(state.keyboardValue).text, state.selection)
     val clipboard = EditorClipboard(state)
+    private val lineKeys = LineKeys(this, movedBySystem = fixKeyboard)
 
     fun apply(value: TextFieldValue) {
         val typed = lines?.receive(value) ?: value
-        val new = fingerY?.let { onPressedLine(typed, it) } ?: typed
+        val new = fingerY?.let { onPressedLine(typed, it) } ?: lineKeys.correct(typed)
         if (new == state.keyboardValue) return
         clipboard.prepareCopy(new.selection.collapsed)
         if (!clipboard.paste(new)) applyInput(new)
     }
 
     fun key(event: KeyEvent): Boolean {
+        lineKeys.track(event)
         val shortcut = if (event.type == KeyEventType.KeyDown) shortcut(event) else null
         if (shortcut == null) return false
         commitComposition()
         shortcut()
+        // 바로 이어 친 글자가 옮긴 커서 자리에 들어가게 함
+        show(state.keyboardValue)
         return true
     }
 
@@ -81,7 +87,9 @@ internal class EditorInput(
         event.key == Key.Tab && !event.isAltPressed && state.isList ->
             if (event.isShiftPressed) state::decreaseListLevel else state::increaseListLevel
 
-        else -> null
+        event.isAltPressed -> null
+
+        else -> lineKeys.move(event)
     }
 
     private fun applyInput(new: TextFieldValue) {
@@ -215,7 +223,7 @@ private fun EditorInput.onPressedLine(new: TextFieldValue, y: Float): TextFieldV
     val picked = new.selection
     val lineStart = picked.max > 0 && state.annotatedString.paragraphStyles.any { it.start == picked.max }
     if (!lineStart || new.text != state.annotatedString.text) return new
-    val result = layout
+    val result = layout()
     val caretBelow = result != null && picked.max <= result.layoutInput.text.length &&
         result.getLineForOffset(picked.max) > result.getLineForVerticalPosition(y)
     val range = when {

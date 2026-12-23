@@ -27,7 +27,7 @@ class DrawnLinesUiTest {
     fun every_line_is_drawn_once() {
         for (body in BODIES) {
             onBoth(body) { input ->
-                assertEquals(input.state.toText().split("\n").size, input.layout?.lineCount, body)
+                assertEquals(input.state.toText().split("\n").size, input.layout()?.lineCount, body)
             }
         }
     }
@@ -49,7 +49,7 @@ class DrawnLinesUiTest {
         for (body in listOf("<ul><li>가<ul><li>나</li></ul></li></ul><p></p>", "<p>☐ 가<br></p>")) {
             onBoth(body) { input ->
                 val end = input.state.annotatedString.length
-                val layout = assertNotNull(input.layout)
+                val layout = assertNotNull(input.layout())
                 assertEquals(0f, layout.getCursorRect(end).left, body)
                 assertEquals(end, layout.layoutInput.text.length)
             }
@@ -62,7 +62,7 @@ class DrawnLinesUiTest {
         assertEquals(input.state.selection, input.field.selection)
     }
 
-    private fun caretLine(input: EditorInput): Int? = input.layout?.let { layout ->
+    private fun caretLine(input: EditorInput): Int? = input.layout()?.let { layout ->
         val caret = layout.getCursorRect(input.state.selection.max)
         layout.getLineForVerticalPosition(caret.center.y)
     }

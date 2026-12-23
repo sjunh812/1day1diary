@@ -79,7 +79,7 @@ internal fun DiaryRichEditor(
                 val result = getLayout()
                 if (result != null && result !== layout) {
                     layout = result
-                    input.layout = result
+                    input.layout = getLayout
                     onTextLayout(result)
                 }
             },

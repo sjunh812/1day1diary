@@ -124,6 +124,7 @@ import org.sjhstudio.diary.core.ui.moodColor
 import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
+import org.sjhstudio.diary.core.ui.rememberToday
 import org.sjhstudio.diary.feature.insight.resources.Res
 import org.sjhstudio.diary.feature.insight.resources.insight_adv_share
 import org.sjhstudio.diary.feature.insight.resources.insight_adv_title
@@ -178,7 +179,7 @@ fun InsightRoute(
     val advancedOpen by viewModel.advancedOpen.collectAsStateWithLifecycle()
     val today by viewModel.todayState.collectAsStateWithLifecycle()
     val first by viewModel.first.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(viewModel) {
+    LifecycleResumeEffect(viewModel, rememberToday()) {
         viewModel.refreshToday()
         onPauseOrDispose {}
     }

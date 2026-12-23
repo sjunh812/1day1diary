@@ -110,6 +110,7 @@ import org.sjhstudio.diary.core.ui.moodColor
 import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberFileFontFamily
+import org.sjhstudio.diary.core.ui.rememberToday
 import org.sjhstudio.diary.feature.calendar.resources.Res
 import org.sjhstudio.diary.feature.calendar.resources.calendar_day_count
 import org.sjhstudio.diary.feature.calendar.resources.calendar_day_summary
@@ -152,7 +153,7 @@ fun CalendarRoute(
     val today by viewModel.todayState.collectAsStateWithLifecycle()
     // 오늘이 아닌 날을 골랐거나 다른 달을 보면 오늘로 돌아가는 버튼
     val awayFromToday = selected != today || shown != today.yearMonth
-    LifecycleResumeEffect(viewModel) {
+    LifecycleResumeEffect(viewModel, rememberToday()) {
         if (viewModel.refreshToday()) {
             scope.launch {
                 val page = viewModel.thisMonth().pageIndex()

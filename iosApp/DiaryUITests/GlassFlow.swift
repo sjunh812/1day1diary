@@ -152,6 +152,10 @@ final class GlassFlow: DeviceTestCase {
         }
     }
 
+                if #available(iOS 26, *) {
+                    let minimum = UITabBar().sizeThatFits(bar.frame.size).height
+                    XCTAssertGreaterThanOrEqual(bar.frame.height, minimum, "시스템 탭 막대가 잘림")
+                }
     /** 유리 부품이 들어간 화면 훑기. 쓰기는 열었다 그대로 닫음 */
     func testScreens() {
         launch(appearance: .light)

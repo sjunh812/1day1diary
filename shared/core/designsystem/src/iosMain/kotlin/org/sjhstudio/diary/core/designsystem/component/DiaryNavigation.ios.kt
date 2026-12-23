@@ -37,9 +37,11 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.cValue
+import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
 import org.jetbrains.skia.Image
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.NSData
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.create
@@ -68,6 +70,12 @@ private val SystemTabBar = 49.dp
 private val FloatingBarWidth = 330.dp + 21.dp * 2
 private val barMaxWidth: Dp = if (hasFloatingBar()) FloatingBarWidth else Dp.Unspecified
 
+// 홈 버튼이 있는 iPhone은 아래 안전 영역이 0이라 49pt에 유리 바가 잘린다.
+@OptIn(ExperimentalForeignApi::class)
+private val floatingBarHeight by lazy {
+    UITabBar().sizeThatFits(CGSizeMake(FloatingBarWidth.value.toDouble(), 0.0)).useContents { height.dp }
+}
+
 private const val FIRST_GLASS_IOS = 26L
 
 @OptIn(ExperimentalForeignApi::class)
@@ -84,7 +92,10 @@ private const val DOT = "●"
 private const val DOT_POINTS = 8.0
 
 @Composable
-actual fun diaryNavigationBarHeight(): Dp = SystemTabBar + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+actual fun diaryNavigationBarHeight(): Dp {
+    val height = SystemTabBar + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return if (hasFloatingBar()) maxOf(height, floatingBarHeight) else height
+}
 
 actual val DiaryNavigationBarFloatsAbove: Boolean = true
 

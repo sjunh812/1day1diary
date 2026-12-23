@@ -77,7 +77,7 @@ internal fun PhotoRow(state: WriteUiState, actions: WriteActions, onPick: () -> 
         onSwap = { from, to ->
             order = order.toMutableList().apply { add(to, removeAt(from)) }
             keyed.moved(from, to)
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
         },
         onDrop = { from, to ->
             val saved = state.photos

@@ -13,9 +13,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -27,11 +29,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
+import kotlinx.coroutines.flow.drop
 import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -49,6 +54,10 @@ fun DiaryStepSlider(
     val colors = DiaryTheme.colors
     val slide = rememberPillSlide(labels.size, selected, DiarySpacing.x1, { if (it != selected) onSelect(it) }, LocalReduceMotion.current)
     val current by remember(slide) { derivedStateOf { slide.previewIndex } }
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(slide) {
+        snapshotFlow { slide.previewIndex }.drop(1).collect { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick) }
+    }
     val opaque = rememberOpaqueGlass()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)) {
         preview(current)

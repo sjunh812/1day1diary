@@ -27,9 +27,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -41,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.resources.Res
@@ -231,8 +234,13 @@ private fun WheelColumn(
             info.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2 - middle) }?.index ?: state.firstVisibleItemIndex
         }
     }
+    val haptic = LocalHapticFeedback.current
     LaunchedEffect(state) {
-        snapshotFlow { center % size }.collect { select(it) }
+        snapshotFlow { center % size }.collectIndexed { turn, index ->
+            // 처음 놓인 칸은 굴린 것이 아님
+            if (turn > 0) haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+            select(index)
+        }
     }
     val typography = DiaryTheme.typography
     val previous = stringResource(Res.string.ds_previous)

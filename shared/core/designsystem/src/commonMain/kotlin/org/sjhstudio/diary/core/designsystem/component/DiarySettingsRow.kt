@@ -17,15 +17,21 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -289,6 +295,13 @@ fun DiarySettingsSwitchRow(
     badge: String? = null
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val haptic = LocalHapticFeedback.current
+    var asked by remember { mutableStateOf<Boolean?>(null) }
+    // 누른 값이 적용될 때 울림. 결제 안내나 권한 거부로 값이 그대로면 울리지 않음
+    LaunchedEffect(checked) {
+        if (asked == checked) haptic.performHapticFeedback(if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+        asked = null
+    }
     RowFrame(
         badge = badge,
         modifier =
@@ -298,7 +311,10 @@ fun DiarySettingsSwitchRow(
                 role = Role.Switch,
                 interactionSource = interaction,
                 indication = null,
-                onValueChange = onCheckedChange
+                onValueChange = {
+                    asked = it
+                    onCheckedChange(it)
+                }
             ),
         title = title,
         description = description

@@ -153,7 +153,9 @@ class DiaryNavigationTest {
                     DiaryTheme(darkTheme = false) { Box(Modifier.width(width).height(640.dp)) { content() } }
                 }
             }
-            clipped = layouts().filter { it.isClipped() }.map { "${it.layoutInput.text.text} ${it.layoutInput.style.fontSize}" }
+            clipped = layouts().filter { it.isClipped() }.map {
+                "${it.layoutInput.text.text} ${it.layoutInput.style.fontSize} ${it.multiParagraph.maxIntrinsicWidth}px / ${it.size}"
+            }
         }
         return clipped
     }

@@ -47,7 +47,7 @@ internal val RailCell = 72.dp
 
 // 긴 이름이 칸 끝에 붙지 않게
 private val LabelInset = 2.dp
-private const val LABEL_MIN_SCALE = 0.6f
+private const val LABEL_MIN_SCALE = 0.55f
 
 /** 레일이 차지하는 폭. 알약 양옆을 같게 비워 그림자와 누를 때 커진 알약이 잘리지 않음 */
 val DiaryRailWidth: Dp = RailBarWidth + RailEdge * 2

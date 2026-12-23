@@ -4,10 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -52,6 +54,8 @@ fun DiaryStatusChip(
     // 누르는 곳은 높이 48, 보이는 유리는 44. 폭은 칩 그대로(DiaryChip과 같음)
     Box(
         modifier
+            // 글꼴에 따라 숫자와 단위 사이를 줄바꿈 자리로 세더라도 한 줄 폭을 확보
+            .width(IntrinsicSize.Max)
             .heightIn(min = DiarySpacing.minTouchTarget)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .clearAndSetSemantics {

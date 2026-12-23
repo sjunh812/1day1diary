@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -26,13 +25,14 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.resources.Res
 import org.sjhstudio.diary.core.designsystem.resources.ds_cancel
 import org.sjhstudio.diary.core.designsystem.resources.ds_close
+import org.sjhstudio.diary.core.designsystem.theme.DarkCelebrationArt
 import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
 import org.sjhstudio.diary.core.designsystem.theme.DiaryRadius
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.LightCelebrationArt
 import org.sjhstudio.diary.core.designsystem.theme.LightDialogButton
 import org.sjhstudio.diary.core.designsystem.theme.LightDialogTint
-import org.sjhstudio.diary.core.designsystem.theme.LightSheetPanel
 import org.sjhstudio.diary.core.designsystem.theme.LocalDiaryColors
 
 /**
@@ -158,9 +158,5 @@ internal fun DiaryColors.dialogTint(dark: Boolean) = if (dark) sheetTint(true) e
 
 internal fun DiaryColors.dialogColors(dark: Boolean): DiaryColors = sheetColors(dark).copy(
     sunken = if (dark) raised else LightDialogButton,
-    celebrationArt = if (dark) {
-        accentText.copy(alpha = 0.08f).compositeOver(raised)
-    } else {
-        selected.copy(alpha = 0.6f).compositeOver(LightSheetPanel)
-    }
+    celebrationArt = if (dark) DarkCelebrationArt else LightCelebrationArt
 )

@@ -178,12 +178,16 @@ class DiaryBrandTest {
             val dialog = c.dialogColors(dark)
             assertEquals(c.surfaceCard, c.celebrationArt)
             assertEquals(c.sunken, c.sheetPanel)
+            assertEquals(c.sunken, c.sheetArt)
+            check(name, mode, "배지 단계", c.textSecondary, c.sunken, BODY)
             check(name, mode, "시트 카드 설명", sheet.textSecondary, sheet.sheetPanel, BODY)
             for (photo in listOf(Color.White, Color.Black)) {
                 val glass = c.sheetTint(dark).compositeOver(photo)
                 val backdrop = c.dialogTint(dark).compositeOver(photo)
                 // 흰 사진과 검은 사진이 비칠 때도 그림 칸과 바탕이 구분되는지 확인
-                check(name, mode, "축하 그림", dialog.celebrationArt, backdrop, if (dark) 1.08 else 1.02)
+                val art = dialog.celebrationArt.compositeOver(backdrop)
+                check(name, mode, "기념일 연도", dialog.textSecondary, art, BODY)
+                check(name, mode, "축하 그림", art, backdrop, if (dark) 1.08 else 1.02)
                 check(name, mode, "시트 카드", sheet.sheetPanel, glass, 1.04)
                 check(name, mode, "시트 체크", sheet.accentIcon, glass, LARGE)
                 check(name, mode, "시트 동작", sheet.accentText, glass, BODY)

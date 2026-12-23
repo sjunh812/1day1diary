@@ -1,6 +1,7 @@
 package org.sjhstudio.diary.feature.badge
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -27,13 +28,15 @@ class BadgeReceiveCardUiTest {
     @Test
     fun one_badge_has_open_and_confirm_actions() = runComposeUiTest {
         var opens = 0
+        var medal = ""
         var go = ""
         var confirms = 0
         var title = ""
         var share = ""
         var confirm = ""
         setContent {
-            title = stringResource(Res.string.badge_receive_one, badgeName(Badge.NIGHT))
+            medal = badgeName(Badge.NIGHT)
+            title = stringResource(Res.string.badge_receive_one, medal)
             share = stringResource(Res.string.badge_share)
             go = stringResource(Res.string.badge_receive_one_go)
             confirm = stringResource(Res.string.badge_receive_confirm)
@@ -43,20 +46,24 @@ class BadgeReceiveCardUiTest {
         }
         onNode(hasText(title)).assertExists()
         onNode(hasText(share)).assertDoesNotExist()
+        onNode(hasContentDescription(medal)).performScrollTo().performClick()
+        assertEquals(1, opens)
         onNode(hasText(go)).performScrollTo().performClick()
         onNode(hasText(confirm)).performScrollTo().performClick()
-        assertEquals(1, opens)
+        assertEquals(2, opens)
         assertEquals(1, confirms)
     }
 
     @Test
     fun many_badges_open_in_the_dialog_without_share() = runComposeUiTest {
         var opens = 0
+        var medal = ""
         var title = ""
         var share = ""
         var go = ""
         val many = badges(Badge.NIGHT, Badge.RAINY, Badge.PHOTO_ENTRIES, Badge.FIRST_ENTRY)
         setContent {
+            medal = badgeName(Badge.NIGHT)
             title = stringResource(Res.string.badge_receive_many, many.size)
             share = stringResource(Res.string.badge_share)
             go = stringResource(Res.string.badge_receive_go)
@@ -66,8 +73,10 @@ class BadgeReceiveCardUiTest {
         }
         onNode(hasText(title)).assertExists()
         onNode(hasText(share)).assertDoesNotExist()
-        onNode(hasText(go)).performScrollTo().performClick()
+        onNode(hasContentDescription(medal)).performScrollTo().performClick()
         assertEquals(1, opens)
+        onNode(hasText(go)).performScrollTo().performClick()
+        assertEquals(2, opens)
     }
 
     private fun badges(vararg badges: Badge) = badges.map { NewBadge(it, 1, LocalDate(2026, 12, 15)) }

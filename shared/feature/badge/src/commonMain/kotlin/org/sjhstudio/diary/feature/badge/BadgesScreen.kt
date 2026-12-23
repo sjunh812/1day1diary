@@ -256,7 +256,7 @@ private fun GroupHeader(group: BadgeGroup, earned: Int, total: Int, first: Boole
         verticalAlignment = Alignment.CenterVertically
     ) {
         BasicText(stringResource(group.title), style = typography.label.copy(color = colors.textSecondary))
-        BasicText(stringResource(Res.string.badges_group_count, earned, total), style = typography.label.copy(color = colors.textTertiary))
+        BasicText(stringResource(Res.string.badges_group_count, earned, total), style = typography.label.copy(color = colors.textSecondary))
     }
 }
 
@@ -335,7 +335,7 @@ private fun BadgeCell(view: BadgeView, today: LocalDate, formats: CellFormats, o
         Spacer(Modifier.height(DiarySpacing.x0_5))
         // 날짜·진행은 큰 글자에서 넘치면 조금 줄임
         val detailStyle = typography.micro.copy(
-            color = if (view.earned) colors.textSecondary else colors.textTertiary,
+            color = colors.textSecondary,
             textAlign = TextAlign.Center
         )
         BasicText(

@@ -32,7 +32,7 @@ data class StreakArtColors(
                 empty = colors.sunken,
                 noMood = colors.selected,
                 check = colors.accentText,
-                label = colors.textTertiary,
+                label = colors.textSecondary,
                 count = colors.textSecondary,
                 bar = colors.toneGood,
                 track = colors.toneNeutral,

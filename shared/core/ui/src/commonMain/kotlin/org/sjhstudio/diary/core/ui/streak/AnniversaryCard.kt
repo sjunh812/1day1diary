@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
@@ -135,7 +136,7 @@ fun AnniversaryCardContent(
                         .clip(DiaryShapes.r20)
                         .background(colors.celebrationArt)
                         // 줄여도 넘치면 그림 칸만 스크롤. 아래가 더 있으면 끝을 흐림
-                        .diaryScrollFade(scroll, colors.celebrationArt)
+                        .diaryScrollFade(scroll, colors.celebrationArt.compositeOver(colors.surface))
                         .verticalScroll(scroll)
                         .padding(box)
                 ) {

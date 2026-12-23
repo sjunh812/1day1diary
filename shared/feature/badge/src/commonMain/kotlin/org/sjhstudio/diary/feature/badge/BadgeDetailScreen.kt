@@ -271,7 +271,7 @@ private fun Tag(text: String) {
             .padding(horizontal = DiarySpacing.x2_5, vertical = DiarySpacing.x1),
         contentAlignment = Alignment.Center
     ) {
-        BasicText(text, style = DiaryTheme.typography.micro.copy(color = DiaryTheme.colors.textTertiary))
+        BasicText(text, style = DiaryTheme.typography.micro.copy(color = DiaryTheme.colors.textSecondary))
     }
 }
 
@@ -310,7 +310,7 @@ private fun ValueBox(view: BadgeView, unknown: Boolean) {
         }
         if (view.badge.tiered) {
             Steps(view)
-            PhraseText(tierLeft(view), style = typography.caption.copy(color = colors.textTertiary))
+            PhraseText(tierLeft(view), style = typography.caption.copy(color = colors.textSecondary))
         }
     }
 }
@@ -337,7 +337,7 @@ private fun Steps(view: BadgeView) {
                     colorFilter = if (reached) null else LockedBadgeFilter
                 )
                 val labelStyle = DiaryTheme.typography.micro.copy(
-                    color = if (reached) colors.textSecondary else colors.textTertiary,
+                    color = colors.textSecondary,
                     textAlign = TextAlign.Center,
                     lineBreak = LineBreak.Heading
                 )

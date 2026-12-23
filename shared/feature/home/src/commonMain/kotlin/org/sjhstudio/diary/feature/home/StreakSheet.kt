@@ -163,7 +163,7 @@ private fun RecentDays(days: List<RecentDay>, onOpen: (entryId: String) -> Unit,
             ) {
                 BasicText(
                     if (isToday) todayLabel else dates.weekdayShort(day.date),
-                    style = DiaryTheme.typography.micro.copy(color = if (isToday) colors.textPrimary else colors.textTertiary),
+                    style = DiaryTheme.typography.micro.copy(color = if (isToday) colors.textPrimary else colors.textSecondary),
                     maxLines = 1
                 )
                 val mood = day.mood

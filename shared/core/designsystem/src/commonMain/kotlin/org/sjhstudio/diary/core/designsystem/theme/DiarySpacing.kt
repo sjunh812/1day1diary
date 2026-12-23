@@ -424,8 +424,7 @@ object DiaryBadgeSize {
     /** 토스트 앞 그림 */
     val toast: Dp = 28.dp
 
-    /** 받는 카드 그림 칸과 배지. 여럿이면 작게 겹쳐 둠 */
-    val receiveWindow: Dp = 152.dp
+    /** 받는 창의 배지. 여럿이면 같은 높이 안에 작게 겹쳐 둠 */
     val receiveOne: Dp = 128.dp
     val receiveMany: Dp = 96.dp
     val receiveManyStep: Dp = 72.dp

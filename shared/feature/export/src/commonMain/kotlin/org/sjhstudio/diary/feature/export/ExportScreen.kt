@@ -619,7 +619,7 @@ private fun DecoratePlusSheet(onPlus: () -> Unit, onDismiss: () -> Unit, book: @
         description = stringResource(Res.string.export_decorate_plus_body),
         art = {
             Box(
-                Modifier.fillMaxWidth().clip(DiaryShapes.r20).background(DiaryTheme.colors.sheetPanel).padding(vertical = DiarySpacing.x8),
+                Modifier.fillMaxWidth().clip(DiaryShapes.r20).background(DiaryTheme.colors.sheetArt).padding(vertical = DiarySpacing.x8),
                 contentAlignment = Alignment.Center
             ) { Box(Modifier.scaled(SHEET_BOOK_SCALE)) { book() } }
         }

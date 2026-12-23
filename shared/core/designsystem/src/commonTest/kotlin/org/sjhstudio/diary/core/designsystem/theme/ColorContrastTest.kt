@@ -42,11 +42,13 @@ class ColorContrastTest {
     }
 
     @Test
-    fun lavender_cards_use_their_own_tones_without_recoloring_controls() {
+    fun art_surfaces_use_neutral_tints_without_recoloring_controls() {
         val light = diaryColors(false)
         val dark = diaryColors(true)
-        assertEquals(Color(0xFFEAE7F8), light.dialogColors(false).celebrationArt)
-        assertEquals(Color(0xFF434555), dark.dialogColors(true).celebrationArt)
+        assertEquals(Color.Black.copy(alpha = 0.026f), light.dialogColors(false).celebrationArt)
+        assertEquals(Color.White.copy(alpha = 0.065f), dark.dialogColors(true).celebrationArt)
+        assertEquals(Color(0xFFEEEFF1), light.sheetColors(false).sheetArt)
+        assertEquals(Color(0xFF33363D), dark.sheetColors(true).sheetArt)
         assertEquals(Color(0xFFE9EBEE), light.sheetColors(false).sheetPanel)
         assertEquals(dark.raised, dark.sheetColors(true).sheetPanel)
         assertEquals(light.raised, light.sheetColors(false).sunken)

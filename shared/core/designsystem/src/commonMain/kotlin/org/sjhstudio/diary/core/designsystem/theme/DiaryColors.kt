@@ -104,7 +104,9 @@ data class DiaryColors(
     val mark: DiaryMarkColors,
     /** 시트 안의 카드와 입력칸 */
     val sheetPanel: Color = sunken,
-    /** 배지와 기념일 그림 뒤에 깔리는 색 */
+    /** 새 기능 안내와 책처럼 꾸미기 시트의 그림 바탕 */
+    val sheetArt: Color = sunken,
+    /** 기념일의 얼굴, 점, 연도별 기록 뒤에 깔리는 색 */
     val celebrationArt: Color = surfaceCard
 )
 
@@ -143,9 +145,13 @@ data class DiaryMarkColors(val yellow: Color, val green: Color, val blue: Color,
 
 // iOS 기본 시트와 확인창을 같은 흰 배경 위에서 비교해 정한 라이트 모드 색.
 internal val LightSheetPanel = Color(0xFFE9EBEE)
+internal val LightSheetArt = Color(0xFFEEEFF1)
+internal val DarkSheetArt = Color(0xFF33363D)
 internal val LightSheetTint = Color(0xFFF5F5F5).copy(alpha = 0.98f)
 internal val LightDialogTint = Color(0xFFF7F7F7).copy(alpha = 0.97f)
 internal val DarkModalTint = Color(0xFF242426).copy(alpha = 0.90f)
+internal val LightCelebrationArt = Color.Black.copy(alpha = 0.026f)
+internal val DarkCelebrationArt = Color.White.copy(alpha = 0.065f)
 internal val LightDialogButton = Color(0xFFEFEFEF)
 
 private val LightInk = Color(0xFF1A1C20)

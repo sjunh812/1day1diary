@@ -73,7 +73,7 @@ internal fun BadgeReceiveContent(badges: List<NewBadge>, onOpen: () -> Unit, onC
                 ?: stringResource(Res.string.badge_receive_many, badges.size)
         PhraseText(
             title,
-            modifier = Modifier.padding(top = DiarySpacing.x6).semantics { heading() },
+            modifier = Modifier.padding(top = DiarySpacing.x3).semantics { heading() },
             style = type.title1.copy(color = colors.textPrimary, textAlign = TextAlign.Center)
         )
         PhraseText(
@@ -100,8 +100,7 @@ private fun Art(badges: List<NewBadge>, onOpen: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .height(DiaryBadgeSize.receiveWindow)
-            .background(DiaryTheme.colors.celebrationArt, DiaryShapes.r20)
+            .height(DiaryBadgeSize.receiveOne)
             .clickable(interactionSource = interaction, indication = null, onClick = onOpen),
         contentAlignment = Alignment.Center
     ) {

@@ -49,12 +49,14 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.resources.Res
 import org.sjhstudio.diary.core.designsystem.resources.ds_close
+import org.sjhstudio.diary.core.designsystem.theme.DarkSheetArt
 import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
 import org.sjhstudio.diary.core.designsystem.theme.DiaryRadius
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
+import org.sjhstudio.diary.core.designsystem.theme.LightSheetArt
 import org.sjhstudio.diary.core.designsystem.theme.LightSheetPanel
 import org.sjhstudio.diary.core.designsystem.theme.LocalDiaryColors
 import org.sjhstudio.diary.core.designsystem.theme.okLchToRgb
@@ -318,6 +320,7 @@ internal fun DiaryColors.sheetColors(dark: Boolean): DiaryColors {
         lineStrong = textPrimary.copy(alpha = 0.26f),
         sunken = raised,
         sheetPanel = if (dark) raised else LightSheetPanel,
+        sheetArt = if (dark) DarkSheetArt else LightSheetArt,
         textSecondary = lerp(textSecondary, textPrimary, descriptionInk),
         accentIcon = accentText.sheetTone(dark, icon = true),
         accentText = accentText.sheetTone(dark)

@@ -3,6 +3,9 @@ package org.sjhstudio.diary.core.model.richtext
 import org.sjhstudio.diary.core.model.BodyStyles
 import org.sjhstudio.diary.core.model.decodeHtmlEntity
 
+/** 글로 옮긴 목록 줄의 앞머리 */
+const val BULLET_PREFIX: String = "• "
+
 /**
  * 본문 HTML을 서식 없는 글로 바꿈(contracts/rich-text-html.md "서식 없는 글 만들기")
  *
@@ -91,7 +94,7 @@ internal class BodyReader(private val html: String, private val styles: BodyStyl
 
             "li" -> {
                 if (hasItem) out.append('\n')
-                out.append("• ")
+                out.append(BULLET_PREFIX)
                 hasItem = true
             }
 

@@ -6,6 +6,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.mohamedrejeb.richeditor.annotation.ExperimentalRichTextApi
 import com.mohamedrejeb.richeditor.document.RichTextBlockType
 import com.mohamedrejeb.richeditor.model.RichTextState
+import org.sjhstudio.diary.core.model.richtext.BULLET_PREFIX
 import org.sjhstudio.diary.core.model.richtext.bodyToEditor
 import org.sjhstudio.diary.core.model.richtext.editorToBody
 import org.sjhstudio.diary.core.model.richtext.lineToClipboard
@@ -81,7 +82,7 @@ internal fun RichTextState.textIn(range: TextRange): ClipboardText {
         val picked = TextRange(range.min.coerceIn(body.min, body.max), range.max.coerceIn(body.min, body.max))
         // 줄 앞뒤의 줄바꿈만 고른 칸에는 글머리를 붙이지 않음
         val hasBullet = line.isItem && !inItem && range.min < body.max && range.max > line.start
-        val bullet = if (hasBullet) BULLET else ""
+        val bullet = if (hasBullet) BULLET_PREFIX else ""
         plain += bullet + annotatedString.text.substring(picked.min, picked.max)
         html += bullet + if (picked.collapsed) "" else lineToClipboard(toHtml(picked))
     }
@@ -98,7 +99,7 @@ private fun RichTextState.htmlToPaste(html: String, from: EditorLine, withBullet
     val lines = pasted.lines()
     val ownsItem = selection.min <= landing.body.min || lines.size > 1
     val items = lines.mapIndexed { i, line ->
-        val bullet = pasted.annotatedString.text.startsWith(BULLET, line.start)
+        val bullet = pasted.annotatedString.text.startsWith(BULLET_PREFIX, line.start)
         val joins = i == lines.lastIndex && line.body.collapsed && landing.isItem
         from.isItem && !line.isItem && (!withBullet || joins || bullet)
     }
@@ -114,8 +115,7 @@ private fun RichTextState.htmlToPaste(html: String, from: EditorLine, withBullet
 private fun RichTextState.removeCopiedBullets(lines: List<EditorLine>, items: List<Boolean>) {
     for (i in lines.indices.reversed()) {
         val start = lines[i].start
-        if (items[i] && annotatedString.text.startsWith(BULLET, start)) removeTextRange(TextRange(start, start + BULLET.length))
+        val marked = items[i] && annotatedString.text.startsWith(BULLET_PREFIX, start)
+        if (marked) removeTextRange(TextRange(start, start + BULLET_PREFIX.length))
     }
 }
-
-private const val BULLET = "• "

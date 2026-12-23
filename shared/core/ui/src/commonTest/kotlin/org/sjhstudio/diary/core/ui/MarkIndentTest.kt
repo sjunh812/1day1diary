@@ -14,39 +14,39 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.sjhstudio.diary.core.model.Checklist
 
-class ChecklistIndentTest {
-    private val indent = ChecklistIndent(width = 20.sp, doneSpacing = (-4).sp)
+class MarkIndentTest {
+    private val indent = MarkIndent(check = 20.sp, bullet = 10.sp, doneSpacing = (-4).sp)
     private val open = Checklist.OPEN
     private val done = Checklist.DONE
 
-    /** 읽기 글은 체크리스트 줄에만 둘째 줄 들여쓰기를 둠. 글은 그대로 */
+    /** 읽기 글은 표시가 있는 줄에만 둘째 줄 들여쓰기를 둠. 글은 그대로 */
     @Test
-    fun reading_text_indents_only_checklist_lines() {
-        val text = AnnotatedString("오늘\n$open 우유\n$done 달걀")
+    fun reading_text_indents_only_marked_lines() {
+        val text = AnnotatedString("오늘\n$open 우유\n$done 달걀\n• 빵")
 
-        val shown = text.withChecklistIndent(indent)
+        val shown = text.withMarkIndent(indent)
 
         // 글자 수와 자리는 그대로. 문단 끝 줄바꿈만 공백으로 바뀌어 빈 줄이 생기지 않음
         assertEquals(text.text.replace('\n', ' '), shown.text)
         assertEquals(
-            listOf(null, TextIndent(restLine = 20.sp), TextIndent(restLine = 20.sp)),
+            listOf(null, TextIndent(restLine = 20.sp), TextIndent(restLine = 20.sp), TextIndent(restLine = 10.sp)),
             shown.paragraphStyles.map { it.item.textIndent }
         )
         // 끝낸 표시만 자간을 줄여 빈 표시와 폭을 맞춤
         val doneAt = text.text.indexOf(done)
         assertEquals(listOf(doneAt to (-4).sp), shown.spanStyles.map { it.start to it.item.letterSpacing })
-        assertEquals(listOf("오늘\n", "$open 우유\n", "$done 달걀"), shown.paragraphStyles.map { text.text.substring(it.start, it.end) })
+        assertEquals(listOf("오늘\n", "$open 우유\n", "$done 달걀\n", "• 빵"), shown.paragraphStyles.map { text.text.substring(it.start, it.end) })
     }
 
-    /** 체크리스트가 없는 글은 손대지 않음 */
+    /** 표시가 없는 글은 손대지 않음 */
     @Test
-    fun text_without_checklist_is_unchanged() {
+    fun text_without_marks_is_unchanged() {
         val text = AnnotatedString("오늘\n\n내일")
 
-        assertEquals(text, text.withChecklistIndent(indent))
+        assertEquals(text, text.withMarkIndent(indent))
     }
 
-    /** 편집기 글은 문단 스타일을 바꾸지 않고 들여쓰기만 더함. 목록 문단은 그대로 */
+    /** 편집기 글은 들여쓰기만 바꾸고 나머지 문단 스타일은 그대로. 목록도 읽기 화면처럼 왼쪽 선에서 시작함 */
     @Test
     fun editor_paragraphs_keep_their_own_style() {
         val list = ParagraphStyle(textIndent = TextIndent(firstLine = 8.sp, restLine = 16.sp))
@@ -56,9 +56,9 @@ class ChecklistIndentTest {
                 withStyle(ParagraphStyle(lineHeight = 28.sp)) { append("$open 우유") }
             }
 
-        val styles = text.withChecklistIndent(indent).paragraphStyles.map { it.item }
+        val styles = text.withMarkIndent(indent).paragraphStyles.map { it.item }
 
-        assertEquals(list, styles[0])
+        assertEquals(TextIndent(firstLine = 0.sp, restLine = 10.sp), styles[0].textIndent)
         assertEquals(TextIndent(firstLine = 0.sp, restLine = 20.sp), styles[1].textIndent)
         assertEquals(28.sp, styles[1].lineHeight)
     }
@@ -70,7 +70,7 @@ class ChecklistIndentTest {
 
         assertEquals(
             TextIndent(firstLine = 8.sp, restLine = 28.sp),
-            text.withChecklistIndent(indent).paragraphStyles.single().item.textIndent
+            text.withMarkIndent(indent).paragraphStyles.single().item.textIndent
         )
     }
 
@@ -86,7 +86,7 @@ class ChecklistIndentTest {
             }
         val end = text.text.indexOf('\n')
 
-        val styles = text.withChecklistIndent(indent).spanStyles
+        val styles = text.withMarkIndent(indent).spanStyles
 
         assertEquals(
             listOf(0 to end, end + 1 to text.length),

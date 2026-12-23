@@ -28,8 +28,8 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
-import org.sjhstudio.diary.core.ui.rememberChecklistIndent
-import org.sjhstudio.diary.core.ui.withChecklistIndent
+import org.sjhstudio.diary.core.ui.rememberMarkIndent
+import org.sjhstudio.diary.core.ui.withMarkIndent
 
 @Composable
 private fun rememberDiaryClipboard(input: EditorInput): Clipboard {
@@ -49,10 +49,10 @@ internal fun DiaryRichEditor(
     clipboard: Clipboard = rememberDiaryClipboard(input)
 ) {
     val state = input.state
-    val indent = rememberChecklistIndent(textStyle)
+    val indent = rememberMarkIndent(textStyle)
     val marks = remember(state.annotatedString) { state.annotatedString.marks() }
     val shown = rememberUpdatedState(
-        remember(state.annotatedString, indent) { state.annotatedString.withoutBackgrounds().withChecklistIndent(indent) }
+        remember(state.annotatedString, indent) { state.annotatedString.withoutBackgrounds().withMarkIndent(indent) }
     )
     val keyboard = rememberUpdatedState(input.shown(state.keyboardValue))
     val output = remember(input) {

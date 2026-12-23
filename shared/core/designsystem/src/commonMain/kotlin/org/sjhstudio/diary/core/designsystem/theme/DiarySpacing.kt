@@ -404,9 +404,8 @@ object DiaryBadgeSize {
     /** 모음 점과 그림 가장자리 사이(오른쪽 위 45°). 그림마다 테 크기가 달라 칸 모서리가 아니라 그림 끝에서 잼 */
     val freshDotGap: Dp = DiarySpacing.x3
 
-    /** 상세 큰 배지와 위 여백, 뒤 번짐 높이 */
+    /** 상세 큰 배지와 뒤 번짐 높이 */
     val hero: Dp = 184.dp
-    val heroTop: Dp = 100.dp
     val heroGlow: Dp = 400.dp
 
     /** 상세 꼬리표 */

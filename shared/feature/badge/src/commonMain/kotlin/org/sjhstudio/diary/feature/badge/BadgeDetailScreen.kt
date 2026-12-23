@@ -171,8 +171,6 @@ private fun DetailBody(state: BadgeDetailState, view: BadgeView, unknown: Boolea
         Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth().padding(horizontal = gutter),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // 상단 바 아래부터 재면 배지 위가 100이 됨
-        Spacer(Modifier.height(DiaryBadgeSize.heroTop - DiarySpacing.x14 - DiarySpacing.x1))
         Hero(view, unknown, name, today)
         Spacer(Modifier.height(DiarySpacing.x3_5))
         Tag(stringResource(badge.group.title))

@@ -194,7 +194,7 @@ internal fun TrashScreen(
                 val list = rememberLazyListState()
                 DiaryPageEdge(list)
                 LazyColumn(
-                    Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxSize(),
+                    Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxSize(),
                     state = list,
                     contentPadding = diaryPageContentPadding(top, bottom = DiarySpacing.x6)
                 ) {

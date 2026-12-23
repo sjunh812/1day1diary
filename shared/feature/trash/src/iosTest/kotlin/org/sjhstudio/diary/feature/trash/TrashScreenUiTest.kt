@@ -1,9 +1,15 @@
 package org.sjhstudio.diary.feature.trash
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -103,5 +109,20 @@ class TrashScreenUiTest {
         waitForIdle()
 
         assertEquals(0, onAllNodes(hasText(action)).fetchSemanticsNodes().size)
+    }
+
+    /** 설정 오른쪽 칸의 다른 화면과 폭이 같아야 옮겨 다닐 때 내용이 튀지 않음 */
+    @Test
+    fun a_wide_pane_keeps_the_settings_width() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Box(Modifier.requiredSize(1000.dp, 700.dp)) {
+                    TrashScreen(listOf(item("a", "지운 일기")), {}, {}, {}, {})
+                }
+            }
+        }
+        waitForIdle()
+
+        assertEquals(480.dp, onNode(hasText("지운 일기", substring = true)).getUnclippedBoundsInRoot().width)
     }
 }

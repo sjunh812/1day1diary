@@ -74,7 +74,7 @@ fun LegacyReaderScreen(
         DiaryPageEdge(listState)
         LazyColumn(
             state = listState,
-            modifier = Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxSize(),
+            modifier = Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxSize(),
             contentPadding = diaryPageContentPadding(top)
         ) {
             item(key = "notice") {

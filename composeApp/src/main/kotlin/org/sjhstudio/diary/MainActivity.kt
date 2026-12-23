@@ -2,6 +2,7 @@ package org.sjhstudio.diary
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.LocaleList
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
@@ -71,6 +72,9 @@ class MainActivity : FragmentActivity() {
             firstScreenWaited = true
         }
         super.onCreate(savedInstanceState)
+        // 공유 문구는 프로세스 언어를 읽음
+        // 화면이 닫힌 사이 앱 언어를 바꾸면 프로세스에는 옛 언어가 남아 화면 언어로 맞춤
+        LocaleList.setDefault(resources.configuration.locales)
         enableEdgeToEdge()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.CREATED) {

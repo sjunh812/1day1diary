@@ -17,6 +17,8 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
+import kotlin.math.floor
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.Checklist
@@ -88,7 +90,11 @@ fun Modifier.checklistMarks(
                 if (!hides) {
                     // 그 줄의 실제 표시 폭과 뒤의 칸까지 덮어야 넓은 그림 문자가 비치지 않음
                     val advance = result.getBoundingBox(at + 1).right - glyph.left
-                    drawRect(background, glyph.topLeft, Size(maxOf(advance, side + outdent), glyph.height))
+                    // 고른 색은 표시보다 높게 칠해져, 거기까지 덮지 않으면 칸 사이에 선이 남음
+                    val picked = result.getPathForRange(at, at + 1).getBounds()
+                    val top = floor(minOf(glyph.top, picked.top))
+                    val bottom = ceil(maxOf(glyph.bottom, picked.bottom))
+                    drawRect(background, Offset(glyph.left, top), Size(maxOf(advance, side + outdent), bottom - top))
                 }
                 if (line[0] == Checklist.DONE) {
                     drawRoundRect(colors.accent, topLeft, Size(side, side), CornerRadius(side * CORNER))

@@ -24,6 +24,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.sjhstudio.diary.core.ui.checklistMarks
 
 // 형광펜 위를 골라도 고른 곳은 선택 색, 나머지는 형광펜. 고르는 동안 글을 다시 배치하지 않음
 @OptIn(ExperimentalTestApi::class)
@@ -79,6 +80,39 @@ class HighlightSelectionUiTest {
         waitForIdle()
         assertTrue(layouts > settled, "본문이 바뀌면 다시 배치")
         assertEquals("새 본문", layout!!.layoutInput.text.text)
+    }
+
+    /** 덮개가 줄보다 낮으면 칸 사이에 고른 색이 얇은 선으로 남음 */
+    @Test
+    fun check_boxes_leave_no_selection_color_between_them() {
+        for (fixKeyboard in listOf(false, true)) {
+            runComposeUiTest {
+                val state = RichTextState().apply { setHtml("<p>☐ 가나<br>☑ 다<br>☐ <br>☐ 라<br>☑ 마</p>") }
+                val input = EditorInput(state, fixKeyboard)
+                var layout: TextLayoutResult? = null
+                setContent {
+                    CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(pick, pick)) {
+                        DiaryRichEditor(
+                            input = input,
+                            readOnly = false,
+                            textStyle = TextStyle(fontSize = 17.sp, lineHeight = 28.7.sp, color = Color.Black),
+                            cursorBrush = SolidColor(Color.Black),
+                            onTextLayout = { layout = it },
+                            modifier = Modifier.testTag(EDITOR).background(Color.White)
+                                .checklistMarks({ state.toText() }, { layout }, Color.White) { input.hidden }
+                        )
+                    }
+                }
+                onNodeWithTag(EDITOR).performClick()
+                runOnIdle { state.selection = TextRange(0, state.annotatedString.length) }
+                waitForIdle()
+                val pixels = onNodeWithTag(EDITOR).captureToImage().toPixelMap()
+                val x = layout!!.getHorizontalPosition(2, usePrimaryDirection = true).toInt() - 3
+                val colors = (0 until layout!!.size.height).map { pixels[x, it] }
+                val left = colors.indices.filter { colors[it].blue - colors[it].red > 0.03f }
+                assertEquals(emptyList(), left, "iPhone=$fixKeyboard ${left.map { colors[it] }}")
+            }
+        }
     }
 
     private fun assertNear(expected: Color, actual: Color, message: String) {

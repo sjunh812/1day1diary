@@ -83,6 +83,9 @@ interface AdPrivacy {
     /** 동의 창이 필요한 지역(EEA·영국·스위스)에서 한 번 답한 뒤 true. 다시 고르는 곳을 두어야 함 */
     val choicesRequired: StateFlow<Boolean>
 
+    /** 광고를 끈 뒤에도 설정에서 동의를 바꿀 수 있는지 확인 */
+    fun refreshChoices() = Unit
+
     /** 광고 동의를 다시 고르는 창 */
     fun showChoices(onFailed: () -> Unit)
 }

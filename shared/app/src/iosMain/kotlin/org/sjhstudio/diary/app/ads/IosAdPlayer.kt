@@ -128,6 +128,8 @@ class IosAdConsent(private val bridge: IosConsentBridge) : AdPrivacy {
 
     internal fun prepare() = gate.prepare()
 
+    override fun refreshChoices() = bridge.afterConsentKnown {}
+
     override fun showChoices(onFailed: () -> Unit) = bridge.showPrivacyChoices(onFailed)
 }
 

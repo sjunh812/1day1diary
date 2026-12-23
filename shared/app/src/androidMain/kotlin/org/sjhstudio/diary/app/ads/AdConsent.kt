@@ -8,9 +8,13 @@ import com.google.android.ump.ConsentForm
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.sjhstudio.diary.app.CurrentActivity
 import org.sjhstudio.diary.core.data.AdPrivacy
 
@@ -20,7 +24,7 @@ import org.sjhstudio.diary.core.data.AdPrivacy
  * 창은 미리 받아 두고 [gate]가 띄울 때를 정함
  * 화면 스레드에서만 부름
  */
-class AdConsent(private val app: Application, private val current: CurrentActivity) : AdPrivacy {
+class AdConsent(private val app: Application, private val current: CurrentActivity, private val scope: CoroutineScope) : AdPrivacy {
     private val info: ConsentInformation = UserMessagingPlatform.getConsentInformation(app)
     private var updated = false
     private var updating = false
@@ -62,12 +66,25 @@ class AdConsent(private val app: Application, private val current: CurrentActivi
      * 받지 못해도 지난번 답으로 이어 감. 화면이 아직 없으면 다음 요청 때 다시 물음
      */
     fun afterUpdate(then: () -> Unit) {
-        if (updated) return then()
+        if (updated) {
+            gate.prepare()
+            return then()
+        }
         afterUpdate += then
-        val screen = current.value
-        if (!updating && screen != null) {
-            updating = true
-            info.requestConsentInfoUpdate(screen, parameters(), { finishUpdate() }, { finishUpdate() })
+        refreshChoices()
+    }
+
+    override fun refreshChoices() {
+        if (updated || updating || current.value == null) return
+        updating = true
+        scope.launch(Dispatchers.Main.immediate) {
+            val device = debugDevice()
+            val screen = current.value
+            if (screen == null) {
+                updating = false
+                return@launch
+            }
+            info.requestConsentInfoUpdate(screen, parameters(device), { finishUpdate() }, { finishUpdate() })
         }
     }
 
@@ -75,7 +92,7 @@ class AdConsent(private val app: Application, private val current: CurrentActivi
         updating = false
         updated = true
         refresh()
-        gate.prepare()
+        if (afterUpdate.isNotEmpty()) gate.prepare()
         val works = afterUpdate.toList()
         afterUpdate.clear()
         works.forEach { it() }
@@ -111,9 +128,14 @@ class AdConsent(private val app: Application, private val current: CurrentActivi
      * 개발 빌드는 `adb shell settings put global diary_ump_eea <시험 기기 ID>`면 유럽에 있는 것처럼 시험
      * 시험 기기 ID는 UMP가 처음 물을 때 로그에 찍어 줌
      */
-    private fun parameters(): ConsentRequestParameters {
-        val debuggable = app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        val testDevice = Settings.Global.getString(app.contentResolver, DEBUG_EEA).orEmpty().takeIf { debuggable && it.length > 1 }
+    private suspend fun debugDevice(): String? {
+        if (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return null
+        return withContext(Dispatchers.IO) {
+            Settings.Global.getString(app.contentResolver, DEBUG_EEA)?.takeIf { it.length > 1 }
+        }
+    }
+
+    private fun parameters(testDevice: String?): ConsentRequestParameters {
         if (testDevice != null) info.reset()
         return ConsentRequestParameters.Builder().apply {
             if (testDevice != null) {

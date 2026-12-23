@@ -173,6 +173,10 @@ private fun SettingsPage(push: (NavKey) -> Unit, open: (NavKey) -> Unit, opened:
     val language = diaryLanguage()
     val updates = koinViewModel<UpdateCardViewModel>()
     val adPrivacy = koinInject<AdPrivacy>()
+    LifecycleResumeEffect(adPrivacy) {
+        adPrivacy.refreshChoices()
+        onPauseOrDispose {}
+    }
     val privacyFailed = stringResource(Res.string.ad_privacy_failed)
     // 개발 빌드에만 있음
     val koin = getKoin()

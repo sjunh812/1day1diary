@@ -104,7 +104,7 @@ internal actual val platformModule: Module =
         // 앱이 켜질 때 만들어야 지금 화면을 놓치지 않음
         single(createdAtStart = true) { CurrentActivity(androidContext().applicationContext as Application) }
         // 광고 SDK는 처음 부를 때 켜짐
-        single { AdConsent(androidApplication(), get()) } bind AdPrivacy::class
+        single { AdConsent(androidApplication(), get(), get(APP_SCOPE)) } bind AdPrivacy::class
         single<AdPlayer> { AdMobPlayer(androidContext(), AdUnits(androidContext()), get(), get(), get(APP_SCOPE)) }
         single { FirebaseRemote(androidContext()) }
         single<AdSwitch> { get<FirebaseRemote>().adSwitch }

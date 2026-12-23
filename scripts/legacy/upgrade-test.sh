@@ -6,7 +6,7 @@
 #   ANDROID_SERIAL=emulator-5554 sh scripts/legacy/upgrade-test.sh
 #
 # 순서: 지우기 → 1.7.4 깔고 한 번 열기 → seed.sh → 원본 해시 → 새 APK 덮어 설치 → 열기 → 이전 끝 기다리기 → 확인.
-# 확인: 원본 다섯 파일의 SHA-256이 전후로 같은지, 새 DB의 일기·사진 수, 남은 파일.
+# 확인: 옛 DB와 설정, 사진 원본의 SHA-256과 이전한 일기·사진 수.
 # 새 앱은 한국어로 실행
 # APP_LOCALE=ja-JP: 그 언어로 실행(Android 13 이상, 그 아래는 기기 언어, docs/design.md 여러 언어)
 # COUNT=1000: 일기를 그만큼 추가(seed.sh, T051 큰 견본)
@@ -33,6 +33,16 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 ORIGINALS="databases/note.db shared_prefs/pref.xml shared_prefs/pref2.xml cache/1699000000001.jpg cache/1699000000002.png"
 
+COUNT=${COUNT:-0}
+PHOTO_EVERY=${PHOTO_EVERY:-1}
+[ "$COUNT" -ge 0 ] && [ "$PHOTO_EVERY" -gt 0 ] || exit 1
+extra_photos=$((COUNT / PHOTO_EVERY))
+i=$PHOTO_EVERY
+while [ "$i" -le "$COUNT" ]; do
+  ORIGINALS="$ORIGINALS cache/big-$i.jpg"
+  i=$((i + PHOTO_EVERY))
+done
+
 # 큰 원본을 adb로 옮기다 연결이 끊기지 않도록 기기에서 해시 계산
 if adb shell command -v sha256sum >/dev/null 2>&1; then
   DEVICE_HASH=1
@@ -42,7 +52,8 @@ fi
 hash_originals() {
   if [ "$DEVICE_HASH" = 1 ]; then
     set -- $ORIGINALS
-    adb shell run-as "$PKG" sha256sum "$@" > "$WORK/hashes" || return 1
+    # 큰 견본도 adb 한 번에 보낼 수 있는 명령 길이를 넘지 않게 나눔
+    printf '%s\n' "$@" | xargs -n 100 adb shell run-as "$PKG" sha256sum > "$WORK/hashes" || return 1
     [ "$(wc -l < "$WORK/hashes")" -eq "$#" ] || return 1
     cat "$WORK/hashes"
     return
@@ -154,6 +165,8 @@ counts=$(sqlite3 "$WORK/diary.db" "SELECT printf('일기 %d편, 사진 줄 %d개
   (SELECT COUNT(*) FROM entry), (SELECT COUNT(*) FROM media WHERE status='normal'),
   (SELECT COUNT(*) FROM media WHERE status='missing'))")
 echo "새 DB: $counts"
+expected="일기 $((4 + COUNT))편, 사진 줄 $((3 + extra_photos))개, 찾을 수 없는 사진 1개"
+[ "$counts" = "$expected" ] || { echo "기대한 수와 달라요: $expected" >&2; exit 1; }
 echo "이전 폴더: $(adb shell run-as $PKG ls files/migration | tr '\n' ' ')"
 echo "결과: $(adb shell run-as $PKG cat files/migration/report.json)"
 # 이전 시간: 마지막 시도의 시작(state.startedAt)부터 끝(report.finishedAt)까지

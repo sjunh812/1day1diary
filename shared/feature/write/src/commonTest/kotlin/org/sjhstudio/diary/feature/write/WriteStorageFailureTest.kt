@@ -5,6 +5,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
@@ -174,6 +175,8 @@ class WriteStorageFailureTest {
 
         vm.close()
         assertTrue(vm.state.value.leaving)
+        vm.fields.selectMood(Mood.entries.first())
+        assertNull(vm.state.value.mood, "닫는 동안 고른 기분은 남지 않아 화면에도 보이지 않는다")
         advanceUntilIdle()
 
         assertFalse(vm.state.value.leaving)

@@ -331,6 +331,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     BoxWithConstraints(
         modifier
             .then(keyboard)
+            .ignoreTouches(state.leaving)
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
     ) {
@@ -399,7 +400,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                                         if (!wide) NarrowAttachments(state, actions, location, openPicker, openSheet)
                                         Editor(
                                             actions.rich,
-                                            !state.leaving,
+                                            state.leaving,
                                             tools::plainText,
                                             bodyStyle,
                                             editorFocus,
@@ -797,10 +798,21 @@ private fun NarrowAttachments(
     }
 }
 
+/** 저장하거나 닫는 동안 누름을 받지 않음. 글을 저장한 뒤 바꾼 것은 남지 않음 */
+internal fun Modifier.ignoreTouches(ignore: Boolean): Modifier = if (!ignore) {
+    this
+} else {
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+        }
+    }
+}
+
 @Composable
 private fun Editor(
     state: RichTextState,
-    editable: Boolean,
+    readOnly: Boolean,
     plain: () -> String,
     style: TextStyle,
     focus: FocusRequester,
@@ -874,7 +886,7 @@ private fun Editor(
             }
         DiaryRichEditor(
             state = state,
-            enabled = editable,
+            readOnly = readOnly,
             modifier =
                 Modifier
                     // 최소 높이를 두지 않음

@@ -44,7 +44,7 @@ class HighlightSelectionUiTest {
             CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(pick, pick)) {
                 DiaryRichEditor(
                     state = state,
-                    enabled = true,
+                    readOnly = false,
                     textStyle = TextStyle(fontSize = 24.sp, color = Color.Black),
                     cursorBrush = SolidColor(Color.Black),
                     onTextLayout = {

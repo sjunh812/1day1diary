@@ -48,12 +48,13 @@ import org.sjhstudio.diary.core.ui.withChecklistIndent
 /**
  * 일기 본문 편집기
  * 라이브러리의 `BasicRichTextEditor`와 같고, 키보드 입력은 [EditorInput], 복사는 [diaryClipboard]를 거침
+ * [readOnly]면 글이 바뀌지 않고 초점과 고른 범위는 남음
  * 라이브러리를 올릴 때 이 파일을 원본과 견줌(compose-rich-editor 1.2.1)
  */
 @Composable
 internal fun DiaryRichEditor(
     state: RichTextState,
-    enabled: Boolean,
+    readOnly: Boolean,
     textStyle: TextStyle,
     cursorBrush: Brush,
     onTextLayout: (TextLayoutResult) -> Unit,
@@ -68,7 +69,7 @@ internal fun DiaryRichEditor(
     val scope = rememberCoroutineScope()
     // 키보드는 키 한 번의 입력을 한 차례에 모두 넘김. 메인 큐의 다음 차례면 그 키가 끝난 뒤임
     val input = remember(state) { EditorInput(state) { endKey -> scope.launch(Dispatchers.Main) { endKey() } } }
-    if (enabled) ClipboardEventEffect(richTextState = state)
+    if (!readOnly) ClipboardEventEffect(richTextState = state)
     LaunchedEffect(interactionSource) {
         interactionSource.interactions.collect { interaction ->
             when (interaction) {
@@ -89,13 +90,13 @@ internal fun DiaryRichEditor(
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     CompositionLocalProvider(LocalClipboard provides richClipboard) {
         BasicTextField(
-            enabled = enabled,
+            readOnly = readOnly,
             value = remember(state.textFieldValue) { input.shown(state.textFieldValue) },
             onValueChange = input::apply,
             modifier = modifier
                 .typingArrows()
                 .onFocusChanged { state.isFocused = it.isFocused }
-                .onPreviewKeyEvent(input::key)
+                .onPreviewKeyEvent { !readOnly && input.key(it) }
                 .drawRichSpanStyle(richTextState = state, topPadding = 0f, startPadding = 0f)
                 .drawMarks(marks, { state.selection }, { layout })
                 .pointerInput(state) {

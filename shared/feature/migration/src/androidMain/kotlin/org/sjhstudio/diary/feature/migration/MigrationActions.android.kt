@@ -138,7 +138,9 @@ actual fun rememberMigrationActions(onMessage: MigrationMessage): MigrationActio
                         onMessage.show(getString(Res.string.support_failed))
                         return@attempt
                     }
-                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.support", file.toFile())
+                    val uri = withContext(Dispatchers.IO) {
+                        FileProvider.getUriForFile(context, "${context.packageName}.support", file.toFile())
+                    }
                     val summary = migration.supportSummary()
                     val version = runCatching {
                         context.packageManager.getPackageInfo(context.packageName, 0).versionName

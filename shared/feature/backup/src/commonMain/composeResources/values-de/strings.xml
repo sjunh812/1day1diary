@@ -205,6 +205,7 @@
     <string name="file_row_body">Alles in einer Datei aufbewahren, ohne Drive.</string>
     <string name="file_title">Tagebuch als eine Datei speichern</string>
     <string name="file_body">Bewahre %1$s und %2$s ohne Drive in einer Datei auf. Geschätzte Größe: %3$s.</string>
+    <string name="file_body_entries">Bewahre %1$s ohne Drive in einer Datei auf. Geschätzte Größe: %2$s.</string>
     <string name="file_body_empty">Du hast noch keine Einträge zum Speichern. Unten kannst du eine Backup-Datei wiederherstellen.</string>
     <string name="file_place_title">Speichere sie, wo du willst</string>
     <string name="file_place_body">Wähle den Gerätespeicher oder eine andere Cloud-App.</string>

@@ -204,6 +204,7 @@
     <string name="file_row_body">Guarda todo en un archivo, sin Drive.</string>
     <string name="file_title">Guarda tu diario en un archivo</string>
     <string name="file_body">Guarda %1$s y %2$s en un archivo, sin Drive. Tamaño estimado: %3$s.</string>
+    <string name="file_body_entries">Guarda %1$s en un archivo, sin Drive. Tamaño estimado: %2$s.</string>
     <string name="file_body_empty">Aún no tienes entradas para guardar. Abajo puedes restaurar un archivo de copia.</string>
     <string name="file_place_title">Guárdalo donde quieras</string>
     <string name="file_place_body">Elige el almacenamiento del dispositivo u otra app de nube.</string>

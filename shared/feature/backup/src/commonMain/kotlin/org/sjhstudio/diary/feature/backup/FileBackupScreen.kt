@@ -62,6 +62,7 @@ import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.file_action
 import org.sjhstudio.diary.feature.backup.resources.file_body
 import org.sjhstudio.diary.feature.backup.resources.file_body_empty
+import org.sjhstudio.diary.feature.backup.resources.file_body_entries
 import org.sjhstudio.diary.feature.backup.resources.file_done
 import org.sjhstudio.diary.feature.backup.resources.file_move_body
 import org.sjhstudio.diary.feature.backup.resources.file_move_title
@@ -275,13 +276,13 @@ internal fun PlatformFile.sizeOrNull(): Long? = try {
 }
 
 @Composable
-private fun bodyOf(estimate: BundleEstimate): String = if (estimate.entries == 0) {
-    stringResource(Res.string.file_body_empty)
-} else {
-    stringResource(
-        Res.string.file_body,
-        pluralStringResource(Res.plurals.restore_count_entries, estimate.entries, estimate.entries.grouped()),
-        pluralStringResource(Res.plurals.restore_count_photos, estimate.photos, estimate.photos.grouped()),
-        sizeText(estimate.bytes)
-    )
+private fun bodyOf(estimate: BundleEstimate): String {
+    val entries = pluralStringResource(Res.plurals.restore_count_entries, estimate.entries, estimate.entries.grouped())
+    val photos = pluralStringResource(Res.plurals.restore_count_photos, estimate.photos, estimate.photos.grouped())
+    val size = sizeText(estimate.bytes)
+    return when {
+        estimate.entries == 0 -> stringResource(Res.string.file_body_empty)
+        estimate.photos == 0 -> stringResource(Res.string.file_body_entries, entries, size)
+        else -> stringResource(Res.string.file_body, entries, photos, size)
+    }
 }

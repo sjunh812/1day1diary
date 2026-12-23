@@ -1,0 +1,55 @@
+package org.sjhstudio.diary.feature.backup
+
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.v2.runComposeUiTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getPluralString
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.model.BundleEstimate
+import org.sjhstudio.diary.feature.backup.resources.Res
+import org.sjhstudio.diary.feature.backup.resources.restore_count_entries
+import org.sjhstudio.diary.feature.backup.resources.restore_count_photos
+
+/** 파일로 백업하기의 안내 글 */
+@OptIn(ExperimentalTestApi::class)
+class FileBackupScreenUiTest {
+    @Test
+    fun entries_without_photos_are_described_without_a_photo_count() = runComposeUiTest {
+        show(photos = 0)
+        assertEquals(true, says(runBlocking { getPluralString(Res.plurals.restore_count_entries, 3, "3") }))
+        assertEquals(false, says(runBlocking { getPluralString(Res.plurals.restore_count_photos, 0, "0") }))
+    }
+
+    @Test
+    fun entries_with_photos_show_both_counts() = runComposeUiTest {
+        show(photos = 2)
+        assertEquals(true, says(runBlocking { getPluralString(Res.plurals.restore_count_entries, 3, "3") }))
+        assertEquals(true, says(runBlocking { getPluralString(Res.plurals.restore_count_photos, 2, "2") }))
+    }
+
+    private fun ComposeUiTest.show(photos: Int) {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                FileBackupScreen(BundleEstimate(entries = 3, photos = photos, bytes = 96 * 1024L), FileBackupUi.Idle, {}, {}, {})
+            }
+        }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.says(words: String): Boolean =
+        onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+            .any { words in it.text.replace(WORD_JOINER, "") }
+
+    private companion object {
+        /** 줄이 낱말 가운데서 끊기지 않게 넣는 글자 */
+        const val WORD_JOINER = "\u2060"
+    }
+}

@@ -55,7 +55,14 @@ class ReminderSettingsViewModel(
 
     val state: StateFlow<ReminderUiState> =
         combine(settings.settings, streakReminder.enabled, streakHour, notifications.allowed) { app, streak, hour, granted ->
-            ReminderUiState(app.reminderEnabled, app.reminderMinuteOfDay, streak, hour, granted, loaded = true)
+            ReminderUiState(
+                app.reminderEnabled,
+                app.reminderMinuteOfDay,
+                streak,
+                hour,
+                granted?.reminders(app.reminderEnabled, streak),
+                loaded = true
+            )
         }
             .stateInSafely(viewModelScope, WhileUiSubscribed, ReminderUiState())
 

@@ -3,6 +3,7 @@ package org.sjhstudio.diary.core.data.reminder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.sjhstudio.diary.core.platform.NotificationChannels
 import org.sjhstudio.diary.core.platform.NotificationPermission
 
 /**
@@ -11,10 +12,10 @@ import org.sjhstudio.diary.core.platform.NotificationPermission
  * 앱 밖에서 바뀌어 화면에 돌아올 때마다 [refresh]
  */
 class NotificationAllowance(private val permission: NotificationPermission) {
-    private val current = MutableStateFlow<Boolean?>(null)
-    val allowed: StateFlow<Boolean?> = current.asStateFlow()
+    private val current = MutableStateFlow<NotificationChannels?>(null)
+    val allowed: StateFlow<NotificationChannels?> = current.asStateFlow()
 
     suspend fun refresh() {
-        current.value = permission.isGranted()
+        current.value = permission.channels()
     }
 }

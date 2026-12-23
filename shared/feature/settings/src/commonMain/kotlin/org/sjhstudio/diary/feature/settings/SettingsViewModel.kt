@@ -127,7 +127,9 @@ class SettingsViewModel(
             // 백업 상태를 읽지 못해도 설정은 그대로 그림
             .combine(backup.onEmpty { emit(null) }) { state, backedUp -> state.copy(backup = backedUp) }
             .combine(notifications.allowed) { state, allowed ->
-                state.copy(reminderBlocked = if (state.settings.anyReminderOn) allowed?.not() else false)
+                val app = state.settings
+                val granted = allowed?.reminders(app.reminderEnabled, app.streakReminderEnabled)
+                state.copy(reminderBlocked = if (app.anyReminderOn) granted?.not() else false)
             }
             .combine(settledPlan) { state, plan ->
                 state.copy(canFormat = plan?.listFormatting, canCustomTheme = plan?.customTheme, canMoodTheme = plan?.moodThemes)

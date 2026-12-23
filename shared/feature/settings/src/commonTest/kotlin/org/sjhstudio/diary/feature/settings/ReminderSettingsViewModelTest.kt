@@ -21,6 +21,7 @@ import org.sjhstudio.diary.core.data.reminder.NotificationAllowance
 import org.sjhstudio.diary.core.data.reminder.ReminderRepository
 import org.sjhstudio.diary.core.data.streak.StreakReminderRepository
 import org.sjhstudio.diary.core.model.ReminderText
+import org.sjhstudio.diary.core.platform.NotificationChannels
 import org.sjhstudio.diary.core.platform.NotificationPermission
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 import org.sjhstudio.diary.core.testing.FakeStreakReminderPreferences
@@ -39,8 +40,11 @@ class ReminderSettingsViewModelTest {
     private val streaks = FakeStreakRepository(hour = 21)
     private val streakPreferences = FakeStreakReminderPreferences()
     private var granted = false
+    private var channels: NotificationChannels? = null
     private val permission = object : NotificationPermission {
         override suspend fun isGranted() = granted
+
+        override suspend fun channels() = channels ?: NotificationChannels(granted)
     }
 
     @BeforeTest
@@ -143,6 +147,25 @@ class ReminderSettingsViewModelTest {
 
         granted = true
         vm.refreshPermission()
+        advanceUntilIdle()
+        assertFalse(vm.state.value.showsPermissionNotice)
+    }
+
+    @Test
+    fun only_blocked_channels_used_by_the_reminder_show_a_notice() = runTest(dispatcher) {
+        val vm = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        channels = NotificationChannels(app = true, writing = false, backup = false)
+        vm.refreshPermission()
+        advanceUntilIdle()
+        assertFalse(vm.state.value.showsPermissionNotice)
+
+        channels = NotificationChannels(app = true, streak = false)
+        vm.refreshPermission()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.showsPermissionNotice)
+
+        vm.setStreakEnabled(false)
         advanceUntilIdle()
         assertFalse(vm.state.value.showsPermissionNotice)
     }

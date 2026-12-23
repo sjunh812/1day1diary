@@ -70,7 +70,7 @@ class BackupAlertPoster(context: Context, private val channelName: String) {
     fun clear() = manager.cancel(NOTIFICATION_ID)
 
     private companion object {
-        const val CHANNEL = "backup"
+        const val CHANNEL = AndroidNotificationPermission.BACKUP
         const val NOTIFICATION_ID = 2001
     }
 }

@@ -31,7 +31,6 @@ import org.sjhstudio.diary.core.data.diary.DraftRepository
 import org.sjhstudio.diary.core.model.Draft
 import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.model.Mood
-import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.RemovedPhoto
 import org.sjhstudio.diary.core.testing.FakeDraftRepository
 import org.sjhstudio.diary.core.testing.TestClock
@@ -67,7 +66,7 @@ class WriteDraftSafetyTest {
         val repository = FakeDraftRepository(listOf(draft(key, body = "<p>남겨 둔 글</p>")))
         // 카메라에서 돌아온 결과가 화면 모델이 글을 읽기 전에 들어옴
         val vm = testWriteViewModel(WriteTarget.New(), repository, clock, TimeZone.UTC, restoredKey = key.value)
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
         advanceUntilIdle()
 
         val saved = repository.saved.single()
@@ -164,7 +163,7 @@ class WriteDraftSafetyTest {
         advanceUntilIdle()
         val editor = FakeEditor(vm)
         editor.type("<p>글</p>")
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
         advanceUntilIdle()
         assertTrue(vm.state.value.addingPhotos)
 
@@ -190,7 +189,7 @@ class WriteDraftSafetyTest {
             advanceUntilIdle()
             val editor = FakeEditor(vm)
             editor.type("<p>글</p>")
-            vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+            vm.photos.addPhotos(listOf(pickedPhoto(1)))
             advanceUntilIdle()
 
             editor.type("<p>글과 뒤에 쓴 글</p>")
@@ -216,7 +215,7 @@ class WriteDraftSafetyTest {
         val vm = testWriteViewModel(WriteTarget.New(), slow, clock, TimeZone.UTC)
         val events = events(vm)
         advanceUntilIdle()
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
         advanceUntilIdle()
 
         vm.close()
@@ -233,7 +232,7 @@ class WriteDraftSafetyTest {
         advanceUntilIdle()
         val editor = FakeEditor(vm)
         editor.type("<p>글</p>")
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1), pickedPhoto(2)))
         advanceUntilIdle()
 
         // 화면이 아직 바뀌기 전이라 같은 사진을 두 번 누름
@@ -256,7 +255,7 @@ class WriteDraftSafetyTest {
         advanceUntilIdle()
         val editor = FakeEditor(vm)
         editor.type("<p>글</p>")
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }, PickedImage { byteArrayOf(3) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1), pickedPhoto(2), pickedPhoto(3)))
         advanceUntilIdle()
         val (a, b, c) = vm.state.value.photos
 
@@ -275,7 +274,7 @@ class WriteDraftSafetyTest {
         advanceUntilIdle()
         val editor = FakeEditor(vm)
         editor.type("<p>글</p>")
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }, PickedImage { byteArrayOf(3) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1), pickedPhoto(2), pickedPhoto(3)))
         advanceUntilIdle()
         val before = repository.saved.single().photos
 
@@ -298,7 +297,7 @@ class WriteDraftSafetyTest {
         val vm = vm(repository)
         advanceUntilIdle()
         FakeEditor(vm).type("<p>글</p>")
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }, PickedImage { byteArrayOf(3) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1), pickedPhoto(2), pickedPhoto(3)))
         advanceUntilIdle()
         val before = repository.saved.single().photos
         val removals = mutableListOf<RemovedPhoto>()

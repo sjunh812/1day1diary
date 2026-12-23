@@ -181,7 +181,13 @@ class LegacyBackupImportTest {
         val rows = (1L..2000L).map { Triple(it, "2026-10-01 08:00:00", "글 $it") }.toTypedArray()
         val whole = drive.bytes(upload(*rows).id)
 
-        runCatching { importer().prepare(uploadBytes(whole.copyOf(whole.size / 2))) }
+        val file = uploadBytes(whole.copyOf(whole.size / 2))
+        try {
+            val partial = importer().prepare(file)
+            assertTrue(partial.items.size < rows.size)
+        } catch (_: RestoreMismatch) {
+            // 일부라도 읽을 수 없는 파일은 복원 전에 거절
+        }
 
         assertEquals(setOf("here"), db.backupDao().allEntries().map { it.id }.toSet())
     }

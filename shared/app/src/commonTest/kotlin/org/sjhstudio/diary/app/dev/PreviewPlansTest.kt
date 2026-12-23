@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -15,6 +16,7 @@ import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.testing.FakePlanRepository
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PreviewPlansTest {
     @Test
     fun menu_selection_does_not_grant_or_remove_pdf_access() = runTest {

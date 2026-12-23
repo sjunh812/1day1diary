@@ -7,7 +7,6 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(projects.shared.core.migration)
-            implementation(libs.compose.ui.backhandler)
             implementation(libs.kotlinx.datetime)
         }
         androidMain.dependencies {

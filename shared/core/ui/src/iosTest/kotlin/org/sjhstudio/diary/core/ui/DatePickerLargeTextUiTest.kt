@@ -103,6 +103,8 @@ class DatePickerLargeTextUiTest {
         SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
         useUnmergedTree = true
     ).fetchSemanticsNodes().map { node ->
-        buildList<TextLayoutResult> { node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(this) }.first()
+        buildList<TextLayoutResult> {
+            check(node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(this) == true)
+        }.first()
     }
 }

@@ -8,6 +8,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import org.sjhstudio.diary.core.model.quietly
 
 /** 읽은 줄 수와 깨져서 읽지 못한 줄 수(추정) */
 data class LegacyReadSummary(val read: Int, val unreadable: Int)
@@ -167,7 +168,7 @@ class LegacyDbReader private constructor(private val connection: SQLiteConnectio
         fun open(snapshotDbPath: String): LegacyDbReader {
             val connection = BundledSQLiteDriver().open(snapshotDbPath)
             // 깨진 파일에서 쓸데없이 기다리지 않음
-            runCatching { connection.execSQL("PRAGMA busy_timeout = 1000") }
+            quietly { connection.execSQL("PRAGMA busy_timeout = 1000") }
             return LegacyDbReader(connection)
         }
     }

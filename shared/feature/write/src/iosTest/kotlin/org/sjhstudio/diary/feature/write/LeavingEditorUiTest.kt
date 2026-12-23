@@ -33,11 +33,12 @@ class LeavingEditorUiTest {
     @Test
     fun the_caret_stays_when_saving_fails() = runComposeUiTest {
         val state = RichTextState()
+        val input = EditorInput(state)
         state.setText("첫 줄 둘째 줄")
         var leaving by mutableStateOf(false)
         setContent {
             DiaryRichEditor(
-                state = state,
+                input = input,
                 readOnly = leaving,
                 textStyle = TextStyle(),
                 cursorBrush = SolidColor(Color.Black),

@@ -2,6 +2,7 @@ package org.sjhstudio.diary.core.data
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -14,6 +15,7 @@ import org.sjhstudio.diary.core.testing.FakeContextTips
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 
 // 목록 모양·본문 길이를 직접 바꿨거나 복원으로 바뀌었으면 그 팁을 다시 띄우지 않음
+@OptIn(ExperimentalCoroutinesApi::class)
 class ListTipRuleTest {
     @Test
     fun starting_with_the_saved_style_keeps_the_tip() = runTest {

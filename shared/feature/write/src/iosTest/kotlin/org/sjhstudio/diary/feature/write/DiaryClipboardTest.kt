@@ -1,16 +1,16 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
-import androidx.compose.ui.platform.NativeClipboard
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.coroutines.test.runTest
 import platform.Foundation.NSString
@@ -24,13 +24,8 @@ import platform.UIKit.UIPasteboard
 class DiaryClipboardTest {
     private val pasteboard = UIPasteboard.pasteboardWithUniqueName()
 
-    /** 시스템 클립보드와 같이 글은 꺼낼 때 읽음 */
     private val platform = object : Clipboard {
-        override val nativeClipboard: NativeClipboard = pasteboard
-        override suspend fun getClipEntry(): ClipEntry? = ClipEntry().apply {
-            getPlainTextLambda = { pasteboard.string }
-            hasPlainText = pasteboard.hasStrings
-        }
+        override suspend fun getClipEntry(): ClipEntry? = pasteboard.string?.let { ClipEntry.withPlainText(it) }
         override suspend fun setClipEntry(clipEntry: ClipEntry?) = Unit
     }
 
@@ -44,21 +39,21 @@ class DiaryClipboardTest {
     }
 
     @Test
-    fun checkingForTextDoesNotReadTheContents() = runTest {
-        val state = RichTextState()
+    fun checkingForTextDoesNotReadTheContents() {
+        val input = EditorInput(RichTextState())
         copy("<b>a</b>", "a")
-        val entry = diaryClipboard(state, platform) { null }.getClipEntry()
-        assertEquals(true, entry?.hasPlainText())
-        assertNull(state.pendingClipboardHtml)
+        assertTrue(pasteboard.hasStrings)
+        input.apply(TextFieldValue("a", TextRange(1)))
+        assertFalse(input.state.toHtml().contains("<b>"))
     }
 
     @Test
     fun pastingPicksUpTheHtml() = runTest {
-        val state = RichTextState()
+        val input = EditorInput(RichTextState())
         copy("<b>a</b>", "a")
-        val text = diaryClipboard(state, platform) { null }.getClipEntry()?.getPlainText()
-        assertEquals("a", text)
-        assertEquals("<b>a</b>", state.pendingClipboardHtml)
-        assertEquals("a", state.pendingClipboardPlainText)
+        val entry = DiaryIosClipboard(input.clipboard, platform, pasteboard).getClipEntry()
+        assertEquals("a", entry?.getPlainText())
+        input.apply(TextFieldValue("a", TextRange(1)))
+        assertTrue(input.state.toHtml().contains("<b>a</b>"))
     }
 }

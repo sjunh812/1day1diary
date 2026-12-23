@@ -22,9 +22,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.StringResource
@@ -35,6 +33,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.data.AppUpdateRepository
 import org.sjhstudio.diary.core.designsystem.component.DiaryActionBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryActionScroll
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.component.DiaryBadgeTone
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
@@ -127,7 +126,6 @@ import org.sjhstudio.diary.feature.backup.resources.restore_waiting_body
  * 뒤로 가면 멈추지 않고 홈으로 감
  * 나간 뒤에 나온 결과는 앱 틀의 토스트로 다시 알림([RestoreResultNotice])
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun RestoreProgressRoute(onHome: () -> Unit, onLock: () -> Unit, onPickOther: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel = koinViewModel<RestoreProgressViewModel>()
@@ -149,7 +147,7 @@ fun RestoreProgressRoute(onHome: () -> Unit, onLock: () -> Unit, onPickOther: ()
     val home by rememberUpdatedState(onHome)
     // 할 일 없이 열렸을 때만 바로 나감. 결과를 닫아 비었을 때는 이미 나가는 중
     LaunchedEffect(state) { if (state == RestoreState.Idle && !leaving) home() }
-    BackHandler(onBack = if (state is RestoreState.Done) finish else onHome)
+    DiaryBackHandler(onBack = if (state is RestoreState.Done) finish else onHome)
     val updates = koinInject<AppUpdateRepository>()
     RestoreProgressScreen(shown, onHome, finish, onLock, viewModel::retry, onPickOther, modifier, onUpdate = updates::openStorePage)
 }

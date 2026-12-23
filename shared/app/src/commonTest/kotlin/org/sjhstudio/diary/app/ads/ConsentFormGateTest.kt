@@ -4,12 +4,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 // 동의 창은 목록 광고 자리가 화면에 있을 때만 뜸
+@OptIn(ExperimentalCoroutinesApi::class)
 class ConsentFormGateTest {
     private var needed = true
     private val closes = mutableListOf<(Boolean) -> Unit>()

@@ -196,7 +196,7 @@ class WriteStorageFailureTest {
         advanceUntilIdle()
         repository.nextAddResult = AddPhotosResult.NoSpace(0)
 
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
         advanceUntilIdle()
 
         assertEquals(PhotoNotice.NoSpace, vm.state.value.photoNotice)
@@ -211,7 +211,7 @@ class WriteStorageFailureTest {
         val vm = testWriteViewModel(WriteTarget.New(), drafts, clock, TimeZone.UTC)
         advanceUntilIdle()
 
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
         advanceUntilIdle()
 
         assertEquals(PhotoNotice.Failed, vm.state.value.photoNotice)
@@ -225,7 +225,7 @@ class WriteStorageFailureTest {
         advanceUntilIdle()
         repository.failWrites = true
 
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
         advanceUntilIdle()
 
         assertEquals(PhotoNotice.Failed, vm.state.value.photoNotice)

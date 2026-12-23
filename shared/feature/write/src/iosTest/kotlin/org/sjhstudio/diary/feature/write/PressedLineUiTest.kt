@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** 줄 오른쪽 빈 곳을 누르면 얼마나 오래 누르든 그 줄 끝에 커서가 놓여야 함 */
 @OptIn(ExperimentalTestApi::class)
@@ -78,7 +79,7 @@ class PressedLineUiTest {
     fun a_caret_moved_without_a_finger_reaches_the_next_line() = editing("<p>하나</p><p>둘</p>") { state ->
         press(LONG) { pastLine(0) }
         val next = "하나 ".length
-        onNodeWithTag(EDITOR).performSemanticsAction(SemanticsActions.SetSelection) { it(next, next, false) }
+        onNodeWithTag(EDITOR).performSemanticsAction(SemanticsActions.SetSelection) { assertTrue(it(next, next, false)) }
         waitForIdle()
         assertEquals(TextRange(next), state.selection)
     }
@@ -86,9 +87,10 @@ class PressedLineUiTest {
     private fun editing(body: String, block: ComposeUiTest.(RichTextState) -> Unit) = runComposeUiTest {
         val state = RichTextState()
         state.setHtml(body)
+        val input = EditorInput(state)
         setContent {
             DiaryRichEditor(
-                state = state,
+                input = input,
                 readOnly = false,
                 textStyle = TextStyle(fontSize = 24.sp),
                 cursorBrush = SolidColor(Color.Black),

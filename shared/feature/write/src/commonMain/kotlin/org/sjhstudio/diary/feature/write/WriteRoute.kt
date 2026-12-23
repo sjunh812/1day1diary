@@ -11,9 +11,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextRange
@@ -25,6 +23,7 @@ import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlinx.coroutines.flow.drop
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.richtext.hasWords
 import org.sjhstudio.diary.core.model.richtext.keepingEditorText
@@ -35,7 +34,6 @@ import org.sjhstudio.diary.core.ui.rememberFileFontFamily
  * 쓰기 진입점. 어디로 갈지는 앱 틀이 정함
  * [onSave]는 일기 ID를, [onClose]는 임시 저장을 남겼는지를 받음
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun WriteRoute(
     target: WriteTarget,
@@ -126,7 +124,7 @@ fun WriteRoute(
         onStopOrDispose { viewModel.onHidden() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onStop() }
-    BackHandler { viewModel.close() }
+    DiaryBackHandler { viewModel.close() }
 
     val family = rememberFileFontFamily(look.fontPath)
     WriteScreen(
@@ -153,9 +151,11 @@ private fun WriteTarget.viewModelKey(): String = when (this) {
  * 바로 입력할 때만 글 끝에 두고, 이어 쓰기와 수정은 처음부터 보여줌
  * 먼저 읽는 수정은 글 맨 앞. 글 끝이면 처음 누를 때 입력칸이 누른 자리보다 옛 커서를 먼저 보이려고 맨 아래까지 스크롤함
  */
+@OptIn(com.mohamedrejeb.richeditor.annotation.ExperimentalRichTextApi::class)
 internal fun RichTextState.loadBody(html: String, caret: Int, writing: Boolean) {
     setHtml(html)
-    normalize()
+    // 겹친 서식을 같은 서식끼리 끊어 편집할 때 옆 글자의 서식이 딸려오지 않게 함
+    setRichTextDocument(toRichTextDocument())
     val end = annotatedString.text.length
     selection = TextRange(
         when {

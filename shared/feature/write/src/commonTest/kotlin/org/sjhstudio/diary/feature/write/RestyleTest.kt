@@ -1,5 +1,3 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
 import androidx.compose.ui.graphics.Color
@@ -99,7 +97,6 @@ class RestyleTest {
             state.restyle(inks, red)
             assertEquals("a:R b:R", state.letters())
             state.history.undo()
-            state.normalize()
 
             assertEquals(before, state.letters())
         }
@@ -219,7 +216,6 @@ class RestyleTest {
                 if (random.nextBoolean()) state.pick(random)
                 val style = state.currentSpanStyle.mark()
                 syllables.forEach { state.compose(caret, it) }
-                state.commitComposition()
                 before.take(caret) + ('간' to style) + before.drop(caret)
             }
 
@@ -261,18 +257,18 @@ class RestyleTest {
     }
 
     private fun RichTextState.write(text: String) {
-        val value = textFieldValue
+        val value = keyboardValue
         val start = value.selection.min
         val body = value.text.substring(0, start) + text + value.text.substring(value.selection.max)
-        input(TextFieldValue(body, TextRange(start + text.length)))
+        applyKeyboardValue(TextFieldValue(body, TextRange(start + text.length)))
     }
 
     /** 안드로이드 키보드처럼 [start]의 조합 글자를 통째로 바꿈 */
     private fun RichTextState.compose(start: Int, syllable: String) {
-        val value = textFieldValue
-        val end = value.composition?.max ?: start
+        val value = keyboardValue
+        val end = value.selection.max
         val body = value.text.substring(0, start) + syllable + value.text.substring(end)
-        input(TextFieldValue(body, TextRange(start + 1), TextRange(start, start + 1)))
+        applyKeyboardValue(TextFieldValue(body, TextRange(start + 1), TextRange(start, start + 1)))
     }
 
     private fun RichTextState.marks(): List<Pair<Char, String>> =

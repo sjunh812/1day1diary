@@ -5,6 +5,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -18,7 +19,9 @@ import okio.SYSTEM
 import org.sjhstudio.diary.core.data.photo.DefaultMediaRepository
 import org.sjhstudio.diary.core.database.DraftEntity
 import org.sjhstudio.diary.core.database.DraftMediaEntity
+import org.sjhstudio.diary.core.drive.DriveException
 import org.sjhstudio.diary.core.model.BackupEntryState
+import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.testing.FakeDrive
 
 /** 앱을 열 때 도는 사진 정리는 파일을 영영 지우는 유일한 길. 복원과 겹쳐도 쓰는 사진은 지우지 않음(헌법 I) */
@@ -85,7 +88,8 @@ class PhotoCleanupWithRestoreTest {
         assertIs<BackupOutcome.Done>(phone.runner().run())
 
         other.restoreLatest()
-        runCatching { other.fetcher(CutDrive(drive, after = 1)).fetch() }
+        val stopped = assertFailsWith<DriveException> { other.fetcher(CutDrive(drive, after = 1)).fetch() }
+        assertEquals(BackupFailure.OFFLINE, stopped.kind)
         other.cleaner().cleanUnused(later())
         other.fetcher().fetch()
 

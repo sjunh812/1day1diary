@@ -92,7 +92,13 @@ class AdvancedStatsViewModel(
         // 다른 기간도 미리 읽어 탭을 눌러도 바로 보이게
         viewModelScope.launchSafely {
             AdvancedPeriod.entries.filter { it != selected.value }.forEach { period ->
-                quietly { cache.getOrPut(period) { stats.advanced(period, day.value).first() } }
+                if (period !in cache) {
+                    quietly {
+                        val loaded = stats.advanced(period, day.value).first()
+                        // 읽는 동안 탭을 열어 더 최신 값을 받았으면 그대로 둠
+                        if (period !in cache) cache[period] = loaded
+                    }
+                }
             }
         }
     }

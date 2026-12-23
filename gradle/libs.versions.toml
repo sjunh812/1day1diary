@@ -1,14 +1,14 @@
 [versions]
 # 버전은 specs/001-foundation-migration/research.md R2 표 그대로다. 앱에 들어가는 것은 알파·베타를 쓰지 않는다.
-agp = "9.3.3"
+agp = "9.5.3"
 firebaseBom = "35.1.0"
 revenuecat = "11.2.0"
 # iOS 구매. Android는 위 Android SDK를 그대로 쓴다
 revenuecatKmp = "4.1.0"
 firebaseCrashlyticsPlugin = "3.0.8"
 googleServices = "4.5.0"
-kotlin = "2.4.21"
-ksp = "2.3.12"
+kotlin = "2.5.0"
+ksp = "2.3.16"
 composeMultiplatform = "1.13.0"
 # CMP 1.12부터 material3가 따로 버전을 갖는다. richEditor가 1.12.0-alpha03을 요구해 그보다 높은 정식판을 쓴다.
 composeMaterial3 = "1.13.0"
@@ -53,7 +53,7 @@ androidxTestExtJunit = "1.3.0"
 androidxTestRunner = "1.7.0"
 desugarJdkLibs = "2.1.5"
 androidxUiautomator = "2.4.0"
-coil = "3.6.3"
+coil = "3.7.0"
 haze = "2.3.0"
 compottie = "2.4.0"
 playServicesAds = "25.5.0"
@@ -61,7 +61,7 @@ playServicesAds = "25.5.0"
 userMessagingPlatform = "4.0.0"
 filekit = "0.17.0"
 # 서식 편집기. Apache-2.0, 무료.
-richEditor = "1.2.1"
+richEditor = "1.3.0"
 jbLifecycle = "2.11.0"
 jbNavigation3 = "1.2.0"
 koin = "4.2.2"
@@ -81,7 +81,7 @@ okio = "3.18.2"
 kotlinx-io = "0.9.1"
 # 안드로이드 구글 권한 받기와 자동 백업(스펙 003 research R2, R14).
 playServicesAuth = "22.0.0"
-playServicesLocation = "21.3.0"
+playServicesLocation = "21.4.0"
 spotless = "8.10.4"
 turbine = "1.2.1"
 work = "2.12.0"
@@ -95,7 +95,7 @@ compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.r
 compose-ui-toolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }
 compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "composeMultiplatform" }
 # 시스템 뒤로 가기(Android 뒤로, iOS 가장자리 밀기)를 공통 코드에서 받는다.
-compose-ui-backhandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "composeMultiplatform" }
+androidx-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version = "1.1.1" }
 compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMaterial3" }
 

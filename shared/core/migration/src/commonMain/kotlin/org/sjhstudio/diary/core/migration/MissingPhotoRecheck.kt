@@ -54,7 +54,7 @@ internal class MissingPhotoRecheck(
         val fileName = photo.fileName
         val sha256 = photo.sha256
         if (fileName == null || sha256 == null) return false
-        makeThumbnails(listOf(mediaDir / fileName))
+        val thumbnailsFailed = makeThumbnails(listOf(mediaDir / fileName))
         val filled =
             db.withWriteTransaction {
                 val rows = db.mediaDao().found(row.id, fileName, sha256, photo.width, photo.height, photo.byteSize)
@@ -64,15 +64,16 @@ internal class MissingPhotoRecheck(
                 }
                 rows > 0
             }
-        if (filled) recordFound()
+        if (filled) recordFound(thumbnailsFailed)
         return filled
     }
 
-    private fun recordFound() {
+    private fun recordFound(thumbnailsFailed: Int) {
         val report = store.readReport() ?: return
         store.writeReport(
             report.copy(
                 photosFound = report.photosFound + 1,
+                thumbnailsFailed = report.thumbnailsFailed + thumbnailsFailed,
                 photosMissing = (report.photosMissing - 1).coerceAtLeast(0)
             )
         )

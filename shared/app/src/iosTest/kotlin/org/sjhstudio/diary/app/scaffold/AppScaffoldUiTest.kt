@@ -334,7 +334,7 @@ class AppScaffoldUiTest {
     private fun ComposeUiTest.labelLayouts(): List<TextLayoutResult> =
         onAllNodes(hasAnyAncestor(isSelectable()) and hasAnyText(), useUnmergedTree = true).fetchSemanticsNodes().map { node ->
             val results = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+            check(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) == true)
             results.single()
         }
 

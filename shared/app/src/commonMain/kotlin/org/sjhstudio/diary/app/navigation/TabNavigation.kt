@@ -22,6 +22,7 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.savedstate.serialization.SavedStateConfiguration
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 
@@ -31,6 +32,7 @@ private val START_TAB: TabScreen = HomeKey
 /** 하단 탭과 레일의 순서 */
 val TABS: List<TabScreen> = listOf(HomeKey, CalendarKey, InsightKey, SettingsKey)
 
+@OptIn(ExperimentalSerializationApi::class)
 private val BackStackConfiguration =
     SavedStateConfiguration {
         serializersModule = SerializersModule { polymorphic(NavKey::class) { subclassesOfSealed<Screen>() } }

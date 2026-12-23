@@ -8,7 +8,6 @@ kotlin {
         commonMain.dependencies {
             // 생체 인증과 폰 화면 잠금 확인(DeviceAuthenticator)
             implementation(projects.shared.core.platform)
-            implementation(libs.compose.ui.backhandler)
         }
         androidMain.dependencies {
             // 생체 인증 창이 FragmentActivity 위에 뜸

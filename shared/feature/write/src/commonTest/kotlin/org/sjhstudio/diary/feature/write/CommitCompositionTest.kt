@@ -1,5 +1,3 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
 import androidx.compose.ui.graphics.Color
@@ -16,29 +14,31 @@ import kotlin.test.assertNull
 
 // Gboard 한글은 낱말 전체를 조합 중으로 잡음. 서식 버튼은 조합을 먼저 확정해야 누른 뒤 글자부터 바뀜
 class CommitCompositionTest {
-    private fun composing(word: String) = RichTextState().apply {
-        input(TextFieldValue(word, TextRange(word.length), composition = TextRange(0, word.length)))
-    }
-
     @Test
-    fun committing_keeps_the_text_and_clears_the_composition() {
-        val state = composing("밑줄")
-
-        state.commitComposition()
-
-        assertEquals("밑줄", state.textFieldValue.text)
-        assertNull(state.composition)
+    fun committing_keeps_the_text_selection_and_style() {
+        val state = RichTextState().apply { setText("밑줄") }
+        val input = EditorInput(state)
+        val selection = state.selection
+        val style = SpanStyle(textDecoration = TextDecoration.Underline)
+        state.addSpanStyle(style)
+        input.commitComposition(TextRange(0, 2))
+        assertEquals("밑줄", input.field.text.toString())
+        assertEquals(selection, input.field.selection)
+        assertNull(input.field.composition)
+        assertEquals(TextDecoration.Underline, state.currentSpanStyle.textDecoration)
     }
 
     /** 밑줄을 켜고 조합 중에 끈 뒤 이어 쓰면 뒤 글자에는 밑줄이 없음 */
     @Test
     fun underline_turned_off_mid_word_stays_off_for_the_next_letters() {
-        val state = composing("")
+        val state = RichTextState()
+        val input = EditorInput(state, fixKeyboard = false)
         state.toggleStyle(SpanStyle(textDecoration = TextDecoration.Underline))
-        state.input(TextFieldValue("밑줄", TextRange(2), composition = TextRange(0, 2)))
+        input.apply(TextFieldValue("밑줄", TextRange(2), composition = TextRange(0, 2)))
 
+        input.commitComposition()
         state.toggleStyle(SpanStyle(textDecoration = TextDecoration.Underline))
-        state.input(TextFieldValue("밑줄 끝", TextRange(4), composition = TextRange(3, 4)))
+        input.apply(TextFieldValue("밑줄 끝", TextRange(4), composition = TextRange(3, 4)))
 
         assertFalse(state.currentSpanStyle.textDecoration?.contains(TextDecoration.Underline) == true)
     }
@@ -55,13 +55,14 @@ class CommitCompositionTest {
 
         state.restyle(add = red)
         listOf("ㅎ", "하", "한").forEach { compose(it, 0) }
+        input.commitComposition()
         state.restyle(add = blue + bold)
         listOf("한", "한ㅎ", "한하", "한한", "한하나").forEach { compose(it, 0) }
-        state.commitComposition()
-        state.removeSpanStyle(bold)
+        input.commitComposition()
+        state.restyle(remove = listOf(bold))
         listOf("한하나", "한하나ㄷ", "한하나두", "한하나둘").forEach { compose(it, 0) }
 
-        assertEquals("한하나둘", state.textFieldValue.text)
+        assertEquals("한하나둘", state.keyboardValue.text)
         assertEquals(listOf(Color.Red, Color.Blue, Color.Blue, Color.Blue), state.shown { it.color })
         assertEquals(listOf(null, FontWeight.Bold, FontWeight.Bold, null), state.shown { it.fontWeight })
     }

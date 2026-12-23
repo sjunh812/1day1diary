@@ -38,11 +38,12 @@ data class ReminderUiState(
     /** 켜 두었지만 기기 설정에서 막혀 오지 않는 알림. 없으면 null */
     val blocked: BlockedReminder?
         get() {
-            val writing = enabled && allowed?.writing == false
-            val streak = streakEnabled && allowed?.streak == false
+            val channels = allowed ?: return null
+            val writing = enabled && !channels.writing
+            val streak = streakEnabled && !channels.streak
             return when {
                 !writing && !streak -> null
-                allowed?.app == false || (writing && streak) -> BlockedReminder.ALL
+                !channels.app || (writing && streak) -> BlockedReminder.ALL
                 writing -> BlockedReminder.WRITING
                 else -> BlockedReminder.STREAK
             }

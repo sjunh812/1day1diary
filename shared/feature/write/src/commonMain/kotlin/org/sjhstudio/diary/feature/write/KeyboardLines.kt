@@ -1,5 +1,3 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
 import androidx.compose.runtime.getValue
@@ -16,7 +14,7 @@ import com.mohamedrejeb.richeditor.model.RichTextState
  */
 internal class KeyboardLines(private val state: RichTextState) {
     /** 입력칸이 든 글. 편집기가 글머리를 넣거나 빼면 다시 그릴 때까지 편집기의 글과 다름 */
-    var held: TextFieldValue by mutableStateOf(shown(state.textFieldValue))
+    var held: TextFieldValue by mutableStateOf(shown(state.keyboardValue))
         private set
 
     /** 입력칸에 넘길 값. 편집기의 글과 길이가 같음 */
@@ -37,8 +35,8 @@ internal class KeyboardLines(private val state: RichTextState) {
     fun receive(new: TextFieldValue): TextFieldValue {
         val old = held
         held = new
-        val place = Places(old, shown(state.textFieldValue))
-        val text = state.textFieldValue.text
+        val place = Places(old, shown(state.keyboardValue))
+        val text = state.keyboardValue.text
         if (new.text == old.text) {
             return new.copy(text, place.of(new.selection), new.composition?.let(place::of))
         }
@@ -77,7 +75,13 @@ internal class KeyboardLines(private val state: RichTextState) {
     private class Places(from: TextFieldValue, to: TextFieldValue) {
         private val caret = from.selection.min
         private val same = from.text.commonPrefixWith(to.text).length
-        private val moved = if (from.text == to.text) 0 else to.selection.min - caret
+        private val moved = if (from.text == to.text &&
+            (!from.selection.collapsed || !to.selection.collapsed)
+        ) {
+            0
+        } else {
+            to.selection.min - caret
+        }
 
         fun of(range: TextRange) = TextRange(of(range.start), of(range.end))
 

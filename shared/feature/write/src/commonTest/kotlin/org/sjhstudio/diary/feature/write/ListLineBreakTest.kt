@@ -1,14 +1,10 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import com.mohamedrejeb.richeditor.model.RichSpan
 import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import org.sjhstudio.diary.core.model.richtext.bodyToEditor
 import org.sjhstudio.diary.core.model.richtext.editorToBody
 
@@ -22,9 +18,12 @@ class ListLineBreakTest {
         state.loadBody(bodyToEditor(editorToBody(state.toHtml())), caret, writing = true)
     }
 
-    private fun linked(state: RichTextState): Boolean = state.richParagraphList.all { paragraph ->
-        fun walk(span: RichSpan): Boolean = span.paragraph === paragraph && span.children.all(::walk)
-        paragraph.children.all(::walk)
+    /** 다시 저장하고 열어도 각 문단의 글과 서식이 그대로임 */
+    private fun assertReopens(state: RichTextState) {
+        val saved = editorToBody(state.toHtml())
+        val copy = RichTextState().apply { loadBody(bodyToEditor(saved), -1, writing = false) }
+        assertEquals(state.toText(), copy.toText())
+        assertEquals(saved, editorToBody(copy.toHtml()))
     }
 
     /** 목록 칸 "오늘은"의 "은"을 고르고 두 줄을 붙여넣은 뒤 저장하고 다시 엶 */
@@ -33,12 +32,26 @@ class ListLineBreakTest {
         state.loadBody(bodyToEditor("<ul><li>오늘은</li></ul><p>비가 왔다</p>"), 6, writing = true)
         val input = EditorInput(state, fixKeyboard = false) {}
         state.selection = TextRange(4, 5)
-        state.pendingClipboardHtml = "가<br><b>나다</b>라"
-        state.pendingClipboardPlainText = "가\n나다라"
+        input.clipboard.preparePaste(ClipboardText("가\n나다라", "가<br><b>나다</b>라"))
         val text = input.draw(state).text
         input.apply(TextFieldValue(text.substring(0, 4) + "가\n나다라" + text.substring(5), TextRange(9)))
         reopen(state)
         return state to input
+    }
+
+    @Test
+    fun pastedLinesHaveBulletsBeforeAndAfterSaving() {
+        val state = RichTextState().apply { setHtml("<ul><li>today</li></ul>") }
+        val input = EditorInput(state)
+        val at = state.annotatedString.text.indexOf('y')
+        state.selection = TextRange(at)
+        input.clipboard.preparePaste(ClipboardText("aa\nbb", "<b>aa<br>bb</b>"))
+        val text = input.draw(state).text
+        input.apply(TextFieldValue(text.replaceRange(at, at, "aa\nbb"), TextRange(at + 5)))
+        assertEquals("• todaaa\n• bby", state.toText())
+        assertEquals("<ul><li>toda<b>aa</b></li><li><b>bb</b>y</li></ul>", editorToBody(state.toHtml()))
+        assertEquals(state.annotatedString.text.indexOf('y'), state.selection.end)
+        assertReopens(state)
     }
 
     @Test
@@ -47,7 +60,7 @@ class ListLineBreakTest {
         val before = input.draw(state)
         // 조합 중인 줄바꿈이 다음 칸의 표시 자리에 들어옴(무작위 시험이 찾은 입력)
         input.apply(TextFieldValue(before.text.substring(0, 6) + "\n" + before.text.substring(7), TextRange(7), TextRange(6, 7)))
-        assertTrue(linked(state))
+        assertReopens(state)
     }
 
     @Test
@@ -62,7 +75,7 @@ class ListLineBreakTest {
         input.apply(before.copy(selection = TextRange(at)))
         input.apply(TextFieldValue(before.text.substring(0, at) + "\n" + before.text.substring(at), TextRange(at + 1)))
 
-        assertTrue(linked(state))
+        assertReopens(state)
         assertEquals(listOf("• 오늘가", "• 나", "• 다라", "비가 왔다"), state.toText().lines())
     }
 
@@ -90,7 +103,7 @@ class ListLineBreakTest {
 
                     val letters = state.annotatedString.text.filter { it.isLetter() }
                     assertEquals(before.text.filter { it.isLetter() }, letters, "$body $at")
-                    assertTrue(linked(state))
+                    assertReopens(state)
                     at++
                 }
             }
@@ -117,7 +130,8 @@ class ListLineBreakTest {
             val body = "<ul><li>가</li></ul>$below"
             for (fixKeyboard in listOf(false, true)) {
                 fun opened() = RichTextState().apply { loadBody(bodyToEditor(body), 0, writing = false) }
-                val bullet = opened().richParagraphList[1].type.startRichSpan.textRange
+                val start = opened().annotatedString.paragraphStyles[1].start
+                val bullet = TextRange(start, start + "• ".length)
                 for (at in bullet.min..bullet.max) {
                     val state = opened()
                     val input = EditorInput(state, fixKeyboard) { it() }
@@ -126,7 +140,7 @@ class ListLineBreakTest {
                     input.type(state, "\n다라")
 
                     assertEquals(lines.toMutableList().apply { set(1, "다라") }, state.toText().lines(), "$body $at $fixKeyboard")
-                    assertTrue(linked(state))
+                    assertReopens(state)
                 }
             }
         }
@@ -137,11 +151,11 @@ class ListLineBreakTest {
     fun letters_typed_at_any_caret_position_are_all_kept() {
         for (body in listOf("<p>앞</p><ul><li>첫째</li><li></li><li>둘째</li></ul>", "<ul><li></li><li><b>둘</b>째</li></ul><p>끝</p>")) {
             for (fixKeyboard in listOf(false, true)) {
-                val length = RichTextState().apply { loadBody(bodyToEditor(body), 0, writing = false) }.textFieldValue.text.length
+                val length = RichTextState().apply { loadBody(bodyToEditor(body), 0, writing = false) }.keyboardValue.text.length
                 for (at in 0..length) {
                     val state = RichTextState().apply { loadBody(bodyToEditor(body), 0, writing = false) }
                     val input = EditorInput(state, fixKeyboard) { it() }
-                    val before = state.textFieldValue.text.filter { it.isLetter() }
+                    val before = state.keyboardValue.text.filter { it.isLetter() }
                     input.apply(input.draw(state).copy(selection = TextRange(at)))
                     input.type(state, "xyz")
 
@@ -159,8 +173,8 @@ class ListLineBreakTest {
         for ((at, expected) in listOf(1 to "앞 줄 • ", 2 to "앞줄  • ")) {
             val state = RichTextState()
             repeat(2) { state.loadBody("<p>앞줄</p><ul><li></li></ul>", at, writing = true) }
-            val text = state.textFieldValue.text
-            state.input(TextFieldValue(text.substring(0, at) + "\n" + text.substring(at), TextRange(at + 1)))
+            val text = state.keyboardValue.text
+            state.applyKeyboardValue(TextFieldValue(text.substring(0, at) + "\n" + text.substring(at), TextRange(at + 1)))
 
             assertEquals(expected, state.annotatedString.text)
             assertEquals(at + 1, state.selection.min)
@@ -186,7 +200,7 @@ class ListLineBreakTest {
             val saved = editorToBody(first.toHtml())
             val second = RichTextState().apply { loadBody(bodyToEditor(saved), -1, writing = false) }
             assertEquals(saved, editorToBody(second.toHtml()), body)
-            assertTrue(linked(second), body)
+            assertReopens(second)
         }
         // 색은 줄을 넘어 다음 글자로 번지지 않음
         val colored = RichTextState().apply {

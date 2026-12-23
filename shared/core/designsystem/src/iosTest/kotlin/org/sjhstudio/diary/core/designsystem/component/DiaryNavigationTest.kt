@@ -177,7 +177,7 @@ class DiaryNavigationTest {
     private fun ComposeUiTest.layouts(): List<TextLayoutResult> =
         onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes().map { node ->
             val results = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+            check(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) == true)
             results.single()
         }
 

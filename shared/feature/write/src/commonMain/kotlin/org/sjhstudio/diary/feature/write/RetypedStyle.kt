@@ -1,5 +1,3 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
 import androidx.compose.ui.text.SpanStyle
@@ -21,7 +19,7 @@ internal class RetypedStyle(private val state: RichTextState) {
     val isWaiting get() = step != null
 
     fun change(new: TextFieldValue) {
-        val old = state.textFieldValue
+        val old = state.keyboardValue
         val typed = typed(old, new)
         val last = step
         step = when {
@@ -44,8 +42,8 @@ internal class RetypedStyle(private val state: RichTextState) {
     }
 
     private fun pass(old: TextFieldValue, new: TextFieldValue, next: SpanStyle): Step? {
-        state.input(new)
-        return if (isPick(old, state.textFieldValue)) Step.Picked(state.selection, next) else null
+        state.applyKeyboardValue(new)
+        return if (isPick(old, state.keyboardValue)) Step.Picked(state.selection, next) else null
     }
 
     private fun remove(old: TextFieldValue, new: TextFieldValue, next: SpanStyle): Step {
@@ -53,7 +51,7 @@ internal class RetypedStyle(private val state: RichTextState) {
         val kept = old.text.substring(start, end - 1)
         val keptStyle = state.getSpanStyle(TextRange(start, start + 1))
         val syllable = state.getSpanStyle(TextRange(end - 1, end))
-        state.input(new)
+        state.applyKeyboardValue(new)
         return if (kept.isEmpty()) wait(syllable, next) else Step.Removed(kept, keptStyle, syllable, next)
     }
 
@@ -82,8 +80,8 @@ internal class RetypedStyle(private val state: RichTextState) {
 
     /** 하드웨어 키보드는 고른 음절을 지우지 않고 바로 바꿈. 같은 음절로 확정하면 글이 그대로임 */
     private fun replace(old: TextFieldValue, new: TextFieldValue, next: SpanStyle): Step? {
-        state.input(new)
-        val now = state.textFieldValue
+        state.applyKeyboardValue(new)
+        val now = state.keyboardValue
         if (now.text != old.text || now.selection == TextRange(old.selection.max)) state.typeWith(next)
         return null
     }
@@ -92,7 +90,7 @@ internal class RetypedStyle(private val state: RichTextState) {
     private fun insert(new: TextFieldValue, end: Int, style: SpanStyle) {
         state.typeWith(style)
         val rest = new.text.substring(new.selection.max)
-        state.input(TextFieldValue(new.text.substring(0, end) + rest, TextRange(end)))
+        state.applyKeyboardValue(TextFieldValue(new.text.substring(0, end) + rest, TextRange(end)))
     }
 
     /** [next]는 새로 시작하는 글자의 서식 */

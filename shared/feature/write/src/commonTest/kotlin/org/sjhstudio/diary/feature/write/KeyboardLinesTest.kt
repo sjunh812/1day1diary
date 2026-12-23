@@ -1,5 +1,3 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
 import androidx.compose.ui.text.TextRange
@@ -18,7 +16,7 @@ class KeyboardLinesTest {
         var held = input.draw(state)
             private set
 
-        val shown get() = input.shown(state.textFieldValue)
+        val shown get() = input.shown(state.keyboardValue)
         val result get() = "${state.toHtml()} ${state.selection}"
 
         fun draw() {
@@ -151,16 +149,16 @@ class KeyboardLinesTest {
         val direct = RichTextState().apply { setHtml(body) }
         val caret = random.nextInt(field.held.text.length + 1)
         field.pick(TextRange(caret))
-        direct.input(direct.textFieldValue.copy(selection = TextRange(caret)))
+        direct.applyKeyboardValue(direct.keyboardValue.copy(selection = TextRange(caret)))
         field.draw()
         for (key in keys) {
             field.press(listOf(key)) { true }
-            val value = direct.textFieldValue
+            val value = direct.keyboardValue
             val at = value.selection.min
             val start = if (key == DELETE) (at - 1).coerceAtLeast(0) else at
             val text = if (key == DELETE) "" else LETTERS[key]
             if (key != DELETE || at > 0) {
-                direct.input(TextFieldValue(value.text.replaceRange(start, at, text), TextRange(start + text.length)))
+                direct.applyKeyboardValue(TextFieldValue(value.text.replaceRange(start, at, text), TextRange(start + text.length)))
             }
             assertEquals("${direct.toHtml()} ${direct.selection}", field.result, "$seed: $body $caret $keys")
         }

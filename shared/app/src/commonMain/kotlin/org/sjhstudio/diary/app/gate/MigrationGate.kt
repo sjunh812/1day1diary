@@ -12,14 +12,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.diaryToastBottom
@@ -43,7 +42,6 @@ import org.sjhstudio.diary.feature.migration.rememberMigrationActions
  * 실패 화면에서는 예전 일기 보기(읽기 전용), 원본 내보내기, 문의하기 가능
  * 잠금이 켜져 있으면 이 관문은 잠금 관문 안쪽에 놓임
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun MigrationGate(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val viewModel = koinViewModel<MigrationViewModel>()
@@ -62,7 +60,7 @@ fun MigrationGate(modifier: Modifier = Modifier, content: @Composable () -> Unit
             content()
         } else if (reading && state is MigrationUiState.Failed) {
             FirstScreenShown()
-            BackHandler { reading = false }
+            DiaryBackHandler { reading = false }
             val reader = koinViewModel<LegacyReaderViewModel>()
             val readerState by reader.state.collectAsStateWithLifecycle()
             LegacyReaderScreen(

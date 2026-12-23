@@ -37,6 +37,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.DiaryFont
+import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.ui.loadFailedRetryLabel
 import org.sjhstudio.diary.feature.settings.resources.Res
 import org.sjhstudio.diary.feature.settings.resources.licenses_group_data
@@ -81,7 +82,7 @@ fun LicensesScreen(
                 DiarySettingsHeader(stringResource(Res.string.licenses_group_data))
                 DiarySettingsRow(
                     stringResource(Res.string.licenses_weather_source),
-                    onClick = { runCatching { uri.openUri(MET_LICENSE_URL) } },
+                    onClick = { quietly { uri.openUri(MET_LICENSE_URL) } },
                     description = stringResource(Res.string.licenses_weather_license)
                 )
             }

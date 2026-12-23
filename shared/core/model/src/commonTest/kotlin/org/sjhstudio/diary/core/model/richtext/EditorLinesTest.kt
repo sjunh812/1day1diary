@@ -24,6 +24,30 @@ class EditorLinesTest {
     fun lists_stay_as_blocks() = assertEquals("<p>a</p><ul><li>x</li></ul><p>b</p>", editorToBody("<p>a</p><ul><li>x</li></ul><p>b</p>"))
 
     @Test
+    fun an_empty_list_item_stays_one_item() {
+        val saved = "<ul><li>a</li><li></li><li>b</li></ul>"
+        assertEquals(saved, editorToBody("<ul><li>a</li><li><br></li><li>b</li></ul>"))
+        assertEquals(saved, bodyToEditor(saved))
+        assertEquals("<ul><li>a</li><li></li></ul>", bodyToEditor("<ul><li>a<br></li></ul>"))
+    }
+
+    @Test
+    fun an_empty_parent_does_not_add_a_line_before_its_children() {
+        val nested = "<ul><li><ul><li><b>안쪽</b></li></ul></li><li>다음</li></ul>"
+        val fromEditor = "<ul><li><br><ul><li><b>안쪽</b></li></ul></li><li>다음</li></ul>"
+        assertEquals(nested, editorToBody(fromEditor))
+        assertEquals(nested, editorToBody(bodyToEditor(nested)))
+    }
+
+    @Test
+    fun breaks_with_text_or_another_break_stay() {
+        for (item in listOf("앞<br>", "<br>뒤", "<br><br>")) {
+            val html = "<ul><li>$item<ul><li>안쪽</li></ul></li></ul>"
+            assertEquals(html, editorToBody(html))
+        }
+    }
+
+    @Test
     fun saved_body_opens_as_lines() {
         assertEquals("<p>a</p><p>b</p>", bodyToEditor("<p>a<br>b</p>"))
         assertEquals("<p>a</p><p></p><p>b</p>", bodyToEditor("<p>a</p><p>b</p>"))

@@ -2,7 +2,7 @@ package org.sjhstudio.diary.core.backup
 
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -764,7 +764,7 @@ class BackupFailureTest {
 
         override suspend fun startResumable(meta: NewFile, size: Long): UploadSession {
             if (meta.props[DriveLayout.KEY_KIND] != DriveLayout.KIND_PHOTO) return real.startResumable(meta, size)
-            starts.incrementAndFetch()
+            starts += 1
             yield()
             throw DriveErrorMapper.map(403, "storageQuotaExceeded")
         }

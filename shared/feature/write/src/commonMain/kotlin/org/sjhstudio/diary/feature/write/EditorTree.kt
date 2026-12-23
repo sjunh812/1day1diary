@@ -1,115 +1,78 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
 import androidx.compose.ui.text.SpanStyle
-import com.mohamedrejeb.richeditor.model.RichSpan
-import com.mohamedrejeb.richeditor.model.RichSpanStyle
+import androidx.compose.ui.text.TextRange
+import com.mohamedrejeb.richeditor.annotation.ExperimentalRichTextApi
 import com.mohamedrejeb.richeditor.model.RichTextState
-import com.mohamedrejeb.richeditor.paragraph.type.DefaultParagraph
-import com.mohamedrejeb.richeditor.paragraph.type.OrderedList
-import com.mohamedrejeb.richeditor.paragraph.type.ParagraphType.Companion.startText
-import com.mohamedrejeb.richeditor.utils.customMerge
-import com.mohamedrejeb.richeditor.utils.diff
-import com.mohamedrejeb.richeditor.utils.isSpecifiedFieldsEquals
-import com.mohamedrejeb.richeditor.utils.unmerge
 
-/**
- * 도구로 서식을 바꿈. [add]가 있으면 같은 종류의 서식을 [add]로 바꾸고, 없으면 [remove]를 풂
- * 고른 글이 있으면 그 글에, 없으면 다음에 칠 글자에 적용
- * 서식 하나를 풀 때마다 되돌리기가 하나씩 쌓여, 고른 글에 있는 서식만 풂
- * 조합 중인 글자는 먼저 확정해 고른 서식이 되돌아가지 않게 함
- */
+/** 글머리에서 줄을 바꿀 때는 기호 뒤에서 나누고, 빈 줄이면 목록만 끝냄 */
+internal fun RichTextState.breakBullet(index: Int): Boolean {
+    val line = lineAt(index)
+    val body = line.body
+    if (!line.isItem || index > body.min) return false
+    selection = TextRange(body.min)
+    if (body.collapsed) removeUnorderedList() else addTextAtIndex(body.min, "\n")
+    return true
+}
+
+/** 선택한 글의 서식을 바꾸거나, 커서만 있으면 다음 글자의 서식을 지정 */
 internal fun RichTextState.restyle(remove: List<SpanStyle> = emptyList(), add: SpanStyle? = null) {
-    commitComposition()
     val range = selection
     if (range.collapsed) {
-        typeWith(remove.fold(currentSpanStyle) { style, removed -> style.unmerge(removed) }.customMerge(add))
-        return
-    }
-    if (add != null) {
-        addSpanStyle(add, range)
-        normalize()
-        return
-    }
-    val worn = annotatedString.spanStyles.filter { it.start < range.max && it.end > range.min }
-    for (removed in remove.filter { style -> worn.any { it.item.isSpecifiedFieldsEquals(style) } }) {
-        removeSpanStyle(removed, range)
-        normalize()
+        val before = currentSpanStyle
+        val after = remove.fold(before) { current, style -> current.without(style) }
+        typeWith(after.merge(add))
+    } else {
+        styleSelection(range, remove, add)
     }
 }
 
-/** 켜져 있으면 끄고 꺼져 있으면 켬 */
-internal fun RichTextState.toggleStyle(style: SpanStyle) =
-    if (currentSpanStyle.isSpecifiedFieldsEquals(style)) restyle(remove = listOf(style)) else restyle(add = style)
-
-/** 다음에 칠 글자의 서식을 [style]로 맞춤 */
-internal fun RichTextState.typeWith(style: SpanStyle) {
-    if (currentSpanStyle == style) return
-    // 앞서 고른 서식을 비워야 커서 앞 글자의 서식과 정확히 견줌
-    selection = selection
-    removeSpanStyle(currentSpanStyle.diff(style))
-    addSpanStyle(style)
-}
-
-/** 라이브러리가 바꾼 문단을 이 앱의 모양으로 맞춤. 번호 목록은 글자 줄로, 겹친 서식은 한 겹으로 */
-internal fun RichTextState.normalize() {
-    val numbered = flattenOrderedLists()
-    val nested = flattenSpans()
-    if (!numbered && !nested) return
-    val picked = currentSpanStyle
-    // 글은 같고 문단 모양만 바뀌어 같은 선택을 다시 넣어 다시 그림
-    selection = selection
-    typeWith(picked)
-}
-
-/**
- * 번호 목록을 글자 줄로 풂. 줄 맨 앞에 `1. `을 치거나 번호 목록을 붙여넣으면 라이브러리가 번호 목록을 만듦
- * 이 앱의 형식에는 번호 목록이 없어(contracts/rich-text-html.md) 그 자리에서 `1. 글`로 두고, 줄을 바꿔도 다음 번호가 붙지 않음
- * 앞 글자가 문단의 글로 옮겨질 뿐 보이는 글과 길이는 같아 커서가 그대로임
- */
-private fun RichTextState.flattenOrderedLists(): Boolean {
-    val numbered = richParagraphList.filter { it.type is OrderedList }
-    for (paragraph in numbered) {
-        val marker = paragraph.type.startText
-        paragraph.type = DefaultParagraph()
-        val first = paragraph.children.firstOrNull()
-        if (first == null) {
-            paragraph.children.add(RichSpan(paragraph = paragraph, text = marker))
-        } else {
-            first.text = marker + first.text
+@OptIn(ExperimentalRichTextApi::class)
+private fun RichTextState.styleSelection(range: TextRange, remove: List<SpanStyle>, add: SpanStyle?) {
+    history.group {
+        for (part in styleRuns(range)) {
+            val before = getSpanStyle(part)
+            val after = remove.fold(before) { current, style -> current.without(style) }.merge(add)
+            applyStyle(part, after)
         }
     }
-    return numbered.isNotEmpty()
 }
 
-/**
- * 글자 안에 겹친 서식을 한 겹으로 폄
- * 라이브러리는 겹친 글의 서식을 풀거나 바꿔 넣을 때 뒤따르는 글자의 자리와 서식을 섞음
- */
-private fun RichTextState.flattenSpans(): Boolean {
-    val nested = richParagraphList.filter { paragraph -> paragraph.children.any { it.children.isNotEmpty() } }
-    for (paragraph in nested) {
-        val flat = mutableListOf<RichSpan>()
-        paragraph.children.forEach { it.collectTo(flat) }
-        paragraph.children.clear()
-        paragraph.children.addAll(flat)
-    }
-    return nested.isNotEmpty()
+/** 서식이 바뀌는 자리에서 끊어 옆 글자에 서식이 겹치지 않게 함 */
+internal fun RichTextState.styleRuns(range: TextRange): List<TextRange> {
+    val edges = annotatedString.spanStyles.flatMap { listOf(it.start, it.end) }
+        .filter { it > range.min && it < range.max }.distinct().sorted()
+    return (listOf(range.min) + edges + range.max).zipWithNext { start, end -> TextRange(start, end) }
 }
 
-private fun RichSpan.collectTo(flat: MutableList<RichSpan>) {
-    val style = fullSpanStyle
-    val rich = fullStyle
-    val inner = children.toList()
-    val last = flat.lastOrNull()
-    val joins = last != null && last.spanStyle == style && last.richSpanStyle is RichSpanStyle.Default && rich is RichSpanStyle.Default
-    when {
-        joins -> last.text += text
+internal fun RichTextState.applyStyle(part: TextRange, style: SpanStyle) {
+    val before = getSpanStyle(part)
+    if (before == style) return
+    if (before != SpanStyle()) removeSpanStyle(before, part)
+    addSpanStyle(style, part)
+}
 
-        text.isNotEmpty() || inner.isEmpty() ->
-            flat +=
-                RichSpan(paragraph = paragraph, text = text, textRange = textRange, spanStyle = style, richSpanStyle = rich)
-    }
-    inner.forEach { it.collectTo(flat) }
+internal fun RichTextState.toggleStyle(style: SpanStyle) =
+    if (currentSpanStyle.matches(style)) restyle(remove = listOf(style)) else restyle(add = style)
+
+private fun SpanStyle.matches(style: SpanStyle): Boolean = merge(style) == this
+
+private fun SpanStyle.without(style: SpanStyle): SpanStyle {
+    val empty = SpanStyle()
+    return copy(
+        color = if (color == style.color) empty.color else color,
+        background = if (background == style.background) empty.background else background,
+        fontWeight = if (fontWeight == style.fontWeight) null else fontWeight,
+        textDecoration = if (textDecoration == style.textDecoration) null else textDecoration
+    )
+}
+
+internal fun RichTextState.typeWith(style: SpanStyle) {
+    if (currentSpanStyle == style) return
+    // 도구로 고른 서식을 먼저 비운 뒤 커서 앞 글자의 서식도 풀어야 기본색으로 돌아감
+    clearSpanStyles()
+    val base = getSpanStyle(selection)
+    addSpanStyle(base)
+    clearSpanStyles()
+    addSpanStyle(style)
 }

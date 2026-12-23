@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -11,6 +12,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
@@ -46,6 +48,7 @@ import org.sjhstudio.diary.core.testing.InMemoryDataStore
 import org.sjhstudio.diary.core.testing.TestClock
 
 // 받은 배지는 줄지 않고, 업데이트 첫 세기·복원은 조건을 채운 날로 조용히 적음
+@OptIn(ExperimentalCoroutinesApi::class)
 class BadgeRepositoryTest {
     private val today = LocalDate(2026, 12, 13)
     private val clock = TestClock(today.atStartOfDayIn(TimeZone.UTC) + 12.hours)
@@ -379,7 +382,7 @@ class BadgeRepositoryTest {
     fun a_restore_that_fails_partway_counts_what_arrived_quietly() = runTest {
         val repo = repo()
         repo.recount()
-        runCatching {
+        assertFailsWith<IllegalStateException> {
             repo.restoring {
                 write(30)
                 error("복원 끊김")

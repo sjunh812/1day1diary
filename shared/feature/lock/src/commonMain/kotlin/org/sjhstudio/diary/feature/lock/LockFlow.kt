@@ -9,13 +9,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryPinDotsState
 import org.sjhstudio.diary.core.designsystem.resources.Res as DsRes
 import org.sjhstudio.diary.core.designsystem.resources.ds_close
@@ -41,7 +40,6 @@ import org.sjhstudio.diary.feature.lock.resources.lock_turned_off
  * [withoutRelock]: 폰 잠금 확인으로 앱이 잠깐 가려지는 동안 다시 잠그지 않게 감쌈
  * [authenticator]: 시험에서 시스템 인증 창 대신 대역을 넣는 자리
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun LockFlow(
     needsNewPin: Boolean,
@@ -130,7 +128,7 @@ fun LockFlow(
 
     if (resetting) {
         val back = { if (!setup.back()) onCancelReset() }
-        BackHandler(onBack = back)
+        DiaryBackHandler(onBack = back)
         // 휴대폰 잠금으로 확인한 뒤에만 오는 화면
         PinSetupScreen(
             setupState,

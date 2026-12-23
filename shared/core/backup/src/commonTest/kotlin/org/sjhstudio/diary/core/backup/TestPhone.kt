@@ -4,7 +4,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room3.Room
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -270,17 +270,17 @@ internal class CountingDrive(private val real: DriveApi) : DriveApi by real {
         get() = lists + downloads
 
     override suspend fun list(query: DriveQuery, pageToken: String?): DrivePage {
-        listCalls.incrementAndFetch()
+        listCalls += 1
         return real.list(query, pageToken)
     }
 
     override suspend fun get(fileId: String): DriveFile {
-        listCalls.incrementAndFetch()
+        listCalls += 1
         return real.get(fileId)
     }
 
     override suspend fun download(fileId: String, to: Path): Long {
-        downloadCalls.incrementAndFetch()
+        downloadCalls += 1
         return real.download(fileId, to)
     }
 }

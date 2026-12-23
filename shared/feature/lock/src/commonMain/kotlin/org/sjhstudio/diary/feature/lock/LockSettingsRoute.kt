@@ -7,13 +7,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryPinDotsState
 import org.sjhstudio.diary.feature.lock.resources.Res
@@ -26,7 +25,6 @@ import org.sjhstudio.diary.feature.lock.resources.lock_confirm_title
  * 바꾸기: 지금 비밀번호 → 새 비밀번호 두 번
  * 지금 비밀번호를 잊어버렸으면 앱 잠금 화면의 "비밀번호를 잊어버렸어요"로 다시 정함
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun LockSettingsRoute(onBack: () -> Unit) {
     val authenticator = rememberDeviceAuthenticator()
@@ -110,7 +108,7 @@ fun LockSettingsRoute(onBack: () -> Unit) {
 
             SettingsStep.ConfirmToDisable, SettingsStep.ConfirmToChange -> {
                 val back = { step = SettingsStep.Main }
-                BackHandler(onBack = back)
+                DiaryBackHandler(onBack = back)
                 LockScreen(
                     state = confirmState,
                     showBiometric = false,
@@ -126,7 +124,7 @@ fun LockSettingsRoute(onBack: () -> Unit) {
 
             SettingsStep.NewPin -> {
                 val back = { if (!setup.back()) step = SettingsStep.Main }
-                BackHandler(onBack = back)
+                DiaryBackHandler(onBack = back)
                 PinSetupScreen(
                     setupState,
                     onDigit = setup::onDigit,

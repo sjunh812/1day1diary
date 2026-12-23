@@ -46,9 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -165,6 +163,7 @@ import org.sjhstudio.diary.app.resources.write_draft_kept
 import org.sjhstudio.diary.app.resources.write_failed
 import org.sjhstudio.diary.app.resources.write_new
 import org.sjhstudio.diary.app.settings.settingsEntries
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyArea
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyState
@@ -697,7 +696,6 @@ private fun SearchKey.toFilter() = SearchFilter(
     period = if (from != null && to != null) DateRange(LocalDate.parse(from), LocalDate.parse(to)) else null
 )
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun Content(
     shell: ShellActions,
@@ -949,7 +947,7 @@ private fun Content(
             }
         )
     // 다른 탭 첫 화면에서 뒤로 가면 홈으로
-    BackHandler(enabled = nav.backGoesHome, onBack = pop)
+    DiaryBackHandler(enabled = nav.backGoesHome, onBack = pop)
     // 가로 화면의 옆 내비게이션 바·카메라 자리는 여기서 한 번 비움. 레일과 화면이 그 밑에 깔리지 않게
     Box(
         modifier

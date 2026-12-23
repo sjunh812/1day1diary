@@ -37,6 +37,7 @@ import org.sjhstudio.diary.core.model.MigrationState
 import org.sjhstudio.diary.core.model.MigrationStep
 import org.sjhstudio.diary.core.model.currentDate
 import org.sjhstudio.diary.core.model.orElseOnFailure
+import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.platform.AnalyticsEvents
 
 /**
@@ -806,10 +807,10 @@ class MigrationRunner(
         fun fail(step: MigrationStep, kind: MigrationFailureKind, attempt: Int, neededBytes: Long? = null): MigrationResult.Failed {
             // 임시 DB만 지움
             // 사본(legacy-snapshot)과 옮긴 사진(media)은 남김
-            runCatching { files.deleteDatabase(paths.newDatabase) }
+            quietly { files.deleteDatabase(paths.newDatabase) }
             // 공간이 꽉 차면 실패 기록도 못 씀
             // 기록이 없어도 실패는 화면까지 감
-            runCatching {
+            quietly {
                 store.writeState(
                     MigrationState(
                         step = MigrationStep.FAILED,

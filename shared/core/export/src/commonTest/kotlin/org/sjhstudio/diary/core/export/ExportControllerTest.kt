@@ -12,6 +12,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -45,6 +46,7 @@ import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.LongWork
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ExportControllerTest {
     private val database = Room.inMemoryDatabaseBuilder(DiaryDatabaseConstructor::initialize).configured().build()
     private val fileSystem = FakeFileSystem()

@@ -33,7 +33,7 @@ class DiaryTopBarTest {
         }
         val node = onNodeWithText(title, useUnmergedTree = true)
         val layouts = mutableListOf<TextLayoutResult>()
-        node.fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        check(node.fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts) == true)
         // iOS는 말줄임된 줄도 아니라고 답해 글의 폭과 칸을 견줌
         assertTrue(layouts.single().run { multiParagraph.intrinsics.maxIntrinsicWidth <= size.width + 1f }, "$title 잘림")
         if (action != null) {

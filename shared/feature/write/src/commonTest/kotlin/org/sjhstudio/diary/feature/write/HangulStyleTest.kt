@@ -1,5 +1,3 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
 import androidx.compose.ui.graphics.Color
@@ -50,8 +48,7 @@ class HangulStyleTest {
 
         /** 편집기는 클립보드를 읽을 때 서식 있는 글을 들고 있다가 이어서 들어온 같은 글에 입힘 */
         fun paste(html: String, text: String) {
-            state.pendingClipboardHtml = html
-            state.pendingClipboardPlainText = text
+            input.clipboard.preparePaste(ClipboardText(text, html))
             type(text)
         }
 
@@ -82,7 +79,7 @@ class HangulStyleTest {
         /** 앞 글자([before])와 쓰던 음절을 골라 지우고, 앞 글자와 [syllables]를 차례로 다시 넣음 */
         fun recompose(syllables: String, before: String = letterBefore()) = key { swap(syllables, before) }
 
-        private fun letterBefore() = state.textFieldValue.text.take(state.selection.min - 1).takeLast(1)
+        private fun letterBefore() = input.draw(state).text.take(state.selection.min - 1).takeLast(1)
 
         private fun swap(syllables: String, before: String = letterBefore()) {
             val caret = state.selection.min

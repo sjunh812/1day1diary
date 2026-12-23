@@ -3746,3 +3746,13 @@ iPhone에서 스크롤한 뒤 상단 바에 완전히 가려진 백업 버튼과
 - 처리방침은 2.8.1을 기다리지 않고 2026년 12월 23일에 공고하고 시행한다. 현재 설정 집계는 2.8.1부터라고 적는다.
 - 처리방침에 빠져 있던 항목도 적는다. 2.8.0도 설정을 바꾸면 바뀐 값(앱 잠금과 생체인증 사용 여부, 다시 잠그는 시간 포함)과 잠금 해제·백업·복원·이전의 결과를 통계로 보낸다. 오류 기록에는 오류 종류, 그 전에 연 화면, 이전 단계가 들어간다. 일기 내용과 비밀번호는 들어가지 않는다.
 - 저장 뒤 전면 광고에 "앱을 1분 넘게 쓰면"이라는 조건은 더하지 않는다. 전면 광고는 비슷한 앱의 낮은 평점에서 가장 흔한 까닭이다.
+
+## 2026-12-23 편집기와 이미지 라이브러리의 버전 조정
+
+- [Coil 3.7.0](https://github.com/coil-kt/coil/releases/tag/3.7.0)을 쓰려면 Kotlin 2.5가 필요하다. 함께 올려 iOS에서 이미지 라이브러리와 Compose가 같은 Skiko를 쓰게 했다.
+- Android에서는 기존 D8이 새 Kotlin 메타데이터를 변환하지 못했다. [AGP 9.5.3](https://developer.android.com/build/releases/agp-9-5-0-release-notes)으로 올리고 위치 라이브러리도 21.4.0으로 맞췄다. 앱의 최소 지원 버전과 위치를 요청하는 시점은 그대로다.
+- [서식 편집기 1.3.0](https://github.com/MohamedRejeb/compose-rich-editor/releases/tag/v1.3.0)에서는 입력칸이 조합 중인 글자를 관리한다. 편집기의 공개 API로 글과 서식을 바꾸고, 복사하거나 잘라낼 때는 선택한 글과 서식을 함께 보낸다. 번호 목록은 번호까지 글자로 남긴다. 빈 목록 칸을 표시하려고 편집기가 넣은 `<br>`은 저장 전에 빼서 다시 열 때마다 빈 줄이 늘지 않게 한다. 목록에 여러 줄을 붙여넣으면 저장한 뒤 다시 열 때와 같이 줄마다 글머리표가 붙는다.
+- [뒤로 가기](https://developer.android.com/jetpack/androidx/releases/navigationevent)는 동작이 끝났을 때만 처리한다. 글자색을 고르다 뒤로 가면 색상 팔레트를 먼저 닫고 쓰던 일기는 그대로 둔다.
+- [Kotlin의 반환값 검사](https://kotlinlang.org/docs/unused-return-value-checker.html)로 사진을 다시 찾을 때 썸네일을 만들지 못한 수가 빠지는 걸 발견했다. 원본을 찾은 장수와 썸네일 생성 실패 건수를 이전 보고서에 따로 남긴다.
+- CI의 Linux 작업은 Android 호스트 시험만 실행한다. iOS 시험은 macOS 작업에서 실행하고 Kotlin/Native가 쓰는 스레드 수를 러너의 논리 코어 수에 맞춘다. Android 검사 뒤에 iOS까지 빌드할 때 JVM 코드 캐시가 가득 차서 컴파일 최적화가 멈췄다. Gradle JVM의 코드 캐시 한도를 512MB로 늘렸다.
+- 앱과 화면 시험에 App Intent가 없어도 Xcode가 두 대상에서 단축어 메타데이터를 추출했다. 두 대상 모두 [Swift Build의 추출 설정](https://github.com/swiftlang/swift-build/blob/main/Sources/SWBApplePlatform/AppIntentsMetadataTaskProducer.swift)에 따라 이 단계를 뺐다. App Intent를 처음 등록할 때 `iosApp/project.yml`에서 `LM_SKIP_METADATA_EXTRACTION`을 지운다.

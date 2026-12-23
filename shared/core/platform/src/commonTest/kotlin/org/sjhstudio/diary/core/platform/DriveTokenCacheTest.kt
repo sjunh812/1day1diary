@@ -7,6 +7,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
@@ -16,6 +17,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.sjhstudio.diary.core.model.BackupFailure
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DriveTokenCacheTest {
     private val clock = TestTimeSource()
     private val mine = DriveAccount("sub-1", "diary@gmail.com")

@@ -129,7 +129,13 @@ class InsightViewModel(
         // 다른 탭도 미리 읽어 처음 눌러도 바로 보이게
         viewModelScope.launchSafely {
             InsightKind.entries.map { it.periodOf(today()) }.filter { it != _period.value }.forEach { period ->
-                quietly { cache.getOrPut(period) { read(period).first() } }
+                if (period !in cache) {
+                    quietly {
+                        val loaded = read(period).first()
+                        // 읽는 동안 탭을 열어 더 최신 값을 받았으면 그대로 둠
+                        if (period !in cache) cache[period] = loaded
+                    }
+                }
             }
         }
     }

@@ -21,9 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
@@ -41,6 +39,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import com.mohamedrejeb.richeditor.model.RichTextState
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.component.DiaryGlassBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
@@ -86,10 +85,12 @@ internal enum class PaletteKind { Ink, Mark }
  * 글자색·형광펜을 누르면 줄이 그 팔레트로 바뀜
  */
 internal class WriteTools(
-    val rich: RichTextState,
+    val input: EditorInput,
     val colors: () -> EditorColors,
     val requestChecklist: (text: String, start: Int, end: Int) -> Unit
 ) {
+    val rich get() = input.state
+
     /**
      * 서식 없는 본문. 글이 바뀔 때만 다시 만듦
      * 도구 줄과 본문 칸이 함께 씀. 각자 만들면 한 글자마다 문단 트리를 여러 번 순회
@@ -140,6 +141,7 @@ internal class WriteTools(
         }
         val bold = style.fontWeight == FontWeight.Bold
         ToolButton(DiaryIcons.Bold, stringResource(Res.string.write_format_bold), tint(bold), modifier = slot, active = bold, onClick = {
+            input.commitComposition()
             rich.toggleStyle(SpanStyle(fontWeight = FontWeight.Bold))
         })
         val underline = style.textDecoration?.contains(TextDecoration.Underline) == true
@@ -150,6 +152,7 @@ internal class WriteTools(
             modifier = slot,
             active = underline,
             onClick = {
+                input.commitComposition()
                 rich.toggleStyle(SpanStyle(textDecoration = TextDecoration.Underline))
             }
         )
@@ -181,7 +184,7 @@ internal class WriteTools(
             modifier = slot,
             active = rich.isUnorderedList,
             onClick = {
-                rich.commitComposition()
+                input.commitComposition()
                 rich.toggleList()
             }
         )
@@ -204,7 +207,7 @@ internal class WriteTools(
     }
 
     private fun toggleChecklist() {
-        rich.commitComposition()
+        input.commitComposition()
         if (rich.isUnorderedList) rich.toggleUnorderedList()
         rich.changeChecklistLines(Checklist::toggleLines)
     }
@@ -216,18 +219,22 @@ internal class WriteTools(
         toggleChecklist()
     }
 
-    @OptIn(ExperimentalComposeUiApi::class)
     @Composable
     private fun RowScope.Palette(kind: PaletteKind, close: () -> Unit) {
         // 뒤로 가기는 쓰기 화면보다 팔레트를 먼저 닫음
-        BackHandler(onBack = close)
+        DiaryBackHandler(onBack = close)
         val theme = DiaryTheme.colors
         val style = rich.currentSpanStyle
         ToolButton(DiaryIcons.ChevronLeft, stringResource(Res.string.write_palette_back), theme.textPrimary, onClick = close)
         // 고른 색이 몇 개든 한 번에 풀어 여러 색이 섞인 글도 기본으로 돌아감
-        fun pickInk(color: Color?) = rich.restyle(colors().ink.values.map { SpanStyle(color = it) }, color?.let { SpanStyle(color = it) })
-        fun pickMark(color: Color?) =
+        fun pickInk(color: Color?) {
+            input.commitComposition()
+            rich.restyle(colors().ink.values.map { SpanStyle(color = it) }, color?.let { SpanStyle(color = it) })
+        }
+        fun pickMark(color: Color?) {
+            input.commitComposition()
             rich.restyle(colors().mark.values.map { SpanStyle(background = it) }, color?.let { SpanStyle(background = it) })
+        }
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             when (kind) {
                 PaletteKind.Ink -> {

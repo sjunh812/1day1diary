@@ -254,7 +254,7 @@ class DiarySettingsRowTest {
 
     private fun SemanticsNodeInteraction.layout(): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()
-        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        check(fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
         return layouts.single()
     }
 }

@@ -2,6 +2,7 @@ package org.sjhstudio.diary.core.data
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -17,6 +18,7 @@ import org.sjhstudio.diary.core.testing.FakePlanRepository
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 
 // Plus가 끝나면 직접 고른 색을 지우고 Plus 기분 테마를 기본으로
+@OptIn(ExperimentalCoroutinesApi::class)
 class PlusLookResetTest {
     private val custom = ThemeChoice(colorId = "custom", customHex = "#C2185B")
 

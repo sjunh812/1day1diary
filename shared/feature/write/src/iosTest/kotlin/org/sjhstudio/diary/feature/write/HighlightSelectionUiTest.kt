@@ -38,12 +38,13 @@ class HighlightSelectionUiTest {
         state.selection = TextRange(0, 19)
         state.addSpanStyle(SpanStyle(background = yellow))
         state.selection = TextRange(19)
+        val input = EditorInput(state)
         var layout: TextLayoutResult? = null
         var layouts = 0
         setContent {
             CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(pick, pick)) {
                 DiaryRichEditor(
-                    state = state,
+                    input = input,
                     readOnly = false,
                     textStyle = TextStyle(fontSize = 24.sp, color = Color.Black),
                     cursorBrush = SolidColor(Color.Black),
@@ -73,6 +74,11 @@ class HighlightSelectionUiTest {
             assertTrue(picked.blue > picked.red && picked.blue > picked.green, "고른 곳은 선택 색 $range: $picked")
         }
         assertEquals(settled, layouts, "고르는 동안 다시 배치")
+
+        runOnIdle { state.setText("새 본문") }
+        waitForIdle()
+        assertTrue(layouts > settled, "본문이 바뀌면 다시 배치")
+        assertEquals("새 본문", layout!!.layoutInput.text.text)
     }
 
     private fun assertNear(expected: Color, actual: Color, message: String) {

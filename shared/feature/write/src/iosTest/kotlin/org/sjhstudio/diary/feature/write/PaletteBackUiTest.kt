@@ -2,8 +2,6 @@ package org.sjhstudio.diary.feature.write
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -17,6 +15,7 @@ import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.feature.write.resources.Res
 import org.sjhstudio.diary.feature.write.resources.write_format_bold
@@ -24,7 +23,7 @@ import org.sjhstudio.diary.feature.write.resources.write_format_color
 import org.sjhstudio.diary.feature.write.resources.write_format_mark
 
 // 색을 고르다 뒤로 가면 쓰기 화면이 닫히지 않고 도구로 먼저 돌아가야 함
-@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalTestApi::class)
 class PaletteBackUiTest {
     private val back = DirectNavigationEventInput()
     private val owner = object : NavigationEventDispatcherOwner {
@@ -42,9 +41,11 @@ class PaletteBackUiTest {
                 DiaryTheme(darkTheme = false) {
                     bold = stringResource(Res.string.write_format_bold)
                     palettes += listOf(stringResource(Res.string.write_format_color), stringResource(Res.string.write_format_mark))
-                    BackHandler { closed++ }
+                    DiaryBackHandler { closed++ }
                     val colors = DiaryTheme.colors
-                    remember { WriteTools(rich, { EditorColors(colors) }) { _, _, _ -> } }.Toolbar(onPhoto = null, onCamera = null)
+                    remember {
+                        WriteTools(EditorInput(rich), { EditorColors(colors) }) { _, _, _ -> }
+                    }.Toolbar(onPhoto = null, onCamera = null)
                 }
             }
         }

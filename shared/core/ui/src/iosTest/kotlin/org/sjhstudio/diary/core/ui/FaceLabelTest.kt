@@ -28,7 +28,7 @@ class FaceLabelTest {
                     Box(Modifier.width(width.dp)) { FaceLabel(name, selected) }
                 }
             }
-            onNodeWithText(name).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+            check(onNodeWithText(name).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) == true)
         }
         return results.single()
     }

@@ -3,6 +3,7 @@ package org.sjhstudio.diary.core.data.diary
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 // 목록 감시가 실패해도 다시 붙고, 그사이 바뀐 값을 놓치지 않는지
+@OptIn(ExperimentalCoroutinesApi::class)
 class WatchRejoinTest {
     @Test
     fun the_first_value_is_the_baseline_and_only_changes_come_out() = runTest {

@@ -8,6 +8,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
+    # 단축어용 App Intent를 추가할 때 추출 단계도 함께 켬
+    LM_SKIP_METADATA_EXTRACTION: YES
 # 구글 드라이브 연결(스펙 003 research R2, R19).
 packages:
   GoogleSignIn:

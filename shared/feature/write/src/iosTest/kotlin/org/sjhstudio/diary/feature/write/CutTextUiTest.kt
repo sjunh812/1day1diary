@@ -1,16 +1,11 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.NativeClipboard
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
@@ -36,7 +31,10 @@ import platform.UIKit.UIPasteboard
 class CutTextUiTest {
     private val pasteboard = UIPasteboard.pasteboardWithUniqueName()
     private val platform = object : Clipboard {
-        override val nativeClipboard: NativeClipboard = pasteboard
+        // Compose가 붙여넣기 가능 여부를 확인할 때도 기기 공용 클립보드를 건드리지 않게 함
+        @Deprecated("입력칸 호환용. 시험에서는 pasteboard를 직접 사용")
+        override val nativeClipboard: UIPasteboard = pasteboard
+
         override suspend fun getClipEntry(): ClipEntry? = null
         override suspend fun setClipEntry(clipEntry: ClipEntry?) = Unit
     }
@@ -83,17 +81,17 @@ class CutTextUiTest {
     private fun editing(body: String, block: ComposeUiTest.(RichTextState) -> Unit) = runComposeUiTest {
         val state = RichTextState()
         state.setHtml(body)
+        val input = EditorInput(state)
         setContent {
-            CompositionLocalProvider(LocalClipboard provides platform) {
-                DiaryRichEditor(
-                    state = state,
-                    readOnly = false,
-                    textStyle = TextStyle(),
-                    cursorBrush = SolidColor(Color.Black),
-                    onTextLayout = {},
-                    modifier = Modifier.testTag(EDITOR)
-                )
-            }
+            DiaryRichEditor(
+                clipboard = DiaryIosClipboard(input.clipboard, platform, pasteboard),
+                input = input,
+                readOnly = false,
+                textStyle = TextStyle(),
+                cursorBrush = SolidColor(Color.Black),
+                onTextLayout = {},
+                modifier = Modifier.testTag(EDITOR)
+            )
         }
         onNodeWithTag(EDITOR).performClick()
         waitForIdle()

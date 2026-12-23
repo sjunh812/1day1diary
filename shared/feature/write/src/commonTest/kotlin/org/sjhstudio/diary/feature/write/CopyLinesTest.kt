@@ -1,5 +1,3 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
 import androidx.compose.ui.text.TextRange
@@ -7,6 +5,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.sjhstudio.diary.core.model.richtext.bodyToEditor
 import org.sjhstudio.diary.core.model.richtext.editorToBody
@@ -23,6 +22,7 @@ class CopyLinesTest {
             "<p>첫 줄</p><br><p>빈 줄 뒤</p>",
             "<p><b>굵게</b> 글</p><p><span style=\"color: rgba(185, 28, 28, 1.0);\">빨강</span></p>",
             "<p>앞</p><ul><li>가</li><li>나</li></ul><p>뒤</p>",
+            "<ul><li>가</li><li></li><li>나</li></ul>",
             "<br><p>가운데</p><br><br><p>끝</p>",
             "<p>☐ 우유</p><p>☑ 빵</p>"
         )
@@ -30,17 +30,47 @@ class CopyLinesTest {
     private fun state(html: String) = RichTextState().apply { setHtml(html) }
 
     /** 입력칸처럼 클립보드를 읽은 뒤 글을 끼운 값을 넘김 */
-    private fun RichTextState.paste(copied: CopiedText, at: Int, end: Int = at) {
+    private fun RichTextState.paste(copied: ClipboardText, at: Int, end: Int = at) {
         selection = TextRange(at, end)
-        pendingClipboardHtml = copied.html
-        pendingClipboardPlainText = copied.plain
-        val input = EditorInput(this, fixKeyboard = false) {}
+        val input = EditorInput(this, fixKeyboard = false)
+        input.clipboard.preparePaste(copied)
         val text = input.draw(this).text
         val pasted = text.substring(0, at) + copied.plain + text.substring(end)
         input.apply(TextFieldValue(pasted, TextRange(at + copied.plain.length)))
     }
 
     private fun copied(state: RichTextState, range: TextRange) = state.textIn(range).html
+
+    @Test
+    fun cutKeepsTheStyleOfTheRemovedTextOnlyOnce() {
+        val state = state("<p>첫 <b>줄</b></p>")
+        val input = EditorInput(state)
+        state.selection = TextRange(2, 3)
+        input.apply(TextFieldValue("첫 ", TextRange(2)))
+        assertEquals(ClipboardText("줄", "<b>줄</b>"), input.clipboard.copy("줄"))
+        assertNull(input.clipboard.copy("줄"))
+    }
+
+    @Test
+    fun aDifferentCopyDoesNotPickUpTheLastSelection() {
+        val state = state("<p>첫 <b>줄</b></p>")
+        val input = EditorInput(state)
+        state.selection = TextRange(2, 3)
+        input.apply(state.keyboardValue.copy(selection = TextRange(3)))
+        assertNull(input.clipboard.copy("첫"))
+    }
+
+    @Test
+    fun pasteKeepsNumbersAndStylesWithoutStartingAnOrderedList() {
+        val state = RichTextState()
+        val input = EditorInput(state)
+        val text = "1. 가\n2. 나"
+        input.clipboard.preparePaste(ClipboardText(text, "<ol><li><b>가</b></li><li>나</li></ol>"))
+        input.apply(TextFieldValue(text, TextRange(text.length)))
+        assertEquals(text, state.toText())
+        assertTrue("<b>가</b>" in state.toHtml())
+        assertEquals(false, state.isOrderedList)
+    }
 
     @Test
     fun anotherAppReadsTheSameLines() {
@@ -138,10 +168,10 @@ class CopyLinesTest {
     /** 목록 칸에 붙여넣은 줄은 바로 목록 칸이 되고, 저장하고 다시 열거나 되돌려도 어긋나지 않음 */
     @Test
     fun linesPastedIntoAListItemBecomeItems() {
-        val word = CopiedText("가", "<b>가</b>")
-        val lines = CopiedText("가\n나", "가<br>나")
-        val bullets = CopiedText("• 가\n• 나", "• 가<br>• 나")
-        val page = CopiedText("가\n나", "<p>가</p>\n<p>나</p>")
+        val word = ClipboardText("가", "<b>가</b>")
+        val lines = ClipboardText("가\n나", "가<br>나")
+        val bullets = ClipboardText("• 가\n• 나", "• 가<br>• 나")
+        val page = ClipboardText("가\n나", "<p>가</p>\n<p>나</p>")
         val empty = "<ul><li>하</li><li></li></ul>"
         val filled = "<ul><li>하호</li><li>둘</li></ul>"
         for ((body, at, expected) in listOf(

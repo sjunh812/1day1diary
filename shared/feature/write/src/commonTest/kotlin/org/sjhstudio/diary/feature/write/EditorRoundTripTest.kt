@@ -1,11 +1,6 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -15,26 +10,20 @@ import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
-import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.diaryColors
 import org.sjhstudio.diary.core.model.parseRichText
 import org.sjhstudio.diary.core.model.richtext.RichTextSanitizer
 import org.sjhstudio.diary.core.model.richtext.toPlainText
 
 // 편집기를 지나도 서식이 그대로 남는지
 // 편집기는 라이브러리라 내보내는 모양이 저장 규칙을 지나는지가 위험함
-@OptIn(ExperimentalTestApi::class)
-class EditorRoundTripUiTest {
+class EditorRoundTripTest {
     private val body =
         "<p><b>굵게</b> 글 <u>밑줄</u></p>" +
             """<p><span style="color:#b91c1c">빨강</span> <span style="background-color:#fef08a">노랑</span></p>""" +
             "<ul><li>하나</li><li>둘</li></ul>"
 
-    private fun roundTrip(dark: Boolean) = runComposeUiTest {
-        lateinit var colors: DiaryColors
-        setContent { Capture(dark) { colors = it } }
-        waitForIdle()
-        val editor = EditorColors(colors)
+    private fun roundTrip(dark: Boolean) = withEditor(dark) { editor ->
         val state = RichTextState()
 
         state.setHtml(editor.toEditor(body))
@@ -48,11 +37,7 @@ class EditorRoundTripUiTest {
 
     /** 줄바꿈 한 번은 한 줄로, 빈 줄은 문단 나눔으로 남음 */
     @Test
-    fun lines_and_paragraphs_survive() = runComposeUiTest {
-        lateinit var colors: DiaryColors
-        setContent { Capture(false) { colors = it } }
-        waitForIdle()
-        val editor = EditorColors(colors)
+    fun lines_and_paragraphs_survive() = withEditor { editor ->
         for (saved in listOf("<p>첫 줄<br>둘째 줄</p>", "<p>문단</p><p>다음 문단</p>")) {
             val state = RichTextState()
             state.setHtml(editor.toEditor(saved))
@@ -62,11 +47,7 @@ class EditorRoundTripUiTest {
 
     /** 1.7.4에서 옮긴 글(`legacyToHtml`이 특수문자를 바꾼 꼴)도 편집기를 지나 글이 그대로 남음 */
     @Test
-    fun migrated_legacy_text_survives_the_editor() = runComposeUiTest {
-        lateinit var colors: DiaryColors
-        setContent { Capture(false) { colors = it } }
-        waitForIdle()
-        val editor = EditorColors(colors)
+    fun migrated_legacy_text_survives_the_editor() = withEditor { editor ->
         val migrated = "<p>a &lt;b&gt; &amp; &quot;c&quot; &#39;d&#39; 😀<br>둘째 줄</p><p></p><p>셋째 문단</p>"
         val state = RichTextState()
 
@@ -78,20 +59,28 @@ class EditorRoundTripUiTest {
 
     /** 사람이 치듯 한 글자씩 넣어야 `1. `을 목록으로 바꾸는 편집기 동작까지 지남 */
     private fun RichTextState.typeOut(text: String) {
+        val input = EditorInput(this, fixKeyboard = false)
         for (letter in text) {
-            val value = textFieldValue
+            val value = keyboardValue
             val at = value.selection.min
-            onTextFieldValueChange(TextFieldValue(value.text.substring(0, at) + letter + value.text.substring(at), TextRange(at + 1)))
+            input.apply(TextFieldValue(value.text.substring(0, at) + letter + value.text.substring(at), TextRange(at + 1)))
         }
     }
 
     private fun savedBody(editor: EditorColors, state: RichTextState) = RichTextSanitizer.sanitize(editor.fromEditor(state.toHtml()))
 
-    private fun withEditor(dark: Boolean = false, block: (EditorColors) -> Unit) = runComposeUiTest {
-        lateinit var colors: DiaryColors
-        setContent { Capture(dark) { colors = it } }
-        waitForIdle()
-        block(EditorColors(colors))
+    private fun withEditor(dark: Boolean = false, block: (EditorColors) -> Unit) = block(EditorColors(diaryColors(dark)))
+
+    @Test
+    fun saving_an_empty_parent_repeatedly_keeps_one_empty_item() = withEditor { editor ->
+        var body = "<ul><li><ul><li><b>안쪽</b></li></ul></li><li>다음</li></ul>"
+        val expected = "<ul><li></li><li><b>안쪽</b></li><li>다음</li></ul>"
+        repeat(3) {
+            val state = RichTextState()
+            state.loadBody(editor.toEditor(body), -1, writing = true)
+            body = savedBody(editor, state)
+            assertEquals(expected, body, "${it + 1}번째 저장")
+        }
     }
 
     @Test
@@ -166,7 +155,7 @@ class EditorRoundTripUiTest {
     fun a_style_across_two_lines_stays_on_both() = withEditor { editor ->
         val state = RichTextState()
         state.typeOut("가\n나")
-        state.selection = TextRange(0, state.textFieldValue.text.length)
+        state.selection = TextRange(0, state.keyboardValue.text.length)
         state.toggleSpanStyle(SpanStyle(fontWeight = FontWeight.Bold))
         assertEquals("<p><b>가</b><br><b>나</b></p>", savedBody(editor, state))
     }
@@ -200,9 +189,4 @@ class EditorRoundTripUiTest {
 
     @Test
     fun formats_survive_in_dark_theme() = roundTrip(dark = true)
-}
-
-@Composable
-private fun Capture(dark: Boolean, onColors: (DiaryColors) -> Unit) {
-    DiaryTheme(darkTheme = dark) { onColors(DiaryTheme.colors) }
 }

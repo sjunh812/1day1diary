@@ -42,6 +42,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -82,6 +83,7 @@ import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberCameraPickerLauncher
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.source
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -277,8 +279,10 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     }
     val openPicker: () -> Unit = remember(vm) { { vm.picks.requestPhotos(PhotoSource.LIBRARY) } }
     val openCamera: () -> Unit = remember(vm) { { vm.picks.requestPhotos(PhotoSource.CAMERA) } }
+    val keyScope = rememberCoroutineScope()
     val tools = remember(actions) {
-        WriteTools(actions.rich, actions.colors) { text, start, end ->
+        val input = EditorInput(actions.rich) { endKey -> keyScope.launch(Dispatchers.Main) { endKey() } }
+        WriteTools(input, actions.colors) { text, start, end ->
             vm.picks.requestChecklist(ChecklistTarget(text, start, end))
         }
     }
@@ -399,7 +403,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                                     Column(Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth()) {
                                         if (!wide) NarrowAttachments(state, actions, location, openPicker, openSheet)
                                         Editor(
-                                            actions.rich,
+                                            tools.input,
                                             state.leaving,
                                             tools::plainText,
                                             bodyStyle,
@@ -811,7 +815,7 @@ internal fun Modifier.ignoreTouches(ignore: Boolean): Modifier = if (!ignore) {
 
 @Composable
 private fun Editor(
-    state: RichTextState,
+    input: EditorInput,
     readOnly: Boolean,
     plain: () -> String,
     style: TextStyle,
@@ -821,6 +825,7 @@ private fun Editor(
     onAutoFocus: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val state = input.state
     val colors = DiaryTheme.colors
     // 편집기는 화면 배치 단계에 만들어져 바깥에서 초점을 주면 붙기 전일 수 있음
     // 본문 입력칸은 초점을 받으면 키보드를 열어 따로 열기를 요청하지 않음
@@ -885,7 +890,7 @@ private fun Editor(
                 state.applyEdit(Checklist.toggle(state.toText(), item.start))
             }
         DiaryRichEditor(
-            state = state,
+            input = input,
             readOnly = readOnly,
             modifier =
                 Modifier
@@ -951,7 +956,6 @@ internal fun RichTextState.applyEdits(edits: List<ChecklistEdit>) {
             else -> replaceTextRange(TextRange(edit.start, edit.end), edit.text)
         }
     }
-    normalize()
     val moved = edits.fold(picked) { at, edit -> TextRange(edit.shifted(at.start), edit.shifted(at.end)) }
     if (selection != moved) selection = moved
 }

@@ -1,5 +1,3 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
 import androidx.compose.ui.text.TextRange
@@ -24,23 +22,22 @@ class ReplaceSelectionTest {
 
     private fun state(html: String) = RichTextState().apply { setHtml(html) }
 
-    private fun RichTextState.lineText() = KeyboardLines(this).shown(textFieldValue).text
+    private fun RichTextState.lineText() = KeyboardLines(this).shown(keyboardValue).text
 
     /** 글머리와 띄어쓰기를 뺀 글. 글머리는 이웃한 줄에 따라 붙거나 빠짐 */
     private fun String.letters() = replace("•", "").replace(" ", "")
 
-    private fun RichTextState.replace(range: TextRange, text: CopiedText, pastes: Boolean, fixKeyboard: Boolean) {
+    private fun RichTextState.replace(range: TextRange, text: ClipboardText, pastes: Boolean, fixKeyboard: Boolean) {
         val input = EditorInput(this, fixKeyboard) {}
         selection = range
         if (pastes) {
-            pendingClipboardHtml = text.html
-            pendingClipboardPlainText = text.plain
+            input.clipboard.preparePaste(text)
         }
         val held = input.draw(this).text
         input.apply(TextFieldValue(held.replaceRange(range.min, range.max, text.plain), TextRange(range.min + text.plain.length)))
     }
 
-    private fun check(body: String, range: TextRange, text: CopiedText, pastes: Boolean, fixKeyboard: Boolean) {
+    private fun check(body: String, range: TextRange, text: ClipboardText, pastes: Boolean, fixKeyboard: Boolean) {
         val state = state(body)
         val old = state.lineText()
         val before = state.toHtml()
@@ -71,7 +68,7 @@ class ReplaceSelectionTest {
             for (range in rangesOf(body)) {
                 // 고른 글의 끝 글자와 같은 글자를 치면 글만 견주어서는 어디가 바뀌었는지 알 수 없음
                 val last = state(body).lineText().substring(range.min, range.max).trim('•', ' ', '\n').takeLast(1)
-                for (typed in setOf("", "x", last)) check(body, range, CopiedText(typed, ""), pastes = false, fixKeyboard = false)
+                for (typed in setOf("", "x", last)) check(body, range, ClipboardText(typed, ""), pastes = false, fixKeyboard = false)
             }
         }
     }
@@ -82,9 +79,13 @@ class ReplaceSelectionTest {
         val state = state("<ul><li>하나</li></ul><p>둘</p>")
         val picked = state.lineText().indexOf('하')
         state.selection = TextRange(picked, picked + 3)
-        state.input(TextFieldValue("• ㅎ둘", TextRange(picked + 1), TextRange(picked, picked + 1)))
+        val input = EditorInput(state, fixKeyboard = false)
+        val composing = TextFieldValue("• ㅎ둘", TextRange(picked + 1), TextRange(picked, picked + 1))
+        input.apply(composing)
         assertEquals("ㅎ둘", state.lineText())
-        assertEquals(TextRange(0, 1), state.textFieldValue.composition)
+        val next = input.lines!!.receive(composing.copy(text = "• 하둘"))
+        assertEquals(TextRange(0, 1), next.composition)
+        assertEquals("하둘", next.text)
         assertEquals(TextRange(1), state.selection)
     }
 
@@ -98,11 +99,11 @@ class ReplaceSelectionTest {
         )) {
             val state = state(body)
             val text = state.lineText()
-            state.replace(TextRange(text.indexOf('나'), text.indexOf('라')), CopiedText("x", ""), pastes = false, fixKeyboard = false)
+            state.replace(TextRange(text.indexOf('나'), text.indexOf('라')), ClipboardText("x", ""), pastes = false, fixKeyboard = false)
             assertEquals(expected, state.toHtml(), body)
         }
         val items = state("<ul><li><b>가</b></li><li>나</li></ul>")
-        items.replace(TextRange(0, items.lineText().length), CopiedText("x", ""), pastes = false, fixKeyboard = false)
+        items.replace(TextRange(0, items.lineText().length), ClipboardText("x", ""), pastes = false, fixKeyboard = false)
         assertEquals("<p><b>x</b></p>", items.toHtml())
     }
 
@@ -133,9 +134,9 @@ class ReplaceSelectionTest {
         val state = state("<p>하나 둘</p>")
         val copied = state.textIn(TextRange(0, 2))
         state.selection = TextRange(0, 2)
-        state.pendingClipboardHtml = copied.html
-        state.pendingClipboardPlainText = copied.plain
-        state.input(state.textFieldValue.copy(selection = TextRange(4)))
+        val input = EditorInput(state)
+        input.clipboard.preparePaste(copied)
+        input.apply(input.draw(state).copy(selection = TextRange(4)))
         assertEquals(TextRange(4), state.selection)
         assertFalse(state.history.canUndo)
     }
@@ -176,7 +177,7 @@ class ReplaceSelectionTest {
     @Test
     fun a_pasted_line_made_into_an_item_leaves_the_next_line() {
         val state = state("<p></p>")
-        state.replace(TextRange(0), CopiedText("하나\n둘", "하나<br>둘"), pastes = true, fixKeyboard = false)
+        state.replace(TextRange(0), ClipboardText("하나\n둘", "하나<br>둘"), pastes = true, fixKeyboard = false)
         state.selection = TextRange(1)
         state.toggleUnorderedList()
         assertEquals("• 하나\n둘", state.lineText())

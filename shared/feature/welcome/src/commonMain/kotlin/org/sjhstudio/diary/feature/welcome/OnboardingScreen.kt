@@ -27,15 +27,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
@@ -69,7 +68,6 @@ fun OnboardingScreen(
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun OnboardingPager(pages: List<OnboardingPage>, initialPage: Int, onFinish: () -> Unit) {
     val pager = rememberPagerState(initialPage = initialPage.coerceIn(pages.indices)) { pages.size }
@@ -88,7 +86,7 @@ private fun OnboardingPager(pages: List<OnboardingPage>, initialPage: Int, onFin
             if (last) finish() else scope.launch { pager.animateScrollToPage(current + 1) }
         }
     }
-    BackHandler(enabled = current > 0) {
+    DiaryBackHandler(enabled = current > 0) {
         scope.launch { pager.animateScrollToPage(current - 1) }
     }
     val colors = DiaryTheme.colors

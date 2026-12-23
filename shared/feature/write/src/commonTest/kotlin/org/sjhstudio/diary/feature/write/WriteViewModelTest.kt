@@ -36,7 +36,6 @@ import org.sjhstudio.diary.core.model.Draft
 import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.model.GeoPoint
 import org.sjhstudio.diary.core.model.Mood
-import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.platform.PlaceFinder
@@ -619,13 +618,13 @@ class WriteViewModelTest {
         val vm = vm(repository)
         advanceUntilIdle()
 
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
         advanceUntilIdle()
         assertEquals(1, vm.state.value.photos.size)
         assertTrue(vm.state.value.canSave)
 
         repository.nextAddResult = AddPhotosResult.LimitReached(10, canUpgrade = true, added = 0)
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(2) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(2)))
         advanceUntilIdle()
         assertIs<PhotoNotice.Limit>(vm.state.value.photoNotice)
         assertTrue(vm.state.value.canSave)
@@ -666,7 +665,7 @@ class WriteViewModelTest {
         val repository = FakeDraftRepository()
         val vm = vm(repository)
         advanceUntilIdle()
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
         advanceUntilIdle()
 
         val editor = FakeEditor(vm)

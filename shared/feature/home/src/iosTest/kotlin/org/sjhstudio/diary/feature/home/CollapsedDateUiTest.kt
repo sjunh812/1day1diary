@@ -50,8 +50,9 @@ class CollapsedDateUiTest {
                 }
             }
             val layouts = mutableListOf<TextLayoutResult>()
-            onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+            val measured = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
                 .fetchSemanticsNodes().first().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            check(measured == true)
             // iOS는 말줄임된 줄도 아니라고 답해 글의 폭과 칸을 견줌
             cut = layouts.single().run { multiParagraph.intrinsics.maxIntrinsicWidth > size.width + 1f }
         }

@@ -38,9 +38,11 @@
 
 | 묶음 | 버전 | 비고 |
 | --- | --- | --- |
-| Kotlin / KSP | 2.4.21 / 2.3.12 | 오발있 2.4.20의 최신 패치 |
+| Kotlin / KSP | 2.5.0 / 2.3.16 | Coil 3.7.0과 맞춤 |
 | Compose Multiplatform / material3 | 1.13.0 / 1.13.0 | 2026-12-22 올림. material3는 서식 편집기가 1.12.0-alpha03을 요구해 그보다 높은 정식판을 쓴다 |
-| AGP | 9.3.3 | KMP 라이브러리는 `com.android.kotlin.multiplatform.library` |
+| AGP | 9.5.3 | KMP 라이브러리는 `com.android.kotlin.multiplatform.library` |
+| compose-rich-editor | 1.3.0 | 공개 API로 본문과 서식을 편집 |
+| NavigationEvent | 1.1.1 | Android와 iOS에서 뒤로 가기 처리 |
 | Koin BOM | 4.2.2 | |
 | Navigation 3 | androidx `navigation3-runtime` 1.2.0, JetBrains `navigation3-ui` 1.2.0 | JB 1.2.0 정식(오발있은 beta01) |
 | lifecycle(JetBrains) | 2.11.0 | ViewModel, `lifecycle-viewmodel-navigation3` |
@@ -48,7 +50,7 @@
 | Paging | 3.5.3 | `paging-common`·`paging-compose`에 iOS 아티팩트가 있다 |
 | DataStore | 1.3.0 | 오발있 1.2.1과 같은 API |
 | material3-adaptive(JetBrains) | 1.3.0 | 창 크기 등급. `adaptive-navigation3`은 1.4.0-alpha01이라 쓰지 않는다(R25) |
-| Coil 3 / FileKit / Compottie / Haze | 3.6.3 / 0.17.0 / 2.4.0 / 2.3.0 | Compottie는 스펙 006. Compottie와 Haze는 Compose 1.13에 맞춘 판(2026-12-22) |
+| Coil 3 / FileKit / Compottie / Haze | 3.7.0 / 0.17.0 / 2.4.0 / 2.3.0 | Compottie는 스펙 006. Compottie와 Haze는 Compose 1.13에 맞춘 판(2026-12-22) |
 | core-splashscreen / biometric | 1.2.0 / 1.1.0 | Android 전용, 정식 |
 | coroutines / datetime / serialization | 1.11.0 / 0.8.0 / 1.11.0 | |
 | compileSdk / targetSdk / minSdk | 37.1 / 36 / 24 | Compose 1.13과 Haze 2.3이 컴파일 SDK 37.1을 요구한다(2026-12-22). 타깃은 Play 요구 36 |

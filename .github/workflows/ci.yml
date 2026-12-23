@@ -110,7 +110,8 @@ jobs:
       # --continue: 앞 검사가 실패해도 뒤 검사 결과까지 한 번에 본다.
       - name: 검사·린트·시험·빌드
         # 글꼴 모듈은 코드 없는 자산이라 빌드하지 않는다. 출시 묶음(bundleRelease)에서 함께 만든다.
-        run: ./gradlew spotlessCheck designTokenCheck coroutineSafetyCheck stringResourceCheck unusedImportCheck detekt :composeApp:lint allTests :composeApp:assembleDebug --continue
+        # Linux에서는 Android 호스트 시험을 돌리고 iOS 시험은 아래 macOS 작업에서 실행한다.
+        run: ./gradlew spotlessCheck designTokenCheck coroutineSafetyCheck stringResourceCheck unusedImportCheck detekt :composeApp:lint testAndroidHostTest :composeApp:assembleDebug --continue
       - name: 시험 결과와 린트 보고서 보관
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -175,7 +176,9 @@ jobs:
       - name: Gradle 힙을 러너에 맞추기
         run: |
           mkdir -p ~/.gradle
-          echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" >> ~/.gradle/gradle.properties
+          echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -Dfile.encoding=UTF-8" >> ~/.gradle/gradle.properties
+          # Kotlin/Native의 기본 스레드 4개가 러너의 코어 수를 넘지 않게 한다.
+          echo "kotlin.native.parallelThreads=$(sysctl -n hw.logicalcpu)" >> ~/.gradle/gradle.properties
       # Kotlin/Native 컴파일러와 플랫폼 라이브러리. setup-gradle이 맡지 않고 받는 데 분 단위로 걸린다.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

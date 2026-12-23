@@ -56,8 +56,9 @@ class DiaryTabTopBarTest {
     /** iOS는 말줄임된 줄도 아니라고 답해 글의 폭과 칸을 견줌 */
     private fun ComposeUiTest.titleCut(): Boolean {
         val layouts = mutableListOf<TextLayoutResult>()
-        onNodeWithText(LONG_MONTH, useUnmergedTree = true).fetchSemanticsNode()
+        val measured = onNodeWithText(LONG_MONTH, useUnmergedTree = true).fetchSemanticsNode()
             .config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        check(measured == true)
         return layouts.single().run { multiParagraph.intrinsics.maxIntrinsicWidth > size.width + 1f }
     }
 

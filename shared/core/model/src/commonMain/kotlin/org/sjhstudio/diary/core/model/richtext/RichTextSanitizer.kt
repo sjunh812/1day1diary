@@ -94,14 +94,20 @@ object RichTextSanitizer {
             "p", "u" -> push(name, name, open, out)
 
             "li" -> {
-                // 안쪽 목록을 한 단계로 펴면 항목이 겹쳐 앞 항목을 닫음
+                // 앞 항목의 닫는 태그를 생략한 목록도 한 항목씩 남김
                 closeTag(name, open, out)
                 push(name, name, open, out)
             }
 
             "b", "strong" -> push(name, "b", open, out)
 
-            "ul" -> if (open.any { it.written == "ul" }) open += OpenTag(name, null) else push(name, "ul", open, out)
+            "ul" -> if (open.any { it.written == "ul" }) {
+                // 상위 항목을 먼저 닫아야 안쪽 목록의 닫는 태그가 바깥 목록까지 닫지 않음
+                closeTag("li", open, out)
+                open += OpenTag(name, null)
+            } else {
+                push(name, name, open, out)
+            }
 
             "span" -> {
                 val style = spanStyle(body.drop(name.length))

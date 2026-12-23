@@ -1,45 +1,32 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE", "DEPRECATION")
-
 package org.sjhstudio.diary.feature.write
 
-import androidx.compose.ui.text.input.CommitTextCommand
-import androidx.compose.ui.text.input.EditCommand
-import androidx.compose.ui.text.input.EditProcessor
-import androidx.compose.ui.text.input.SetSelectionCommand
-import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * 맥(iPad 앱) 하드웨어 키보드 한글이 실제로 부른 순서를 맥 앱 로그에서 옮김
- * 입력칸은 BasicTextField처럼 마지막으로 그린 값과 같은 변경을 넘기지 않음
- * 글 넣기는 바로 다시 그리고, 선택 바꾸기는 다시 그리지 않음(Compose iOS TextInputConnection)
- */
+/** 하드웨어 키보드는 한 번 그리는 사이 선택과 확정을 연달아 보냄 */
 class MacHangulInputTest {
-    private class Field(val state: RichTextState, fix: Boolean) {
-        private val input = EditorInput(state, fix) {}
-        private val processor = EditProcessor()
-        private var drawn = TextFieldValue()
+    private class Field {
+        private val state = RichTextState()
+        private val input = EditorInput(state, fixKeyboard = true)
+        val value get() = state.keyboardValue
 
-        init {
-            redraw()
+        fun select(start: Int, end: Int) = input.field.edit {
+            selection = TextRange(start, end)
+            input.accept(this)
         }
 
-        private fun redraw() {
-            drawn = input.shown(state.textFieldValue)
-            processor.reset(drawn, null)
+        fun insert(text: String) {
+            input.field.edit {
+                val picked = selection
+                replace(picked.min, picked.max, text)
+                selection = TextRange(picked.min + text.length)
+                input.accept(this)
+            }
+            assertEquals(value.text, input.field.text.toString())
+            assertEquals(value.selection, input.field.selection)
         }
-
-        private fun edit(command: EditCommand, redraws: Boolean) {
-            val value = processor.apply(listOf(command))
-            if (drawn != value) input.apply(value)
-            if (redraws) redraw()
-        }
-
-        fun select(start: Int, end: Int) = edit(SetSelectionCommand(start, end), redraws = false)
-
-        fun insert(text: String) = edit(CommitTextCommand(text, 1), redraws = true)
     }
 
     /** "안"까지 친 뒤 ㄴ: 음절 선택, 같은 음절로 확정, 새 자모 */
@@ -56,16 +43,20 @@ class MacHangulInputTest {
 
     @Test
     fun the_previous_syllable_stays_when_the_next_one_starts() {
-        val state = RichTextState()
-        Field(state, fix = true).typeAnN()
-        assertEquals("안ㄴ", state.annotatedString.text)
+        val field = Field()
+        field.typeAnN()
+        assertEquals("안ㄴ", field.value.text)
+        assertEquals(TextRange(2), field.value.selection)
     }
 
     @Test
-    fun without_the_fix_the_commit_is_dropped_and_overwritten() {
-        // 고치기 전 동작을 남겨 시험이 실제 원인을 짚는지 확인
-        val state = RichTextState()
-        Field(state, fix = false).typeAnN()
-        assertEquals("ㄴ", state.annotatedString.text)
+    fun committing_identical_text_collapses_the_selection_before_the_next_key() {
+        val field = Field()
+        field.insert("안")
+        field.select(0, 1)
+        field.insert("안")
+        assertEquals(TextRange(1), field.value.selection)
+        field.insert("녕")
+        assertEquals("안녕", field.value.text)
     }
 }

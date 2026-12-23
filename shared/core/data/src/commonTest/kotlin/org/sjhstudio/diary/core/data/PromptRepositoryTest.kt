@@ -11,6 +11,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +25,7 @@ import okio.IOException
 import org.sjhstudio.diary.core.datastore.PromptStore
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PromptRepositoryTest {
     private val start = Instant.parse("2026-11-15T01:00:00Z")
     private var now = start

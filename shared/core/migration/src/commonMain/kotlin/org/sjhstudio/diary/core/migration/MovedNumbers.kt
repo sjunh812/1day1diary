@@ -1,7 +1,9 @@
 package org.sjhstudio.diary.core.migration
 
 import okio.FileSystem
+import okio.IOException
 import okio.Path
+import org.sjhstudio.diary.core.model.quietly
 
 /**
  * 일기 DB에 들어간 옛 일기 번호
@@ -23,7 +25,10 @@ internal class MovedNumbers(private val fileSystem: FileSystem, private val dire
 
     /** 이미 일기 DB에 있는 번호를 더함. 있던 값을 읽지 못하면 덮지 않고 둠 */
     fun add(numbers: Collection<Int>) {
-        runCatching { stage(numbers) }.onSuccess { settle() }
+        quietly {
+            stage(numbers)
+            settle()
+        }
     }
 
     /**
@@ -34,7 +39,7 @@ internal class MovedNumbers(private val fileSystem: FileSystem, private val dire
 
     /** 이름만 바꾸므로 저장 공간이 없어도 됨 */
     fun settle() {
-        runCatching { fileSystem.atomicMove(staged, file) }
+        quietly { fileSystem.atomicMove(staged, file) }
     }
 
     /** 끝나지 않은 이전을 이어 하기 전에. 확실하지 않은 번호를 믿으면 옮기지 못한 일기가 빠짐 */
@@ -49,8 +54,11 @@ internal class MovedNumbers(private val fileSystem: FileSystem, private val dire
     /** 쓰다 만 파일은 숫자가 잘려 있을 수 있어 지움 */
     private fun write(numbers: Collection<Int>) {
         fileSystem.createDirectories(directory)
-        runCatching { fileSystem.write(staged) { writeUtf8(numbers.joinToString(",")) } }
-            .onFailure { fileSystem.delete(staged, mustExist = false) }
-            .getOrThrow()
+        try {
+            fileSystem.write(staged) { writeUtf8(numbers.joinToString(",")) }
+        } catch (error: IOException) {
+            quietly { fileSystem.delete(staged, mustExist = false) }
+            throw error
+        }
     }
 }

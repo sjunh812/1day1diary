@@ -7,7 +7,6 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(projects.shared.core.platform)
-            implementation(libs.compose.ui.backhandler)
         }
     }
 }

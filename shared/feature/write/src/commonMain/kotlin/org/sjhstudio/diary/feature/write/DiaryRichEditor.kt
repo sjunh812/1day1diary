@@ -1,23 +1,19 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -25,110 +21,84 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
-import com.mohamedrejeb.richeditor.clipboard.ClipboardEventEffect
-import com.mohamedrejeb.richeditor.model.RichTextState
-import com.mohamedrejeb.richeditor.ui.adjustTextIndicatorOffset
-import com.mohamedrejeb.richeditor.ui.drawRichSpanStyle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import org.sjhstudio.diary.core.ui.rememberChecklistIndent
 import org.sjhstudio.diary.core.ui.withChecklistIndent
 
-/**
- * 일기 본문 편집기
- * 라이브러리의 `BasicRichTextEditor`와 같고, 키보드 입력은 [EditorInput], 복사는 [diaryClipboard]를 거침
- * [readOnly]면 글이 바뀌지 않고 초점과 고른 범위는 남음
- * 라이브러리를 올릴 때 이 파일을 원본과 견줌(compose-rich-editor 1.2.1)
- */
+@Composable
+private fun rememberDiaryClipboard(input: EditorInput): Clipboard {
+    val platform = LocalClipboard.current
+    return remember(input, platform) { diaryClipboard(input.clipboard, platform) }
+}
+
+/** 서식과 본문은 편집기가, 조합 중인 글자와 키보드 연결은 입력칸이 관리 */
 @Composable
 internal fun DiaryRichEditor(
-    state: RichTextState,
+    input: EditorInput,
     readOnly: Boolean,
     textStyle: TextStyle,
     cursorBrush: Brush,
     onTextLayout: (TextLayoutResult) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    clipboard: Clipboard = rememberDiaryClipboard(input)
 ) {
-    val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
-    val clipboard = LocalClipboard.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val noPadding = remember { PaddingValues() }
-    val scope = rememberCoroutineScope()
-    // 키보드는 키 한 번의 입력을 한 차례에 모두 넘김. 메인 큐의 다음 차례면 그 키가 끝난 뒤임
-    val input = remember(state) { EditorInput(state) { endKey -> scope.launch(Dispatchers.Main) { endKey() } } }
-    val richClipboard = remember(state, clipboard, input) { diaryClipboard(state, clipboard, input::copied) }
-    if (!readOnly) ClipboardEventEffect(richTextState = state)
-    LaunchedEffect(interactionSource) {
-        interactionSource.interactions.collect { interaction ->
-            when (interaction) {
-                is PressInteraction.Press -> {
-                    state.onSelectionGestureStart()
-                    adjustTextIndicatorOffset(interaction.pressPosition, state, 0f, 0f)
-                }
-
-                is PressInteraction.Release, is PressInteraction.Cancel -> state.onSelectionGestureEnd()
+    val state = input.state
+    val indent = rememberChecklistIndent(textStyle)
+    val marks = remember(state.annotatedString) { state.annotatedString.marks() }
+    val shown = rememberUpdatedState(
+        remember(state.annotatedString, indent) { state.annotatedString.withoutBackgrounds().withChecklistIndent(indent) }
+    )
+    val keyboard = rememberUpdatedState(input.shown(state.keyboardValue))
+    val output = remember(input) {
+        OutputTransformation {
+            val text = shown.value
+            if (input.lines != null && length != text.length) show(toString(), keyboard.value)
+            if (text.length == length) {
+                text.spanStyles.forEach { addStyle(it.item, it.start, it.end) }
+                text.paragraphStyles.forEach { if (it.start < it.end) addStyle(it.item, it.start, it.end) }
             }
         }
     }
-    val indent = rememberChecklistIndent(textStyle)
-    val marks = remember(state.annotatedString) { state.annotatedString.marks() }
-    val plain = remember(state.annotatedString) { state.annotatedString.withoutBackgrounds() }
-    val shown = remember(plain, indent) { plain.withChecklistIndent(indent) }
-    val transformation = remember(shown) { VisualTransformation { TransformedText(shown, OffsetMapping.Identity) } }
-    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val value = remember(state.textFieldValue, state.annotatedString) { input.shown(state.textFieldValue) }
-    // 입력칸은 다시 그릴 때 든 글을 넘긴 글로 바꿈
-    input.lines?.let { if (it.held != value) SideEffect { it.drawn(value) } }
-    CompositionLocalProvider(LocalClipboard provides richClipboard) {
+    var layout by remember(input) { mutableStateOf<TextLayoutResult?>(null) }
+    LaunchedEffect(input) {
+        snapshotFlow { state.keyboardValue to input.field.composition }.collect { (value, _) -> input.show(value) }
+    }
+    CompositionLocalProvider(LocalClipboard provides clipboard) {
         BasicTextField(
             readOnly = readOnly,
-            value = value,
-            onValueChange = input::apply,
+            state = input.field,
+            inputTransformation = remember(input) { InputTransformation { input.accept(this) } },
+            outputTransformation = output,
             modifier = modifier
                 .typingArrows()
-                .onFocusChanged { state.isFocused = it.isFocused }
                 .onPreviewKeyEvent { !readOnly && input.key(it) }
-                .drawRichSpanStyle(richTextState = state, topPadding = 0f, startPadding = 0f)
-                .drawMarks(marks, { state.selection }, { layout })
                 .pointerInput(input) {
                     awaitPointerEventScope {
                         while (true) {
-                            // 입력칸이 커서를 놓기 전에 손가락 자리를 알리고, 뗀 이벤트까지 처리한 뒤 비움
                             val touch = awaitPointerEvent(PointerEventPass.Initial).changes.first()
-                            input.finger = touch.position
-                            if (touch.pressed) state.onSelectionGesturePointerMove(touch.position)
+                            input.fingerY = touch.position.y
                             awaitPointerEvent(PointerEventPass.Final)
-                            if (!touch.pressed) input.finger = null
+                            if (!touch.pressed) input.fingerY = null
                         }
                     }
                 }
-                .adjustTextIndicatorOffset(
-                    state = state,
-                    contentPadding = noPadding,
-                    density = density,
-                    layoutDirection = layoutDirection,
-                    scope = scope
-                ),
+                .drawMarks(marks, { state.selection }, { layout }),
             textStyle = textStyle,
-            visualTransformation = transformation,
-            onTextLayout = {
-                layout = it
-                state.onTextLayout(textLayoutResult = it, density = density)
-                onTextLayout(it)
+            onTextLayout = { getLayout ->
+                // 입력칸은 선택만 바뀌어도 이전 배치 결과로 다시 호출함
+                val result = getLayout()
+                if (result != null && result !== layout) {
+                    layout = result
+                    input.layout = result
+                    onTextLayout(result)
+                }
             },
-            interactionSource = interactionSource,
             cursorBrush = cursorBrush
         )
     }

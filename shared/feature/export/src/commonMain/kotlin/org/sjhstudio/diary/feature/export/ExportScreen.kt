@@ -27,9 +27,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -56,6 +54,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.sjhstudio.diary.core.designsystem.component.DiaryActionScroll
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.component.DiaryBasicPage
 import org.sjhstudio.diary.core.designsystem.component.DiaryBookStack
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
@@ -174,7 +173,6 @@ import org.sjhstudio.diary.feature.export.resources.export_top
  * 다 만들면 완료 화면에서 [기기에 저장]·[공유하기]를 고름
  * 상세에서 열면 [initial]이 그 일기 한 편이고 기간 칩 대신 날짜만 보임
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Modifier, initial: ExportRange = ExportRange.ThisMonth) {
     // 설정과 상세의 내보내기가 같은 저장소를 쓰는 넓은 화면에서 서로 섞이지 않게
@@ -247,8 +245,8 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
         }
     }
     // 만드는 중 뒤로는 취소, 완료 화면 뒤로는 고르기로
-    BackHandler(enabled = stage is ExportStage.Working, onBack = viewModel::cancel)
-    BackHandler(enabled = stage is ExportStage.Done, onBack = viewModel::close)
+    DiaryBackHandler(enabled = stage is ExportStage.Working, onBack = viewModel::cancel)
+    DiaryBackHandler(enabled = stage is ExportStage.Done, onBack = viewModel::close)
     Box(modifier.fillMaxSize()) {
         when (val current = stage) {
             is ExportStage.Working -> ExportWorkingScreen(current, onCancel = viewModel::cancel)

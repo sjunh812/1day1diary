@@ -105,6 +105,20 @@ class MigrationFollowUpTest {
         }
     }
 
+    @Test
+    fun a_failed_thumbnail_counts_separately_from_the_recovered_photo() = runTest {
+        twoLostPhotos { env, db, entryId ->
+            var made = 0
+            val found = env.runner(makeThumbnail = { ++made != 1 }).recheckMissingPhotos(db)
+            assertEquals(2, found)
+            assertEquals(2, db.mediaDao().forEntry(entryId).count { it.status == MediaStatus.NORMAL.id })
+            val report = checkNotNull(env.runner().report())
+            assertEquals(2, report.photosFound)
+            assertEquals(0, report.photosMissing)
+            assertEquals(1, report.thumbnailsFailed)
+        }
+    }
+
     /** 도중에 앱이 꺼져도 앞서 찾은 사진은 남음 */
     @Test
     fun photos_found_before_an_interruption_are_kept() = runTest {

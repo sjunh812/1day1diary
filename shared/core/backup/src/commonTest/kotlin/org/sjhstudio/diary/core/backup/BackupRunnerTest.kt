@@ -5,6 +5,7 @@ import androidx.sqlite.SQLiteException
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.random.Random
 import kotlin.test.AfterTest
@@ -583,7 +584,7 @@ class BackupRunnerTest {
             get() = sessions.load()
 
         override suspend fun startResumable(meta: NewFile, size: Long): UploadSession {
-            sessions.incrementAndFetch()
+            sessions += 1
             return real.startResumable(meta, size)
         }
 

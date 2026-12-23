@@ -85,9 +85,10 @@ internal class EditorGeometry {
     var viewport: LayoutCoordinates? = null
     var field: LayoutCoordinates? = null
     var layout: TextLayoutResult? = null
+    var input: EditorInput? = null
 
     /**
-     * 스크롤 칸에서 누른 [tap]에 가장 가까운 글자 위치
+     * 스크롤 칸에서 누른 [tap]에 가장 가까운 편집기 글의 자리
      * 글 아래 빈 곳이면 null이라 부르는 쪽이 글 끝에 둠
      */
     fun offsetAt(tap: Offset): Int? {
@@ -103,7 +104,7 @@ internal class EditorGeometry {
         ) {
             null
         } else {
-            layout.getOffsetForPosition(Offset(local.x.coerceIn(0f, width), local.y.coerceIn(0f, height)))
+            input?.heldAt(layout.getOffsetForPosition(Offset(local.x.coerceIn(0f, width), local.y.coerceIn(0f, height))))
         }
     }
 }

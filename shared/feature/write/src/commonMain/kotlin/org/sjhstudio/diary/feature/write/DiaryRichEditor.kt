@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -27,6 +28,9 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import org.sjhstudio.diary.core.ui.MarkIndent
 import org.sjhstudio.diary.core.ui.rememberMarkIndent
 
 @Composable
@@ -48,11 +52,11 @@ internal fun DiaryRichEditor(
 ) {
     val state = input.state
     val indent = rememberUpdatedState(rememberMarkIndent(textStyle))
-    val marks = remember(state.annotatedString) { state.annotatedString.marks() }
+    val marks = remember(state.annotatedString) { input.hidden.shown(state.annotatedString).marks() }
     val output = remember(input) { EditorOutput(input, indent) }
     var layout by remember(input) { mutableStateOf<TextLayoutResult?>(null) }
     LaunchedEffect(input) {
-        snapshotFlow { state.keyboardValue to input.field.composition }.collect { (value, _) -> input.show(value) }
+        snapshotFlow { Triple(state.keyboardValue, input.field.selection, input.field.composition) }.collect { input.show(it.first) }
     }
     CompositionLocalProvider(LocalClipboard provides clipboard) {
         BasicTextField(
@@ -72,7 +76,8 @@ internal fun DiaryRichEditor(
                         }
                     }
                 }
-                .drawMarks(marks, { state.selection }, { layout }),
+                .drawMarks(marks, { input.hidden.shown(state.selection) }, { layout })
+                .drawHiddenBullets(input, { indent.value }, { layout }),
             textStyle = textStyle,
             onTextLayout = { getLayout ->
                 // 입력칸은 선택만 바뀌어도 이전 배치 결과로 다시 호출함
@@ -85,6 +90,32 @@ internal fun DiaryRichEditor(
             },
             cursorBrush = cursorBrush
         )
+    }
+}
+
+/** 입력칸의 글에서 뺀 글머리를 제자리에 그림. 체크리스트 표시는 `checklistMarks`가 그림 */
+@Composable
+private fun Modifier.drawHiddenBullets(input: EditorInput, indent: () -> MarkIndent, layout: () -> TextLayoutResult?): Modifier {
+    if (input.lines == null) return this
+    val measurer = rememberTextMeasurer()
+    return drawWithCache {
+        val result = layout()
+        val text = input.state.annotatedString
+        val bullets = if (result == null) {
+            emptyList()
+        } else {
+            input.hidden.marks.mapNotNull { mark ->
+                val at = input.hidden.shown(mark.min)
+                val width = indent().bulletAt(text.text, mark.min)
+                if (width == null || at > result.layoutInput.text.length) return@mapNotNull null
+                val letters = text.subSequence(mark)
+                // 문단 들여쓰기까지 재면 글머리가 밀림
+                val bullet = measurer.measure(AnnotatedString(letters.text, letters.spanStyles), result.layoutInput.style)
+                val left = result.getHorizontalPosition(at, usePrimaryDirection = true) - width.toPx()
+                bullet to Offset(left, result.getLineBaseline(result.getLineForOffset(at)) - bullet.firstBaseline)
+            }
+        }
+        onDrawBehind { for ((bullet, place) in bullets) drawText(bullet, topLeft = place) }
     }
 }
 

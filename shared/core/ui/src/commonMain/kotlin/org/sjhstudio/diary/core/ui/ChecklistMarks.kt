@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -47,38 +48,48 @@ private const val MAX_ACTIONS = 31
 /**
  * 체크리스트 표시를 앱의 칸으로 덮어 그림
  * 표시 글자는 플랫폼마다 모양이 달라(iOS의 `☑`은 그림 문자) 글자는 저장용으로 두고 화면은 같게 맞춤
- * [text]는 줄바꿈이 살아 있는 글
+ * [text]는 줄바꿈이 살아 있는 글. [hidden]에 든 표시는 배치한 글에 없어 칸만 그림
  */
 @Composable
-fun Modifier.checklistMarks(text: () -> String, layout: () -> TextLayoutResult?, background: Color = DiaryTheme.colors.canvas): Modifier {
+fun Modifier.checklistMarks(
+    text: () -> String,
+    layout: () -> TextLayoutResult?,
+    background: Color = DiaryTheme.colors.canvas,
+    hidden: () -> HiddenMarks = { HiddenMarks.None }
+): Modifier {
     val colors = DiaryTheme.colors
     val measurer = rememberTextMeasurer()
     return drawWithContent {
         drawContent()
         val result = layout() ?: return@drawWithContent
         val length = result.layoutInput.text.length
+        val places = hidden()
         var start = 0
         for (line in text().split('\n')) {
-            if (Checklist.isItem(line) && start < length) {
-                val glyph = result.getBoundingBox(start)
-                // 덮개는 그 줄의 실제 표시 폭까지 덮어야 넓은 그림 문자가 비치지 않음
-                val advance = result.getBoundingBox(start + 1).right - glyph.left
+            val at = places.shown(start)
+            val hides = places.startsAt(start)
+            if (Checklist.isItem(line) && at < length + (if (hides) 1 else 0)) {
+                val width = measurer.measure(Checklist.PREFIX, result.layoutInput.style).size.width
+                val glyph = if (hides) result.hiddenMark(at, width) else result.getBoundingBox(at)
                 val outdent = OUTDENT.toPx()
                 val fontSize = result.layoutInput.style.fontSize
                 // 칸 크기는 빈 표시와 띄어쓰기("☐ ")의 폭으로 정해 체크 전후가 같음
                 // 그 줄의 표시 폭으로 재면 iOS의 체크한 표시(☑)가 그림 문자라 더 넓어 체크하면 칸이 커짐
-                val room = measurer.measure(Checklist.PREFIX, result.layoutInput.style).size.width - GAP.toPx() + outdent
+                val room = width - GAP.toPx() + outdent
                 val side = minOf(if (fontSize.isSp) fontSize.toPx() else glyph.height, room)
                 // 줄 상자 가운데보다 글자 가운데에 맞춰야 칸이 글과 나란함
                 val middle =
                     if (fontSize.isSp) {
-                        result.getLineBaseline(result.getLineForOffset(start)) - fontSize.toPx() * TEXT_MIDDLE
+                        result.getLineBaseline(result.getLineForOffset(at)) - fontSize.toPx() * TEXT_MIDDLE
                     } else {
                         glyph.center.y
                     }
                 val topLeft = Offset(glyph.left - outdent, middle - side / 2)
-                // 표시 글자는 뒤의 칸까지 덮어야 넓은 그림 문자가 비치지 않음
-                drawRect(background, glyph.topLeft, Size(maxOf(advance, side + outdent), glyph.height))
+                if (!hides) {
+                    // 그 줄의 실제 표시 폭과 뒤의 칸까지 덮어야 넓은 그림 문자가 비치지 않음
+                    val advance = result.getBoundingBox(at + 1).right - glyph.left
+                    drawRect(background, glyph.topLeft, Size(maxOf(advance, side + outdent), glyph.height))
+                }
                 if (line[0] == Checklist.DONE) {
                     drawRoundRect(colors.accent, topLeft, Size(side, side), CornerRadius(side * CORNER))
                     drawCheck(topLeft, side, colors.onAccent)
@@ -96,6 +107,13 @@ fun Modifier.checklistMarks(text: () -> String, layout: () -> TextLayoutResult?,
             start += line.length + 1
         }
     }
+}
+
+/** [at]에서 시작하는 글 앞에 폭 [width]로 비워 둔 자리 */
+private fun TextLayoutResult.hiddenMark(at: Int, width: Int): Rect {
+    val line = getLineForOffset(at)
+    val right = getHorizontalPosition(at, usePrimaryDirection = true)
+    return Rect(right - width, getLineTop(line), right, getLineBottom(line))
 }
 
 private fun DrawScope.drawCheck(topLeft: Offset, side: Float, color: Color) {
@@ -133,16 +151,27 @@ fun checklistActions(text: String, onToggle: (ChecklistItem, Int) -> Unit): List
  * 읽기 화면은 글을 고칠 일이 없어 표시가 작아도 누르기 쉽게 [touch] 폭까지 받음
  * 쓰기 화면([editing])은 글자를 누르면 커서가 가야 해서 글이 시작하는 자리까지만 받음(Apple 메모, Notion과 같음)
  * [text]는 줄바꿈이 살아 있는 글
- * 에디터는 문단 사이를 칸으로 이어 그려서 따로 넘김
+ * 에디터는 문단 사이를 칸으로 이어 그려서 따로 넘김. [hidden]은 [text]에는 있고 배치한 글에는 없는 표시
  */
-fun TextLayoutResult.checkLineAt(position: Offset, touch: Float, text: String = layoutInput.text.text, editing: Boolean = false): Int? {
+fun TextLayoutResult.checkLineAt(
+    position: Offset,
+    touch: Float,
+    text: String = layoutInput.text.text,
+    editing: Boolean = false,
+    hidden: HiddenMarks = HiddenMarks.None
+): Int? {
     if (position.y < 0 || position.y > size.height) return null
     val line = getLineForVerticalPosition(position.y)
-    val start = getLineStart(line)
+    val at = getLineStart(line)
+    val start = hidden.held(at, beforeMark = true)
     val end = text.indexOf('\n', start).let { if (it < 0) text.length else it }
     val startsLine = start == 0 || text[start - 1] == '\n'
     return if (startsLine && Checklist.isItem(text.substring(start, end))) {
-        val reach = if (editing) getBoundingBox(start + 1).right else getLineLeft(line) + touch
+        val reach = when {
+            !editing -> getLineLeft(line) + touch
+            hidden.startsAt(start) -> getHorizontalPosition(at, usePrimaryDirection = true)
+            else -> getBoundingBox(at + 1).right
+        }
         start.takeIf { position.x <= reach }
     } else {
         null

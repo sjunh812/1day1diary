@@ -16,13 +16,25 @@ import androidx.compose.ui.unit.sp
 import org.sjhstudio.diary.core.model.Checklist
 import org.sjhstudio.diary.core.model.richtext.BULLET_PREFIX
 
+/** 라이브러리가 둘째, 셋째 깊이부터 쓰는 글머리 */
+private val NESTED_BULLETS = listOf("◦ ", "▪ ")
+
 /**
- * 줄 앞 표시의 폭([check]는 "☐ ", [bullet]은 "• ")과 끝낸 표시를 맞출 자간
+ * 줄 앞 표시의 폭([check]는 "☐ ", [bullet]은 "• ", [nested]는 하위 목록 글머리)과 끝낸 표시를 맞출 자간
  * 표시는 왼쪽 선에 두고, 둘째 줄부터 그 폭만큼 들여 써 글이 표시 옆에서 이어짐(메모 앱과 같게)
  * iOS의 `☑`은 그림 문자라 `☐`보다 넓음. 표시는 칸으로 덮어 그리니 자간을 줄여 글이 같은 자리에서 시작하게 함
  */
 @Immutable
-data class MarkIndent(val check: TextUnit, val bullet: TextUnit, val doneSpacing: TextUnit) {
+data class MarkIndent(
+    val check: TextUnit,
+    val bullet: TextUnit,
+    val doneSpacing: TextUnit,
+    val nested: Map<String, TextUnit> = emptyMap()
+) {
+    /** 목록 문단의 글머리 폭. 글머리 모양은 목록 깊이마다 다름 */
+    fun bulletAt(text: String, at: Int): TextUnit? =
+        if (text.startsWith(BULLET_PREFIX, at)) bullet else nested.entries.firstOrNull { text.startsWith(it.key, at) }?.value
+
     /** [at]에서 시작하는 줄 앞 표시의 폭. 표시가 없으면 null */
     internal fun widthAt(text: String, at: Int): TextUnit? = when {
         Checklist.startsItem(text, at) -> check
@@ -39,7 +51,14 @@ fun rememberMarkIndent(style: TextStyle): MarkIndent {
         fun width(mark: String) = measurer.measure(mark, style).size.width
         val open = width(Checklist.PREFIX)
         val done = width("${Checklist.DONE} ")
-        with(density) { MarkIndent(open.toSp(), width(BULLET_PREFIX).toSp(), (open - done).coerceAtMost(0).toSp()) }
+        with(density) {
+            MarkIndent(
+                check = open.toSp(),
+                bullet = width(BULLET_PREFIX).toSp(),
+                doneSpacing = (open - done).coerceAtMost(0).toSp(),
+                nested = NESTED_BULLETS.associateWith { width(it).toSp() }
+            )
+        }
     }
 }
 
@@ -54,12 +73,13 @@ fun AnnotatedString.withMarkIndent(indent: MarkIndent): AnnotatedString {
 
 private fun AnnotatedString.indentParagraphs(indent: MarkIndent): AnnotatedString = mapAnnotations { range ->
     val style = range.item as? ParagraphStyle
-    val width = indent.widthAt(text, range.start)
+    val listIndent = style?.textIndent?.firstLine?.takeIf { it.isSp && it.value > 0 }
+    val width = indent.widthAt(text, range.start) ?: listIndent?.let { indent.bulletAt(text, range.start) }
     if (style == null || width == null) {
         range
     } else {
-        // 라이브러리는 목록 문단을 안쪽으로 밀어 그려 읽기 화면과 어긋남
-        val first = style.textIndent?.firstLine?.takeIf { it.isSp && Checklist.startsItem(text, range.start) } ?: 0.sp
+        // 라이브러리는 목록 문단을 안쪽으로 밀어 그려 읽기 화면과 어긋남. 하위 목록만 그대로 밀어 둠
+        val first = listIndent?.takeIf { !text.startsWith(BULLET_PREFIX, range.start) } ?: 0.sp
         // 첫 줄 들여쓰기가 있는 문단도 둘째 줄이 첫 줄 글과 맞게 그만큼 더함
         val rest = (first.value + width.value).sp
         AnnotatedString.Range(style.merge(ParagraphStyle(textIndent = TextIndent(first, rest))), range.start, range.end, range.tag)

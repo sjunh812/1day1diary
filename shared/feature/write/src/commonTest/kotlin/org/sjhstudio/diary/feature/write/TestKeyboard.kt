@@ -16,8 +16,13 @@ internal class TestKeyboard(html: String, fixKeyboard: Boolean) {
 
     fun type(text: String) = replace(state.selection, text)
 
-    /** 고른 글이 없으면 커서 앞 한 글자를 지움 */
-    fun backspace() = replace(state.selection.takeIf { !it.collapsed } ?: TextRange(state.selection.min - 1, state.selection.max), "")
+    /** 고른 글이 없으면 입력칸의 커서 앞 한 글자를 지움 */
+    fun backspace() {
+        val value = input.draw(state)
+        val picked = value.selection
+        val start = if (picked.collapsed) picked.min - 1 else picked.min
+        input.apply(TextFieldValue(value.text.removeRange(start, picked.max), TextRange(start)))
+    }
 
     fun paste(copied: ClipboardText) {
         input.clipboard.preparePaste(copied)
@@ -25,10 +30,7 @@ internal class TestKeyboard(html: String, fixKeyboard: Boolean) {
     }
 
     /** 고르지 않고 [range]를 바꿈 */
-    fun replace(range: TextRange, text: String) {
-        val value = input.draw(state)
-        input.apply(TextFieldValue(value.text.replaceRange(range.min, range.max, text), TextRange(range.min + text.length)))
-    }
+    fun replace(range: TextRange, text: String) = input.replace(range, text)
 
     fun text() = state.toText().replace("\n", "/")
 }

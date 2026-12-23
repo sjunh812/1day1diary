@@ -22,19 +22,20 @@ class ReplaceSelectionTest {
 
     private fun state(html: String) = RichTextState().apply { setHtml(html) }
 
-    private fun RichTextState.lineText() = KeyboardLines(this).shown(keyboardValue).text
+    private fun RichTextState.lineText() = toText()
 
     /** 글머리와 띄어쓰기를 뺀 글. 글머리는 이웃한 줄에 따라 붙거나 빠짐 */
     private fun String.letters() = replace("•", "").replace(" ", "")
 
     private fun RichTextState.replace(range: TextRange, text: ClipboardText, pastes: Boolean, fixKeyboard: Boolean) {
         val input = EditorInput(this, fixKeyboard) {}
-        selection = range
+        val shown = input.hidden.shown(range)
+        // 뺀 표시 안만 고를 수는 없음. 입력칸에서는 커서임
+        selection = if (shown.collapsed && !range.collapsed) input.hidden.held(shown) else range
         if (pastes) {
             input.clipboard.preparePaste(text)
         }
-        val held = input.draw(this).text
-        input.apply(TextFieldValue(held.replaceRange(range.min, range.max, text.plain), TextRange(range.min + text.plain.length)))
+        input.replace(range, text.plain)
     }
 
     private fun check(body: String, range: TextRange, text: ClipboardText, pastes: Boolean, fixKeyboard: Boolean) {

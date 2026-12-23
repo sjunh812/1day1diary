@@ -43,18 +43,21 @@ internal class LineKeys(private val input: EditorInput, private val movedBySyste
         key == Key.PageUp -> 0
         key == Key.PageDown -> lineCount - 1
         movedBySystem || directionOf(key) == 0 -> null
-        else -> (getLineForOffset(input.state.selection.end) + directionOf(key)).takeIf { it in 0 until lineCount }
+        else -> (getLineForOffset(shown().selection.end) + directionOf(key)).takeIf { it in 0 until lineCount }
     }
 
     private fun go(layout: TextLayoutResult, line: Int, extend: Boolean) {
-        val selection = input.state.selection
+        val value = shown()
+        val selection = value.selection
         if (selection != moved) x = layout.getCursorRect(selection.end).left
         val y = (layout.getLineTop(line) + layout.getLineBottom(line)) / 2
-        val caret = layout.within(line, layout.getOffsetForPosition(Offset(x, y)))
-        val value = input.shown(input.state.keyboardValue)
+        val caret = layout.within(line, layout.getOffsetForPosition(Offset(x, y)).coerceAtMost(value.text.length))
         input.apply(value.copy(selection = TextRange(if (extend) selection.start else caret, caret)))
-        moved = input.state.selection
+        moved = shown().selection
     }
+
+    /** 입력칸에 그린 글과 자리가 같은 값 */
+    private fun shown() = input.shown(input.state.keyboardValue)
 
     /** iOS가 가려던 줄을 넘겨 그다음 줄 맨 앞에 둔 커서를 가려던 줄 끝으로 되돌림 */
     fun correct(new: TextFieldValue): TextFieldValue {

@@ -63,6 +63,22 @@ class MarkIndentTest {
         assertEquals(28.sp, styles[1].lineHeight)
     }
 
+    /** 하위 목록은 라이브러리가 민 자리에 글머리를 두고 둘째 줄을 글 시작에 맞춤. 글로 친 기호는 그대로 */
+    @Test
+    fun nested_items_stay_indented() {
+        val nested = indent.copy(nested = mapOf("◦ " to 12.sp))
+        val list = ParagraphStyle(textIndent = TextIndent(firstLine = 76.sp, restLine = 76.sp))
+        val text = buildAnnotatedString {
+            withStyle(list) { append("◦ 하나 ") }
+            withStyle(ParagraphStyle(lineHeight = 28.sp)) { append("◦ 둘") }
+        }
+
+        assertEquals(
+            listOf(TextIndent(firstLine = 76.sp, restLine = 88.sp), null),
+            text.withMarkIndent(nested).paragraphStyles.map { it.item.textIndent }
+        )
+    }
+
     /** 첫 줄 들여쓰기가 있는 문단은 둘째 줄도 그만큼 더 들여 씀 */
     @Test
     fun indented_paragraphs_keep_the_second_line_under_the_text() {

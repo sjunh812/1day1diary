@@ -136,7 +136,7 @@ class ListLineBreakTest {
                     val state = opened()
                     val input = EditorInput(state, fixKeyboard) { it() }
                     val lines = state.toText().lines()
-                    input.apply(input.draw(state).copy(selection = TextRange(at)))
+                    input.apply(input.draw(state).copy(selection = input.hidden.shown(TextRange(at))))
                     input.type(state, "\n다라")
 
                     assertEquals(lines.toMutableList().apply { set(1, "다라") }, state.toText().lines(), "$body $at $fixKeyboard")

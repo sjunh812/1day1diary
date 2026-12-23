@@ -19,6 +19,7 @@ import com.mohamedrejeb.richeditor.model.RichTextFeature
 import com.mohamedrejeb.richeditor.model.RichTextState
 import org.sjhstudio.diary.core.model.richtext.bodyToEditor
 import org.sjhstudio.diary.core.model.richtext.editorToBody
+import org.sjhstudio.diary.core.ui.HiddenMarks
 
 /**
  * 키보드 입력을 편집기에 넘김
@@ -51,13 +52,16 @@ internal class EditorInput(
     }
 
     val lines = if (fixKeyboard) null else KeyboardLines(state)
-    val field = TextFieldState(shown(state.keyboardValue).text, state.selection)
-    val clipboard = EditorClipboard(state)
+    val field = shown(state.keyboardValue).let { TextFieldState(it.text, it.selection) }
+
+    /** 입력칸의 글에서 뺀 줄 앞 표시. iOS는 빼지 않음 */
+    val hidden: HiddenMarks get() = lines?.hidden ?: HiddenMarks.None
+    val clipboard = EditorClipboard(state) { hidden }
     private val lineKeys = LineKeys(this, movedBySystem = fixKeyboard)
 
     fun apply(value: TextFieldValue) {
-        val typed = lines?.receive(value) ?: value
-        val new = fingerY?.let { onPressedLine(typed, it) } ?: lineKeys.correct(typed)
+        val typed = fingerY?.let { onPressedLine(value, it) } ?: lineKeys.correct(value)
+        val new = lines?.receive(typed) ?: typed
         if (new == state.keyboardValue) return
         clipboard.prepareCopy(new.selection.collapsed)
         if (!clipboard.paste(new)) applyInput(new)
@@ -221,8 +225,8 @@ internal fun TextFieldBuffer.show(current: String, value: TextFieldValue) {
 /** 처음 손가락으로 고를 때만 줄 끝의 공백을 뺌. 키보드와 선택 핸들은 고른 범위를 그대로 씀 */
 private fun EditorInput.onPressedLine(new: TextFieldValue, y: Float): TextFieldValue {
     val picked = new.selection
-    val lineStart = picked.max > 0 && state.annotatedString.paragraphStyles.any { it.start == picked.max }
-    if (!lineStart || new.text != state.annotatedString.text) return new
+    val lineStart = picked.max > 0 && state.annotatedString.paragraphStyles.any { hidden.shown(it.start) == picked.max }
+    if (!lineStart || new.text != shown(state.keyboardValue).text) return new
     val result = layout()
     val caretBelow = result != null && picked.max <= result.layoutInput.text.length &&
         result.getLineForOffset(picked.max) > result.getLineForVerticalPosition(y)
@@ -234,6 +238,9 @@ private fun EditorInput.onPressedLine(new: TextFieldValue, y: Float): TextFieldV
     }
     return new.copy(selection = range)
 }
+
+/** 입력칸에 그린 글의 자리 [at]을 편집기의 자리로 바꿈. 그린 글은 커서 뒤에 둔 공백만큼 길 수 있음 */
+internal fun EditorInput.heldAt(at: Int): Int = hidden.held(at).coerceAtMost(state.annotatedString.length)
 
 internal fun EditorInput.shown(value: TextFieldValue): TextFieldValue = lines?.shown(value) ?: value
 

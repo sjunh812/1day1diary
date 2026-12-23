@@ -10,13 +10,14 @@ import org.sjhstudio.diary.core.model.richtext.BULLET_PREFIX
 import org.sjhstudio.diary.core.model.richtext.bodyToEditor
 import org.sjhstudio.diary.core.model.richtext.editorToBody
 import org.sjhstudio.diary.core.model.richtext.lineToClipboard
+import org.sjhstudio.diary.core.ui.HiddenMarks
 
 internal expect fun diaryClipboard(editor: EditorClipboard, platform: Clipboard): Clipboard
 
 internal data class ClipboardText(val plain: String, val html: String)
 
 /** 입력칸이 잘라내기나 복사를 마치고 클립보드에 쓰기 전에 선택이 먼저 사라질 수 있음 */
-internal class EditorClipboard(private val state: RichTextState) {
+internal class EditorClipboard(private val state: RichTextState, private val hidden: () -> HiddenMarks) {
     private class Selection(val raw: String, val content: ClipboardText)
 
     private var beforeEdit: Selection? = null
@@ -29,14 +30,17 @@ internal class EditorClipboard(private val state: RichTextState) {
     private fun selected(): Selection? {
         val range = state.selection
         if (range.collapsed) return null
-        val raw = state.annotatedString.text.substring(range.min, range.max)
+        val shown = hidden().shown(range)
+        val raw = hidden().shown(state.annotatedString.text).substring(shown.min, shown.max)
         return Selection(raw, state.textIn(range))
     }
 
     fun copy(text: String?): ClipboardText? {
         val picked = selected() ?: beforeEdit
         beforeEdit = null
-        return picked?.takeIf { it.raw == text?.replace('\n', ' ') }?.content
+        val copied = text?.replace('\n', ' ')
+        // 표시만 있는 마지막 줄까지 고르면 커서 뒤에 그린 공백이 붙어 옴
+        return picked?.takeIf { it.raw == copied || it.raw + ' ' == copied }?.content
     }
 
     fun preparePaste(content: ClipboardText?) {

@@ -34,9 +34,7 @@ class CopyLinesTest {
         selection = TextRange(at, end)
         val input = EditorInput(this, fixKeyboard = false)
         input.clipboard.preparePaste(copied)
-        val text = input.draw(this).text
-        val pasted = text.substring(0, at) + copied.plain + text.substring(end)
-        input.apply(TextFieldValue(pasted, TextRange(at + copied.plain.length)))
+        input.replace(selection, copied.plain)
     }
 
     private fun copied(state: RichTextState, range: TextRange) = state.textIn(range).html
@@ -49,6 +47,22 @@ class CopyLinesTest {
         input.apply(TextFieldValue("첫 ", TextRange(2)))
         assertEquals(ClipboardText("줄", "<b>줄</b>"), input.clipboard.copy("줄"))
         assertNull(input.clipboard.copy("줄"))
+    }
+
+    /** 안드로이드 입력칸은 둘째 줄부터 표시가 없는 글을 복사함 */
+    @Test
+    fun copiedLinesKeepTheirMarks() {
+        for ((body, expected) in listOf(
+            "<ul><li>가</li><li><b>나</b></li></ul>" to ClipboardText("• 가\n• 나", "• 가<br>• <b>나</b>"),
+            "<p>☐ 우유</p><p>☑ 빵</p>" to ClipboardText("☐ 우유\n☑ 빵", "☐ 우유<br>☑ 빵"),
+            "<ul><li>가</li><li></li></ul>" to ClipboardText("• 가\n• ", "• 가<br>• ")
+        )) {
+            val state = state(body)
+            val input = EditorInput(state, fixKeyboard = false)
+            val shown = input.draw(state)
+            input.apply(shown.copy(selection = TextRange(0, shown.text.length)))
+            assertEquals(expected, input.clipboard.copy(shown.text), body)
+        }
     }
 
     @Test

@@ -853,7 +853,7 @@ private fun Editor(
         LaunchedEffect(state) {
             var before = state.selection
             snapshotFlow { state.selection }.collect { selection ->
-                val moving = movingEdge(before, selection)
+                val moving = movingEdge(before, selection)?.let(input.hidden::shown)
                 before = selection
                 val text = layout ?: return@collect
                 if (moving == null || moving > text.layoutInput.text.length) return@collect
@@ -873,7 +873,7 @@ private fun Editor(
             snapshotFlow { ime.getBottom(density) }.collect { bottom ->
                 val text = layout
                 if (bottom == 0 || !focused || text == null) return@collect
-                val caret = text.getCursorRect(state.selection.max.coerceAtMost(text.layoutInput.text.length))
+                val caret = text.getCursorRect(input.hidden.shown(state.selection.max).coerceAtMost(text.layoutInput.text.length))
                 launch { reveal.bringIntoView(caret) }
             }
         }
@@ -895,13 +895,15 @@ private fun Editor(
                     .onFocusChanged { focused = it.isFocused }
                     .focusRequester(focus)
                     .semantics { customActions = actions }
-                    .checklistMarks(plain, { layout })
+                    .checklistMarks(plain, { layout }, hidden = input::hidden)
                     .pointerInput(state) {
                         // 표시를 누르면 커서를 옮기지 않고 체크만 바꿈
                         // 글자를 누르면 평소처럼 커서가 감
                         awaitEachGesture {
                             val down = awaitFirstDown(pass = PointerEventPass.Initial)
-                            val start = layout?.checkLineAt(down.position, touch, state.toText(), editing = true) ?: return@awaitEachGesture
+                            val text = state.toText()
+                            val start =
+                                layout?.checkLineAt(down.position, touch, text, editing = true, input.hidden) ?: return@awaitEachGesture
                             down.consume()
                             val up = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
                             up.consume()
@@ -913,6 +915,7 @@ private fun Editor(
             onTextLayout = {
                 layout = it
                 geometry.layout = it
+                geometry.input = input
             }
         )
     }

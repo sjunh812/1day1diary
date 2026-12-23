@@ -12,7 +12,7 @@ class KeyboardLinesTest {
     /** 안드로이드 입력칸처럼 글을 따로 들고 바꿔 넘김. 편집기가 바꾼 글은 [draw]해야 알게 됨 */
     private class Field(body: String) {
         val state = RichTextState().apply { setHtml(body) }
-        private val input = EditorInput(state, fixKeyboard = false) {}
+        val input = EditorInput(state, fixKeyboard = false) {}
         var held = input.draw(state)
             private set
 
@@ -44,7 +44,7 @@ class KeyboardLinesTest {
     @Test
     fun lines_are_split_by_line_breaks() {
         assertEquals("하나 둘\n셋\n\n넷", Field("<p>하나 둘</p><p>셋</p><p></p><p>넷</p>").shown.text)
-        assertEquals("• 하나\n• \n셋", Field("<ul><li>하나</li><li></li></ul><p>셋</p>").shown.text)
+        assertEquals("• 하나\n\n셋", Field("<ul><li>하나</li><li></li></ul><p>셋</p>").shown.text)
         assertEquals("", Field("").shown.text)
     }
 
@@ -149,7 +149,7 @@ class KeyboardLinesTest {
         val direct = RichTextState().apply { setHtml(body) }
         val caret = random.nextInt(field.held.text.length + 1)
         field.pick(TextRange(caret))
-        direct.applyKeyboardValue(direct.keyboardValue.copy(selection = TextRange(caret)))
+        direct.applyKeyboardValue(direct.keyboardValue.copy(selection = field.state.selection))
         field.draw()
         for (key in keys) {
             field.press(listOf(key)) { true }

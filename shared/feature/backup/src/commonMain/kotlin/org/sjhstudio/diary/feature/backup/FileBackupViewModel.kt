@@ -2,6 +2,8 @@ package org.sjhstudio.diary.feature.backup
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -9,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.withContext
 import okio.Sink
 import okio.Source
 import org.sjhstudio.diary.core.data.BundleSave
@@ -63,19 +66,26 @@ class FileBackupViewModel(private val restore: RestoreRepository, private val ba
      * [open]은 그곳에 쓰는 흐름을 열고, [discard]는 그 파일을 지움
      * 열고 닫기와 실패한 파일 지우기는 저장소가 맡음
      */
-    fun write(name: String, open: () -> Sink, discard: suspend () -> Unit = {}) {
+    fun write(name: () -> String, open: () -> Sink, discard: suspend () -> Unit = {}) {
         estimating.cancel()
         _state.value = FileBackupUi.Writing(0, 1)
         writing =
             viewModelScope.launchSafely {
                 val saved = restore.saveBundle(open, discard) { done, total -> _state.value = FileBackupUi.Writing(done, total) }
-                _state.value =
-                    when (saved) {
-                        is BundleSave.Saved -> FileBackupUi.Saved(name, saved.bytes)
-                        is BundleSave.Failed -> FileBackupUi.WriteFailed(saved.left)
+                when (saved) {
+                    is BundleSave.Saved -> {
+                        val done = FileBackupUi.Saved("", saved.bytes)
+                        _state.value = done
+                        badges.used(Badge.FIRST_BACKUP)
+                        val label = withContext(Dispatchers.IO) { orElseOnFailure("") { name() } }
+                        if (_state.value === done) _state.value = FileBackupUi.Saved(label, saved.bytes)
                     }
-                // 완료 화면은 바로, 배지 세기는 그 뒤에
-                if (saved is BundleSave.Saved) badges.used(Badge.FIRST_BACKUP) else resumeEstimate()
+
+                    is BundleSave.Failed -> {
+                        _state.value = FileBackupUi.WriteFailed(saved.left)
+                        resumeEstimate()
+                    }
+                }
             }
     }
 

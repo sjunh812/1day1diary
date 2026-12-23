@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -107,7 +108,7 @@ fun FileBackupRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }) { file: PlatformFile? ->
             systemDialog.closed()
             file?.let { target ->
-                viewModel.write(target.name, { OkioSink(target.sink()) }, { target.delete(mustExist = false) })
+                viewModel.write({ target.name }, { OkioSink(target.sink()) }, { target.delete(mustExist = false) })
             }
         }
     // 나가면 파일을 끝까지 만들지 못함
@@ -115,7 +116,8 @@ fun FileBackupRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var asking by rememberSaveable { mutableStateOf(false) }
     val writing = state is FileBackupUi.Writing
     BackHandler(enabled = writing) { asking = true }
-    if (asking) {
+    LaunchedEffect(writing) { if (!writing) asking = false }
+    if (asking && writing) {
         DiaryDialog(
             title = stringResource(Res.string.file_stop_title),
             confirmLabel = stringResource(Res.string.file_stop_action),
@@ -235,7 +237,13 @@ private fun ColumnScope.Saved(saved: FileBackupUi.Saved, top: Dp, onDone: () -> 
         // 파일 이름은 설명 글과 섞이지 않게 따로 둠
         // 파일 앱에서 찾을 때 이 줄을 봄
         DiaryNoteBox(
-            listOf(DiaryNote(DiaryIcons.Download, saved.name, sizeText(saved.bytes))),
+            listOf(
+                if (saved.name.isBlank()) {
+                    DiaryNote(DiaryIcons.Download, sizeText(saved.bytes), null)
+                } else {
+                    DiaryNote(DiaryIcons.Download, saved.name, sizeText(saved.bytes))
+                }
+            ),
             Modifier.padding(horizontal = LocalScreenGutter.current)
         )
     }

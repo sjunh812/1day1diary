@@ -73,7 +73,7 @@ class FileBackupViewModelTest {
         val viewModel = viewModel()
         var discarded = false
 
-        viewModel.write("a.zip", { written() }, { discarded = true })
+        viewModel.write({ "a.zip" }, { written() }, { discarded = true })
         waitUntil { viewModel.state.value is FileBackupUi.Saved }
 
         assertFalse(discarded)
@@ -81,7 +81,7 @@ class FileBackupViewModelTest {
 
     @Test
     fun a_failed_write_resumes_an_interrupted_estimate() = runTest {
-        checkEstimateAfterFailure { it.write("a.zip", { written() }) }
+        checkEstimateAfterFailure { it.write({ "a.zip" }, { written() }) }
     }
 
     @Test
@@ -114,7 +114,7 @@ class FileBackupViewModelTest {
         val viewModel = viewModel()
         var discarded = false
 
-        viewModel.write("a.zip", { written() }, { discarded = true })
+        viewModel.write({ "a.zip" }, { written() }, { discarded = true })
         waitUntil { viewModel.state.value is FileBackupUi.WriteFailed }
 
         assertTrue(discarded)
@@ -126,7 +126,7 @@ class FileBackupViewModelTest {
         restore.bundle.writeFailure = IOException("공간이 없다")
         val viewModel = viewModel()
 
-        viewModel.write("a.zip", { written() }, { throw IOException("지울 수 없다") })
+        viewModel.write({ "a.zip" }, { written() }, { throw IOException("지울 수 없다") })
         waitUntil { viewModel.state.value is FileBackupUi.WriteFailed }
 
         assertEquals(FileBackupUi.WriteFailed(left = true), viewModel.state.value)
@@ -138,7 +138,7 @@ class FileBackupViewModelTest {
         val viewModel = viewModel()
         val work = viewModel.viewModelScope.coroutineContext.job
         var discarded = false
-        viewModel.write("a.zip", { written() }, { discarded = true })
+        viewModel.write({ "a.zip" }, { written() }, { discarded = true })
         waitUntil { restore.bundle.writing }
 
         viewModel.stop()
@@ -155,7 +155,7 @@ class FileBackupViewModelTest {
         val viewModel = viewModel()
         val work = viewModel.viewModelScope.coroutineContext.job
         var discarded = false
-        viewModel.write("a.zip", { written() }, { discarded = true })
+        viewModel.write({ "a.zip" }, { written() }, { discarded = true })
         waitUntil { restore.bundle.writing }
 
         store.clear()
@@ -193,6 +193,19 @@ class FileBackupViewModelTest {
         assertEquals(FileBackupUi.ReadFailed(RestoreFailure.NO_SPACE, 5_000), viewModel.state.value)
     }
 
+    @Test
+    fun the_backup_is_done_even_if_the_provider_cannot_return_a_name() = runTest {
+        restore.bundle.bundleBytes = 5
+        val viewModel = viewModel()
+        val beforeName = kotlinx.coroutines.CompletableDeferred<FileBackupUi>()
+        viewModel.write({
+            beforeName.complete(viewModel.state.value)
+            throw IOException("이름을 읽을 수 없음")
+        }, { written() })
+        waitUntil { beforeName.isCompleted }
+        assertEquals(FileBackupUi.Saved("", 5), beforeName.await())
+    }
+
     /** 끝난 화면은 어림값이 아니라 실제로 쓴 크기를 보임 */
     @Test
     fun the_saved_size_is_what_was_written() = runTest {
@@ -200,8 +213,8 @@ class FileBackupViewModelTest {
         val viewModel = viewModel()
         val target = written()
 
-        viewModel.write("a.zip", { target }, {})
-        waitUntil { viewModel.state.value is FileBackupUi.Saved }
+        viewModel.write({ "a.zip" }, { target }, {})
+        waitUntil { viewModel.state.value == FileBackupUi.Saved("a.zip", 4_321) }
 
         assertEquals(FileBackupUi.Saved("a.zip", 4_321), viewModel.state.value)
         assertEquals(4_321, target.size)
@@ -212,7 +225,7 @@ class FileBackupViewModelTest {
     fun a_place_that_cannot_be_opened_fails_without_a_file_left() = runTest {
         val viewModel = viewModel()
 
-        viewModel.write("a.zip", { throw IOException("열 수 없다") }, {})
+        viewModel.write({ "a.zip" }, { throw IOException("열 수 없다") }, {})
         waitUntil { viewModel.state.value is FileBackupUi.WriteFailed }
 
         assertEquals(FileBackupUi.WriteFailed(left = false), viewModel.state.value)

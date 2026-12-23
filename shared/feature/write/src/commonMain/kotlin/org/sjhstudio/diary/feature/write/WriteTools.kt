@@ -36,6 +36,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import com.mohamedrejeb.richeditor.annotation.ExperimentalRichTextApi
 import com.mohamedrejeb.richeditor.model.RichTextState
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -208,8 +209,7 @@ internal class WriteTools(
 
     private fun toggleChecklist() {
         input.commitComposition()
-        if (rich.isUnorderedList) rich.toggleUnorderedList()
-        rich.changeChecklistLines(Checklist::toggleLines)
+        rich.toggleChecklist()
     }
 
     /** 화면 모델이 허락한 체크리스트 누름을 누른 순간의 자리에 적용. 그사이 글이 바뀌었으면 넣지 않음 */
@@ -284,12 +284,24 @@ internal fun RichTextState.changeChecklistLines(change: (text: String, start: In
     return edits.isNotEmpty()
 }
 
+/** 체크리스트 도구. 글머리 목록이면 목록을 풀고 표시를 넣음 */
+@OptIn(ExperimentalRichTextApi::class)
+internal fun RichTextState.toggleChecklist() {
+    history.group {
+        if (isUnorderedList) toggleUnorderedList()
+        changeChecklistLines(Checklist::toggleLines)
+    }
+}
+
 /**
  * 글머리 목록 도구. 고른 줄의 체크리스트 표시를 빼고 목록으로 바꾸거나 목록을 풂
  * 체크리스트를 풀었으면 목록으로 바꾸려는 것이라 앞 줄이 이미 목록이어도 풀지 않음
  */
+@OptIn(ExperimentalRichTextApi::class)
 internal fun RichTextState.toggleList() {
-    if (changeChecklistLines(Checklist::removeLines)) addUnorderedList() else toggleUnorderedList()
+    history.group {
+        if (changeChecklistLines(Checklist::removeLines)) addUnorderedList() else toggleUnorderedList()
+    }
 }
 
 internal fun InkColor.label(): StringResource = when (this) {

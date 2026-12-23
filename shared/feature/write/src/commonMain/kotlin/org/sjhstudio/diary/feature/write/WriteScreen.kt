@@ -76,6 +76,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mohamedrejeb.richeditor.annotation.ExperimentalRichTextApi
 import com.mohamedrejeb.richeditor.model.RichTextState
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.FileKitMode
@@ -938,17 +939,23 @@ private val WriteFailure.message: StringResource
 
 internal fun RichTextState.applyEdit(edit: ChecklistEdit) = applyEdits(listOf(edit))
 
-/** 뒤에서부터 온 [edits]로 글을 바꿈. 커서와 고른 범위는 같은 글을 가리키게 옮김 */
+/**
+ * 뒤에서부터 온 [edits]로 글을 바꿈. 커서와 고른 범위는 같은 글을 가리키게 옮김
+ * 표시를 바꾸면 지우기와 넣기 두 번이라, 묶지 않으면 되돌릴 때 표시가 빠진 줄이 남음
+ */
+@OptIn(ExperimentalRichTextApi::class)
 internal fun RichTextState.applyEdits(edits: List<ChecklistEdit>) {
     if (edits.isEmpty()) return
     val picked = selection
-    // 고른 채로 그 안을 바꾸면 라이브러리가 고른 글 전체를 첫 글자의 서식으로 맞춤
-    if (!picked.collapsed) selection = TextRange(edits.first().start)
-    for (edit in edits) {
-        when {
-            edit.start == edit.end -> addTextAtIndex(edit.start, edit.text)
-            edit.text.isEmpty() -> removeTextRange(TextRange(edit.start, edit.end))
-            else -> replaceTextRange(TextRange(edit.start, edit.end), edit.text)
+    history.group {
+        // 고른 채로 그 안을 바꾸면 라이브러리가 고른 글 전체를 첫 글자의 서식으로 맞춤
+        if (!picked.collapsed) selection = TextRange(edits.first().start)
+        for (edit in edits) {
+            when {
+                edit.start == edit.end -> addTextAtIndex(edit.start, edit.text)
+                edit.text.isEmpty() -> removeTextRange(TextRange(edit.start, edit.end))
+                else -> replaceTextRange(TextRange(edit.start, edit.end), edit.text)
+            }
         }
     }
     val moved = edits.fold(picked) { at, edit -> TextRange(edit.shifted(at.start), edit.shifted(at.end)) }

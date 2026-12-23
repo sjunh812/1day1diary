@@ -50,7 +50,7 @@ class LegacyLockBootstrap(
     }
 
     private fun readPrefs(): Map<String, Any>? = try {
-        LegacyPrefs.parse(fileSystem.read(files.prefXml) { readUtf8() })
+        LegacyPrefs.lockPreferences(fileSystem.read(files.prefXml) { readUtf8() })
     } catch (_: IOException) {
         null
     }

@@ -79,4 +79,16 @@ class OriginalExporterTest {
             assertFailsWith<IllegalStateException> { export(dir) }
         }
     }
+
+    @Test
+    fun aBrokenPasswordElementInAnOlderSnapshotIsNotExported() {
+        TempDir().use { dir ->
+            val path = "files/legacy-snapshot/pref.xml"
+            val broken = """<map><string name="password">1234</map>"""
+            dir.write(path, broken)
+
+            assertEquals("<map />", export(dir)["legacy-snapshot/pref.xml"])
+            assertEquals(broken, dir.fs.read(dir.root / path) { readUtf8() })
+        }
+    }
 }

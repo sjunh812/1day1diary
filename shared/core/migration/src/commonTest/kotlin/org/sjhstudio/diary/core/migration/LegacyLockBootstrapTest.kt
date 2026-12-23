@@ -123,4 +123,49 @@ class LegacyLockBootstrapTest {
             assertFalse(store.lock.first().enabled)
         }
     }
+
+    @Test
+    fun truncated_settings_keep_the_diary_locked_without_copying_the_pin() = runTest {
+        TempDir().use { dir ->
+            val xml = """<map><string name="password">0427"""
+            assertTrue(dir.bootstrap(xml))
+            assertTrue(store.lock.first().enabled)
+            assertFalse(store.lock.first().hasPin)
+            assertFalse("0427" in LegacyPrefs.withoutPassword(xml))
+        }
+    }
+
+    @Test
+    fun an_unclosed_password_inside_a_map_requires_unlocking() = runTest {
+        TempDir().use { dir ->
+            val xml = """<map><string name="password">0427<string name="next">a</string></map>"""
+            assertTrue(dir.bootstrap(xml))
+            assertFalse(store.lock.first().hasPin)
+            assertFalse("0427" in LegacyPrefs.withoutPassword(xml))
+        }
+    }
+
+    @Test
+    fun a_damaged_lock_flag_requires_unlocking() = runTest {
+        val enabled = """<boolean name="use_pw" value="true" />"""
+        for (item in listOf(
+            """<boolean name="use_pw" value="tru" />""",
+            """<string name="use_pw">false</string>""",
+            enabled + """<boolean name="use_pw" value="false" />"""
+        )) {
+            TempDir().use { dir ->
+                assertTrue(dir.bootstrap(pref(item)))
+                assertTrue(store.lock.first().enabled)
+                assertFalse(store.lock.first().hasPin)
+            }
+        }
+    }
+
+    @Test
+    fun an_empty_preferences_map_is_valid() = runTest {
+        TempDir().use { dir ->
+            assertFalse(dir.bootstrap("<map />"))
+            assertFalse(store.lock.first().enabled)
+        }
+    }
 }

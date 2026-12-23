@@ -28,7 +28,7 @@ class OriginalExporter(private val fileSystem: FileSystem, private val paths: Mi
             zip.putNextEntry(ZipEntry("README.txt"))
             zip.write(readme.encodeToByteArray())
             zip.closeEntry()
-            for (file in copies) add(zip, "$FOLDER/${file.name}", file)
+            for (file in copies) addOriginal(zip, file)
             for (file in originals) addOriginal(zip, file)
             for (name in legacyPhotoFiles()) add(zip, "media/$name", paths.mediaDir / name)
         }
@@ -46,7 +46,7 @@ class OriginalExporter(private val fileSystem: FileSystem, private val paths: Mi
 
     /** 사본처럼 설정에서 비밀번호 줄 제외 */
     private fun addOriginal(zip: ZipOutputStream, file: Path) {
-        if (file != paths.legacy.prefXml) {
+        if (file.name != paths.legacy.prefXml.name) {
             add(zip, "$FOLDER/${file.name}", file)
             return
         }

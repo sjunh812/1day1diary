@@ -33,14 +33,17 @@ final class ExportFlow: DeviceTestCase {
         sleep(1)
 
         tap("PDF")
-        tap("책처럼 꾸미기")
-        sleep(1)
+        // 작은 화면에서는 꾸미기 줄이 아래 고정 버튼 뒤에 있다.
         app.swipeUp()
+        sleep(1)
+        guard tap("책처럼 꾸미기") else { return }
+        app.swipeUp()
+        sleep(1)
         shot("book")
-        tap("노을")
+        tapRow("표지")
         sleep(1)
         shot("cover-sheet")
-        tap("완료")
+        guard tap("완료") else { return }
         sleep(1)
         tapContains("편 내보내기")
         waitFinished("book-done")

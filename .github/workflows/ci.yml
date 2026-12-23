@@ -267,7 +267,7 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
-          script: ./gradlew :composeApp:connectedDebugAndroidTest
+          script: sh scripts/android/device-test.sh
       - name: 시험 결과 보관
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

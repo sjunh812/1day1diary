@@ -406,12 +406,13 @@ private fun RowFrame(
 ) {
     val colors = DiaryTheme.colors
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = LocalScreenGutter.current, vertical = 14.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = LocalScreenGutter.current),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (leadingIcon != null) DiaryIcon(leadingIcon, contentDescription = null, tint = colors.textPrimary)
-        TitleBlock(title, description, badge, Modifier.weight(1f))
+        // 스위치(32)가 이름 한 줄(28)보다 높아 위아래 여백은 글에만 둠. 옆 줄과 같은 높이
+        TitleBlock(title, description, badge, Modifier.weight(1f).padding(vertical = 14.dp))
         trailing()
     }
 }

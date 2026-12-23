@@ -7,15 +7,18 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -54,6 +57,21 @@ class DiarySettingsRowTest {
         }
         onNode(hasText("Theme") and hasClickAction(), useUnmergedTree = true).assertExists()
         onNode(hasText("Theme") and hasText("Lavender")).assertHasClickAction()
+    }
+
+    /** 스위치(32)가 이름 한 줄(28)보다 높아도 옆에 놓인 다른 설정 줄과 높이가 같음 */
+    @Test
+    fun a_switch_row_is_as_tall_as_the_rows_around_it() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Column(Modifier.width(width)) {
+                    DiarySettingsRow("Lock method", onClick = {}, modifier = Modifier.testTag("row"))
+                    DiarySettingsSwitchRow("Use lock", checked = true, onCheckedChange = {}, modifier = Modifier.testTag("switch"))
+                }
+            }
+        }
+        onNodeWithTag("row").assertHeightIsEqualTo(56.dp)
+        onNodeWithTag("switch").assertHeightIsEqualTo(56.dp)
     }
 
     @Test

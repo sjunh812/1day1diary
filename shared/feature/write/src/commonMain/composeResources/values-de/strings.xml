@@ -65,7 +65,7 @@
     <string name="write_limit_plus">Plus ansehen</string>
     <string name="write_limit_later">Nicht jetzt</string>
     <string name="write_place_current">Meinen Standort nutzen</string>
-    <string name="write_place_current_short">Mein Standort</string>
+    <string name="write_place_current_short">Orten</string>
     <string name="write_place_finding">Standort wird gesucht</string>
     <string name="write_place_denied">Erlaube den Standortzugriff, um das zu nutzen.</string>
     <string name="write_place_off">Die Standortermittlung ist auf diesem Gerät aus.</string>

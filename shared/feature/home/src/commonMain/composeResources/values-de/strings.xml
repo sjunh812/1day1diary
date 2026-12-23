@@ -81,7 +81,7 @@
     <string name="streak_today">Heute</string>
     <string name="streak_day_open">Eintrag ansehen</string>
     <string name="streak_longest">Rekord</string>
-    <string name="streak_days_written">Geschriebene Tage</string>
+    <string name="streak_days_written">Tage mit Eintrag</string>
     <plurals name="streak_days">
         <item quantity="one">%1$s Tag</item>
         <item quantity="other">%1$s Tage</item>

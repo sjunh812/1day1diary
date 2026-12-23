@@ -224,8 +224,8 @@
     <string name="file_reading">Datei wird geprüft</string>
     <string name="file_write_failed_removed">Die Datei wurde nicht fertig, daher haben wir sie entfernt. Auf diesem Gerät hat sich nichts geändert.</string>
     <string name="file_stop_title">Erstellen der Datei abbrechen?</string>
-    <string name="file_stop_body">Wenn du jetzt gehst, wird die unfertige Datei gelöscht. Auf diesem Gerät ändert sich nichts.</string>
-    <string name="file_stop_action">Abbrechen</string>
+    <string name="file_stop_body">Die unfertige Datei wird gelöscht. Deine Einträge bleiben erhalten.</string>
+    <string name="file_stop_action">Stoppen</string>
     <string name="file_stopped_notice">Die Backup-Datei wurde nicht fertig und kann nicht verwendet werden.</string>
     <string name="file_read_failed">Das ist keine Backup-Datei oder ein Teil ist beschädigt. Auf diesem Gerät hat sich nichts geändert.</string>
     <string name="file_read_unreadable">Die Datei konnte nicht vollständig gelesen werden. Wähle sie erneut aus. Auf diesem Gerät hat sich nichts geändert.</string>

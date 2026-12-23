@@ -17,7 +17,7 @@
     <string name="mood_annoyed">Genervt</string>
     <string name="weather_sunny">Sonnig</string>
     <string name="weather_partly_cloudy">Leicht bewölkt</string>
-    <string name="weather_mostly_cloudy">Überwiegend bewölkt</string>
+    <string name="weather_mostly_cloudy">Stark bewölkt</string>
     <string name="weather_cloudy">Bedeckt</string>
     <string name="weather_rain">Regen</string>
     <string name="weather_sleet">Schneeregen</string>

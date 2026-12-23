@@ -13,12 +13,17 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import okio.IOException
 import org.sjhstudio.diary.core.datastore.BackupPrefs
 import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.drive.DriveException
@@ -52,19 +57,23 @@ class BackupConnectTest {
 
     private val gate = BackupGate()
 
-    private fun controller(found: BackupEntry? = null, find: suspend () -> BackupEntry? = { found }, backupStore: BackupStore = store) =
-        BackupController(
-            backupStore,
-            lazy { error("쓰지 않는다") },
-            lazy { error("쓰지 않는다") },
-            authorizer,
-            scheduler,
-            FakeBackupNotifier(),
-            CoroutineScope(Dispatchers.Unconfined),
-            findBackup = find,
-            running = { running },
-            gate = gate
-        )
+    private fun controller(
+        found: BackupEntry? = null,
+        find: suspend () -> BackupEntry? = { found },
+        backupStore: BackupStore = store,
+        scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined)
+    ) = BackupController(
+        backupStore,
+        lazy { error("쓰지 않는다") },
+        lazy { error("쓰지 않는다") },
+        authorizer,
+        scheduler,
+        FakeBackupNotifier(),
+        scope,
+        findBackup = find,
+        running = { running },
+        gate = gate
+    )
 
     @Test
     fun no_backup_on_drive_starts_the_first_backup() = runTest {
@@ -169,6 +178,40 @@ class BackupConnectTest {
 
         assertNull(controller.foundBackup.value)
         assertFalse(store.current().foundBackupWaiting)
+    }
+
+    /** 찾기가 시작하기 전에 멈췄고 공간이 없어 끊지도 못했으면, 지금 백업으로 다시 찾을 수 있어야 함 */
+    @Test
+    fun a_search_stopped_before_it_starts_does_not_block_the_next_one() = runTest {
+        store.update { it.copy(accountKey = "sub-1", foundBackupWaiting = true) }
+        var full = false
+        val disk = object : DataStore<Preferences> by dataStore {
+            override suspend fun updateData(transform: suspend (Preferences) -> Preferences) =
+                if (full) throw IOException("ENOSPC") else dataStore.updateData(transform)
+        }
+        var searches = 0
+        val controller = controller(
+            find = {
+                searches++
+                null
+            },
+            backupStore = BackupStore(disk),
+            scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        )
+        val now = UnconfinedTestDispatcher(testScheduler)
+        // 끊기가 먼저 줄을 서 찾기는 시작하기 전에 멈춤
+        val disconnecting = async(now) { runCatching { controller.disconnect() } }
+        launch(now) { controller.backUpIfDue() }
+        full = true
+        advanceUntilIdle()
+        assertTrue(disconnecting.await().isFailure)
+        assertEquals(0, searches)
+
+        full = false
+        controller.backUpNow()
+        advanceUntilIdle()
+
+        assertEquals(1, searches)
     }
 
     @Test

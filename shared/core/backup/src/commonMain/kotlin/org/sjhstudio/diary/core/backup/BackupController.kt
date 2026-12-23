@@ -448,13 +448,13 @@ class BackupController(
          * iOS는 권한을 뺀 새 계정이 앞 계정 로그인을 덮어 백업 설정이 연결된 채로 보이면 사실과 다름
          */
         private suspend fun stillConnected() {
-            if (store.current().accountKey == null) return
-            if (authorizer.accessToken() is TokenResult.NeedsUser) failures.record(BackupFailure.AUTH)
+            val connected = store.current().accountKey ?: return
+            if (authorizer.accessToken() is TokenResult.NeedsUser) failures.record(connected, BackupFailure.AUTH)
         }
 
         suspend fun disconnectNow() {
             // 도는 드라이브 찾기를 먼저 멈춤. 끊은 뒤 끝나면 끊은 계정의 권유가 뜸
-            searchStart.withLock { search?.cancelAndJoin() }
+            searchStart.withLock { discovery.stopSearch() }
             // 기록을 먼저 삭제
             // 계정 권한부터 지우고 기록을 적지 못하면 화면은 연결된 채로 보이는데 백업은 실패함
             // 마지막 백업 기록은 끊은 계정의 것
@@ -513,13 +513,14 @@ class BackupController(
         suspend fun searchDrive(userAsked: Boolean = false) {
             val job =
                 searchStart.withLock {
-                    search?.cancelAndJoin()
+                    stopSearch()
                     // 앞 찾기가 다 멈춘 뒤에 켬. 먼저 켜면 앞 찾기가 끝나며 끈 기다림에 새 계정 백업이 먼저 올라감
                     store.update { it.copy(foundBackupWaiting = true) }
                     // 앞 계정에서 찾은 권유가 새 찾기가 실패해도 남지 않게
                     _foundBackup.value = null
                     finding.value = true
                     scope.launch {
+                        val connected = store.current().accountKey
                         try {
                             val found = findBackup()
                             // 없을 때도 비움. 앞 계정에서 찾은 권유가 새 계정 화면에 남지 않게
@@ -540,7 +541,7 @@ class BackupController(
                         } catch (error: DriveException) {
                             // 드라이브를 읽지 못함. 기다림을 둬 고르기 전에 올리지 않음
                             // 아는 까닭만 화면에 둬 [지금 백업]으로 다시 찾게 함
-                            if (error.kind != BackupFailure.UNKNOWN) failures.record(error.kind) else notChecked(userAsked)
+                            if (error.kind != BackupFailure.UNKNOWN) failures.record(connected, error.kind) else notChecked(userAsked)
                         } catch (_: Exception) {
                             notChecked(userAsked)
                         } finally {
@@ -549,6 +550,12 @@ class BackupController(
                     }.also { search = it }
                 }
             job.join()
+        }
+
+        /** 도는 찾기를 멈춤. 시작하기 전에 취소된 찾기는 끝을 알리지 못해 여기서 끔. [searchStart]를 쥐고 부름 */
+        suspend fun stopSearch() {
+            search?.cancelAndJoin()
+            finding.value = false
         }
 
         /** 까닭을 모르는 찾기 실패는 기록하지 않고, 누른 사람에게만 한 번 알림. 말없이 돌아오면 버튼이 고장 난 것처럼 보임 */

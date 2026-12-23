@@ -4,6 +4,7 @@ import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
 import okio.SYSTEM
+import org.sjhstudio.diary.core.drive.DriveException
 import org.sjhstudio.diary.core.drive.NewFile
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.testing.FakeBackupNotifier
@@ -148,6 +150,52 @@ class BackupSpaceTest {
             assertNull(lastFailure)
             assertNull(failingSince)
             assertNull(photoRoom)
+        }
+    }
+
+    /** 바뀐 것이 없는지 드라이브에 묻는 사이 연결을 끊으면, 지운 기록을 다시 적지 않음 */
+    @Test
+    fun nothing_is_recorded_when_disconnected_after_finding_no_room_for_photos() = disconnectWhileChecking(wifi = true)
+
+    @Test
+    fun nothing_is_recorded_when_disconnected_while_photos_cannot_go_up() = disconnectWhileChecking(wifi = false)
+
+    private fun disconnectWhileChecking(wifi: Boolean) = runTest {
+        twoPhotos("작은 사진".repeat(1_000), "큰 사진".repeat(300_000))
+        phone.network.isUnmetered = wifi
+        if (wifi) drive.limit = 2L * 1024 * 1024
+        assertTrue(assertIs<BackupOutcome.Done>(phone.runner().run()).photosLeft > 0)
+        phone.clock.advance(1.days)
+        // 마지막 백업이 드라이브에 있는지 이름으로 찾는 때
+        drive.onList = { query -> if (query.name?.endsWith(".json") == true) controller.disconnect() }
+
+        assertEquals(BackupOutcome.Unchanged, phone.runner().runIfChanged())
+
+        phone.store.current().run {
+            assertNull(accountKey)
+            assertNull(lastFailure)
+            assertNull(photoRoom)
+            assertNull(lastAttemptAt)
+            assertFalse(photosWaitingForWifi)
+            assertEquals(0 to 0L, photosNotBackedUp to bytesShort)
+        }
+    }
+
+    /** 드라이브를 기다리는 사이 계정을 바꿨으면 앞 계정의 실패를 새 계정에 적지 않음 */
+    @Test
+    fun a_failure_is_not_recorded_on_the_account_connected_meanwhile() = runTest {
+        phone.write("a", date = "2026-11-02")
+        drive.onList = {
+            phone.store.update { it.copy(accountKey = "sub-2") }
+            throw DriveException(BackupFailure.DRIVE_ERROR)
+        }
+
+        assertEquals(BackupOutcome.Failed(BackupFailure.DRIVE_ERROR), phone.runner().run())
+
+        phone.store.current().run {
+            assertEquals("sub-2", accountKey)
+            assertNull(lastFailure)
+            assertNull(alertAt)
         }
     }
 

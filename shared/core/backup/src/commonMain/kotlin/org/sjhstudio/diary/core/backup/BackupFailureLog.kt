@@ -4,6 +4,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
+import org.sjhstudio.diary.core.datastore.BackupPrefs
 import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.model.BackupFailure
 
@@ -16,13 +17,12 @@ class BackupFailureLog(private val store: BackupStore, private val clock: Clock 
     /**
      * [onWifi]에서도 실패했으면 남은 사진은 Wi-Fi를 기다리는 것이 아님. 다음은 실패 뒤 다시 시도하는 간격을 따름
      * [bytesShort]는 공간 부족일 때 일기 글을 올리는 데 더 필요한 양
-     * 그사이 연결을 끊었으면 적지 않음. 남기면 다음에 연결한 계정의 일처럼 보임
+     * [accountKey]는 일을 시작할 때 연결돼 있던 계정
      */
-    suspend fun record(kind: BackupFailure, onWifi: Boolean = false, bytesShort: Long = 0) {
+    suspend fun record(accountKey: String?, kind: BackupFailure, onWifi: Boolean = false, bytesShort: Long = 0) {
         try {
             val now = clock.now()
-            store.update {
-                if (it.accountKey == null) return@update it
+            store.updateIfConnected(accountKey) {
                 it.copy(
                     lastFailure = kind,
                     failingSince = it.failingSince ?: now,
@@ -33,7 +33,7 @@ class BackupFailureLog(private val store: BackupStore, private val clock: Clock 
                 )
             }
             val prefs = store.current()
-            if (prefs.accountKey == null) return
+            if (accountKey == null || prefs.accountKey != accountKey) return
             val at = prefs.alertAt ?: ((prefs.lastSuccessAt ?: prefs.failingSince ?: now) + ALERT_AFTER)
             // 걸어 둔 시각은 두고 까닭만 바꿈. 때가 지났으면 이미 한 번 알렸음
             if (at > now) remind(at, kind)
@@ -79,9 +79,9 @@ class BackupFailureLog(private val store: BackupStore, private val clock: Clock 
      * 드라이브가 차 사진을 못 올렸으면 공간 부족은 남김. [bytesShort]가 null이면 이번에 사진을 보지 않아 지난 값 그대로
      * 연결이 끊긴 것은 사용자가 풀어야 해서 기록도 알림도 그대로 둠
      */
-    suspend fun unchanged(bytesShort: Long? = null) {
+    suspend fun unchanged(accountKey: String?, bytesShort: Long? = null) {
         try {
-            store.update { prefs ->
+            store.updateIfConnected(accountKey) { prefs ->
                 if (prefs.lastFailure == BackupFailure.AUTH) {
                     prefs
                 } else {
@@ -89,7 +89,8 @@ class BackupFailureLog(private val store: BackupStore, private val clock: Clock 
                     prefs.copy(lastFailure = BackupFailure.NO_SPACE.takeIf { short > 0 }, failingSince = null, bytesShort = short)
                 }
             }
-            if (store.current().lastFailure != BackupFailure.AUTH) remind(clock.now() + ALERT_AFTER, null)
+            val prefs = store.current()
+            if (prefs.accountKey == accountKey && prefs.lastFailure != BackupFailure.AUTH) remind(clock.now() + ALERT_AFTER, null)
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
@@ -106,5 +107,9 @@ class BackupFailureLog(private val store: BackupStore, private val clock: Clock 
         val ALERT_AFTER = 7.days
     }
 }
+
+/** 드라이브를 기다리는 사이 [accountKey]와 연결을 끊거나 바꿨으면 적지 않음. 남기면 다음에 연결한 계정의 일처럼 보임 */
+internal suspend fun BackupStore.updateIfConnected(accountKey: String?, change: (BackupPrefs) -> BackupPrefs) =
+    update { if (accountKey == null || it.accountKey != accountKey) it else change(it) }
 
 private val SEARCH_FAILURES = setOf(BackupFailure.OFFLINE, BackupFailure.DRIVE_ERROR, BackupFailure.LOCAL_IO)

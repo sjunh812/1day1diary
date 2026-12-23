@@ -216,38 +216,41 @@ class RestoreController(
 
     // 모르는 실패도 예외 종류 이름을 남겨야 원인을 찾음
     @Suppress("TooGenericExceptionCaught")
-    override suspend fun backups(): BackupList = try {
-        candidates = catalog.value.list()
-        // 어느 계정의 목록인지 적어 다른 계정을 연결했을 때 먼저 보이지 않게 함
-        store.update { it.copy(listedAccount = it.accountKey) }
-        BackupList.Loaded(candidates.map { it.entry })
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Exception) {
-        val kind =
-            when (error) {
-                is DriveException -> error.kind
-                is IOException -> BackupFailure.LOCAL_IO
-                else -> BackupFailure.UNKNOWN
-            }
-        // 백업 화면이 [다시 연결]을 보이도록 백업 실패와 같은 자리에 기록
-        if (kind == BackupFailure.AUTH) failures.record(BackupFailure.AUTH)
-        // 인터넷 끊김은 고칠 것이 없어 남기지 않음. 메시지는 버리고 종류와 응답 코드만
-        if (kind != BackupFailure.OFFLINE) {
-            // 드라이브·입출력 예외만 정한 이름. 나머지는 클래스 이름 그대로(출시 빌드의 앱 예외는 난독화된 이름)
-            val source =
+    override suspend fun backups(): BackupList {
+        val connected = store.current().accountKey
+        return try {
+            candidates = catalog.value.list()
+            // 어느 계정의 목록인지 적어 다른 계정을 연결했을 때 먼저 보이지 않게 함
+            store.updateIfConnected(connected) { it.copy(listedAccount = connected) }
+            BackupList.Loaded(candidates.map { it.entry })
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            val kind =
                 when (error) {
-                    is DriveException -> "drive"
-                    is IOException -> "io"
-                    else -> error::class.simpleName
+                    is DriveException -> error.kind
+                    is IOException -> BackupFailure.LOCAL_IO
+                    else -> BackupFailure.UNKNOWN
                 }
-            errors.report(
-                ErrorArea.RESTORE_LIST,
-                "$source.${kind.name}",
-                (error as? DriveException)?.status?.toLong() ?: 0
-            )
+            // 백업 화면이 [다시 연결]을 보이도록 백업 실패와 같은 자리에 기록
+            if (kind == BackupFailure.AUTH) failures.record(connected, BackupFailure.AUTH)
+            // 인터넷 끊김은 고칠 것이 없어 남기지 않음. 메시지는 버리고 종류와 응답 코드만
+            if (kind != BackupFailure.OFFLINE) {
+                // 드라이브·입출력 예외만 정한 이름. 나머지는 클래스 이름 그대로(출시 빌드의 앱 예외는 난독화된 이름)
+                val source =
+                    when (error) {
+                        is DriveException -> "drive"
+                        is IOException -> "io"
+                        else -> error::class.simpleName
+                    }
+                errors.report(
+                    ErrorArea.RESTORE_LIST,
+                    "$source.${kind.name}",
+                    (error as? DriveException)?.status?.toLong() ?: 0
+                )
+            }
+            BackupList.Failed(kind)
         }
-        BackupList.Failed(kind)
     }
 
     override suspend fun prepareFile(source: Source, byteSize: Long?): RestorePreparation = when {
@@ -653,17 +656,26 @@ class RestoreController(
          * 사진을 받다 멈춘 까닭
          * 끝까지 돌았으면 null, 달리 까닭을 모르면 [cut]
          */
-        suspend fun receiving(cut: PhotoStop, work: suspend () -> Unit): PhotoStop? = try {
-            work()
-            null
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: NoRoomForPhotos) {
-            PhotoStop.NO_SPACE
-        } catch (error: DriveException) {
-            if (error.kind == BackupFailure.AUTH) PhotoStop.ACCOUNT else cut
-        } catch (_: Exception) {
-            cut
+        suspend fun receiving(cut: PhotoStop, work: suspend () -> Unit): PhotoStop? {
+            val connected = store.current().accountKey
+            return try {
+                work()
+                null
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: NoRoomForPhotos) {
+                PhotoStop.NO_SPACE
+            } catch (error: DriveException) {
+                if (error.kind == BackupFailure.AUTH) {
+                    // 백업 화면에 [다시 연결]이 뜨게 함
+                    failures.record(connected, error.kind)
+                    PhotoStop.ACCOUNT
+                } else {
+                    cut
+                }
+            } catch (_: Exception) {
+                cut
+            }
         }
 
         /**
@@ -680,8 +692,6 @@ class RestoreController(
                     photoAccountLabel = it.photoAccountLabel.takeUnless { done }
                 )
             }
-            // 연결이 끊겨 멈췄으면 백업 화면에 [다시 연결]이 뜨게 함
-            if (stop == PhotoStop.ACCOUNT) failures.record(BackupFailure.AUTH)
             if (stop == PhotoStop.NETWORK) scheduler.waitForPhotoNetwork(wifiOnly = !store.current().photosOnCellular)
         }
 

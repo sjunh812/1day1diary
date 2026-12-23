@@ -153,11 +153,12 @@ class BackupRunner(
             try {
                 // 잠금을 쥔 뒤 다시 봄. 앞서 본 뒤 계정이 바뀌어도 새 드라이브를 찾기 전에 올리지 않게
                 // 재시도·지금 백업도 이 자리를 지나 찾은 백업에 답하기 전에는 올리지 않음
-                if (store.readOrThrow().foundBackupWaiting || !stillAllowed()) return@runCatchingFailure BackupOutcome.Unchanged
+                val prefs = store.readOrThrow()
+                if (prefs.foundBackupWaiting || !stillAllowed()) return@runCatchingFailure BackupOutcome.Unchanged
                 if (db.backupDao().entryRows() == 0) return@runCatchingFailure BackupOutcome.Empty
                 // 끝난 뒤에 적음. 도중에 멈추거나 앱이 꺼진 백업은 다음에 열 때 바로 이음
                 runCatchingFailure { backUp(cellularOnce, automatic) }
-                    .also { quietly { store.update { it.copy(lastAttemptAt = clock.now()) } } }
+                    .also { quietly { store.updateIfConnected(prefs.accountKey) { it.copy(lastAttemptAt = clock.now()) } } }
             } finally {
                 _progress.value = null
                 clearOutgoing()
@@ -177,8 +178,8 @@ class BackupRunner(
         if (nothingToUpload && !changes.repaired(prefs.unusablePhotos) && changes.sameAsLastBackup(prefs, changes.fingerprint())) {
             // 사진이 남은 채 건너뛰는 것은 올릴 수 없는 연결일 때뿐. 드라이브가 차서 남은 것이 아니면 Wi-Fi 기다림으로 적음
             val waiting = prefs.photosNotBackedUp > 0 && prefs.bytesShort == 0L
-            store.update { it.copy(lastAttemptAt = clock.now(), photosWaitingForWifi = waiting) }
-            failures.unchanged()
+            store.updateIfConnected(prefs.accountKey) { it.copy(lastAttemptAt = clock.now(), photosWaitingForWifi = waiting) }
+            failures.unchanged(prefs.accountKey)
             BackupOutcome.Unchanged
         } else {
             running(cellularOnce = false, automatic = true, stillAllowed)
@@ -206,22 +207,25 @@ class BackupRunner(
      * 저장 공간이 차면 SQLite 예외가, 공용 와이파이의 안내 페이지를 받으면 JSON 예외가 옴
      * 예외 메시지에는 일기 내용이 섞일 수 있어 어디에도 적지 않고 종류만 남김
      */
-    private suspend fun runCatchingFailure(block: suspend () -> BackupOutcome): BackupOutcome = try {
-        block()
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: NoRoomForText) {
-        fail(error.kind, error.bytesShort)
-    } catch (error: DriveException) {
-        fail(error.kind)
-    } catch (_: IOException) {
-        fail(BackupFailure.LOCAL_IO)
-    } catch (_: Exception) {
-        fail(BackupFailure.UNKNOWN)
+    private suspend fun runCatchingFailure(block: suspend () -> BackupOutcome): BackupOutcome {
+        val connectedAtStart = store.current().accountKey
+        return try {
+            block()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: NoRoomForText) {
+            fail(connectedAtStart, error.kind, error.bytesShort)
+        } catch (error: DriveException) {
+            fail(connectedAtStart, error.kind)
+        } catch (_: IOException) {
+            fail(connectedAtStart, BackupFailure.LOCAL_IO)
+        } catch (_: Exception) {
+            fail(connectedAtStart, BackupFailure.UNKNOWN)
+        }
     }
 
-    private suspend fun fail(kind: BackupFailure, bytesShort: Long = 0): BackupOutcome {
-        failures.record(kind, onWifi = network.isUnmetered, bytesShort)
+    private suspend fun fail(accountKey: String?, kind: BackupFailure, bytesShort: Long = 0): BackupOutcome {
+        failures.record(accountKey, kind, onWifi = network.isUnmetered, bytesShort)
         return BackupOutcome.Failed(kind)
     }
 
@@ -248,7 +252,7 @@ class BackupRunner(
         val photos = photosToUpload.sendPhotos(snapshot, packed, folders, account, now, cellularOnce)
         // 사진을 더 올리지 못했고 글도 그대로면 같은 내용 백업
         if (automatic && photos.uploaded.isEmpty() && changes.sameAsLastBackup(store.readOrThrow(), fingerprint)) {
-            store.update {
+            store.updateIfConnected(connectedAtStart) {
                 it.copy(
                     photosNotBackedUp = photos.left,
                     photosWaitingForWifi = photos.waitingForWifi,
@@ -256,7 +260,7 @@ class BackupRunner(
                     unusablePhotos = photos.unusable
                 )
             }
-            failures.unchanged(photos.bytesShort)
+            failures.unchanged(connectedAtStart, photos.bytesShort)
             return BackupOutcome.Unchanged
         }
 
@@ -266,9 +270,7 @@ class BackupRunner(
         step(BackupStep.Verifying)
         check(snapshotFile.id.isNotEmpty())
         db.rememberBases(snapshot.path)
-        // 끝나 가는 사이 연결을 끊거나 바꿨으면 적지 않음. 남기면 다음에 이은 계정의 백업처럼 보임
-        store.update {
-            if (connectedAtStart == null || it.accountKey != connectedAtStart) return@update it
+        store.updateIfConnected(connectedAtStart) {
             it.copy(
                 lastSuccessAt = now,
                 lastSuccessSnapshot = base,

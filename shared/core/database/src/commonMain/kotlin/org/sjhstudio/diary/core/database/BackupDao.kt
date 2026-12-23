@@ -48,7 +48,7 @@ interface BackupPhotoQueries {
 
     /**
      * 아직 올리지 못한 사진
-     * 기기에 파일이 있는 것만, 사진마다 하나씩 올릴 차례대로([localPhotos])
+     * 기기에 파일이 있는 것만, 사진마다 하나씩 올릴 차례대로([localPhotoFiles])
      */
     @Query(
         "SELECT m.sha256 AS sha256, MIN(m.file_name) AS fileName, MAX(m.byte_size) AS byteSize " + FROM_LOCAL_PHOTOS +
@@ -205,7 +205,7 @@ private const val FROM_LOCAL_PHOTOS =
 
 private const val LATEST_ENTRY_FIRST = "ORDER BY MAX(e.date || e.time) DESC"
 
-/** [BackupDao.localPhotos]. 백업이 스냅샷 파일에도 같은 쿼리를 씀 */
+/** [BackupDao.localPhotoFiles]. 백업이 스냅샷 파일에도 같은 쿼리를 씀 */
 const val LOCAL_PHOTOS =
     "SELECT m.sha256 AS sha256, m.file_name AS fileName, MAX(m.byte_size) AS byteSize " + FROM_LOCAL_PHOTOS +
         "GROUP BY m.sha256, m.file_name " + LATEST_ENTRY_FIRST + ", m.file_name"

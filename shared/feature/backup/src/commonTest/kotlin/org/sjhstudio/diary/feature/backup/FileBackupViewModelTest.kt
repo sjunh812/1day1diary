@@ -12,6 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -19,12 +20,14 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.Buffer
 import okio.IOException
 import org.sjhstudio.diary.core.data.RestoreRepository
@@ -197,13 +200,47 @@ class FileBackupViewModelTest {
     fun the_backup_is_done_even_if_the_provider_cannot_return_a_name() = runTest {
         restore.bundle.bundleBytes = 5
         val viewModel = viewModel()
-        val beforeName = kotlinx.coroutines.CompletableDeferred<FileBackupUi>()
-        viewModel.write({
-            beforeName.complete(viewModel.state.value)
-            throw IOException("이름을 읽을 수 없음")
-        }, { written() })
-        waitUntil { beforeName.isCompleted }
-        assertEquals(FileBackupUi.Saved("", 5), beforeName.await())
+        viewModel.write({ throw IOException("이름을 읽을 수 없음") }, { written() })
+        waitUntil { viewModel.state.value is FileBackupUi.Saved }
+        assertEquals(FileBackupUi.Saved("", 5), viewModel.state.value)
+    }
+
+    @Test
+    fun a_slow_name_does_not_hold_back_the_finished_screen() = runTest {
+        restore.bundle.bundleBytes = 5
+        val viewModel = viewModel()
+        val answer = CompletableDeferred<String>()
+
+        viewModel.write({ runBlocking { answer.await() } }, { written() })
+        waitUntil { viewModel.state.value == FileBackupUi.Saved("", 5) }
+        answer.complete("a.zip")
+
+        waitUntil { viewModel.state.value == FileBackupUi.Saved("a.zip", 5) }
+    }
+
+    /** 이름이 뒤늦게 붙으면 완료 상자가 한 줄에서 두 줄로 커짐 */
+    @Test
+    fun the_finished_screen_has_the_name_from_the_start() = runTest {
+        val viewModel = viewModel()
+        val shown = mutableListOf<FileBackupUi.Saved>()
+        val watching = launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.state.collect { if (it is FileBackupUi.Saved) shown += it }
+        }
+        val named = CompletableDeferred<Unit>()
+
+        viewModel.write(
+            { "a.zip".also { named.complete(Unit) } },
+            {
+                // 큰 파일을 쓰는 동안 이름 읽기가 끝난 때
+                runBlocking { withTimeoutOrNull(1_000) { named.await() } }
+                runBlocking { delay(100) }
+                written()
+            }
+        )
+        waitUntil { viewModel.state.value is FileBackupUi.Saved && viewModel.viewModelScope.coroutineContext.job.children.none() }
+        watching.cancel()
+
+        assertEquals(listOf("a.zip"), shown.map { it.name })
     }
 
     /** 끝난 화면은 어림값이 아니라 실제로 쓴 크기를 보임 */

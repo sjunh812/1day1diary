@@ -5,13 +5,13 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.withContext
 import okio.Sink
 import okio.Source
 import org.sjhstudio.diary.core.data.BundleSave
@@ -71,14 +71,17 @@ class FileBackupViewModel(private val restore: RestoreRepository, private val ba
         _state.value = FileBackupUi.Writing(0, 1)
         writing =
             viewModelScope.launchSafely {
+                // 다 쓴 뒤 읽으면 완료 상자가 이름 없이 떴다가 커짐
+                val label = async(Dispatchers.IO) { orElseOnFailure("") { name() } }
                 val saved = restore.saveBundle(open, discard) { done, total -> _state.value = FileBackupUi.Writing(done, total) }
                 when (saved) {
                     is BundleSave.Saved -> {
-                        val done = FileBackupUi.Saved("", saved.bytes)
+                        // 이름을 늦게 주는 저장 앱이면 완료부터 알림
+                        val done = FileBackupUi.Saved(if (label.isCompleted) label.await() else "", saved.bytes)
                         _state.value = done
                         badges.used(Badge.FIRST_BACKUP)
-                        val label = withContext(Dispatchers.IO) { orElseOnFailure("") { name() } }
-                        if (_state.value === done) _state.value = FileBackupUi.Saved(label, saved.bytes)
+                        val named = done.copy(name = label.await())
+                        if (_state.value === done) _state.value = named
                     }
 
                     is BundleSave.Failed -> {

@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -118,12 +119,14 @@ fun DiarySettingsRow(
                     indication = null,
                     role = Role.Button,
                     onClick = onClick
-                ),
+                )
+                // 탭 바에 제목이 가려져도 누를 수 있는 줄에는 이름이 남아야 한다.
+                .semantics { text = AnnotatedString(title) },
         title = title,
         description = description,
         leadingIcon = leadingIcon,
         value = if (value != null || valueAction != null) valueText(value, valueAction, colors.accentText) else null,
-        chevron = true
+        clickable = true
     )
 }
 
@@ -134,12 +137,12 @@ fun DiarySettingsRow(
 @Composable
 fun DiarySettingsValueRow(title: String, value: String, modifier: Modifier = Modifier, valueNote: String? = null) {
     ValueRowFrame(
-        modifier = modifier,
+        modifier = modifier.semantics(mergeDescendants = true) {},
         title = title,
         description = null,
         leadingIcon = null,
         value = valueText(value, valueNote, DiaryTheme.colors.textSecondary),
-        chevron = false
+        clickable = false
     )
 }
 
@@ -164,7 +167,7 @@ private fun ValueRowFrame(
     description: String?,
     leadingIcon: ImageVector?,
     value: AnnotatedString?,
-    chevron: Boolean,
+    clickable: Boolean,
     modifier: Modifier = Modifier
 ) {
     val colors = DiaryTheme.colors
@@ -176,7 +179,7 @@ private fun ValueRowFrame(
             if (leadingIcon != null) {
                 DiaryIcon(leadingIcon, contentDescription = null, tint = colors.textPrimary, Modifier.layoutId(Slot.Leading))
             }
-            TitleBlock(title, description, badge = null, Modifier.layoutId(Slot.Title))
+            TitleBlock(title, description, badge = null, Modifier.layoutId(Slot.Title), titleOnRow = clickable)
             if (value != null) {
                 BasicText(
                     text = value,
@@ -186,7 +189,7 @@ private fun ValueRowFrame(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (chevron) {
+            if (clickable) {
                 DiaryIcon(
                     DiaryIcons.ChevronRight,
                     contentDescription = null,
@@ -415,10 +418,14 @@ private fun RowFrame(
 
 /** 줄 이름과 그 아래 설명. 이름 옆 Plus 칩은 이름이 길어도 밀려나지 않음 */
 @Composable
-private fun TitleBlock(title: String, description: String?, badge: String?, modifier: Modifier = Modifier) {
+private fun TitleBlock(title: String, description: String?, badge: String?, modifier: Modifier = Modifier, titleOnRow: Boolean = false) {
     val colors = DiaryTheme.colors
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = if (titleOnRow) Modifier.clearAndSetSemantics {} else Modifier,
+            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             BasicText(
                 text = title,
                 modifier = Modifier.weight(1f, fill = false),

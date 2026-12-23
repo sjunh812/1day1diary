@@ -80,6 +80,7 @@ fun DiaryStatusBox(
             // 큰 글자나 긴 언어에서 두 버튼이 한 줄에 안 들어가면 아래 줄로 내려감
             // 줄 사이 16은 누르는 곳 48끼리 겹치지 않는 값
             FlowRow(
+                modifier = Modifier.diaryListItemFocus(),
                 horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),
                 verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
             ) {

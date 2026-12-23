@@ -8,10 +8,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -28,6 +32,31 @@ class DiarySettingsRowTest {
     private val width = 360.dp
 
     @Test
+    fun version_and_download_progress_are_read_with_the_setting_name() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Column {
+                    DiarySettingsValueRow("App version", "2.8.0")
+                    DiarySettingsValueRow("Version", "2.8.1", valueNote = "Downloading 42%")
+                }
+            }
+        }
+        onNode(hasText("App version") and hasText("2.8.0")).assertExists()
+        onNode(hasText("Version") and hasText("2.8.1 · Downloading 42%")).assertExists()
+    }
+
+    @Test
+    fun setting_button_has_its_own_title_and_value() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                DiarySettingsRow("Theme", onClick = {}, value = "Lavender")
+            }
+        }
+        onNode(hasText("Theme") and hasClickAction(), useUnmergedTree = true).assertExists()
+        onNode(hasText("Theme") and hasText("Lavender")).assertHasClickAction()
+    }
+
+    @Test
     fun long_value_moves_under_the_title_at_double_text_size() = runComposeUiTest {
         setContent {
             val density = LocalDensity.current
@@ -41,12 +70,12 @@ class DiarySettingsRowTest {
             }
         }
         for (text in listOf("Lavender · System default", "2.2.1 · Downloading 42%")) {
-            val value = onNodeWithText(text, useUnmergedTree = true)
+            val value = drawnText(text)
             assertFalse(value.layout().hasVisualOverflow, text)
             assertTrue(value.getUnclippedBoundsInRoot().right <= width + 0.5.dp, text)
         }
-        val title = onNodeWithText("Theme", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val value = onNodeWithText("Lavender · System default", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val title = drawnText("Theme").getUnclippedBoundsInRoot()
+        val value = drawnText("Lavender · System default").getUnclippedBoundsInRoot()
         assertTrue(value.top >= title.bottom, "값이 이름 아래에 있어야 함")
         assertTrue(value.left == title.left, "값이 이름과 같은 선에서 시작해야 함")
     }
@@ -61,8 +90,8 @@ class DiarySettingsRowTest {
                 }
             }
         }
-        val title = onNodeWithText("Stimmungsthema", useUnmergedTree = true)
-        val value = onNodeWithText("Klassisch", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val title = drawnText("Stimmungsthema")
+        val value = drawnText("Klassisch").getUnclippedBoundsInRoot()
         assertEquals(1, title.layout().lineCount, "이름이 낱말 중간에서 끊기면 안 됨")
         assertTrue(value.top >= title.getUnclippedBoundsInRoot().bottom, "값이 이름 아래에 있어야 함")
     }
@@ -77,8 +106,8 @@ class DiarySettingsRowTest {
                 }
             }
         }
-        val title = onNodeWithText("Font", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val value = onNodeWithText("Nanum Himnaeraneun", useUnmergedTree = true)
+        val title = drawnText("Font").getUnclippedBoundsInRoot()
+        val value = drawnText("Nanum Himnaeraneun")
         assertFalse(value.layout().splitsWord(), "값이 낱말 중간에서 끊기면 안 됨")
         assertTrue(value.getUnclippedBoundsInRoot().top >= title.bottom, "값이 이름 아래에 있어야 함")
     }
@@ -93,8 +122,8 @@ class DiarySettingsRowTest {
                 }
             }
         }
-        val title = onNodeWithText("フォント", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val value = onNodeWithText("システムフォント", useUnmergedTree = true)
+        val title = drawnText("フォント").getUnclippedBoundsInRoot()
+        val value = drawnText("システムフォント")
         assertEquals(1, value.layout().lineCount, "띄어쓰기 없는 값이 꺾이면 안 됨")
         assertTrue(value.getUnclippedBoundsInRoot().top >= title.bottom, "값이 이름 아래에 있어야 함")
     }
@@ -106,8 +135,8 @@ class DiarySettingsRowTest {
                 Column(Modifier.width(width)) { DiarySettingsRow("Theme", onClick = {}, value = "Lavender · System default") }
             }
         }
-        val title = onNodeWithText("Theme", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val value = onNodeWithText("Lavender · System default", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val title = drawnText("Theme").getUnclippedBoundsInRoot()
+        val value = drawnText("Lavender · System default").getUnclippedBoundsInRoot()
         assertTrue(value.left > title.right, "값이 이름 오른쪽에 있어야 함")
         assertTrue(value.top < title.bottom, "값이 이름과 같은 줄에 있어야 함")
     }
@@ -126,8 +155,8 @@ class DiarySettingsRowTest {
             }
         }
         for ((title, value) in rows) {
-            val name = onNodeWithText(title, useUnmergedTree = true)
-            val side = onNodeWithText(value, useUnmergedTree = true)
+            val name = drawnText(title)
+            val side = drawnText(value)
             assertEquals(1, side.layout().lineCount, "$value: 빈자리가 있으면 꺾이면 안 됨")
             assertEquals(1, name.layout().lineCount, "$title: 값에 밀려 꺾이면 안 됨")
             assertTrue(side.getUnclippedBoundsInRoot().left >= name.getUnclippedBoundsInRoot().right + 12.dp, "$title: 이름과 값 사이 12")
@@ -143,8 +172,8 @@ class DiarySettingsRowTest {
                 Column(Modifier.width(rowWidth.value)) { DiarySettingsRow("Design", onClick = {}, value = "Lavendel · Systemstandard") }
             }
         }
-        val title = onNodeWithText("Design", useUnmergedTree = true)
-        val value = onNodeWithText("Lavendel · Systemstandard", useUnmergedTree = true)
+        val title = drawnText("Design")
+        val value = drawnText("Lavendel · Systemstandard")
         for (step in 360 downTo 200 step 2) {
             rowWidth.value = step.dp
             waitForIdle()
@@ -167,8 +196,8 @@ class DiarySettingsRowTest {
                 }
             }
         }
-        val title = onNodeWithText("Theme", useUnmergedTree = true)
-        val value = onNodeWithText("Lavender · System default", useUnmergedTree = true)
+        val title = drawnText("Theme")
+        val value = drawnText("Lavender · System default")
         val before = title.getUnclippedBoundsInRoot() to value.getUnclippedBoundsInRoot()
 
         fontScale.floatValue = 2f
@@ -180,6 +209,10 @@ class DiarySettingsRowTest {
         waitForIdle()
         assertEquals(before, title.getUnclippedBoundsInRoot() to value.getUnclippedBoundsInRoot(), "되돌리면 처음 배치로 돌아와야 함")
     }
+
+    // 줄 전체에 붙은 설명과 구별해 실제 글자 크기와 위치를 잰다.
+    private fun ComposeUiTest.drawnText(text: String) =
+        onNode(hasText(text) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
 
     private fun SemanticsNodeInteraction.layout(): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()

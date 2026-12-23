@@ -19,6 +19,7 @@ import org.sjhstudio.diary.core.data.diary.EntryRepository
 import org.sjhstudio.diary.core.designsystem.component.DiaryActionDivider
 import org.sjhstudio.diary.core.designsystem.component.DiaryActionMenu
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetAction
+import org.sjhstudio.diary.core.designsystem.component.diaryListItemFocus
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.Entry
@@ -36,7 +37,7 @@ typealias EntryMenuContent = @Composable (EntryRow, () -> Unit) -> Unit
 @Composable
 fun EntryMenuAnchor(row: EntryRow?, menu: EntryMenuContent, modifier: Modifier = Modifier, content: @Composable (() -> Unit) -> Unit) {
     var expanded by remember(row?.id) { mutableStateOf(false) }
-    Box(modifier) {
+    Box(modifier.diaryListItemFocus()) {
         content { expanded = true }
         if (expanded && row != null) menu(row) { expanded = false }
     }

@@ -49,6 +49,11 @@ class EntryReadoutUiTest {
     }
 
     @Test
+    fun row_without_a_date_column_reads_the_time_and_text_once() = readsEverything { dates ->
+        DiaryEntryLine(row, dates, showDate = false, dividerAbove = false, modifier = Modifier.clickable {}, dateColumn = false)
+    }
+
+    @Test
     fun card_reads_the_diary_text() = readsEverything { dates ->
         DiaryEntryCard(row, DiaryTheme.typography.body, dates, onClick = {})
     }

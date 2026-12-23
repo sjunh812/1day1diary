@@ -204,7 +204,7 @@
     <string name="file_title">将日记存成一个文件</string>
     <string name="file_body">不用云端硬盘，也能把%1$s和%2$s存成文件。预估大小：%3$s。</string>
     <string name="file_body_entries">不用云端硬盘，也能把%1$s存成文件。预估大小：%2$s。</string>
-    <string name="file_body_empty">还没有可保存的日记。你可以在下方从备份文件恢复。</string>
+    <string name="file_body_empty">还没有可保存的日记。</string>
     <string name="file_place_title">存在你想要的地方</string>
     <string name="file_place_body">可选择设备存储空间或其他云存储 App。</string>
     <string name="file_move_title">自行移到新设备</string>

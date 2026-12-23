@@ -205,7 +205,7 @@
     <string name="file_title">Salve seu diário em um arquivo</string>
     <string name="file_body">Guarde %1$s e %2$s em um arquivo, sem o Drive. Tamanho estimado: %3$s.</string>
     <string name="file_body_entries">Guarde %1$s em um arquivo, sem o Drive. Tamanho estimado: %2$s.</string>
-    <string name="file_body_empty">Você ainda não tem entradas para salvar. Você pode restaurar um arquivo de backup abaixo.</string>
+    <string name="file_body_empty">Você ainda não tem entradas para salvar.</string>
     <string name="file_place_title">Salve onde quiser</string>
     <string name="file_place_body">Escolha o armazenamento do dispositivo ou outro app de nuvem.</string>
     <string name="file_move_title">Leve o arquivo para o novo dispositivo</string>

@@ -203,7 +203,7 @@
     <string name="file_title">日記を1つのファイルにします</string>
     <string name="file_body">ドライブがなくても%1$sと%2$sをファイルで保管できます。予想サイズは%3$sです。</string>
     <string name="file_body_entries">ドライブがなくても%1$sをファイルで保管できます。予想サイズは%2$sです。</string>
-    <string name="file_body_empty">ファイルにする日記はまだありません。バックアップファイルは下から復元できます。</string>
+    <string name="file_body_empty">ファイルにする日記はまだありません。</string>
     <string name="file_place_title">好きな場所に保存できます</string>
     <string name="file_place_body">デバイスの保存先やほかのクラウドアプリから選べます。</string>
     <string name="file_move_title">新しいデバイスへ自分で移します</string>

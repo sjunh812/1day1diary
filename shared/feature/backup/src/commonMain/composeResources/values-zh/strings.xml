@@ -204,7 +204,7 @@
     <string name="file_title">將日記存成一個檔案</string>
     <string name="file_body">不用雲端硬碟，也能把%1$s和%2$s存成檔案。預估大小：%3$s。</string>
     <string name="file_body_entries">不用雲端硬碟，也能把%1$s存成檔案。預估大小：%2$s。</string>
-    <string name="file_body_empty">還沒有可儲存的日記。你可以在下方從備份檔案還原。</string>
+    <string name="file_body_empty">還沒有可儲存的日記。</string>
     <string name="file_place_title">存在你想要的地方</string>
     <string name="file_place_body">可選擇裝置儲存空間或其他雲端 App。</string>
     <string name="file_move_title">自行移到新裝置</string>

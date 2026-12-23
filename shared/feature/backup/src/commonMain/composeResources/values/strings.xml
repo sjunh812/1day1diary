@@ -206,7 +206,7 @@
     <string name="file_title">Save your diary as one file</string>
     <string name="file_body">Keep %1$s and %2$s in a file without Drive. Estimated size: %3$s.</string>
     <string name="file_body_entries">Keep %1$s in a file without Drive. Estimated size: %2$s.</string>
-    <string name="file_body_empty">You have no diary entries to save yet. You can restore a backup file below.</string>
+    <string name="file_body_empty">You have no diary entries to save yet.</string>
     <string name="file_place_title">Save it wherever you like</string>
     <string name="file_place_body">Choose device storage or another cloud app.</string>
     <string name="file_move_title">Move it to your new device yourself</string>

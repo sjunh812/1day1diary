@@ -203,7 +203,7 @@
     <string name="file_title">일기를 파일 하나로 만들어요</string>
     <string name="file_body">드라이브 없이도 %1$s과 %2$s을 파일로 보관할 수 있어요. 예상 크기는 %3$s예요.</string>
     <string name="file_body_entries">드라이브 없이도 %1$s을 파일로 보관할 수 있어요. 예상 크기는 %2$s예요.</string>
-    <string name="file_body_empty">아직 파일로 만들 일기가 없어요. 받은 백업 파일은 아래에서 복원할 수 있어요.</string>
+    <string name="file_body_empty">아직 파일로 만들 일기가 없어요.</string>
     <string name="file_place_title">원하는 곳에 저장해요</string>
     <string name="file_place_body">기기 저장소나 다른 클라우드 앱 중에서 골라요.</string>
     <string name="file_move_title">새 기기로 직접 옮겨요</string>

@@ -205,7 +205,7 @@
     <string name="file_title">Enregistrer votre journal dans un fichier</string>
     <string name="file_body">Gardez %1$s et %2$s dans un fichier, sans Drive. Taille estimée : %3$s.</string>
     <string name="file_body_entries">Gardez %1$s dans un fichier, sans Drive. Taille estimée : %2$s.</string>
-    <string name="file_body_empty">Vous n’avez encore aucune entrée à enregistrer. Vous pouvez restaurer un fichier de sauvegarde ci-dessous.</string>
+    <string name="file_body_empty">Vous n’avez encore aucune entrée à enregistrer.</string>
     <string name="file_place_title">Enregistrez-le où vous voulez</string>
     <string name="file_place_body">Choisissez le stockage de l’appareil ou une autre app cloud.</string>
     <string name="file_move_title">Transférez-le vous-même sur le nouvel appareil</string>

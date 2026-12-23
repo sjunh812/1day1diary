@@ -114,7 +114,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator 
 - 앱 안에서 들어갈 길이 없는 화면을 띄우는 방법과 업그레이드 시험은 `/emulator-check`, Baseline Profile과 글꼴 모듈 시험은 `/release-prep`에 있다.
 - `unusedImportCheck`는 안 쓰는 import를 찾으면 실패한다. detekt `UnusedImport`는 타입 분석이 있어야 돌고, Spotless의 ktlint도 이 규칙을 잡지 못해 따로 둔다(2026-11-15).
 - `stringResourceCheck`는 `values`(영어)를 기준으로 모든 언어 폴더의 문자열 이름, 개수 문구 꼴, `%1$s` 자리가 같은지 본다.
-- 개발 빌드는 StrictMode로 화면 스레드의 디스크·네트워크 작업과 닫지 않은 자원을 로그에 남긴다. 화면이나 시작 순서를 바꾸면 `adb logcat -s StrictMode`로 새 위반이 없는지 본다(개발자 모드 요금제 도구의 읽기는 개발 빌드에만 있다).
+- 개발 빌드는 StrictMode로 화면 스레드의 디스크·네트워크 작업과 닫지 않은 자원을 로그에 남긴다. 화면이나 시작 순서를 바꾸면 `adb logcat -s StrictMode`로 새 위반이 없는지 본다.
 - 개발자 모드는 Android와 iOS 개발 빌드에서 설정 맨 아래 줄로 들어간다. 출시 빌드에는 진입점이 없다. 화면과 기능은 `PlanRepository`만 본다.
 - 결제는 `StoreBilling`이 정한다. Android는 `Billing.kt`, iOS는 `IosBilling.kt`가 RevenueCat을 `StoreClient`로 감싼다. 키가 없는 빌드는 구매가 없는 무료 앱이다.
 - 광고는 `AdRepository`가 정한다. Android는 `AdMobPlayer`, iOS는 Swift `GoogleAdsBridge`를 `IosAdPlayer`가 감싼다. 개발 빌드는 시험 광고만 받는다. 광고 ID는 Android `local.properties`, iOS `iosApp/iosApp/Local.xcconfig`(`docs/release.md`).

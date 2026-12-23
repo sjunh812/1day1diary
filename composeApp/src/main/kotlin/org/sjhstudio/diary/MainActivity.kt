@@ -21,13 +21,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
 import org.sjhstudio.diary.app.DiaryApp
 import org.sjhstudio.diary.app.Startup
-import org.sjhstudio.diary.app.StartupState
 import org.sjhstudio.diary.app.navigation.AppLaunch
 import org.sjhstudio.diary.core.data.lock.LockRepository
 import org.sjhstudio.diary.core.platform.AndroidDriveAuthorizer
@@ -69,12 +67,6 @@ class MainActivity : FragmentActivity() {
             delay(INSETS_WAIT_MILLIS)
             insetsKnown = true
         }
-        lifecycleScope.launch {
-            // 첫 화면을 알리지 않는 길(알림으로 바로 쓰기 등)에서 시작 화면에 갇히지 않게
-            startup.state.first { it is StartupState.Ready }
-            delay(FIRST_SCREEN_WAIT_MILLIS)
-            firstScreenWaited = true
-        }
         super.onCreate(savedInstanceState)
         // 공유 문구는 프로세스 언어를 읽음
         // 화면이 닫힌 사이 앱 언어를 바꾸면 프로세스에는 옛 언어가 남아 화면 언어로 맞춤
@@ -86,9 +78,16 @@ class MainActivity : FragmentActivity() {
             }
         }
         get<AndroidDriveAuthorizer>().consent.attach(driveConsent)
-        setContent {
-            DiaryApp()
-            InsetsProbe { insetsKnown = true }
+        lifecycleScope.launch {
+            // 첫 화면이 요금제와 글꼴을 먼저 꺼내 디스크를 읽지 않게 함
+            startup.awaitScreenReady()
+            setContent {
+                DiaryApp()
+                InsetsProbe { insetsKnown = true }
+            }
+            // 알림으로 바로 쓰기처럼 첫 화면을 알리지 않는 경로에서도 시작 화면을 닫음
+            delay(FIRST_SCREEN_WAIT_MILLIS)
+            firstScreenWaited = true
         }
         // 화면을 돌려 다시 만들어질 때는 쌓인 화면이 이미 복원됨
         if (savedInstanceState == null) handleIntent(intent)

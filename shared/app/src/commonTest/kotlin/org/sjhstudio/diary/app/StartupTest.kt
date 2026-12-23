@@ -231,11 +231,14 @@ class StartupTest {
 
         startup.open()
         startup.open()
+        val firstScreen = async { startup.awaitScreenReady() }
         testScheduler.advanceUntilIdle()
         assertFalse(startup.ready)
+        assertFalse(firstScreen.isCompleted)
         billing.complete(Unit)
         testScheduler.advanceUntilIdle()
 
+        assertTrue(firstScreen.isCompleted)
         assertTrue(startup.ready)
         assertEquals(listOf("reminder", "billing", "ads"), done)
     }

@@ -27,6 +27,15 @@
         <meta-data
             android:name="org.sjhstudio.diary.revenuecat_key"
             android:value="${revenueCatKey}" />
+        <!-- 설정 파일이 없는 빌드에서는 기본 Firebase 앱을 만들 수 없음 -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            android:enabled="${firebaseConfigured}"
+            android:exported="false" />
+        <meta-data
+            android:name="firebase_analytics_collection_deactivated"
+            android:value="${analyticsDeactivated}" />
         <meta-data
             android:name="firebase_analytics_collection_enabled"
             android:value="${firebaseCollection}" />

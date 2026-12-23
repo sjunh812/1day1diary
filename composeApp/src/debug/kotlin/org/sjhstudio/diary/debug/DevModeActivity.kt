@@ -8,8 +8,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.get
 import org.sjhstudio.diary.app.chosenTypeface
@@ -17,7 +19,6 @@ import org.sjhstudio.diary.app.dev.BaseDeveloperTools
 import org.sjhstudio.diary.app.dev.DevTool
 import org.sjhstudio.diary.app.dev.DeveloperScreen
 import org.sjhstudio.diary.app.dev.ToolResult
-import org.sjhstudio.diary.core.data.PlanRepository
 import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.designsystem.component.DiaryPresentationHost
@@ -50,8 +51,14 @@ class DevModeActivity : ComponentActivity() {
             finish()
             return
         }
-        val plans = get<PlanRepository>() as DevPlanRepository
-        val updates = get<DevStoreUpdates>()
+        // adb로 이 화면부터 열면 앱의 화면 준비 단계를 거치지 않음
+        lifecycleScope.launch {
+            val (plans, updates) = withContext(Dispatchers.IO) { get<DevPlanRepository>() to get<DevStoreUpdates>() }
+            showTools(plans, updates)
+        }
+    }
+
+    private fun showTools(plans: DevPlanRepository, updates: DevStoreUpdates) {
         val tools = AndroidTools(plans, updates)
         val appSettings = get<SettingsRepository>().settings
         setContent {

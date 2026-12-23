@@ -117,6 +117,12 @@ class Startup(
         }
     }
 
+    /** 알림으로 먼저 깬 앱은 설정을 다 읽은 뒤에 화면 준비를 시작할 수 있음 */
+    suspend fun awaitScreenReady() {
+        state.first { it is StartupState.Ready }
+        screenPrepared.first { it }
+    }
+
     private suspend fun prepareScreen(settings: AppSettings) {
         if (!screenPreparing.compareAndSet(expect = false, update = true)) return
         attempt { readFont(settings) }

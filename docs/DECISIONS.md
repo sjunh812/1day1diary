@@ -3756,3 +3756,9 @@ iPhone에서 스크롤한 뒤 상단 바에 완전히 가려진 백업 버튼과
 - [Kotlin의 반환값 검사](https://kotlinlang.org/docs/unused-return-value-checker.html)로 사진을 다시 찾을 때 썸네일을 만들지 못한 수가 빠지는 걸 발견했다. 원본을 찾은 장수와 썸네일 생성 실패 건수를 이전 보고서에 따로 남긴다.
 - CI의 Linux 작업은 Android 호스트 시험만 실행한다. iOS 시험은 macOS 작업에서 실행하고 Kotlin/Native가 쓰는 스레드 수를 러너의 논리 코어 수에 맞춘다. Android 검사 뒤에 iOS까지 빌드할 때 JVM 코드 캐시가 가득 차서 컴파일 최적화가 멈췄다. Gradle JVM의 코드 캐시 한도를 512MB로 늘렸다.
 - 앱과 화면 시험에 App Intent가 없어도 Xcode가 두 대상에서 단축어 메타데이터를 추출했다. 두 대상 모두 [Swift Build의 추출 설정](https://github.com/swiftlang/swift-build/blob/main/Sources/SWBApplePlatform/AppIntentsMetadataTaskProducer.swift)에 따라 이 단계를 뺐다. App Intent를 처음 등록할 때 `iosApp/project.yml`에서 `LM_SKIP_METADATA_EXTRACTION`을 지운다.
+
+## 2026-12-23 첫 화면 준비와 일기 입력 중 실행 경고
+
+- 개발자 모드에서 요금제와 업데이트 설정을 처음 읽을 때 화면 스레드가 [SharedPreferences](https://developer.android.com/reference/android/content/SharedPreferences) 파일을 기다렸다. 개발 빌드는 시작 화면에서 두 설정을 뒤에서 읽는다. 알림으로 먼저 깬 경우에도 설정을 읽은 뒤 화면을 만든다. 개발자 도구를 바로 열 때도 같은 설정을 화면 스레드 밖에서 읽는다.
+- 네트워크 라이브러리의 로그에는 일기나 위치 정보가 섞일 수 있다. Android 앱에 [SLF4J가 제공하는 NOP](https://www.slf4j.org/codes.html#noProviders)를 지정해 기존처럼 이 로그를 저장하지 않는다. StrictMode와 앱의 오류 보고는 유지한다.
+- 설정 파일이 없으면 [FirebaseInitProvider](https://firebase.google.com/docs/reference/android/com/google/firebase/provider/FirebaseInitProvider)가 기본 앱을 초기화할 수 없다. 이 빌드에서는 초기화를 건너뛰고 [사용 통계 수집을 끈다](https://firebase.google.com/docs/analytics/android/configure-data-collection). 설정이 있으면 기존대로 개발 빌드에서만 수집 여부를 따로 정할 수 있다. 광고는 계속 작동한다.

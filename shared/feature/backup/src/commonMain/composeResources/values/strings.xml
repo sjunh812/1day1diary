@@ -52,6 +52,7 @@
     <string name="backup_line_at">Backed up %1$s · %2$s</string>
     <string name="backup_line_all">with photos</string>
     <string name="backup_line_waiting">photos waiting: %1$s</string>
+    <string name="backup_line_unusable">photos not included: %1$s</string>
     <string name="backup_line_days">Last backup %1$d days ago</string>
     <string name="backup_line_today">today at %1$s</string>
     <string name="backup_line_yesterday">yesterday at %1$s</string>

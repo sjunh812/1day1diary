@@ -12,6 +12,7 @@ import org.sjhstudio.diary.feature.backup.BackupNudgeContent
 import org.sjhstudio.diary.feature.backup.BackupOptionsScreen
 import org.sjhstudio.diary.feature.backup.BackupSettingsScreen
 import org.sjhstudio.diary.feature.backup.BackupStatusFailedLine
+import org.sjhstudio.diary.feature.backup.BackupStatusLine
 import org.sjhstudio.diary.feature.backup.BackupStatusRead
 
 private val Connected =
@@ -47,6 +48,14 @@ private fun PhotosWaitingLight() = Screen(Connected.copy(photosNotBackedUp = 3),
 @Composable
 private fun PhotosWithoutRoomLight() =
     Screen(Connected.copy(photosNotBackedUp = 3, photosHeldForWifi = true, photosWithoutRoom = 2, autoEnabled = true), dark = false)
+
+@Preview(name = "찾을 수 없는 사진", locale = "ko")
+@Composable
+private fun PhotosUnusableLight() = Screen(Connected.copy(photosUnusable = 2), dark = false)
+
+@Preview(name = "홈 줄 · 찾을 수 없는 사진", locale = "ko")
+@Composable
+private fun PhotosUnusableLineDark() = DiaryTheme(darkTheme = true) { BackupStatusLine(Connected.copy(photosUnusable = 2), onOpen = {}) }
 
 @Preview(locale = "ko")
 @Composable

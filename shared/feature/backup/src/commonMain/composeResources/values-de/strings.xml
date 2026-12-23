@@ -52,6 +52,7 @@
     <string name="backup_line_at">Gesichert %1$s · %2$s</string>
     <string name="backup_line_all">mit Fotos</string>
     <string name="backup_line_waiting">Fotos ausstehend: %1$s</string>
+    <string name="backup_line_unusable">Nicht enthaltene Fotos: %1$s</string>
     <string name="backup_line_days">Letztes Backup vor %1$d Tagen</string>
     <string name="backup_line_today">heute um %1$s</string>
     <string name="backup_line_yesterday">gestern um %1$s</string>

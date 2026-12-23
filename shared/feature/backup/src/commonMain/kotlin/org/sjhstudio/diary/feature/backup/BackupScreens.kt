@@ -581,6 +581,7 @@ private fun NotConnected(connecting: Boolean, receivingPhotos: Boolean, onConnec
         Spacer(Modifier.height(DiarySpacing.x4))
     }
 }
+/** 아이콘이 상태를 말함. 방패는 사진까지 모두 백업했을 때만(홈 백업 줄과 같음) */
 
 @Composable
 private fun Status(status: BackupStatus, onCellular: () -> Unit) {
@@ -589,7 +590,7 @@ private fun Status(status: BackupStatus, onCellular: () -> Unit) {
     when {
         status.findingBackup ->
             DiaryStatusBox(
-                DiaryIcons.ShieldCheck,
+                DiaryIcons.Cloud,
                 stringResource(Res.string.backup_finding_title),
                 stringResource(Res.string.backup_finding_body)
             )
@@ -598,7 +599,7 @@ private fun Status(status: BackupStatus, onCellular: () -> Unit) {
             // 화면이 꺼지면 iOS에서는 올리기가 멈춤
             KeepScreenOn()
             DiaryStatusBox(
-                DiaryIcons.ShieldCheck,
+                DiaryIcons.CloudUpload,
                 stringResource(Res.string.backup_running),
                 if (running.photosTotal > 0) {
                     val done =
@@ -621,7 +622,7 @@ private fun Status(status: BackupStatus, onCellular: () -> Unit) {
 
         status.connection is BackupConnection.NeedsReconnect ->
             DiaryStatusBox(
-                DiaryIcons.ShieldCheck,
+                DiaryIcons.LinkOff,
                 stringResource(Res.string.backup_reconnect_title),
                 stringResource(Res.string.backup_reconnect_body)
             )
@@ -633,7 +634,7 @@ private fun Status(status: BackupStatus, onCellular: () -> Unit) {
 
         status.photosNotBackedUp > 0 && last != null ->
             DiaryStatusBox(
-                DiaryIcons.ShieldCheck,
+                if (status.photosHeldForWifi) DiaryIcons.Wifi else DiaryIcons.Cloud,
                 last,
                 photosLeftText(status),
                 actionLabel = if (status.photosHeldForWifi) stringResource(Res.string.backup_upload_cellular) else null,
@@ -642,7 +643,7 @@ private fun Status(status: BackupStatus, onCellular: () -> Unit) {
 
         status.photosUnusable > 0 && last != null ->
             DiaryStatusBox(
-                DiaryIcons.ShieldCheck,
+                DiaryIcons.Cloud,
                 last,
                 pluralStringResource(Res.plurals.backup_photos_unusable, status.photosUnusable, status.photosUnusable.grouped())
             )
@@ -654,7 +655,7 @@ private fun Status(status: BackupStatus, onCellular: () -> Unit) {
         else -> {
             val restored = status.restoredBackupAt
             DiaryStatusBox(
-                DiaryIcons.ShieldCheck,
+                DiaryIcons.Cloud,
                 if (restored != null) restoredBackupText(restored) else stringResource(Res.string.backup_first_title),
                 stringResource(if (restored != null) Res.string.backup_restored_body else Res.string.backup_first_body)
             )

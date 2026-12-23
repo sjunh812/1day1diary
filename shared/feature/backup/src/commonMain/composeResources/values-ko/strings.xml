@@ -52,6 +52,7 @@
     <string name="backup_line_at">%1$s 백업 · %2$s</string>
     <string name="backup_line_all">사진까지 모두</string>
     <string name="backup_line_waiting">사진 %1$s장 대기</string>
+    <string name="backup_line_unusable">사진 %1$s장 제외</string>
     <string name="backup_line_days">마지막 백업 %1$d일 전</string>
     <string name="backup_line_today">오늘 %1$s</string>
     <string name="backup_line_yesterday">어제 %1$s</string>

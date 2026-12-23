@@ -52,6 +52,7 @@
     <string name="backup_line_at">%1$s已备份 · %2$s</string>
     <string name="backup_line_all">含所有照片</string>
     <string name="backup_line_waiting">%1$s张照片等待中</string>
+    <string name="backup_line_unusable">%1$s张照片未包含</string>
     <string name="backup_line_days">上次备份是%1$d天前</string>
     <string name="backup_line_today">今天 %1$s</string>
     <string name="backup_line_yesterday">昨天 %1$s</string>

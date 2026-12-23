@@ -52,6 +52,7 @@
     <string name="backup_line_at">Última copia %1$s · %2$s</string>
     <string name="backup_line_all">con fotos</string>
     <string name="backup_line_waiting">fotos en espera: %1$s</string>
+    <string name="backup_line_unusable">fotos no incluidas: %1$s</string>
     <string name="backup_line_days">Última copia hace %1$d días</string>
     <string name="backup_line_today">hoy a las %1$s</string>
     <string name="backup_line_yesterday">ayer a las %1$s</string>

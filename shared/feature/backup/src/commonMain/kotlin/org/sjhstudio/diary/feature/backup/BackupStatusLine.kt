@@ -63,6 +63,7 @@ import org.sjhstudio.diary.feature.backup.resources.backup_line_reconnect
 import org.sjhstudio.diary.feature.backup.resources.backup_line_running
 import org.sjhstudio.diary.feature.backup.resources.backup_line_running_plain
 import org.sjhstudio.diary.feature.backup.resources.backup_line_today
+import org.sjhstudio.diary.feature.backup.resources.backup_line_unusable
 import org.sjhstudio.diary.feature.backup.resources.backup_line_waiting
 import org.sjhstudio.diary.feature.backup.resources.backup_line_yesterday
 import org.sjhstudio.diary.feature.backup.resources.backup_status_failed
@@ -243,13 +244,13 @@ private fun lineFor(status: BackupStatus, photos: PhotoProgress?): Line {
 
         else -> {
             val detail =
-                if (status.photosNotBackedUp > 0) {
-                    stringResource(Res.string.backup_line_waiting, status.photosNotBackedUp.grouped())
-                } else {
-                    stringResource(Res.string.backup_line_all)
+                when {
+                    status.photosNotBackedUp > 0 -> stringResource(Res.string.backup_line_waiting, status.photosNotBackedUp.grouped())
+                    status.photosUnusable > 0 -> stringResource(Res.string.backup_line_unusable, status.photosUnusable.grouped())
+                    else -> stringResource(Res.string.backup_line_all)
                 }
-            // 방패는 사진까지 다 올라가 지킬 것이 없을 때만 씀
-            val icon = if (status.photosNotBackedUp > 0) DiaryIcons.Cloud else DiaryIcons.ShieldCheck
+            val allBackedUp = status.photosNotBackedUp == 0 && status.photosUnusable == 0
+            val icon = if (allBackedUp) DiaryIcons.ShieldCheck else DiaryIcons.Cloud
             Line(icon, stringResource(Res.string.backup_line_at, backupWhen(last), detail))
         }
     }

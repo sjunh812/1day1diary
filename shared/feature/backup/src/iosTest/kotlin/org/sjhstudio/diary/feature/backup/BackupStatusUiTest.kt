@@ -4,16 +4,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.BackupConnection
 import org.sjhstudio.diary.core.model.BackupEntry
@@ -26,6 +29,7 @@ import org.sjhstudio.diary.core.ui.sizeText
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.backup_all_done
 import org.sjhstudio.diary.feature.backup.resources.backup_auto
+import org.sjhstudio.diary.feature.backup.resources.backup_connect_failed_close
 import org.sjhstudio.diary.feature.backup.resources.backup_connect_failed_offline
 import org.sjhstudio.diary.feature.backup.resources.backup_done_left_space
 import org.sjhstudio.diary.feature.backup.resources.backup_failed_offline
@@ -35,6 +39,7 @@ import org.sjhstudio.diary.feature.backup.resources.backup_line_all
 import org.sjhstudio.diary.feature.backup.resources.backup_line_days
 import org.sjhstudio.diary.feature.backup.resources.backup_line_failed
 import org.sjhstudio.diary.feature.backup.resources.backup_line_receiving
+import org.sjhstudio.diary.feature.backup.resources.backup_line_unusable
 import org.sjhstudio.diary.feature.backup.resources.backup_no_space_title
 import org.sjhstudio.diary.feature.backup.resources.backup_now
 import org.sjhstudio.diary.feature.backup.resources.backup_options
@@ -194,6 +199,21 @@ class BackupStatusUiTest {
         onAllNodesWithText(all, substring = true).assertCountEquals(0)
     }
 
+    /** 찾을 수 없어 빠진 사진이 있으면 홈도 사진까지 모두라고 말하지 않음 */
+    @Test
+    fun the_home_line_does_not_count_missing_photos_as_backed_up() = runComposeUiTest {
+        var left = ""
+        var all = ""
+        setContent {
+            left = stringResource(Res.string.backup_line_unusable, "2")
+            all = stringResource(Res.string.backup_line_all)
+            DiaryTheme(darkTheme = false) { BackupStatusLine(connected.copy(photosUnusable = 2), onOpen = {}) }
+        }
+
+        onNodeWithText(left, substring = true).assertExists()
+        onAllNodesWithText(all, substring = true).assertCountEquals(0)
+    }
+
     @Test
     fun a_success_still_says_all_backed_up() = runComposeUiTest {
         var allDone = ""
@@ -293,12 +313,16 @@ class BackupStatusUiTest {
     @Test
     fun a_failed_connection_says_what_to_do() = runComposeUiTest {
         var offline = ""
+        var close = ""
         setContent {
             offline = stringResource(Res.string.backup_connect_failed_offline)
+            close = stringResource(Res.string.backup_connect_failed_close)
             DiaryTheme(darkTheme = false) { BackupConnectFailedSheet(BackupFailure.OFFLINE, {}) }
         }
 
-        onNodeWithText(offline).assertExists()
+        // 버튼이 하나여도 두 버튼 시트와 같은 간격
+        val gap = onNode(hasText(close) and hasClickAction()).getBoundsInRoot().top - onNodeWithText(offline).getBoundsInRoot().bottom
+        assertEquals(DiarySpacing.x6.value, gap.value, absoluteTolerance = 1f)
     }
 
     /** 예전 앱 백업은 편수를 모름. 0편으로 보이면 빈 백업으로 오해함 */

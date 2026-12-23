@@ -52,6 +52,7 @@
     <string name="backup_line_at">Sauvegardé %1$s · %2$s</string>
     <string name="backup_line_all">photos comprises</string>
     <string name="backup_line_waiting">photos en attente : %1$s</string>
+    <string name="backup_line_unusable">photos non incluses : %1$s</string>
     <string name="backup_line_days">Dernière sauvegarde il y a %1$d jours</string>
     <string name="backup_line_today">aujourd’hui à %1$s</string>
     <string name="backup_line_yesterday">hier à %1$s</string>

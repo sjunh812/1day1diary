@@ -52,6 +52,7 @@
     <string name="backup_line_at">%1$sにバックアップ・%2$s</string>
     <string name="backup_line_all">写真もすべて</string>
     <string name="backup_line_waiting">写真%1$s枚待ち</string>
+    <string name="backup_line_unusable">写真%1$s枚を除く</string>
     <string name="backup_line_days">前回のバックアップ %1$d日前</string>
     <string name="backup_line_today">今日 %1$s</string>
     <string name="backup_line_yesterday">昨日 %1$s</string>

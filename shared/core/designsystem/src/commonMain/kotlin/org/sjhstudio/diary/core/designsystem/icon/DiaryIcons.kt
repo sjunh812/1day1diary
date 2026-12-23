@@ -238,6 +238,9 @@ object DiaryIcons {
             "m2 2 20 20"
         )
     }
+    val Wifi: ImageVector by lazy {
+        lucide("wifi", "M12 20h.01", "M2 8.82a15 15 0 0 1 20 0", "M5 12.859a10 10 0 0 1 14 0", "M8.5 16.429a5 5 0 0 1 7 0")
+    }
     val LinkOff: ImageVector by lazy { lucide("link-2-off", "M9 17H7A5 5 0 0 1 7 7", "M15 7h2a5 5 0 0 1 4 8", "M8 12L12 12", "M2 2L22 22") }
     val SparklesSolid: ImageVector by lazy {
         lucide(

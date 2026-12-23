@@ -60,9 +60,11 @@ internal actual fun AskConsentWhileShown(key: String) {
 internal actual fun NativeAdCard(key: String, shape: AdShape, covered: Boolean, frame: @Composable (ad: @Composable () -> Unit) -> Unit) {
     val player = koinInject<AdPlayer>() as? AdMobPlayer ?: return
     val allowed by player.consent.adsAllowed.collectAsStateWithLifecycle()
-    if (!covered) player.consent.gate.AskWhileShown(key)
-    // 동의 창에 답하면 다시 받음
-    LaunchedEffect(key, allowed) { player.loadNative(key) }
+    // 시트가 덮고 있으면 새 요청은 닫은 뒤에 보냄. 이미 받은 광고는 목록에 그대로 둠
+    if (!covered) {
+        player.consent.gate.AskWhileShown(key)
+        LaunchedEffect(key, allowed) { player.loadNative(key) }
+    }
     val ad = player.natives[key] ?: return
     // 그려진 동안은 치우지 않게 알림
     DisposableEffect(key) {
@@ -173,7 +175,8 @@ private fun AdIcon(ad: NativeAd, adView: NativeAdView) {
 private fun AdRow(ad: NativeAd, adView: NativeAdView) {
     val stacked = LocalDensity.current.fontScale >= STACKED_SCALE
     Row(
-        Modifier.padding(vertical = DiaryAdSize.adChoices),
+        // 버튼 위치와 너비를 각각 dp로 반올림해도 광고 영역을 넘지 않게 끝에 여백을 둠
+        Modifier.padding(top = DiaryAdSize.adChoices, end = DiarySpacing.x0_5, bottom = DiaryAdSize.adChoices),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3),
         verticalAlignment = Alignment.CenterVertically
     ) {

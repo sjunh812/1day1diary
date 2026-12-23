@@ -105,7 +105,7 @@ internal actual val platformModule: Module =
         single(createdAtStart = true) { CurrentActivity(androidContext().applicationContext as Application) }
         // 광고 SDK는 처음 부를 때 켜짐
         single { AdConsent(androidApplication(), get()) } bind AdPrivacy::class
-        single<AdPlayer> { AdMobPlayer(androidContext(), AdUnits(androidContext()), get(), get()) }
+        single<AdPlayer> { AdMobPlayer(androidContext(), AdUnits(androidContext()), get(), get(), get(APP_SCOPE)) }
         single { FirebaseRemote(androidContext()) }
         single<AdSwitch> { get<FirebaseRemote>().adSwitch }
         single<RemoteValues> { get<FirebaseRemote>().values }

@@ -28,7 +28,10 @@ import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.sjhstudio.diary.app.CurrentActivity
@@ -72,7 +75,14 @@ class AdUnits(context: Context) {
  * AdMob 구현
  * 광고 요청에 일기 내용을 넣지 않음(헌법 II)
  */
-class AdMobPlayer(context: Context, val units: AdUnits, private val current: CurrentActivity, internal val consent: AdConsent) : AdPlayer {
+class AdMobPlayer(
+    context: Context,
+    val units: AdUnits,
+    private val current: CurrentActivity,
+    internal val consent: AdConsent,
+    private val scope: CoroutineScope,
+    private val io: CoroutineDispatcher = Dispatchers.IO
+) : AdPlayer {
     private val app = context.applicationContext as Application
     private var interstitial: InterstitialAd? = null
 
@@ -110,25 +120,32 @@ class AdMobPlayer(context: Context, val units: AdUnits, private val current: Cur
     /** 동의 전이면 받지 않고 끝남. 동의 창은 자리가 화면에 있을 때 [AdConsent.gate]가 띄움 */
     fun loadNative(key: String) {
         if (!available || key in natives || !loading.add(key)) return
-        whenReady(onFailed = { loading -= key }) { requestNative(key) }
+        whenReady(onFailed = { loading -= key }) {
+            scope.launch(Dispatchers.Main.immediate) {
+                loadNativeAd(
+                    io = io,
+                    build = { nativeLoader(key) },
+                    canRequest = { consent.canRequestAds },
+                    load = { it.loadAd(AdRequest.Builder().build()) },
+                    onSkipped = { loading -= key }
+                )
+            }
+        }
     }
 
-    private fun requestNative(key: String) {
-        AdLoader.Builder(app, units.native)
-            .forNativeAd { ad ->
-                loading -= key
-                keepNative(key, ad)
-            }.withNativeAdOptions(nativeAdOptions())
-            .withAdListener(
-                object : AdListener() {
-                    override fun onAdFailedToLoad(error: LoadAdError) {
-                        loading -= key
-                        Log.w(TAG, "네이티브 광고를 받지 못함: ${error.code}")
-                    }
+    private fun nativeLoader(key: String): AdLoader = AdLoader.Builder(app, units.native)
+        .forNativeAd { ad ->
+            loading -= key
+            keepNative(key, ad)
+        }.withNativeAdOptions(nativeAdOptions())
+        .withAdListener(
+            object : AdListener() {
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    loading -= key
+                    Log.w(TAG, "네이티브 광고를 받지 못함: ${error.code}")
                 }
-            ).build()
-            .loadAd(AdRequest.Builder().build())
-    }
+            }
+        ).build()
 
     /** 그려진 목록 광고 자리(지연 목록이 미리 그린 것 포함). 카드가 붙고 떨어질 때 바뀜 */
     internal val onScreen = mutableSetOf<String>()

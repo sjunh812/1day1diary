@@ -502,14 +502,14 @@ private fun Content(
 ) {
     Column(modifier) {
         val colors = DiaryTheme.colors
+        // 아래 기분 막대와 같은 순서
+        val top = Mood.ordered.filter { it in counts.top }
         Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
             // 가장 많았던 기분 이름 앞에 글자 크기만 한 얼굴을 붙여 문장 안에서 먼저 읽히게
             // 굵기나 색으로 나누면 굵기가 하나뿐인 글꼴에서 강조가 사라지거나 문장이 흐려짐
             val title = DiaryTheme.typography.title2
             // 두 줄이면 줄 길이를 고르게(Android)
             // iOS는 이 설정이 없고 일본어는 아무 글자에서나 끊겨 마지막 줄에 "す"만 남아, 일본어 문구에 끊을 자리를 넣음
-            // 아래 기분 막대와 같은 순서
-            val top = Mood.ordered.filter { it in counts.top }
             BasicText(
                 summary(period, top, today),
                 style = title.copy(color = colors.textPrimary, lineBreak = CenteredLineBreak),
@@ -518,10 +518,16 @@ private fun Content(
             BasicText(countLine(counts), style = DiaryTheme.typography.caption.copy(color = colors.textSecondary))
         }
         Spacer(Modifier.height(InsightSectionGap))
-        // 기분을 누를 수 있다는 걸 처음 한 번 알림
+        // 기분을 누를 수 있다는 걸 처음 한 번 알림. 누를 기분이 없는 기간에는 띄우지 않음
         // 주별 기분 칸과 자주 고른 기분 줄이 모두 눌려, 처음 만나는 주별 기분 위에 두고 두 곳에 맞는 문구로
         // 안내가 닫히면 자리가 남지 않게 아래 여백은 안내에 붙임
-        ContextTipBar(ContextTip.INSIGHT_OPEN, stringResource(Res.string.tip_insight_open), Modifier.padding(bottom = InsightSectionGap))
+        if (top.isNotEmpty()) {
+            ContextTipBar(
+                ContextTip.INSIGHT_OPEN,
+                stringResource(Res.string.tip_insight_open),
+                Modifier.padding(bottom = InsightSectionGap)
+            )
+        }
         MoodFlow(period, days, rememberDiaryDateFormat(), onPeriod)
         Spacer(Modifier.height(InsightSectionGap - FlowCellPadding))
         if (period is StatsPeriod.Year) {

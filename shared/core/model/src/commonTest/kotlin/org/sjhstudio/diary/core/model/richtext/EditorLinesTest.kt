@@ -37,6 +37,13 @@ class EditorLinesTest {
     }
 
     @Test
+    fun pasted_bullets_do_not_double_when_lines_become_items() {
+        assertEquals("<ul><li>a</li><li>b</li><li></li></ul>", bodyToEditor("<ul><li>a<br>• b<br>•</li></ul>"))
+        assertEquals("<ul><li><b>a</b></li><li><b>b</b></li></ul>", bodyToEditor("<ul><li><b>a<br>• b</b></li></ul>"))
+        assertEquals("<ul><li>• a</li><li>b • c</li></ul>", bodyToEditor("<ul><li>• a<br>b • c</li></ul>"))
+    }
+
+    @Test
     fun a_nested_list_item_opens_untouched() {
         val list = "<ul><li>a<br>b<ul><li>c</li></ul></li></ul>"
         assertEquals(list, bodyToEditor(list))

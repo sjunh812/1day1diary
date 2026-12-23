@@ -27,6 +27,9 @@ class ClipboardHtmlTest {
     }
 
     @Test
+    fun text_inside_one_item_has_no_mark() = assertEquals("가<b>나</b>", editorToClipboard("<ul><li>가<b>나</b></li></ul>", bullets = false))
+
+    @Test
     fun leading_and_trailing_empty_lines_stay() = assertEquals("<br>가운데<br>", editorToClipboard("<br><p>가운데</p><br>"))
 
     @Test

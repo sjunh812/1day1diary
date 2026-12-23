@@ -20,6 +20,7 @@ import com.mohamedrejeb.richeditor.utils.unmerge
 /** 입력을 편집기에 넣고 문단을 이 앱의 모양으로 맞춤 */
 internal fun RichTextState.input(new: TextFieldValue) {
     val bullet = bulletBrokenBy(new)
+    pendingClipboardHtml = pendingClipboardHtml?.let(::htmlToPaste)
     if (bullet < 0) onTextFieldValueChange(new) else breakBullet(bullet)
     normalize()
 }

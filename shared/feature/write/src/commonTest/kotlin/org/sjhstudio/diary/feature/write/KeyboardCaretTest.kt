@@ -8,7 +8,9 @@ import androidx.compose.ui.unit.sp
 import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import org.sjhstudio.diary.core.ui.MarkIndent
+import org.sjhstudio.diary.core.ui.NO_WIDTH
 
 /** 안드로이드 키보드가 글을 바꾸자마자 바뀐 글과 커서를 아는지. 모르면 다음 한글이 자모로 나뉨 */
 class KeyboardCaretTest {
@@ -50,6 +52,27 @@ class KeyboardCaretTest {
             redraw()
             assertTold()
         }
+
+        /** 손가락으로 커서를 옮김. 알려 주지 않으면 키보드는 커서가 옮겨진 것을 모름 */
+        fun tap(to: Int) {
+            val before = input.field.value()
+            change {
+                pick(TextRange(to))
+                before.copy(selection = TextRange(to)).takeIf { it != input.field.value() }
+            }
+            assertTold()
+            redraw()
+            assertTold()
+        }
+
+        /** 다시 그리기 전까지 손가락으로 고름 */
+        fun pick(range: TextRange) = input.field.edit {
+            selection = range
+            input.accept(this)
+        }
+
+        /** 키보드가 읽는 커서 앞의 글 */
+        fun before() = drawn(input.field.value()).run { text.take(selection.min) }
 
         /** 되돌리기와 서식 단추처럼 키보드 밖에서 바꿈 */
         fun outside(edit: RichTextState.() -> Unit) {
@@ -112,7 +135,7 @@ class KeyboardCaretTest {
         private val shown get() = input.hidden.shown(state.annotatedString.text)
 
         /** 표시만 있는 마지막 줄은 커서 뒤에 공백을 그림 */
-        private val tail get() = if (input.hidden.marks.lastOrNull()?.max == state.annotatedString.length) " " else ""
+        private val tail get() = if (input.hidden.marks.lastOrNull()?.let { input.hidden.shown(it.min) } == shown.length) " " else ""
     }
 
     @Test
@@ -143,6 +166,86 @@ class KeyboardCaretTest {
                 assertEquals("가\n나", state.toText().drop(2), body)
             }
         }
+    }
+
+    /** 앱은 표시만 지우고 줄을 남김. 지울 글자가 없으면 삼성 키보드가 두 줄을 이어진 것으로 보고 윗줄 낱말을 한 번 더 넣음 */
+    @Test
+    fun the_keyboard_erases_one_letter_before_an_item() {
+        for (body in listOf("<ul><li>가</li><li>나</li><li>다</li></ul>", "<p>☐ 가<br>☑ 나<br>☐ 다</p>")) {
+            with(Connection(body)) {
+                tap(input.field.text.indexOf('나'))
+                assertEquals("가 $NO_WIDTH", before().drop(2), body)
+                backspace()
+                assertEquals("가\n나\n", state.toText().substring(2, 6), body)
+                assertEquals("가 ", before().drop(2), body)
+                type("하")
+                assertEquals("가\n하나\n", state.toText().substring(2, 7), body)
+                assertFalse(NO_WIDTH in state.toText(), body)
+            }
+        }
+    }
+
+    @Test
+    fun the_keyboard_erases_one_letter_after_splitting_an_item() = with(Connection("<ul><li>가나</li></ul>")) {
+        tap(3)
+        type("\n")
+        assertEquals("• 가 $NO_WIDTH", before())
+        backspace()
+        type("하")
+        assertEquals("• 가\n하나", state.toText())
+    }
+
+    /** 치는 중에 공백을 빼면 키보드가 센 커서와 어긋나 한글이 나뉨 */
+    @Test
+    fun the_space_stays_until_the_caret_moves() = with(Connection("<ul><li>가</li><li>나</li><li></li></ul>")) {
+        val text = input.field.text.toString()
+        repeat(2) {
+            tap(text.indexOf('나'))
+            assertEquals(text.replace("나", "${NO_WIDTH}나"), input.field.text.toString())
+            tap(input.field.text.indexOf('나') + 1)
+            assertEquals(text, input.field.text.toString())
+            tap(text.indexOf('나'))
+            tap(text.indexOf('가') + 1)
+            assertEquals(text, input.field.text.toString())
+        }
+        tap(text.indexOf('나'))
+        type("다 ")
+        assertEquals(text.replace("나", "${NO_WIDTH}다 나"), input.field.text.toString())
+        type("라\n마 바")
+        assertEquals("• 가\n• 다 라\n• 마 바나\n• ", state.toText())
+        tap(text.indexOf('가'))
+        assertEquals("• 가\n다 라\n마 바나\n", input.field.text.toString())
+    }
+
+    /** 길게 눌러 끌 때 입력칸은 끌기를 시작한 자리를 기억함. 고르는 동안 글자 수가 바뀌면 처음 누른 낱말이 빠짐 */
+    @Test
+    fun the_text_stays_while_picking() = with(Connection("<ul><li>가</li><li>나 다 라</li></ul>")) {
+        tap(4)
+        val text = input.field.text.toString()
+        val from = text.indexOf('다')
+        for (to in listOf(from + 1, from + 3, 3)) {
+            pick(TextRange(from, to))
+            input.show(state.keyboardValue)
+            assertEquals(text, input.field.text.toString())
+            assertEquals(TextRange(from, to), input.field.selection)
+        }
+        assertEquals("\n• 나 ", state.toText().substring(state.selection.min, state.selection.max))
+        assertEquals("\n• 나 ", input.clipboard.copy(text.substring(3, from))?.plain)
+        edit("마", 3, from)
+        assertEquals("• 가마다 라", state.toText())
+    }
+
+    /** 조합 중에는 공백을 뺄 수 없어 남아 있음. 그 뒤를 눌러도 누른 자리에 커서가 있어야 함 */
+    @Test
+    fun a_tap_while_composing_lands_where_it_was_tapped() = with(Connection("<ul><li>가</li><li>나라</li></ul>")) {
+        tap(4)
+        edit("다", 5)
+        assertEquals("• 가\n${NO_WIDTH}다나라", input.field.text.toString())
+        pick(TextRange(7))
+        assertEquals("• 가\n• 다나".length, state.selection.max)
+        pick(TextRange(3, 7))
+        pick(TextRange(3, 8))
+        assertEquals(TextRange("• 가".length, state.toText().length), state.selection)
     }
 
     @Test

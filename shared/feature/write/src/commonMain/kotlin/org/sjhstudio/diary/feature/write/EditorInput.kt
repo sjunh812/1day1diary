@@ -61,14 +61,17 @@ internal class EditorInput(
 
     fun apply(value: TextFieldValue) {
         val typed = fingerY?.let { onPressedLine(value, it) } ?: lineKeys.correct(value)
+        // 받고 나면 입력칸의 글이 바뀌어 잘라낸 글과 견줄 수 없음
+        val picked = if (typed.selection.collapsed) clipboard.selected() else null
         val new = lines?.receive(typed) ?: typed
         if (new == state.keyboardValue) return
-        clipboard.prepareCopy(new.selection.collapsed)
+        clipboard.prepareCopy(picked)
         if (!clipboard.paste(new)) applyInput(new)
     }
 
     fun key(event: KeyEvent): Boolean {
         lineKeys.track(event)
+        if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionLeft) removeSpace()
         val shortcut = if (event.type == KeyEventType.KeyDown) shortcut(event) else null
         if (shortcut == null) return false
         commitComposition()
@@ -206,8 +209,15 @@ internal fun EditorInput.accept(buffer: TextFieldBuffer) {
 internal fun EditorInput.show(editor: TextFieldValue) {
     // 조합 중에 글머리를 입력칸에 다시 넣으면 한글이 자모로 나뉨. 확정할 때까지 화면에만 표시
     if (lines != null && field.composition != null) return
-    val value = shown(editor)
-    lines?.drawn(value)
+    draw(lines?.redraw() ?: editor)
+}
+
+/** 커서 앞의 폭이 없는 공백을 뺌. 왼쪽으로 가는 키가 공백에 걸리지 않게 함 */
+private fun EditorInput.removeSpace() {
+    if (lines != null && hidden.space != null && field.composition == null) draw(lines.withoutSpace())
+}
+
+private fun EditorInput.draw(value: TextFieldValue) {
     val current = field.text.toString()
     if (current != value.text || field.selection != value.selection) field.edit { show(current, value) }
 }

@@ -5,7 +5,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.mohamedrejeb.richeditor.model.RichTextState
 
 /** 화면처럼 입력칸을 다시 그림. 입력칸이 들게 된 글을 돌려줌 */
-internal fun EditorInput.draw(state: RichTextState): TextFieldValue = shown(state.keyboardValue).also { lines?.drawn(it) }
+internal fun EditorInput.draw(state: RichTextState): TextFieldValue = lines?.redraw() ?: state.keyboardValue
 
 /** 편집기 글의 [range]를 [text]로 바꿔 입력칸처럼 넘김. 안드로이드 입력칸의 글에는 둘째 줄부터 줄 앞 표시가 없음 */
 internal fun EditorInput.replace(range: TextRange, text: String) {

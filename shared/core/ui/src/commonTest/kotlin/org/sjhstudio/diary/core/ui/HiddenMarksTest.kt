@@ -53,6 +53,20 @@ class HiddenMarksTest {
         assertEquals(TextRange(0, 4), ends.held(TextRange(0, 2), toEnd = true))
     }
 
+    /** 폭이 없는 공백은 글에만 있고 편집기에는 없으므로 앞뒤가 같은 자리 */
+    @Test
+    fun a_space_after_a_mark_has_one_place() {
+        val spaced = hidden.copy(spaced = TextRange(2, 4))
+        assertEquals("가 ${NO_WIDTH}나다  라", spaced.shown(text))
+        assertEquals(2, spaced.space)
+        assertEquals(listOf(0, 1, 2, 3, 3, 4, 5, 6, 6, 6, 7, 7, 7, 8), (0..text.length).map(spaced::shown))
+        assertEquals(listOf(0, 1, 4, 4, 5, 6, 9, 12, 13), (0..spaced.shown(text).length).map { spaced.held(it) })
+        assertEquals(TextRange(4, 6), spaced.held(TextRange(2, 5)))
+        val bold = SpanStyle(fontWeight = FontWeight.Bold)
+        val shown = spaced.shown(AnnotatedString(text, listOf(AnnotatedString.Range(bold, 5, 6))))
+        assertEquals(listOf(AnnotatedString.Range(bold, 4, 5)), shown.spanStyles)
+    }
+
     @Test
     fun marks_are_found_by_where_they_start() {
         assertTrue(hidden.startsAt(2))

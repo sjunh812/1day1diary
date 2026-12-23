@@ -18,16 +18,18 @@ internal data class ClipboardText(val plain: String, val html: String)
 
 /** 입력칸이 잘라내기나 복사를 마치고 클립보드에 쓰기 전에 선택이 먼저 사라질 수 있음 */
 internal class EditorClipboard(private val state: RichTextState, private val hidden: () -> HiddenMarks) {
-    private class Selection(val raw: String, val content: ClipboardText)
+    class Selection(val raw: String, val content: ClipboardText)
 
     private var beforeEdit: Selection? = null
     private var pasted: ClipboardText? = null
 
-    fun prepareCopy(collapsed: Boolean) {
-        beforeEdit = if (collapsed) selected() else null
+    /** 지우기 전에 고른 글([picked])을 남김 */
+    fun prepareCopy(picked: Selection?) {
+        beforeEdit = picked
     }
 
-    private fun selected(): Selection? {
+    /** 지금 고른 글 */
+    fun selected(): Selection? {
         val range = state.selection
         if (range.collapsed) return null
         val shown = hidden().shown(range)

@@ -14,7 +14,7 @@ internal class EditorOutput(private val input: EditorInput, private val indent: 
     private val text by derivedStateOf { input.hidden.shown(input.state.annotatedString.withoutBackgrounds().withMarkIndent(indent.value)) }
 
     /** 글 끝이 뺀 표시만 있는 줄인지 */
-    private val endsWithMark by derivedStateOf { input.hidden.marks.lastOrNull()?.max == input.state.annotatedString.length }
+    private val endsWithMark by derivedStateOf { input.hidden.marks.lastOrNull()?.let { input.hidden.shown(it.min) } == text.length }
 
     override fun TextFieldBuffer.transformOutput() {
         val entered = toString()

@@ -52,7 +52,7 @@ internal fun DiaryRichEditor(
 ) {
     val state = input.state
     val indent = rememberUpdatedState(rememberMarkIndent(textStyle))
-    val marks = remember(state.annotatedString) { input.hidden.shown(state.annotatedString).marks() }
+    val marks = remember(state.annotatedString, input.hidden) { input.hidden.shown(state.annotatedString).marks() }
     val output = remember(input) { EditorOutput(input, indent) }
     var layout by remember(input) { mutableStateOf<TextLayoutResult?>(null) }
     LaunchedEffect(input) {

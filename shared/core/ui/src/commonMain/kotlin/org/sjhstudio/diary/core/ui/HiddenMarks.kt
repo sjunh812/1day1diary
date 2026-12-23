@@ -6,12 +6,16 @@ import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextIndent
 
+/** 폭이 없는 공백 */
+const val NO_WIDTH = "\u200B"
+
 /**
  * 글에서 빼고 그림으로 그리는 줄 앞 표시. 표시가 든 글과 뺀 글의 자리를 서로 바꿈
  * [marks]는 표시가 든 글에서 표시가 있는 자리. 앞에서부터 있고 서로 겹치지 않음
+ * [spaced]는 뺀 자리에 [NO_WIDTH]를 넣을 표시. 공백의 앞뒤는 같은 자리임
  */
 @Immutable
-data class HiddenMarks(val marks: List<TextRange>) {
+data class HiddenMarks(val marks: List<TextRange>, val spaced: TextRange? = null) {
     /** 앞에서부터 몇 개를 뺐을 때 줄어든 글자 수 */
     private val removed = marks.runningFold(0) { sum, mark -> sum + mark.length }
 
@@ -21,8 +25,13 @@ data class HiddenMarks(val marks: List<TextRange>) {
     /** [at]에서 표시가 시작하는지 */
     fun startsAt(at: Int): Boolean = marks.getOrNull(countBefore(at))?.min == at
 
+    /** 뺀 글에서 [NO_WIDTH]의 자리 */
+    val space = spaced?.let { placeOf(it.min) }
+
     /** 뺀 글의 자리. 표시 안은 표시 바로 뒤로 봄 */
-    fun shown(at: Int): Int {
+    fun shown(at: Int): Int = if (spaced != null && at > spaced.min) placeOf(at) + 1 else placeOf(at)
+
+    private fun placeOf(at: Int): Int {
         val count = countBefore(at)
         val inside = if (count == 0) 0 else (marks[count - 1].max - at).coerceAtLeast(0)
         return at - removed[count] + inside
@@ -31,7 +40,11 @@ data class HiddenMarks(val marks: List<TextRange>) {
     /** [at]보다 앞에서 시작하는 표시의 수 */
     private fun countBefore(at: Int): Int = marks.binarySearch { if (it.min < at) -1 else 1 }.inv()
 
-    fun shown(range: TextRange) = TextRange(shown(range.start), shown(range.end))
+    /** 커서는 표시 바로 앞에 있어도 표시 뒤로 보고 [NO_WIDTH] 뒤에 둠 */
+    fun shown(range: TextRange): TextRange = when {
+        range.collapsed && range.min == spaced?.min -> TextRange(shown(spaced.max))
+        else -> TextRange(shown(range.start), shown(range.end))
+    }
 
     fun shown(text: String): String = if (marks.isEmpty()) {
         text
@@ -43,6 +56,7 @@ data class HiddenMarks(val marks: List<TextRange>) {
                 from = mark.max
             }
             append(text, from, text.length)
+            if (space != null) insert(space, NO_WIDTH)
         }
     }
 
@@ -69,9 +83,10 @@ data class HiddenMarks(val marks: List<TextRange>) {
 
     /** 표시가 든 글의 자리. 표시가 있던 자리는 표시 바로 뒤이고, [beforeMark]면 바로 앞 */
     fun held(at: Int, beforeMark: Boolean = false): Int {
-        val last = if (beforeMark) at - 1 else at
+        val place = if (space != null && at > space) at - 1 else at
+        val last = if (beforeMark) place - 1 else place
         val count = places.binarySearch { if (it <= last) -1 else 1 }.inv()
-        return at + removed[count]
+        return place + removed[count]
     }
 
     /** 다른 줄 맨 앞에서 끝난 범위에는 그 줄의 표시를 넣지 않되 글 끝([toEnd])이면 넣음. [wholeLines]면 첫 줄의 표시도 넣음 */

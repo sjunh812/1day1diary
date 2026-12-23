@@ -15,35 +15,76 @@ import org.sjhstudio.diary.core.ui.HiddenMarks
  * 그래서 편집기가 공백으로 든 줄 사이는 줄바꿈으로 바꾸고, 줄 앞에 넣는 글머리와 체크리스트 표시는 빼고 넘김([hidden])
  */
 internal class KeyboardLines(private val state: RichTextState) {
-    /** 넘길 글에서 뺀 표시. 첫 줄은 남김. 글 맨 앞에서는 키보드가 지우기를 보내지 않아 표시를 지울 수 없음 */
-    val hidden by derivedStateOf { HiddenMarks(state.lines().drop(1).map(state::markOf).filterNot { it.collapsed }) }
+    private val lines by derivedStateOf { state.lines() }
+
+    /** 둘째 줄부터의 표시. 첫 줄은 글에 남김. 글 맨 앞에서는 키보드가 지우기를 보내지 않아 표시를 지울 수 없음 */
+    private val marks by derivedStateOf { HiddenMarks(lines.drop(1).map(state::markOf).filterNot { it.collapsed }) }
+
+    /**
+     * 표시 대신 폭이 없는 공백을 넣은 줄. 커서를 항목 맨 앞에 두면 넣음
+     * 키보드는 지우기를 누르면 글자 하나가 지워진다고 봄. 지울 글자가 없으면 삼성 키보드는 윗줄과 이어진 것으로 보고 윗줄 낱말을 다시 넣음
+     */
+    private var spaced: Int? by mutableStateOf(null)
+
+    /** 넘길 글에서 뺀 표시 */
+    val hidden by derivedStateOf {
+        marks.copy(spaced = spaced?.let(lines::getOrNull)?.let(state::markOf)?.takeUnless { it.collapsed })
+    }
 
     /** 입력칸이 든 글. 편집기가 글머리를 넣거나 빼면 다시 그릴 때까지 편집기의 글과 다름 */
-    private var held: TextFieldValue by mutableStateOf(shown(state.keyboardValue))
+    private var held by mutableStateOf(FieldText(shown(state.keyboardValue), space = null))
 
     /** [held]를 받았을 때 그린 글. 키보드가 아는 글 */
-    private var known = held
+    private var known = held.value
 
     /** 마지막에 받은 것이 글자인지. 줄바꿈과 공백, 지우기는 조합이 끝난 뒤에 옴 */
     private var letters = false
 
+    /** 커서를 옮긴 뒤로 글을 치는 중인지 */
+    private var typing = false
+
     /** 바로 앞의 [held]와 [known] */
-    private var last = held to known
+    private var last = held.value to known
 
     /** 입력칸에 넘길 값 */
-    fun shown(value: TextFieldValue): TextFieldValue {
-        val text = value.text.toCharArray()
+    fun shown(value: TextFieldValue): TextFieldValue = value.shownBy(hidden)
+
+    private fun TextFieldValue.shownBy(hidden: HiddenMarks): TextFieldValue {
+        val text = text.toCharArray()
         for (line in state.annotatedString.paragraphStyles) {
             if (line.start in 1..text.size) text[line.start - 1] = '\n'
         }
-        return value.copy(text = hidden.shown(text.concatToString()), selection = hidden.shown(value.selection))
+        return copy(text = hidden.shown(text.concatToString()), selection = hidden.shown(selection))
     }
 
-    /** 입력칸을 [value]로 다시 그림 */
-    fun drawn(value: TextFieldValue) {
-        last = held to known
-        held = value
-        known = value
+    /**
+     * 입력칸을 다시 그릴 값
+     * 공백을 넣거나 빼면 뒤의 글이 한 칸 밀림. 치는 중에는 키보드가 센 커서와, 글을 고르는 중에는 끌기를 시작한 자리와 어긋나 그대로 둠
+     */
+    fun redraw(): TextFieldValue {
+        val keeps = (typing || !state.selection.collapsed) && known == shown(state.keyboardValue)
+        spaced = itemAtCaret() ?: spaced.takeIf { keeps }
+        return draw()
+    }
+
+    /** 공백을 뺀 값 */
+    fun withoutSpace(): TextFieldValue {
+        spaced = null
+        return draw()
+    }
+
+    private fun draw(): TextFieldValue {
+        last = held.value to known
+        known = shown(state.keyboardValue)
+        held = FieldText(known, hidden.space)
+        return known
+    }
+
+    /** 커서가 글이 있는 항목의 맨 앞에 있으면 그 줄. 표시 앞과 뒤는 화면에서 같은 자리임 */
+    private fun itemAtCaret(): Int? {
+        val caret = state.selection
+        val mark = marks.marks.firstOrNull { caret.collapsed && caret.min in it.min..it.max } ?: return null
+        return lines.indexOfFirst { it.start == mark.min && it.body.max > mark.max }.takeIf { it > 0 }
     }
 
     /**
@@ -54,9 +95,9 @@ internal class KeyboardLines(private val state: RichTextState) {
     fun settle(): TextFieldValue? {
         val told = known.selection
         known = shown(state.keyboardValue)
-        val returned = known.selection == told && held.selection != told
+        val returned = known.selection == told && held.value.selection != told
         if (letters || returned) return null
-        held = known
+        held = FieldText(known, hidden.space)
         return known
     }
 
@@ -65,17 +106,21 @@ internal class KeyboardLines(private val state: RichTextState) {
      * 입력칸은 바뀌기 앞뒤의 글을 모두 그려 보고 커서가 다를 때만 키보드에 알리므로, 앞의 글은 그때 그린 글로 돌려줌
      */
     fun drawnFrom(text: String, selection: TextRange): TextFieldValue? = when {
-        held.text == text && held.selection == selection -> shown(state.keyboardValue)
+        held.value.text == text && held.value.selection == selection -> shown(state.keyboardValue)
         last.first.text == text && last.first.selection == selection -> last.second
         else -> null
     }
 
     /** 입력칸이 바꾼 글을 편집기의 글로 바꿈. 입력칸이 들고 있던 글과 다른 곳만 편집기의 같은 자리에 넣음 */
-    fun receive(new: TextFieldValue): TextFieldValue {
-        val old = held
-        last = old to known
-        held = new
-        val place = Places(old, shown(state.keyboardValue), hidden, state.selection)
+    fun receive(entered: TextFieldValue): TextFieldValue {
+        val before = held
+        held = before.edited(entered)
+        last = before.value to known
+        typing = entered.text != before.value.text || (typing && entered.selection == before.value.selection)
+        if (held.space == null) spaced = null
+        val old = before.bare
+        val new = held.typedOn(before)
+        val place = Places(old, state.keyboardValue.shownBy(marks), marks, state.selection)
         val text = state.keyboardValue.text
         letters = false
         if (new.text == old.text) {
@@ -105,21 +150,6 @@ internal class KeyboardLines(private val state: RichTextState) {
     /** 첫 줄의 표시는 글에 있어 커서가 그 앞에 올 수 있음. 둘째 줄부터처럼 표시 바로 뒤에 둠 */
     private fun afterFirstMark(picked: TextRange): TextRange =
         if (picked.collapsed) TextRange(maxOf(picked.start, state.markOf(state.lines().first()).max)) else picked
-
-    /**
-     * [old]에서 바뀐 범위. 글자는 커서 자리에서 바뀌므로 커서 뒤가 그대로면 거기까지로 봄
-     * 줄바꿈 옆에 줄바꿈을 치거나 겹친 글자를 지우면 글만 견주어서는 어느 것이 바뀌었는지 알 수 없음
-     */
-    private fun changeOf(old: TextFieldValue, new: String): TextRange {
-        val picked = old.selection
-        val after = old.text.drop(picked.max)
-        if (new.endsWith(after)) {
-            return TextRange(old.text.take(picked.min).commonPrefixWith(new.dropLast(after.length)).length, picked.max)
-        }
-        val start = old.text.commonPrefixWith(new).length
-        val same = old.text.drop(start).commonSuffixWith(new.drop(start)).length
-        return TextRange(start, old.text.length - same)
-    }
 
     /**
      * 입력칸이 든 글 [from]의 자리를 편집기의 자리로 바꿈. [to]는 지금 넘길 글

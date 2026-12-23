@@ -4,6 +4,7 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.konan.target.HostManager
 import org.sjhstudio.diary.buildlogic.library
 import org.sjhstudio.diary.buildlogic.libs
 
@@ -28,9 +29,10 @@ class RoomConventionPlugin : Plugin<Project> {
 
         // KMP에서 KSP는 타깃마다 따로 걸어야 함
         dependencies {
-            listOf("kspAndroid", "kspIosArm64", "kspIosSimulatorArm64").forEach { configuration ->
-                add(configuration, libs.library("androidx-room3-compiler"))
-            }
+            val compiler = libs.library("androidx-room3-compiler")
+            add("kspAndroid", compiler)
+            add("kspIosArm64", compiler)
+            if (HostManager.hostIsMac) add("kspIosSimulatorArm64", compiler)
         }
     }
 }

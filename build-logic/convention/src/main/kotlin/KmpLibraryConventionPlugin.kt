@@ -11,6 +11,7 @@ import org.jetbrains.compose.resources.ResourcesExtension
 import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import org.jetbrains.kotlin.konan.target.HostManager
 import org.sjhstudio.diary.buildlogic.diaryNamespace
 import org.sjhstudio.diary.buildlogic.int
 import org.sjhstudio.diary.buildlogic.jvmTarget
@@ -50,7 +51,8 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
             // Apple Silicon 맥만 써서 iosX64는 없음
             // 기기(iosArm64)는 실기기 배포와 위젯에 필요
             iosArm64()
-            iosSimulatorArm64()
+            // iOS 시뮬레이터 시험은 macOS에서만 실행할 수 있음
+            if (HostManager.hostIsMac) iosSimulatorArm64()
 
             // 파일 자리, 잠금 키처럼 플랫폼마다 다른 클래스는 expect/actual로
             compilerOptions {

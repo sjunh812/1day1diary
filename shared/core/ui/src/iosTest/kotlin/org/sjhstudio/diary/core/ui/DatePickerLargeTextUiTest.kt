@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -11,11 +12,13 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.datetime.YearMonth
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import platform.Foundation.NSLocale
 
@@ -27,6 +30,9 @@ private val TITLE_WIDTH = 140.dp
 
 /** 폭 320(화면 크게 보기)의 연월 자리 */
 private val NARROW_TITLE_WIDTH = 100.dp
+
+private val NARROW_PHONE = Size(320f, 640f)
+private const val YEAR = 2026
 
 @OptIn(ExperimentalTestApi::class)
 class DatePickerLargeTextUiTest {
@@ -61,6 +67,28 @@ class DatePickerLargeTextUiTest {
                 }
                 val title = textLayouts().single()
                 assertEquals(true, title.multiParagraph.intrinsics.maxIntrinsicWidth <= title.size.width + 1f, "글자 $fontScale 배에서 잘림")
+            }
+        }
+    }
+
+    /** 폭 320에서 글자를 가장 크게 하면 연월 고르기의 제목이 "2026/년"으로, 해 고르기의 칸이 "202…"로 끊기던 것 */
+    @Test
+    fun month_and_year_sheets_keep_the_year_whole_on_a_narrow_phone() {
+        val sheets =
+            listOf<@Composable () -> Unit>(
+                { DiaryMonthSheet("", YEAR, YearMonth(YEAR, 12), listOf(YEAR), { true }, {}, {}) },
+                { DiaryYearSheet("", YEAR - 3..YEAR, YEAR, {}, {}) }
+            )
+        for (sheet in sheets) {
+            runSkikoComposeUiTest(NARROW_PHONE, Density(1f, 2f)) {
+                setContent { DiaryTheme(darkTheme = false) { sheet() } }
+                waitForIdle()
+                val texts = textLayouts().filter { it.layoutInput.text.isNotEmpty() }
+                assertEquals(true, texts.any { "$YEAR" in it.layoutInput.text.text })
+                texts.forEach {
+                    val whole = it.lineCount == 1 && it.multiParagraph.intrinsics.maxIntrinsicWidth <= it.size.width + 1f
+                    assertEquals(true, whole, "${it.layoutInput.text.text} 끊김")
+                }
             }
         }
     }

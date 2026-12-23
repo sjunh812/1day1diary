@@ -3752,6 +3752,7 @@ iPhone에서 스크롤한 뒤 상단 바에 완전히 가려진 백업 버튼과
 - [Coil 3.7.0](https://github.com/coil-kt/coil/releases/tag/3.7.0)을 쓰려면 Kotlin 2.5가 필요하다. 함께 올려 iOS에서 이미지 라이브러리와 Compose가 같은 Skiko를 쓰게 했다.
 - Android에서는 기존 D8이 새 Kotlin 메타데이터를 변환하지 못했다. [AGP 9.5.3](https://developer.android.com/build/releases/agp-9-5-0-release-notes)으로 올리고 위치 라이브러리도 21.4.0으로 맞췄다. 앱의 최소 지원 버전과 위치를 요청하는 시점은 그대로다.
 - [서식 편집기 1.3.0](https://github.com/MohamedRejeb/compose-rich-editor/releases/tag/v1.3.0)에서는 입력칸이 조합 중인 글자를 관리한다. 편집기의 공개 API로 글과 서식을 바꾸고, 복사하거나 잘라낼 때는 선택한 글과 서식을 함께 보낸다. 번호 목록은 번호까지 글자로 남긴다. 빈 목록 칸을 표시하려고 편집기가 넣은 `<br>`은 저장 전에 빼서 다시 열 때마다 빈 줄이 늘지 않게 한다. 목록에 여러 줄을 붙여넣으면 저장한 뒤 다시 열 때와 같이 줄마다 글머리표가 붙는다.
+- **편집기는 1.3.0을 유지한다(사용자 결정)**: 1.2.1로 되돌리는 안과 같은 시험으로 비교했다. 1.3.0에서 줄이 합쳐지고 체크 표시가 깨지던 문제는 앱의 연결 코드를 고치자 나오지 않았다. 1.2.1은 라이브러리의 비공개 코드를 써야 하고, 입력칸도 [Compose 1.13부터 지원 중단 예정](https://developer.android.com/develop/ui/compose/text/migrate-state-based)이라 나중에 다시 옮겨야 한다. 이 변경을 2.8.1 뒤로 미루기로 한 결정도 바꿔, 남은 문제를 고치고 실기기에서 확인한 뒤 2.8.1에 넣는다.
 - [뒤로 가기](https://developer.android.com/jetpack/androidx/releases/navigationevent)는 동작이 끝났을 때만 처리한다. 글자색을 고르다 뒤로 가면 색상 팔레트를 먼저 닫고 쓰던 일기는 그대로 둔다.
 - [Kotlin의 반환값 검사](https://kotlinlang.org/docs/unused-return-value-checker.html)로 사진을 다시 찾을 때 썸네일을 만들지 못한 수가 빠지는 걸 발견했다. 원본을 찾은 장수와 썸네일 생성 실패 건수를 이전 보고서에 따로 남긴다.
 - CI의 Linux 작업은 Android 호스트 시험만 실행한다. iOS 시험은 macOS 작업에서 실행하고 Kotlin/Native가 쓰는 스레드 수를 러너의 논리 코어 수에 맞춘다. Android 검사 뒤에 iOS까지 빌드할 때 JVM 코드 캐시가 가득 차서 컴파일 최적화가 멈췄다. Gradle JVM의 코드 캐시 한도를 512MB로 늘렸다.

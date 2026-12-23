@@ -11,6 +11,7 @@ import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.data.diary.TrashRepository
 import org.sjhstudio.diary.core.migration.MigrationFollowUp
 import org.sjhstudio.diary.core.model.BackupConnection
+import org.sjhstudio.diary.core.ui.cachedFontFamily
 
 val settingsFeatureModule =
     module {
@@ -44,7 +45,7 @@ val settingsFeatureModule =
         viewModel { MoodThemeViewModel(get(), get(), telemetry = get()) }
         viewModel { ReminderSettingsViewModel(get(), get(), get(), get(), get(), get()) }
         viewModel { ConvenienceViewModel(get(), get(), get()) }
-        viewModel { FontSettingsViewModel(get(), get(), get()) }
+        viewModel { FontSettingsViewModel(get(), get(), get(), readFont = { cachedFontFamily(it) }) }
         viewModel { LicensesViewModel() }
         viewModel { FontReplacedNoticeViewModel(get()) }
     }

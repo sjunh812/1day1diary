@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.sjhstudio.diary.core.datastore.LockStore
 import org.sjhstudio.diary.core.datastore.SettingsStore
@@ -151,14 +152,14 @@ class StartupTest {
         assertTrue(startup.ready)
     }
 
-    /** 화면이 먼저 열리면 결제 준비와 글꼴 확인을 준비 전에 뒤에서 끝냄. 화면 스레드가 디스크를 읽지 않게 */
+    /** 화면이 먼저 열리면 결제 준비와 글꼴 읽기를 준비 전에 뒤에서 끝냄. 화면 스레드가 디스크를 읽지 않게 */
     @Test
     fun platform_work_and_font_check_finish_before_ready() = runTest {
         val settings = SettingsStore(InMemoryDataStore<Preferences>(emptyPreferences()))
         val lock = LockStore(InMemoryDataStore<Preferences>(emptyPreferences()))
         val done = mutableListOf<String>()
         val startup =
-            Startup({}, settings, lock, this, platformWork = { done += "billing" }, knowFont = { done += "font" })
+            Startup({}, settings, lock, this, platformWork = { done += "billing" }, readFont = { done += "font" })
 
         startup.open()
         testScheduler.advanceUntilIdle()
@@ -193,7 +194,7 @@ class StartupTest {
                 this,
                 afterReady = listOf({ done += "reminder" }),
                 platformWork = { done += "billing" },
-                knowFont = { done += "font" },
+                readFont = { done += "font" },
                 warmFont = { done += "warm" },
                 afterOpen = listOf({ done += "ads" })
             )
@@ -237,6 +238,27 @@ class StartupTest {
 
         assertTrue(startup.ready)
         assertEquals(listOf("reminder", "billing", "ads"), done)
+    }
+
+    /** iOS처럼 설정을 다 읽은 뒤에 화면이 열려도 첫 화면은 고른 글꼴을 읽은 뒤에 그림 */
+    @Test
+    fun the_first_screen_waits_until_the_font_is_read() = runTest {
+        val settings = SettingsStore(InMemoryDataStore<Preferences>(emptyPreferences()))
+        val lock = LockStore(InMemoryDataStore<Preferences>(emptyPreferences()))
+        val reading = CompletableDeferred<Unit>()
+        val startup = Startup({}, settings, lock, this, readFont = { reading.await() })
+        startup.start()
+        testScheduler.advanceUntilIdle()
+        val screen = async { startup.awaitScreen() }
+
+        startup.open()
+        testScheduler.advanceUntilIdle()
+        assertTrue(startup.state.value is StartupState.Ready)
+        assertFalse(screen.isCompleted)
+
+        reading.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        assertTrue(screen.isCompleted)
     }
 
     /** 뒤 일 하나가 실패해도 나머지(알림 다시 예약 등)는 함 */

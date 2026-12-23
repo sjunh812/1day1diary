@@ -34,8 +34,8 @@ class Startup(
     private val afterReady: List<suspend () -> Unit> = emptyList(),
     /** 화면을 열 때 시작 화면 동안 뒤에서 할 일(결제 준비). 화면 스레드를 막지 않게 */
     private val platformWork: suspend () -> Unit = {},
-    /** 고른 글꼴 파일이 있는지 확인해 둠. 첫 화면이 화면 스레드에서 파일을 보지 않게 */
-    private val knowFont: suspend (AppSettings) -> Unit = {},
+    /** 고른 글꼴 파일을 찾아 읽어 둠. 첫 화면이 화면 스레드에서 파일을 읽거나 기본 글꼴로 먼저 그리지 않게 */
+    private val readFont: suspend (AppSettings) -> Unit = {},
     /** 고른 글꼴을 뒤에서 미리 읽기(`FontWarmup`). 시작 화면을 더 붙잡지 않고 나란히 실행 */
     private val warmFont: suspend (AppSettings) -> Unit = {},
     /** 화면을 연 뒤에만 할 일(팁, 글꼴 받기, 광고 준비, 리뷰 기준일). 하나가 실패해도 나머지는 함 */
@@ -44,9 +44,18 @@ class Startup(
     private val _state = MutableStateFlow<StartupState>(StartupState.Loading)
     val state: StateFlow<StartupState> = _state.asStateFlow()
 
-    /** 스플래시를 닫을 때를 정함(Android `setKeepOnScreenCondition`). 화면 준비(결제, 글꼴 확인)까지 기다림 */
+    /** 스플래시를 닫을 때를 정함(Android `setKeepOnScreenCondition`). 화면 준비(결제, 글꼴 읽기)까지 기다림 */
     val ready: Boolean
         get() = _state.value is StartupState.Ready && screenPrepared.value
+
+    /**
+     * 화면 준비까지 끝난 시작 값. 첫 화면은 이 뒤에 그림
+     * iOS는 설정을 다 읽은 뒤에 화면이 열릴 수 있고, 덮어 줄 스플래시도 없음
+     */
+    suspend fun awaitScreen(): StartupState.Ready {
+        screenPrepared.first { it }
+        return state.first { it is StartupState.Ready } as StartupState.Ready
+    }
 
     /**
      * 첫 화면(앱 틀, 잠금, 이전, 편지·온보딩)이 그려졌는지
@@ -110,7 +119,7 @@ class Startup(
 
     private suspend fun prepareScreen(settings: AppSettings) {
         if (!screenPreparing.compareAndSet(expect = false, update = true)) return
-        attempt { knowFont(settings) }
+        attempt { readFont(settings) }
         attempt { platformWork() }
         scope.launch { attempt { warmFont(settings) } }
         screenPrepared.value = true

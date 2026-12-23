@@ -86,7 +86,7 @@ class LockGateUiTest {
                 }
             )
         }
-        startup.start()
+        startup.open()
     }
 
     @AfterTest

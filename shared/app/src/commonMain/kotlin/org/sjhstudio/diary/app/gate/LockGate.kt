@@ -56,12 +56,12 @@ fun LockGate(
     val scope = rememberCoroutineScope()
     val holder = rememberSaveableStateHolder()
 
-    LaunchedEffect(startupState) { (startupState as? StartupState.Ready)?.let { controller.onColdStart(it.lock) } }
+    LaunchedEffect(startup) { controller.onColdStart(startup.awaitScreen().lock) }
     LaunchedEffect(controller) { controller.watchForeground() }
 
     Box(modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {
         when (state) {
-            // 시작 단계가 잠금을 읽기 전에는 아무것도 그리지 않음(스플래시가 덮고 있음)
+            // 화면 준비가 끝나기 전에는 아무것도 그리지 않음
             LockState.Starting -> Unit
 
             LockState.Unlocked -> holder.SaveableStateProvider(APP_CONTENT) { content() }

@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -40,11 +41,14 @@ class FontSettingsViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
+    private fun viewModel(readFont: suspend (String) -> Unit = {}) =
+        FontSettingsViewModel(settings, installer, TestTelemetry, readFont, io = dispatcher)
+
     /** 저장된 글꼴을 읽기 전에는 기본 글꼴을 고른 것으로 그리지 않음 */
     @Test
     fun nothing_is_chosen_before_the_settings_are_read() = runTest(dispatcher) {
         settings.setFont(DiaryFont.NANUM_CHEER)
-        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        val vm = viewModel()
         assertNull(vm.state.value.settings)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         advanceUntilIdle()
@@ -53,7 +57,7 @@ class FontSettingsViewModelTest {
 
     @Test
     fun late_download_after_language_change_only_caches_the_file() = runTest(dispatcher) {
-        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        val vm = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         settings.fontPreferences.language.value = "ja"
         vm.select("ja", DiaryFont.KLEE_ONE)
@@ -67,7 +71,7 @@ class FontSettingsViewModelTest {
 
     @Test
     fun going_back_to_the_same_language_does_not_revive_an_old_request() = runTest(dispatcher) {
-        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        val vm = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         vm.select("ko", DiaryFont.HAKGYOANSIM_GEURIMILGI)
         advanceUntilIdle()
@@ -86,7 +90,7 @@ class FontSettingsViewModelTest {
 
     @Test
     fun bundled_font_changes_right_away() = runTest(dispatcher) {
-        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        val vm = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
 
         vm.select("ko", DiaryFont.HAKGYOANSIM_BADASSEUGI)
@@ -99,7 +103,7 @@ class FontSettingsViewModelTest {
     @Test
     fun downloaded_fonts_are_checked_off_the_screen_thread() = runTest(dispatcher) {
         installer.downloaded["sejong_geulggot"] = "/fonts/sejong_geulggot.ttf"
-        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        val vm = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         assertEquals(0, installer.fileChecks, "만들 때 파일을 읽지 않음")
 
@@ -109,7 +113,7 @@ class FontSettingsViewModelTest {
 
     @Test
     fun downloaded_font_changes_after_it_is_installed() = runTest(dispatcher) {
-        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        val vm = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
 
         vm.select("ko", DiaryFont.SEJONG_GEULGGOT)
@@ -129,7 +133,7 @@ class FontSettingsViewModelTest {
     /** 받는 동안 다른 글꼴을 고르면 받기가 끝나도 그 글꼴을 둠. 고른 것을 말없이 바꾸지 않음 */
     @Test
     fun a_finished_download_does_not_replace_a_font_picked_later() = runTest(dispatcher) {
-        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        val vm = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
 
         vm.select("ko", DiaryFont.SEJONG_GEULGGOT)
@@ -145,7 +149,7 @@ class FontSettingsViewModelTest {
 
     @Test
     fun offline_keeps_the_current_font_and_tells_once() = runTest(dispatcher) {
-        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        val vm = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         val notices = mutableListOf<FontNotice>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.notice.collect { notices += it } }
@@ -162,7 +166,7 @@ class FontSettingsViewModelTest {
     /** 공간이 차 받지 못하면 그렇다고 알림. 다시 시도해도 같아서 일반 실패와 나눔 */
     @Test
     fun a_full_device_says_storage_is_short() = runTest(dispatcher) {
-        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        val vm = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         val notices = mutableListOf<FontNotice>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.notice.collect { notices += it } }
@@ -179,7 +183,7 @@ class FontSettingsViewModelTest {
     /** Play에서 설치하지 않은 앱은 다시 해도 못 받아 일반 실패와 나눔 */
     @Test
     fun an_app_not_from_the_store_says_where_to_install() = runTest(dispatcher) {
-        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        val vm = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         val notices = mutableListOf<FontNotice>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.notice.collect { notices += it } }
@@ -194,7 +198,7 @@ class FontSettingsViewModelTest {
 
     @Test
     fun a_font_installed_during_restore_appears_without_reopening_settings() = runTest(dispatcher) {
-        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        val vm = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         advanceUntilIdle()
         val font = DiaryFont.SEJONG_GEULGGOT
@@ -210,7 +214,7 @@ class FontSettingsViewModelTest {
 
     @Test
     fun a_failed_install_can_be_retried() = runTest(dispatcher) {
-        val vm = FontSettingsViewModel(settings, installer, io = dispatcher, telemetry = TestTelemetry)
+        val vm = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         val font = DiaryFont.SEJONG_GEULGGOT
         installer.fail = true
@@ -226,6 +230,49 @@ class FontSettingsViewModelTest {
         advanceUntilIdle()
         assertTrue(vm.state.value.downloading.isEmpty())
         assertEquals(font, settings.settings.first().fontFor("ko"))
+    }
+
+    /** 읽기 전에 바꾸면 앱 글자가 기본 글꼴로 잠깐 보임 */
+    @Test
+    fun a_downloaded_font_is_read_before_it_is_applied() = runTest(dispatcher) {
+        val font = DiaryFont.SEJONG_GEULGGOT
+        installer.downloaded[font.id] = "/fonts/sejong_geulggot.ttf"
+        val reading = CompletableDeferred<Unit>()
+        val read = mutableListOf<String>()
+        val vm = viewModel {
+            read += it
+            reading.await()
+        }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        advanceUntilIdle()
+
+        vm.select("ko", font)
+        advanceUntilIdle()
+        assertEquals(listOf("/fonts/sejong_geulggot.ttf"), read)
+        assertEquals(DiaryFont.PRETENDARD, settings.settings.first().fontFor("ko"))
+
+        reading.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(font, settings.settings.first().fontFor("ko"))
+    }
+
+    @Test
+    fun a_font_picked_while_another_is_read_stays() = runTest(dispatcher) {
+        val slow = DiaryFont.SEJONG_GEULGGOT
+        installer.downloaded[slow.id] = "/fonts/sejong_geulggot.ttf"
+        val reading = CompletableDeferred<Unit>()
+        val vm = viewModel { reading.await() }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        advanceUntilIdle()
+
+        vm.select("ko", slow)
+        advanceUntilIdle()
+        vm.select("ko", DiaryFont.HAKGYOANSIM_BADASSEUGI)
+        advanceUntilIdle()
+        reading.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(DiaryFont.HAKGYOANSIM_BADASSEUGI, settings.settings.first().fontFor("ko"))
     }
 
     private class FakeInstaller : FontInstaller {

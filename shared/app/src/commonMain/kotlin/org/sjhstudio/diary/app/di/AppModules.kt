@@ -128,6 +128,7 @@ import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.platform.devicePinKeyStore
 import org.sjhstudio.diary.core.ui.FontWarmup
 import org.sjhstudio.diary.core.ui.SafetyNet
+import org.sjhstudio.diary.core.ui.cachedFontFamily
 import org.sjhstudio.diary.core.ui.export.ResourcePdfAssets
 import org.sjhstudio.diary.core.weather.WeatherSource
 import org.sjhstudio.diary.core.weather.createWeatherSource
@@ -238,7 +239,9 @@ private fun coreModule(isDebug: Boolean) = module {
             bootstrapLegacyPreview = { legacyPreview?.run() },
             afterReady = listOf({ get<ReminderRepository>().reschedule() }),
             platformWork = { getOrNull<StartupWork>()?.run() },
-            knowFont = { getOrNull<FontInstaller>()?.installedPath(it.fontFor(getString(Res.string.ds_language)).id) },
+            readFont = { app ->
+                getOrNull<FontInstaller>()?.installedPath(app.fontFor(getString(Res.string.ds_language)).id)?.let { cachedFontFamily(it) }
+            },
             warmFont = { getOrNull<FontWarmup>()?.warm(it.fontFor(getString(Res.string.ds_language))) },
             afterOpen =
                 listOf(

@@ -74,6 +74,7 @@ fun ColumnScope.DiaryActionScroll(
 
 /**
  * 화면 아래 버튼 묶음. 화면 여백, 위아래 12, 내비게이션 막대 위
+ * 막대 자리는 여기서 비우고 높이에 넣어 알림. 바깥에서 먼저 비우면 토스트가 버튼을 덮음
  * 스크롤 내용 위에 띄울 때는 [DiaryActionScroll]
  */
 @Composable

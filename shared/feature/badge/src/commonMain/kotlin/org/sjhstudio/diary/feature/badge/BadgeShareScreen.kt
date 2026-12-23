@@ -1,11 +1,15 @@
 package org.sjhstudio.diary.feature.badge
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -91,7 +95,10 @@ internal fun BadgeShareScreen(
     val art = view?.let { rememberBadgeArt(it.badge, it.tier, BadgeFace.LARGE, it.artNumber(rememberToday())) }
     DiaryStillPage {
         Column(
-            Modifier.fillMaxSize().systemBarsPadding(),
+            // 아래쪽은 버튼 자리가 비움
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             DiaryTopBar(title = stringResource(Res.string.badge_share_title), onBack = onBack)

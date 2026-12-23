@@ -107,7 +107,7 @@ import org.sjhstudio.diary.feature.home.resources.detail_unfavorite
 /**
  * 일기 상세(Figma "일기 상세 (S3)")
  * 날짜, 기분·시각·날씨·장소 한 줄, 사진, 본문 순. 공유는 서식 없는 글
- * 넓은 화면 오른쪽 칸에서는 [onBack]이 null
+ * [besideList]는 넓은 화면에서 목록 옆 칸에 열렸는지. 목록이 돌아갈 곳이면 [onBack]이 null
  */
 @Composable
 fun EntryDetailRoute(
@@ -118,6 +118,7 @@ fun EntryDetailRoute(
     onMoveToTrash: () -> Unit,
     onOtherVersion: (String) -> Unit,
     modifier: Modifier = Modifier,
+    besideList: Boolean = false,
     onTrashOther: (String) -> Unit = {},
     onExport: (Entry) -> Unit = {}
 ) {
@@ -220,7 +221,7 @@ fun EntryDetailRoute(
                     scroll,
                     lines,
                     // 두 칸 오른쪽은 Figma "S3 · 태블릿"처럼 칸을 채우고 좌우 여백만, 한 화면은 가운데 읽기 칸
-                    if (onBack == null) Dp.Unspecified else DiaryWriteSize.bodyMax,
+                    if (besideList) Dp.Unspecified else DiaryWriteSize.bodyMax,
                     onOtherVersion,
                     viewModel::keepThisVersion,
                     viewModel::dismissKeptBoth,

@@ -830,6 +830,7 @@ private fun Content(
                             nav.closeEntry(key.entryId)
                             onMoveToTrash(key.entryId)
                         },
+                        besideList = LocalInListDetail.current,
                         onTrashOther = closeTrashed,
                         onExport = { nav.push(EntryExportKey(it.id, it.date.toString())) }
                     )

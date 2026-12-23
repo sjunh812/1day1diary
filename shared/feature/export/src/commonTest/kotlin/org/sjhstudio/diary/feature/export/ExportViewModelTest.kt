@@ -300,7 +300,7 @@ class ExportViewModelTest {
         viewModel.share { _, _ -> false }
         advanceUntilIdle()
         viewModel.close()
-        assertEquals(listOf<ExportEvent>(ExportEvent.Failed(ExportProgress.Reason.Other)), events)
+        assertEquals(listOf<ExportEvent>(ExportEvent.ShareFailed), events)
         assertEquals(listOf(PDF), repository.discarded)
         assertTrue(repository.released.isEmpty())
     }

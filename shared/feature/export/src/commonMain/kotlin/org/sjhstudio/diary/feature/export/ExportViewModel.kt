@@ -107,6 +107,9 @@ sealed interface ExportEvent {
     /** 다 만든 파일을 기기에 두지 못함. 파일은 완료 화면에 그대로 */
     data class SaveFailed(val reason: ExportProgress.Reason) : ExportEvent
 
+    /** 공유 창을 열지 못함. 파일은 완료 화면에 그대로 */
+    data object ShareFailed : ExportEvent
+
     /** Plus 안내 시트에서 [Plus 알아보기]를 누름 */
     data object OpenPlus : ExportEvent
 
@@ -375,12 +378,12 @@ class ExportViewModel(
     fun share(open: suspend (String, String) -> Boolean) {
         val done = _stage.value as? ExportStage.Done ?: return
         if (sharing?.isActive == true) return
-        sharing = viewModelScope.launchSafely {
+        sharing = viewModelScope.launchSafely(onFailure = { _events.trySend(ExportEvent.ShareFailed) }) {
             if (open(done.file.path, done.file.format.shareType)) {
                 _stage.update { (it as? ExportStage.Done)?.copy(shared = true) ?: it }
                 exported()
             } else {
-                _events.send(ExportEvent.Failed(ExportProgress.Reason.Other))
+                _events.send(ExportEvent.ShareFailed)
             }
         }
     }

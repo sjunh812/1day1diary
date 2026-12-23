@@ -160,6 +160,7 @@ import org.sjhstudio.diary.feature.export.resources.export_saved_downloads
 import org.sjhstudio.diary.feature.export.resources.export_saved_files
 import org.sjhstudio.diary.feature.export.resources.export_saved_picked
 import org.sjhstudio.diary.feature.export.resources.export_share
+import org.sjhstudio.diary.feature.export.resources.export_share_failed
 import org.sjhstudio.diary.feature.export.resources.export_skipped_photos
 import org.sjhstudio.diary.feature.export.resources.export_skipped_photos_body
 import org.sjhstudio.diary.feature.export.resources.export_text
@@ -236,6 +237,8 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
                 is ExportEvent.Failed -> launch { toast.show(getString(failedText(event.reason))) }
 
                 is ExportEvent.SaveFailed -> launch { toast.show(getString(saveFailedText(event.reason))) }
+
+                ExportEvent.ShareFailed -> launch { toast.show(getString(Res.string.export_share_failed)) }
 
                 ExportEvent.OpenPlus -> openPlus()
 

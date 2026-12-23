@@ -41,6 +41,9 @@ private const val CHECK_MIDDLE_Y = 0.69f
 private const val CHECK_END_X = 0.75f
 private const val CHECK_END_Y = 0.33f
 
+/** Compose가 안드로이드에서 한 요소에 받는 동작의 수. 넘으면 화면 읽기가 요소를 읽을 때 앱이 꺼짐 */
+private const val MAX_ACTIONS = 31
+
 /**
  * 체크리스트 표시를 앱의 칸으로 덮어 그림
  * 표시 글자는 플랫폼마다 모양이 달라(iOS의 `☑`은 그림 문자) 글자는 저장용으로 두고 화면은 같게 맞춤
@@ -108,17 +111,21 @@ private fun DrawScope.drawCheck(topLeft: Offset, side: Float, color: Color) {
 /**
  * 스크린 리더로 체크를 바꾸는 동작
  * 칸은 글자 위에 그린 그림이라 낭독기가 누를 수 없음
+ * 항목이 [MAX_ACTIONS]보다 많으면 아직 끝내지 않은 항목부터 앞에서 골라 담음
  * [onToggle]은 항목 번호를 받음
  */
 @Composable
-fun checklistActions(text: String, onToggle: (ChecklistItem, Int) -> Unit): List<CustomAccessibilityAction> =
-    Checklist.items(text).mapIndexed { index, item ->
+fun checklistActions(text: String, onToggle: (ChecklistItem, Int) -> Unit): List<CustomAccessibilityAction> {
+    val items = Checklist.items(text).withIndex().toList()
+    val shown = if (items.size > MAX_ACTIONS) items.sortedBy { it.value.done }.take(MAX_ACTIONS) else items
+    return shown.map { (index, item) ->
         val label = stringResource(if (item.done) Res.string.checklist_uncheck else Res.string.checklist_check, item.label)
         CustomAccessibilityAction(label) {
             onToggle(item, index)
             true
         }
     }
+}
 
 /**
  * [position]이 체크리스트 표시 위면 그 줄의 시작 자리

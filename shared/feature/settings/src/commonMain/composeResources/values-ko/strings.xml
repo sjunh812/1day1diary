@@ -70,6 +70,8 @@
     <string name="reminder_time">알림 시각</string>
     <string name="reminder_save">저장</string>
     <string name="reminder_permission_title">알림이 꺼져 있어요</string>
+    <string name="reminder_permission_title_writing">쓰기 알림이 꺼져 있어요</string>
+    <string name="reminder_permission_title_streak">연속 기록 알림이 꺼져 있어요</string>
     <string name="reminder_permission_body">알림을 받으려면 기기 설정에서 허용해 주세요.</string>
     <string name="reminder_permission_allow">허용하기</string>
     <string name="reminder_write">쓰기 알림</string>

@@ -12,10 +12,12 @@ import org.sjhstudio.diary.core.model.MoodLook
 import org.sjhstudio.diary.core.model.MoodTheme
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.model.RelockAfter
+import org.sjhstudio.diary.core.platform.NotificationChannels
 import org.sjhstudio.diary.core.ui.BodyLook
 import org.sjhstudio.diary.feature.settings.FontSettingsScreen
 import org.sjhstudio.diary.feature.settings.FontUiState
 import org.sjhstudio.diary.feature.settings.MoodThemePreviewSheet
+import org.sjhstudio.diary.feature.settings.ReminderRow
 import org.sjhstudio.diary.feature.settings.ReminderSettingsScreen
 import org.sjhstudio.diary.feature.settings.ReminderUiState
 import org.sjhstudio.diary.feature.settings.SettingsPane
@@ -31,7 +33,8 @@ private val sample =
         settings = AppSettings(font = DiaryFont.NANUM_CHEER, bodyTextSize = BodyTextSize.LARGE, reminderEnabled = true),
         lock = LockSettings(enabled = true, pinMac = "bWFj", pinSalt = "c2FsdA==", relockAfter = RelockAfter.ONE_MINUTE),
         showsMigrationReport = true,
-        plan = Plan.FREE
+        plan = Plan.FREE,
+        reminder = ReminderRow.WRITING
     )
 
 @Composable
@@ -86,15 +89,23 @@ private fun Reminder(dark: Boolean, state: ReminderUiState) = DiaryTheme(darkThe
 
 @Preview(name = "R1 매일 알림 · 라이트", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun ReminderLight() = Reminder(dark = false, ReminderUiState(enabled = true, notificationsAllowed = true, loaded = true))
+private fun ReminderLight() =
+    Reminder(dark = false, ReminderUiState(enabled = true, allowed = NotificationChannels(app = true), loaded = true))
 
 @Preview(name = "R1 매일 알림 · 다크", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun ReminderDark() = Reminder(dark = true, ReminderUiState(enabled = true, notificationsAllowed = true, loaded = true))
+private fun ReminderDark() =
+    Reminder(dark = true, ReminderUiState(enabled = true, allowed = NotificationChannels(app = true), loaded = true))
 
 @Preview(name = "R1 매일 알림 · 허용 필요", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun ReminderNeedsPermission() = Reminder(dark = false, ReminderUiState(enabled = true, notificationsAllowed = false, loaded = true))
+private fun ReminderNeedsPermission() =
+    Reminder(dark = false, ReminderUiState(enabled = true, allowed = NotificationChannels(app = false), loaded = true))
+
+@Preview(name = "R1 매일 알림 · 연속 알림만 막힘", locale = "ko", widthDp = 390, heightDp = 844)
+@Composable
+private fun ReminderStreakBlocked() =
+    Reminder(dark = false, ReminderUiState(enabled = true, allowed = NotificationChannels(app = true, streak = false), loaded = true))
 
 @Preview(name = "R1 매일 알림 · 끔", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
@@ -102,8 +113,10 @@ private fun ReminderOff() = Reminder(dark = false, ReminderUiState(enabled = fal
 
 @Preview(name = "R1 매일 알림 · 연속 알림만 켬", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun ReminderStreakOnly() =
-    Reminder(dark = false, ReminderUiState(enabled = false, streakEnabled = true, notificationsAllowed = true, loaded = true))
+private fun ReminderStreakOnly() = Reminder(
+    dark = false,
+    ReminderUiState(enabled = false, streakEnabled = true, allowed = NotificationChannels(app = true), loaded = true)
+)
 
 private val fontSample = FontUiState(settings = AppSettings(font = DiaryFont.NANUM_CHEER))
 

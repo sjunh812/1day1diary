@@ -67,6 +67,8 @@
     <string name="reminder_time">Horário do lembrete</string>
     <string name="reminder_save">Salvar</string>
     <string name="reminder_permission_title">Notificações desativadas</string>
+    <string name="reminder_permission_title_writing">Lembrete diário desativado</string>
+    <string name="reminder_permission_title_streak">Lembrete de sequência desativado</string>
     <string name="reminder_permission_body">Permita as notificações nas configurações do dispositivo para recebê-las.</string>
     <string name="reminder_permission_allow">Permitir</string>
     <string name="reminder_write">Lembrete diário</string>

@@ -64,6 +64,8 @@
     <string name="reminder_time">提醒時間</string>
     <string name="reminder_save">儲存</string>
     <string name="reminder_permission_title">通知已關閉</string>
+    <string name="reminder_permission_title_writing">每日提醒已關閉</string>
+    <string name="reminder_permission_title_streak">連續紀錄提醒已關閉</string>
     <string name="reminder_permission_body">請在裝置設定中允許通知，才能收到提醒。</string>
     <string name="reminder_permission_allow">允許</string>
     <string name="reminder_write">每日提醒</string>

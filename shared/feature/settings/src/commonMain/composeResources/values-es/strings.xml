@@ -67,6 +67,8 @@
     <string name="reminder_time">Hora del recordatorio</string>
     <string name="reminder_save">Guardar</string>
     <string name="reminder_permission_title">Notificaciones desactivadas</string>
+    <string name="reminder_permission_title_writing">Recordatorio diario desactivado</string>
+    <string name="reminder_permission_title_streak">Recordatorio de racha desactivado</string>
     <string name="reminder_permission_body">Permite las notificaciones en los ajustes del dispositivo para recibirlas.</string>
     <string name="reminder_permission_allow">Permitir</string>
     <string name="reminder_write">Recordatorio diario</string>

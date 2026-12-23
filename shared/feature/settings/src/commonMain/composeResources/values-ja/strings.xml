@@ -70,6 +70,8 @@
     <string name="reminder_time">リマインダーの時刻</string>
     <string name="reminder_save">保存</string>
     <string name="reminder_permission_title">通知がオフになっています</string>
+    <string name="reminder_permission_title_writing">毎日のリマインダーがオフになっています</string>
+    <string name="reminder_permission_title_streak">連続記録のリマインダーがオフになっています</string>
     <string name="reminder_permission_body">通知を受け取るには、デバイスの設定で許可してください。</string>
     <string name="reminder_permission_allow">許可する</string>
     <string name="reminder_write">毎日のリマインダー</string>

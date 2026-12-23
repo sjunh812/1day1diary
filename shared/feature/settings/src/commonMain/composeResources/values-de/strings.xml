@@ -70,6 +70,8 @@
     <string name="reminder_time">Uhrzeit</string>
     <string name="reminder_save">Speichern</string>
     <string name="reminder_permission_title">Mitteilungen sind aus</string>
+    <string name="reminder_permission_title_writing">Tägliche Erinnerung ist aus</string>
+    <string name="reminder_permission_title_streak">Serien-Erinnerung ist aus</string>
     <string name="reminder_permission_body">Erlaube Mitteilungen in den Geräteeinstellungen, um sie zu erhalten.</string>
     <string name="reminder_permission_allow">Erlauben</string>
     <string name="reminder_write">Tägliche Erinnerung</string>

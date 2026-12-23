@@ -37,7 +37,7 @@
 | `SettingsKey` | settings | 설정 틀 |
 | `FontSettingsKey`, `TextSizeSettingsKey`, `ThemeSettingsKey`, `MoodThemeSettingsKey`, `ClayLookSettingsKey` | settings | 있음 |
 | `LockSettingsKey`, `PinSetupKey(mode)` | lock | 있음 |
-| `ReminderSettingsKey` | settings | 켜기·시각. 알림 허용이 없으면 "알림이 꺼져 있어요"와 [허용하기](허용 묻기는 004) |
+| `ReminderSettingsKey` | settings | 켜기·시각. 알림 허용이 없으면 "알림이 꺼져 있어요"와 [허용하기](허용 묻기는 004). 기기 설정에서 하나만 껐으면 "쓰기 알림이 꺼져 있어요"나 "연속 기록 알림이 꺼져 있어요" |
 | `ConvenienceSettingsKey` | settings | 편의 기능(스펙 012). 날씨·장소 자동 입력 스위치와 권한 안내 |
 | `WriteConvenienceKey` | 쓰기 위 전체 화면 | 쓰기 팁 [켜기]로 여는 같은 편의 기능. 뒤로 가면 쓰던 글 |
 | `MigrationReportKey` | migration | 일부만 옮겨진 기기에서만 설정에 보인다. 결과, 원본 파일 내보내기, 문의하기 |

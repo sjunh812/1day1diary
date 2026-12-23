@@ -33,6 +33,7 @@ import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.model.ListStyle
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.model.ThemeColor
+import org.sjhstudio.diary.core.platform.NotificationChannels
 import org.sjhstudio.diary.core.platform.NotificationPermission
 import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.platform.TelemetrySink
@@ -57,10 +58,13 @@ class SettingsViewModelTest {
         )
 
     private var granted = true
+    private var channels: NotificationChannels? = null
     private val notifications =
         NotificationAllowance(
             object : NotificationPermission {
                 override suspend fun isGranted() = granted
+
+                override suspend fun channels() = channels ?: NotificationChannels(granted)
             }
         )
 
@@ -186,12 +190,33 @@ class SettingsViewModelTest {
         granted = false
         viewModel.refreshNotifications()
         advanceUntilIdle()
-        assertEquals(true, viewModel.state.value.reminderBlocked)
+        assertEquals(ReminderRow.BLOCKED, viewModel.state.value.reminder)
 
         granted = true
         viewModel.refreshNotifications()
         advanceUntilIdle()
-        assertEquals(false, viewModel.state.value.reminderBlocked)
+        assertEquals(ReminderRow.WRITING, viewModel.state.value.reminder)
+    }
+
+    /** 한 알림만 막으면 오는 알림을 따름. 쓰기 알림이 오는데 꺼졌다고 하지 않음 */
+    @Test
+    fun the_reminder_row_follows_the_alarm_that_still_arrives() = runTest(dispatcher) {
+        val settings = FakeSettingsRepository(AppSettings(reminderEnabled = true, streakReminderEnabled = true))
+        val viewModel =
+            SettingsViewModel(settings, lock, flowOf(0), FakePlanRepository(Plan.FREE), {
+                false
+            }, fonts = FakeFontInstaller(), notifications = notifications, telemetry = TestTelemetry)
+        backgroundScope.launch { viewModel.state.collect {} }
+
+        suspend fun rowWhen(blocked: NotificationChannels): ReminderRow? {
+            channels = blocked
+            viewModel.refreshNotifications()
+            advanceUntilIdle()
+            return viewModel.state.value.reminder
+        }
+        assertEquals(ReminderRow.WRITING, rowWhen(NotificationChannels(app = true, streak = false)))
+        assertEquals(ReminderRow.STREAK_ONLY, rowWhen(NotificationChannels(app = true, writing = false)))
+        assertEquals(ReminderRow.BLOCKED, rowWhen(NotificationChannels(app = true, writing = false, streak = false)))
     }
 
     /** 허용을 읽기 전에는 시각을 그리지 않음. 막아 둔 사람에게 시각이 보였다가 꺼짐으로 바뀌지 않게 */
@@ -204,7 +229,7 @@ class SettingsViewModelTest {
             }, fonts = FakeFontInstaller(), notifications = notifications, telemetry = TestTelemetry)
         backgroundScope.launch { viewModel.state.collect {} }
         advanceUntilIdle()
-        assertNull(viewModel.state.value.reminderBlocked)
+        assertNull(viewModel.state.value.reminder)
     }
 
     @Test

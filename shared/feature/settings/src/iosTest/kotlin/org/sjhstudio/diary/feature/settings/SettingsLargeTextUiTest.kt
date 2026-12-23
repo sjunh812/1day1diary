@@ -40,6 +40,7 @@ class SettingsLargeTextUiTest {
                                         settings = AppSettings(reminderEnabled = true),
                                         trashCount = 128,
                                         plan = Plan.FREE,
+                                        reminder = ReminderRow.WRITING,
                                         loaded = true
                                     ),
                                     onFont = {},

@@ -67,6 +67,8 @@
     <string name="reminder_time">Heure du rappel</string>
     <string name="reminder_save">Enregistrer</string>
     <string name="reminder_permission_title">Les notifications sont désactivées</string>
+    <string name="reminder_permission_title_writing">Le rappel quotidien est désactivé</string>
+    <string name="reminder_permission_title_streak">Le rappel de série est désactivé</string>
     <string name="reminder_permission_body">Autorisez les notifications dans les réglages de l’appareil pour les recevoir.</string>
     <string name="reminder_permission_allow">Autoriser</string>
     <string name="reminder_write">Rappel quotidien</string>

@@ -10,7 +10,5 @@ interface NotificationPermission {
     suspend fun channels(): NotificationChannels = NotificationChannels(isGranted())
 }
 
-/** 기기에서 따로 차단할 수 있는 알림 */
-data class NotificationChannels(val app: Boolean, val writing: Boolean = app, val streak: Boolean = app, val backup: Boolean = app) {
-    fun reminders(writingOn: Boolean, streakOn: Boolean): Boolean = app && (!writingOn || writing) && (!streakOn || streak)
-}
+/** 기기에서 따로 차단할 수 있는 알림. [app]을 막으면 모두 오지 않음 */
+data class NotificationChannels(val app: Boolean, val writing: Boolean = app, val streak: Boolean = app, val backup: Boolean = app)

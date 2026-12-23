@@ -124,11 +124,11 @@ class ReminderSettingsViewModelTest {
         vm.refreshPermission()
         advanceUntilIdle()
         assertFalse(vm.state.value.enabled)
-        assertTrue(vm.state.value.showsPermissionNotice)
+        assertEquals(BlockedReminder.ALL, vm.state.value.blocked)
 
         vm.setStreakEnabled(false)
         advanceUntilIdle()
-        assertFalse(vm.state.value.showsPermissionNotice)
+        assertNull(vm.state.value.blocked)
     }
 
     /** 허용 여부를 읽기 전에는 안내를 보이지 않고, 켜 두었는데 허용되지 않았을 때만 보임 */
@@ -138,17 +138,17 @@ class ReminderSettingsViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         vm.setEnabled(true)
         advanceUntilIdle()
-        assertNull(vm.state.value.notificationsAllowed)
-        assertFalse(vm.state.value.showsPermissionNotice)
+        assertNull(vm.state.value.allowed)
+        assertNull(vm.state.value.blocked)
 
         vm.refreshPermission()
         advanceUntilIdle()
-        assertTrue(vm.state.value.showsPermissionNotice)
+        assertEquals(BlockedReminder.ALL, vm.state.value.blocked)
 
         granted = true
         vm.refreshPermission()
         advanceUntilIdle()
-        assertFalse(vm.state.value.showsPermissionNotice)
+        assertNull(vm.state.value.blocked)
     }
 
     @Test
@@ -158,15 +158,25 @@ class ReminderSettingsViewModelTest {
         channels = NotificationChannels(app = true, writing = false, backup = false)
         vm.refreshPermission()
         advanceUntilIdle()
-        assertFalse(vm.state.value.showsPermissionNotice)
+        assertNull(vm.state.value.blocked)
+
+        vm.setEnabled(true)
+        advanceUntilIdle()
+        assertEquals(BlockedReminder.WRITING, vm.state.value.blocked)
 
         channels = NotificationChannels(app = true, streak = false)
         vm.refreshPermission()
         advanceUntilIdle()
-        assertTrue(vm.state.value.showsPermissionNotice)
+        assertEquals(BlockedReminder.STREAK, vm.state.value.blocked)
+
+        channels = NotificationChannels(app = true, writing = false, streak = false)
+        vm.refreshPermission()
+        advanceUntilIdle()
+        assertEquals(BlockedReminder.ALL, vm.state.value.blocked)
 
         vm.setStreakEnabled(false)
+        vm.setEnabled(false)
         advanceUntilIdle()
-        assertFalse(vm.state.value.showsPermissionNotice)
+        assertNull(vm.state.value.blocked)
     }
 }

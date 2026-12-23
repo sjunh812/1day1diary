@@ -75,6 +75,8 @@
     <string name="reminder_time">Reminder time</string>
     <string name="reminder_save">Save</string>
     <string name="reminder_permission_title">Notifications are off</string>
+    <string name="reminder_permission_title_writing">Daily reminder is off</string>
+    <string name="reminder_permission_title_streak">Streak reminder is off</string>
     <string name="reminder_permission_body">To get reminders, allow notifications for 1 Day 1 Diary in your device settings.</string>
     <string name="reminder_permission_allow">Allow</string>
     <string name="reminder_write">Daily reminder</string>

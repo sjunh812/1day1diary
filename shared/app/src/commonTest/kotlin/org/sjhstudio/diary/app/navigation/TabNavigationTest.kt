@@ -5,6 +5,7 @@ import androidx.navigation3.runtime.NavKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 import org.sjhstudio.diary.core.model.badge.Badge
@@ -272,6 +273,30 @@ class TabNavigationTest {
         nav.openInTab(SettingsKey, FontSettingsKey)
 
         assertEquals(listOf<NavKey>(SettingsKey, FontSettingsKey), nav.current)
+    }
+
+    @Test
+    fun a_deeper_setting_keeps_the_row_it_came_from() {
+        val nav = navigation(SettingsKey)
+        nav.openInTab(SettingsKey, BackupSettingsKey)
+        nav.push(RestoreListKey)
+
+        assertEquals(BackupSettingsKey, nav.openedSetting)
+    }
+
+    @Test
+    fun an_entry_open_over_a_setting_leaves_no_row_opened() {
+        val nav = navigation(SettingsKey)
+        nav.openInTab(SettingsKey, BackupSettingsKey)
+        nav.openEntry("a")
+        assertNull(nav.openedSetting)
+
+        nav.push(PhotoViewerKey("a", 0))
+        assertNull(nav.openedSetting)
+
+        nav.back()
+        nav.back()
+        assertEquals(BackupSettingsKey, nav.openedSetting)
     }
 
     @Test

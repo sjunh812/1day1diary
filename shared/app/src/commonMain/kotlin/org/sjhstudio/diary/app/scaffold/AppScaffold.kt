@@ -924,7 +924,7 @@ private fun Content(
                     // 설정 목록 바로 위에 엶. 두 칸에서 다른 줄을 고르면 오른쪽 화면이 쌓이지 않고 바뀜
                     open = { nav.openInTab(SettingsKey, it) },
                     // 두 칸일 때만 왼쪽 목록에서 열린 줄을 칠함
-                    opened = { nav.stacks.getValue(SettingsKey).getOrNull(1)?.takeIf { splitWindow } }
+                    opened = { nav.openedSetting?.takeIf { splitWindow } }
                 )
                 entry<WriteKey>(clazzContentKey = { it.contentKey }, metadata = FullScreenEntry) { key ->
                     val target = key.entryId?.let { WriteTarget.Edit(it) } ?: WriteTarget.New(key.date?.let(LocalDate::parse))

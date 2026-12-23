@@ -53,6 +53,10 @@ class TabNavigation(selected: MutableState<TabScreen>, val stacks: Map<TabScreen
     /** 지금 보이는 화면 */
     val top: NavKey? get() = current.lastOrNull()
 
+    /** 설정 목록 옆에 연 설정. 그 안에서 더 들어가도 그대로고, 위에 일기 상세를 열면 없음 */
+    val openedSetting: NavKey?
+        get() = stacks.getValue(SettingsKey).takeIf { stack -> stack.none { it is EntryDetailKey } }?.getOrNull(1)
+
     /** 다른 탭 첫 화면이라 뒤로 가면 홈으로 감. 홈 첫 화면이면 시스템이 앱을 닫음 */
     val backGoesHome: Boolean get() = tab != START_TAB && current.size <= 1
 

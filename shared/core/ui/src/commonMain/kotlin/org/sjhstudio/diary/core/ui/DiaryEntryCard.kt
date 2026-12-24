@@ -171,7 +171,7 @@ fun DiaryGridCellContent(row: EntryRow, today: LocalDate, dates: DiaryDateFormat
                     overflow = TextOverflow.Ellipsis
                 )
                 BasicText(
-                    row.preview,
+                    row.shownPreview,
                     style = DiaryTheme.typography.caption.copy(color = colors.textPrimary),
                     maxLines = GRID_LINES,
                     overflow = TextOverflow.Ellipsis

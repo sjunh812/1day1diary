@@ -63,6 +63,22 @@ class MarkIndentTest {
         assertEquals(28.sp, styles[1].lineHeight)
     }
 
+    /** 라이브러리는 첫 글자의 서식을 글머리에도 줌. 읽기 화면의 글머리는 늘 보통 글자 */
+    @Test
+    fun a_bullet_does_not_take_the_style_of_the_first_letter() {
+        val bold = SpanStyle(fontWeight = FontWeight.Bold)
+        val text = buildAnnotatedString {
+            withStyle(ParagraphStyle(textIndent = TextIndent(firstLine = 8.sp))) { withStyle(bold) { append("• 하나 ") } }
+            withStyle(ParagraphStyle(textIndent = TextIndent(firstLine = 8.sp))) { withStyle(bold) { append("• ") } }
+            withStyle(ParagraphStyle(lineHeight = 28.sp)) { withStyle(bold) { append("• 셋") } }
+        }
+
+        val drawn = text.withMarkIndent(indent).spanStyles.map { text.text.substring(it.start, it.end) }
+
+        // 목록이 아닌 줄에 글자로 쓴 기호는 그대로
+        assertEquals(listOf("하나 ", "• 셋"), drawn)
+    }
+
     /** 하위 목록은 라이브러리가 민 자리에 글머리를 두고 둘째 줄을 글 시작에 맞춤. 글로 친 기호는 그대로 */
     @Test
     fun nested_items_stay_indented() {

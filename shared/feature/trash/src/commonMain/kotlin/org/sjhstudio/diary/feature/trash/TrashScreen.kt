@@ -71,6 +71,7 @@ import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.core.ui.rememberToday
+import org.sjhstudio.diary.core.ui.shownPreview
 import org.sjhstudio.diary.feature.trash.resources.Res
 import org.sjhstudio.diary.feature.trash.resources.trash_confirm_body_all
 import org.sjhstudio.diary.feature.trash.resources.trash_confirm_body_one
@@ -305,7 +306,7 @@ private fun TrashRow(item: TrashedEntry, dividerAbove: Boolean, thisYear: Int, d
                 }
                 if (row.preview.isNotEmpty()) {
                     DiaryPreviewText(
-                        AnnotatedString(row.preview),
+                        AnnotatedString(row.shownPreview),
                         style = typography.body.copy(color = colors.textPrimary),
                         maxLines = 2
                     )

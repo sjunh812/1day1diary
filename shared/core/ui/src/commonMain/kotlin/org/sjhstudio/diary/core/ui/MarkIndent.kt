@@ -96,9 +96,28 @@ private fun TextMeasurer.shiftToText(mark: Char, style: TextStyle, density: Dens
  * 편집기 글은 문단마다 문단 스타일이 있어 그 문단에 더하고, 읽기 글은 줄마다 문단을 둠
  */
 fun AnnotatedString.withMarkIndent(indent: MarkIndent): AnnotatedString {
-    val indented = if (paragraphStyles.isNotEmpty()) indentParagraphs(indent) else indentLines(indent)
+    val indented = if (paragraphStyles.isNotEmpty()) withPlainBullets(indent).indentParagraphs(indent) else indentLines(indent)
     return indented.alignMarks(indent)
 }
+
+/** 라이브러리가 첫 글자를 따라 글머리에 준 굵기와 색을 뺌. 읽기 화면의 글머리는 늘 보통 글자 */
+private fun AnnotatedString.withPlainBullets(indent: MarkIndent): AnnotatedString {
+    val bodies = paragraphStyles.filter { it.isList && indent.bulletAt(text, it.start) != null }
+        .associate { it.start to it.start + BULLET_PREFIX.length }
+    if (spanStyles.none { it.start in bodies }) return this
+    return flatMapAnnotations { range ->
+        val body = if (range.item is SpanStyle) bodies[range.start] else null
+        when {
+            body == null -> listOf(range)
+            body >= range.end -> emptyList()
+            else -> listOf(AnnotatedString.Range(range.item, body, range.end, range.tag))
+        }
+    }
+}
+
+/** 라이브러리는 목록 문단의 첫 줄만 안쪽으로 밂 */
+private val AnnotatedString.Range<ParagraphStyle>.isList: Boolean
+    get() = item.textIndent?.firstLine?.let { it.isSp && it.value > 0 } == true
 
 private fun AnnotatedString.indentParagraphs(indent: MarkIndent): AnnotatedString = mapAnnotations { range ->
     val style = range.item as? ParagraphStyle

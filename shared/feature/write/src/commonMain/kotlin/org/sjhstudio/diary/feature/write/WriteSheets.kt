@@ -95,6 +95,7 @@ import org.sjhstudio.diary.core.ui.diaryLastMonth
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberDiaryMonthPicker
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
+import org.sjhstudio.diary.core.ui.withPlainBoxes
 import org.sjhstudio.diary.feature.write.resources.Res
 import org.sjhstudio.diary.feature.write.resources.write_auto_offline
 import org.sjhstudio.diary.feature.write.resources.write_discard
@@ -458,7 +459,7 @@ internal fun ResumeSheet(offer: ResumeOffer, onContinue: () -> Unit, onFresh: ()
         if (offer.preview.isNotBlank()) {
             BasicText(
                 // 목록 앞뒤에 생기는 빈 줄은 미리보기에서 줄여 세 줄 안에 글이 더 보이게 함
-                Checklist.forPreview(offer.preview),
+                Checklist.forPreview(offer.preview).withPlainBoxes(),
                 modifier = Modifier.fillMaxWidth().clip(DiaryShapes.r12).background(colors.sheetPanel).padding(DiarySpacing.x4),
                 style = DiaryTheme.typography.body.copy(color = colors.textPrimary),
                 maxLines = 3,

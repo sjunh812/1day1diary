@@ -14,8 +14,13 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import org.sjhstudio.diary.core.designsystem.component.DiaryPreviewText
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.BodyTextSize
+import org.sjhstudio.diary.core.model.DiaryFont
+import org.sjhstudio.diary.core.model.EntryRow
 
 @OptIn(ExperimentalTestApi::class)
 class ChecklistLineUiTest {
@@ -48,7 +53,47 @@ class ChecklistLineUiTest {
         assertEquals(emptyList(), moved)
     }
 
+    /** 목록 미리보기에서 할 일이 있는 일기만 줄 사이가 벌어지면 안 됨 */
+    @Test
+    fun preview_lines_are_as_tall_as_plain_text() {
+        val taller = ArrayList<String>()
+        for (font in BUNDLED_DIARY_FONTS) {
+            // ✓가 없는 글꼴은 대신 그리는 글꼴 탓에 줄이 높아짐. 맞추면 ✓가 글보다 떠 보여 그대로 둠
+            val marks = if (font == DiaryFont.DEFAULT) PREVIEW_MARKS + "✓ " else PREVIEW_MARKS
+            runComposeUiTest {
+                setContent {
+                    DiaryTheme(darkTheme = false) {
+                        val style = diaryPreviewTextStyle(font, BodyTextSize.DEFAULT) { null }
+                        Column {
+                            for (mark in marks) {
+                                key(mark) { DiaryPreviewText(rememberPreview(row(mark)), style, maxLines = 3, Modifier.testTag("[$mark]")) }
+                            }
+                        }
+                    }
+                }
+                val heights = marks.map { onNodeWithTag("[$it]").fetchSemanticsNode().size.height }
+                // 화소에 맞추며 생기는 1dp 안쪽 차이는 눈에 보이지 않음
+                if (heights.max() - heights.min() > density.density) taller += "$font $heights"
+            }
+        }
+        assertEquals(emptyList(), taller)
+    }
+
+    private fun row(mark: String) = EntryRow(
+        id = mark,
+        date = LocalDate(2026, 12, 24),
+        time = LocalTime(9, 0),
+        preview = "${mark}가\n${mark}나",
+        mood = null,
+        weather = null,
+        placeName = null,
+        isFavorite = false,
+        photos = emptyList()
+    )
+
     private companion object {
+        val PREVIEW_MARKS = listOf("", "☐ ")
+
         val MARKS = listOf("", "☐ ", "☑ ")
     }
 }

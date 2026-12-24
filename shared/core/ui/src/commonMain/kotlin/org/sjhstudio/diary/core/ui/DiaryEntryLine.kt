@@ -17,6 +17,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryEntryRow
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.model.Checklist
 import org.sjhstudio.diary.core.model.EntryRow
 import org.sjhstudio.diary.core.ui.resources.Res
 import org.sjhstudio.diary.core.ui.resources.entry_kept_both
@@ -97,12 +98,20 @@ fun rememberPreview(row: EntryRow, highlight: String = ""): AnnotatedString {
     val colors = DiaryTheme.colors
     return remember(row.preview, row.previewSpans, highlight, colors) {
         if (row.previewSpans.isEmpty()) {
-            row.preview.highlighted(highlight, colors.accentText)
+            row.shownPreview.highlighted(highlight, colors.accentText)
         } else {
-            richAnnotated(row.preview, row.previewSpans, colors)
+            richAnnotated(row.shownPreview, row.previewSpans, colors)
         }
     }
 }
+
+/** 목록에 그릴 미리보기 */
+val EntryRow.shownPreview: String get() = preview.withPlainBoxes()
+
+/** 미리보기의 `☐`은 iOS에서 대신 그리는 글꼴 때문에 그 줄만 높아짐. 어느 글꼴에서도 줄 높이가 그대로인 빈 칸으로 바꿈 */
+fun String.withPlainBoxes(): String = replace(Checklist.OPEN, EMPTY_BOX)
+
+private const val EMPTY_BOX = '\u25A1'
 
 /** 일기 줄 메타의 기분 얼굴 크기 */
 val DiaryEntryFaceSize = 18.dp

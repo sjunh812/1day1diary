@@ -5,9 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -36,6 +37,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
@@ -112,30 +114,35 @@ private fun FontRow(font: DiaryFont, state: FontUiState, selected: Boolean, new:
         onClick = onClick,
         status = status,
         title = {
-            // 새로 들어온 글꼴은 옆에 회색 꼬리표. 다음 기능 업데이트 때 저절로 빠짐
-            // 큰 글자에서 이름과 나란히 들어가지 않으면 아랫줄로 내림
+            // 큰 글자에서 받기 표시가 이름과 나란히 들어가지 않으면 이름이 잘리지 않게 아랫줄로 내림
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5),
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5),
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                FontName(font, name)
-                if (new) DiaryTag(newTag)
-            }
-        },
-        trailing =
-            status?.let {
-                {
+                // 새로 들어온 글꼴은 옆에 회색 꼬리표. 다음 기능 업데이트 때 저절로 빠짐
+                FlowRow(
+                    if (status != null) Modifier.padding(end = DiarySpacing.x3) else Modifier,
+                    horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5),
+                    verticalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5),
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) {
+                    FontName(font, name)
+                    if (new) DiaryTag(newTag)
+                }
+                if (status != null) {
                     val color = if (downloading) colors.textSecondary else colors.accentText
-                    BasicText(it, style = DiaryTheme.typography.caption.copy(color = color))
+                    BasicText(status, style = DiaryTheme.typography.caption.copy(color = color))
                 }
             }
+        }
     )
 }
 
 /** 목록을 열 때마다 글꼴 파일을 모두 읽지 않도록 이름 그림을 사용 */
 @Composable
-private fun FontName(font: DiaryFont, name: String) {
+internal fun FontName(font: DiaryFont, name: String) {
     val colors = DiaryTheme.colors
     val preview = font.namePreview(korean = diaryLanguage() == "ko")
     if (preview != null) {
@@ -143,20 +150,31 @@ private fun FontName(font: DiaryFont, name: String) {
         // Android 14부터 큰 sp는 덜 커져, 줄 높이도 글자 크기에서 구해야 글자로 그린 이름과 크기가 맞음
         val text = BodyTextSize.DEFAULT
         val height = with(LocalDensity.current) { text.fontSizeSp.sp.toDp() * text.lineHeightSp / text.fontSizeSp }
+        val picture = painterResource(preview)
+        val ratio = picture.intrinsicSize.run { width / this.height }
         Image(
-            painterResource(preview),
+            picture,
             contentDescription = null,
-            modifier = Modifier.height(height),
-            contentScale = ContentScale.FillHeight,
-            colorFilter = ColorFilter.tint(colors.textPrimary),
-            alignment = Alignment.CenterStart
+            // 줄보다 길면 끝이 잘리지 않게 통째로 줄임
+            modifier = Modifier.heightIn(max = height).aspectRatio(ratio, matchHeightConstraintsFirst = true),
+            contentScale = ContentScale.FillBounds,
+            colorFilter = ColorFilter.tint(colors.textPrimary)
         )
     } else {
         // 그 글꼴의 본문 기본 크기. 앱 글자 스타일은 고른 글꼴에 맞춰 크기가 바뀌어 쓰지 않음
-        val nameStyle = diaryBodyTextStyle(font, BodyTextSize.DEFAULT) { null }
-        BasicText(name, style = nameStyle.copy(color = colors.textPrimary), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val nameStyle = diaryBodyTextStyle(font, BodyTextSize.DEFAULT) { null }.copy(color = colors.textPrimary)
+        BasicText(
+            name,
+            style = nameStyle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = shrinkToFit(nameStyle, NAME_MIN_SCALE)
+        )
     }
 }
+
+/** 글자를 200%로 키운 작은 폰에서도 가장 긴 이름이 한 줄에 들어감 */
+private const val NAME_MIN_SCALE = 0.5f
 
 /**
  * 글꼴 화면과 받기 실패 알림을 이음

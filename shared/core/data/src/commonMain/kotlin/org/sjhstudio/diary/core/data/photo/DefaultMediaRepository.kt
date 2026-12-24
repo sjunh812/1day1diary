@@ -27,16 +27,13 @@ class DefaultMediaRepository(
     override suspend fun cleanUnused(now: Instant) {
         if (keepEverything()) return
         val used = db.mediaDao().fileNames().toHashSet()
-        val before = (now - 1.days).toEpochMilliseconds()
+        val before = now - 1.days
         withContext(io) {
             for (file in fileSystem.listOrNull(mediaDir).orEmpty()) {
-                if (file.name in used || !isOlderThan(file, before)) continue
+                if (file.name in used || !fileSystem.isOlderThan(file, before)) continue
                 fileSystem.delete(file, mustExist = false)
                 fileSystem.delete(thumbnailDir / "${file.name.substringBefore('.')}.jpg", mustExist = false)
             }
         }
     }
-
-    private fun isOlderThan(file: Path, before: Long): Boolean =
-        fileSystem.metadataOrNull(file)?.lastModifiedAtMillis?.let { it < before } == true
 }

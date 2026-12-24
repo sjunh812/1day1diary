@@ -2,7 +2,7 @@ package org.sjhstudio.diary.core.platform
 
 /**
  * 일기 DB, 사진, 설정이 놓이는 자리(data-model.md "파일 자리")
- * 모두 앱 전용 저장소이고 캐시 폴더에는 [shareDirectory]만 둠(헌법 I)
+ * 모두 앱 전용 저장소이고 캐시 폴더에는 [shareDirectory]와 [pickedCopyDirectories]의 사본만 둠(헌법 I)
  * 경로는 절대경로이고 DB에는 담지 않음
  */
 expect class AppFiles {
@@ -38,6 +38,9 @@ expect class AppFiles {
      * 받는 앱이 언제 다 읽었는지 알 수 없어 바로 지우지 않음
      */
     val shareDirectory: String
+
+    /** 찍거나 고른 사진의 사본이 생기는 시스템 폴더. 사진은 [mediaDirectory]로 옮겨 쓰고 남은 사본은 앱을 열 때 지움 */
+    val pickedCopyDirectories: List<String>
 
     /** 폴더가 없으면 만듦. 앱 시작 때 한 번 부름 */
     fun ensureDirectories()

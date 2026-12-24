@@ -38,6 +38,14 @@ class AppFilesIosTest {
     }
 
     @Test
+    fun picked_copies_are_looked_for_only_in_system_folders() {
+        val (caches, temporary) = files.pickedCopyDirectories
+
+        assertTrue(caches.endsWith("/Library/Caches"), caches)
+        assertFalse(temporary.contains("/Library/"), temporary)
+    }
+
+    @Test
     fun ensureDirectories_creates_folders_and_excludes_thumbnails_from_backup() {
         files.ensureDirectories()
 

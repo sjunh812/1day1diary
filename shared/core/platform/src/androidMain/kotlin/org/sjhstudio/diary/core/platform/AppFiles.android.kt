@@ -8,6 +8,7 @@ actual class AppFiles(context: Context) {
     private val data = File(context.applicationInfo.dataDir)
     private val filesDir: File = File(data, "files")
     private val noBackupDir: File = File(data, "no_backup")
+    private val cacheDir: File = File(data, "cache")
 
     actual val databasePath: String = File(File(data, "databases"), DATABASE_FILE).absolutePath
     actual val mediaDirectory: String = File(filesDir, "media").absolutePath
@@ -24,7 +25,8 @@ actual class AppFiles(context: Context) {
     actual val legacySnapshotDirectory: String? = File(filesDir, "legacy-snapshot").absolutePath
 
     // FileProvider가 넘기는 폴더(res/xml/support_paths.xml)
-    actual val shareDirectory: String = File(File(data, "cache"), "share").absolutePath
+    actual val shareDirectory: String = File(cacheDir, "share").absolutePath
+    actual val pickedCopyDirectories: List<String> = listOf(cacheDir.absolutePath)
 
     actual fun ensureDirectories() {
         listOfNotNull(

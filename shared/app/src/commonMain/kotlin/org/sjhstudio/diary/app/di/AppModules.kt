@@ -81,7 +81,9 @@ import org.sjhstudio.diary.core.data.diary.TrashRepository
 import org.sjhstudio.diary.core.data.lock.DefaultLockRepository
 import org.sjhstudio.diary.core.data.lock.LockRepository
 import org.sjhstudio.diary.core.data.photo.DefaultMediaRepository
+import org.sjhstudio.diary.core.data.photo.DefaultTemporaryFiles
 import org.sjhstudio.diary.core.data.photo.PhotoStore
+import org.sjhstudio.diary.core.data.photo.TemporaryFiles
 import org.sjhstudio.diary.core.data.photo.ThumbnailEncoder
 import org.sjhstudio.diary.core.data.photo.ThumbnailRepository
 import org.sjhstudio.diary.core.data.reminder.NotificationAllowance
@@ -125,6 +127,7 @@ import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.ImageDecoder
 import org.sjhstudio.diary.core.platform.LongWork
 import org.sjhstudio.diary.core.platform.Telemetry
+import org.sjhstudio.diary.core.platform.clearNetworkCache
 import org.sjhstudio.diary.core.platform.devicePinKeyStore
 import org.sjhstudio.diary.core.ui.FontWarmup
 import org.sjhstudio.diary.core.ui.SafetyNet
@@ -368,7 +371,10 @@ private val diaryDataModule =
                 keepEverything = { get<BackupStore>().readOrThrow().rollbackUntil != null }
             )
         }
-        single { DiaryCleanup(get(), get(), keepPhotos = { get<LegacyMigration>().keepsPhotoCopies() }) }
+        single<TemporaryFiles> {
+            DefaultTemporaryFiles(FileSystem.SYSTEM, get<AppFiles>().pickedCopyDirectories.map { it.toPath() }, ::clearNetworkCache)
+        }
+        single { DiaryCleanup(get(), get(), get(), keepPhotos = { get<LegacyMigration>().keepsPhotoCopies() }) }
         single<EntryRepository> { get<BadgeHintEvents>().entries(DefaultEntryRepository(get(), get<AppFiles>().mediaDirectory.toPath())) }
         single { WriteMediaPath { name -> (get<AppFiles>().mediaDirectory.toPath() / name).toString() } }
         // 이전이 끝난 기기의 후속 작업

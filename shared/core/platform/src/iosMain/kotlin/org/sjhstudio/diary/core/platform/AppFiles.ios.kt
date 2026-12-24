@@ -3,8 +3,10 @@ package org.sjhstudio.diary.core.platform
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSNumber
+import platform.Foundation.NSSearchPathDirectory
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
@@ -13,13 +15,8 @@ import platform.Foundation.NSUserDomainMask
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 actual class AppFiles {
     // Application Support는 사용자에게 보이지 않고 시스템이 비우지 않는 앱 전용 자리
-    private val root: String =
-        requireNotNull(
-            (
-                NSFileManager.defaultManager.URLsForDirectory(NSApplicationSupportDirectory, NSUserDomainMask)
-                    .firstOrNull() as? NSURL
-                )?.path
-        ) { "Application Support 폴더를 찾지 못했다" }
+    private val root: String = userDirectory(NSApplicationSupportDirectory)
+    private val temporary: String = NSTemporaryDirectory().trimEnd('/')
 
     actual val databasePath: String = "$root/diary.db"
     actual val mediaDirectory: String = "$root/media"
@@ -32,7 +29,10 @@ actual class AppFiles {
     actual val legacySnapshotDirectory: String? = null
 
     // 시스템이 비울 수 있는 임시 폴더라 백업에도 들지 않음
-    actual val shareDirectory: String = NSTemporaryDirectory().trimEnd('/') + "/share"
+    actual val shareDirectory: String = "$temporary/share"
+
+    // 찍은 사진은 Caches에, 고른 사진은 임시 폴더에 생김
+    actual val pickedCopyDirectories: List<String> = listOf(userDirectory(NSCachesDirectory), temporary)
 
     actual fun ensureDirectories() {
         val manager = NSFileManager.defaultManager
@@ -55,4 +55,9 @@ actual class AppFiles {
                 .setResourceValue(NSNumber(bool = true), forKey = NSURLIsExcludedFromBackupKey, error = null)
         }
     }
+
+    private fun userDirectory(directory: NSSearchPathDirectory): String =
+        requireNotNull((NSFileManager.defaultManager.URLsForDirectory(directory, NSUserDomainMask).firstOrNull() as? NSURL)?.path) {
+            "앱 전용 폴더를 찾지 못했다"
+        }
 }

@@ -70,7 +70,7 @@ private val SystemTabBar = 49.dp
 private val FloatingBarWidth = 330.dp + 21.dp * 2
 private val barMaxWidth: Dp = if (hasFloatingBar()) FloatingBarWidth else Dp.Unspecified
 
-// 홈 버튼이 있는 iPhone은 아래 안전 영역이 0이라 49pt에 유리 바가 잘린다.
+// 홈 버튼이 있는 iPhone은 아래 안전 영역이 0이라 49pt에서는 유리 바가 잘림
 @OptIn(ExperimentalForeignApi::class)
 private val floatingBarHeight by lazy {
     UITabBar().sizeThatFits(CGSizeMake(FloatingBarWidth.value.toDouble(), 0.0)).useContents { height.dp }

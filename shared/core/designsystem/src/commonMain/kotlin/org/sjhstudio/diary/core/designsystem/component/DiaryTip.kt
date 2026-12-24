@@ -107,7 +107,7 @@ fun DiaryTip(
     }
 }
 
-/** 긴 버튼 때문에 안내가 여러 줄로 쪼개지면 버튼을 아래로 내리는 편이 더 짧다. */
+/** 긴 버튼 때문에 안내가 여러 줄로 쪼개지면 버튼을 아래로 내림 */
 @Composable
 private fun TipLayout(hasAction: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(content = content, modifier = modifier) { (icon, message, actions), constraints ->

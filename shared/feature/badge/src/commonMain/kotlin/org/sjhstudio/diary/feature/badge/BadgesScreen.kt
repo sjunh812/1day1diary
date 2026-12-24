@@ -216,7 +216,7 @@ internal fun badgeGridStart(groups: Map<BadgeGroup, List<BadgeView>>, target: Ba
     val offset = groups[target.group].orEmpty().indexOfFirst { it.badge == target }
     var index = 1 // 목록 제목
     for (group in BadgeGroup.entries) {
-        index++ // 묶음 제목과 광고는 한 칸을 쓴다.
+        index++ // 묶음 제목과 광고가 같은 칸
         if (group == target.group) break
         index += groups[group].orEmpty().size
     }

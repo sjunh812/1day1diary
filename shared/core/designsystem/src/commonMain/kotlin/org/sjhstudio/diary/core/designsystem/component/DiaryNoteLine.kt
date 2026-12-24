@@ -65,7 +65,7 @@ fun DiaryNoteLine(
     }
 }
 
-/** 버튼이 길어 글이 잘게 끊길 때만 버튼을 아래로 내린다. 누르는 칸도 글과 겹치지 않게 둔다. */
+/** 버튼이 길어 글이 잘게 끊길 때만 버튼을 아래로 내림. 누르는 칸도 글과 겹치지 않음 */
 @Composable
 private fun NoteLayout(hasAction: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(content = content, modifier = modifier) { (message, actions), constraints ->

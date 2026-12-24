@@ -17,7 +17,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.Dp
 
-/** 상단 바나 하단 시스템 영역에 완전히 가려진 목록 항목은 화면 읽기와 키보드 초점에서 뺀다. */
+/** 상단 바나 하단 시스템 영역에 완전히 가려진 목록 항목은 화면 읽기와 키보드 초점에서 뺌 */
 @Composable
 fun Modifier.diaryListItemFocus(): Modifier {
     val top = LocalTopBarSpace.current

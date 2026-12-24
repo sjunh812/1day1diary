@@ -138,7 +138,7 @@ internal fun onboardingLayout(height: Dp, titleLine: Dp, bodyLine: Dp): Onboardi
     return OnboardingLayout(top, artHeight, gap)
 }
 
-/** 장마다 글 길이가 달라도 그림과 제목은 같은 높이에서 시작한다. */
+/** 장마다 글 길이가 달라도 그림과 제목은 같은 높이에서 시작 */
 @Composable
 private fun ArtPage(title: StringResource, body: StringResource, art: @Composable () -> Unit) {
     val colors = DiaryTheme.colors

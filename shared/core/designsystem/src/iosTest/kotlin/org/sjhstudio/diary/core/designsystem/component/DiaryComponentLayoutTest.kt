@@ -2,6 +2,7 @@ package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +18,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -192,6 +194,23 @@ class DiaryComponentLayoutTest {
         val long = onNodeWithText("Stimmungsthemen").getBoundsInRoot()
         val short = onNodeWithText("Backup").getBoundsInRoot()
         assertEquals(short.bottom - short.top, long.bottom - long.top)
+    }
+
+    // "ラベンダ / ー"처럼 쪼개지지 않고 글자를 줄여 한 줄
+    @Test
+    fun a_color_name_shrinks_when_it_is_wider_than_the_swatch() = runComposeUiTest {
+        val names = listOf("プラム", "ラベンダー", "フォレスト")
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.3f)) {
+                DiaryTheme(darkTheme = false) {
+                    Row { names.forEach { DiaryThemeSwatch(it, it, Color.Magenta, Color.White, selected = false, onClick = {}) } }
+                }
+            }
+        }
+        val heights = names.map { name ->
+            onNodeWithText(name, useUnmergedTree = true).getBoundsInRoot().let { it.bottom - it.top }
+        }
+        assertTrue(heights.all { it <= heights.first() }, "$heights")
     }
 
     @Test

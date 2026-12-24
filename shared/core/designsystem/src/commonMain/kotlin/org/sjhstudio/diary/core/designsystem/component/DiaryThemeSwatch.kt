@@ -86,15 +86,13 @@ fun DiaryThemeSwatch(
         }
         Spacer(Modifier.height(DiarySpacing.x1_5))
         // 칸 폭이 정해져 있어 탭 이름처럼 글자 크기는 1.3배까지만. 더 키우면 두 줄에도 이름 끝이 잘림
-        PhraseText(
-            name,
-            style =
-                (if (selected) DiaryTheme.typography.captionStrong else DiaryTheme.typography.caption).limitFontScale().copy(
-                    color = if (selected) colors.textPrimary else colors.textSecondary,
-                    textAlign = TextAlign.Center
-                ),
-            maxLines = 2
-        )
+        // 그래도 한 낱말이 칸보다 길면 "ラベンダ / ー"처럼 끊지 않고 줄임
+        val nameStyle =
+            (if (selected) DiaryTheme.typography.captionStrong else DiaryTheme.typography.caption).limitFontScale().copy(
+                color = if (selected) colors.textPrimary else colors.textSecondary,
+                textAlign = TextAlign.Center
+            )
+        PhraseText(name, style = nameStyle, maxLines = 2, autoSize = shrinkToFit(nameStyle))
     }
 }
 

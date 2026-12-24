@@ -91,6 +91,15 @@ class KeyboardLinesTest {
         assertEquals("the\n둘\n셋", field.state.toText())
     }
 
+    /** 음성·손글씨 입력처럼 커서와 떨어진 줄에 글자가 들어와도 사이의 서식은 그대로 */
+    @Test
+    fun a_letter_added_away_from_the_caret_keeps_the_styles_between() {
+        val field = Field("<p>하나</p><p><b>둘</b></p><p>셋</p>")
+        field.pick(TextRange(field.state.annotatedString.length))
+        field.replace(0, 0, "가")
+        assertEquals(Field("<p>가하나</p><p><b>둘</b></p><p>셋</p>").state.toHtml(), field.state.toHtml())
+    }
+
     /** 앱이 넣은 글머리를 입력칸이 아직 모를 때도 사용자가 지운 것으로 보지 않음 */
     @Test
     fun letters_after_a_new_bullet_stay_in_the_list() {

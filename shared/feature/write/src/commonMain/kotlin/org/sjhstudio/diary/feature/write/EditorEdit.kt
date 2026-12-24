@@ -25,6 +25,8 @@ private fun RichTextState.editText(old: String, new: TextFieldValue) {
     val edit = withWholeMarks(changed)
     // 표시에 닿은 글자는 표시 뒤에 넣어 입력칸의 커서보다 뒤에 커서를 둠
     val touchesMark = checkMarkAt(edit.min).let { it != null && edit.min < it.max }
+    // 커서와 떨어진 글자는 그 자리의 서식을 따름
+    if (selection.max < edit.min || selection.min > edit.max) selection = TextRange(edit.max)
     when {
         edit.collapsed && inserted == "\n" -> if (!breakBullet(edit.min)) insertTyped(edit.min, inserted, endsEmpty = true)
 
@@ -104,16 +106,13 @@ private fun RichTextState.insertAnchored(at: Int, text: String) {
     }
 }
 
+/** [old]에서 바뀐 범위. 같은 글자가 이어지면 글만 견주어서는 자리를 알 수 없어 [caret] 앞에서 바뀐 것으로 봄 */
 internal fun replacement(old: String, new: String, caret: Int): TextRange {
-    var end = old.length
-    var next = new.length
-    while (end > 0 && next > caret && old[end - 1] == new[next - 1]) {
-        end--
-        next--
-    }
-    var start = 0
-    while (start < end && start < next && old[start] == new[start]) start++
-    return TextRange(start, end)
+    val shorter = minOf(old.length, new.length)
+    val before = old.commonPrefixWith(new).length
+    val after = old.commonSuffixWith(new).length
+    val kept = (new.length - caret).coerceIn(minOf(shorter - before, after), after)
+    return TextRange(minOf(before, shorter - kept), old.length - kept)
 }
 
 /** [new]가 고른 글이나 커서 자리에 넣은 글. 다른 곳이 바뀌었으면 null */

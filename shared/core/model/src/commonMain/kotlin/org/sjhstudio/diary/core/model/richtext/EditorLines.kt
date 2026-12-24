@@ -12,6 +12,7 @@ private val BLOCK = Regex("""<p\b[^>]*>([\s\S]*?)</p>|<(?:ul|ol)\b[^>]*>|<br\s*/
 private val BREAK = Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE)
 private val LIST_EDGE = Regex("""<(/?)(?:ul|ol)\b[^>]*>""", RegexOption.IGNORE_CASE)
 private val LIST_ITEM = Regex("""<li\b[^>]*>""", RegexOption.IGNORE_CASE)
+private val ITEM_TEXT = Regex("""(<li\b[^>]*>)([\s\S]*?)(?=</?(?:ul|ol|li)\b|$)""", RegexOption.IGNORE_CASE)
 private val EMPTY_ITEM_BREAK = Regex("""(<li\b[^>]*>)<br\s*/?>(?=</li>|<(?:ul|ol)\b)""", RegexOption.IGNORE_CASE)
 private val LIST_TAGS = Regex("""</?(?:ul|ol|li)\b[^>]*>""", RegexOption.IGNORE_CASE)
 private val LINE_TAGS = Regex("""</?(?:p|ul|ol|li)\b[^>]*>""", RegexOption.IGNORE_CASE)
@@ -128,7 +129,7 @@ fun bodyToEditor(html: String): String {
         when (block) {
             is Block.Bullets -> {
                 flush()
-                out.append(itemsPerLine(block.html))
+                out.append(itemsPerLine(block.html).replace(ITEM_TEXT) { it.groupValues[1] + keepSpaces(it.groupValues[2]) })
             }
 
             is Block.Numbers -> chunks += numberedLines(block.html).joinToString("\n")

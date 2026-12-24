@@ -126,7 +126,7 @@ internal class KeyboardLines(private val state: RichTextState) {
         if (new.text == old.text) {
             return new.copy(text, place.of(new.selection), new.composition?.let(place::of))
         }
-        val change = changeOf(old, new.text)
+        val change = changeOf(old, new)
         val typedEnd = new.text.length - (old.text.length - change.max)
         val added = new.text.substring(change.min, typedEnd)
         letters = added.isNotEmpty() && !added.last().isWhitespace()

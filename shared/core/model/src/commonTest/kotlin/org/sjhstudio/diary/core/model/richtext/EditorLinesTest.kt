@@ -74,6 +74,13 @@ class EditorLinesTest {
     }
 
     @Test
+    fun spaces_in_a_list_item_open_like_spaces_in_a_line() {
+        assertEquals("<ul><li>a&#32;&#32;b</li><li>&#32;c</li></ul>", bodyToEditor("<ul><li>a  b</li><li> c</li></ul>"))
+        assertEquals("<ul><li>a&#32;&#32;b<ul><li>&#32;c</li></ul></li></ul>", bodyToEditor("<ul><li>a  b<ul><li> c</li></ul></li></ul>"))
+        assertEquals("<ul> <li>a</li> <li>b</li> </ul>", bodyToEditor("<ul> <li>a</li> <li>b</li> </ul>"))
+    }
+
+    @Test
     fun round_trip_keeps_saved_body() {
         for (body in listOf("<p>a</p>", "<p>a<br>b</p>", "<p>a</p><p>b</p>", "<p>a</p><p></p><p>b</p>", "<p>a</p><p><br>b</p>")) {
             assertEquals(body, editorToBody(bodyToEditor(body)))

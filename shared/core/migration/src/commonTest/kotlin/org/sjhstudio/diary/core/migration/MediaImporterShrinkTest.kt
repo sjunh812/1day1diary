@@ -3,6 +3,8 @@ package org.sjhstudio.diary.core.migration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import okio.FileSystem
 import okio.Path
@@ -45,6 +47,14 @@ class MediaImporterShrinkTest {
 
     private fun importer(dir: TempDir, encoder: ThumbnailEncoder?) =
         MediaImporter(dir.fs, dir.root / "media", sizeOf(dir), TestClock(), newId = { "id" }, shrink = encoder)
+
+    private fun TempDir.paths() = MigrationPaths(
+        LegacyFiles(root / "note.db", root / "pref.xml", root / "pref2.xml"),
+        root / "snap",
+        root / "migration",
+        root / "media",
+        root / "diary.db"
+    )
 
     private fun hash(dir: TempDir, path: Path) = dir.fs.sha256Hex(path)
 
@@ -168,6 +178,25 @@ class MediaImporterShrinkTest {
             val broken = reader.importOne("e", 0, source.toString())
             dir.fs.write(source) { writeUtf8("photo") }
             assertEquals(saved.media.sha256, reader.importOne("e", 0, source.toString(), broken.media.sha256).media.sha256)
+        }
+    }
+
+    /** 앱을 업데이트해 줄이는 방법이 바뀌어도 예전 백업의 같은 사진이 한 장 더 붙지 않음 */
+    @Test
+    fun an_old_backup_finds_the_copy_moved_by_an_earlier_version() {
+        TempDir().use { dir ->
+            val source = dir.write("cache/big.png", "BIG photo".encodeToByteArray()).toString()
+            val moved = importer(dir, Encoder(writes = "SMALL 2.0")).importOne("e1", 0, source)
+            PhotoRecordFile(dir.fs, dir.paths()).write(listOf(moved.record))
+            val later = importer(dir, Encoder(writes = "SMALL 2.8"))
+
+            assertEquals(moved.media.sha256, LegacyPhotoFinder(dir.fs, dir.paths(), later).find("e1", 0, source)?.sha256)
+
+            // 사본을 지웠으면 원본에서 다시 찾음
+            dir.fs.delete(dir.root / "media" / moved.media.fileName!!)
+            val again = LegacyPhotoFinder(dir.fs, dir.paths(), later).find("e1", 0, source)
+            assertNotEquals(moved.media.sha256, assertNotNull(again).sha256)
+            assertNull(LegacyPhotoFinder(dir.fs, dir.paths(), later).find("e1", 0, "/없는/사진.jpg"))
         }
     }
 }

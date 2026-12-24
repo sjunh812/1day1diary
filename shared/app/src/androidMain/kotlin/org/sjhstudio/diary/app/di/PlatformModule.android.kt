@@ -52,6 +52,7 @@ import org.sjhstudio.diary.core.migration.LegacyArchive
 import org.sjhstudio.diary.core.migration.LegacyListPreview
 import org.sjhstudio.diary.core.migration.LegacyLockBootstrap
 import org.sjhstudio.diary.core.migration.LegacyMigration
+import org.sjhstudio.diary.core.migration.LegacyPhotoFinder
 import org.sjhstudio.diary.core.migration.LegacySettingsBootstrap
 import org.sjhstudio.diary.core.migration.MediaImporter
 import org.sjhstudio.diary.core.migration.MigrationEvents
@@ -146,9 +147,8 @@ internal actual val platformModule: Module =
                     shrink = ThumbnailEncoder(ImageDecoder::writeThumbnail)
                 )
             // 찾지 못한 사진은 합치는 쪽이 찾을 수 없는 사진 줄로 남김
-            LegacyPhotoCopier { entryId, order, fragment ->
-                importer.importOne(entryId, order, fragment).takeIf { it.found }?.media?.asEntity()
-            }
+            val finder = LegacyPhotoFinder(FileSystem.SYSTEM, get(), importer)
+            LegacyPhotoCopier { entryId, order, fragment -> finder.find(entryId, order, fragment)?.asEntity() }
         }
         single {
             val info = androidContext().packageManager.getPackageInfo(androidContext().packageName, 0)

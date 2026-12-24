@@ -50,7 +50,7 @@
     <string name="migration_failed_body_unknown">La transferencia se detuvo porque algo salió mal. Tu diario original no se modificó.</string>
     <string name="migration_view_legacy">Ver entradas antiguas</string>
     <string name="migration_retry">Reintentar</string>
-    <string name="migration_no_space_title">Tu dispositivo tiene poco almacenamiento</string>
+    <string name="migration_no_space_title">No hay suficiente espacio en este dispositivo</string>
     <string name="migration_no_space_body">Necesitas %1$s más de espacio en tu dispositivo para la transferencia. Elimina fotos o apps que no uses y vuelve a comprobar. Tu diario original no se modificó.</string>
     <string name="migration_no_space_notice">Para transferir tus entradas anteriores necesitas %1$s más de espacio. Libera espacio y vuelve a abrir la app para continuar.</string>
     <string name="migration_check_again">Volver a comprobar</string>

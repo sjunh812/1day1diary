@@ -8,7 +8,7 @@
     <string name="letter_sign">De SeoJuNyang</string>
     <string name="letter_start">Continuar</string>
     <string name="onboarding_journal_title">Basta con elegir cómo te sientes</string>
-    <string name="onboarding_journal_body">Si te apetece, puedes añadir unas palabras.</string>
+    <string name="onboarding_journal_body">Si te apetece, puedes agregar unas palabras.</string>
     <string name="onboarding_album_title">Varias fotos a la vez</string>
     <string name="onboarding_album_body">Puedes elegir varias fotos para una misma entrada.</string>
     <string name="onboarding_month_title">Tu mes de un vistazo</string>
@@ -18,7 +18,7 @@
     <string name="onboarding_backup_title">Ahora también tus fotos</string>
     <string name="onboarding_backup_body">Puedes hacer una copia de seguridad automática de tus entradas y fotos en Google Drive.</string>
     <string name="onboarding_updated_album_title">Varias fotos a la vez</string>
-    <string name="onboarding_updated_album_body">Ahora puedes añadir varias fotos a una misma entrada.</string>
+    <string name="onboarding_updated_album_body">Ahora puedes agregar varias fotos a una misma entrada.</string>
     <string name="onboarding_weather_title">El clima y el lugar</string>
     <string name="onboarding_weather_body">Con el llenado automático, el clima y el lugar se agregan a la entrada de hoy.</string>
     <string name="onboarding_insight_title">Entradas por estado de ánimo</string>
@@ -46,7 +46,7 @@
     <string name="intro_mood_open">Ver temas de ánimo</string>
     <string name="intro_export_title">Puedes exportar tu diario a un archivo</string>
     <string name="intro_export_body">Guárdalo y compártelo en PDF o texto.</string>
-    <string name="intro_export_point_range">Puedes exportar de una vez el periodo que quieras</string>
+    <string name="intro_export_point_range">Puedes exportar de una vez el período que quieras</string>
     <string name="intro_export_point_book">Con Plus, el PDF se diseña como un libro</string>
     <string name="intro_export_open">Exportar diario</string>
     <string name="intro_export_file_pdf">PDF</string>

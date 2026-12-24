@@ -38,7 +38,7 @@
     <string name="ui_next_month">次の月</string>
     <string name="share_when">%1$s(%2$s) %3$s</string>
     <string name="load_failed_title">日記を読み込めませんでした</string>
-    <string name="load_failed_body">少し時間をおいて、もう一度お試しください。</string>
+    <string name="load_failed_body">しばらくしてからもう一度お試しください。</string>
     <string name="load_failed_retry">もう一度試す</string>
     <string name="link_no_browser">ブラウザアプリが見つかりませんでした。ブラウザをインストールしてから、もう一度タップしてください。</string>
     <string name="mood_group_good">良かった</string>
@@ -59,7 +59,7 @@
         <item quantity="other">これまで%1$s日、日記を書きました</item>
     </plurals>
     <string name="anniversary_written_line">休んだ日があっても、ここまで来ました。</string>
-    <string name="anniversary_share">共有する</string>
+    <string name="anniversary_share">共有</string>
     <string name="anniversary_confirm">OK</string>
     <plurals name="streak_art_days">
         <item quantity="other">%1$s日</item>

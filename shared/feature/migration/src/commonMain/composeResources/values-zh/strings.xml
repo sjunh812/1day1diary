@@ -45,7 +45,7 @@
     <string name="migration_failed_body_unknown">發生問題，因此已停止轉移。原本的日記會完整保留。</string>
     <string name="migration_view_legacy">查看舊日記</string>
     <string name="migration_retry">再試一次</string>
-    <string name="migration_no_space_title">裝置儲存空間不足</string>
+    <string name="migration_no_space_title">這部裝置空間不足</string>
     <string name="migration_no_space_body">轉移需要再多%1$s的裝置空間。請刪除不用的照片或 App 後再檢查一次。原本的日記會完整保留。</string>
     <string name="migration_no_space_notice">轉移之前的日記還需要%1$s的裝置空間。釋放空間後重新開啟 App，就會繼續轉移。</string>
     <string name="migration_check_again">再檢查一次</string>
@@ -65,7 +65,7 @@
     <string name="migration_export_done">已儲存原始檔案</string>
     <string name="migration_export_failed">無法儲存原始檔案，請重新選擇儲存位置。</string>
     <string name="migration_export_failed_left">無法儲存原始檔案，請到儲存位置刪除未完成的檔案。</string>
-    <string name="migration_mail_missing">找不到電子郵件 App，請寄信至%1$s。</string>
+    <string name="migration_mail_missing">找不到郵件 App，請寄信至%1$s。</string>
     <string name="migration_mail_subject">[1日1日記] 日記轉移問題</string>
     <string name="migration_mail_body">以下資料只會用來找出並解決問題，不包含日記內容。\n\nApp 版本：%1$s\n裝置：%2$s\n停止的階段：%3$s\n問題類型：%4$s\n嘗試次數：%5$s\n日記數：%6$s\n照片數：%7$s\n無法讀取的日記數：%8$s\n\n請告訴我們發生了什麼事，或想詢問的問題。\n</string>
     <string name="migration_readme">這是1日1日記的原始檔案。\n\n裡面是舊版 App（1.7.x）使用的日記，保持轉移到新版本前的原樣。\n\n- legacy-snapshot：日記檔案（note.db）和設定，不含密碼\n- media：從舊版 App 轉移的照片\n\n如果想還原日記，請保留這個檔案，並寄信至sjunh812@naver.com。\n</string>

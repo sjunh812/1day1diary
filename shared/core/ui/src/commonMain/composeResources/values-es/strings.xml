@@ -63,7 +63,7 @@
     </plurals>
     <string name="anniversary_written_line">Aunque hubo días de descanso, mira hasta dónde has llegado.</string>
     <string name="anniversary_share">Compartir</string>
-    <string name="anniversary_confirm">Aceptar</string>
+    <string name="anniversary_confirm">OK</string>
     <plurals name="streak_art_days">
         <item quantity="one">%1$s día</item>
         <item quantity="other">%1$s días</item>

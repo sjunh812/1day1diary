@@ -45,7 +45,7 @@
     <string name="migration_failed_body_unknown">发生问题，因此已停止迁移。原本的日记会完整保留。</string>
     <string name="migration_view_legacy">查看旧日记</string>
     <string name="migration_retry">再试一次</string>
-    <string name="migration_no_space_title">设备存储空间不足</string>
+    <string name="migration_no_space_title">这台设备空间不足</string>
     <string name="migration_no_space_body">迁移需要再多%1$s的设备空间。请删除不用的照片或 App 后再检查一次。原本的日记会完整保留。</string>
     <string name="migration_no_space_notice">迁移之前的日记还需要%1$s的设备空间。释放空间后重新打开 App，就会继续迁移。</string>
     <string name="migration_check_again">再检查一次</string>
@@ -65,7 +65,7 @@
     <string name="migration_export_done">已保存原始文件</string>
     <string name="migration_export_failed">无法保存原始文件，请重新选择保存位置。</string>
     <string name="migration_export_failed_left">无法保存原始文件，请到保存位置删除未完成的文件。</string>
-    <string name="migration_mail_missing">找不到电子邮件 App，请发邮件至%1$s。</string>
+    <string name="migration_mail_missing">找不到邮件 App，请发邮件至%1$s。</string>
     <string name="migration_mail_subject">[1日1日记] 日记迁移问题</string>
     <string name="migration_mail_body">以下信息只会用来找出并解决问题，不包含日记内容。\n\nApp 版本：%1$s\n设备：%2$s\n停止的阶段：%3$s\n问题类型：%4$s\n尝试次数：%5$s\n日记数：%6$s\n照片数：%7$s\n无法读取的日记数：%8$s\n\n请告诉我们发生了什么事，或想询问的问题。\n</string>
     <string name="migration_readme">这是1日1日记的原始文件。\n\n里面是旧版 App（1.7.x）使用的日记，保持迁移到新版本前的原样。\n\n- legacy-snapshot：日记文件（note.db）和设置，不含密码\n- media：从旧版 App 迁移的照片\n\n如果想恢复日记，请保留这个文件，并发邮件至sjunh812@naver.com。\n</string>

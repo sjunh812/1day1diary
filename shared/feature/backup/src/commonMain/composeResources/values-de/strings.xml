@@ -81,7 +81,7 @@
     <string name="restore_list_failed">Backups konnten nicht gelesen werden</string>
     <string name="restore_list_failed_auth">Dein Google-Konto wurde getrennt. Verbinde es im Bereich „Backup“ neu.</string>
     <string name="restore_go_backup">Zum Backup</string>
-    <string name="restore_list_failed_body">Prüfe deine Verbindung und versuch es erneut.</string>
+    <string name="restore_list_failed_body">Prüfe deine Internetverbindung und versuch es erneut.</string>
     <string name="restore_retry">Erneut versuchen</string>
     <string name="restore_update_in_store">Im Store aktualisieren</string>
     <string name="restore_preview_top">Wiederherstellen</string>

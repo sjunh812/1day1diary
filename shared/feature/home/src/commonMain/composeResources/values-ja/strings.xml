@@ -58,7 +58,7 @@
     <string name="update_card_update">アップデート</string>
     <string name="update_card_later">あとで</string>
     <string name="update_card_downloading_title">新しいバージョンをダウンロード中です</string>
-    <string name="update_card_downloading_body">%1$d% · ダウンロード中もアプリはそのまま使えます。</string>
+    <string name="update_card_downloading_body">%1$d%・ダウンロード中もアプリはそのまま使えます。</string>
     <string name="update_card_downloading_body_unknown">ダウンロード中もアプリはそのまま使えます。</string>
     <string name="update_card_downloaded_title">新しいバージョンの準備ができました</string>
     <string name="update_card_downloaded_body">再起動すると新しいバージョンに切り替わります。</string>
@@ -83,7 +83,7 @@
         <item quantity="other">%1$s日</item>
     </plurals>
     <!-- 연속 기록 공유 화면(스펙 016) -->
-    <string name="streak_share_title">共有する</string>
+    <string name="streak_share_title">共有</string>
     <string name="streak_share_background">背景</string>
     <string name="streak_share_ratio">比率</string>
     <string name="streak_share_lavender">ラベンダー</string>
@@ -95,6 +95,6 @@
     <string name="streak_share_night">夜</string>
     <string name="streak_share_story">9:16</string>
     <string name="streak_share_square">1:1</string>
-    <string name="streak_share_button">共有する</string>
+    <string name="streak_share_button">共有</string>
     <string name="detail_export">ファイルとしてエクスポート</string>
 </resources>

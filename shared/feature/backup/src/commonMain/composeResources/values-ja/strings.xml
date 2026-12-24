@@ -46,7 +46,7 @@
     <string name="backup_line_off">バックアップはオフ</string>
     <string name="backup_line_on">オンにする</string>
     <string name="backup_line_reconnect">再接続が必要です</string>
-    <string name="backup_line_receiving">写真を受信中 · %1$s/%2$s枚</string>
+    <string name="backup_line_receiving">写真を受信中・%1$s/%2$s枚</string>
     <string name="backup_line_running">バックアップ中・写真 %1$s/%2$s枚</string>
     <string name="backup_line_running_plain">バックアップ中</string>
     <string name="backup_line_at">%1$sにバックアップ・%2$s</string>
@@ -78,7 +78,7 @@
     <string name="restore_list_failed">バックアップ一覧を読み込めませんでした</string>
     <string name="restore_list_failed_auth">Google アカウントの接続が切れました。バックアップ画面でもう一度接続してください。</string>
     <string name="restore_go_backup">バックアップ画面へ</string>
-    <string name="restore_list_failed_body">接続を確認して、もう一度お試しください。</string>
+    <string name="restore_list_failed_body">インターネット接続を確認して、もう一度お試しください。</string>
     <string name="restore_retry">もう一度試す</string>
     <string name="restore_update_in_store">ストアでアップデート</string>
     <string name="restore_preview_top">復元</string>

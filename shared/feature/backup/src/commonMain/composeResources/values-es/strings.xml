@@ -80,7 +80,7 @@
     <string name="restore_list_failed">No se pudieron leer tus copias</string>
     <string name="restore_list_failed_auth">Tu cuenta de Google se desconectó. Vuelve a conectarla en la pantalla Copia de seguridad.</string>
     <string name="restore_go_backup">Ir a Copia de seguridad</string>
-    <string name="restore_list_failed_body">Revisa tu conexión y vuelve a intentarlo.</string>
+    <string name="restore_list_failed_body">Revisa tu conexión a internet y vuelve a intentarlo.</string>
     <string name="restore_retry">Reintentar</string>
     <string name="restore_update_in_store">Actualizar en la tienda</string>
     <string name="restore_preview_top">Restaurar</string>

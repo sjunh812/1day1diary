@@ -2,7 +2,7 @@
 <resources>
     <string name="export_top">Exportar</string>
     <string name="export_sample">Exemplo</string>
-    <string name="export_preview">Pré-visualização</string>
+    <string name="export_preview">Prévia</string>
     <string name="export_format">Formato</string>
     <string name="export_pdf">PDF</string>
     <string name="export_pdf_body">Com fotos</string>
@@ -14,7 +14,7 @@
     <string name="export_this_year">Este ano</string>
     <string name="export_all">Tudo</string>
     <string name="export_custom">Personalizado</string>
-    <string name="export_empty">Não há entradas neste período</string>
+    <string name="export_empty">Nenhuma entrada neste período</string>
     <string name="export_making_pdf">Criando o PDF</string>
     <string name="export_making_text">Criando o arquivo de texto</string>
     <string name="export_progress_label">Entradas</string>

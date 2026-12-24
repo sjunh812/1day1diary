@@ -129,7 +129,7 @@
     <string name="font_download">入手・%1$s</string>
     <string name="font_downloading">ダウンロード中 %1$s</string>
     <string name="font_offline">インターネットに接続すると入手できます</string>
-    <string name="font_failed">フォントを入手できませんでした。少し時間をおいて、もう一度お試しください。</string>
+    <string name="font_failed">フォントを入手できませんでした。しばらくしてからもう一度お試しください。</string>
     <string name="font_no_space">空き容量が足りず、フォントを入手できませんでした</string>
     <string name="font_not_from_store">Google Playからインストールするとフォントを入手できます</string>
     <string name="font_replaced_notice">以前のフォントの代わりに%1$sで表示しています</string>
@@ -179,12 +179,12 @@
     <string name="list_formatting_plus_body">日記を開くと書式がそのまま表示されます。</string>
     <string name="list_plus_later">今はしない</string>
     <string name="list_plus_action">Plusを見る</string>
-    <string name="list_value">%1$s · %2$s</string>
+    <string name="list_value">%1$s・%2$s</string>
     <string name="list_sample_body">今日のやること\n09:00 病院の予約\n11:00 銀行に寄る\n14:00 チーム会議\n\n夜は久しぶりに友だちに会った。\n川沿いを歩きながら、いろいろな話をした。</string>
     <string name="list_sample_place">自宅</string>
     <string name="settings_letter">開発者からの手紙</string>
     <string name="settings_plus_title">広告なしで、もっと快適に使えます</string>
-    <string name="settings_plus_title_ad_free">Plusでもっと便利に</string>
+    <string name="settings_plus_title_ad_free">Plusでもっと快適に</string>
     <string name="settings_dev_mode">開発者モード</string>
     <string name="settings_plus_body">1件に写真30枚、詳しい統計、好きなテーマカラーが使えます。</string>
     <string name="settings_plus_action">Plusを見る</string>
@@ -203,7 +203,7 @@
     <string name="theme_color_black">モノクロ</string>
     <string name="theme_custom">カスタム</string>
     <string name="theme_custom_value">カスタムカラー</string>
-    <string name="theme_row_value">%1$s · %2$s</string>
+    <string name="theme_row_value">%1$s・%2$s</string>
     <string name="theme_custom_apply">この色にする</string>
     <string name="theme_custom_cancel">キャンセル</string>
     <string name="theme_custom_pad">彩度と明るさ</string>
@@ -249,7 +249,7 @@
     <string name="mood_theme_current">使用中</string>
     <string name="mood_theme_preview_body">Plusで使えるテーマです。</string>
     <string name="mood_theme_sticker_body">白いふちと影を付けます。</string>
-    <string name="clay_look_value">%1$s · %2$s</string>
+    <string name="clay_look_value">%1$s・%2$s</string>
     <string name="settings_convenience">便利な機能</string>
     <string name="auto_weather">天気を自動で入力</string>
     <string name="auto_weather_body">新しい日記に今の天気を入れます。</string>

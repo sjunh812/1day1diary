@@ -32,7 +32,7 @@
     <string name="export_sample_check3">ジムに行く</string>
     <string name="export_sample_body2">明日こそジムに行こう！</string>
     <plurals name="export_action"><item quantity="other">%1$s件をエクスポート</item></plurals>
-    <plurals name="export_caption"><item quantity="other">%1$s · %2$s件</item></plurals>
+    <plurals name="export_caption"><item quantity="other">%1$s・%2$s件</item></plurals>
     <plurals name="export_count"><item quantity="other">日記%1$s件</item></plurals>
     <plurals name="export_skipped_photos"><item quantity="other">読み込めない写真%1$s枚</item></plurals>
     <string name="export_skipped_photos_body">PDFには入れていません。</string>
@@ -59,7 +59,7 @@
     <string name="export_font_confirm_make">作成</string>
     <string name="export_plus">Plus</string>
     <string name="export_cover">表紙</string>
-    <string name="export_cover_value">%1$s · %2$s</string>
+    <string name="export_cover_value">%1$s・%2$s</string>
     <string name="export_cover_title">タイトル</string>
     <string name="export_cover_art">絵</string>
     <string name="export_cover_pick">写真を選ぶ</string>

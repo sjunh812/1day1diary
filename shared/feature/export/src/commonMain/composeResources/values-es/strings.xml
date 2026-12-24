@@ -8,13 +8,13 @@
     <string name="export_pdf_body">Con fotos</string>
     <string name="export_text">Texto</string>
     <string name="export_text_body">Solo el texto</string>
-    <string name="export_period">Periodo</string>
+    <string name="export_period">Período</string>
     <string name="export_this_month">Este mes</string>
     <string name="export_last_month">Mes pasado</string>
     <string name="export_this_year">Este año</string>
     <string name="export_all">Todo</string>
     <string name="export_custom">Personalizado</string>
-    <string name="export_empty">No hay entradas en este periodo</string>
+    <string name="export_empty">No hay entradas en este período</string>
     <string name="export_making_pdf">Creando el PDF</string>
     <string name="export_making_text">Creando el archivo de texto</string>
     <string name="export_progress_label">Entradas</string>
@@ -47,7 +47,7 @@
     <string name="export_saved_files">Guardado en Archivos › %1$s</string>
     <string name="export_saved_picked">Guardado en la carpeta elegida</string>
     <string name="export_decorate">Diseñar como libro</string>
-    <string name="export_decorate_body">Añade portada y tus estados de ánimo, como un libro.</string>
+    <string name="export_decorate_body">Agrega portada y tus estados de ánimo, como un libro.</string>
     <string name="export_decorate_plus_title">El diseño de libro es una función de Plus</string>
     <string name="export_decorate_plus_body">Crea un PDF tipo libro con portada y tus estados de ánimo.</string>
     <string name="export_decorate_plus_cover">Días de atardecer</string>

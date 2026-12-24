@@ -80,7 +80,7 @@
     <string name="restore_list_failed">Impossible de lire vos sauvegardes</string>
     <string name="restore_list_failed_auth">Votre compte Google a été déconnecté. Reconnectez-le depuis l’écran Sauvegarde.</string>
     <string name="restore_go_backup">Aller à Sauvegarde</string>
-    <string name="restore_list_failed_body">Vérifiez votre connexion et réessayez.</string>
+    <string name="restore_list_failed_body">Vérifiez votre connexion Internet et réessayez.</string>
     <string name="restore_retry">Réessayer</string>
     <string name="restore_update_in_store">Mettre à jour</string>
     <string name="restore_preview_top">Restaurer</string>

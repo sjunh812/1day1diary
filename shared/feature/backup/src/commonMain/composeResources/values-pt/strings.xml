@@ -80,7 +80,7 @@
     <string name="restore_list_failed">Não foi possível ler seus backups</string>
     <string name="restore_list_failed_auth">Sua conta do Google foi desconectada. Reconecte na tela de Backup.</string>
     <string name="restore_go_backup">Ir para Backup</string>
-    <string name="restore_list_failed_body">Verifique sua conexão e tente de novo.</string>
+    <string name="restore_list_failed_body">Verifique sua conexão com a internet e tente de novo.</string>
     <string name="restore_retry">Tentar de novo</string>
     <string name="restore_update_in_store">Atualizar na loja</string>
     <string name="restore_preview_top">Restaurar</string>

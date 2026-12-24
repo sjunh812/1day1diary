@@ -9,12 +9,12 @@
     <string name="export_text">Text</string>
     <string name="export_text_body">Nur der Text</string>
     <string name="export_period">Zeitraum</string>
-    <string name="export_this_month">Diesen Monat</string>
-    <string name="export_last_month">Letzten Monat</string>
+    <string name="export_this_month">Dieser Monat</string>
+    <string name="export_last_month">Letzter Monat</string>
     <string name="export_this_year">Dieses Jahr</string>
     <string name="export_all">Alle</string>
     <string name="export_custom">Selbst wählen</string>
-    <string name="export_empty">In diesem Zeitraum gibt es keine Einträge</string>
+    <string name="export_empty">Keine Einträge in diesem Zeitraum</string>
     <string name="export_making_pdf">PDF wird erstellt</string>
     <string name="export_making_text">Textdatei wird erstellt</string>
     <string name="export_progress_label">Einträge</string>

@@ -110,7 +110,7 @@ interface SyncQueries {
     suspend fun mark(marks: List<MergeMarkEntity>)
 
     @Query("SELECT * FROM merge_mark")
-    fun marks(): Flow<List<MergeMarkEntity>>
+    suspend fun allMarks(): List<MergeMarkEntity>
 
     /** 짝이 휴지통에 있거나 없으면 null. 짝을 되돌리면 표시도 돌아옴 */
     @Query(

@@ -192,7 +192,7 @@ class DiaryReadRepositoryTest {
 
         trash.deleteForever(listOf("b"))
 
-        assertEquals(emptyList(), db.backupDao().marks().first())
+        assertEquals(emptyList(), db.backupDao().allMarks())
     }
 
     /** 이쪽만 남기기를 되돌리면 두 판 표시도 그대로 돌아옴 */

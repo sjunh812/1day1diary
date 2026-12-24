@@ -70,10 +70,13 @@ class RollbackManager(
         if (!fileSystem.exists(copy)) return null
         return try {
             val versions = insertedVersions(layout.slot(until))
+            val replacedAt = (until - KEEP_FOR).toEpochMilliseconds()
             RollbackInfo(
                 until = until,
                 entriesBefore = RollbackReader.countIn(copy, "SELECT COUNT(*) FROM entry WHERE deleted_at IS NULL"),
-                entriesAfter = db.backupDao().visibleVersions().count { versions[it.id] != it.updatedAt }
+                entriesAfter = db.backupDao().visibleVersions().count {
+                    if (versions == null) it.updatedAt > replacedAt else versions[it.id] != it.updatedAt
+                }
             )
         } catch (error: CancellationException) {
             throw error
@@ -149,11 +152,10 @@ class RollbackManager(
         val before = SnapshotReader.read(copy)
         val bases = RollbackReader.readBases(copy)
         val marks = RollbackReader.readMarks(copy)
-        val saved = fileSystem.read(layout.settingsIn(layout.slot(until))) { readUtf8() }
         val dao = db.backupDao()
         val used = before.mapNotNullTo(HashSet()) { it.entry.legacyId }
         // 바꾼 뒤에 합쳐 온 일기는 시각도 기준값도 바꾸기가 넣은 일기와 같아 보임. 적어 둔 ID로 구분
-        val versions = insertedVersions(layout.slot(until))
+        val versions = insertedVersions(layout.slot(until)).orEmpty()
         arriving {
             // 남길 일기 고르기부터 같은 쓰기 안에서(사이에 들어온 일기 유실 방지)
             db.withWriteTransaction {
@@ -166,6 +168,7 @@ class RollbackManager(
                         val legacyId = entry.legacyId?.takeUnless { it in used }
                         MergeEntry(entry.copy(legacyId = legacyId), media[entry.id].orEmpty())
                     }
+                val currentMarks = dao.allMarks()
                 clearAll()
                 db.entryDao().insertAll(before.map { it.entry })
                 db.mediaDao().insertAll(before.flatMap { it.media })
@@ -182,13 +185,33 @@ class RollbackManager(
                     }
                 }
                 applier.apply(MergePlan(actions, originals), SOURCE_ROLLBACK)
+                dao.mark(marksToKeep(currentMarks, actions, originals.keys))
                 db.draftDao().markAllEntriesChanged()
             }
             // 일기는 이미 돌아옴. 설정 쓰기와 사본 정리는 곁일이라 실패해도 되돌리기는 성공
-            quietly { applySettings(json.decodeFromString(ManifestSettings.serializer(), saved)) }
+            quietly {
+                val saved = fileSystem.read(layout.settingsIn(layout.slot(until))) { readUtf8() }
+                applySettings(json.decodeFromString(ManifestSettings.serializer(), saved))
+            }
         }
         quietly { finish() }
         return true
+    }
+
+    /**
+     * 바꾼 뒤에 합치며 생긴 "둘 다 남김" 표시. 그 일기와 함께 남김
+     * 되돌리면서 둘로 나눈 일기는 방금 붙인 새 표시를 둠
+     */
+    private fun marksToKeep(
+        marks: List<MergeMarkEntity>,
+        actions: List<Pair<MergeEntry, MergeAction>>,
+        before: Set<String>
+    ): List<MergeMarkEntity> {
+        val newer = actions.mapTo(HashSet()) { (item, _) -> item.entry.id }
+        val split = actions.filter { (_, action) -> action == MergeAction.KEEP_BOTH }.mapTo(HashSet()) { (item, _) -> item.entry.id }
+        return marks.filter {
+            it.entryId !in split && (it.entryId in newer || (it.pairEntryId in newer && it.entryId in before))
+        }
     }
 
     /**
@@ -231,9 +254,9 @@ class RollbackManager(
     }
 
     /** 수정 시각을 남기지 않은 이전 사본은 수정 여부를 가릴 수 없어 모두 보존 */
-    private fun insertedVersions(slot: Path): Map<String, Long> {
+    private fun insertedVersions(slot: Path): Map<String, Long>? {
         val versions = layout.versionsIn(slot)
-        if (!fileSystem.exists(versions)) return emptyMap()
+        if (!fileSystem.exists(versions)) return null
         return json.decodeFromString(VERSIONS, fileSystem.read(versions) { readUtf8() })
     }
 

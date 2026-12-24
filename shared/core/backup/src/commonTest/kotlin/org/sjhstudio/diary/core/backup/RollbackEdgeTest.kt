@@ -29,6 +29,7 @@ import okio.ForwardingFileSystem
 import okio.Path
 import okio.SYSTEM
 import org.sjhstudio.diary.core.database.DraftEntity
+import org.sjhstudio.diary.core.database.MergeMarkEntity
 import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.model.RestoreState
@@ -338,6 +339,36 @@ class RollbackEdgeTest {
         assertEquals(setOf("before"), phone.ids())
     }
 
+    /** 설정 사본이 없어도 일기는 되돌림 */
+    @Test
+    fun a_lost_settings_copy_does_not_stop_the_rollback() = runTest {
+        replaced("new")
+        fs.delete(copyFolder() / "settings.json")
+
+        assertTrue(phone.manager().rollBack())
+
+        assertEquals(setOf("before"), phone.ids())
+        assertNull(phone.store.current().rollbackUntil)
+    }
+
+    /** 바꾼 뒤 합치면서 둘 다 남긴 일기는 되돌려도 표시가 남아 확인할 수 있음 */
+    @Test
+    fun a_pair_kept_after_the_replace_is_still_marked_after_the_rollback() = runTest {
+        replaced("before")
+        phone.write("theirs", updated = 21)
+        phone.db.backupDao().mark(
+            listOf(
+                MergeMarkEntity("before", "kept_both", "theirs", "file", 1),
+                MergeMarkEntity("theirs", "kept_both", "before", "file", 1)
+            )
+        )
+
+        assertTrue(phone.manager().rollBack())
+
+        assertEquals(setOf("before", "theirs"), phone.ids())
+        assertEquals(setOf("before", "theirs"), phone.db.backupDao().markedIds().toSet())
+    }
+
     /** 일기를 되돌린 뒤 설정 쓰기가 실패해도 되돌리기는 성공. 복원과 같은 규칙(설정은 곁일) */
     @Test
     fun a_settings_failure_after_the_diaries_is_still_a_rollback() = runTest {
@@ -474,10 +505,12 @@ class RollbackEdgeTest {
         replaced("untouched", "edited")
         fs.delete(copyFolder() / "versions.json")
         fs.write(copyFolder() / "inserted.json") { writeUtf8("""["untouched","edited"]""") }
-        phone.db.entryDao().update(TestPhone.entry("edited", updated = 11, body = "고침"))
-        phone.db.backupDao().setBase(listOf(org.sjhstudio.diary.core.database.SyncBaseEntity("edited", 11)))
+        val later = phone.clock.now().toEpochMilliseconds() + 1
+        phone.db.entryDao().update(TestPhone.entry("edited", updated = later, body = "고침"))
+        phone.db.backupDao().setBase(listOf(org.sjhstudio.diary.core.database.SyncBaseEntity("edited", later)))
 
-        assertEquals(2, phone.manager().info.first()?.entriesAfter)
+        // 모두 남기지만 "바꾼 뒤에 쓴 일기"로는 뒤에 고친 것만 셈
+        assertEquals(1, phone.manager().info.first()?.entriesAfter)
         assertTrue(phone.manager().rollBack())
 
         assertEquals(setOf("before", "untouched", "edited"), phone.ids())

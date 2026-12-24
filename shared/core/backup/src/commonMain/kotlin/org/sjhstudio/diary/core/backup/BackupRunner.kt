@@ -160,8 +160,8 @@ class BackupRunner(
                 runCatchingFailure { backUp(cellularOnce, automatic) }
                     .also { quietly { store.updateIfConnected(prefs.accountKey) { it.copy(lastAttemptAt = clock.now()) } } }
             } finally {
-                _progress.value = null
                 clearOutgoing()
+                _progress.value = null
                 gate.leave()
             }
         }

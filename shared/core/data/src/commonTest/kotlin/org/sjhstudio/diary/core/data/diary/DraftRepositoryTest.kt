@@ -197,7 +197,7 @@ class DraftRepositoryTest {
         assertEquals("남겨 둔 글", assertNotNull(db.entryDao().get(saved)).plainText)
         assertEquals(listOf("p1"), db.mediaDao().forEntry("e1").map { it.id })
         assertEquals(1, db.mediaDao().forEntry(saved).size)
-        assertEquals(setOf("e1", saved), db.backupDao().marks().first().map { it.entryId }.toSet())
+        assertEquals(setOf("e1", saved), db.backupDao().allMarks().map { it.entryId }.toSet())
         assertNull(db.draftDao().get("e1"))
     }
 

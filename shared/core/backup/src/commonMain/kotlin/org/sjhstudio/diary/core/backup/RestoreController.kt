@@ -702,8 +702,9 @@ class RestoreController(
         private suspend fun holdBundle(zip: Path): Path {
             val held = heldBundle
             held.parent?.let(fileSystem::createDirectories)
-            fileSystem.atomicMove(zip, held)
+            // 기한부터 적음. 옮긴 뒤 앱이 꺼지면 기한 없는 파일로 보고 지움
             store.update { it.copy(unpackUntil = clock.now() + KEEP_BUNDLE) }
+            fileSystem.atomicMove(zip, held)
             return held
         }
 

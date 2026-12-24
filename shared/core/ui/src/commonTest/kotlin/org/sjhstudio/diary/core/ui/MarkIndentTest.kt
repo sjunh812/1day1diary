@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 import org.sjhstudio.diary.core.model.Checklist
 
 class MarkIndentTest {
-    private val indent = MarkIndent(check = 20.sp, bullet = 10.sp, doneSpacing = (-4).sp)
+    private val indent = MarkIndent(check = 20.sp, bullet = 10.sp, done = SpanStyle(letterSpacing = (-4).sp))
     private val open = Checklist.OPEN
     private val done = Checklist.DONE
 

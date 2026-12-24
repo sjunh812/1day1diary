@@ -17,7 +17,7 @@ class KeyboardCaretTest {
     private class Connection(html: String) {
         val state = RichTextState().apply { setHtml(html) }
         val input = EditorInput(state, fixKeyboard = false)
-        private val output = EditorOutput(input, mutableStateOf(MarkIndent(10.sp, 10.sp, 0.sp)))
+        private val output = EditorOutput(input, mutableStateOf(MarkIndent(10.sp, 10.sp)))
         private var told = drawn(input.field.value()).selection
 
         /** 마지막에 알린 커서. 안드로이드는 같은 자리를 다시 알리지 않음 */

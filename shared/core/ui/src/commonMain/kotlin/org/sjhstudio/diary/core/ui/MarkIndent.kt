@@ -8,9 +8,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import org.sjhstudio.diary.core.model.Checklist
@@ -20,15 +24,17 @@ import org.sjhstudio.diary.core.model.richtext.BULLET_PREFIX
 private val NESTED_BULLETS = listOf("◦ ", "▪ ")
 
 /**
- * 줄 앞 표시의 폭([check]는 "☐ ", [bullet]은 "• ", [nested]는 하위 목록 글머리)과 끝낸 표시를 맞출 자간
+ * 줄 앞 표시의 폭([check]는 "☐ ", [bullet]은 "• ", [nested]는 하위 목록 글머리)과 체크 표시를 글에 맞출 꾸밈([open], [done])
  * 표시는 왼쪽 선에 두고, 둘째 줄부터 그 폭만큼 들여 써 글이 표시 옆에서 이어짐(메모 앱과 같게)
- * iOS의 `☑`은 그림 문자라 `☐`보다 넓음. 표시는 칸으로 덮어 그리니 자간을 줄여 글이 같은 자리에서 시작하게 함
+ * iOS는 `☐`와 `☑`을 본문과 다른 글꼴로 그려 폭과 줄 높이가 달라짐
+ * 표시는 칸으로 덮어 그리니 자간과 기준선을 옮겨, 체크해도 글과 아랫줄이 같은 자리에 있게 함
  */
 @Immutable
 data class MarkIndent(
     val check: TextUnit,
     val bullet: TextUnit,
-    val doneSpacing: TextUnit,
+    val open: SpanStyle = SpanStyle(),
+    val done: SpanStyle = SpanStyle(),
     val nested: Map<String, TextUnit> = emptyMap()
 ) {
     /** 목록 문단의 글머리 폭. 글머리 모양은 목록 깊이마다 다름 */
@@ -50,16 +56,39 @@ fun rememberMarkIndent(style: TextStyle): MarkIndent {
     return remember(style, density) {
         fun width(mark: String) = measurer.measure(mark, style).size.width
         val open = width(Checklist.PREFIX)
-        val done = width("${Checklist.DONE} ")
+        val wider = width("${Checklist.DONE} ") - open
         with(density) {
             MarkIndent(
                 check = open.toSp(),
                 bullet = width(BULLET_PREFIX).toSp(),
-                doneSpacing = (open - done).coerceAtMost(0).toSp(),
+                open = SpanStyle(baselineShift = measurer.shiftToText(Checklist.OPEN, style, density)),
+                done = SpanStyle(
+                    letterSpacing = if (wider > 0) (-wider).toSp() else TextUnit.Unspecified,
+                    baselineShift = measurer.shiftToText(Checklist.DONE, style, density)
+                ),
                 nested = NESTED_BULLETS.associateWith { width(it).toSp() }
             )
         }
     }
+}
+
+/**
+ * [mark]가 든 줄이 글만 있는 줄보다 높아질 때 표시에 줄 기준선 이동. 높아지지 않으면 null
+ * 줄 상자는 글과 표시의 상자를 합친 것이라, 표시가 글 상자 밖으로 나온 만큼 옮겨 겹침
+ */
+private fun TextMeasurer.shiftToText(mark: Char, style: TextStyle, density: Density): BaselineShift? {
+    // 이동량은 글자 크기에 대한 비율이라, 크게 재서 픽셀 반올림 오차를 줄임
+    val large = Density(density.density * 10, density.fontScale)
+    fun measured(shift: BaselineShift?, letter: Char = mark) =
+        measure(AnnotatedString("$letter", SpanStyle(baselineShift = shift)), style, density = large)
+    val text = measured(null, ' ')
+    fun TextLayoutResult.above() = firstBaseline - text.firstBaseline
+    val alone = measured(null)
+    val taller = alone.size.height - text.size.height
+    if (taller <= 0) return null
+    val up = taller - 2 * alone.above()
+    // 이동 단위(글꼴의 높이)를 바로 알 수 없어 한 단위 옮겨 잼
+    return BaselineShift(up / (measured(BaselineShift(1f)).above() + up))
 }
 
 /**
@@ -68,7 +97,7 @@ fun rememberMarkIndent(style: TextStyle): MarkIndent {
  */
 fun AnnotatedString.withMarkIndent(indent: MarkIndent): AnnotatedString {
     val indented = if (paragraphStyles.isNotEmpty()) indentParagraphs(indent) else indentLines(indent)
-    return indented.alignDoneMarks(indent)
+    return indented.alignMarks(indent)
 }
 
 private fun AnnotatedString.indentParagraphs(indent: MarkIndent): AnnotatedString = mapAnnotations { range ->
@@ -123,16 +152,13 @@ private fun AnnotatedString.Range<SpanStyle>.withoutPaintAt(ends: List<Int>): Li
     return pieces
 }
 
-/** 끝낸 표시의 자간을 줄여 빈 표시와 폭을 같게 함. 문단 시작은 위에서 정한 문단 스타일로 찾음 */
-private fun AnnotatedString.alignDoneMarks(indent: MarkIndent): AnnotatedString {
-    val marks =
-        if (indent.doneSpacing.value == 0f) {
-            emptyList()
-        } else {
-            paragraphStyles.map { it.start }.filter { Checklist.startsItem(text, it) && text[it] == Checklist.DONE }
-        }
+/** 체크 표시의 폭과 줄 높이를 글에 맞춤. 문단 시작은 위에서 정한 문단 스타일로 찾음 */
+private fun AnnotatedString.alignMarks(indent: MarkIndent): AnnotatedString {
+    val marks = paragraphStyles.map { it.start }.filter { Checklist.startsItem(text, it) }
+        .map { AnnotatedString.Range(if (text[it] == Checklist.DONE) indent.done else indent.open, it, it + 1) }
+        .filter { it.item != SpanStyle() }
     if (marks.isEmpty()) return this
     val builder = AnnotatedString.Builder(this)
-    for (at in marks) builder.addStyle(SpanStyle(letterSpacing = indent.doneSpacing), at, at + 1)
+    for (mark in marks) builder.addStyle(mark.item, mark.start, mark.end)
     return builder.toAnnotatedString()
 }

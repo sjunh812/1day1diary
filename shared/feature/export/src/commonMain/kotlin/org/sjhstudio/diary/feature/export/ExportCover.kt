@@ -34,6 +34,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryCoverOptions
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverPickMark
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverSceneThumb
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
+import org.sjhstudio.diary.core.designsystem.component.PasteMenu
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -162,14 +163,16 @@ private fun TitleField(initial: String, hint: String, onChange: (String) -> Unit
         contentAlignment = Alignment.CenterStart
     ) {
         if (title.text.isEmpty()) BasicText(hint, style = DiaryTheme.typography.body.copy(color = colors.placeholder), maxLines = 1)
-        BasicTextField(
-            state = title,
-            modifier = Modifier.fillMaxWidth(),
-            inputTransformation = InputTransformation.keepFirst(TITLE_MAX),
-            lineLimits = TextFieldLineLimits.SingleLine,
-            textStyle = DiaryTheme.typography.body.copy(color = colors.textPrimary),
-            cursorBrush = SolidColor(colors.accentIcon)
-        )
+        PasteMenu { menu ->
+            BasicTextField(
+                state = title,
+                modifier = Modifier.fillMaxWidth().then(menu),
+                inputTransformation = InputTransformation.keepFirst(TITLE_MAX),
+                lineLimits = TextFieldLineLimits.SingleLine,
+                textStyle = DiaryTheme.typography.body.copy(color = colors.textPrimary),
+                cursorBrush = SolidColor(colors.accentIcon)
+            )
+        }
     }
 }
 

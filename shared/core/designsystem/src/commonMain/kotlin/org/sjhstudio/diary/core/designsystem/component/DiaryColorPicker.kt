@@ -115,38 +115,41 @@ fun DiaryColorPicker(
         Box(Modifier.padding(top = DiarySpacing.x3 - BAR_SLACK)) {
             HueBar(hue, hueLabel, onPick = { picked(it, saturation, value) })
         }
-        BasicTextField(
-            hex,
-            inputTransformation = HexInput,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            textStyle = DiaryTheme.typography.reading.copy(color = colors.textPrimary),
-            cursorBrush = SolidColor(colors.accentIcon),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii),
-            modifier =
-                Modifier
-                    .padding(top = DiarySpacing.x3 - BAR_SLACK)
-                    .fillMaxWidth()
-                    .clip(DiaryShapes.r12)
-                    .background(colors.sheetPanel)
-                    .semantics { contentDescription = hexLabel },
-            // 고른 색은 판을 덮지 않는 이 칸 앞에도 늘 보임
-            decorator = { field ->
-                Row(
-                    Modifier.heightIn(min = FIELD_MIN_HEIGHT).padding(horizontal = DiarySpacing.x4),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        Modifier
-                            .size(PREVIEW)
-                            .background(Color(hsvToRgb(hue, saturation, value).toLong() or OPAQUE), DiaryShapes.full)
-                    )
-                    Spacer(Modifier.width(DiarySpacing.x3))
-                    BasicText("#", style = DiaryTheme.typography.reading.copy(color = colors.textSecondary))
-                    Spacer(Modifier.width(DiarySpacing.x0_5))
-                    Box(Modifier.weight(1f)) { field() }
+        PasteMenu { menu ->
+            BasicTextField(
+                hex,
+                inputTransformation = HexInput,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                textStyle = DiaryTheme.typography.reading.copy(color = colors.textPrimary),
+                cursorBrush = SolidColor(colors.accentIcon),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii),
+                modifier =
+                    Modifier
+                        .padding(top = DiarySpacing.x3 - BAR_SLACK)
+                        .fillMaxWidth()
+                        .clip(DiaryShapes.r12)
+                        .background(colors.sheetPanel)
+                        .semantics { contentDescription = hexLabel }
+                        .then(menu),
+                // 고른 색은 판을 덮지 않는 이 칸 앞에도 늘 보임
+                decorator = { field ->
+                    Row(
+                        Modifier.heightIn(min = FIELD_MIN_HEIGHT).padding(horizontal = DiarySpacing.x4),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier
+                                .size(PREVIEW)
+                                .background(Color(hsvToRgb(hue, saturation, value).toLong() or OPAQUE), DiaryShapes.full)
+                        )
+                        Spacer(Modifier.width(DiarySpacing.x3))
+                        BasicText("#", style = DiaryTheme.typography.reading.copy(color = colors.textSecondary))
+                        Spacer(Modifier.width(DiarySpacing.x0_5))
+                        Box(Modifier.weight(1f)) { field() }
+                    }
                 }
-            }
-        )
+            )
+        }
     }
 }
 

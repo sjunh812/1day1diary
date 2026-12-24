@@ -71,6 +71,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryNoteLine
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryTimeWheel
+import org.sjhstudio.diary.core.designsystem.component.PasteMenu
 import org.sjhstudio.diary.core.designsystem.component.fitsWords
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -316,14 +317,16 @@ private fun PlaceField(text: TextFieldState, finding: Boolean, findingText: Stri
     ) {
         Box(contentAlignment = Alignment.CenterStart) {
             if (text.text.isEmpty()) BasicText(if (finding) findingText else hint, style = style.copy(color = colors.placeholder))
-            BasicTextField(
-                state = text,
-                modifier = Modifier.fillMaxWidth(),
-                inputTransformation = input,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                textStyle = style.copy(color = colors.textPrimary),
-                cursorBrush = SolidColor(colors.accentIcon)
-            )
+            PasteMenu { menu ->
+                BasicTextField(
+                    state = text,
+                    modifier = Modifier.fillMaxWidth().then(menu),
+                    inputTransformation = input,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    textStyle = style.copy(color = colors.textPrimary),
+                    cursorBrush = SolidColor(colors.accentIcon)
+                )
+            }
         }
         val description = stringResource(Res.string.write_place_current)
         DiaryButton(

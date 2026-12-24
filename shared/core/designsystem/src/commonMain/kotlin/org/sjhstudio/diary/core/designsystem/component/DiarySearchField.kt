@@ -48,42 +48,44 @@ fun DiarySearchField(state: TextFieldState, hint: String, clearLabel: String, mo
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography
     val focus = LocalFocusManager.current
-    BasicTextField(
-        state = state,
-        modifier = modifier,
-        inputTransformation = InputTransformation.keepFirst(MAX_QUERY),
-        lineLimits = TextFieldLineLimits.SingleLine,
-        textStyle = typography.body.copy(color = colors.textPrimary),
-        cursorBrush = SolidColor(colors.accentIcon),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        onKeyboardAction = { focus.clearFocus() },
-        decorator = { inner ->
-            Row(
-                Modifier
-                    .heightIn(min = GlassHeight)
-                    .diaryGlass(CircleShape, colors.surface)
-                    .padding(horizontal = DiarySpacing.x3_5),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
-            ) {
-                DiaryIcon(DiaryIcons.Search, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i20)
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (state.text.isEmpty()) {
-                        val hintStyle = typography.body.copy(color = colors.placeholder)
-                        BasicText(
-                            hint,
-                            style = hintStyle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            autoSize = shrinkToFit(hintStyle)
-                        )
+    PasteMenu { menu ->
+        BasicTextField(
+            state = state,
+            modifier = modifier.then(menu),
+            inputTransformation = InputTransformation.keepFirst(MAX_QUERY),
+            lineLimits = TextFieldLineLimits.SingleLine,
+            textStyle = typography.body.copy(color = colors.textPrimary),
+            cursorBrush = SolidColor(colors.accentIcon),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            onKeyboardAction = { focus.clearFocus() },
+            decorator = { inner ->
+                Row(
+                    Modifier
+                        .heightIn(min = GlassHeight)
+                        .diaryGlass(CircleShape, colors.surface)
+                        .padding(horizontal = DiarySpacing.x3_5),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
+                ) {
+                    DiaryIcon(DiaryIcons.Search, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i20)
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (state.text.isEmpty()) {
+                            val hintStyle = typography.body.copy(color = colors.placeholder)
+                            BasicText(
+                                hint,
+                                style = hintStyle,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                autoSize = shrinkToFit(hintStyle)
+                            )
+                        }
+                        inner()
                     }
-                    inner()
+                    if (state.text.isNotEmpty()) ClearSearchButton(clearLabel) { state.clearText() }
                 }
-                if (state.text.isNotEmpty()) ClearSearchButton(clearLabel) { state.clearText() }
             }
-        }
-    )
+        )
+    }
 }
 
 @Composable

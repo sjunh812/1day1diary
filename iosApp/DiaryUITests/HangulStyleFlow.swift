@@ -48,6 +48,28 @@ final class HangulStyleFlow: DeviceTestCase {
         shot("lines")
     }
 
+    /** 목록과 체크리스트 둘째 항목 맨 앞에서 지운 뒤 이어 씀. 체크리스트는 Plus라 실행 인자로만 켬 */
+    func testWritingAfterRemovingAMark() throws {
+        app.launchArguments += ["-diaryPlan", "PLUS"]
+        guard let field = try openEmptyEditor() else { return }
+
+        for (button, mark, textStart) in [("목록", "• ", 16.0), ("체크리스트", "☐ ", 22.0)] {
+            clear(field)
+            tap(button)
+            type("ㄱㅏ⏎ㄴㅏ")
+            shot("marks-\(button)")
+            // 표시 바로 뒤. 더 왼쪽은 글머리 앞이거나 체크 표시
+            field.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: textStart, dy: field.frame.height - 15)).tap()
+            type("⌫ㄷㅏ")
+            shot("removed-\(button)")
+            XCTAssertEqual(written(field), mark + "가 다나")
+            // 비우기는 커서 앞만 지워 글 끝으로 보냄
+            field.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: field.frame.width - 10, dy: field.frame.height - 5)).tap()
+        }
+    }
+
     /** 연결한 키보드의 위아래 키로 짧은 줄에 가서 이어 씀 */
     func testArrowKeysReachShortLines() throws {
         guard let field = try openEmptyEditor() else { return }
@@ -64,6 +86,29 @@ final class HangulStyleFlow: DeviceTestCase {
         shot("arrows")
         for _ in 0..<2 { app.typeKey(.downArrow, modifierFlags: []) }
         app.typeKey(.end, modifierFlags: [])
+    }
+
+    /** 오려두거나 붙여넣으면 메뉴가 닫혀 글을 가리지 않는지 */
+    func testMenuClosesAfterPicking() throws {
+        guard let field = try openEmptyEditor() else { return }
+
+        type("ㅎㅏㄹㅜ")
+        field.press(forDuration: 1.2)
+        tap("전체 선택")
+        pick("오려두기")
+        XCTAssertEqual(written(field), "")
+
+        field.press(forDuration: 1.2)
+        pick("붙여넣기")
+        type("ㄱㅏ")
+        XCTAssertEqual(written(field), "하루가")
+        XCTAssertFalse(element("붙여넣기").exists)
+        shot("menu-closed")
+    }
+
+    private func pick(_ item: String) {
+        tap(item)
+        XCTAssertTrue(element(item).waitForNonExistence(timeout: 3), "메뉴가 남음: \(item)")
     }
 
     /** 쓰던 일기는 그대로 두고 빈 본문을 엶. 시험 글은 끝나면 비워 남기지 않음 */

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import org.sjhstudio.diary.core.designsystem.component.PasteMenu
 import org.sjhstudio.diary.core.ui.MarkIndent
 import org.sjhstudio.diary.core.ui.rememberMarkIndent
 
@@ -59,37 +60,40 @@ internal fun DiaryRichEditor(
         snapshotFlow { Triple(state.keyboardValue, input.field.selection, input.field.composition) }.collect { input.show(it.first) }
     }
     CompositionLocalProvider(LocalClipboard provides clipboard) {
-        BasicTextField(
-            readOnly = readOnly,
-            state = input.field,
-            inputTransformation = remember(input) { InputTransformation { input.accept(this) } },
-            outputTransformation = output,
-            modifier = modifier
-                .onPreviewKeyEvent { !readOnly && input.key(it) }
-                .pointerInput(input) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val touch = awaitPointerEvent(PointerEventPass.Initial).changes.first()
-                            input.fingerY = touch.position.y
-                            awaitPointerEvent(PointerEventPass.Final)
-                            if (!touch.pressed) input.fingerY = null
+        PasteMenu { menu ->
+            BasicTextField(
+                readOnly = readOnly,
+                state = input.field,
+                inputTransformation = remember(input) { InputTransformation { input.accept(this) } },
+                outputTransformation = output,
+                modifier = modifier
+                    .then(menu)
+                    .onPreviewKeyEvent { !readOnly && input.key(it) }
+                    .pointerInput(input) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val touch = awaitPointerEvent(PointerEventPass.Initial).changes.first()
+                                input.fingerY = touch.position.y
+                                awaitPointerEvent(PointerEventPass.Final)
+                                if (!touch.pressed) input.fingerY = null
+                            }
                         }
                     }
-                }
-                .drawMarks(marks, { input.hidden.shown(state.selection) }, { layout })
-                .drawHiddenBullets(input, { indent.value }, { layout }),
-            textStyle = textStyle,
-            onTextLayout = { getLayout ->
-                // 입력칸은 선택만 바뀌어도 이전 배치 결과로 다시 호출함
-                val result = getLayout()
-                if (result != null && result !== layout) {
-                    layout = result
-                    input.layout = getLayout
-                    onTextLayout(result)
-                }
-            },
-            cursorBrush = cursorBrush
-        )
+                    .drawMarks(marks, { input.hidden.shown(state.selection) }, { layout })
+                    .drawHiddenBullets(input, { indent.value }, { layout }),
+                textStyle = textStyle,
+                onTextLayout = { getLayout ->
+                    // 입력칸은 선택만 바뀌어도 이전 배치 결과로 다시 호출함
+                    val result = getLayout()
+                    if (result != null && result !== layout) {
+                        layout = result
+                        input.layout = getLayout
+                        onTextLayout(result)
+                    }
+                },
+                cursorBrush = cursorBrush
+            )
+        }
     }
 }
 

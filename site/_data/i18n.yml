@@ -1,4 +1,4 @@
-# 사이트 문구. 앱과 같은 여덟 언어, 말투는 docs/design.md "여러 언어"와 스토어 소개(docs/store/listing.md)를 따른다
+# 사이트 문구. 간체를 뺀 여덟 언어, 말투는 docs/design.md "여러 언어"와 스토어 소개(docs/store/listing.md)를 따른다
 # 기분 테마 이름과 Plus 혜택 이름은 앱 문자열(feature/settings, feature/plus)과 같다
 # font: ko·라틴은 창원단감둥근체, 유럽 네 언어는 악센트 글자가 없어 Pretendard, 일본어·중국어는 시스템 글꼴
 ko:

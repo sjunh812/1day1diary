@@ -17,7 +17,7 @@
     <plurals name="migration_report_notice">
         <item quantity="other">以前のアプリのファイルの一部が壊れていて、日記%1$s件を読み込めませんでした。アプリをアップデートすると、もう一度読み込みます。元の日記はデバイスにそのまま残っています。</item>
     </plurals>
-    <string name="migration_report_export">元のファイルを書き出す</string>
+    <string name="migration_report_export">元のファイルをエクスポート</string>
     <string name="migration_report_contact">お問い合わせ</string>
 
     <!-- 設定(S6) -->
@@ -31,7 +31,7 @@
     <string name="settings_version_restart">再起動する</string>
     <string name="settings_plus_badge">Plus 利用中</string>
     <string name="settings_feedback_subject">1日1日記へのフィードバック</string>
-    <string name="settings_feedback_body">アプリのバージョン: %1$s\nOS: %2$s\n機種: %3$s\n\n皆さまの貴重なご意見をお待ちしております ☺️\n</string>
+    <string name="settings_feedback_body">アプリのバージョン：%1$s\nOS：%2$s\nデバイス：%3$s\n\n皆さまの貴重なご意見をお待ちしております ☺️\n</string>
     <string name="settings_feedback_no_mail">メールアプリが見つかりません。%1$s までお送りください。</string>
     <string name="settings_title">設定</string>
     <string name="settings_group_style">表示</string>

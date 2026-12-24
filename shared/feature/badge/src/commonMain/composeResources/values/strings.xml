@@ -6,7 +6,7 @@
     <plurals name="badges_fresh_count"><item quantity="one">You have %1$d new badge.</item><item quantity="other">You have %1$d new badges.</item></plurals>
     <string name="badges_fresh_badge">New</string>
     <string name="badges_nearby_title">Badges within reach</string>
-    <plurals name="badges_nearby_count"><item quantity="one">You’re close to earning %1$d badge</item><item quantity="other">You’re close to earning %1$d badges</item></plurals>
+    <plurals name="badges_nearby_count"><item quantity="one">You're close to earning %1$d badge</item><item quantity="other">You're close to earning %1$d badges</item></plurals>
     <plurals name="badges_nearby_entries"><item quantity="one">%1$d entry left</item><item quantity="other">%1$d entries left</item></plurals>
     <plurals name="badges_nearby_places"><item quantity="one">%1$d place left</item><item quantity="other">%1$d places left</item></plurals>
     <string name="badges_group_steady">Consistency</string>

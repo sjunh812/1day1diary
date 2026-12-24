@@ -28,7 +28,7 @@
     <string name="detail_trash">移至回收站</string>
     <string name="detail_photo_close">关闭</string>
     <string name="detail_photo_page">%1$d / %2$d</string>
-    <string name="detail_photo_label">第 %1$d 张照片，共 %2$d 张</string>
+    <string name="detail_photo_label">第%1$d张照片，共%2$d张</string>
     <string name="detail_missing_photo">找不到照片</string>
     <string name="home_search">搜索</string>
     <string name="detail_kept_both_title">保留了两个版本</string>

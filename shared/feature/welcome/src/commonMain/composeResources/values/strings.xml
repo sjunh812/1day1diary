@@ -20,7 +20,7 @@
     <string name="onboarding_updated_album_title">Several photos at once</string>
     <string name="onboarding_updated_album_body">You can now add several photos to one entry.</string>
     <string name="onboarding_weather_title">Weather and place</string>
-    <string name="onboarding_weather_body">Turn on automatic weather and place to add them to today’s entry.</string>
+    <string name="onboarding_weather_body">Turn on automatic weather and place to add them to today's entry.</string>
     <string name="onboarding_insight_title">Entries by mood</string>
     <string name="onboarding_insight_body">In Insights, you can see just the entries for a mood you choose.</string>
     <string name="onboarding_trash_title">Deleted by mistake?</string>

@@ -90,7 +90,7 @@ fun DiaryGlassActions(modifier: Modifier = Modifier, content: @Composable DiaryG
 }
 
 @Stable
-class DiaryGlassActionsScope internal constructor(private val press: MutableInteractionSource, row: RowScope) : RowScope by row {
+class DiaryGlassActionsScope internal constructor(private val group: MutableInteractionSource, row: RowScope) : RowScope by row {
     @Composable
     fun Action(
         icon: ImageVector,
@@ -98,18 +98,52 @@ class DiaryGlassActionsScope internal constructor(private val press: MutableInte
         onClick: () -> Unit,
         modifier: Modifier = Modifier,
         tint: Color = DiaryTheme.colors.textPrimary,
-        enabled: Boolean = true,
-        role: Role = Role.Button
+        enabled: Boolean = true
+    ) = Part(
+        icon,
+        contentDescription,
+        tint,
+        enabled,
+        press = { clickable(interactionSource = it, indication = null, enabled = enabled, role = Role.Button, onClick = onClick) },
+        modifier = modifier
+    )
+
+    /** 켜고 끄는 버튼. 화면 읽기가 켜짐과 꺼짐을 함께 읽음 */
+    @Composable
+    fun Toggle(
+        icon: ImageVector,
+        contentDescription: String,
+        checked: Boolean,
+        onToggle: () -> Unit,
+        modifier: Modifier = Modifier,
+        tint: Color = DiaryTheme.colors.textPrimary
+    ) = Part(
+        icon,
+        contentDescription,
+        tint,
+        enabled = true,
+        press = { toggleable(checked, interactionSource = it, indication = null, role = Role.Switch) { onToggle() } },
+        modifier = modifier
+    )
+
+    @Composable
+    private fun Part(
+        icon: ImageVector,
+        contentDescription: String,
+        tint: Color,
+        enabled: Boolean,
+        press: Modifier.(MutableInteractionSource) -> Modifier,
+        modifier: Modifier = Modifier
     ) {
         val interaction = remember { MutableInteractionSource() }
         LaunchedEffect(interaction) {
-            interaction.interactions.collect { if (it is PressInteraction) press.emit(it) }
+            interaction.interactions.collect { if (it is PressInteraction) group.emit(it) }
         }
         Box(
             modifier
                 .size(GlassActionWidth, GlassHeight)
                 .diaryGlassPartFocus(interaction, DiaryTheme.colors.textPrimary, CircleShape)
-                .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = role, onClick = onClick),
+                .press(interaction),
             contentAlignment = Alignment.Center
         ) {
             DiaryIcon(

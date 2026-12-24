@@ -129,7 +129,7 @@ fun DiaryColorPicker(
                         .fillMaxWidth()
                         .clip(DiaryShapes.r12)
                         .background(colors.sheetPanel)
-                        .semantics { contentDescription = hexLabel }
+                        .fieldName(hexLabel) { hex.text.isEmpty() }
                         .then(menu),
                 // 고른 색은 판을 덮지 않는 이 칸 앞에도 늘 보임
                 decorator = { field ->

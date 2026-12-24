@@ -68,6 +68,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -109,6 +110,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastResult
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.fieldName
 import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
@@ -841,9 +843,9 @@ private fun Editor(
     val empty by remember(state) { derivedStateOf { state.annotatedString.isEmpty() } }
     val checklistText by remember(state, plain) { derivedStateOf(SameChecklist) { plain() } }
     Box(modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x3)) {
-        if (empty) {
-            BasicText(stringResource(Res.string.write_hint), style = style.copy(color = colors.placeholder))
-        }
+        val hint = stringResource(Res.string.write_hint)
+        // 낭독기는 입력칸의 이름으로 읽음
+        if (empty) BasicText(hint, Modifier.clearAndSetSemantics {}, style = style.copy(color = colors.placeholder))
         var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
         val touch = with(LocalDensity.current) { DiarySpacing.minTouchTarget.toPx() }
         // 선택 핸들을 끄는 동안 움직이는 끝을 가장자리에서 띄워 보이게
@@ -895,6 +897,7 @@ private fun Editor(
                     .bringIntoViewRequester(reveal)
                     .onFocusChanged { focused = it.isFocused }
                     .focusRequester(focus)
+                    .fieldName(hint) { empty }
                     .semantics { customActions = actions }
                     .checklistMarks(plain, { layout }, hidden = input::hidden)
                     .pointerInput(state) {

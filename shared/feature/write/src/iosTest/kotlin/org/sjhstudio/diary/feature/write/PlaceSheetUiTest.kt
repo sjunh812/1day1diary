@@ -5,6 +5,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -20,6 +22,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.feature.write.resources.Res
+import org.sjhstudio.diary.feature.write.resources.write_place
 import org.sjhstudio.diary.feature.write.resources.write_place_current
 import org.sjhstudio.diary.feature.write.resources.write_place_hint
 import org.sjhstudio.diary.feature.write.resources.write_place_recent
@@ -46,6 +49,18 @@ class PlaceSheetUiTest {
         val visibleTop = chip.top + (chip.bottom - chip.top - DiarySpacing.x8) / 2
         val gap = visibleTop - name.bottom
         assertTrue(abs((gap - DiarySpacing.x2).value) < 1f, "이름과 칩 사이 $gap")
+    }
+
+    /** 안내는 글을 적으면 사라져 낭독기가 읽을 칸 이름이 따로 있어야 함 */
+    @Test
+    fun the_field_has_a_name() = runComposeUiTest {
+        var name = ""
+        setContent {
+            name = stringResource(Res.string.write_place)
+            DiaryTheme(darkTheme = false) { Sheet() }
+        }
+        waitForIdle()
+        onNode(hasSetTextAction() and hasContentDescription(name)).assertExists()
     }
 
     @Test

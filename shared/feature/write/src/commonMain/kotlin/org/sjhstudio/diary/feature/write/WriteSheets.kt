@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
@@ -72,6 +71,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryTimeWheel
 import org.sjhstudio.diary.core.designsystem.component.PasteMenu
+import org.sjhstudio.diary.core.designsystem.component.fieldName
 import org.sjhstudio.diary.core.designsystem.component.fitsWords
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -306,6 +306,7 @@ private fun PlaceField(text: TextFieldState, finding: Boolean, findingText: Stri
     val colors = DiaryTheme.colors
     val style = DiaryTheme.typography.body
     val hint = stringResource(Res.string.write_place_hint)
+    val name = stringResource(Res.string.write_place)
     PlaceFieldLayout(
         hint,
         style,
@@ -321,7 +322,7 @@ private fun PlaceField(text: TextFieldState, finding: Boolean, findingText: Stri
             PasteMenu { menu ->
                 BasicTextField(
                     state = text,
-                    modifier = Modifier.fillMaxWidth().then(menu),
+                    modifier = Modifier.fillMaxWidth().fieldName(name) { text.text.isEmpty() }.then(menu),
                     inputTransformation = input,
                     lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = style.copy(color = colors.textPrimary),

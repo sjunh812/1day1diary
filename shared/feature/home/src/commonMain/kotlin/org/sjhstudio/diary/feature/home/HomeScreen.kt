@@ -450,13 +450,12 @@ private fun TopActions(favoritesOnly: Boolean, onToggle: () -> Unit, onSearch: (
     val colors = DiaryTheme.colors
     DiaryGlassActions {
         Action(DiaryIcons.Search, stringResource(Res.string.home_search), onSearch)
-        // 켜고 끄는 단추라 화면 읽기에서 스위치로 읽게 역할을 Switch로
-        Action(
+        Toggle(
             if (favoritesOnly) DiaryIcons.StarFilled else DiaryIcons.StarOutline,
             stringResource(Res.string.home_favorites_only),
+            favoritesOnly,
             onToggle,
-            tint = if (favoritesOnly) colors.accentIcon else colors.textPrimary,
-            role = Role.Switch
+            tint = if (favoritesOnly) colors.accentIcon else colors.textPrimary
         )
     }
 }

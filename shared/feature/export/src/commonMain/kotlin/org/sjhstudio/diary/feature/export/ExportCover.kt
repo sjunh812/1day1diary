@@ -35,6 +35,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryCoverPickMark
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverSceneThumb
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
 import org.sjhstudio.diary.core.designsystem.component.PasteMenu
+import org.sjhstudio.diary.core.designsystem.component.fieldName
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -151,6 +152,7 @@ private fun Label(text: StringResource) {
 private fun TitleField(initial: String, hint: String, onChange: (String) -> Unit) {
     val colors = DiaryTheme.colors
     val title = rememberTextFieldState(initial)
+    val name = stringResource(Res.string.export_cover_title)
     val report by rememberUpdatedState(onChange)
     LaunchedEffect(title) { snapshotFlow { title.text.toString() }.collect { report(it) } }
     Box(
@@ -166,7 +168,7 @@ private fun TitleField(initial: String, hint: String, onChange: (String) -> Unit
         PasteMenu { menu ->
             BasicTextField(
                 state = title,
-                modifier = Modifier.fillMaxWidth().then(menu),
+                modifier = Modifier.fillMaxWidth().fieldName(name) { title.text.isEmpty() }.then(menu),
                 inputTransformation = InputTransformation.keepFirst(TITLE_MAX),
                 lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = DiaryTheme.typography.body.copy(color = colors.textPrimary),

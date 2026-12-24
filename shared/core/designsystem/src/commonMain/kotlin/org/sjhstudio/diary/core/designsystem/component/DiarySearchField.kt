@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -51,7 +52,7 @@ fun DiarySearchField(state: TextFieldState, hint: String, clearLabel: String, mo
     PasteMenu { menu ->
         BasicTextField(
             state = state,
-            modifier = modifier.then(menu),
+            modifier = modifier.fieldName(hint) { state.text.isEmpty() }.then(menu),
             inputTransformation = InputTransformation.keepFirst(MAX_QUERY),
             lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = typography.body.copy(color = colors.textPrimary),
@@ -71,8 +72,10 @@ fun DiarySearchField(state: TextFieldState, hint: String, clearLabel: String, mo
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         if (state.text.isEmpty()) {
                             val hintStyle = typography.body.copy(color = colors.placeholder)
+                            // 낭독기는 입력칸의 이름으로 읽음
                             BasicText(
                                 hint,
+                                Modifier.clearAndSetSemantics {},
                                 style = hintStyle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

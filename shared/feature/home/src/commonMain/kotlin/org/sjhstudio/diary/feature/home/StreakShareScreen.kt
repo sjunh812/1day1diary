@@ -53,6 +53,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryChip
 import org.sjhstudio.diary.core.designsystem.component.DiaryStillPage
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
 import org.sjhstudio.diary.core.designsystem.component.diaryTouchOutset
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShareBackground
@@ -192,10 +193,12 @@ internal fun StreakShareScreen(
 
 /**
  * 미리보기는 남는 높이를 채우되 [DiaryStreakSize.sharePreviewMin]보다 작아지지 않음
- * 가로 폰처럼 모자라면 고르기와 함께 스크롤
+ * 가로 폰과 큰 글자처럼 모자라면 고르기와 함께 스크롤하고 아래 끝을 흐림
  */
 @Composable
 private fun PreviewAndOptions(preview: @Composable () -> Unit, options: @Composable () -> Unit, modifier: Modifier = Modifier) {
+    val scroll = rememberScrollState()
+    val canvas = DiaryTheme.colors.canvas
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val viewport = constraints.maxHeight
         Layout(
@@ -203,7 +206,7 @@ private fun PreviewAndOptions(preview: @Composable () -> Unit, options: @Composa
                 Box { preview() }
                 Box(contentAlignment = Alignment.Center) { options() }
             },
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            modifier = Modifier.fillMaxWidth().diaryScrollFade(scroll, canvas).verticalScroll(scroll)
         ) { measurables, outer ->
             val width = outer.maxWidth
             val optionsPlaced = measurables[1].measure(Constraints(minWidth = width, maxWidth = width))

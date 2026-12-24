@@ -53,6 +53,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryValueLine
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
 import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -133,8 +134,10 @@ internal fun BadgeDetailScreen(
             if (state != null && view != null) {
                 val scroll = rememberScrollState()
                 DiaryPageEdge(scroll)
+                // 아래 공유 버튼이 있을 때만 끝을 흐림. 없으면 내용이 화면 끝까지 이어짐
+                val edge = if (view.earned) Modifier.diaryScrollFade(scroll, DiaryTheme.colors.canvas) else Modifier
                 Column(
-                    Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(top = top),
+                    Modifier.weight(1f).fillMaxWidth().then(edge).verticalScroll(scroll).padding(top = top),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     DetailBody(state, view, unknown, onOpen, onOpenEntry)

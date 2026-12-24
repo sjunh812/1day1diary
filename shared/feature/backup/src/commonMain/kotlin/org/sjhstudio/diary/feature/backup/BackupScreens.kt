@@ -182,7 +182,7 @@ fun BackupSettingsRoute(
     statusBar: @Composable (pickFile: () -> Unit) -> Unit = {}
 ) {
     val viewModel = koinViewModel<BackupViewModel>()
-    val files = koinViewModel<FileBackupViewModel>()
+    val files = koinViewModel<FileRestoreViewModel>()
     val fileState by files.state.collectAsStateWithLifecycle()
     val systemDialog = rememberSystemDialog()
     val picker =
@@ -196,7 +196,7 @@ fun BackupSettingsRoute(
     val preview by rememberUpdatedState(onFilePreview)
     LaunchedEffect(files) { files.ready.collect { preview() } }
     // 고른 파일을 옮기는 동안 다시 고르면 앞 파일의 사본을 지움
-    val openPicker = { if (fileState != FileBackupUi.Reading) systemDialog.open { picker.launch() } }
+    val openPicker = { if (fileState != FileRestoreUi.Reading) systemDialog.open { picker.launch() } }
     val loaded by viewModel.loadedStatus.collectAsStateWithLifecycle()
     val statusFailed by viewModel.statusFailed.collectAsStateWithLifecycle()
     val status = loaded ?: BackupStatus()
@@ -335,7 +335,7 @@ fun BackupSettingsScreen(
     onRollBack: () -> Unit = {},
     onFile: () -> Unit = {},
     onFileRestore: () -> Unit = {},
-    fileState: FileBackupUi = FileBackupUi.Idle,
+    fileState: FileRestoreUi = FileRestoreUi.Idle,
     statusRead: BackupStatusRead = BackupStatusRead.Loaded,
     onRetryStatus: () -> Unit = {},
     onLink: (String) -> Unit = {},
@@ -447,12 +447,12 @@ private fun FileRestoreRow(onClick: () -> Unit) {
 
 /** 고른 파일을 앱으로 옮기는 동안의 안내와 실패 까닭 */
 @Composable
-private fun FileRestoreNotice(state: FileBackupUi) {
+private fun FileRestoreNotice(state: FileRestoreUi) {
     val text =
         when (state) {
-            FileBackupUi.Reading -> stringResource(Res.string.file_reading)
-            is FileBackupUi.ReadFailed -> readFailedText(state)
-            else -> return
+            FileRestoreUi.Reading -> stringResource(Res.string.file_reading)
+            is FileRestoreUi.Failed -> readFailedText(state)
+            FileRestoreUi.Idle -> return
         }
     DiaryNotice(text, Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x2))
 }

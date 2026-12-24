@@ -10,8 +10,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -45,6 +47,7 @@ import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.LongWork
+import org.sjhstudio.diary.core.platform.SaveTarget
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExportControllerTest {
@@ -132,10 +135,64 @@ class ExportControllerTest {
         val target = "/picked/a.txt".toPath()
         fileSystem.createDirectories(target.parent!!)
 
-        val result = repository(UnconfinedTestDispatcher(testScheduler)).copy(file, { fileSystem.sink(target) }, {})
+        val result = repository(UnconfinedTestDispatcher(testScheduler)).copy(file, SaveTarget({ fileSystem.sink(target) }, { true }, {}))
 
         assertEquals(ExportSaveResult.Saved(ExportPlace.Picked), result)
         assertEquals(fileSystem.read(file.path.toPath()) { readUtf8() }, fileSystem.read(target) { readUtf8() })
+    }
+
+    /** 휴대폰 공간은 넉넉해도 고른 자리가 좁을 수 있음 */
+    @Test
+    fun a_picked_place_without_room_is_not_opened() = runTest {
+        val target = SaveTarget({ error("열지 않음") }, { false }, { error("지우지 않음") }, { 0 })
+
+        val result = repository(UnconfinedTestDispatcher(testScheduler)).copy(file(), target)
+
+        assertEquals(ExportSaveResult.Failed(ExportProgress.Reason.NoRoom), result)
+        assertFalse(target.opened)
+    }
+
+    @Test
+    fun leaving_while_copying_still_finishes_the_file() = runTest {
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+        val file = file()
+        val copied = Buffer()
+        lateinit var screen: Job
+        val target =
+            SaveTarget({
+                screen.cancel()
+                copied
+            }, { true }, {})
+
+        screen = launch(start = CoroutineStart.LAZY) { repository.copy(file, target) }
+        screen.join()
+
+        assertTrue(screen.isCancelled)
+        assertTrue(target.saved)
+        assertEquals(fileSystem.read(file.path.toPath()) { readUtf8() }, copied.readUtf8())
+    }
+
+    /** 앞의 저장을 기다리다 떠나도 저장 창이 만든 빈 파일이 남지 않음 */
+    @Test
+    fun leaving_while_waiting_to_copy_still_finishes_the_file() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val slow = CompletableDeferred<Unit>()
+        saver =
+            ExportSaver { _, _, _, _ ->
+                slow.await()
+                null
+            }
+        val repository = repository(dispatcher)
+        val file = file()
+        val copied = Buffer()
+        launch(dispatcher) { repository.save(file, "f") }
+
+        val screen = launch(dispatcher) { repository.copy(file, SaveTarget({ copied }, { true }, {})) }
+        screen.cancel()
+        slow.complete(Unit)
+        screen.join()
+
+        assertEquals(fileSystem.read(file.path.toPath()) { readUtf8() }, copied.readUtf8())
     }
 
     @Test
@@ -155,13 +212,30 @@ class ExportControllerTest {
                 override fun close() = Unit
             }
 
-        val result = repository(UnconfinedTestDispatcher(testScheduler)).copy(file, {
-            fileSystem.write(target) {}
-            broken
-        }, { fileSystem.delete(target) })
+        val result = repository(UnconfinedTestDispatcher(testScheduler)).copy(
+            file,
+            SaveTarget({
+                fileSystem.write(target) {}
+                broken
+            }, { true }, { fileSystem.delete(target) })
+        )
 
         assertEquals(ExportSaveResult.Failed(ExportProgress.Reason.Other), result)
         assertFalse(fileSystem.exists(target))
+    }
+
+    /** 저장 앱은 IOException이 아닌 예외도 던짐 */
+    @Test
+    fun a_place_that_refuses_the_app_leaves_no_empty_file() = runTest {
+        var removed = false
+
+        val result = repository(UnconfinedTestDispatcher(testScheduler)).copy(
+            file(),
+            SaveTarget({ throw IllegalStateException("권한 없음") }, { true }, { removed = true })
+        )
+
+        assertEquals(ExportSaveResult.Failed(ExportProgress.Reason.Other), result)
+        assertTrue(removed)
     }
 
     @Test
@@ -180,7 +254,7 @@ class ExportControllerTest {
         fileSystem.createDirectories(target.parent!!)
         val repository = repository(StandardTestDispatcher(testScheduler))
 
-        val copied = async { repository.copy(file, { fileSystem.sink(target) }, {}) }
+        val copied = async { repository.copy(file, SaveTarget({ fileSystem.sink(target) }, { true }, {})) }
         repository.close(file, shared = false)
         // 지우기는 저장소 범위(배경)에서 돌아 runCurrent로 돌림
         runCurrent()
@@ -400,14 +474,26 @@ class ExportControllerTest {
 
         val result = repository(UnconfinedTestDispatcher(testScheduler)).copy(
             file(),
-            open = {
+            SaveTarget({
                 full()
                 throw IOException("full")
-            },
-            discard = { copied = 0 }
+            }, { true }, { copied = 0 })
         )
 
         assertEquals(ExportSaveResult.Failed(ExportProgress.Reason.NoSpace), result)
+    }
+
+    /** 저장소가 가득 차면 지우기도 실패할 수 있음. 까닭과 함께 파일이 남았다고 알려야 함 */
+    @Test
+    fun a_picked_copy_that_cannot_be_removed_is_told_as_left() = runTest {
+        free = { 0 }
+
+        val result = repository(UnconfinedTestDispatcher(testScheduler)).copy(
+            file(),
+            SaveTarget({ throw IOException("full") }, { true }, { throw IOException("지울 수 없다") })
+        )
+
+        assertEquals(ExportSaveResult.Failed(ExportProgress.Reason.NoSpace, left = true), result)
     }
 
     @Test
@@ -526,6 +612,28 @@ class ExportControllerTest {
             .export(ExportRequest(ExportRange.ThisMonth, ExportFormat.TEXT, PageSize.A4), today, text)
             .last()
         assertEquals(listOf(true), seen)
+        assertFalse(longWork.running.first())
+    }
+
+    /** 저장하는 동안 앱을 나가도 잘리지 않게 시간을 받아 둠 */
+    @Test
+    fun long_work_is_held_while_saving_and_copying() = runTest {
+        val seen = mutableListOf<Boolean>()
+        saver = ExportSaver { _, _, _, _ ->
+            seen += longWork.running.first()
+            ExportPlace.Downloads
+        }
+        val file = file()
+        val repository = repository(UnconfinedTestDispatcher(testScheduler))
+        var copying: Job? = null
+        val target =
+            SaveTarget({ Buffer().also { copying = launch(Dispatchers.Unconfined) { seen += longWork.running.first() } } }, { true }, {})
+
+        repository.save(file, "1일1일기")
+        repository.copy(file, target)
+        copying?.join()
+
+        assertEquals(listOf(true, true), seen)
         assertFalse(longWork.running.first())
     }
 

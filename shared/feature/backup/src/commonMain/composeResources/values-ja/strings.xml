@@ -175,6 +175,7 @@
     <string name="backup_alert_offline">インターネットに接続されていません。接続すると続きからアップロードします。</string>
     <string name="backup_alert_other">アプリを開いてバックアップの状態を確認してください。</string>
     <string name="backup_channel">バックアップ</string>
+    <string name="backup_progress_channel">バックアップと復元の進行状況</string>
     <string name="backup_nudge_entries_photos">%1$sと%2$sはこのデバイスにしかありません</string>
     <plurals name="backup_nudge_entries"><item quantity="other">日記%1$s件はこのデバイスにしかありません</item></plurals>
     <string name="backup_nudge_body">Google ドライブにバックアップすれば、デバイスを替えてもそのまま残ります。</string>
@@ -218,13 +219,18 @@
     <string name="file_restore_body">バックアップファイルを選んで今の日記と統合します。</string>
     <string name="file_action">ファイルを作る</string>
     <string name="file_writing">ファイルを作っています</string>
+    <string name="file_create_failed">ファイルを作成できませんでした。このデバイスの日記はそのままです。</string>
+    <string name="file_create_no_room">保存先の空き容量が足りません。空き容量を増やすか、別の場所に保存してください。</string>
     <string name="file_write_failed">ファイルを最後まで書けませんでした。保存先のファイルを削除して作り直してください。このデバイスの日記はそのままです。</string>
     <string name="file_reading">ファイルを確認しています</string>
     <string name="file_write_failed_removed">ファイルを最後まで書けなかったため削除しました。このデバイスの日記はそのままです。</string>
     <string name="file_stop_title">ファイルの作成を中止しますか？</string>
-    <string name="file_stop_body">今戻ると作成中のファイルは削除します。このデバイスの日記はそのままです。</string>
+    <string name="file_stop_body">中止すると作成中のファイルは削除されます。このデバイスの日記はそのままです。</string>
     <string name="file_stop_action">中止</string>
-    <string name="file_stopped_notice">ファイルを最後まで作成できませんでした。作成中のファイルは使えません。</string>
+    <string name="file_stopped_notice">バックアップファイルを最後まで作成できませんでした。もう一度作成してください。</string>
+    <string name="file_stopped_left_notice">バックアップファイルを最後まで作成できませんでした。保存先のファイルを削除して作り直してください。</string>
+    <string name="file_saved_notice">バックアップファイルを保存しました</string>
+    <string name="file_failed_notice">バックアップファイルを作成できませんでした</string>
     <string name="file_read_failed">バックアップファイルではないか、一部が壊れています。このデバイスの日記はそのままです。</string>
     <string name="file_read_unreadable">ファイルを最後まで読み込めませんでした。もう一度選んでください。このデバイスの日記はそのままです。</string>
     <string name="file_read_no_space">ファイルの読み込みに必要な空き容量が%1$s足りません。空き容量を増やしてからもう一度お試しください。</string>

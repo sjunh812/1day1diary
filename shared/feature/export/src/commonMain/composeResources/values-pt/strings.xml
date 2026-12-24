@@ -23,6 +23,8 @@
     <string name="export_no_space">Espaço de armazenamento insuficiente. Libere espaço e tente de novo.</string>
     <string name="export_failed">Não foi possível criar o arquivo. Tente novamente mais tarde.</string>
     <string name="export_save_failed">Não foi possível salvar o arquivo. Tente novamente mais tarde.</string>
+    <string name="export_save_failed_left">Não foi possível salvar o arquivo. Exclua o arquivo incompleto no local onde você salvou.</string>
+    <string name="export_save_no_room">Espaço insuficiente no local escolhido. Libere espaço ou escolha outro local.</string>
     <string name="export_share_failed">Não foi possível compartilhar o arquivo. Tente novamente mais tarde.</string>
     <string name="export_file_prefix">1Day1Diary</string>
     <string name="export_sample_place">Parque à beira do rio</string>
@@ -40,6 +42,7 @@
     <string name="export_action_one">Exportar</string>
     <string name="export_done_pdf">Seu PDF está pronto</string>
     <string name="export_done_text">Seu arquivo de texto está pronto</string>
+    <string name="export_see">Ver</string>
     <string name="export_save">Salvar no dispositivo</string>
     <string name="export_saved">Salvo</string>
     <string name="export_share">Compartilhar</string>
@@ -69,6 +72,6 @@
     <string name="export_cover_flowers">Flores do campo</string>
     <string name="export_cover_snow">Neve</string>
     <string name="export_cover_photo">Minha foto</string>
-    <string name="export_cover_done">Concluído</string>
+    <string name="export_cover_done">Concluir</string>
     <string name="export_cover_photo_failed">Não foi possível carregar a foto</string>
 </resources>

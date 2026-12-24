@@ -2,23 +2,26 @@ package org.sjhstudio.diary.feature.backup
 
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -30,13 +33,10 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import okio.Buffer
 import okio.IOException
+import okio.Sink
 import org.sjhstudio.diary.core.data.RestoreRepository
-import org.sjhstudio.diary.core.model.BackupEntry
-import org.sjhstudio.diary.core.model.BackupEntryState
 import org.sjhstudio.diary.core.model.BundleEstimate
-import org.sjhstudio.diary.core.model.RestoreFailure
-import org.sjhstudio.diary.core.model.RestorePreparation
-import org.sjhstudio.diary.core.model.RestorePreview
+import org.sjhstudio.diary.core.platform.SaveTarget
 import org.sjhstudio.diary.core.testing.FakeBadgeRepository
 import org.sjhstudio.diary.core.testing.FakeRestoreRepository
 
@@ -44,6 +44,7 @@ import org.sjhstudio.diary.core.testing.FakeRestoreRepository
 class FileBackupViewModelTest {
     private val restore = FakeRestoreRepository()
     private val store = ViewModelStore()
+    private val work = SupervisorJob()
 
     @BeforeTest
     fun useTestMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -51,11 +52,17 @@ class FileBackupViewModelTest {
     @AfterTest
     fun resetTestMain() {
         store.clear()
+        work.cancel()
         Dispatchers.resetMain()
     }
 
     private fun viewModel(repository: RestoreRepository = restore): FileBackupViewModel {
-        val factory = viewModelFactory { initializer { FileBackupViewModel(repository, FakeBadgeRepository()) } }
+        val writer = FileBackupWriter(repository, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        return viewModel(repository, writer, store)
+    }
+
+    private fun viewModel(repository: RestoreRepository, writer: FileBackupWriter, store: ViewModelStore): FileBackupViewModel {
+        val factory = viewModelFactory { initializer { FileBackupViewModel(repository, writer) } }
         return ViewModelProvider.create(store, factory)[FileBackupViewModel::class]
     }
 
@@ -66,33 +73,47 @@ class FileBackupViewModelTest {
         }
     }
 
-    /** 지운 뒤 메인으로 돌아와 끝나는 일까지 기다림. 덜 끝난 채 메인을 되돌리면 실제 메인으로 감 */
-    private suspend fun waitForWork(scope: Job) = waitUntil { scope.children.none() }
+    /** 지운 뒤 상태를 바꾸는 일까지 기다림 */
+    private suspend fun waitForWork() = waitUntil { work.children.none() }
 
-    private fun written() = Buffer()
+    private var removed = false
+
+    /** 저장 창에서 고른 자리. [empty]가 거짓이면 덮어쓰려고 고른 옛 파일 */
+    private fun place(empty: Boolean = true, delete: () -> Unit = { removed = true }, open: () -> Sink = { Buffer() }) =
+        SaveTarget(open, { empty }, { delete() })
+
+    /** `Dispatchers.Main.immediate`처럼, 화면 스레드에서 시작한 일은 바로 돌고 다른 스레드에서 돌아온 일은 차례를 기다림 */
+    private class ScreenThread : CoroutineDispatcher() {
+        private val waiting = Channel<Runnable>(Channel.UNLIMITED)
+        private var here = false
+
+        override fun isDispatchNeeded(context: CoroutineContext) = !here
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            waiting.trySend(block)
+        }
+
+        /** 화면 스레드에서 [action]을 하고 기다리던 일을 이어 함 */
+        fun run(action: () -> Unit) {
+            here = true
+            action()
+            while (true) (waiting.tryReceive().getOrNull() ?: break).run()
+            here = false
+        }
+    }
 
     @Test
     fun a_finished_file_is_kept() = runTest {
         val viewModel = viewModel()
-        var discarded = false
 
-        viewModel.write({ "a.zip" }, { written() }, { discarded = true })
+        viewModel.write({ "a.zip" }, place())
         waitUntil { viewModel.state.value is FileBackupUi.Saved }
 
-        assertFalse(discarded)
+        assertFalse(removed)
     }
 
     @Test
     fun a_failed_write_resumes_an_interrupted_estimate() = runTest {
-        checkEstimateAfterFailure { it.write({ "a.zip" }, { written() }) }
-    }
-
-    @Test
-    fun a_failed_read_resumes_an_interrupted_estimate() = runTest {
-        checkEstimateAfterFailure { it.read({ Buffer() }) }
-    }
-
-    private suspend fun checkEstimateAfterFailure(start: (FileBackupViewModel) -> Unit) {
         val expected = BundleEstimate(2, 3, 400)
         val repository = object : RestoreRepository by restore {
             var attempts = 0
@@ -104,10 +125,11 @@ class FileBackupViewModelTest {
         }
         restore.bundle.writeFailure = IOException("공간이 없다")
         val viewModel = viewModel(repository)
-        start(viewModel)
-        waitForWork(viewModel.viewModelScope.coroutineContext.job)
 
-        assertTrue(viewModel.state.value is FileBackupUi.WriteFailed || viewModel.state.value is FileBackupUi.ReadFailed)
+        viewModel.write({ "a.zip" }, place())
+        waitUntil { viewModel.estimate.value != null }
+
+        assertTrue(viewModel.state.value is FileBackupUi.WriteFailed)
         assertEquals(expected, viewModel.estimate.value)
     }
 
@@ -115,13 +137,27 @@ class FileBackupViewModelTest {
     fun a_failed_file_is_removed_from_where_it_was_saved() = runTest {
         restore.bundle.writeFailure = IOException("공간이 없다")
         val viewModel = viewModel()
-        var discarded = false
 
-        viewModel.write({ "a.zip" }, { written() }, { discarded = true })
+        viewModel.write({ "a.zip" }, place())
         waitUntil { viewModel.state.value is FileBackupUi.WriteFailed }
 
-        assertTrue(discarded)
-        assertEquals(FileBackupUi.WriteFailed(left = false), viewModel.state.value)
+        assertTrue(removed)
+        assertEquals(FileBackupUi.WriteFailed(UnfinishedFile.REMOVED), viewModel.state.value)
+    }
+
+    /** 열면 덮어쓰려던 예전 백업이 비워짐 */
+    @Test
+    fun an_old_backup_is_kept_and_the_reason_is_told_when_there_is_no_room() = runTest {
+        var opened = false
+        val viewModel = viewModel()
+        val target = SaveTarget({ Buffer().also { opened = true } }, { false }, { removed = true }, { 0 })
+
+        viewModel.write({ "a.zip" }, target)
+        waitUntil { viewModel.state.value is FileBackupUi.WriteFailed }
+
+        assertEquals(FileBackupUi.WriteFailed(UnfinishedFile.NO_ROOM), viewModel.state.value)
+        assertFalse(opened)
+        assertFalse(removed)
     }
 
     @Test
@@ -129,78 +165,192 @@ class FileBackupViewModelTest {
         restore.bundle.writeFailure = IOException("공간이 없다")
         val viewModel = viewModel()
 
-        viewModel.write({ "a.zip" }, { written() }, { throw IOException("지울 수 없다") })
+        viewModel.write({ "a.zip" }, place(delete = { throw IOException("지울 수 없다") }))
         waitUntil { viewModel.state.value is FileBackupUi.WriteFailed }
 
-        assertEquals(FileBackupUi.WriteFailed(left = true), viewModel.state.value)
+        assertEquals(FileBackupUi.WriteFailed(UnfinishedFile.LEFT), viewModel.state.value)
     }
 
     @Test
-    fun stopping_removes_the_file_and_forgets_it() = runTest {
+    fun stopping_removes_the_file() = runTest {
         restore.bundle.holdWrite = true
         val viewModel = viewModel()
-        val work = viewModel.viewModelScope.coroutineContext.job
-        var discarded = false
-        viewModel.write({ "a.zip" }, { written() }, { discarded = true })
+        viewModel.write({ "a.zip" }, place())
         waitUntil { restore.bundle.writing }
 
         viewModel.stop()
 
-        waitUntil { discarded }
-        waitForWork(work)
+        waitUntil { removed }
+        waitForWork()
         assertEquals(FileBackupUi.Idle, viewModel.state.value)
-        assertEquals(1, restore.bundle.bundleForgets)
     }
 
+    /** 넓은 화면에서 탭이나 다른 설정 줄을 누르면 묻지 않고 화면이 사라짐 */
     @Test
-    fun leaving_by_another_way_removes_the_file_too() = runTest {
+    fun leaving_by_another_way_keeps_writing() = runTest {
         restore.bundle.holdWrite = true
-        val viewModel = viewModel()
-        val work = viewModel.viewModelScope.coroutineContext.job
-        var discarded = false
-        viewModel.write({ "a.zip" }, { written() }, { discarded = true })
+        restore.bundle.bundleBytes = 5
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        val first = ViewModelStore()
+        viewModel(restore, writer, first).write({ "a.zip" }, place())
         waitUntil { restore.bundle.writing }
+
+        first.clear()
+        val again = viewModel(restore, writer, store)
+        assertTrue(again.state.value is FileBackupUi.Writing)
+        restore.bundle.finishWrite()
+        waitUntil { again.state.value == FileBackupUi.Saved("a.zip", 5) }
+        waitForWork()
+
+        assertFalse(removed)
+        writer.news.see()
+        store.clear()
+        assertEquals(FileBackupUi.Idle, writer.state.value)
+    }
+
+    /** 만드는 동안에는 다시 세지 않으므로 처음 센 크기를 이어 보임 */
+    @Test
+    fun coming_back_while_writing_shows_the_same_estimate() = runTest {
+        val expected = BundleEstimate(2, 3, 400)
+        val repository = object : RestoreRepository by restore {
+            override suspend fun bundleEstimate() = expected
+        }
+        restore.bundle.holdWrite = true
+        val writer = FileBackupWriter(repository, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        val first = ViewModelStore()
+        val before = viewModel(repository, writer, first)
+        waitUntil { before.estimate.value != null }
+        before.write({ "a.zip" }, place())
+        waitUntil { restore.bundle.writing }
+
+        first.clear()
+
+        assertEquals(expected, viewModel(repository, writer, store).estimate.value)
+    }
+
+    /** 화면이 사라지는 사이 끝난 결과는 토스트의 보기로 다시 열 수 있어야 함 */
+    @Test
+    fun a_result_that_was_not_seen_stays_after_leaving() = runTest {
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        viewModel(restore, writer, store).write({ "a.zip" }, place())
+        waitUntil { writer.state.value is FileBackupUi.Saved }
 
         store.clear()
 
-        waitUntil { discarded }
-        waitForWork(work)
-        assertEquals(0, restore.bundle.bundleForgets)
+        assertTrue(writer.state.value is FileBackupUi.Saved)
     }
 
-    /** 확인이 끝나면 미리보기로 가라는 이벤트. 콜백을 쥐지 않아 화면이 다시 만들어져도 받음 */
+    /** 멈춘 뒤 지우지 못한 파일은 사용자가 지워야 함 */
     @Test
-    fun a_checked_file_announces_ready() = runTest {
-        val entry = BackupEntry("f", "d", "기기", "android", Instant.fromEpochSeconds(0), 1, 0, 0, "2.0.0", BackupEntryState.Ready)
-        restore.preparation = RestorePreparation.Ready(entry, RestorePreview(1, 0, 0, 0, 0, 0, 0, false, 1_000))
+    fun a_stopped_file_that_cannot_be_removed_is_told() = runTest {
+        restore.bundle.holdWrite = true
         val viewModel = viewModel()
-        var ready = 0
-        val collecting = backgroundScope.launch(Dispatchers.Default) { viewModel.ready.collect { ready++ } }
+        viewModel.write({ "a.zip" }, place(delete = { throw IOException("지울 수 없다") }))
+        waitUntil { restore.bundle.writing }
 
-        viewModel.read({ Buffer() })
-        waitUntil { ready == 1 }
+        viewModel.stop()
+        waitUntil { viewModel.state.value !is FileBackupUi.Writing }
 
-        assertEquals(FileBackupUi.Idle, viewModel.state.value)
-        collecting.cancel()
+        assertEquals(FileBackupUi.WriteFailed(UnfinishedFile.LEFT), viewModel.state.value)
     }
 
+    /** 이미 다 쓴 파일을 지우면 온전한 백업을 잃음 */
     @Test
-    fun a_lack_of_space_reaches_the_screen_with_the_number() = runTest {
-        restore.preparation = RestorePreparation.Failed(RestoreFailure.NO_SPACE, 5_000)
+    fun stopping_right_after_the_last_byte_keeps_the_file_and_tells() = runTest {
+        restore.bundle.bundleBytes = 5
+        val screen = ScreenThread()
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + screen))
+        val viewModel = viewModel(restore, writer, store)
+        screen.run { viewModel.write({ "a.zip" }, place()) }
+        // 파일은 다 썼지만 결과를 받을 차례가 아직 오지 않음
+        withContext(Dispatchers.Default) { delay(100) }
+
+        screen.run { viewModel.stop() }
+        waitUntil {
+            screen.run {}
+            viewModel.state.value == FileBackupUi.Saved("a.zip", 5)
+        }
+
+        assertFalse(removed)
+        assertNotNull(writer.news.arrival.value)
+    }
+
+    /** 합치기 기준값을 적는 사이에 멈춘 때 */
+    @Test
+    fun stopping_after_the_file_is_saved_keeps_it() = runTest {
+        restore.bundle.bundleBytes = 5
+        restore.bundle.holdAfterSaved = true
+        val viewModel = viewModel()
+        viewModel.write({ "a.zip" }, place())
+        waitUntil { restore.bundle.writing }
+
+        viewModel.stop()
+        waitUntil { viewModel.state.value == FileBackupUi.Saved("a.zip", 5) }
+
+        assertFalse(removed)
+    }
+
+    /** 새 파일을 쓰기도 전에 실패했는데 덮어쓰려던 옛 백업까지 지우면 백업이 하나도 남지 않음 */
+    @Test
+    fun an_old_backup_picked_to_replace_stays_when_writing_never_starts() = runTest {
+        restore.bundle.prepareFailure = IOException("공간이 없다")
         val viewModel = viewModel()
 
-        viewModel.read({ Buffer() }, { 1_234L })
-        waitUntil { viewModel.state.value != FileBackupUi.Reading }
+        viewModel.write({ "a.zip" }, place(empty = false))
+        waitUntil { viewModel.state.value is FileBackupUi.WriteFailed }
 
-        assertEquals(1_234L, restore.preparedFileSize)
-        assertEquals(FileBackupUi.ReadFailed(RestoreFailure.NO_SPACE, 5_000), viewModel.state.value)
+        assertFalse(removed)
+        assertEquals(FileBackupUi.WriteFailed(UnfinishedFile.NOT_STARTED), viewModel.state.value)
+    }
+
+    /** 저장 창이 만들어 둔 빈 파일은 남기지 않음 */
+    @Test
+    fun the_empty_file_made_by_the_picker_is_removed_when_writing_never_starts() = runTest {
+        restore.bundle.prepareFailure = IOException("공간이 없다")
+        val viewModel = viewModel()
+
+        viewModel.write({ "a.zip" }, place())
+        waitUntil { viewModel.state.value is FileBackupUi.WriteFailed }
+
+        assertTrue(removed)
+    }
+
+    /** 저장 앱이 파일 이름을 주지 않아도 멈춤은 바로 끝나야 함 */
+    @Test
+    fun stopping_does_not_wait_for_a_slow_name() = runTest {
+        restore.bundle.holdWrite = true
+        val viewModel = viewModel()
+        val answer = CompletableDeferred<String>()
+        viewModel.write({ runBlocking { answer.await() } }, place())
+        waitUntil { restore.bundle.writing }
+
+        viewModel.stop()
+        waitUntil { viewModel.state.value == FileBackupUi.Idle }
+
+        answer.complete("a.zip")
+    }
+
+    /** 멈추기를 누르는 사이 다 만든 파일은 지워지지 않으니 결과도 남아야 함 */
+    @Test
+    fun a_file_finished_just_before_stopping_is_still_told() = runTest {
+        restore.bundle.bundleBytes = 5
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        val viewModel = viewModel(restore, writer, store)
+        viewModel.write({ "a.zip" }, place())
+        waitUntil { viewModel.state.value == FileBackupUi.Saved("a.zip", 5) }
+
+        viewModel.stop()
+        waitForWork()
+
+        assertEquals(FileBackupUi.Saved("a.zip", 5), viewModel.state.value)
+        assertNotNull(writer.news.arrival.value)
     }
 
     @Test
     fun the_backup_is_done_even_if_the_provider_cannot_return_a_name() = runTest {
         restore.bundle.bundleBytes = 5
         val viewModel = viewModel()
-        viewModel.write({ throw IOException("이름을 읽을 수 없음") }, { written() })
+        viewModel.write({ throw IOException("이름을 읽을 수 없음") }, place())
         waitUntil { viewModel.state.value is FileBackupUi.Saved }
         assertEquals(FileBackupUi.Saved("", 5), viewModel.state.value)
     }
@@ -211,7 +361,7 @@ class FileBackupViewModelTest {
         val viewModel = viewModel()
         val answer = CompletableDeferred<String>()
 
-        viewModel.write({ runBlocking { answer.await() } }, { written() })
+        viewModel.write({ runBlocking { answer.await() } }, place())
         waitUntil { viewModel.state.value == FileBackupUi.Saved("", 5) }
         answer.complete("a.zip")
 
@@ -230,14 +380,14 @@ class FileBackupViewModelTest {
 
         viewModel.write(
             { "a.zip".also { named.complete(Unit) } },
-            {
+            place {
                 // 큰 파일을 쓰는 동안 이름 읽기가 끝난 때
                 runBlocking { withTimeoutOrNull(1_000) { named.await() } }
                 runBlocking { delay(100) }
-                written()
+                Buffer()
             }
         )
-        waitUntil { viewModel.state.value is FileBackupUi.Saved && viewModel.viewModelScope.coroutineContext.job.children.none() }
+        waitUntil { viewModel.state.value is FileBackupUi.Saved && work.children.none() }
         watching.cancel()
 
         assertEquals(listOf("a.zip"), shown.map { it.name })
@@ -248,9 +398,9 @@ class FileBackupViewModelTest {
     fun the_saved_size_is_what_was_written() = runTest {
         restore.bundle.bundleBytes = 4_321
         val viewModel = viewModel()
-        val target = written()
+        val target = Buffer()
 
-        viewModel.write({ "a.zip" }, { target }, {})
+        viewModel.write({ "a.zip" }, place { target })
         waitUntil { viewModel.state.value == FileBackupUi.Saved("a.zip", 4_321) }
 
         assertEquals(FileBackupUi.Saved("a.zip", 4_321), viewModel.state.value)
@@ -262,34 +412,9 @@ class FileBackupViewModelTest {
     fun a_place_that_cannot_be_opened_fails_without_a_file_left() = runTest {
         val viewModel = viewModel()
 
-        viewModel.write({ "a.zip" }, { throw IOException("열 수 없다") }, {})
+        viewModel.write({ "a.zip" }, place { throw IOException("열 수 없다") })
         waitUntil { viewModel.state.value is FileBackupUi.WriteFailed }
 
-        assertEquals(FileBackupUi.WriteFailed(left = false), viewModel.state.value)
-    }
-
-    /** 고른 파일을 열지 못하면 파일이 틀렸다고 하지 않고 받지 못했다고 알림 */
-    @Test
-    fun a_picked_file_that_cannot_be_opened_is_not_called_a_wrong_file() = runTest {
-        val viewModel = viewModel()
-
-        viewModel.read({ throw IOException("열 수 없다") })
-        waitUntil { viewModel.state.value != FileBackupUi.Reading }
-
-        assertEquals(FileBackupUi.ReadFailed(RestoreFailure.OTHER), viewModel.state.value)
-    }
-
-    /** 크기를 묻다 실패해도 읽기는 이어 감 */
-    @Test
-    fun an_unknown_size_still_reads_the_file() = runTest {
-        restore.preparation = RestorePreparation.Failed(RestoreFailure.NO_SPACE, 5_000)
-        val viewModel = viewModel()
-
-        viewModel.read({ Buffer() }, { throw IOException("크기를 모른다") })
-        waitUntil { viewModel.state.value != FileBackupUi.Reading }
-
-        // 저장소까지 가서 공간 답을 받음
-        assertEquals(FileBackupUi.ReadFailed(RestoreFailure.NO_SPACE, 5_000), viewModel.state.value)
-        assertEquals(null, restore.preparedFileSize)
+        assertEquals(FileBackupUi.WriteFailed(UnfinishedFile.NOT_STARTED), viewModel.state.value)
     }
 }

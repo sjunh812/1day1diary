@@ -176,6 +176,7 @@
     <string name="backup_alert_offline">目前沒有網路連線，連線後會繼續備份。</string>
     <string name="backup_alert_other">請開啟 App 查看備份狀態。</string>
     <string name="backup_channel">備份</string>
+    <string name="backup_progress_channel">備份與還原進度</string>
     <string name="backup_nudge_entries_photos">%1$s和%2$s只存在這部裝置上</string>
     <plurals name="backup_nudge_entries"><item quantity="other">%1$s篇日記只存在這部裝置上</item></plurals>
     <string name="backup_nudge_body">備份到 Google 雲端硬碟，換裝置也不怕遺失。</string>
@@ -219,13 +220,18 @@
     <string name="file_restore_body">選擇備份檔案，與日記合併。</string>
     <string name="file_action">建立檔案</string>
     <string name="file_writing">正在建立檔案</string>
-    <string name="file_write_failed">無法完成檔案。請到儲存位置刪除檔案後重新建立。這部裝置上的內容都沒有變更。</string>
+    <string name="file_create_failed">無法建立檔案。這部裝置上的日記沒有變更。</string>
+    <string name="file_create_no_room">儲存位置的空間不足。請釋放一些空間，或儲存到其他位置。</string>
+    <string name="file_write_failed">無法完成檔案。請到儲存位置刪除檔案後重新建立。這部裝置上的日記沒有變更。</string>
     <string name="file_reading">正在檢查檔案</string>
-    <string name="file_write_failed_removed">無法完成檔案，因此已將它刪除。這部裝置上的內容都沒有變更。</string>
+    <string name="file_write_failed_removed">無法完成檔案，因此已將它刪除。這部裝置上的日記沒有變更。</string>
     <string name="file_stop_title">要停止建立檔案嗎？</string>
-    <string name="file_stop_body">現在離開的話，未完成的檔案會被刪除。這部裝置上的內容不會變更。</string>
+    <string name="file_stop_body">現在停止的話，未完成的檔案會被刪除。這部裝置上的日記不會變更。</string>
     <string name="file_stop_action">停止</string>
-    <string name="file_stopped_notice">備份檔案沒有完成，因此無法使用。</string>
+    <string name="file_stopped_notice">備份檔案沒有完成。請重新建立。</string>
+    <string name="file_stopped_left_notice">備份檔案沒有完成。請到儲存位置刪除檔案後重新建立。</string>
+    <string name="file_saved_notice">已儲存備份檔案</string>
+    <string name="file_failed_notice">無法建立備份檔案</string>
     <string name="file_read_failed">這不是備份檔案，或有部分已損壞。這部裝置上的內容都沒有變更。</string>
     <string name="file_read_unreadable">無法讀取完整的檔案，請重新選擇。這部裝置上的內容都沒有變更。</string>
     <string name="file_read_no_space">空間不足，無法開啟這個檔案。請釋放%1$s空間後再試一次。</string>

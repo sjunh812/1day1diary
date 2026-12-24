@@ -1,36 +1,34 @@
 package org.sjhstudio.diary.core.migration
 
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.util.zip.ZipInputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import okio.Buffer
+import okio.FileSystem
+import okio.ForwardingFileSystem
+import okio.IOException
+import okio.Path
+import okio.Source
+import org.sjhstudio.diary.core.platform.SaveTarget
 
 // 원본 내보내기. 사본이 없어도 빈 묶음을 내보냈다고 하면 안 됨
 class OriginalExporterTest {
-    private fun paths(dir: TempDir) = MigrationPaths(
-        legacy =
-            LegacyFiles(
-                noteDb = dir.root / "databases" / "note.db",
-                prefXml = dir.root / "shared_prefs" / "pref.xml",
-                pref2Xml = dir.root / "shared_prefs" / "pref2.xml"
-            ),
-        snapshotDir = dir.root / "files" / "legacy-snapshot",
-        migrationDir = dir.root / "files" / "migration",
-        mediaDir = dir.root / "files" / "media",
-        databasePath = dir.root / "databases" / "diary.db"
-    )
-
     private val pref = "<map>\n    <string name=\"password\">1234</string>\n    <int name=\"font_key\" value=\"1\" />\n</map>\n"
 
-    private fun export(dir: TempDir): Map<String, String> {
-        val out = ByteArrayOutputStream()
-        OriginalExporter(dir.fs, paths(dir)).write(out, "readme")
+    private var opened = false
+
+    private var complete = false
+
+    private fun export(dir: TempDir, files: FileSystem = dir.fs): Map<String, String> {
+        val out = Buffer()
+        val target = SaveTarget({ out.also { opened = true } }, { true }, {})
+        complete = runBlocking { OriginalExporter(files, paths(dir)).write(target, "readme") }
         val entries = LinkedHashMap<String, String>()
-        ZipInputStream(ByteArrayInputStream(out.toByteArray())).use { zip ->
+        ZipInputStream(out.inputStream()).use { zip ->
             generateSequence { zip.nextEntry }.forEach { entries[it.name] = zip.readBytes().decodeToString() }
         }
         return entries
@@ -77,6 +75,103 @@ class OriginalExporterTest {
     fun nothingToPackFails() {
         TempDir().use { dir ->
             assertFailsWith<IllegalStateException> { export(dir) }
+            assertFalse(opened)
+        }
+    }
+
+    @Test
+    fun onlyMovedPhotosArePacked() {
+        TempDir().use { dir ->
+            dir.write("files/legacy-snapshot/note.db", "사본")
+            dir.write("files/media/a.jpg", "옮긴 사진")
+            dir.write("files/media/b.jpg", "새로 붙인 사진")
+            PhotoRecordFile(dir.fs, paths(dir)).write(listOf(PhotoRecord("/old/a.jpg", sha256 = "a", size = 1)))
+
+            val entries = export(dir)
+
+            assertEquals("옮긴 사진", entries["media/a.jpg"])
+            assertFalse("media/b.jpg" in entries)
+            assertTrue(complete)
+        }
+    }
+
+    /** 어느 것이 옮긴 사진인지 모르면 모두 담음. 목록 때문에 일기까지 못 꺼내면 안 됨 */
+    @Test
+    fun aBrokenPhotoListPacksEveryPhoto() {
+        TempDir().use { dir ->
+            dir.write("files/legacy-snapshot/note.db", "사본")
+            dir.write("files/media/a.jpg", "사진")
+            dir.write("files/legacy-snapshot/photos.json", "{")
+
+            val entries = export(dir)
+
+            assertEquals("사본", entries["legacy-snapshot/note.db"])
+            assertEquals("사진", entries["media/a.jpg"])
+            assertTrue(complete)
+        }
+    }
+
+    @Test
+    fun anUnreadablePhotoIsLeftOutAndTold() {
+        TempDir().use { dir ->
+            dir.write("files/legacy-snapshot/note.db", "사본")
+            dir.write("files/media/a.jpg", "사진")
+            dir.write("files/media/b.jpg", "읽을 수 없는 사진")
+            dir.write("files/legacy-snapshot/photos.json", "{")
+
+            val entries = export(dir, dir.without("media/b.jpg"))
+
+            assertEquals("사본", entries["legacy-snapshot/note.db"])
+            assertEquals("사진", entries["media/a.jpg"])
+            assertFalse("media/b.jpg" in entries)
+            assertFalse(complete)
+        }
+    }
+
+    /** 자리를 연 뒤에 실패하면 덮어쓰려던 예전 묶음을 잃으므로 열기 전에 실패해야 함 */
+    @Test
+    fun theOriginalFillsInForAnUnreadableCopyOrItFailsBeforeOpening() {
+        TempDir().use { dir ->
+            dir.write("files/legacy-snapshot/note.db", "사본")
+            dir.write("shared_prefs/pref2.xml", "<map />")
+            val broken = dir.without("legacy-snapshot/note.db")
+
+            assertFailsWith<IllegalStateException> { export(dir, broken) }
+            assertFalse(opened)
+
+            dir.write("databases/note.db", "원본")
+            assertEquals("원본", export(dir, broken)["legacy-snapshot/note.db"])
+            assertTrue(complete)
+        }
+    }
+
+    /** 열면 덮어쓰려던 예전 묶음이 비워짐 */
+    @Test
+    fun noRoomFailsBeforeOpening() {
+        TempDir().use { dir ->
+            dir.write("databases/note.db", "db")
+            val target = SaveTarget({ error("열지 않음") }, { false }, {}, { 1 })
+
+            assertFailsWith<IOException> { runBlocking { OriginalExporter(dir.fs, paths(dir)).write(target, "readme") } }
+
+            assertTrue(target.noRoom)
+            assertFalse(target.opened)
+        }
+    }
+
+    @Test
+    fun anUnreadablePhotoListIsLeftOutAndEveryPhotoIsPacked() {
+        TempDir().use { dir ->
+            dir.write("files/legacy-snapshot/note.db", "사본")
+            dir.write("files/legacy-snapshot/photos.json", "[]")
+            dir.write("files/media/a.jpg", "사진")
+
+            val entries = export(dir, dir.without("photos.json"))
+
+            assertEquals("사본", entries["legacy-snapshot/note.db"])
+            assertEquals("사진", entries["media/a.jpg"])
+            assertFalse("legacy-snapshot/photos.json" in entries)
+            assertFalse(complete)
         }
     }
 
@@ -92,3 +187,21 @@ class OriginalExporterTest {
         }
     }
 }
+
+/** [path]만 읽을 수 없는 기기 */
+private fun TempDir.without(path: String) = object : ForwardingFileSystem(fs) {
+    override fun source(file: Path): Source = if (file.toString().endsWith(path)) throw IOException("읽을 수 없음") else super.source(file)
+}
+
+private fun paths(dir: TempDir) = MigrationPaths(
+    legacy =
+        LegacyFiles(
+            noteDb = dir.root / "databases" / "note.db",
+            prefXml = dir.root / "shared_prefs" / "pref.xml",
+            pref2Xml = dir.root / "shared_prefs" / "pref2.xml"
+        ),
+    snapshotDir = dir.root / "files" / "legacy-snapshot",
+    migrationDir = dir.root / "files" / "migration",
+    mediaDir = dir.root / "files" / "media",
+    databasePath = dir.root / "databases" / "diary.db"
+)

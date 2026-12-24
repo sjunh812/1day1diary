@@ -31,7 +31,6 @@ import okio.FileSystem
 import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
-import okio.Sink
 import okio.Source
 import okio.buffer
 import okio.openZip
@@ -46,6 +45,7 @@ import org.sjhstudio.diary.core.model.BackupEntry
 import org.sjhstudio.diary.core.model.BackupEntryState
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BundleEstimate
+import org.sjhstudio.diary.core.model.BundleStep
 import org.sjhstudio.diary.core.model.PLATFORM_LEGACY
 import org.sjhstudio.diary.core.model.PhotoProgress
 import org.sjhstudio.diary.core.model.PhotoRun
@@ -66,6 +66,7 @@ import org.sjhstudio.diary.core.platform.ErrorReporter
 import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.NetworkState
 import org.sjhstudio.diary.core.platform.NoBackupScheduler
+import org.sjhstudio.diary.core.platform.SaveTarget
 
 abstract class BackupFilesController internal constructor(
     protected val catalog: Lazy<RestoreCatalog>,
@@ -92,35 +93,26 @@ abstract class BackupFilesController internal constructor(
         private set
 
     /**
-     * 쓰기 전에 표시를 남겨 둠
-     * 앱이 꺼지면 지울 기회가 없어 다음에 멈췄음을 알 수 있음
-     * 쓰다 실패하면 화면이 알리니 표시를 지움
-     * 멈추라고 해서 끝났으면 사용자가 멈춘 것인지 화면이 정함
      * 앱을 나가도 이어 쓰게 시간을 받아 둠
+     * 쓰다 만 파일을 지운 뒤에 시간과 표시를 돌려줌. 먼저 돌려주면 지우기 전에 앱이 꺼질 수 있음
      */
-    override suspend fun writeBundle(open: () -> Sink, onProgress: (done: Int, total: Int) -> Unit): Unit = gate.longWork.holding {
-        store.update { it.copy(bundleWriting = true) }
+    override suspend fun writeBundle(target: SaveTarget, onProgress: (done: Int, total: Int) -> Unit): Unit = gate.longWork.holding {
         bundleBeingWritten = true
-        var stopped = false
         try {
-            exporter.value.write(open, onProgress)
-        } catch (error: CancellationException) {
-            stopped = true
-            throw error
+            exporter.value.write(target, onProgress)
         } finally {
+            target.discard()
+            withContext(NonCancellable) { quietly { store.update { it.copy(bundleStep = null) } } }
             bundleBeingWritten = false
-            if (!stopped) withContext(NonCancellable) { store.update { it.copy(bundleWriting = false) } }
         }
     }
 
-    override suspend fun takeStoppedBundle(): Boolean {
-        if (bundleBeingWritten || !store.current().bundleWriting) return false
-        store.update { it.copy(bundleWriting = false) }
-        return true
-    }
-
-    override fun forgetStoppedBundle() {
-        scope.launch { store.update { it.copy(bundleWriting = false) } }
+    override suspend fun takeStoppedBundle(): BundleStep? {
+        val step = store.current().bundleStep
+        // 읽은 뒤에 봄. 먼저 보면 그 사이 시작한 만들기를 멈춘 것으로 앎
+        if (step == null || bundleBeingWritten) return null
+        store.update { it.copy(bundleStep = null) }
+        return step
     }
 }
 
@@ -236,7 +228,7 @@ class RestoreController(
             if (kind == BackupFailure.AUTH) failures.record(connected, BackupFailure.AUTH)
             // 인터넷 끊김은 고칠 것이 없어 남기지 않음. 메시지는 버리고 종류와 응답 코드만
             if (kind != BackupFailure.OFFLINE) {
-                // 드라이브·입출력 예외만 정한 이름. 나머지는 클래스 이름 그대로(출시 빌드의 앱 예외는 난독화된 이름)
+                // 드라이브·입출력 예외만 정한 이름. 나머지는 클래스 이름 그대로
                 val source =
                     when (error) {
                         is DriveException -> "drive"

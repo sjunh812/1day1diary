@@ -208,6 +208,7 @@ import org.sjhstudio.diary.feature.backup.BackupNudgeCard
 import org.sjhstudio.diary.feature.backup.BackupSkipNotice
 import org.sjhstudio.diary.feature.backup.BackupStatusLine
 import org.sjhstudio.diary.feature.backup.BundleStoppedNotice
+import org.sjhstudio.diary.feature.backup.FileBackupNotice
 import org.sjhstudio.diary.feature.backup.RestoreResultNotice
 import org.sjhstudio.diary.feature.badge.BadgeChipArtWarmup
 import org.sjhstudio.diary.feature.badge.BadgeChipRoute
@@ -218,6 +219,7 @@ import org.sjhstudio.diary.feature.badge.BadgeToasts
 import org.sjhstudio.diary.feature.badge.BadgesRoute
 import org.sjhstudio.diary.feature.badge.freshBadgeLabel
 import org.sjhstudio.diary.feature.calendar.CalendarRoute
+import org.sjhstudio.diary.feature.export.ExportNotice
 import org.sjhstudio.diary.feature.export.ExportRoute
 import org.sjhstudio.diary.feature.home.EntryDetailRoute
 import org.sjhstudio.diary.feature.home.HomeRoute
@@ -226,6 +228,7 @@ import org.sjhstudio.diary.feature.home.StreakShareRoute
 import org.sjhstudio.diary.feature.home.StreakSheetRoute
 import org.sjhstudio.diary.feature.insight.AdvancedStatsRoute
 import org.sjhstudio.diary.feature.insight.InsightRoute
+import org.sjhstudio.diary.feature.migration.OriginalExportNotice
 import org.sjhstudio.diary.feature.plus.AdFreeSheet
 import org.sjhstudio.diary.feature.search.SearchRoute
 import org.sjhstudio.diary.feature.settings.FontReplacedNotice
@@ -279,6 +282,9 @@ fun AppScaffold(
     FontReplacedNotice(toast, quiet = fullScreen) { nav.openInTab(SettingsKey, FontSettingsKey) }
     // 파일 불러오기는 일기를 지우지 않으니 다른 탭에 쌓인 화면(쓰던 일기 포함)을 비울 까닭 없음
     BundleStoppedNotice(toast, quiet = fullScreen) { nav.openInTab(SettingsKey, FileBackupKey) }
+    FileBackupNotice(toast, onResultScreen = nav.top is FileBackupKey, quiet = fullScreen) { nav.openInTab(SettingsKey, FileBackupKey) }
+    ExportNotice(toast, onResultScreen = nav.top is ExportKey, quiet = fullScreen) { nav.openInTab(SettingsKey, ExportKey) }
+    OriginalExportNotice(toast, quiet = fullScreen)
     BackupSkipNotice(toast)
     // 복원 중에 화면을 떠나도 결과를 다시 열 수 있게
     RestoreResultNotice(toast, onResultScreen = nav.top is RestoreProgressKey, quiet = fullScreen) {

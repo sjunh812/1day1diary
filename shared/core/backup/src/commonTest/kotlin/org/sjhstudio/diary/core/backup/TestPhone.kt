@@ -149,7 +149,7 @@ internal class TestPhone(
             lazy { catalog(api) }, lazy { planner(api, files) }, applier, lazy { fetcher(photos, files) },
             lazy { LegacyBackupImporter(db, api, { _, _, _ -> null }, fs, work, clock, { zone }) },
             lazy { rollback },
-            lazy { exporter() },
+            lazy { exporter(files) },
             lazy { db },
             store, network, files, work,
             { settings ->
@@ -206,7 +206,7 @@ internal class TestPhone(
 
     fun driveFiles(kind: String) = drive.visible.filter { it.props[DriveLayout.KEY_KIND] == kind }
 
-    suspend fun exportTo(zip: Path) = exporter().write({ fs.sink(zip) })
+    suspend fun exportTo(zip: Path) = exporter().write(fs.target(zip))
 
     companion object {
         fun entry(

@@ -97,6 +97,7 @@ import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.platform.TelemetrySink
 import org.sjhstudio.diary.core.ui.AndroidFontWarmup
 import org.sjhstudio.diary.core.ui.FontWarmup
+import org.sjhstudio.diary.feature.migration.OriginalExportWriter
 
 @OptIn(ExperimentalUuidApi::class)
 internal actual val platformModule: Module =
@@ -168,6 +169,7 @@ internal actual val platformModule: Module =
         // 보기 화면마다 새로. 한 번 읽은 사진 목록이 다음 보기까지 남지 않음
         factory<LegacyArchive> { SnapshotLegacyArchive(FileSystem.SYSTEM, get(), Clock.System, TimeZone.currentSystemDefault()) }
         single { OriginalExporter(FileSystem.SYSTEM, get()) }
+        single { OriginalExportWriter(get(), get(), get(APP_UI_SCOPE)) }
         // 복구 문의 묶음
         // 삭제 시점은 SupportFiles가 정함
         single {

@@ -3,17 +3,15 @@ package org.sjhstudio.diary.core.data
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
-import okio.Buffer
-import okio.Sink
 import okio.Source
 import okio.use
 import org.sjhstudio.diary.core.model.BackupEntry
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BundleEstimate
+import org.sjhstudio.diary.core.model.BundleStep
 import org.sjhstudio.diary.core.model.PhotoProgress
 import org.sjhstudio.diary.core.model.PhotoRun
 import org.sjhstudio.diary.core.model.RESTORE_FROM_FILE
@@ -24,75 +22,38 @@ import org.sjhstudio.diary.core.model.RollbackInfo
 import org.sjhstudio.diary.core.model.RollbackRun
 import org.sjhstudio.diary.core.model.WaitingPhotos
 import org.sjhstudio.diary.core.model.orElseOnFailure
+import org.sjhstudio.diary.core.platform.SaveTarget
 
 /** 묶음 파일 만들기 */
 interface BundleFiles {
     /** 파일로 만들면 담길 수와 어림 크기 */
     suspend fun bundleEstimate(): BundleEstimate
 
-    /**
-     * 일기와 사진을 zip 하나로 [open]에 스트리밍으로 씀
-     * 닫기까지 끝나야 다 쓴 것으로 봄
-     */
-    suspend fun writeBundle(open: () -> Sink, onProgress: (done: Int, total: Int) -> Unit)
+    /** 일기와 사진을 zip 하나로 [target]에 스트리밍으로 씀 */
+    suspend fun writeBundle(target: SaveTarget, onProgress: (done: Int, total: Int) -> Unit)
 
     /**
-     * 앱이 꺼져 끝나지 못한 묶음 파일 만들기가 있으면 한 번 true
-     * 지금 만드는 중이면 false
+     * 앱이 꺼져 끝나지 못한 묶음 파일 만들기가 있으면 멈춘 곳을 한 번 돌려줌
+     * 없거나 지금 만드는 중이면 null
      */
-    suspend fun takeStoppedBundle(): Boolean
-
-    /** 사용자가 파일 만들기를 멈춤. 다음에 알릴 일이 아님 */
-    fun forgetStoppedBundle()
+    suspend fun takeStoppedBundle(): BundleStep?
 
     /**
-     * 사용자가 고른 자리에 묶음 파일을 만듦
-     * [open]으로 열고, 다 쓰면 닫음
-     * 끝까지 쓰지 못하면 [discard]로 지움
-     * 쓰다 만 파일이 완성본 이름으로 남으면 나중에 그 파일로 복원을 시도하게 됨
-     * 멈추라고 해서 끝나도 지우고, 멈춤을 그대로 알림
+     * 사용자가 고른 자리에 묶음 파일을 만듦. 결과는 [target]에 남음
+     * 쓰다 만 파일이 완성본 이름으로 남으면 나중에 그 파일로 복원을 시도하게 되므로 지움
+     * 다 쓴 뒤의 곁일(합치기 기준값, 임시 폴더)이 실패하거나 그사이 멈추라고 해도 저장한 것
      */
-    suspend fun saveBundle(open: () -> Sink, discard: suspend () -> Unit, onProgress: (done: Int, total: Int) -> Unit): BundleSave =
-        withContext(Dispatchers.IO) {
-            try {
-                var counted: CountingSink? = null
-                writeBundle({ CountingSink(open()).also { counted = it } }, onProgress)
-                BundleSave.Saved(checkNotNull(counted).written)
-            } catch (error: CancellationException) {
-                withContext(NonCancellable) { removed(discard) }
-                throw error
-            } catch (_: Exception) {
-                BundleSave.Failed(left = !removed(discard))
-            }
+    suspend fun saveBundle(target: SaveTarget, onProgress: (done: Int, total: Int) -> Unit) {
+        try {
+            withContext(Dispatchers.IO) { writeBundle(target, onProgress) }
+        } catch (error: CancellationException) {
+            if (!target.saved) throw error
+        } catch (_: Exception) {
+            // 저장했는지는 [target]이 앎
+        } finally {
+            // 시작도 못 하고 멈추면 저장 창이 만든 빈 파일이 남음
+            target.discard()
         }
-}
-
-/** 파일 만들기의 끝 */
-sealed interface BundleSave {
-    /** [bytes]는 어림값이 아니라 실제로 쓴 크기 */
-    data class Saved(val bytes: Long) : BundleSave
-
-    /** [left]면 쓰다 만 파일을 지우지 못함. 사용자가 지워야 함 */
-    data class Failed(val left: Boolean) : BundleSave
-}
-
-private suspend fun removed(discard: suspend () -> Unit): Boolean = try {
-    discard()
-    true
-} catch (error: CancellationException) {
-    throw error
-} catch (_: Exception) {
-    false
-}
-
-/** 실제로 쓴 크기 계산 */
-private class CountingSink(private val delegate: Sink) : Sink by delegate {
-    var written = 0L
-        private set
-
-    override fun write(source: Buffer, byteCount: Long) {
-        delegate.write(source, byteCount)
-        written += byteCount
     }
 }
 

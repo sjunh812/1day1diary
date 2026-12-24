@@ -21,9 +21,9 @@ import okio.FileSystem
 import okio.IOException
 import okio.Path
 import okio.SYSTEM
-import okio.blackholeSink
 import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.platform.LongWork
+import org.sjhstudio.diary.core.platform.SaveTarget
 import org.sjhstudio.diary.core.testing.FakeDrive
 
 /** iOS가 시스템 시간을 받아 두는 기준. 백업·복원·파일 일이 도는 동안만 true */
@@ -115,7 +115,7 @@ class LongWorkTest {
         phone.write("one")
         val seen = watch(phone.gate.longWork)
 
-        phone.controller(backgroundScope).writeBundle({ blackholeSink() }) { _, _ -> }
+        phone.controller(backgroundScope).writeBundle(nowhere()) { _, _ -> }
 
         assertEquals(listOf(false, true, false), seen)
     }
@@ -125,7 +125,9 @@ class LongWorkTest {
         phone.write("one")
         val seen = watch(phone.gate.longWork)
 
-        assertFailsWith<IOException> { phone.controller(backgroundScope).writeBundle({ throw IOException("공간 부족") }) { _, _ -> } }
+        assertFailsWith<IOException> {
+            phone.controller(backgroundScope).writeBundle(SaveTarget({ throw IOException("공간 부족") }, { true }, {})) { _, _ -> }
+        }
 
         assertEquals(listOf(false, true, false), seen)
     }

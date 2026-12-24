@@ -2,10 +2,10 @@ package org.sjhstudio.diary.feature.migration
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -21,19 +21,17 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.koin.compose.koinInject
 import org.sjhstudio.diary.core.migration.LegacyMigration
-import org.sjhstudio.diary.core.migration.OriginalExporter
 import org.sjhstudio.diary.core.migration.SupportBundle
 import org.sjhstudio.diary.core.migration.exportDateStamp
 import org.sjhstudio.diary.core.model.currentDate
+import org.sjhstudio.diary.core.platform.saveTarget
+import org.sjhstudio.diary.core.ui.rememberSystemDialog
 import org.sjhstudio.diary.feature.migration.resources.Res
-import org.sjhstudio.diary.feature.migration.resources.migration_export_done
 import org.sjhstudio.diary.feature.migration.resources.migration_export_failed
-import org.sjhstudio.diary.feature.migration.resources.migration_export_failed_left
 import org.sjhstudio.diary.feature.migration.resources.migration_export_file_name
 import org.sjhstudio.diary.feature.migration.resources.migration_mail_body
 import org.sjhstudio.diary.feature.migration.resources.migration_mail_missing
 import org.sjhstudio.diary.feature.migration.resources.migration_mail_subject
-import org.sjhstudio.diary.feature.migration.resources.migration_readme
 import org.sjhstudio.diary.feature.migration.resources.support_failed
 import org.sjhstudio.diary.feature.migration.resources.support_file_name
 import org.sjhstudio.diary.feature.migration.resources.support_mail_body
@@ -43,12 +41,17 @@ import org.sjhstudio.diary.feature.migration.resources.support_mail_subject
 private const val SUPPORT_EMAIL = "sjunh812@naver.com"
 
 @Composable
-actual fun rememberMigrationActions(onMessage: MigrationMessage): MigrationActions? {
-    val context = LocalContext.current
+actual fun rememberMigrationActions(onMessage: MigrationMessage): MigrationActions? = rememberActions(onMessage)
+
+@Composable
+private fun rememberActions(
+    onMessage: MigrationMessage,
+    context: Context = LocalContext.current,
+    migration: LegacyMigration = koinInject(),
+    bundle: SupportBundle = koinInject(),
+    export: OriginalExportWriter = koinInject()
+): MigrationActions {
     val scope = rememberCoroutineScope()
-    val exporter = koinInject<OriginalExporter>()
-    val migration = koinInject<LegacyMigration>()
-    val bundle = koinInject<SupportBundle>()
 
     // 파일을 읽거나 공유 주소를 만들다 실패하면 [failed]를 알림. 화면 범위에서 예외가 새면 앱이 꺼짐
     fun attempt(failed: suspend () -> String, block: suspend () -> Unit) {
@@ -63,37 +66,22 @@ actual fun rememberMigrationActions(onMessage: MigrationMessage): MigrationActio
         }
     }
     val noMail: suspend () -> String = { getString(Res.string.migration_mail_missing, SUPPORT_EMAIL) }
+    val systemDialog = rememberSystemDialog()
     // 저장 창(SAF): 사용자가 고른 곳에만 씀
     val saver =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
-            if (uri == null) return@rememberLauncherForActivityResult
-            attempt({ getString(Res.string.migration_export_failed) }) {
-                val readme = getString(Res.string.migration_readme)
-                val result =
-                    withContext(Dispatchers.IO) {
-                        val written = runCatching {
-                            context.contentResolver.openOutputStream(uri)?.use { exporter.write(it, readme) } ?: error("열 수 없음")
-                        }
-                        when {
-                            written.isSuccess -> Res.string.migration_export_done
-
-                            // 쓰다 만 zip 삭제(온전한 원본으로 알고 보관하지 않게)
-                            // 삭제 실패하면 사용자에게 알림
-                            runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }.getOrDefault(false) ->
-                                Res.string.migration_export_failed
-
-                            else -> Res.string.migration_export_failed_left
-                        }
-                    }
-                onMessage.show(getString(result))
-            }
+            systemDialog.closed()
+            if (uri != null) export.write(context.contentResolver.saveTarget(uri))
         }
     return remember(saver) {
         MigrationActions(
             exportOriginal = {
-                attempt({ getString(Res.string.migration_export_failed) }) {
-                    val today = currentDate()
-                    saver.launch(getString(Res.string.migration_export_file_name, exportDateStamp(today)))
+                attempt({
+                    systemDialog.closed()
+                    getString(Res.string.migration_export_failed)
+                }) {
+                    val name = getString(Res.string.migration_export_file_name, exportDateStamp(currentDate()))
+                    systemDialog.open { saver.launch(name) }
                 }
             },
             contact = {

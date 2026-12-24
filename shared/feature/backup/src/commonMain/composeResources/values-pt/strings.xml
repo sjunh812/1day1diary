@@ -177,6 +177,7 @@
     <string name="backup_alert_offline">Você está off-line. O backup continua quando você se conectar.</string>
     <string name="backup_alert_other">Abra o app para verificar seu backup.</string>
     <string name="backup_channel">Backup</string>
+    <string name="backup_progress_channel">Andamento do backup e da restauração</string>
     <string name="backup_nudge_entries_photos">%1$s e %2$s estão só neste dispositivo</string>
     <plurals name="backup_nudge_entries"><item quantity="one">%1$s entrada está só neste dispositivo</item><item quantity="other">%1$s entradas estão só neste dispositivo</item></plurals>
     <string name="backup_nudge_body">Faça backup no Google Drive e elas continuarão com você ao trocar de dispositivo.</string>
@@ -220,13 +221,18 @@
     <string name="file_restore_body">Escolha um arquivo de backup e mescle com seu diário.</string>
     <string name="file_action">Criar arquivo</string>
     <string name="file_writing">Criando o arquivo</string>
-    <string name="file_write_failed">Não foi possível concluir o arquivo. Exclua-o do local onde você salvou e crie um novo. Nada mudou neste dispositivo.</string>
+    <string name="file_create_failed">Não foi possível criar o arquivo. Suas entradas continuam intactas neste dispositivo.</string>
+    <string name="file_create_no_room">Espaço insuficiente no local escolhido. Libere espaço ou escolha outro local.</string>
+    <string name="file_write_failed">Não foi possível concluir o arquivo. Exclua-o do local onde você salvou e crie um novo. Suas entradas continuam intactas neste dispositivo.</string>
     <string name="file_reading">Verificando o arquivo</string>
-    <string name="file_write_failed_removed">Não foi possível concluir o arquivo, então ele foi removido. Nada mudou neste dispositivo.</string>
+    <string name="file_write_failed_removed">Não foi possível concluir o arquivo, então ele foi removido. Suas entradas continuam intactas neste dispositivo.</string>
     <string name="file_stop_title">Parar de criar o arquivo?</string>
-    <string name="file_stop_body">Se você sair agora, o arquivo incompleto será excluído. Nada muda neste dispositivo.</string>
+    <string name="file_stop_body">Se você parar agora, o arquivo incompleto será excluído. Suas entradas continuam intactas neste dispositivo.</string>
     <string name="file_stop_action">Parar</string>
-    <string name="file_stopped_notice">O arquivo de backup não foi concluído, então não pode ser usado.</string>
+    <string name="file_stopped_notice">O arquivo de backup não foi concluído. Crie-o novamente.</string>
+    <string name="file_stopped_left_notice">O arquivo de backup não foi concluído. Exclua-o do local onde você salvou e crie um novo.</string>
+    <string name="file_saved_notice">Arquivo de backup salvo</string>
+    <string name="file_failed_notice">Não foi possível criar o arquivo de backup</string>
     <string name="file_read_failed">Este não é um arquivo de backup, ou parte dele está danificada. Nada mudou neste dispositivo.</string>
     <string name="file_read_unreadable">Não foi possível ler o arquivo inteiro. Escolha-o de novo. Nada mudou neste dispositivo.</string>
     <string name="file_read_no_space">Espaço insuficiente para abrir este arquivo. Libere %1$s e tente de novo.</string>

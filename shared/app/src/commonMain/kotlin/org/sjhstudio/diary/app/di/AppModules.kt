@@ -135,6 +135,7 @@ import org.sjhstudio.diary.core.ui.cachedFontFamily
 import org.sjhstudio.diary.core.ui.export.ResourcePdfAssets
 import org.sjhstudio.diary.core.weather.WeatherSource
 import org.sjhstudio.diary.core.weather.createWeatherSource
+import org.sjhstudio.diary.feature.backup.FileBackupWriter
 import org.sjhstudio.diary.feature.backup.backupAlertText
 import org.sjhstudio.diary.feature.backup.backupFeatureModule
 import org.sjhstudio.diary.feature.backup.backupFolderText
@@ -142,6 +143,7 @@ import org.sjhstudio.diary.feature.backup.backupReadme
 import org.sjhstudio.diary.feature.backup.fileBackupReadme
 import org.sjhstudio.diary.feature.badge.badgeFeatureModule
 import org.sjhstudio.diary.feature.calendar.calendarFeatureModule
+import org.sjhstudio.diary.feature.export.ExportWork
 import org.sjhstudio.diary.feature.export.exportFeatureModule
 import org.sjhstudio.diary.feature.home.HomeMonths
 import org.sjhstudio.diary.feature.home.homeFeatureModule
@@ -162,6 +164,12 @@ import org.sjhstudio.diary.feature.write.writeFeatureModule
  * DataStore와 시작 작업이 씀
  */
 internal val APP_SCOPE = named("appScope")
+
+/**
+ * 화면을 떠나도 이어지는 일의 범위. 화면 모델처럼 화면 스레드에서 돎
+ * 공유 창을 열고 화면이 그려 둔 표지를 찍음. 파일을 쓰는 일은 저장소가 옮김
+ */
+internal val APP_UI_SCOPE = named("appUiScope")
 
 /**
  * 앱 범위의 일 하나가 실패해도 앱이 꺼지지 않음
@@ -192,6 +200,7 @@ internal fun appModules(isDebug: Boolean): List<Module> = listOf(
     welcomeFeatureModule,
     plusFeatureModule,
     appShellModule,
+    scopeModule,
     coreModule(isDebug),
     diaryDataModule,
     exportModule,
@@ -208,9 +217,13 @@ private val autoFillModule = module {
     single<AutoFillPreferences> { DefaultAutoFillPreferences(get()) }
 }
 
+private val scopeModule = module {
+    single(APP_SCOPE) { appCoroutineScope(Dispatchers.IO, get<Telemetry>()::caught) }
+    single(APP_UI_SCOPE) { appCoroutineScope(Dispatchers.Main.immediate, get<Telemetry>()::caught) }
+}
+
 /** 시작, 설정, 잠금, 알림, 통계, 광고 */
 private fun coreModule(isDebug: Boolean) = module {
-    single(APP_SCOPE) { appCoroutineScope(Dispatchers.IO, get<Telemetry>()::caught) }
     single { get<AppFiles>().let { DataStoreFactory(it.dataStoreDirectory, get(APP_SCOPE), it.deviceDataStoreDirectory) } }
     single { SettingsStore(get<DataStoreFactory>().settings()) }
     single { LockStore(get<DataStoreFactory>().lock()) }
@@ -367,8 +380,7 @@ private val diaryDataModule =
                 FileSystem.SYSTEM,
                 files.mediaDirectory.toPath(),
                 files.thumbnailDirectory.toPath(),
-                // 되돌릴 수 있는 동안에는 바꾸기 전 일기가 가리키던 사진을 지우지 않음
-                keepEverything = { get<BackupStore>().readOrThrow().rollbackUntil != null }
+                keepEverything = { get<BackupStore>().readOrThrow().keepsEveryPhoto }
             )
         }
         single<TemporaryFiles> {
@@ -385,6 +397,7 @@ private val diaryDataModule =
 // 일기 내보내기. 기기 안에서만 파일을 만들어 공유 창에 넘김(스펙 017)
 private val exportModule =
     module {
+        single { ExportWork(get(), get(), get(APP_UI_SCOPE)) }
         single<ExportRepository> {
             val files = get<AppFiles>()
             val database = get<DiaryDatabase>()
@@ -445,6 +458,7 @@ private val backupModule =
                 dataReady = { !get<LegacyMigration>().needsMigration() }
             )
         }
+        single { FileBackupWriter(get(), get(), get(APP_UI_SCOPE)) }
         single { BackupAlerts(AutoBackupNotifier(get(), get()), { backupFolderText() }) { backupAlertText(it) } }
         single<BackupRepository> { get<BackupController>() }
         single {

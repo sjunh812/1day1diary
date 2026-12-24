@@ -42,6 +42,7 @@ import org.sjhstudio.diary.core.platform.BackupScheduler
 import org.sjhstudio.diary.core.platform.appIsVisible
 import org.sjhstudio.diary.feature.backup.backupChannelName
 import org.sjhstudio.diary.feature.backup.backupDoneText
+import org.sjhstudio.diary.feature.backup.backupProgressChannelName
 import org.sjhstudio.diary.feature.backup.backupProgressText
 import org.sjhstudio.diary.feature.backup.backupProgressTitle
 import org.sjhstudio.diary.feature.backup.backupStoppedText
@@ -146,7 +147,7 @@ class BackupNowWorker(context: Context, params: WorkerParameters) :
     }
 
     private suspend fun foreground(progress: BackupProgress?): ForegroundInfo {
-        notifications.createChannel(backupChannelName())
+        notifications.createChannel(backupProgressChannelName())
         val notification = notifications.build(backupProgressTitle(), progress?.let { backupProgressText(it) }, 0, 0)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(BackupProgressNotifications.ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
@@ -205,7 +206,7 @@ class RestorePhotosWorker(context: Context, params: WorkerParameters) :
     }
 
     private suspend fun foreground(): ForegroundInfo {
-        notifications.createChannel(backupChannelName())
+        notifications.createChannel(backupProgressChannelName())
         val notification = notifications.build(restoreProgressTitle(), null, 0, 0)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(BackupProgressNotifications.ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)

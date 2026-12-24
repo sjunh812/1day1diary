@@ -63,8 +63,10 @@
 
     <string name="migration_export_file_name">1日1日记-原始文件-%1$s.zip</string>
     <string name="migration_export_done">已保存原始文件</string>
+    <string name="migration_export_done_partly">已保存原始文件，未放入无法读取的文件。</string>
     <string name="migration_export_failed">无法保存原始文件，请重新选择保存位置。</string>
     <string name="migration_export_failed_left">无法保存原始文件，请到保存位置删除未完成的文件。</string>
+    <string name="migration_export_no_room">保存位置的空间不足。请释放一些空间，或保存到其他位置。</string>
     <string name="migration_mail_missing">找不到邮件 App，请发邮件至%1$s。</string>
     <string name="migration_mail_subject">[1日1日记] 日记迁移问题</string>
     <string name="migration_mail_body">以下信息只会用来找出并解决问题，不包含日记内容。\n\nApp 版本：%1$s\n设备：%2$s\n停止的阶段：%3$s\n问题类型：%4$s\n尝试次数：%5$s\n日记数：%6$s\n照片数：%7$s\n无法读取的日记数：%8$s\n\n请告诉我们发生了什么事，或想询问的问题。\n</string>

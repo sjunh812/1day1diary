@@ -175,6 +175,7 @@
     <string name="backup_alert_offline">인터넷에 연결되어 있지 않아요. 연결되면 이어서 올려요.</string>
     <string name="backup_alert_other">앱을 열어 백업 상태를 확인해 주세요.</string>
     <string name="backup_channel">백업</string>
+    <string name="backup_progress_channel">백업·복원 진행 상황</string>
     <string name="backup_nudge_entries_photos">%1$s과 %2$s이 이 기기에만 있어요</string>
     <plurals name="backup_nudge_entries"><item quantity="other">일기 %1$s편이 이 기기에만 있어요</item></plurals>
     <string name="backup_nudge_body">구글 드라이브에 백업해 두면 기기를 바꿔도 그대로 복원할 수 있어요.</string>
@@ -218,13 +219,18 @@
     <string name="file_restore_body">옮겨 온 백업 파일을 골라 지금 일기와 합쳐요.</string>
     <string name="file_action">파일 만들기</string>
     <string name="file_writing">파일을 만들고 있어요</string>
+    <string name="file_create_failed">파일을 만들지 못했어요. 이 기기의 기록은 그대로 있어요.</string>
+    <string name="file_create_no_room">저장할 곳에 공간이 부족해요. 공간을 비우거나 다른 곳에 저장해 주세요.</string>
     <string name="file_write_failed">파일을 끝까지 만들지 못했어요. 저장한 곳의 파일은 삭제하고 다시 만들어주세요. 이 기기의 기록은 그대로 있어요.</string>
     <string name="file_reading">파일을 확인하고 있어요</string>
     <string name="file_write_failed_removed">파일을 끝까지 만들지 못해서 만들던 파일을 삭제했어요. 이 기기의 기록은 그대로 있어요.</string>
     <string name="file_stop_title">파일 만들기를 멈출까요?</string>
-    <string name="file_stop_body">지금 나가면 만들던 파일을 삭제해요. 이 기기의 기록은 그대로 있어요.</string>
+    <string name="file_stop_body">멈추면 만들던 파일을 삭제해요. 이 기기의 기록은 그대로 있어요.</string>
     <string name="file_stop_action">멈추기</string>
-    <string name="file_stopped_notice">파일을 다 만들지 못했어요. 만들던 파일은 쓸 수 없어요.</string>
+    <string name="file_stopped_notice">백업 파일을 다 만들지 못했어요. 다시 만들어주세요.</string>
+    <string name="file_stopped_left_notice">백업 파일을 다 만들지 못했어요. 저장한 곳의 파일은 삭제하고 다시 만들어주세요.</string>
+    <string name="file_saved_notice">백업 파일을 저장했어요</string>
+    <string name="file_failed_notice">백업 파일을 만들지 못했어요</string>
     <string name="file_read_failed">백업 파일이 아니거나 일부가 깨졌어요. 이 기기의 기록은 그대로 있어요.</string>
     <string name="file_read_unreadable">파일을 끝까지 읽지 못했어요. 다시 골라주세요. 이 기기의 기록은 그대로 있어요.</string>
     <string name="file_read_no_space">파일을 불러올 공간이 %1$s 부족해요. 기기 저장 공간을 비운 뒤 다시 시도해 주세요.</string>

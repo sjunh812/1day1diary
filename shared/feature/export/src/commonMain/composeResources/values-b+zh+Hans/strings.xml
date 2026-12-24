@@ -23,6 +23,8 @@
     <string name="export_no_space">存储空间不足。请释放一些空间后再试一次。</string>
     <string name="export_failed">无法生成文件，请稍后再试。</string>
     <string name="export_save_failed">无法保存文件，请稍后再试。</string>
+    <string name="export_save_failed_left">无法保存文件，请到保存位置删除未完成的文件。</string>
+    <string name="export_save_no_room">保存位置的空间不足。请释放一些空间，或保存到其他位置。</string>
     <string name="export_share_failed">无法分享文件，请稍后再试。</string>
     <string name="export_file_prefix">1日1日记</string>
     <string name="export_sample_place">河边公园</string>
@@ -35,11 +37,12 @@
     <plurals name="export_caption"><item quantity="other">%1$s · %2$s篇</item></plurals>
     <plurals name="export_count"><item quantity="other">%1$s篇日记</item></plurals>
     <plurals name="export_skipped_photos"><item quantity="other">无法读取的照片%1$s张</item></plurals>
-    <string name="export_skipped_photos_body">未放入PDF。</string>
+    <string name="export_skipped_photos_body">未放入 PDF。</string>
     <plurals name="export_progress_value"><item quantity="other">%1$s / %2$s篇</item></plurals>
     <string name="export_action_one">导出</string>
     <string name="export_done_pdf">已创建 PDF</string>
     <string name="export_done_text">已创建文本文件</string>
+    <string name="export_see">查看</string>
     <string name="export_save">保存到设备</string>
     <string name="export_saved">已保存</string>
     <string name="export_share">分享</string>

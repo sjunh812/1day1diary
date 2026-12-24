@@ -20,13 +20,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.vinceglb.filekit.PlatformFile
-import io.github.vinceglb.filekit.delete
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
 import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
 import io.github.vinceglb.filekit.name
-import io.github.vinceglb.filekit.sink
 import io.github.vinceglb.filekit.size
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -52,8 +51,8 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.BundleEstimate
 import org.sjhstudio.diary.core.model.RestoreFailure
 import org.sjhstudio.diary.core.model.currentDate
+import org.sjhstudio.diary.core.platform.saveTarget
 import org.sjhstudio.diary.core.ui.KeepScreenOn
-import org.sjhstudio.diary.core.ui.OkioSink
 import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.rememberSystemDialog
 import org.sjhstudio.diary.core.ui.sizeText
@@ -62,6 +61,8 @@ import org.sjhstudio.diary.feature.backup.resources.file_action
 import org.sjhstudio.diary.feature.backup.resources.file_body
 import org.sjhstudio.diary.feature.backup.resources.file_body_empty
 import org.sjhstudio.diary.feature.backup.resources.file_body_entries
+import org.sjhstudio.diary.feature.backup.resources.file_create_failed
+import org.sjhstudio.diary.feature.backup.resources.file_create_no_room
 import org.sjhstudio.diary.feature.backup.resources.file_done
 import org.sjhstudio.diary.feature.backup.resources.file_move_body
 import org.sjhstudio.diary.feature.backup.resources.file_move_title
@@ -106,12 +107,9 @@ fun FileBackupRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
             viewModel.saveFailed()
         }) { file: PlatformFile? ->
             systemDialog.closed()
-            file?.let { target ->
-                viewModel.write({ target.name }, { OkioSink(target.sink()) }, { target.delete(mustExist = false) })
-            }
+            file?.let { picked -> viewModel.write({ picked.name }, picked.saveTarget()) }
         }
-    // 나가면 파일을 끝까지 만들지 못함
-    // 모르고 나가지 않게 한 번 물음
+    // 뒤로 가면 만들기를 멈춤. 모르고 멈추지 않게 한 번 물음
     var asking by rememberSaveable { mutableStateOf(false) }
     val writing = state is FileBackupUi.Writing
     DiaryBackHandler(enabled = writing) { asking = true }
@@ -167,7 +165,6 @@ fun FileBackupScreen(
 
 @Composable
 private fun ColumnScope.Start(estimate: BundleEstimate?, state: FileBackupUi, top: Dp, onMake: () -> Unit) {
-    val busy = state is FileBackupUi.Writing || state == FileBackupUi.Reading
     DiaryActionScroll(
         bottom = {
             if (state is FileBackupUi.Writing) {
@@ -183,7 +180,7 @@ private fun ColumnScope.Start(estimate: BundleEstimate?, state: FileBackupUi, to
                     onMake,
                     Modifier.fillMaxWidth(),
                     size = DiaryButtonSize.XLarge,
-                    enabled = !busy && estimate?.entries != 0
+                    enabled = estimate?.entries != 0
                 )
             }
         },
@@ -206,15 +203,7 @@ private fun ColumnScope.Start(estimate: BundleEstimate?, state: FileBackupUi, to
                     )
                 )
             )
-            when (state) {
-                is FileBackupUi.WriteFailed ->
-                    DiaryNotice(
-                        stringResource(if (state.left) Res.string.file_write_failed else Res.string.file_write_failed_removed),
-                        failure = true
-                    )
-
-                else -> Unit
-            }
+            if (state is FileBackupUi.WriteFailed) DiaryNotice(stringResource(state.file.message()), failure = true)
         }
     }
 }
@@ -249,7 +238,7 @@ private fun ColumnScope.Saved(saved: FileBackupUi.Saved, top: Dp, onDone: () -> 
 }
 
 @Composable
-internal fun readFailedText(failed: FileBackupUi.ReadFailed): String = when (failed.reason) {
+internal fun readFailedText(failed: FileRestoreUi.Failed): String = when (failed.reason) {
     RestoreFailure.NEEDS_UPDATE -> stringResource(Res.string.file_read_needs_update)
 
     RestoreFailure.BUSY -> stringResource(Res.string.restore_failed_busy_body)
@@ -264,6 +253,13 @@ internal fun readFailedText(failed: FileBackupUi.ReadFailed): String = when (fai
         }
 
     else -> stringResource(Res.string.file_read_failed)
+}
+
+private fun UnfinishedFile.message(): StringResource = when (this) {
+    UnfinishedFile.NOT_STARTED -> Res.string.file_create_failed
+    UnfinishedFile.NO_ROOM -> Res.string.file_create_no_room
+    UnfinishedFile.REMOVED -> Res.string.file_write_failed_removed
+    UnfinishedFile.LEFT -> Res.string.file_write_failed
 }
 
 /** 크기를 알려 주지 않는 저장소도 있음 */

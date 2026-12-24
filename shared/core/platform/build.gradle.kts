@@ -9,6 +9,8 @@ kotlin {
             api(projects.shared.core.model)
             api(libs.kotlinx.coroutines.core)
             implementation(libs.okio)
+            // 저장 창에서 고른 파일(PlatformFile)
+            api(libs.filekit.core)
         }
         androidMain.dependencies {
             implementation(libs.androidx.biometric)

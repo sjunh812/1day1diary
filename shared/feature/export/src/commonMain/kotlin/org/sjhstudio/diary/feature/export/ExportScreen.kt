@@ -37,17 +37,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.vinceglb.filekit.PlatformFile
-import io.github.vinceglb.filekit.delete
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
-import io.github.vinceglb.filekit.sink
 import io.github.vinceglb.filekit.source
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.io.buffered
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -101,12 +100,12 @@ import org.sjhstudio.diary.core.export.ExportText
 import org.sjhstudio.diary.core.export.period
 import org.sjhstudio.diary.core.model.DateRange
 import org.sjhstudio.diary.core.model.PickedImage
+import org.sjhstudio.diary.core.platform.saveTarget
 import org.sjhstudio.diary.core.ui.DiaryRangeSheet
 import org.sjhstudio.diary.core.ui.FramedMoodFace
 import org.sjhstudio.diary.core.ui.KeepScreenOn
 import org.sjhstudio.diary.core.ui.LoadFailedLine
 import org.sjhstudio.diary.core.ui.LocalChosenFont
-import org.sjhstudio.diary.core.ui.OkioSink
 import org.sjhstudio.diary.core.ui.export.exportFooterIcon
 import org.sjhstudio.diary.core.ui.export.exportFooterName
 import org.sjhstudio.diary.core.ui.grouped
@@ -156,6 +155,8 @@ import org.sjhstudio.diary.feature.export.resources.export_progress_value
 import org.sjhstudio.diary.feature.export.resources.export_sample
 import org.sjhstudio.diary.feature.export.resources.export_save
 import org.sjhstudio.diary.feature.export.resources.export_save_failed
+import org.sjhstudio.diary.feature.export.resources.export_save_failed_left
+import org.sjhstudio.diary.feature.export.resources.export_save_no_room
 import org.sjhstudio.diary.feature.export.resources.export_saved
 import org.sjhstudio.diary.feature.export.resources.export_saved_downloads
 import org.sjhstudio.diary.feature.export.resources.export_saved_files
@@ -208,7 +209,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
             viewModel.saveFailed()
         }) { file: PlatformFile? ->
             systemDialog.closed()
-            file?.let { target -> viewModel.saveTo({ OkioSink(target.sink()) }, { target.delete(mustExist = false) }) }
+            file?.let { viewModel.saveTo(it.saveTarget()) }
         }
     val photoPicker =
         rememberFilePickerLauncher(FileKitType.Image, onError = {
@@ -236,10 +237,6 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
                 is ExportEvent.Pick -> systemDialog.open { picker.launch(suggestedName = event.name, defaultExtension = event.extension) }
 
                 // 알림이 떠 있는 동안에도 다음 일(공유, 결제 화면)은 바로
-                is ExportEvent.Failed -> launch { toast.show(getString(failedText(event.reason))) }
-
-                is ExportEvent.SaveFailed -> launch { toast.show(getString(saveFailedText(event.reason))) }
-
                 ExportEvent.ShareFailed -> launch { toast.show(getString(Res.string.export_share_failed)) }
 
                 ExportEvent.OpenPlus -> openPlus()
@@ -248,6 +245,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
             }
         }
     }
+    viewModel.ownNews?.let { ExportFailureNotice(it, toast) }
     // 만드는 중 뒤로는 취소, 완료 화면 뒤로는 고르기로
     DiaryBackHandler(enabled = stage is ExportStage.Working, onBack = viewModel::cancel)
     DiaryBackHandler(enabled = stage is ExportStage.Done, onBack = viewModel::close)
@@ -324,13 +322,15 @@ private fun exportTitle(range: ExportRange, text: ExportText, today: LocalDate, 
     else -> text.title(range, range.period(today))
 }
 
-private fun failedText(reason: ExportProgress.Reason) = when (reason) {
+internal fun failedText(reason: ExportProgress.Reason) = when (reason) {
     ExportProgress.Reason.NoSpace -> Res.string.export_no_space
     else -> Res.string.export_failed
 }
 
-private fun saveFailedText(reason: ExportProgress.Reason) = when (reason) {
-    ExportProgress.Reason.NoSpace -> Res.string.export_no_space
+internal fun saveFailedText(news: ExportNews.SaveFailed) = when {
+    news.left -> Res.string.export_save_failed_left
+    news.reason == ExportProgress.Reason.NoSpace -> Res.string.export_no_space
+    news.reason == ExportProgress.Reason.NoRoom -> Res.string.export_save_no_room
     else -> Res.string.export_save_failed
 }
 
@@ -774,11 +774,16 @@ fun ExportDoneScreen(
                 Spacer(Modifier.height(DiarySpacing.x14 - DiarySpacing.x6))
                 DiaryResultHeader(
                     DiaryIcons.CircleCheck,
-                    stringResource(if (file.format == ExportFormat.PDF) Res.string.export_done_pdf else Res.string.export_done_text)
+                    stringResource(doneText(file.format))
                 )
                 DiaryNoteBox(
                     listOfNotNull(
-                        DiaryNote(DiaryIcons.Download, file.name, savedText(done)),
+                        DiaryNote(
+                            DiaryIcons.Download,
+                            file.name,
+                            done.saved?.let { savedText(it) }
+                                ?: pluralStringResource(Res.plurals.export_count, done.file.entries, done.file.entries.grouped())
+                        ),
                         file.skippedPhotos.takeIf { it > 0 }?.let {
                             DiaryNote(
                                 DiaryIcons.ImageOff,
@@ -794,10 +799,12 @@ fun ExportDoneScreen(
     }
 }
 
-/** 저장 전에는 편 수, 저장 뒤에는 둔 곳 */
+internal fun doneText(format: ExportFormat): StringResource =
+    if (format == ExportFormat.PDF) Res.string.export_done_pdf else Res.string.export_done_text
+
+/** 파일을 둔 곳 */
 @Composable
-private fun savedText(done: ExportStage.Done): String = when (done.saved) {
-    null -> pluralStringResource(Res.plurals.export_count, done.file.entries, done.file.entries.grouped())
+internal fun savedText(place: ExportPlace): String = when (place) {
     ExportPlace.Downloads -> stringResource(Res.string.export_saved_downloads, stringResource(Res.string.export_file_prefix))
     ExportPlace.AppFolder -> stringResource(Res.string.export_saved_files, exportFooterName())
     ExportPlace.Picked -> stringResource(Res.string.export_saved_picked)

@@ -78,8 +78,10 @@
     <!-- 원본 내보내기, 문의하기. %1$s는 yyyyMMdd. -->
     <string name="migration_export_file_name">1Day1Diary-Original-%1$s.zip</string>
     <string name="migration_export_done">Originaldateien gespeichert</string>
+    <string name="migration_export_done_partly">Originaldateien gespeichert, außer denen, die nicht gelesen werden konnten</string>
     <string name="migration_export_failed">Originaldateien konnten nicht gespeichert werden. Wähle erneut einen Speicherort.</string>
     <string name="migration_export_failed_left">Originaldateien konnten nicht gespeichert werden. Lösche die unvollständige Datei am Speicherort.</string>
+    <string name="migration_export_no_room">Am gewählten Speicherort ist nicht genug Platz. Gib etwas Speicher frei oder wähle einen anderen Ort.</string>
     <string name="migration_mail_missing">Keine E-Mail-App gefunden. Bitte schreib an %1$s.</string>
     <string name="migration_mail_subject">[1 Day 1 Diary] Hilfe bei der Übertragung von Einträgen</string>
     <string name="migration_mail_body">Die folgenden Angaben dienen nur dazu, das Problem zu finden und zu beheben. Deine Einträge sind nicht enthalten.\n\nApp-Version: %1$s\nGerät: %2$s\nAbgebrochen bei: %3$s\nFehlerart: %4$s\nVersuche: %5$s\nEinträge: %6$s\nFotos: %7$s\nNicht lesbare Einträge: %8$s\n\nBeschreibe bitte, was passiert ist oder was du fragen möchtest.\n</string>

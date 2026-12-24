@@ -54,14 +54,12 @@ import org.sjhstudio.diary.app.resources.detail_pick_hint
 import org.sjhstudio.diary.app.resources.write_new
 import org.sjhstudio.diary.core.data.AdRepository
 import org.sjhstudio.diary.core.data.AppUpdateRepository
-import org.sjhstudio.diary.core.data.BackupRepository
 import org.sjhstudio.diary.core.data.DefaultWelcomeRepository
 import org.sjhstudio.diary.core.data.FeatureIntros
 import org.sjhstudio.diary.core.data.FreePlanRepository
 import org.sjhstudio.diary.core.data.NoAdPlayer
 import org.sjhstudio.diary.core.data.PlanRepository
 import org.sjhstudio.diary.core.data.PromptRepository
-import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.data.RewardResult
 import org.sjhstudio.diary.core.data.WelcomeRepository
 import org.sjhstudio.diary.core.data.diary.EntryRepository
@@ -79,12 +77,10 @@ import org.sjhstudio.diary.core.platform.FontInstallState
 import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.platform.NoTelemetrySink
 import org.sjhstudio.diary.core.platform.Telemetry
-import org.sjhstudio.diary.core.testing.FakeBackupRepository
 import org.sjhstudio.diary.core.testing.FakeContextTips
 import org.sjhstudio.diary.core.testing.FakeEntryRepository
 import org.sjhstudio.diary.core.testing.FakePinKeyStore
 import org.sjhstudio.diary.core.testing.FakePlanRepository
-import org.sjhstudio.diary.core.testing.FakeRestoreRepository
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 import org.sjhstudio.diary.core.testing.FakeStoreUpdates
 import org.sjhstudio.diary.core.testing.FakeStreakRepository
@@ -118,6 +114,7 @@ class AdaptiveLayoutUiTest {
                 backupFeatureModule,
                 appShellModule,
                 fakeStreakModule,
+                fakeLongWorkModule,
                 module {
                     single { AppLaunch() }
                     // 광고 없애기 시트가 잠금을 봄. 시험은 잠그지 않음
@@ -137,8 +134,6 @@ class AdaptiveLayoutUiTest {
                     }
                     single { HomeTopState(get(), get(), get(), MainScope()) }
                     single { AdRemoval(MainScope()) { RewardResult.NotEarned } }
-                    single<BackupRepository> { FakeBackupRepository() }
-                    single<RestoreRepository> { FakeRestoreRepository() }
                     // 새 기능 안내는 이번 실행에 온보딩을 지난 것으로 두어 띄우지 않음. 시험은 홈을 봄
                     single { FeatureIntros(WelcomeStore(InMemoryDataStore(emptyPreferences())), { true }, flowOf(AppSettings())) }
                     single<WelcomeRepository> {

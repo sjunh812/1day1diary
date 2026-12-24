@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.sjhstudio.diary.core.data.RestoreRepository
+import org.sjhstudio.diary.core.model.BundleStep
 import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.ui.launchSafely
 
@@ -14,15 +15,15 @@ import org.sjhstudio.diary.core.ui.launchSafely
  * 꺼내면 지워지는 값이라 화면 모델이 한 번만 꺼내 둠. 화면이 다시 만들어져도 안내를 잃지 않음
  */
 class BundleNoticeViewModel(restore: RestoreRepository) : ViewModel() {
-    private val _pending = MutableStateFlow(false)
-    val pending: StateFlow<Boolean> = _pending.asStateFlow()
+    private val _pending = MutableStateFlow<BundleStep?>(null)
+    val pending: StateFlow<BundleStep?> = _pending.asStateFlow()
 
     init {
-        viewModelScope.launchSafely { _pending.value = orElseOnFailure(false) { restore.takeStoppedBundle() } }
+        viewModelScope.launchSafely { _pending.value = orElseOnFailure(null) { restore.takeStoppedBundle() } }
     }
 
     /** 안내를 띄움 */
     fun shown() {
-        _pending.value = false
+        _pending.value = null
     }
 }

@@ -23,6 +23,8 @@
     <string name="export_no_space">Not enough storage. Free up some space and try again.</string>
     <string name="export_failed">Couldn't create the file. Please try again later.</string>
     <string name="export_save_failed">Couldn't save the file. Please try again later.</string>
+    <string name="export_save_failed_left">Couldn't save the file. Delete the unfinished file where you saved it.</string>
+    <string name="export_save_no_room">Not enough space where you're saving. Free up some space or choose another location.</string>
     <string name="export_share_failed">Couldn't share the file. Please try again later.</string>
     <string name="export_file_prefix">1Day1Diary</string>
     <string name="export_sample_place">Riverside park</string>
@@ -40,6 +42,7 @@
     <string name="export_action_one">Export</string>
     <string name="export_done_pdf">Your PDF is ready</string>
     <string name="export_done_text">Your text file is ready</string>
+    <string name="export_see">View</string>
     <string name="export_save">Save to device</string>
     <string name="export_saved">Saved</string>
     <string name="export_share">Share</string>

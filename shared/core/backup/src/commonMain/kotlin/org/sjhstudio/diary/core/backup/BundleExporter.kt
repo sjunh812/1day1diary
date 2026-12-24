@@ -10,14 +10,13 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import okio.FileSystem
 import okio.Path
-import okio.Sink
-import okio.buffer
-import okio.use
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.LocalPhotoRow
 import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.model.BundleEstimate
+import org.sjhstudio.diary.core.model.BundleStep
 import org.sjhstudio.diary.core.platform.DeviceName
+import org.sjhstudio.diary.core.platform.SaveTarget
 import org.sjhstudio.diary.core.platform.isIntact
 
 /** 드라이브 폴더와 같은 내용을 zip 하나로 내보냄(contracts/backup-format.md "묶음 파일") */
@@ -65,7 +64,11 @@ class BundleExporter(
      * 글을 먼저 담고 사진을 이음
      * 쓰다 멈추면 저장한 곳의 파일은 쓸 수 없고 기기의 기록은 그대로
      */
-    suspend fun write(open: () -> Sink, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }) = withContext(Dispatchers.IO) {
+    suspend fun write(target: SaveTarget, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }) = withContext(Dispatchers.IO) {
+        // 글만 담기에도 모자라면 준비하지 않음
+        target.requireRoom(databaseBytes())
+        // 만드는 중에 앱이 꺼지면 지울 기회가 없어 다음에 알림
+        store.update { it.copy(bundleStep = BundleStep.PREPARING) }
         val dir = workDir / OUTGOING
         fileSystem.deleteRecursively(dir)
         fileSystem.createDirectories(dir)
@@ -95,15 +98,20 @@ class BundleExporter(
             val items =
                 listOf(BundleItem(README, dir / README), BundleItem(MANIFEST, dir / MANIFEST), BundleItem(SNAPSHOT, snapshot.path)) +
                     local.map { row -> row.fileName!!.let { BundleItem("$MEDIA/$it", mediaDir / it) } }
-            open().buffer().use { sink ->
-                BundleWriter(fileSystem).write(sink, items) { done ->
+            val writer = BundleWriter(fileSystem)
+            target.requireRoom(writer.size(items))
+            // 열기 전에 적음. 적지 못한 채 열면 덮어쓰려던 예전 파일만 비움
+            store.update { it.copy(bundleStep = BundleStep.WRITING) }
+            target.write { sink ->
+                writer.write(sink, items) { done ->
                     // 멈추라고 하면 다음 항목을 쓰지 않음
                     ensureActive()
                     onProgress(done, items.size)
                 }
             }
+            store.update { it.copy(bundleStep = null) }
             // 파일로만 주고받아도 다음 합치기가 한쪽만 고쳤는지 알 수 있게 드라이브 백업처럼 적어 둠
-            // 닫기까지 성공한 뒤에만. 저장하지 못한 파일을 내보냈다고 적으면 합치기가 이 기기 수정을 덮을 수 있음
+            // 저장한 뒤에만. 저장하지 못한 파일을 내보냈다고 적으면 합치기가 이 기기 수정을 덮을 수 있음
             db.rememberBases(snapshot.path)
         } finally {
             fileSystem.deleteRecursively(dir)

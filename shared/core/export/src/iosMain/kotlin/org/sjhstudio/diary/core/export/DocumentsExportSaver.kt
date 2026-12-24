@@ -2,8 +2,8 @@ package org.sjhstudio.diary.core.export
 
 import okio.FileSystem
 import okio.IOException
-import okio.Path
 import okio.Path.Companion.toPath
+import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.platform.FreeSpace
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
@@ -24,15 +24,15 @@ class DocumentsExportSaver(
     @Suppress("SwallowedException")
     override suspend fun save(source: String, name: String, mimeType: String, folder: String): ExportPlace {
         val directory = documents.toPath()
-        var target: Path? = null
+        // 다 쓴 뒤에 옮김. 바로 쓰다 앱이 꺼지면 잘린 파일이 파일 앱에 온전한 이름으로 남음
+        val copy = "$source.copy".toPath()
         try {
             fileSystem.createDirectories(directory)
-            val free = directory / freeName(name) { fileSystem.exists(directory / it) }
-            target = free
-            fileSystem.copy(source.toPath(), free)
+            fileSystem.copy(source.toPath(), copy)
+            fileSystem.atomicMove(copy, directory / freeName(name) { fileSystem.exists(directory / it) })
         } catch (e: IOException) {
             val reason = freeSpace.writeFailure()
-            target?.let { fileSystem.delete(it) }
+            quietly { fileSystem.delete(copy) }
             throw ExportSaveException(reason)
         }
         return ExportPlace.AppFolder

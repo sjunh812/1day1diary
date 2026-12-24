@@ -24,6 +24,7 @@ import org.sjhstudio.diary.feature.backup.resources.backup_folder_body
 import org.sjhstudio.diary.feature.backup.resources.backup_folder_title
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_next
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_on_wifi
+import org.sjhstudio.diary.feature.backup.resources.backup_progress_channel
 import org.sjhstudio.diary.feature.backup.resources.backup_running
 import org.sjhstudio.diary.feature.backup.resources.backup_running_photos
 import org.sjhstudio.diary.feature.backup.resources.backup_stopped_title
@@ -44,6 +45,7 @@ val backupFeatureModule =
         viewModel { RestoreProgressViewModel(get()) }
         viewModel { RestoreStatusViewModel(get()) }
         viewModel { FileBackupViewModel(get(), get()) }
+        viewModel { FileRestoreViewModel(get()) }
     }
 
 /**
@@ -129,5 +131,8 @@ suspend fun restoreProgressTitle(): String = getString(Res.string.restore_runnin
 suspend fun restoreProgressText(done: Int, total: Int): String =
     getString(Res.string.backup_running_photos, done.groupedText(), total.groupedText())
 
-/** 알림 채널 이름 */
+/** 백업 결과를 알리는 채널 이름 */
 suspend fun backupChannelName(): String = getString(Res.string.backup_channel)
+
+/** 진행 알림은 소리가 없어 채널이 따로임. 시스템 설정에서 두 줄이 갈리게 이름도 다르게 둠 */
+suspend fun backupProgressChannelName(): String = getString(Res.string.backup_progress_channel)

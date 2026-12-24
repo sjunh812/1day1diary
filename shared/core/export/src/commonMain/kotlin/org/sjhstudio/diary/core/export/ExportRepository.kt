@@ -4,6 +4,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -19,10 +20,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import okio.BufferedSink
 import okio.FileSystem
-import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
-import okio.Sink
 import okio.buffer
 import okio.use
 import org.sjhstudio.diary.core.database.EntryDao
@@ -36,8 +35,10 @@ import org.sjhstudio.diary.core.model.Media
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.RichText
+import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.LongWork
+import org.sjhstudio.diary.core.platform.SaveTarget
 
 /** 만드는 중 진행과 끝 */
 sealed interface ExportProgress {
@@ -55,7 +56,8 @@ sealed interface ExportProgress {
 
     data class Failed(val reason: Reason) : ExportProgress
 
-    enum class Reason { NoEntries, NoSpace, Other }
+    /** [NoSpace]는 이 기기의 공간, [NoRoom]은 저장 창에서 고른 곳의 공간이 모자람 */
+    enum class Reason { NoEntries, NoSpace, NoRoom, Other }
 }
 
 /** 고른 범위와 꼴. [decoration]이 있으면 꾸민 PDF */
@@ -115,8 +117,8 @@ interface ExportRepository {
     /** 다 만든 파일을 묻지 않고 기기에 둠 */
     suspend fun save(file: ExportProgress.Done, folder: String): ExportSaveResult
 
-    /** 저장 창에서 고른 곳([open])에 복사. 끝까지 쓰지 못하면 [discard]로 그 파일을 지움 */
-    suspend fun copy(file: ExportProgress.Done, open: () -> Sink, discard: suspend () -> Unit): ExportSaveResult
+    /** 저장 창에서 고른 [target]에 복사. 끝까지 쓰지 못한 파일은 지움 */
+    suspend fun copy(file: ExportProgress.Done, target: SaveTarget): ExportSaveResult
 
     /**
      * 앱 안 사본을 놓음. 화면이 사라져도 이어지도록 저장소 범위에서 지움
@@ -132,7 +134,8 @@ sealed interface ExportSaveResult {
     /** 권한 없이 둘 수 없는 기기(Android 9 이하). 저장 창으로 고름 */
     data object NeedsPicker : ExportSaveResult
 
-    data class Failed(val reason: ExportProgress.Reason) : ExportSaveResult
+    /** [left]는 저장 창으로 고른 곳에 쓰다 만 파일이 남았는지 */
+    data class Failed(val reason: ExportProgress.Reason, val left: Boolean = false) : ExportSaveResult
 }
 
 /**
@@ -255,14 +258,15 @@ class ExportController(
         }
     }
 
-    override suspend fun save(file: ExportProgress.Done, folder: String): ExportSaveResult = copying.withLock {
-        withContext(io) { place(file, folder) }
+    override suspend fun save(file: ExportProgress.Done, folder: String): ExportSaveResult = saving { place(file, folder) }
+
+    // 고른 자리에 둘 파일이라 화면을 떠나도 끝까지 씀. 순서를 기다리는 동안 떠나도 같음
+    override suspend fun copy(file: ExportProgress.Done, target: SaveTarget): ExportSaveResult = withContext(NonCancellable) {
+        saving { copyTo(file, target) }
     }
 
-    override suspend fun copy(file: ExportProgress.Done, open: () -> Sink, discard: suspend () -> Unit): ExportSaveResult =
-        copying.withLock {
-            withContext(io) { copyTo(file, open, discard) }
-        }
+    /** 한 번에 하나씩. 앱을 나가도 이어 쓰게 시간을 받아 둠 */
+    private suspend fun <T> saving(block: suspend () -> T): T = copying.withLock { longWork.holding { withContext(io) { block() } } }
 
     override fun close(file: ExportProgress.Done, shared: Boolean) {
         val work = folders.of(file)
@@ -279,16 +283,17 @@ class ExportController(
         ExportSaveResult.Failed(e.reason)
     }
 
-    // 예외 글에 파일 이름(날짜)만 있어도 남기지 않음
-    @Suppress("SwallowedException")
-    private suspend fun copyTo(file: ExportProgress.Done, open: () -> Sink, discard: suspend () -> Unit): ExportSaveResult = try {
-        fileSystem.source(file.path.toPath()).use { source -> open().buffer().use { it.writeAll(source) } }
-        ExportSaveResult.Saved(ExportPlace.Picked)
-    } catch (e: IOException) {
-        val reason = freeSpace.writeFailure()
-        // 쓰다 만 파일이 고른 곳에 남지 않게
-        discard()
-        ExportSaveResult.Failed(reason)
+    private suspend fun copyTo(file: ExportProgress.Done, target: SaveTarget): ExportSaveResult {
+        val source = file.path.toPath()
+        quietly {
+            target.requireRoom(fileSystem.metadata(source).size ?: 0)
+            fileSystem.source(source).use { from -> target.write { it.writeAll(from) } }
+        }
+        if (target.saved) return ExportSaveResult.Saved(ExportPlace.Picked)
+        // 쓰다 만 파일을 지우면 공간이 다시 생겨 까닭부터 정함
+        val reason = if (target.noRoom) ExportProgress.Reason.NoRoom else freeSpace.writeFailure()
+        target.discard()
+        return ExportSaveResult.Failed(reason, target.left)
     }
 
     /** 다 쓰면 실제로 담은 첫·마지막 날짜. 일기가 없으면 null */

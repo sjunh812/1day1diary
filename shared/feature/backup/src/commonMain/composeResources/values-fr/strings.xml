@@ -177,6 +177,7 @@
     <string name="backup_alert_offline">Vous êtes hors ligne. La sauvegarde reprendra une fois connecté.</string>
     <string name="backup_alert_other">Ouvrez l’app pour vérifier votre sauvegarde.</string>
     <string name="backup_channel">Sauvegarde</string>
+    <string name="backup_progress_channel">Progression de la sauvegarde et de la restauration</string>
     <string name="backup_nudge_entries_photos">%1$s et %2$s ne sont que sur cet appareil</string>
     <plurals name="backup_nudge_entries"><item quantity="one">%1$s entrée n’est que sur cet appareil</item><item quantity="other">%1$s entrées ne sont que sur cet appareil</item></plurals>
     <string name="backup_nudge_body">Sauvegardez sur Google Drive pour les garder quand vous changez d’appareil.</string>
@@ -220,13 +221,18 @@
     <string name="file_restore_body">Choisissez un fichier de sauvegarde et fusionnez-le avec votre journal.</string>
     <string name="file_action">Créer le fichier</string>
     <string name="file_writing">Création du fichier</string>
-    <string name="file_write_failed">Impossible de terminer le fichier. Supprimez-le de l’endroit où vous l’avez enregistré et créez-en un nouveau. Rien n’a changé sur cet appareil.</string>
+    <string name="file_create_failed">Impossible de créer le fichier. Vos entrées restent intactes sur cet appareil.</string>
+    <string name="file_create_no_room">Espace insuffisant à l’emplacement choisi. Libérez de l’espace ou choisissez un autre emplacement.</string>
+    <string name="file_write_failed">Impossible de terminer le fichier. Supprimez-le de l’endroit où vous l’avez enregistré et créez-en un nouveau. Vos entrées restent intactes sur cet appareil.</string>
     <string name="file_reading">Vérification du fichier</string>
-    <string name="file_write_failed_removed">Impossible de terminer le fichier, nous l’avons donc supprimé. Rien n’a changé sur cet appareil.</string>
+    <string name="file_write_failed_removed">Impossible de terminer le fichier, nous l’avons donc supprimé. Vos entrées restent intactes sur cet appareil.</string>
     <string name="file_stop_title">Arrêter la création du fichier ?</string>
-    <string name="file_stop_body">Si vous quittez maintenant, le fichier inachevé sera supprimé. Rien ne change sur cet appareil.</string>
+    <string name="file_stop_body">Si vous arrêtez maintenant, le fichier inachevé sera supprimé. Vos entrées restent intactes sur cet appareil.</string>
     <string name="file_stop_action">Arrêter</string>
-    <string name="file_stopped_notice">Le fichier de sauvegarde n’a pas été terminé, il est donc inutilisable.</string>
+    <string name="file_stopped_notice">Le fichier de sauvegarde n’a pas été terminé. Veuillez le recréer.</string>
+    <string name="file_stopped_left_notice">Le fichier de sauvegarde n’a pas été terminé. Supprimez-le de l’endroit où vous l’avez enregistré et créez-en un nouveau.</string>
+    <string name="file_saved_notice">Fichier de sauvegarde enregistré</string>
+    <string name="file_failed_notice">Impossible de créer le fichier de sauvegarde</string>
     <string name="file_read_failed">Ce n’est pas un fichier de sauvegarde, ou une partie est endommagée. Rien n’a changé sur cet appareil.</string>
     <string name="file_read_unreadable">Impossible de lire tout le fichier. Choisissez-le à nouveau. Rien n’a changé sur cet appareil.</string>
     <string name="file_read_no_space">Espace insuffisant pour ouvrir ce fichier. Libérez %1$s et réessayez.</string>

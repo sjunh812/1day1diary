@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,6 +15,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -25,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -44,23 +48,25 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
+import org.koin.core.Koin
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
+import org.koin.mp.KoinPlatform
 import org.sjhstudio.diary.app.ads.AdRemoval
 import org.sjhstudio.diary.app.lock.LockController
 import org.sjhstudio.diary.app.navigation.AppLaunch
+import org.sjhstudio.diary.app.resources.Res
+import org.sjhstudio.diary.app.resources.write_saved
 import org.sjhstudio.diary.core.data.AdRepository
 import org.sjhstudio.diary.core.data.AppUpdateRepository
-import org.sjhstudio.diary.core.data.BackupRepository
 import org.sjhstudio.diary.core.data.DefaultWelcomeRepository
 import org.sjhstudio.diary.core.data.FeatureIntros
 import org.sjhstudio.diary.core.data.FreePlanRepository
 import org.sjhstudio.diary.core.data.NoAdPlayer
 import org.sjhstudio.diary.core.data.PlanRepository
 import org.sjhstudio.diary.core.data.PromptRepository
-import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.data.RewardResult
 import org.sjhstudio.diary.core.data.WelcomeRepository
 import org.sjhstudio.diary.core.data.diary.EntryRepository
@@ -77,21 +83,22 @@ import org.sjhstudio.diary.core.platform.FontInstallState
 import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.platform.TelemetrySink
-import org.sjhstudio.diary.core.testing.FakeBackupRepository
 import org.sjhstudio.diary.core.testing.FakeContextTips
 import org.sjhstudio.diary.core.testing.FakeEntryRepository
 import org.sjhstudio.diary.core.testing.FakePinKeyStore
 import org.sjhstudio.diary.core.testing.FakePlanRepository
-import org.sjhstudio.diary.core.testing.FakeRestoreRepository
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 import org.sjhstudio.diary.core.testing.FakeStoreUpdates
 import org.sjhstudio.diary.core.testing.FakeStreakRepository
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
 import org.sjhstudio.diary.core.testing.fakeEntryRow
+import org.sjhstudio.diary.feature.backup.FileBackupWriter
 import org.sjhstudio.diary.feature.backup.backupFeatureModule
 import org.sjhstudio.diary.feature.calendar.CalendarViewModel
+import org.sjhstudio.diary.feature.export.ExportWork
 import org.sjhstudio.diary.feature.home.HomeMonths
 import org.sjhstudio.diary.feature.home.HomeViewModel
+import org.sjhstudio.diary.feature.migration.OriginalExportNews
 import org.sjhstudio.diary.feature.settings.FontReplacedNoticeViewModel
 
 // 앱 틀(contracts/app-shell.md, docs/design.md 넓은 화면)
@@ -115,6 +122,7 @@ class AppScaffoldUiTest {
                 backupFeatureModule,
                 appShellModule,
                 fakeStreakModule,
+                fakeLongWorkModule,
                 module {
                     single { AppLaunch() }
                     // 광고 없애기 시트가 잠금을 봄. 시험은 잠그지 않음
@@ -134,8 +142,6 @@ class AppScaffoldUiTest {
                     }
                     single { HomeTopState(get(), get(), get(), MainScope()) }
                     single { AdRemoval(MainScope()) { RewardResult.NotEarned } }
-                    single<BackupRepository> { FakeBackupRepository() }
-                    single<RestoreRepository> { FakeRestoreRepository() }
                     // 새 기능 안내는 이번 실행에 온보딩을 지난 것으로 두어 띄우지 않음. 시험은 홈을 봄
                     single { FeatureIntros(WelcomeStore(InMemoryDataStore(emptyPreferences())), { true }, flowOf(AppSettings())) }
                     single<WelcomeRepository> {
@@ -235,8 +241,9 @@ class AppScaffoldUiTest {
     /** 탭을 옮겼다 와도 화면 모델이 살아 있어 필터가 그대로 */
     @Test
     fun a_tab_keeps_its_screen_model_while_you_are_away() = shell(width = 400.dp) {
-        onNode(favoritesSwitch).performClick()
+        onNode(favoritesSwitch).assertIsOff().performClick()
         waitForIdle()
+        onNode(favoritesSwitch).assertIsOn()
         assertTrue(homeModels.single().favoritesOnly.value)
 
         tab(1)
@@ -296,6 +303,25 @@ class AppScaffoldUiTest {
             onAllNodes(hasText(preview(0), substring = true)).assertCountEquals(0)
             mainClock.autoAdvance = true
         }
+    }
+
+    // 화면을 떠난 뒤 끝난 일은 앱 틀이 알림. 연결이 빠지면 결과가 어디에도 안 보임
+    @Test
+    fun a_failed_backup_file_is_told_on_any_tab() = told { get<FileBackupWriter>().saveFailed() }
+
+    @Test
+    fun a_failed_export_is_told_on_any_tab() = told { get<ExportWork>().saveFailed() }
+
+    @Test
+    fun a_saved_original_is_told_on_any_tab() = told { get<OriginalExportNews>().tell(Res.string.write_saved) }
+
+    private fun told(finish: Koin.() -> Unit) = shell(width = 400.dp) {
+        val toast = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        onAllNodes(toast).assertCountEquals(0)
+
+        KoinPlatform.getKoin().finish()
+
+        waitUntilExactlyOneExists(toast, timeoutMillis = 5_000)
     }
 
     private fun row(index: Int) = fakeEntryRow("e$index", LocalDate(2026, 10, 1), preview(index))

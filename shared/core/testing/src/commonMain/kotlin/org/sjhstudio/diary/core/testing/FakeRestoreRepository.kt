@@ -1,18 +1,16 @@
 package org.sjhstudio.diary.core.testing
 
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import okio.Sink
 import okio.Source
-import okio.buffer
 import org.sjhstudio.diary.core.data.BackupList
 import org.sjhstudio.diary.core.data.BundleFiles
 import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.model.BackupEntry
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BundleEstimate
+import org.sjhstudio.diary.core.model.BundleStep
 import org.sjhstudio.diary.core.model.PhotoProgress
 import org.sjhstudio.diary.core.model.PhotoRun
 import org.sjhstudio.diary.core.model.RestoreFailure
@@ -21,42 +19,54 @@ import org.sjhstudio.diary.core.model.RestoreState
 import org.sjhstudio.diary.core.model.RollbackInfo
 import org.sjhstudio.diary.core.model.RollbackRun
 import org.sjhstudio.diary.core.model.WaitingPhotos
+import org.sjhstudio.diary.core.platform.SaveTarget
 
 class FakeBundleFiles : BundleFiles {
     override suspend fun bundleEstimate() = BundleEstimate(0, 0, 0)
 
+    /** 값을 넣으면 고른 자리를 열기 전에 실패함 */
+    var prepareFailure: Exception? = null
+
     /** 값을 넣으면 파일을 쓰다 실패함 */
     var writeFailure: Exception? = null
 
-    /** 참이면 멈추라고 할 때까지 파일을 쓰는 중에 멈춰 있음 */
+    /** 참이면 [finishWrite]나 멈춤까지 파일을 쓰는 중에 멈춰 있음 */
     var holdWrite = false
+
+    /** 참이면 다 쓴 뒤 남은 일을 하는 중에 멈춰 있음 */
+    var holdAfterSaved = false
     var writing = false
         private set
 
     /** 파일에 쓸 바이트 수 */
     var bundleBytes = 0
 
-    override suspend fun writeBundle(open: () -> Sink, onProgress: (done: Int, total: Int) -> Unit) {
-        val sink = open().buffer()
-        sink.write(ByteArray(bundleBytes))
-        sink.close()
-        writeFailure?.let { throw it }
-        if (holdWrite) {
-            writing = true
-            awaitCancellation()
+    override suspend fun writeBundle(target: SaveTarget, onProgress: (done: Int, total: Int) -> Unit) {
+        prepareFailure?.let { throw it }
+        target.requireRoom(bundleBytes.toLong())
+        target.write { sink ->
+            sink.write(ByteArray(bundleBytes))
+            writeFailure?.let { throw it }
+            if (holdWrite) hold()
         }
+        if (holdAfterSaved) hold()
     }
 
-    var stoppedBundle = false
-
-    override suspend fun takeStoppedBundle(): Boolean = stoppedBundle.also { stoppedBundle = false }
-
-    var bundleForgets = 0
-        private set
-
-    override fun forgetStoppedBundle() {
-        bundleForgets++
+    private suspend fun hold() {
+        writing = true
+        released.await()
     }
+
+    private val released = CompletableDeferred<Unit>()
+
+    /** 멈춰 둔 쓰기를 끝냄 */
+    fun finishWrite() {
+        released.complete(Unit)
+    }
+
+    var stoppedBundle: BundleStep? = null
+
+    override suspend fun takeStoppedBundle(): BundleStep? = stoppedBundle.also { stoppedBundle = null }
 }
 
 @Suppress("TooManyFunctions") // 저장소 약속을 그대로 흉내 내는 시험 대역

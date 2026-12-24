@@ -9,7 +9,9 @@ import android.os.Environment
 import android.provider.MediaStore
 import java.io.File
 import okio.IOException
+import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.platform.FreeSpace
+import org.sjhstudio.diary.core.platform.openToSave
 
 /**
  * 다운로드/[folder]에 MediaStore로 둠(Android 10 이상은 권한 없음)
@@ -37,7 +39,7 @@ class DownloadsExportSaver(private val context: Context, private val freeSpace: 
             resolver.publish(created)
         } catch (e: Exception) {
             val reason = freeSpace.writeFailure()
-            uri?.let { resolver.delete(it, null, null) }
+            quietly { uri?.let { resolver.delete(it, null, null) } }
             throw ExportSaveException(reason)
         }
         return ExportPlace.Downloads
@@ -49,8 +51,6 @@ class DownloadsExportSaver(private val context: Context, private val freeSpace: 
         if (published == 0) throw IOException("MediaStore publish")
     }
 
-    private fun ContentResolver.write(uri: Uri, source: String) {
-        val out = openOutputStream(uri) ?: throw IOException("MediaStore open")
-        out.use { File(source).inputStream().use { input -> input.copyTo(it) } }
-    }
+    private fun ContentResolver.write(uri: Uri, source: String) =
+        openToSave(uri).use { out -> File(source).inputStream().use { it.copyTo(out) } }
 }

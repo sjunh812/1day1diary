@@ -80,6 +80,10 @@ class PhotoStore(
                     sink.write(chunkBuffer, chunkBuffer.size)
                     writing = false
                 }
+                // 플랫폼이 모아 둔 마지막 조각도 닫기 전에 내려 씀
+                writing = true
+                sink.flush()
+                writing = false
             }
             (fileSystem.metadata(incoming).size ?: 0) > 0
         } catch (error: CancellationException) {

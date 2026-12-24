@@ -182,7 +182,7 @@ class DamagedPhotoTest {
 
         assertEquals(1, exporter.estimate().photos)
         val zip = dir / "out.zip"
-        exporter.write({ fs.sink(zip) })
+        exporter.write(fs.target(zip))
         val manifest = ManifestCodec.decode(fs.openZip(zip).read("/${BundleExporter.MANIFEST}".toPath()) { readUtf8() })!!
         assertEquals(setOf(first), manifest.media.filterNot { it.inBackup }.map { it.sha256 }.toSet())
     }

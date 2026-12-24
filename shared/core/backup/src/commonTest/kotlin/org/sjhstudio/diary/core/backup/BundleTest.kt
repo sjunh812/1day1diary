@@ -41,6 +41,7 @@ import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.model.RestoreState
 import org.sjhstudio.diary.core.platform.DeviceName
 import org.sjhstudio.diary.core.platform.FreeSpace
+import org.sjhstudio.diary.core.platform.SaveTarget
 import org.sjhstudio.diary.core.testing.FakeDrive
 import org.sjhstudio.diary.core.testing.FakeNetworkState
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
@@ -101,6 +102,20 @@ class BundleTest {
         assertEquals("둘째", read(zip, "b.txt"))
     }
 
+    /** 저장할 곳의 공간을 이 크기로 잼 */
+    @Test
+    fun the_size_is_known_before_writing() {
+        val path = dir / "photo"
+        fs.write(path) { writeUtf8("사진 내용") }
+        val items = listOf(BundleItem("README.txt", path), BundleItem("media/사진.jpg", path))
+        val zip = dir / "sized.zip"
+        val writer = BundleWriter(fs)
+
+        fs.sink(zip).buffer().use { writer.write(it, items) }
+
+        assertEquals(fs.metadata(zip).size, writer.size(items))
+    }
+
     private val photo = "사진 내용".encodeToByteArray()
     private val hash = photo.toByteString().sha256().hex()
     private var estimated = 0L
@@ -122,7 +137,7 @@ class BundleTest {
         val exporter = exporterA()
         estimated = exporter.estimate().bytes
         val zip = dir / "exported.zip"
-        exporter.write({ fs.sink(zip) })
+        exporter.write(fs.target(zip))
         return zip
     }
 
@@ -165,7 +180,7 @@ class BundleTest {
                 override fun close() = throw IOException("닫지 못함")
             }
 
-        assertFailsWith<IOException> { exporterA().write({ closeFails }) }
+        assertFailsWith<IOException> { exporterA().write(SaveTarget({ closeFails }, { true }, {})) }
 
         assertEquals(emptyList(), phoneA.backupDao().bases())
     }
@@ -200,7 +215,7 @@ class BundleTest {
         fs.write(dir / "a" / "media" / "$hash.jpg") { writeUtf8("broken") }
         assertEquals(0, exporterA().estimate().photos)
         val zip = dir / "second.zip"
-        exporterA().write({ fs.sink(zip) })
+        exporterA().write(fs.target(zip))
         assertEquals(false, ManifestCodec.decode(read(zip, "manifest.json"))?.media?.single()?.inBackup)
         assertFalse(fs.openZip(zip).exists("/media/$hash.jpg".toPath()))
     }
@@ -266,7 +281,7 @@ class BundleTest {
             )
         )
         val zip = dir / "new-moods.zip"
-        exporterA().write({ fs.sink(zip) })
+        exporterA().write(fs.target(zip))
         assertEquals(4, ManifestCodec.decode(read(zip, "manifest.json"))?.formatVersion)
 
         val prepared = planner().prepareBundle(zip)
@@ -408,7 +423,7 @@ class BundleTest {
         fs.delete(dir / "a" / "media" / "${lost.sha256}.${lost.ext}")
 
         val again = dir / "again.zip"
-        exporterA().write({ fs.sink(again) })
+        exporterA().write(fs.target(again))
 
         val manifest = checkNotNull(ManifestCodec.decode(read(again, "manifest.json")))
         assertEquals(before.media.size, manifest.media.size)
@@ -437,7 +452,7 @@ class BundleTest {
             listOf(EntryEntity("odd", "2026-10-31", "21:40:30", "<p>글</p>", "글", null, null, null, false, 1, 7, null, null, null, null))
         )
         val zip = dir / "odd.zip"
-        exporterA().write({ fs.sink(zip) })
+        exporterA().write(fs.target(zip))
 
         assertFailsWith<RestoreMismatch> { planner().prepareBundle(zip) }
 
@@ -450,7 +465,7 @@ class BundleTest {
         fs.write(dir / "a" / "media" / "$hash.jpeg") { write(photo) }
         phoneA.mediaDao().insertAll(listOf(MediaEntity("n", "two", 0, "normal", "$hash.jpeg", hash, 1, 1, photo.size.toLong(), null, 1)))
         val zip = dir / "aliases.zip"
-        exporterA().write({ fs.sink(zip) })
+        exporterA().write(fs.target(zip))
 
         val prepared = planner().prepareBundle(zip)
         MergeApplier(phoneB, fs, dir / "b" / "media").apply(prepared.plan, "bundle")
@@ -469,7 +484,7 @@ class BundleTest {
         phoneA.mediaDao().insertAll(listOf(MediaEntity("n", "two", 0, "normal", "$hash.jpeg", hash, 1, 1, photo.size.toLong(), null, 1)))
         val zip = dir / "aliases.zip"
         val estimate = exporterA().estimate()
-        exporterA().write({ fs.sink(zip) })
+        exporterA().write(fs.target(zip))
 
         assertEquals(1, estimate.photos)
         val item = checkNotNull(ManifestCodec.decode(read(zip, "manifest.json"))).media.single()

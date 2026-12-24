@@ -31,6 +31,7 @@ import org.sjhstudio.diary.feature.migration.MigrationMessage
 import org.sjhstudio.diary.feature.migration.MigrationScreen
 import org.sjhstudio.diary.feature.migration.MigrationUiState
 import org.sjhstudio.diary.feature.migration.MigrationViewModel
+import org.sjhstudio.diary.feature.migration.OriginalExportNotice
 import org.sjhstudio.diary.feature.migration.SupportAttachSheet
 import org.sjhstudio.diary.feature.migration.message
 import org.sjhstudio.diary.feature.migration.rememberMigrationActions
@@ -51,6 +52,8 @@ fun MigrationGate(onFirstScreen: () -> Unit, modifier: Modifier = Modifier, cont
     val scope = rememberCoroutineScope()
     // 관문을 지난 뒤의 알림은 앱 틀 위에 한 번 띄움
     LaunchedEffect(viewModel) { viewModel.notices.collect { toast.show(it.message()) } }
+    // 관문을 지난 뒤의 원본 내보내기 결과는 앱 틀이 알림
+    OriginalExportNotice(toast, quiet = state == MigrationUiState.Passed)
     LifecycleResumeEffect(viewModel) {
         viewModel.resumed()
         onPauseOrDispose {}

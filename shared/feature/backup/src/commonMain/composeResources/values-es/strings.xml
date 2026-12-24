@@ -177,6 +177,7 @@
     <string name="backup_alert_offline">No tienes conexión. La copia seguirá cuando te conectes.</string>
     <string name="backup_alert_other">Abre la app para revisar tu copia.</string>
     <string name="backup_channel">Copia de seguridad</string>
+    <string name="backup_progress_channel">Progreso de la copia y la restauración</string>
     <string name="backup_nudge_entries_photos">%1$s y %2$s solo están en este dispositivo</string>
     <plurals name="backup_nudge_entries"><item quantity="one">%1$s entrada solo está en este dispositivo</item><item quantity="other">%1$s entradas solo están en este dispositivo</item></plurals>
     <string name="backup_nudge_body">Haz una copia en Google Drive y no las perderás al cambiar de dispositivo.</string>
@@ -220,13 +221,18 @@
     <string name="file_restore_body">Elige un archivo de copia y combínalo con tu diario.</string>
     <string name="file_action">Crear archivo</string>
     <string name="file_writing">Creando el archivo</string>
-    <string name="file_write_failed">No se pudo terminar el archivo. Elimínalo del lugar donde lo guardaste y crea uno nuevo. No cambió nada en este dispositivo.</string>
+    <string name="file_create_failed">No se pudo crear el archivo. Tus entradas siguen intactas en este dispositivo.</string>
+    <string name="file_create_no_room">No hay suficiente espacio en la ubicación elegida. Libera algo de espacio o elige otra ubicación.</string>
+    <string name="file_write_failed">No se pudo terminar el archivo. Elimínalo del lugar donde lo guardaste y crea uno nuevo. Tus entradas siguen intactas en este dispositivo.</string>
     <string name="file_reading">Revisando el archivo</string>
-    <string name="file_write_failed_removed">No se pudo terminar el archivo, así que lo quitamos. No cambió nada en este dispositivo.</string>
+    <string name="file_write_failed_removed">No se pudo terminar el archivo, así que lo quitamos. Tus entradas siguen intactas en este dispositivo.</string>
     <string name="file_stop_title">¿Dejar de crear el archivo?</string>
-    <string name="file_stop_body">Si sales ahora, se eliminará el archivo sin terminar. No cambia nada en este dispositivo.</string>
+    <string name="file_stop_body">Si lo detienes ahora, se eliminará el archivo sin terminar. Tus entradas siguen intactas en este dispositivo.</string>
     <string name="file_stop_action">Detener</string>
-    <string name="file_stopped_notice">El archivo de copia no se terminó, así que no se puede usar.</string>
+    <string name="file_stopped_notice">El archivo de copia no se terminó. Vuelve a crearlo.</string>
+    <string name="file_stopped_left_notice">El archivo de copia no se terminó. Elimínalo del lugar donde lo guardaste y crea uno nuevo.</string>
+    <string name="file_saved_notice">Archivo de copia guardado</string>
+    <string name="file_failed_notice">No se pudo crear el archivo de copia</string>
     <string name="file_read_failed">No es un archivo de copia o una parte está dañada. No cambió nada en este dispositivo.</string>
     <string name="file_read_unreadable">No se pudo leer el archivo completo. Elígelo de nuevo. No cambió nada en este dispositivo.</string>
     <string name="file_read_no_space">No hay espacio suficiente para abrir este archivo. Libera %1$s y vuelve a intentarlo.</string>

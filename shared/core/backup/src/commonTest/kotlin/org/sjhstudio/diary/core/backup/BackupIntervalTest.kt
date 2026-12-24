@@ -94,7 +94,7 @@ class BackupIntervalTest {
     fun a_backup_that_could_not_start_does_not_rest() = withAutoBackup {
         phone.write("e1")
         assertTrue(phone.gate.tryEnter())
-        controller.runIfDue()
+        assertFalse(controller.runIfDue(), "iOS가 끝난 작업으로 보지 않게")
         phone.gate.leave()
 
         phone.clock.advance(1.minutes)

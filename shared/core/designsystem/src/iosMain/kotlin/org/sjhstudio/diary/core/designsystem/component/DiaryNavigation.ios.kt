@@ -137,7 +137,11 @@ actual fun DiaryNavigationBar(
                     } else {
                         UIUserInterfaceStyle.UIUserInterfaceStyleLight
                     }
-                if (view.items != tabs) view.setItems(tabs, animated = false)
+                if (view.items != tabs) {
+                    view.setItems(tabs, animated = false)
+                    // 막대에 넣기 전에 붙인 화면 읽기 이름은 사라짐
+                    items.forEachIndexed { index, item -> tabs[index].setAccessibilityLabel(item.spokenLabel) }
+                }
                 if (view.selectedItem != tabs[selected]) view.selectedItem = tabs[selected]
             },
             properties =
@@ -168,8 +172,9 @@ private fun tabBarItem(item: DiaryNavItem, index: Int, icons: Pair<UIImage, UIIm
         NSFontAttributeName to UIFont.systemFontOfSize(DOT_POINTS)
     )
     listOf(UIControlStateNormal, UIControlStateSelected).forEach { setBadgeTextAttributes(dot, forState = it) }
-    setAccessibilityLabel(item.dot?.let { "${item.label}, $it" } ?: item.label)
 }
+
+private val DiaryNavItem.spokenLabel get() = dot?.let { "$label, $it" } ?: label
 
 private class TabTaps(val onTap: (Int) -> Unit) :
     NSObject(),

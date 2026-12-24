@@ -275,6 +275,8 @@ private fun SheetContainer(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
         containerColor = Color.Transparent,
+        // 바탕이 투명하면 Material이 글자색을 검정으로 짐작해 다크에서도 상태 표시줄을 검게 칠함
+        contentColor = colors.textPrimary,
         scrimColor = colors.scrim,
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },

@@ -23,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -46,7 +45,6 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryStatusBox
 import org.sjhstudio.diary.core.designsystem.component.DiaryValueRow
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
-import org.sjhstudio.diary.core.designsystem.theme.CenteredLineBreak
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
@@ -184,26 +182,10 @@ fun RestoreProgressScreen(
 
 @Composable
 internal fun ColumnScope.Running(photos: RestoreState.FetchingPhotos?, onSeeEntries: () -> Unit, body: StringResource) {
-    val colors = DiaryTheme.colors
     // 화면이 꺼지면 iOS에서는 받기가 멈춤
     KeepScreenOn()
     DiaryActionScroll(
         bottom = {
-            PhraseText(
-                stringResource(
-                    when {
-                        !workContinuesInBackground -> Res.string.restore_running_note_open
-                        notificationsAllowed() -> Res.string.restore_running_note
-                        else -> Res.string.restore_running_note_quiet
-                    }
-                ),
-                style = DiaryTheme.typography.caption.copy(
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center,
-                    lineBreak = CenteredLineBreak
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
             if (photos != null) {
                 DiaryButton(
                     stringResource(Res.string.restore_see_entries),
@@ -213,7 +195,14 @@ internal fun ColumnScope.Running(photos: RestoreState.FetchingPhotos?, onSeeEntr
                     kind = DiaryButtonKind.Secondary
                 )
             }
-        }
+        },
+        note = stringResource(
+            when {
+                !workContinuesInBackground -> Res.string.restore_running_note_open
+                notificationsAllowed() -> Res.string.restore_running_note
+                else -> Res.string.restore_running_note_quiet
+            }
+        )
     ) {
         Spacer(Modifier.height(DiarySpacing.x10))
         Hero(

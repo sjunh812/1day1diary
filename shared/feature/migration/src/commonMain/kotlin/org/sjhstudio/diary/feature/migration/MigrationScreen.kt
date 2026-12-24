@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -39,9 +38,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryProgressBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryResultHeader
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryValueRow
-import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
-import org.sjhstudio.diary.core.designsystem.theme.CenteredLineBreak
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
@@ -299,7 +296,6 @@ private fun Frame(
     fullWidthContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val colors = DiaryTheme.colors
     val main: @Composable ColumnScope.() -> Unit = {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             // 머리가 위아래 24를 스스로 두어 그만큼 빼고, 배지와 내용 자리는 그대로
@@ -324,16 +320,6 @@ private fun Frame(
         } else {
             DiaryActionScroll(
                 bottom = {
-                    if (footnote != null) {
-                        PhraseText(
-                            footnote,
-                            style = DiaryTheme.typography.caption.copy(
-                                color = colors.textSecondary,
-                                textAlign = TextAlign.Center,
-                                lineBreak = CenteredLineBreak
-                            )
-                        )
-                    }
                     if (secondaryActions.isNotEmpty()) {
                         Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
                             for ((label, action) in secondaryActions) {
@@ -347,6 +333,7 @@ private fun Frame(
                 },
                 modifier = width,
                 bottomAlignment = Alignment.CenterHorizontally,
+                note = footnote,
                 content = main
             )
         }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.text.BasicText
@@ -36,6 +37,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -191,6 +193,38 @@ class DiaryComponentLayoutTest {
         val short = onNodeWithText("Backup").getBoundsInRoot()
         assertEquals(short.bottom - short.top, long.bottom - long.top)
     }
+
+    @Test
+    fun a_short_note_stays_above_the_button() = actionScroll(note = "앱을 켜두세요", fontScale = 1f) { note, button, _ ->
+        assertEquals(DiarySpacing.x3, button.top - note.bottom)
+    }
+
+    // 큰 글자의 긴 안내 글이 버튼과 함께 고정되면 진행 상황을 다 덮음
+    @Test
+    fun a_long_note_scrolls_after_the_content() =
+        actionScroll(note = "앱을 나가도 계속 받고, 끝나면 알림으로 알려드려요. ".repeat(3).trim(), fontScale = 2f) { note, _, content ->
+            assertTrue(note.top >= content.bottom)
+        }
+
+    private fun actionScroll(note: String, fontScale: Float, check: (note: DpRect, button: DpRect, content: DpRect) -> Unit) =
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                    DiaryTheme(darkTheme = false) {
+                        Column(Modifier.requiredSize(360.dp, 600.dp)) {
+                            DiaryActionScroll(bottom = { DiaryButton("일기 먼저 보기", {}, Modifier.testTag("button")) }, note = note) {
+                                Box(Modifier.fillMaxWidth().height(400.dp).testTag("content"))
+                            }
+                        }
+                    }
+                }
+            }
+            check(
+                onNodeWithText(note).getBoundsInRoot(),
+                onNodeWithTag("button").getBoundsInRoot(),
+                onNodeWithTag("content").getBoundsInRoot()
+            )
+        }
 
     @Test
     fun a_single_line_value_row_keeps_its_height() = runComposeUiTest {

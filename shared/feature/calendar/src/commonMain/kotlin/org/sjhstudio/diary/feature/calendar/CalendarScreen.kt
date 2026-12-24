@@ -189,16 +189,16 @@ fun CalendarRoute(
             onMove = onMove
         )
     }
+    // 그날 일기를 읽는 동안은 비워 두고 날짜와 목록을 한 번에 바꿈. 움직임 없이
+    // 날짜만 먼저 나왔다가 목록이 붙으면 두 번 바뀌어 보임
+    val shownDay = day.takeIf { it.rows != null || it.failed } ?: PendingDay
     val dayPanel: @Composable () -> Unit = {
-        // 그날 일기를 읽는 동안은 비워 두고 날짜와 목록을 한 번에 바꿈. 움직임 없이
-        // 날짜만 먼저 나왔다가 목록이 붙으면 두 번 바뀌어 보임
-        val ready = day.takeIf { it.rows != null || it.failed } ?: PendingDay
-        ready.date?.let { date ->
+        shownDay.date?.let { date ->
             key(date) {
                 DayPanel(
                     date = date,
-                    rows = ready.rows,
-                    failed = ready.failed,
+                    rows = shownDay.rows,
+                    failed = shownDay.failed,
                     onRetry = viewModel::retry,
                     dates = dates,
                     previewStyle = diaryPreviewTextStyle(look.font, look.size) { family },
@@ -230,12 +230,14 @@ fun CalendarRoute(
                 Column(Modifier.widthIn(max = DiaryCalendarSize.pane).fillMaxWidth()) { calendar() }
             }
             Box(Modifier.width(DiarySpacing.hairline).fillMaxHeight().background(DiaryTheme.colors.line))
+            // 다른 날을 고르면 그날 첫 줄부터 보임
+            val dayScroll = key(shownDay.date) { rememberScrollState() }
             Column(
                 Modifier
                     .width(DiaryWriteSize.sidePanel)
                     .fillMaxHeight()
                     .statusBarsPadding()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(dayScroll)
                     .padding(top = DiarySpacing.x6)
             ) {
                 dayPanel()

@@ -37,6 +37,10 @@ import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 /** 이 폭부터 하단 탭 대신 레일(`docs/design.md` 넓은 화면, M3 medium 600dp) */
 val DiaryRailMinWidth: Dp = 600.dp
 
+/** 창이 레일을 쓰는 넓은 화면인지 */
+@Composable
+fun isRailWindow(): Boolean = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= DiaryRailMinWidth
+
 private val NavDot = 6.dp
 
 // 칸 모서리에 두면 아이콘 그림에 붙어 보여 밖으로 조금
@@ -71,8 +75,7 @@ expect val DiaryNavigationBarFloatsAbove: Boolean
  */
 @Composable
 fun ProvideScreenGutter(content: @Composable () -> Unit) {
-    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    val gutter = if (width >= DiaryRailMinWidth) DiarySpacing.screenWide else DiarySpacing.screenCompact
+    val gutter = if (isRailWindow()) DiarySpacing.screenWide else DiarySpacing.screenCompact
     CompositionLocalProvider(LocalScreenGutter provides gutter, content = content)
 }
 

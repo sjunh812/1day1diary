@@ -108,4 +108,15 @@ val UnknownBadgeTint: BadgeTint = BadgeTint.PURPLE
 fun Modifier.badgeGlow(tint: BadgeTint): Modifier =
     background(Brush.verticalGradient(listOf(tint.color.copy(alpha = GLOW_ALPHA), Color.Transparent)))
 
+/** 번짐의 양옆을 바탕색으로 풀기. 레일 옆에서는 색이 세로로 뚝 잘려 보임 */
+fun Modifier.badgeGlowSides(canvas: Color): Modifier {
+    val start = SideFade.mapIndexed { step, alpha -> GLOW_SIDE * step / SideFade.lastIndex to canvas.copy(alpha = alpha) }
+    val end = start.asReversed().map { (at, color) -> 1f - at to color }
+    return background(Brush.horizontalGradient(*(start + end).toTypedArray()))
+}
+
 private const val GLOW_ALPHA = 0.4f
+private const val GLOW_SIDE = 0.35f
+
+// 곧게 풀면 풀리기 시작하는 자리에 세로줄이 보여 양 끝을 눕힌 곡선(smoothstep)
+private val SideFade = listOf(1f, 0.844f, 0.5f, 0.156f, 0f)

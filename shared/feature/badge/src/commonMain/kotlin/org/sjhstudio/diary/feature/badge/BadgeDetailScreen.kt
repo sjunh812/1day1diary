@@ -55,6 +55,7 @@ import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
+import org.sjhstudio.diary.core.designsystem.component.isRailWindow
 import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -73,6 +74,7 @@ import org.sjhstudio.diary.core.ui.badge.SpinningBadge
 import org.sjhstudio.diary.core.ui.badge.UnknownBadgeTint
 import org.sjhstudio.diary.core.ui.badge.badgeCondition
 import org.sjhstudio.diary.core.ui.badge.badgeGlow
+import org.sjhstudio.diary.core.ui.badge.badgeGlowSides
 import org.sjhstudio.diary.core.ui.badge.badgeHint
 import org.sjhstudio.diary.core.ui.badge.badgeName
 import org.sjhstudio.diary.core.ui.badge.rememberBadgeBitmap
@@ -129,7 +131,14 @@ internal fun BadgeDetailScreen(
     val unknown = view != null && view.badge.hidden && !view.earned
     DiaryPageScaffold(bar = { DiaryTopBar(title = "", onBack = onBack) }, modifier = modifier) { top ->
         if (view != null) {
-            Box(Modifier.fillMaxWidth().height(DiaryBadgeSize.heroGlow).badgeGlow(if (unknown) UnknownBadgeTint else view.badge.tint))
+            val sides = if (isRailWindow()) Modifier.badgeGlowSides(DiaryTheme.colors.canvas) else Modifier
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(DiaryBadgeSize.heroGlow)
+                    .badgeGlow(if (unknown) UnknownBadgeTint else view.badge.tint)
+                    .then(sides)
+            )
         }
         Column(Modifier.fillMaxSize()) {
             if (state != null && view != null) {

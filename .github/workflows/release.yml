@@ -222,7 +222,7 @@ jobs:
       - name: Gradle 힙을 러너에 맞추기
         run: |
           mkdir -p ~/.gradle
-          echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" >> ~/.gradle/gradle.properties
+          echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -Dfile.encoding=UTF-8" >> ~/.gradle/gradle.properties
       - name: 인증서와 프로필, 설정 파일 풀기
         env:
           IOS_CERT: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}

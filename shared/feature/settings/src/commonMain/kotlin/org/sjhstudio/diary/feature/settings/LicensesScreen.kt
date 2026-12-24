@@ -87,7 +87,7 @@ fun LicensesScreen(
                 )
             }
             item(key = "fonts") { DiarySettingsHeader(stringResource(Res.string.licenses_group_fonts), gapAbove = true) }
-            items(FONT_NOTICES, key = { "font-${it.font.id}" }) { notice ->
+            items(FONT_NOTICES, key = { "font-${it.font.id}" }, contentType = { "row" }) { notice ->
                 DiarySettingsRow(
                     stringResource(notice.font.label()),
                     onClick = { onFont(notice.font) },
@@ -105,7 +105,7 @@ fun LicensesScreen(
                 }
             } else if (!libraries.isNullOrEmpty()) {
                 item(key = "libraries") { DiarySettingsHeader(stringResource(Res.string.licenses_group_libraries), gapAbove = true) }
-                items(libraries, key = { "lib-${it.id}" }) { library ->
+                items(libraries, key = { "lib-${it.id}" }, contentType = { "row" }) { library ->
                     DiarySettingsRow(
                         library.name,
                         onClick = { onLibrary(library.id) },

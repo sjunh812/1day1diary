@@ -203,14 +203,14 @@ internal fun TrashScreen(
                     state = list,
                     contentPadding = diaryPageContentPadding(top, bottom = DiarySpacing.x6)
                 ) {
-                    item {
+                    item(key = "notice", contentType = "notice") {
                         DiaryNotice(
                             stringResource(Res.string.trash_notice),
                             Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x2),
                             icon = DiaryIcons.Trash
                         )
                     }
-                    itemsIndexed(items, key = { _, item -> item.row.id }) { index, item ->
+                    itemsIndexed(items, key = { _, item -> item.row.id }, contentType = { _, _ -> "entry" }) { index, item ->
                         var expanded by remember { mutableStateOf(false) }
                         Box {
                             TrashRow(item, dividerAbove = index > 0, thisYear, dates) { expanded = true }

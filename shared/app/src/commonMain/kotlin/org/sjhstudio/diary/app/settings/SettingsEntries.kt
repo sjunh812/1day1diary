@@ -36,7 +36,6 @@ import org.sjhstudio.diary.app.navigation.ExportKey
 import org.sjhstudio.diary.app.navigation.FileBackupKey
 import org.sjhstudio.diary.app.navigation.FontLicenseKey
 import org.sjhstudio.diary.app.navigation.FontSettingsKey
-import org.sjhstudio.diary.app.navigation.FullScreenEntry
 import org.sjhstudio.diary.app.navigation.LetterKey
 import org.sjhstudio.diary.app.navigation.LibraryLicenseKey
 import org.sjhstudio.diary.app.navigation.LicensesKey
@@ -56,6 +55,7 @@ import org.sjhstudio.diary.app.navigation.TextSizeSettingsKey
 import org.sjhstudio.diary.app.navigation.ThemeSettingsKey
 import org.sjhstudio.diary.app.navigation.TrashKey
 import org.sjhstudio.diary.app.navigation.WriteConvenienceKey
+import org.sjhstudio.diary.app.navigation.fullScreenEntry
 import org.sjhstudio.diary.app.navigation.tabRoot
 import org.sjhstudio.diary.app.resources.Res
 import org.sjhstudio.diary.app.resources.ad_privacy_failed
@@ -134,17 +134,17 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     }
     backupEntries(push, pop, home)
     entry<TrashKey>(metadata = SettingsDetailPane) { TrashRoute(onBack = pop) }
-    entry<PlusKey>(metadata = FullScreenEntry) { key ->
+    fullScreenEntry<PlusKey> { key ->
         PlusRoute(onClose = pop, from = key.from, appVersion = koinInject<BackupAppInfo>().versionName)
     }
     entry<LetterKey> { LetterPage(pop) }
     appearanceEntries(push, pop)
     entry<ReminderSettingsKey>(metadata = SettingsDetailPane) { ReminderSettingsRoute(onBack = pop) }
     entry<ConvenienceSettingsKey>(metadata = SettingsDetailPane) { ConvenienceSettingsRoute(onBack = pop) }
-    entry<WriteConvenienceKey>(metadata = FullScreenEntry) { ConvenienceSettingsRoute(onBack = pop) }
+    fullScreenEntry<WriteConvenienceKey> { ConvenienceSettingsRoute(onBack = pop) }
     entry<LockSettingsKey>(metadata = SettingsDetailPane) { LockSettingsRoute(onBack = pop) }
     entry<MigrationReportKey>(metadata = SettingsDetailPane) { MigrationReportPage(onBack = pop) }
-    entry<DeveloperKey>(metadata = FullScreenEntry) {
+    fullScreenEntry<DeveloperKey> {
         val tools = getKoin().getOrNull<DeveloperTools>()
         if (tools != null) DeveloperScreen(tools, pop) else LaunchedEffect(Unit) { pop() }
     }

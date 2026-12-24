@@ -21,6 +21,10 @@ import org.sjhstudio.diary.feature.plus.PlusBenefit
 @Serializable
 sealed interface Screen : NavKey
 
+/** 탭과 레일을 덮는 전체 화면. 화면을 옮기는 소식은 이 화면을 닫은 뒤에 알림 */
+@Serializable
+sealed interface FullScreen : Screen
+
 /** 하단 탭·레일의 맨 위 화면 */
 @Serializable
 sealed interface TabScreen : Screen
@@ -61,7 +65,7 @@ data object ConvenienceSettingsKey : Screen
 
 /** 쓰기 화면 팁의 [켜기]로 여는 편의 기능. 쓰기 위에 전체 화면으로 덮고 뒤로 가면 쓰던 글로 돌아감 */
 @Serializable
-data object WriteConvenienceKey : Screen
+data object WriteConvenienceKey : FullScreen
 
 @Serializable
 data object LockSettingsKey : Screen
@@ -73,7 +77,7 @@ data object MigrationReportKey : Screen
 data object LicensesKey : Screen
 
 @Serializable
-data object DeveloperKey : Screen
+data object DeveloperKey : FullScreen
 
 @Serializable
 data object TrashKey : Screen
@@ -95,13 +99,13 @@ data class EntryDetailKey(val entryId: String) : Screen {
 
 /** 사진 크게 보기 */
 @Serializable
-data class PhotoViewerKey(val entryId: String, val index: Int) : Screen {
+data class PhotoViewerKey(val entryId: String, val index: Int) : FullScreen {
     override fun toString(): String = "PhotoViewerKey"
 }
 
 /** 일기 한 편 내보내기. [date]는 `yyyy-MM-dd` */
 @Serializable
-data class EntryExportKey(val entryId: String, val date: String) : Screen {
+data class EntryExportKey(val entryId: String, val date: String) : FullScreen {
     val contentKey: String get() = "export:$entryId"
 
     override fun toString(): String = "EntryExportKey"
@@ -124,15 +128,12 @@ data class WriteKey(
      * 앱이 다시 떠도 같은 화면으로 이어지게 함께 저장
      */
     @EncodeDefault val opened: String = Uuid.random().toString()
-) : Screen {
+) : FullScreen {
     /**
      * 화면 모델과 저장 상태를 열 때마다 가르는 키
      * 기본 키는 [toString]을 써서 모든 쓰기가 같은 키가 됨
      */
     val contentKey: String get() = "write:$entryId:$date:$opened"
-
-    /** 같은 일기를 가리키는지 */
-    fun sameTarget(other: WriteKey): Boolean = date == other.date && entryId == other.entryId
 
     override fun toString(): String = "WriteKey"
 }
@@ -174,7 +175,7 @@ data object ExportKey : Screen
 
 /** [from]은 결제 화면에서 맨 위에 둘 다른 혜택 */
 @Serializable
-data class PlusKey(val from: PlusBenefit? = null) : Screen {
+data class PlusKey(val from: PlusBenefit? = null) : FullScreen {
     override fun toString(): String = "PlusKey"
 }
 
@@ -196,7 +197,7 @@ data class BadgeDetailKey(val badge: Badge) : Screen {
 
 /** 받은 배지 하나의 공유 화면 */
 @Serializable
-data class BadgeShareKey(val badge: Badge) : Screen {
+data class BadgeShareKey(val badge: Badge) : FullScreen {
     override fun toString(): String = "BadgeShareKey"
 }
 
@@ -206,7 +207,7 @@ data class BadgeShareKey(val badge: Badge) : Screen {
  * [start]는 연속 첫날 `yyyy-MM-dd`, [written]이면 지금까지 쓴 날
  */
 @Serializable
-data class StreakShareKey(val days: Int, val start: String? = null, val written: Boolean = false) : Screen {
+data class StreakShareKey(val days: Int, val start: String? = null, val written: Boolean = false) : FullScreen {
     val target: StreakShareTarget get() = StreakShareTarget(days, start?.let(LocalDate::parse), written)
 
     /** 화면 모델을 가르는 키. [toString]은 날짜를 담지 않음 */

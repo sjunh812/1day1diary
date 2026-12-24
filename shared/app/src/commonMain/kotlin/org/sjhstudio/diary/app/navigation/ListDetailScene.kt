@@ -13,6 +13,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
@@ -52,8 +53,14 @@ val LocalRailWidth = compositionLocalOf { Dp.Hairline }
 /** 두 칸 장면 안의 화면은 장면이 레일 자리를 비움 */
 val LocalInListDetail = compositionLocalOf { false }
 
-/** 쓰기와 사진 크게 보기. 레일과 탭 자리를 비우지 않음 */
+/** 전체 화면 표시. 레일과 탭 자리를 비우지 않음 */
 val FullScreenEntry: Map<String, Any> = mapOf(FULL_SCREEN to true)
+
+/** [FullScreen] 화면 등록 */
+inline fun <reified K : FullScreen> EntryProviderScope<NavKey>.fullScreenEntry(
+    noinline contentKey: (K) -> Any = { it.toString() },
+    noinline content: @Composable (K) -> Unit
+) = entry<K>(clazzContentKey = contentKey, metadata = FullScreenEntry, content = content)
 
 /**
  * 탭 첫 화면. 폰에서는 탭 바와 쓰기 버튼을 함께 그려

@@ -104,7 +104,7 @@ import org.sjhstudio.diary.app.navigation.ExportKey
 import org.sjhstudio.diary.app.navigation.FULL_SCREEN
 import org.sjhstudio.diary.app.navigation.FileBackupKey
 import org.sjhstudio.diary.app.navigation.FontSettingsKey
-import org.sjhstudio.diary.app.navigation.FullScreenEntry
+import org.sjhstudio.diary.app.navigation.FullScreen
 import org.sjhstudio.diary.app.navigation.HomeKey
 import org.sjhstudio.diary.app.navigation.InsightKey
 import org.sjhstudio.diary.app.navigation.ListDetailSceneStrategy
@@ -135,6 +135,7 @@ import org.sjhstudio.diary.app.navigation.coverTransition
 import org.sjhstudio.diary.app.navigation.coversAll
 import org.sjhstudio.diary.app.navigation.decoratedEntries
 import org.sjhstudio.diary.app.navigation.dimmedAlpha
+import org.sjhstudio.diary.app.navigation.fullScreenEntry
 import org.sjhstudio.diary.app.navigation.isSwipe
 import org.sjhstudio.diary.app.navigation.popTransition
 import org.sjhstudio.diary.app.navigation.predictivePopTransition
@@ -272,11 +273,8 @@ fun AppScaffold(
     val writeLabel = stringResource(Res.string.write_new)
     // 앱 틀 전체에 하나 두는 토스트. 글꼴 바뀜, 복원·백업 소식처럼 화면을 넘나드는 알림
     val toast = remember { DiaryToastState() }
-    // 쓰기, 쓰기 위 편의 기능, 사진 크게 보기, 결제는 전체 화면이라 탭과 레일을 덮음
     val writing = nav.top is WriteKey
-    val fullScreen =
-        writing || nav.top is WriteConvenienceKey || nav.top is PhotoViewerKey || nav.top is PlusKey || nav.top is StreakShareKey ||
-            nav.top is BadgeShareKey
+    val fullScreen = nav.top is FullScreen
     // 앱을 열 때 한 번 알리는 소식은 다른 탭으로 데려가니 전체 화면을 닫은 뒤에
     FontReplacedNotice(toast, quiet = fullScreen) { nav.openInTab(SettingsKey, FontSettingsKey) }
     // 파일 불러오기는 일기를 지우지 않으니 다른 탭에 쌓인 화면(쓰던 일기 포함)을 비울 까닭 없음
@@ -834,18 +832,18 @@ private fun Content(
                     )
                 }
                 // 내보내기에는 광고가 없어 넓은 화면에서도 옆 목록(광고 자리)과 함께 두지 않음
-                entry<EntryExportKey>(clazzContentKey = { it.contentKey }, metadata = FullScreenEntry) { key ->
+                fullScreenEntry<EntryExportKey>(contentKey = { it.contentKey }) { key ->
                     ExportRoute(
                         onBack = pop,
                         onPlus = { nav.push(PlusKey()) },
                         initial = ExportRange.Single(key.entryId, LocalDate.parse(key.date))
                     )
                 }
-                entry<PhotoViewerKey>(clazzContentKey = { "${it.entryId}/${it.index}" }, metadata = FullScreenEntry) { key ->
+                fullScreenEntry<PhotoViewerKey>(contentKey = { "${it.entryId}/${it.index}" }) { key ->
                     PhotoViewerRoute(key.entryId, key.index, onClose = pop)
                 }
                 // 기록 시트·기념일 카드의 [공유하기]. 무료 사용자의 광고 제거 시트에는 하루 광고 없음을 두지 않음
-                entry<StreakShareKey>(clazzContentKey = { it.contentKey }, metadata = FullScreenEntry) { key ->
+                fullScreenEntry<StreakShareKey>(contentKey = { it.contentKey }) { key ->
                     StreakShareRoute(
                         target = key.target,
                         onBack = pop,
@@ -894,7 +892,7 @@ private fun Content(
                         onShare = { nav.push(BadgeShareKey(it)) }
                     )
                 }
-                entry<BadgeShareKey>(clazzContentKey = { "share:${it.badge.id}" }, metadata = FullScreenEntry) { key ->
+                fullScreenEntry<BadgeShareKey>(contentKey = { "share:${it.badge.id}" }) { key ->
                     BadgeShareRoute(
                         badge = key.badge,
                         onBack = pop,
@@ -925,7 +923,7 @@ private fun Content(
                     // 두 칸일 때만 왼쪽 목록에서 열린 줄을 칠함
                     opened = { nav.openedSetting?.takeIf { splitWindow } }
                 )
-                entry<WriteKey>(clazzContentKey = { it.contentKey }, metadata = FullScreenEntry) { key ->
+                fullScreenEntry<WriteKey>(contentKey = { it.contentKey }) { key ->
                     val target = key.entryId?.let { WriteTarget.Edit(it) } ?: WriteTarget.New(key.date?.let(LocalDate::parse))
                     WriteRoute(
                         target = target,

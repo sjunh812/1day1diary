@@ -50,6 +50,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryPageContentPadding
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
@@ -192,7 +193,7 @@ private fun Heading(book: BadgeBook) {
     val total = book.badges.size
     val earned = book.earnedCount
     Column(Modifier.padding(top = DiarySpacing.x2), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)) {
-        PhraseText(
+        PhraseTitle(
             if (earned == total) {
                 stringResource(Res.string.badges_heading_all, total)
             } else {

@@ -34,6 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialogFrame
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -161,7 +162,7 @@ private fun AnniversaryWords(anniversary: Anniversary, hasArt: Boolean, hardDay:
     val colors = DiaryTheme.colors
     val type = DiaryTheme.typography
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        PhraseText(
+        PhraseTitle(
             anniversaryTitle(anniversary),
             modifier = Modifier.then(if (hasArt) Modifier.padding(top = DiarySpacing.x6) else Modifier).semantics { heading() },
             style = type.title1.copy(color = colors.textPrimary, textAlign = TextAlign.Center)

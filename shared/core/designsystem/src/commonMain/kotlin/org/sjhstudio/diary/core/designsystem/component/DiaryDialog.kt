@@ -75,7 +75,7 @@ fun DiaryDialog(
                         .padding(horizontal = DiarySpacing.x4).padding(top = DiarySpacing.x6, bottom = DiarySpacing.x4),
                 verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
             ) {
-                PhraseText(
+                PhraseTitle(
                     text = title,
                     style = DiaryTheme.typography.headline.copy(color = colors.textPrimary, textAlign = TextAlign.Start),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = DiarySpacing.x3)

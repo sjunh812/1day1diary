@@ -29,6 +29,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialogFrame
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -72,7 +73,7 @@ internal fun BadgeReceiveContent(badges: List<NewBadge>, onOpen: () -> Unit, onC
         val title =
             single?.let { stringResource(Res.string.badge_receive_one, badgeName(it.badge)) }
                 ?: stringResource(Res.string.badge_receive_many, badges.size)
-        PhraseText(
+        PhraseTitle(
             title,
             modifier = Modifier.padding(top = DiarySpacing.x3).semantics { heading() },
             style = type.title1.copy(color = colors.textPrimary, textAlign = TextAlign.Center)

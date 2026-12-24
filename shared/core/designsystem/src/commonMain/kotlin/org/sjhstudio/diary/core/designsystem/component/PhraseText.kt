@@ -41,6 +41,11 @@ fun PhraseText(
     style, modifier, maxLines, minLines, overflow, semantics, onTextLayout, autoSize, allowBreakBeforeCount
 )
 
+/** 여러 줄까지 되는 큰 제목. 낱말 하나가 줄보다 길면 "Stimmungst / hemen"처럼 쪼개지 않고 글자를 줄임 */
+@Composable
+fun PhraseTitle(text: String, style: TextStyle, modifier: Modifier = Modifier, semantics: SemanticsPropertyReceiver.() -> Unit = {}) =
+    PhraseText(text, style, modifier, semantics = semantics, autoSize = shrinkToFit(style))
+
 /** 강조한 낱말이 있는 [PhraseText]. 글자 꾸밈과 문단 꾸밈만 옮김 */
 @Composable
 fun PhraseText(

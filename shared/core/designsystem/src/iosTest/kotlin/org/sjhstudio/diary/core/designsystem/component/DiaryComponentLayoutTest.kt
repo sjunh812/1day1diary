@@ -156,6 +156,24 @@ class DiaryComponentLayoutTest {
         assertTrue(value.right <= 340.dp)
     }
 
+    // "Stimmungst / hemen"처럼 쪼개지지 않고 글자를 줄여 한 줄
+    @Test
+    fun a_title_shrinks_when_one_word_is_wider_than_the_line() = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                DiaryTheme(darkTheme = false) {
+                    Column(Modifier.width(320.dp)) {
+                        DiaryResultHeader(DiaryIcons.CircleCheck, "Stimmungsthemen")
+                        DiaryResultHeader(DiaryIcons.CircleCheck, "Backup")
+                    }
+                }
+            }
+        }
+        val long = onNodeWithText("Stimmungsthemen").getBoundsInRoot()
+        val short = onNodeWithText("Backup").getBoundsInRoot()
+        assertEquals(short.bottom - short.top, long.bottom - long.top)
+    }
+
     @Test
     fun chip_keeps_its_text_in_a_lazy_row() = runComposeUiTest {
         setContent {

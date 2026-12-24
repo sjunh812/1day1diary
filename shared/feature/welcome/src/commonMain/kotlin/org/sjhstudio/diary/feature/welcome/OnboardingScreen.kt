@@ -40,6 +40,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
 import org.sjhstudio.diary.core.designsystem.theme.CenteredLineBreak
 import org.sjhstudio.diary.core.designsystem.theme.DiaryArtSize
@@ -158,7 +159,7 @@ private fun ArtPage(title: StringResource, body: StringResource, art: @Composabl
         ) {
             Box(Modifier.height(layout.artHeight), contentAlignment = Alignment.Center) { art() }
             Spacer(Modifier.height(layout.gap))
-            PhraseText(
+            PhraseTitle(
                 stringResource(title),
                 style = typography.title1.copy(
                     color = colors.textPrimary,

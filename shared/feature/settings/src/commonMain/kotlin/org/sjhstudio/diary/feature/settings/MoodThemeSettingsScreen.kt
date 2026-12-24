@@ -38,6 +38,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiarySettingsSwitchRow
 import org.sjhstudio.diary.core.designsystem.component.DiaryTag
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
 import org.sjhstudio.diary.core.designsystem.component.fitsWords
 import org.sjhstudio.diary.core.designsystem.component.plusChipWidth
@@ -225,7 +226,7 @@ private fun MoodPreviewHeader(theme: MoodTheme, locked: Boolean, current: Boolea
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
-        PhraseText(stringResource(theme.label()), style = typography.title2.copy(color = colors.textPrimary))
+        PhraseTitle(stringResource(theme.label()), style = typography.title2.copy(color = colors.textPrimary))
         if (locked) DiaryPlusChip(stringResource(Res.string.plus_badge))
         if (current) BasicText(stringResource(Res.string.mood_theme_current), style = typography.body.copy(color = colors.textSecondary))
     }

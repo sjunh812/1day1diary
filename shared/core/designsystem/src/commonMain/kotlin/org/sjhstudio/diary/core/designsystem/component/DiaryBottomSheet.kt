@@ -339,7 +339,7 @@ private fun SheetHeader(title: String?, header: (@Composable () -> Unit)?, onDis
 
 @Composable
 private fun SheetTitle(title: String) {
-    PhraseText(text = title, style = DiaryTheme.typography.title2.copy(color = DiaryTheme.colors.textPrimary))
+    PhraseTitle(text = title, style = DiaryTheme.typography.title2.copy(color = DiaryTheme.colors.textPrimary))
 }
 
 /** 시트 줄의 내용 정렬은 그대로 두고 누름 면만 양옆 12까지 확장 */

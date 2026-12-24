@@ -52,6 +52,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryProgressBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryValueLine
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
 import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
@@ -175,7 +176,7 @@ private fun DetailBody(state: BadgeDetailState, view: BadgeView, unknown: Boolea
         Tag(stringResource(badge.group.title))
         Spacer(Modifier.height(DiarySpacing.x3_5))
         // 상단 바에 제목이 없어 배지 이름이 화면 제목
-        PhraseText(
+        PhraseTitle(
             name,
             style = typography.title1.copy(color = colors.textPrimary, textAlign = TextAlign.Center),
             semantics = { heading() }

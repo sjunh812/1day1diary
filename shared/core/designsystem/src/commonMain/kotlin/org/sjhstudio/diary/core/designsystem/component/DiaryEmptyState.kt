@@ -50,7 +50,7 @@ fun DiaryEmptyState(
                 modifier = Modifier.padding(bottom = DiarySpacing.x1)
             )
         }
-        PhraseText(
+        PhraseTitle(
             text = title,
             style = DiaryTheme.typography.title2.copy(
                 color = colors.textPrimary,

@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
@@ -83,7 +84,7 @@ class MainActivity : FragmentActivity() {
             // 첫 화면이 요금제와 글꼴을 먼저 꺼내 디스크를 읽지 않게 함
             startup.awaitScreenReady()
             setContent {
-                DiaryApp(onFirstScreen = { firstScreenShown = true })
+                InterceptPlatformTextInput(KeysInOrder) { DiaryApp(onFirstScreen = { firstScreenShown = true }) }
                 InsetsProbe { insetsKnown = true }
             }
         }

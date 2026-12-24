@@ -31,10 +31,13 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+import org.sjhstudio.diary.core.migration.LegacyEntryView
+import org.sjhstudio.diary.core.model.EntryRow
 import org.sjhstudio.diary.core.ui.DiaryEntryFaceSize
 import org.sjhstudio.diary.core.ui.DiaryPhotoCell
 import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.WeatherIcon
+import org.sjhstudio.diary.core.ui.entryReadout
 import org.sjhstudio.diary.core.ui.monthHeader
 import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
@@ -50,7 +53,6 @@ import org.sjhstudio.diary.feature.migration.resources.migration_retry
  * 예전 일기 보기(Figma M4)
  * 기록 이전이 실패한 기기에서 사본을 읽기만 함
  * 줄 모양은 일기 핵심 목록과 같은 일기 줄
- * 기분 얼굴 그림을 그리기 전까지는 기분 색 점으로 보임
  */
 @Composable
 fun LegacyReaderScreen(
@@ -96,7 +98,7 @@ fun LegacyReaderScreen(
                     )
                 }
             }
-            itemsIndexed(state.entries, key = { _, entry -> entry.id }) { index, entry ->
+            itemsIndexed(state.entries, key = { _, entry -> entry.id }, contentType = { _, _ -> "entry" }) { index, entry ->
                 val previous = state.entries.getOrNull(index - 1)
                 val newMonth = previous == null || previous.date.year != entry.date.year || previous.date.month != entry.date.month
                 val newDay = previous == null || previous.date != entry.date
@@ -108,6 +110,7 @@ fun LegacyReaderScreen(
                         weekday = if (newDay) dates.weekdayShort(entry.date) else null,
                         day = if (newDay) entry.date.day.toString() else null,
                         preview = entry.text,
+                        modifier = Modifier.entryReadout(entry.asRow(), dates),
                         favorite = entry.favorite,
                         dividerAbove = index > 0 && !newMonth,
                         photo = if (entry.photos.isEmpty()) null else ({ DiaryPhotoCell(entry.photos) }),
@@ -150,3 +153,5 @@ fun LegacyReaderScreen(
         }
     }
 }
+
+private fun LegacyEntryView.asRow() = EntryRow(id.toString(), date, time, text, mood, weather, placeName, favorite, photos)

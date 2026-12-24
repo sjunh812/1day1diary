@@ -90,13 +90,11 @@ fun DiaryStepSlider(
                         sample(index, active)
                     }
                     Spacer(Modifier.height(DiarySpacing.x8))
-                    BasicText(
-                        label,
-                        style = DiaryTheme.typography.micro.copy(
-                            color = if (active) colors.accentText else colors.textSecondary,
-                            textAlign = TextAlign.Center
-                        )
+                    val style = DiaryTheme.typography.micro.copy(
+                        color = if (active) colors.accentText else colors.textSecondary,
+                        textAlign = TextAlign.Center
                     )
+                    BasicText(label, style = style, autoSize = shrinkToFit(style, LABEL_MIN_SCALE))
                 }
             }
         }
@@ -104,6 +102,9 @@ fun DiaryStepSlider(
 }
 
 private val StepPadding = DiarySpacing.x2
+
+// 기기 글자 크기를 200%로 키워도 긴 이름("Pequeño")이 칸 안에서 쪼개지지 않음
+private const val LABEL_MIN_SCALE = 0.4f
 
 private fun DrawScope.drawSteps(slide: PillSlide, count: Int, colors: DiaryColors, opaque: Boolean) {
     val step = (size.width - slide.inset.toPx() * 2) / count

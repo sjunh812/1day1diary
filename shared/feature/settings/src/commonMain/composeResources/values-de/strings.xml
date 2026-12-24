@@ -137,7 +137,7 @@
 
     <!-- Diary text size (G2) -->
     <string name="text_size_small">Klein</string>
-    <string name="text_size_medium">Standard</string>
+    <string name="text_size_medium">Normal</string>
     <string name="text_size_large">Groß</string>
     <string name="text_size_xlarge">Größer</string>
     <string name="text_size_xxlarge">Am größten</string>

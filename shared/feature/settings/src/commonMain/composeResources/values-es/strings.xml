@@ -132,7 +132,7 @@
     <string name="font_replaced_change">Cambiar</string>
 
     <string name="text_size_small">Pequeño</string>
-    <string name="text_size_medium">Predeterminado</string>
+    <string name="text_size_medium">Normal</string>
     <string name="text_size_large">Grande</string>
     <string name="text_size_xlarge">Más grande</string>
     <string name="text_size_xxlarge">Muy grande</string>

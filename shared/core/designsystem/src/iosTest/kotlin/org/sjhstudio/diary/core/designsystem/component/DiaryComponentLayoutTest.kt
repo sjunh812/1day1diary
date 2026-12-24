@@ -208,7 +208,7 @@ class DiaryComponentLayoutTest {
             }
         }
         val heights = names.map { name ->
-            onNodeWithText(name, useUnmergedTree = true).getBoundsInRoot().let { it.bottom - it.top }
+            onNodeWithContentDescription(name).getBoundsInRoot().let { it.bottom - it.top }
         }
         assertTrue(heights.all { it <= heights.first() }, "$heights")
     }

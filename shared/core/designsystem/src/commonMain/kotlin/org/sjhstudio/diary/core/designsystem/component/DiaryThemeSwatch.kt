@@ -22,8 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -64,7 +64,7 @@ fun DiaryThemeSwatch(
                 indication = null,
                 onClick = onClick
             )
-            .semantics(mergeDescendants = true) { contentDescription = label },
+            .clearAndSetSemantics { contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(Modifier.size(RING), contentAlignment = Alignment.Center) {

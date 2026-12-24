@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
@@ -45,7 +46,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -67,6 +71,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryNoteLine
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryTimeWheel
+import org.sjhstudio.diary.core.designsystem.component.fitsWords
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
@@ -297,32 +302,38 @@ internal fun PlaceSheet(
 @Composable
 private fun PlaceField(text: TextFieldState, finding: Boolean, findingText: String, input: InputTransformation, onLocate: () -> Unit) {
     val colors = DiaryTheme.colors
-    Row(
+    val style = DiaryTheme.typography.body
+    val hint = stringResource(Res.string.write_place_hint)
+    PlaceFieldLayout(
+        hint,
+        style,
         Modifier
             .fillMaxWidth()
             .heightIn(min = DiarySpacing.minTouchTarget)
             .clip(DiaryShapes.r12)
             .background(colors.sheetPanel)
-            .padding(start = DiarySpacing.x4, end = DiarySpacing.x2),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
+            .padding(start = DiarySpacing.x4, end = DiarySpacing.x2)
     ) {
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (text.text.isEmpty()) {
-                BasicText(
-                    if (finding) findingText else stringResource(Res.string.write_place_hint),
-                    style = DiaryTheme.typography.body.copy(color = colors.placeholder)
-                )
-            }
+        Box(contentAlignment = Alignment.CenterStart) {
+            if (text.text.isEmpty()) BasicText(if (finding) findingText else hint, style = style.copy(color = colors.placeholder))
             BasicTextField(
                 state = text,
                 modifier = Modifier.fillMaxWidth(),
                 inputTransformation = input,
                 lineLimits = TextFieldLineLimits.SingleLine,
-                textStyle = DiaryTheme.typography.body.copy(color = colors.textPrimary),
+                textStyle = style.copy(color = colors.textPrimary),
                 cursorBrush = SolidColor(colors.accentIcon)
             )
         }
+        val description = stringResource(Res.string.write_place_current)
+        DiaryButton(
+            stringResource(Res.string.write_place_current_short),
+            onLocate,
+            Modifier.semantics { contentDescription = description },
+            size = DiaryButtonSize.Small,
+            kind = DiaryButtonKind.Weak,
+            leadingIcon = DiaryIcons.Locate
+        )
         if (finding) {
             Box(
                 Modifier.padding(horizontal = DiarySpacing.x3).semantics { contentDescription = findingText },
@@ -330,16 +341,32 @@ private fun PlaceField(text: TextFieldState, finding: Boolean, findingText: Stri
             ) {
                 DiaryLoadingDots(colors.textSecondary)
             }
-        } else {
-            val description = stringResource(Res.string.write_place_current)
-            DiaryButton(
-                stringResource(Res.string.write_place_current_short),
-                onLocate,
-                Modifier.semantics { contentDescription = description },
-                size = DiaryButtonSize.Small,
-                kind = DiaryButtonKind.Weak,
-                leadingIcon = DiaryIcons.Locate
-            )
+        }
+    }
+}
+
+/**
+ * [content]는 적는 곳, 버튼, 찾는 동안의 점 순서. 점이 있으면 버튼 자리에 점을 놓음
+ * [hint]가 버튼 옆 한 줄에 안 들어가면 버튼을 아랫줄로 내려 적을 자리를 남김
+ * 찾는 동안에도 버튼 폭으로 재어 칸 높이가 바뀌지 않음
+ */
+@Composable
+private fun PlaceFieldLayout(hint: String, style: TextStyle, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val measurer = rememberTextMeasurer()
+    Layout(content, modifier) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val width = constraints.maxWidth
+        val gap = DiarySpacing.x2.roundToPx()
+        val button = measurables[1].measure(loose)
+        val end = measurables.getOrNull(2)?.measure(loose) ?: button
+        val below = !measurer.fitsWords(hint, style, width - button.width - gap, maxLines = 1, layoutDirection)
+        val field = measurables[0].measure(Constraints.fixedWidth((width - gap - if (below) 0 else end.width).coerceAtLeast(0)))
+        val top = if (below) DiarySpacing.x3.roundToPx() else 0
+        val row = if (below) top + field.height + gap else 0
+        val height = maxOf(constraints.minHeight, if (below) row + button.height + gap else maxOf(field.height, end.height))
+        layout(width, height) {
+            field.placeRelative(0, if (below) top else (height - field.height) / 2)
+            end.placeRelative(width - end.width, if (below) row + (button.height - end.height) / 2 else (height - end.height) / 2)
         }
     }
 }

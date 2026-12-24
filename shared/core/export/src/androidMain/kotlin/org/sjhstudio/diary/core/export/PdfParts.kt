@@ -13,7 +13,7 @@ import okio.Path.Companion.toOkioPath
  * 쪽을 묶음마다 따로 써 두고 끝에 한 파일로 이어 붙임
  * `PdfDocument`는 저장할 때까지 닫은 쪽과 그 안의 그림을 모두 메모리에 둠(AOSP `PdfDocument.cpp`)
  */
-internal class PdfParts(private val target: File) {
+internal class PdfParts(private val target: File, private val newDocument: () -> PdfDocument = ::PdfDocument) {
     private val parts = mutableListOf<File>()
     private var heldBytes = 0L
     private var pages = 0
@@ -21,7 +21,7 @@ internal class PdfParts(private val target: File) {
     // 쪽은 그림을 기록만 하고 묶음을 쓸 때 그림. 그때까지 맡은 그림을 살려 둠
     private val drawn = mutableListOf<Bitmap>()
 
-    private var document = PdfDocument()
+    private var document = newDocument()
 
     /** 지금 그리는 쪽. 쪽 생명주기는 여기서만 바꿔 실패 때도 닫을 것이 하나로 정해짐 */
     var page: PdfDocument.Page? = null
@@ -68,10 +68,10 @@ internal class PdfParts(private val target: File) {
     private fun writePart() {
         val part = File(target.parentFile, "${target.name}.${parts.size}")
         parts += part
-        FileOutputStream(part).use(document::writeTo)
+        FileOutputStream(part).use { out -> writeOrThrow(out, document::writeTo) }
         document.close()
         recycleDrawn()
-        document = PdfDocument()
+        document = newDocument()
         heldBytes = 0
         pages = 0
     }

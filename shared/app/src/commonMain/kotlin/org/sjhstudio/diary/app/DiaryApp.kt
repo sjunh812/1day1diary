@@ -3,7 +3,6 @@ package org.sjhstudio.diary.app
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -17,7 +16,6 @@ import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import org.sjhstudio.diary.app.gate.FirstScreenShown
 import org.sjhstudio.diary.app.gate.LockGate
 import org.sjhstudio.diary.app.gate.MigrationGate
 import org.sjhstudio.diary.app.gate.WelcomeGate
@@ -75,14 +73,13 @@ private fun chosenTypeface(look: BodyLook): DiaryTypeface? {
 /**
  * 안드로이드와 iOS가 같이 띄우는 앱의 뿌리(contracts/app-shell.md 시작 순서 3)
  * `DiaryTheme` → 잠금 관문 → 이전 관문 → 앱 틀 순
+ * [onFirstScreen]은 첫 화면(앱 틀, 잠금, 이전, 편지·온보딩)이 그려지면 부름. 그 전 관문은 바탕뿐
  */
 @Composable
-fun DiaryApp() {
+fun DiaryApp(onFirstScreen: () -> Unit = {}) {
     val thumbnails = koinInject<ThumbnailRepository>()
     ProvideDiaryImageLoader { thumbnails.thumbnail(it.toPath())?.toString() }
     val startup = koinInject<Startup>()
-    // 첫 화면 표시는 이 앱 화면의 것. 화면이 사라지면 되돌려 다음 화면도 첫 화면을 기다림
-    DisposableEffect(startup) { onDispose(startup::screenGone) }
     val repository = koinInject<SettingsRepository>()
     // 시작 단계에서 읽은 설정으로 첫 프레임부터 화면 모드를 맞춤
     val initial = (startup.state.value as? StartupState.Ready)?.settings ?: AppSettings()
@@ -112,16 +109,15 @@ fun DiaryApp() {
             DiaryPresentationHost(darkTheme) {
                 ProvideScreenGutter {
                     ProvideTabViewModelStores {
-                        LockGate {
-                            MigrationGate {
+                        LockGate(onFirstScreen) {
+                            MigrationGate(onFirstScreen) {
                                 // 일기 DB는 이전 관문을 지난 뒤에만 열어 정리와 백업 확인도 여기서 시작
                                 val root = koinViewModel<AppRootViewModel>()
                                 LifecycleResumeEffect(root) {
                                     root.resumed()
                                     onPauseOrDispose {}
                                 }
-                                WelcomeGate { modifier ->
-                                    FirstScreenShown()
+                                WelcomeGate(onFirstScreen) { modifier ->
                                     AppScaffold(modifier)
                                 }
                             }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,6 +43,7 @@ private const val APP_CONTENT = "app"
  */
 @Composable
 fun LockGate(
+    onFirstScreen: () -> Unit,
     modifier: Modifier = Modifier,
     authenticator: DeviceAuthenticator = rememberDeviceAuthenticator(),
     content: @Composable () -> Unit
@@ -67,7 +69,7 @@ fun LockGate(
             LockState.Unlocked -> holder.SaveableStateProvider(APP_CONTENT) { content() }
 
             LockState.Locked, LockState.NeedsNewPin, is LockState.Resetting -> {
-                FirstScreenShown()
+                SideEffect(onFirstScreen)
                 LockFlow(
                     needsNewPin = state.keyMissing,
                     resetting = state is LockState.Resetting,

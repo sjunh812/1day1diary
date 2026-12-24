@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,7 +44,7 @@ import org.sjhstudio.diary.feature.migration.rememberMigrationActions
  * 잠금이 켜져 있으면 이 관문은 잠금 관문 안쪽에 놓임
  */
 @Composable
-fun MigrationGate(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun MigrationGate(onFirstScreen: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val viewModel = koinViewModel<MigrationViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val toast = remember { DiaryToastState() }
@@ -59,7 +60,7 @@ fun MigrationGate(modifier: Modifier = Modifier, content: @Composable () -> Unit
         if (state == MigrationUiState.Passed) {
             content()
         } else if (reading && state is MigrationUiState.Failed) {
-            FirstScreenShown()
+            SideEffect(onFirstScreen)
             DiaryBackHandler { reading = false }
             val reader = koinViewModel<LegacyReaderViewModel>()
             val readerState by reader.state.collectAsStateWithLifecycle()
@@ -71,7 +72,7 @@ fun MigrationGate(modifier: Modifier = Modifier, content: @Composable () -> Unit
             )
         } else {
             // 원본을 확인하는 동안은 바탕뿐이라 시작 화면이 덮음
-            if (state != MigrationUiState.Checking) FirstScreenShown()
+            if (state != MigrationUiState.Checking) SideEffect(onFirstScreen)
             val actions = rememberMigrationActions(MigrationMessage { message -> scope.launch { toast.show(message) } })
             var asking by rememberSaveable { mutableStateOf(false) }
             MigrationScreen(

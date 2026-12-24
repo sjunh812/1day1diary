@@ -31,7 +31,7 @@ androidxBiometric = "1.1.0"
 androidxLifecycle = "2.11.0"
 # MainActivity가 생체 인증 창을 띄우려면 FragmentActivity여야 한다.
 androidxFragment = "1.8.9"
-# 고를 때 받는 일기 글꼴 다섯 종(fonts/*)을 Play에서 받는다(research R17).
+# 고를 때 받는 일기 글꼴(fonts/*)을 Play에서 받는다(research R17).
 playFeatureDelivery = "2.1.0"
 # 저장해 작성 화면이 닫힐 때 한 번 띄우는 스토어 리뷰 창(스펙 007)
 playReview = "2.0.2"

@@ -1,6 +1,6 @@
 import XCTest
 
-/** 새 시뮬레이터에서 미리보기와 적용, 사용 중, Plus 안내를 확인한다. */
+/** 새 시뮬레이터에서 미리보기와 적용, 사용 중, Plus 안내 확인 */
 final class MoodPreviewFlow: DeviceTestCase {
     func testMoodThemePreview() throws {
         #if targetEnvironment(simulator)

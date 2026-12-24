@@ -248,7 +248,7 @@ class DiarySettingsRowTest {
         assertEquals(before, title.getUnclippedBoundsInRoot() to value.getUnclippedBoundsInRoot(), "되돌리면 처음 배치로 돌아와야 함")
     }
 
-    // 줄 전체에 붙은 설명과 구별해 실제 글자 크기와 위치를 잰다.
+    // 줄 전체에 붙은 설명과 구별해 실제 글자 크기와 위치를 잼
     private fun ComposeUiTest.drawnText(text: String) =
         onNode(hasText(text) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
 

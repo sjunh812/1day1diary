@@ -18,8 +18,3 @@ sealed interface WeatherResult {
     /** 시간 초과, 서버 오류, 모르는 날씨 */
     data object Failed : WeatherResult
 }
-
-/** 날씨를 받을 수 없는 자리(미리보기, 시험) */
-object NoWeatherSource : WeatherSource {
-    override suspend fun current(point: GeoPoint): WeatherResult = WeatherResult.Failed
-}

@@ -9,10 +9,10 @@ final class GlassFlow: DeviceTestCase {
             for filter in ["날씨", "기분"] {
                 guard tap(filter) else { return }
                 XCTAssertTrue(element("여러 개 선택할 수 있어요.").waitForExistence(timeout: 4))
-                // 안내 글은 시트가 다 올라오기 전부터 화면 읽기 목록에 보인다.
+                // 안내 글은 시트가 다 올라오기 전부터 화면 읽기 목록에 보임
                 usleep(500_000)
                 shot("\(name)-\(filter)")
-                // 작은 화면에서는 기분 목록 아래로 내려야 완료가 보인다.
+                // 작은 화면에서는 기분 목록 아래로 내려야 완료가 보임
                 let done = element("완료")
                 if !done.exists || !done.isHittable {
                     scroll()
@@ -31,7 +31,7 @@ final class GlassFlow: DeviceTestCase {
             XCTAssertTrue(contains("시작일").waitForExistence(timeout: 4))
             XCTAssertTrue(contains("종료일").exists)
             shot("\(name)-기간")
-            // 날짜 칸은 화면 읽기에 월·일·요일을 함께 준다.
+            // 날짜 칸은 화면 읽기에 월·일·요일을 함께 줌
             guard tapContains("12일") else { return }
             shot("\(name)-시작")
             guard tapContains("18일") else { return }

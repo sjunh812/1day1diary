@@ -200,7 +200,7 @@ dependencies {
     debugImplementation(projects.shared.feature.settings)
     debugImplementation(projects.shared.feature.welcome)
     debugImplementation(libs.kotlinx.datetime)
-    // 개발자 모드 "일기 1만 편 넣기"가 일기 DB에 바로 넣음
+    // 개발자 모드 "일기 1만 편 추가"가 일기 DB에 바로 넣음
     debugImplementation(projects.shared.core.database)
 
     // 1.7.4에서 올린 기기를 기기 안에서 확인하는 계측 시험(scripts/legacy/upgrade-test.sh)

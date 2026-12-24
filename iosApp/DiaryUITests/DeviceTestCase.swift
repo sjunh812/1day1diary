@@ -74,7 +74,7 @@ class DeviceTestCase: XCTestCase {
         if button.waitForExistence(timeout: 5) {
             button.tap()
             XCTAssertTrue(button.waitForNonExistence(timeout: 5))
-            // 목록에서 같은 테마를 다시 열어 저장 결과까지 확인한다.
+            // 목록에서 같은 테마를 다시 열어 저장 결과까지 확인
             tap(title)
         }
         XCTAssertTrue(element(current).waitForExistence(timeout: 5), "기분 테마 적용 확인 실패: \(title)")

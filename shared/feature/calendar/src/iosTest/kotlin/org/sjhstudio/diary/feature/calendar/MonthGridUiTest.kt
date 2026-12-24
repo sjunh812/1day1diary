@@ -51,10 +51,9 @@ class MonthGridUiTest {
             }
         }
 
-        // 미리 그린 9월 쪽에도 같은 날이 있어 화면 안의 10월 칸을 누름
-        val cells = onAllNodes(hasContentDescription(dates.dayWithWeekday(before)))
-        val visible = cells.fetchSemanticsNodes().indexOfFirst { it.boundsInRoot.width > 0f }
-        cells[visible].performClick()
+        // 미리 그린 9월 쪽의 같은 날은 화면 읽기에서 빠져 하나만 남음
+        waitForIdle()
+        onNode(hasContentDescription(dates.dayWithWeekday(before))).performClick()
         waitForIdle()
         assertEquals(listOf(before), picked)
 

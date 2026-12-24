@@ -345,7 +345,10 @@ internal fun CalendarPanel(
         ) { page ->
             val month = monthOfPage(page)
             val cells = remember(month) { monthCells(month) }
-            MonthGrid(month, cells, gridMoods(month, cells, moods), today, selected, lastMonth, twoPane, dates, onSelect)
+            // 바로 옆 24dp 안의 칸은 보이는 것으로 넘어가 화면 읽기가 지난달부터 읽음
+            Box(if (page == pager.settledPage) Modifier else Modifier.clearAndSetSemantics {}) {
+                MonthGrid(month, cells, gridMoods(month, cells, moods), today, selected, lastMonth, twoPane, dates, onSelect)
+            }
         }
     }
 }

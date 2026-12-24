@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -20,6 +21,8 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -36,6 +39,7 @@ import org.sjhstudio.diary.core.export.ExportFormat
 import org.sjhstudio.diary.core.export.ExportPlace
 import org.sjhstudio.diary.core.export.ExportProgress
 import org.sjhstudio.diary.core.export.ExportRange
+import org.sjhstudio.diary.core.ui.loadFailedRetryLabel
 import org.sjhstudio.diary.feature.export.resources.Res
 import org.sjhstudio.diary.feature.export.resources.export_action
 import org.sjhstudio.diary.feature.export.resources.export_action_one
@@ -65,6 +69,8 @@ class ExportScreenUiTest {
         choice: ExportChoice = ExportChoice(LocalDate(2026, 11, 30)),
         plus: Boolean? = false,
         fontLeftOut: Boolean = false,
+        loadFailed: Boolean = false,
+        onRetry: () -> Unit = {},
         onFormat: (ExportFormat) -> Unit = {},
         onRange: (ExportRange) -> Unit = {},
         onDecorate: (Boolean) -> Unit = {},
@@ -83,6 +89,8 @@ class ExportScreenUiTest {
             cover = ExportCoverActions({}, {}, {}, {}, {}, {}),
             onExport = onExport,
             onBack = {},
+            loadFailed = loadFailed,
+            onRetry = onRetry,
             fontLeftOut = fontLeftOut
         )
     }
@@ -219,6 +227,22 @@ class ExportScreenUiTest {
 
         onNodeWithText(empty).assertExists()
         onNodeWithText(action).assertIsNotEnabled()
+    }
+
+    /** 일기를 읽지 못하면 까닭과 [다시 시도]를 보임 */
+    @Test
+    fun a_failed_read_offers_a_retry() = runComposeUiTest {
+        var retry = ""
+        var retried = 0
+        setContent {
+            retry = loadFailedRetryLabel()
+            Screen(null, loadFailed = true, onRetry = { retried++ })
+        }
+
+        // 떠 있는 아래 버튼에 가리지 않게 끝까지 내림
+        onNode(keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performTouchInput { swipeUp(startY = centerY) }
+        onNodeWithText(retry).performClick()
+        assertEquals(1, retried)
     }
 
     @Test

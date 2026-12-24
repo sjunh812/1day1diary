@@ -416,6 +416,31 @@ class ExportViewModelTest {
     }
 
     // 재설치 직후처럼 요금제를 모를 때 Plus 사용자에게 결제 화면이 스치지 않음
+
+    /** 읽지 못하면 세는 중으로 남지 않고 다시 읽을 수 있음 */
+    @Test
+    fun a_period_that_cannot_be_read_says_so_and_reads_again() = runTest {
+        repository.readFailure = IllegalStateException("읽을 수 없음")
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.summary.collect {} }
+        backgroundScope.launch { viewModel.preview.collect {} }
+        backgroundScope.launch { viewModel.loadFailed.collect {} }
+        advanceUntilIdle()
+        assertTrue(viewModel.loadFailed.value)
+        assertNull(viewModel.summary.value)
+
+        // 다른 기간을 골라도 그대로 다시 시도할 수 있음
+        viewModel.selectRange(ExportRange.All)
+        advanceUntilIdle()
+        assertTrue(viewModel.loadFailed.value)
+
+        repository.readFailure = null
+        viewModel.retry()
+        advanceUntilIdle()
+        assertFalse(viewModel.loadFailed.value)
+        assertEquals(30, viewModel.summary.value?.count)
+    }
+
     @Test
     fun plus_user_not_yet_known_gets_book_style_without_plus_screen() = runTest {
         plans.plan.value = Plan.PLUS
@@ -768,8 +793,12 @@ class ExportViewModelTest {
         }
         private val counts = MutableStateFlow(mapOf<ExportRange, Int>(ExportRange.ThisMonth to 1, ExportRange.All to 30))
 
-        override fun summary(range: ExportRange, today: LocalDate): Flow<ExportSummary> =
-            counts.map { ExportSummary(it[range] ?: 0, range.period(today)) }
+        override fun summary(range: ExportRange, today: LocalDate): Flow<ExportSummary> = counts.map {
+            readFailure?.let { failure -> throw failure }
+            ExportSummary(it[range] ?: 0, range.period(today))
+        }
+
+        var readFailure: Exception? = null
 
         override fun preview(range: ExportRange, today: LocalDate): Flow<List<ExportPreviewEntry>> = flowOf(emptyList())
 

@@ -31,23 +31,31 @@ private val Today = LocalDate(2026, 11, 30)
 private val NoCover = ExportCoverActions({}, {}, {}, {}, {}, {})
 
 @Composable
-private fun Screen(choice: ExportChoice, count: Int?, plus: Boolean = false, fontLeftOut: Boolean = false, plusSheet: Boolean = false) =
-    ExportScreen(
-        choice = choice,
-        count = count,
-        busy = false,
-        text = rememberExportText(),
-        today = Today,
-        plus = plus,
-        onFormat = {},
-        onRange = {},
-        onDecorate = {},
-        cover = NoCover,
-        onExport = {},
-        onBack = {},
-        fontLeftOut = fontLeftOut,
-        plusSheet = plusSheet
-    )
+private fun Screen(
+    choice: ExportChoice,
+    count: Int?,
+    plus: Boolean = false,
+    fontLeftOut: Boolean = false,
+    plusSheet: Boolean = false,
+    loadFailed: Boolean = false
+) = ExportScreen(
+    choice = choice,
+    count = count,
+    busy = false,
+    text = rememberExportText(),
+    today = Today,
+    plus = plus,
+    onFormat = {},
+    onRange = {},
+    onDecorate = {},
+    cover = NoCover,
+    onExport = {},
+    onBack = {},
+    fontLeftOut = fontLeftOut,
+    plusSheet = plusSheet,
+    preview = if (loadFailed) null else emptyList(),
+    loadFailed = loadFailed
+)
 
 @Composable
 private fun Export(dark: Boolean, count: Int?, format: ExportFormat = ExportFormat.PDF) = DiaryTheme(darkTheme = dark) {
@@ -169,6 +177,19 @@ private fun ExportEmptyLight() = Export(false, 0)
 @Preview(locale = "ko")
 @Composable
 private fun ExportEmptyDark() = Export(true, 0)
+
+@Composable
+private fun Failed(dark: Boolean) = DiaryTheme(darkTheme = dark) {
+    Screen(ExportChoice(Today, format = ExportFormat.TEXT), null, loadFailed = true)
+}
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportFailedLight() = Failed(false)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportFailedDark() = Failed(true)
 
 @Preview(locale = "ko")
 @Composable

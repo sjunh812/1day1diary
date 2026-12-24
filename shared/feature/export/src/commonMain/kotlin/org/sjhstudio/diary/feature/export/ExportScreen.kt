@@ -103,6 +103,7 @@ import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.ui.DiaryRangeSheet
 import org.sjhstudio.diary.core.ui.FramedMoodFace
 import org.sjhstudio.diary.core.ui.KeepScreenOn
+import org.sjhstudio.diary.core.ui.LoadFailedLine
 import org.sjhstudio.diary.core.ui.LocalChosenFont
 import org.sjhstudio.diary.core.ui.OkioSink
 import org.sjhstudio.diary.core.ui.export.exportFooterIcon
@@ -182,6 +183,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
     val coverDraft by viewModel.coverDraft.collectAsStateWithLifecycle()
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val preview by viewModel.preview.collectAsStateWithLifecycle()
+    val loadFailed by viewModel.loadFailed.collectAsStateWithLifecycle()
     val count = summary?.count
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val stage by viewModel.stage.collectAsStateWithLifecycle()
@@ -271,6 +273,8 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
                     count = count,
                     titlePeriod = summary?.period,
                     preview = preview,
+                    loadFailed = loadFailed,
+                    onRetry = viewModel::retry,
                     busy = busy,
                     text = text,
                     today = today,
@@ -346,6 +350,8 @@ fun ExportScreen(
     modifier: Modifier = Modifier,
     titlePeriod: ExportPeriod? = null,
     preview: List<ExportPreviewEntry>? = emptyList(),
+    loadFailed: Boolean = false,
+    onRetry: () -> Unit = {},
     coverDraft: CoverDraft? = null,
     fontLeftOut: Boolean = false,
     /** 무료 사용자가 책처럼 꾸미기를 눌러 띄운 Plus 안내 */
@@ -445,7 +451,9 @@ fun ExportScreen(
                     }
                 }
                 // 버튼 쪽에 두면 화면 높이가 바뀌어 방금 누른 칩이 가려짐
-                if (count == 0) {
+                if (loadFailed) {
+                    LoadFailedLine(onRetry, Modifier.padding(horizontal = LocalScreenGutter.current))
+                } else if (count == 0) {
                     PhraseText(
                         stringResource(Res.string.export_empty),
                         style = DiaryTheme.typography.caption.copy(color = colors.textSecondary),

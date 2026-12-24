@@ -13,11 +13,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -140,15 +142,24 @@ class ExportViewModel(
 
     private val range = _choice.map { it.range to it.referenceDate }.distinctUntilChanged()
 
-    /** 고른 기간의 일기 수와 제목 기간. 읽기 전에는 null */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val summary: StateFlow<ExportSummary?> =
-        range.flatMapLatest { repository.summary(it.first, it.second) }.stateInSafely(viewModelScope, WhileUiSubscribed, null)
+    /** 다시 시도마다 올라 고른 기간을 새로 읽음 */
+    private val attempt = MutableStateFlow(0)
 
-    /** 미리보기에 그릴 앞 두 편. 읽기 전에는 null, 일기가 없으면 빈 목록이고 견본을 보임 */
-    @OptIn(ExperimentalCoroutinesApi::class)
+    private val summaryRead = read(repository::summary)
+    private val previewRead = read(repository::preview)
+
+    /** 고른 기간의 일기 수와 제목 기간. 읽기 전이나 읽지 못하면 null */
+    val summary: StateFlow<ExportSummary?> =
+        summaryRead.map { it?.getOrNull() }.stateInSafely(viewModelScope, WhileUiSubscribed, null)
+
+    /** 미리보기에 그릴 앞 두 편. 읽기 전이나 읽지 못하면 null, 일기가 없으면 빈 목록이고 견본을 보임 */
     val preview: StateFlow<List<ExportPreviewEntry>?> =
-        range.flatMapLatest { repository.preview(it.first, it.second) }.stateInSafely(viewModelScope, WhileUiSubscribed, null)
+        previewRead.map { it?.getOrNull() }.stateInSafely(viewModelScope, WhileUiSubscribed, null)
+
+    /** 고른 기간의 일기를 읽지 못함. 다시 시도를 보임 */
+    val loadFailed: StateFlow<Boolean> =
+        combine(summaryRead, previewRead) { summary, preview -> summary?.isFailure == true || preview?.isFailure == true }
+            .stateInSafely(viewModelScope, WhileUiSubscribed, false)
 
     /** 꾸민 PDF를 쓸 수 있음. 요금제를 모르는 동안은 null이라 Plus 표시도 그리지 않음 */
     val plus: StateFlow<Boolean?> =
@@ -185,6 +196,20 @@ class ExportViewModel(
 
     /** 이 기기 용지. 꾸민 PDF 표지를 이 크기로 그림 */
     val pageSize: PageSize get() = page()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun <T> read(source: (ExportRange, LocalDate) -> Flow<T>): StateFlow<Result<T>?> = attempt.flatMapLatest { tried ->
+        range.flatMapLatest { (range, today) ->
+            source(range, today).map { Result.success(it) }
+                .catch { if (it is Exception) emit(Result.failure(it)) else throw it }
+        }
+            // 다시 시도하면 읽는 중으로 바꿔 누른 것이 보이게
+            .onStart<Result<T>?> { if (tried > 0) emit(null) }
+    }.stateInSafely(viewModelScope, WhileUiSubscribed, null)
+
+    fun retry() {
+        attempt.value++
+    }
 
     fun selectFormat(format: ExportFormat) = _choice.update { it.copy(format = format) }
 

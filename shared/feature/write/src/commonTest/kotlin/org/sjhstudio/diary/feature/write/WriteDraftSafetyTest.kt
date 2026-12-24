@@ -88,6 +88,24 @@ class WriteDraftSafetyTest {
         assertEquals(key.value, vm.state.value.draftKey)
     }
 
+    /** 고치던 일기가 복원으로 사라졌으면 새 일기를 쓸 때 그 글을 이어 쓸 수 있음 */
+    @Test
+    fun an_edit_whose_entry_is_gone_can_be_continued_as_a_new_entry() = runTest(dispatcher) {
+        val lost = DraftKey.Edit("gone")
+        val repository = FakeDraftRepository(listOf(draft(lost, body = "<p>고치던 글</p>"))).apply { changedByRestore += "gone" }
+        val vm = vm(repository)
+        advanceUntilIdle()
+        assertEquals("고치던 글", vm.state.value.resume?.preview)
+
+        vm.opening.continueDraft()
+        advanceUntilIdle()
+        assertFalse(vm.state.value.isEdit)
+        vm.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf<DraftKey>(lost), repository.committed)
+    }
+
     @Test
     fun discarding_from_the_offer_does_not_overwrite_another_draft() = runTest(dispatcher) {
         clock.advance(1.seconds)

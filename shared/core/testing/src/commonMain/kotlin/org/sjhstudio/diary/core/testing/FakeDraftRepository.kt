@@ -63,8 +63,11 @@ class FakeDraftRepository(
 
     override suspend fun latestNew(): Draft? {
         check(!failReads) { "읽을 수 없음" }
-        return drafts.value.values.filter { it.key is DraftKey.New }.maxByOrNull { it.updatedAt }
+        return drafts.value.values.filter { it.key is DraftKey.New || it.lostEntry() }.maxByOrNull { it.updatedAt }
     }
+
+    /** 고치던 일기가 복원으로 사라진 저장본. 새 일기를 쓸 때 이어 쓰게 함 */
+    private fun Draft.lostEntry() = key.value in changedByRestore && key.value !in editable
 
     override suspend fun openEdit(entryId: String): OpenedEdit? {
         check(!failReads) { "읽을 수 없음" }

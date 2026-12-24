@@ -128,7 +128,7 @@ class BadgeGridUiTest {
 
     @Test
     fun long_sheet_scrolls_to_the_last_badge() = runComposeUiTest {
-        // 실제 후보는 네 종류다. 같은 그림을 반복해 긴 목록의 마지막 줄을 확인한다.
+        // 후보 네 종류를 되풀이해 긴 목록의 마지막 줄까지 확인
         val views = List(10) { index ->
             val badge = if (index == 9) Badge.PLACES else Badge.PHOTO_ENTRIES
             BadgeView(BadgeStatus(badge, emptyList(), 9, 10), emptyList(), false)

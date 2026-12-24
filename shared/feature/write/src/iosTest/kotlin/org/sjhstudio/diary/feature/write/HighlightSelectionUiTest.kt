@@ -107,8 +107,9 @@ class HighlightSelectionUiTest {
                 runOnIdle { state.selection = TextRange(0, state.annotatedString.length) }
                 waitForIdle()
                 val pixels = onNodeWithTag(EDITOR).captureToImage().toPixelMap()
-                val x = layout!!.getHorizontalPosition(2, usePrimaryDirection = true).toInt() - 3
-                val colors = (0 until layout!!.size.height).map { pixels[x, it] }
+                val drawn = checkNotNull(layout)
+                val x = drawn.getHorizontalPosition(2, usePrimaryDirection = true).toInt() - 3
+                val colors = (0 until drawn.size.height).map { pixels[x, it] }
                 val left = colors.indices.filter { colors[it].blue - colors[it].red > 0.03f }
                 assertEquals(emptyList(), left, "iPhone=$fixKeyboard ${left.map { colors[it] }}")
             }

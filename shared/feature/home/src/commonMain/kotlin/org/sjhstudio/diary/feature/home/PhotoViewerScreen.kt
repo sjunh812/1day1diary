@@ -59,6 +59,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.EntryPhoto
+import org.sjhstudio.diary.core.ui.LoadFailed
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.home.resources.Res
 import org.sjhstudio.diary.feature.home.resources.detail_elsewhere_photo
@@ -98,6 +99,8 @@ fun PhotoViewerRoute(entryId: String, index: Int, onClose: () -> Unit, modifier:
                 photos.isNotEmpty() -> HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
                     ZoomablePhoto(photos[page], photoLabel(photos[page], page, photos.size))
                 }
+
+                state == EntryDetailState.Failed -> DiaryNightColors { LoadFailed(viewModel::retry) }
 
                 state != EntryDetailState.Loading -> PhotoNotice(pending = false)
             }

@@ -13,7 +13,7 @@
     <string name="backup_intro_folder_title">Nur in deinem Drive</string>
     <string name="backup_intro_folder_body">Gespeichert im Ordner „1일 1일기 백업“. Deine anderen Dateien sehen wir nie an.</string>
     <string name="backup_intro_free_title">Kostenlos</string>
-    <string name="backup_intro_free_body">Auch das automatische Backup ist kostenlos. Es nutzt deinen eigenen Google-Drive-Speicher.</string>
+    <string name="backup_intro_free_body">Auch das automatische Backup ist kostenlos. Es nutzt den Speicherplatz in deinem Google Drive.</string>
     <string name="backup_running">Wird gesichert</string>
     <string name="backup_running_body">Läuft weiter, wenn du die App verlässt. Wir sagen dir Bescheid, wenn es fertig ist.</string>
     <string name="backup_running_body_open">Läuft, solange die App offen ist. Verlässt du sie, pausiert es und geht weiter, wenn du zurückkommst.</string>

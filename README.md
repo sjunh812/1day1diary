@@ -86,10 +86,12 @@ shared/
     weather/      Weather lookup for auto-fill (MET Norway)
     designsystem/ Color, type, and spacing tokens and shared components
     ui/           Screen pieces used by several features
+    export/       PDF and text export
     platform/     Android/iOS differences (expect/actual)
     testing/      Test doubles
   feature/        home, write, calendar, search, insight, trash, lock,
-                  migration, settings, backup, welcome, plus
+                  migration, settings, backup, export, badge, welcome,
+                  plus
 fonts/            Diary fonts downloaded on demand (Play on-demand delivery)
 benchmarks/       Startup benchmarks and Baseline Profile
 build-logic/      Gradle convention plugins and check tasks

@@ -14,7 +14,7 @@ disable-model-invocation: false
 
 1. `figma_get_status`(필요하면 `ToolSearch`로 figma-console 도구를 불러온다)로 Desktop Bridge 연결을 본다.
    안 붙어 있으면 사용자에게 Figma 파일 "1일 1일기"에서 Desktop Bridge 플러그인을 실행해 달라고 한다.
-2. `figma_execute`에는 늘 `fileKey`를 넘긴다. 같은 브리지에 다른 파일이 붙어 있을 수 있다. 파일 키는 `docs/PRD.md`와 메모리의 `figma-design-file`에 있다.
+2. `figma_execute`에는 늘 `fileKey`를 넘긴다. 같은 브리지에 다른 파일이 붙어 있을 수 있다. 파일 키는 `docs/design.md`와 메모리의 `figma-design-file`에 있다.
 
 ## 재기
 

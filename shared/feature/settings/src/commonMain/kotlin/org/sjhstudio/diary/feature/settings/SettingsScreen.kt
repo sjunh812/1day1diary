@@ -55,6 +55,7 @@ import org.sjhstudio.diary.feature.settings.resources.settings_ad_privacy
 import org.sjhstudio.diary.feature.settings.resources.settings_backup
 import org.sjhstudio.diary.feature.settings.resources.settings_convenience
 import org.sjhstudio.diary.feature.settings.resources.settings_dev_mode
+import org.sjhstudio.diary.feature.settings.resources.settings_downloading
 import org.sjhstudio.diary.feature.settings.resources.settings_export
 import org.sjhstudio.diary.feature.settings.resources.settings_feedback
 import org.sjhstudio.diary.feature.settings.resources.settings_font
@@ -84,7 +85,6 @@ import org.sjhstudio.diary.feature.settings.resources.settings_trash
 import org.sjhstudio.diary.feature.settings.resources.settings_trash_count
 import org.sjhstudio.diary.feature.settings.resources.settings_version
 import org.sjhstudio.diary.feature.settings.resources.settings_version_downloading
-import org.sjhstudio.diary.feature.settings.resources.settings_version_downloading_unknown
 import org.sjhstudio.diary.feature.settings.resources.settings_version_restart
 import org.sjhstudio.diary.feature.settings.resources.settings_version_update
 import org.sjhstudio.diary.feature.settings.resources.theme_row_value
@@ -350,4 +350,4 @@ private fun UpdateNotice.actionLabel(): String = stringResource(
 @Composable
 private fun UpdateNotice.Downloading.progressLabel(): String =
     percent()?.let { stringResource(Res.string.settings_version_downloading, it) }
-        ?: stringResource(Res.string.settings_version_downloading_unknown)
+        ?: stringResource(Res.string.settings_downloading)

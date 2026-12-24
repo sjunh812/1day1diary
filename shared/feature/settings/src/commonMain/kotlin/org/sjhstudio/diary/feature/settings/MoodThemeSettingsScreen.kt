@@ -108,9 +108,14 @@ fun MoodThemeSettingsScreen(
                     .selectableGroup()
             ) {
                 for (theme in MoodTheme.entries) {
-                    MoodThemeRow(theme, look, selected = shown == theme, locked = theme.lockedFor(canPlus), facesBelow = facesBelow) {
-                        if (!theme.plus || canPlus != null) preview = theme.id
-                    }
+                    MoodThemeRow(
+                        theme,
+                        look,
+                        selected = shown == theme,
+                        locked = theme.lockedFor(canPlus),
+                        enabled = !theme.plus || canPlus != null,
+                        facesBelow = facesBelow
+                    ) { preview = theme.id }
                     if (theme == shown) ThemeOptions(theme, look, onSticker, onClayLook)
                 }
             }
@@ -283,7 +288,15 @@ private fun MoodTheme.lockedFor(canPlus: Boolean?): Boolean = plus && canPlus ==
 
 /** 테마 줄: 고름 표시, 이름(Plus 칩), 그 테마로 그린 얼굴 다섯. 얼굴은 오른쪽, [facesBelow]면 이름 아래 */
 @Composable
-private fun MoodThemeRow(theme: MoodTheme, look: MoodLook, selected: Boolean, locked: Boolean, facesBelow: Boolean, onClick: () -> Unit) {
+private fun MoodThemeRow(
+    theme: MoodTheme,
+    look: MoodLook,
+    selected: Boolean,
+    locked: Boolean,
+    enabled: Boolean,
+    facesBelow: Boolean,
+    onClick: () -> Unit
+) {
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography
     val name = stringResource(theme.label())
@@ -292,6 +305,7 @@ private fun MoodThemeRow(theme: MoodTheme, look: MoodLook, selected: Boolean, lo
         label = if (locked) "$name, $plus" else name,
         selected = selected,
         onClick = onClick,
+        enabled = enabled,
         title = {
             Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3), verticalAlignment = Alignment.CenterVertically) {
                 ChoiceMark(selected)

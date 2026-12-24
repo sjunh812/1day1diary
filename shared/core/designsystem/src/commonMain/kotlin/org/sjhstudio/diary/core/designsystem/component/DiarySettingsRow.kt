@@ -127,7 +127,7 @@ fun DiarySettingsRow(
                     role = Role.Button,
                     onClick = onClick
                 )
-                // 탭 바에 제목이 가려져도 누를 수 있는 줄에는 이름이 남아야 한다.
+                // 탭 바에 제목이 가려져도 누를 수 있는 줄에는 이름을 남김
                 .semantics { text = AnnotatedString(title) },
         title = title,
         description = description,
@@ -372,6 +372,7 @@ fun DiarySettingsChoiceRow(
     onClick: () -> Unit,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     status: String? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null
 ) {
@@ -383,6 +384,7 @@ fun DiarySettingsChoiceRow(
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
                 .selectable(
                     selected = selected,
+                    enabled = enabled,
                     role = Role.RadioButton,
                     interactionSource = interaction,
                     indication = null,

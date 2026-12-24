@@ -28,7 +28,7 @@
     <string name="settings_version">Versión de la app</string>
     <string name="settings_version_update">Actualizar</string>
     <string name="settings_version_downloading">Descargando %1$d%</string>
-    <string name="settings_version_downloading_unknown">Descargando</string>
+    <string name="settings_downloading">Descargando</string>
     <string name="settings_version_restart">Reiniciar</string>
     <string name="settings_plus_badge">Plus activo</string>
     <string name="settings_feedback_subject">Comentarios sobre 1 Day 1 Diary</string>

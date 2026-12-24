@@ -58,6 +58,7 @@ import org.sjhstudio.diary.feature.settings.resources.font_not_from_store
 import org.sjhstudio.diary.feature.settings.resources.font_offline
 import org.sjhstudio.diary.feature.settings.resources.font_preview_label
 import org.sjhstudio.diary.feature.settings.resources.font_preview_sample
+import org.sjhstudio.diary.feature.settings.resources.settings_downloading
 import org.sjhstudio.diary.feature.settings.resources.settings_font
 
 /**
@@ -104,8 +105,12 @@ private fun FontRow(font: DiaryFont, state: FontUiState, selected: Boolean, new:
     val status =
         when {
             selected -> null
-            downloading -> stringResource(Res.string.font_downloading, "${((state.downloading[font] ?: 0f) * 100).roundToInt()}%")
+
+            downloading -> state.downloading[font]?.let { stringResource(Res.string.font_downloading, "${(it * 100).roundToInt()}%") }
+                ?: stringResource(Res.string.settings_downloading)
+
             !state.isReady(font) -> stringResource(Res.string.font_download, fontDownloadSize(font))
+
             else -> null
         }
     DiarySettingsChoiceRow(

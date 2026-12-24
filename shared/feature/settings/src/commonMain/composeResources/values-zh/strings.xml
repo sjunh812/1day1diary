@@ -25,7 +25,7 @@
     <string name="settings_version">App 版本</string>
     <string name="settings_version_update">更新</string>
     <string name="settings_version_downloading">正在下載%1$d%</string>
-    <string name="settings_version_downloading_unknown">正在下載</string>
+    <string name="settings_downloading">正在下載</string>
     <string name="settings_version_restart">重新啟動</string>
     <string name="settings_plus_badge">Plus 使用中</string>
     <string name="settings_feedback_subject">1日1日記意見回饋</string>

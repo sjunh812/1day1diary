@@ -27,7 +27,7 @@
     <string name="settings_version">アプリのバージョン</string>
     <string name="settings_version_update">アップデート</string>
     <string name="settings_version_downloading">ダウンロード中 %1$d%</string>
-    <string name="settings_version_downloading_unknown">ダウンロード中</string>
+    <string name="settings_downloading">ダウンロード中</string>
     <string name="settings_version_restart">再起動する</string>
     <string name="settings_plus_badge">Plus 利用中</string>
     <string name="settings_feedback_subject">1日1日記へのフィードバック</string>

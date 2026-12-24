@@ -30,7 +30,7 @@
     <string name="settings_version">App-Version</string>
     <string name="settings_version_update">Aktualisieren</string>
     <string name="settings_version_downloading">Wird geladen %1$d %</string>
-    <string name="settings_version_downloading_unknown">Wird geladen</string>
+    <string name="settings_downloading">Wird geladen</string>
     <string name="settings_version_restart">Neu starten</string>
     <string name="settings_plus_badge">Plus aktiv</string>
     <string name="settings_feedback_subject">Feedback zu 1 Day 1 Diary</string>

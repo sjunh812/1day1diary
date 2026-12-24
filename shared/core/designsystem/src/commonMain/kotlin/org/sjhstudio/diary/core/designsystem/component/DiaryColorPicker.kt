@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -130,7 +131,10 @@ fun DiaryColorPicker(
                     .semantics { contentDescription = hexLabel },
             // 고른 색은 판을 덮지 않는 이 칸 앞에도 늘 보임
             decorator = { field ->
-                Row(Modifier.height(FIELD_HEIGHT).padding(horizontal = DiarySpacing.x4), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.heightIn(min = FIELD_MIN_HEIGHT).padding(horizontal = DiarySpacing.x4),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
                         Modifier
                             .size(PREVIEW)
@@ -295,7 +299,7 @@ private val BAR_HEIGHT = 28.dp
 
 // 띠 위아래로 넓혀 누르는 곳 48
 private val BAR_SLACK = 10.dp
-private val FIELD_HEIGHT = 48.dp
+private val FIELD_MIN_HEIGHT = 48.dp
 private val KNOB = 28.dp
 private val KNOB_BORDER = 3.dp
 private val PAD_RADIUS = 12.dp

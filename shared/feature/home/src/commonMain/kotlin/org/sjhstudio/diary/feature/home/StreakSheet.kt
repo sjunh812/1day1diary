@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
@@ -35,10 +36,12 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetTextButton
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryTouchOutset
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryStreakSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 import org.sjhstudio.diary.core.model.RecentDay
 import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.grouped
@@ -150,6 +153,7 @@ private fun RecentDays(days: List<RecentDay>, onOpen: (entryId: String) -> Unit,
     val todayLabel = stringResource(Res.string.streak_today)
     val openLabel = stringResource(Res.string.streak_day_open)
     val writeLabel = stringResource(Res.string.home_empty_action)
+    val weekday = DiaryTheme.typography.micro.limitFontScale()
     Row(Modifier.fillMaxWidth().padding(vertical = DiarySpacing.x1), horizontalArrangement = Arrangement.SpaceBetween) {
         days.forEachIndexed { index, day ->
             val isToday = index == days.lastIndex
@@ -158,6 +162,8 @@ private fun RecentDays(days: List<RecentDay>, onOpen: (entryId: String) -> Unit,
             val label = listOfNotNull(dates.fullDate(day.date), day.mood?.let { moodName(it) }).joinToString(", ")
             Column(
                 Modifier
+                    // 긴 요일이 이웃 칸을 밀어내지 않게 7분의 1까지만
+                    .weight(1f, fill = false)
                     .diaryTouchOutset(horizontal = DiarySpacing.x2, vertical = DiarySpacing.x2)
                     .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
                     .clickable(
@@ -171,10 +177,13 @@ private fun RecentDays(days: List<RecentDay>, onOpen: (entryId: String) -> Unit,
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)
             ) {
+                val style = weekday.copy(color = if (isToday) colors.textPrimary else colors.textSecondary)
                 BasicText(
                     if (isToday) todayLabel else dates.weekdayShort(day.date),
-                    style = DiaryTheme.typography.micro.copy(color = if (isToday) colors.textPrimary else colors.textSecondary),
-                    maxLines = 1
+                    style = style,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = shrinkToFit(style)
                 )
                 val mood = day.mood
                 when {

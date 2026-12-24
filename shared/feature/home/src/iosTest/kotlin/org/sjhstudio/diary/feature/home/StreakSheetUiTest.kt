@@ -23,6 +23,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.resources.Res as DesignRes
 import org.sjhstudio.diary.core.designsystem.resources.ds_close
+import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
+import org.sjhstudio.diary.core.designsystem.theme.DiaryStreakSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.DayEntry
 import org.sjhstudio.diary.core.model.Mood
@@ -116,6 +118,28 @@ class StreakSheetUiTest {
         val left = onNodeWithContentDescription(longest).getBoundsInRoot()
         val right = onNodeWithContentDescription(written).getBoundsInRoot()
         assertEquals(left.bottom - left.top, right.bottom - right.top)
+    }
+
+    /** 글자를 200%로 키워도 긴 요일이 이웃 칸을 밀어내지 않고 얼굴이 눌리지 않음 */
+    @Test
+    fun seven_days_fit_a_small_phone_with_large_type() = runComposeUiTest {
+        val labels = mutableListOf<String>()
+        setContent {
+            val dates = rememberDiaryDateFormat()
+            labels.clear()
+            days.mapTo(labels) { dates.fullDate(it.date) + if (it.written) ", ${moodName(Mood.GOOD)}" else "" }
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                DiaryTheme(darkTheme = false) {
+                    StreakSheet(StreakSheetState(streak, days), today, {}, {}, {}, {}, Modifier.width(360.dp))
+                }
+            }
+        }
+        waitForIdle()
+        val cells = labels.map { onNodeWithContentDescription(it).getBoundsInRoot() }
+        // 누르는 곳은 보이는 칸보다 좌우로 8씩 넓음
+        val narrowest = DiaryStreakSize.face + DiarySpacing.x2 * 2
+        val seventh = (cells.last().right - cells.first().left) / cells.size
+        cells.forEach { assertTrue(it.right - it.left in narrowest..seventh + 1.dp, "cells=$cells") }
     }
 
     @Test

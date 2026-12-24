@@ -62,7 +62,7 @@
 ## `Partial`에서 다시 읽기 (FR-011)
 
 사용자가 누르는 버튼은 없다. `state.json`이 `Partial`이고 지금 앱의 `versionCode`가 `retriedVersionCode`보다 크면, 앱을 연 뒤(잠금을 연 뒤) 백그라운드에서
-한 번 다시 읽고 `retriedVersionCode`를 지금 버전으로 쓴다. 옮긴 번호(`moved-entries.txt`)를 읽지 못하면 삭제한 일기를 다시 넣지 않게 다음으로 미룬다. 새 DB를 버리지 않는다. 사본에서 `legacy_id`가 아직 `entry`에 없는 줄만 다시 읽어 더하고,
+한 번 다시 읽고 `retriedVersionCode`를 지금 버전으로 쓴다. 옮긴 번호(`moved-entries.txt`)를 읽지 못하면 삭제한 일기를 다시 넣지 않게 다음으로 미룬다. 새 DB를 버리지 않는다. 사본에서 아직 옮기지 않은 줄만 다시 읽어 더하고(가르는 기준은 `docs/migration.md` "미룬 이전과 합친 일기"),
 더한 줄만 지문으로 검증한다. 그 사이 사용자가 쓴 일기는 그대로다. 더한 일기가 있으면 "못 읽었던 일기 n편을 옮겼어요"를 한 번 알리고,
 모두 읽히면 `Done`으로 바꾼다. 처음 옮길 때도 그 버전을 `retriedVersionCode`에 적어 같은 버전에서는 다시 읽지 않는다.
 더할 일기의 사진을 옮길 공간이 모자라면 아무것도 더하지 않고 `retriedVersionCode`도 그대로 둔다. 결과는 "더한 일기 n편"과 "공간 부족(더 필요한 양)"으로 나뉘고,

@@ -57,14 +57,14 @@ All work follows the [constitution](.specify/memory/constitution.md). In short:
 
 | Area | Used |
 | --- | --- |
-| Language and UI | Kotlin 2.4, Compose Multiplatform 1.13 |
+| Language and UI | Kotlin 2.5, Compose Multiplatform 1.13 |
 | Architecture | Koin 4, Navigation 3, `build-logic` convention plugins |
 | Data | Room 3 + `BundledSQLiteDriver` (FTS5, `VACUUM INTO`), DataStore, Paging |
 | Editor and media | compose-rich-editor, Coil 3, FileKit, Compottie (Lottie) |
 | Backup | Google Drive REST (Ktor), WorkManager, iOS BGTask, okio |
 | Payments and ads | RevenueCat (Android SDK, KMP SDK on iOS), AdMob, Firebase Remote Config |
 | Operations | Firebase Analytics, Crashlytics, Google UMP (ad consent in the EEA, UK, and Switzerland) |
-| Build and checks | AGP 9.3, Spotless (ktlint), detekt, Android Lint, Baseline Profile, GitHub Actions |
+| Build and checks | AGP 9.5, Spotless (ktlint), detekt, Android Lint, Baseline Profile, GitHub Actions |
 
 Exact versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 

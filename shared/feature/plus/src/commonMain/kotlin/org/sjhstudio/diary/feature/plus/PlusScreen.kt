@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -90,6 +91,7 @@ import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.CenteredLineBreak
 import org.sjhstudio.diary.core.designsystem.theme.DiaryArtSize
@@ -754,8 +756,14 @@ private fun PlanLine(text: String, style: TextStyle) = PhraseText(
     text,
     style = style,
     maxLines = 1,
-    autoSize = TextAutoSize.StepBased(minFontSize = DiaryTheme.typography.micro.fontSize, maxFontSize = style.fontSize)
+    overflow = TextOverflow.Ellipsis,
+    autoSize = planLineSize(style)
 )
+
+/** 글자를 200%로 키워도 금액이 잘리지 않게 가장 작은 글자 크기(12)까지 줄임 */
+internal fun planLineSize(style: TextStyle): TextAutoSize = shrinkToFit(style, PLAN_LINE_MIN_SCALE)
+
+private const val PLAN_LINE_MIN_SCALE = 0.46f
 
 /**
  * 요금제 칸 두 개의 자리(`docs/design.md` 스켈레톤)

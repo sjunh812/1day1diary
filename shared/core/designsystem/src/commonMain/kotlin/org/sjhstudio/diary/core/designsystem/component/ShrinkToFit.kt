@@ -31,7 +31,9 @@ private data class ShrinkToFit(private val full: TextUnit, private val minScale:
     }
 }
 
-private fun TextLayoutResult.overflowed(): Boolean = didOverflowWidth || didOverflowHeight || splitsWord() ||
+// 한 줄의 높이는 글자를 줄여도 낮아지지 않아 높이는 여러 줄일 때만 봄
+private fun TextLayoutResult.overflowed(): Boolean = didOverflowWidth || multiParagraph.didExceedMaxLines ||
+    (lineCount > 1 && didOverflowHeight) || splitsWord() ||
     (layoutInput.overflow == TextOverflow.Ellipsis && lineCount > 0 && isLineEllipsized(lineCount - 1))
 
 /** [width] 안에서 [maxLines]줄을 넘지 않고 낱말 중간에서도 끊기지 않음 */

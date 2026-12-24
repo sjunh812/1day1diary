@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.designsystem.component
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -72,13 +73,30 @@ class ShrinkToFitTest {
         }
     }
 
+    // Android는 큰 글자에서 글자를 줄이면 줄 높이가 조금 늘어 자리보다 높아짐
+    @Test
+    fun aLineTallerThanItsBoxShrinksOnlyToTheWidth() {
+        val free = layoutOf("Gemeinsame Jahre", width = 115.dp, maxLines = 1)
+        val low = layoutOf("Gemeinsame Jahre", width = 115.dp, height = 10.dp, maxLines = 1)
+        // 한계 크기(0.7배)까지 내려가지 않는 폭이어야 두 결과가 갈림
+        assertTrue(free.layoutInput.style.fontSize.value in 12f..15f, "${free.layoutInput.style.fontSize}")
+        assertEquals(free.layoutInput.style.fontSize, low.layoutInput.style.fontSize)
+    }
+
     private fun TextLayoutResult.firstLine(): String = layoutInput.text.text.substring(0, getLineEnd(0)).trim()
 
-    private fun layoutOf(text: String, width: Dp): TextLayoutResult {
+    private fun layoutOf(text: String, width: Dp, height: Dp = Dp.Unspecified, maxLines: Int = 3): TextLayoutResult {
         var result: TextLayoutResult? = null
         runComposeUiTest {
             setContent {
-                PhraseText(text, style, Modifier.width(width), maxLines = 3, onTextLayout = { result = it }, autoSize = shrinkToFit(style))
+                PhraseText(
+                    text,
+                    style,
+                    Modifier.width(width).heightIn(max = height),
+                    maxLines = maxLines,
+                    onTextLayout = { result = it },
+                    autoSize = shrinkToFit(style)
+                )
             }
         }
         return checkNotNull(result)

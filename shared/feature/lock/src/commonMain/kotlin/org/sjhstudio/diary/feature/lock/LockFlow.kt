@@ -83,7 +83,7 @@ fun LockFlow(
     LaunchedEffect(lock) {
         lock.events.collect { event ->
             when (event) {
-                LockEvent.Unlocked -> unlock()
+                is LockEvent.Unlocked -> unlock()
                 LockEvent.Wrong -> launch { lockDots.shake() }
                 LockEvent.KeyMissing -> keyMissing()
             }

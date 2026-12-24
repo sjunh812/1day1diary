@@ -51,14 +51,18 @@ fun LockSettingsRoute(onBack: () -> Unit) {
     LaunchedEffect(confirm) {
         confirm.events.collect { event ->
             when (event) {
-                LockEvent.Unlocked ->
-                    if (step == SettingsStep.ConfirmToChange) {
+                is LockEvent.Unlocked -> when (event.check) {
+                    // 확인하는 사이 뒤로 갔으면 새 비밀번호로 넘어가지 않음
+                    PinCheck.Verify -> if (step == SettingsStep.ConfirmToChange) {
                         setup.reset()
                         step = SettingsStep.NewPin
-                    } else {
+                    }
+
+                    PinCheck.Disable -> {
                         viewModel.onLockChanged(enabled = false)
                         step = SettingsStep.Main
                     }
+                }
 
                 LockEvent.Wrong -> launch { confirmDots.shake() }
 

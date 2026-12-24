@@ -58,8 +58,8 @@ sealed interface LockMessage {
 enum class PinCheck { Verify, Disable }
 
 sealed interface LockEvent {
-    /** 비밀번호가 맞았음([PinCheck.Disable]이면 잠금도 껐음) */
-    data object Unlocked : LockEvent
+    /** 비밀번호가 맞았음. [check]가 [PinCheck.Disable]이면 잠금도 껐음 */
+    data class Unlocked(val check: PinCheck) : LockEvent
 
     /** 틀렸음. 점을 흔들고 진동 */
     data object Wrong : LockEvent
@@ -143,6 +143,7 @@ class LockViewModel(
     }
 
     private fun check() {
+        val check = check
         val pin = Pin.of(digits)
         clearDigits()
         if (pin == null) return
@@ -154,7 +155,7 @@ class LockViewModel(
             when (result) {
                 VerifyResult.Ok -> {
                     _state.value = LockUiState()
-                    _events.send(LockEvent.Unlocked)
+                    _events.send(LockEvent.Unlocked(check))
                 }
 
                 // 점은 흔들린 뒤 바로 비어 다시 누르면 됨

@@ -74,7 +74,7 @@ class LockViewModelTest {
         assertEquals(listOf<LockEvent>(LockEvent.Wrong), events)
         vm.type("427")
         advanceUntilIdle()
-        assertEquals(listOf(LockEvent.Wrong, LockEvent.Unlocked), events)
+        assertEquals(listOf(LockEvent.Wrong, LockEvent.Unlocked(PinCheck.Verify)), events)
         assertEquals(LockUiState(), vm.state.value)
     }
 
@@ -265,6 +265,23 @@ class LockViewModelTest {
         advanceUntilIdle()
 
         assertEquals(LockMessage.Wrong(4), vm.state.value.message)
+    }
+
+    /** 무엇을 하려고 확인했는지 함께 알려, 화면이 그사이 바뀌어도 다른 일로 넘어가지 않음 */
+    @Test
+    fun the_unlock_event_says_what_it_was_for() = runTest(dispatcher) {
+        repository.setPin(checkNotNull(Pin.of("0427")))
+        val vm = LockViewModel(repository, clock(), TestTelemetry)
+        val events = mutableListOf<LockEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.toList(events) }
+
+        for (check in listOf(PinCheck.Verify, PinCheck.Disable)) {
+            vm.start(check)
+            vm.type("0427")
+            advanceUntilIdle()
+        }
+
+        assertEquals(PinCheck.entries.map { LockEvent.Unlocked(it) }, events.toList())
     }
 
     @Test

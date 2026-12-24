@@ -48,6 +48,7 @@ import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.testing.FakeEntryRepository
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 import org.sjhstudio.diary.core.testing.fakeEntryRow
+import org.sjhstudio.diary.core.ui.loadFailedRetryLabel
 import org.sjhstudio.diary.feature.search.resources.Res
 import org.sjhstudio.diary.feature.search.resources.search_chip_period
 import org.sjhstudio.diary.feature.search.resources.search_empty_title
@@ -73,9 +74,14 @@ class SearchScrollUiTest {
                 val range = if (filter.hasPhoto) FIRST_WITH_PHOTO until ROWS else 0 until ROWS
                 val rows = range.filter { filter.query in label(it) }.map { fakeEntryRow("e$it", DAY, label(it)) }
                 val done = LoadState.NotLoading(endOfPaginationReached = true)
-                return flowOf(PagingData.from(rows, LoadStates(refresh = done, prepend = done, append = done)))
+                return flowOf(PagingData.from(rows, LoadStates(refresh = done, prepend = before, append = done)))
             }
         }
+
+    /** 앞쪽을 읽지 못한 때 */
+    private var before: LoadState = LoadState.NotLoading(endOfPaginationReached = true)
+
+    private var retry = ""
 
     private fun label(index: Int) = "줄-$index-끝"
 
@@ -93,6 +99,7 @@ class SearchScrollUiTest {
             )
         }
         setContent {
+            retry = loadFailedRetryLabel()
             val holder = rememberSaveableStateHolder()
             DiaryTheme(darkTheme = false) {
                 Box(Modifier.size(400.dp, 800.dp)) {
@@ -195,6 +202,15 @@ class SearchScrollUiTest {
 
         waitShown(ROWS - 1)
         assertEquals(0, onAllNodes(hasText(label(0), substring = true)).fetchSemanticsNodes().size)
+    }
+
+    /** 앞쪽을 읽지 못하면 빈 자리로 두지 않고 다시 시도를 보임 */
+    @Test
+    fun a_failed_earlier_page_can_be_tried_again() = runComposeUiTest {
+        before = LoadState.Error(IllegalStateException("읽지 못함"))
+        search()
+
+        onNode(hasText(retry)).assertExists()
     }
 
     @Test

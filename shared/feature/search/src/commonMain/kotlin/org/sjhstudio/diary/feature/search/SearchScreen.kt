@@ -464,6 +464,7 @@ private fun Results(
                 style = DiaryTheme.typography.captionStrong.copy(color = colors.textSecondary)
             )
         }
+        loadMoreFailed(rows.loadState.prepend is LoadState.Error, rows::retry, "prepend_failed")
         items(count = rows.itemCount, key = rows.itemKey { it.row.id }, contentType = { "entry" }) { index ->
             // 아직 읽지 않은 줄은 자리만 잡음. 앞 줄은 읽기를 부르지 않게 엿보기만
             val hit = rows[index]

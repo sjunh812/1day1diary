@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,6 +52,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarAction
 import org.sjhstudio.diary.core.designsystem.component.diaryPageContentPadding
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -87,6 +89,9 @@ import org.sjhstudio.diary.feature.trash.resources.trash_title
 
 /** 마지막 날이 다가오면 빨갛게 보임 */
 private const val URGENT_DAYS = 1
+
+/** 이 배율부터 남은 날을 글 아래에 둠 */
+private const val STACKED_SCALE = 1.5f
 
 /**
  * 휴지통(Figma "휴지통 (S6-7)")
@@ -243,6 +248,16 @@ private fun TrashRow(item: TrashedEntry, dividerAbove: Boolean, thisYear: Int, d
     // 올해가 아니면 연도까지. 작년 일기가 올해 날짜처럼 보이지 않게
     val day = if (row.date.year == thisYear) dates.monthDay(row.date) else dates.fullDate(row.date)
     val left = pluralStringResource(Res.plurals.trash_days_left, item.daysLeft, item.daysLeft)
+    val daysLeft: @Composable () -> Unit = {
+        BasicText(
+            left,
+            style = typography.caption.copy(color = if (item.daysLeft <= URGENT_DAYS) colors.danger else colors.textSecondary),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+    // 큰 글자에서 남은 날이 옆에 있으면 날짜가 잘림
+    val stacked = LocalDensity.current.fontScale >= STACKED_SCALE
     val interaction = remember { MutableInteractionSource() }
     Column(
         Modifier
@@ -268,11 +283,13 @@ private fun TrashRow(item: TrashedEntry, dividerAbove: Boolean, thisYear: Int, d
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5), verticalAlignment = Alignment.CenterVertically) {
                     row.mood?.let { MoodFace(it, DiaryEntryFaceSize) }
+                    val whenStyle = typography.captionStrong.copy(color = colors.textSecondary)
                     BasicText(
                         stringResource(Res.string.trash_row_when, day, dates.time(row.time)),
-                        style = typography.captionStrong.copy(color = colors.textSecondary),
+                        style = whenStyle,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        autoSize = shrinkToFit(whenStyle)
                     )
                     row.weather?.let { WeatherIcon(it, DiaryIconSize.i16, colors.textSecondary) }
                     row.placeName?.let {
@@ -293,13 +310,9 @@ private fun TrashRow(item: TrashedEntry, dividerAbove: Boolean, thisYear: Int, d
                         maxLines = 2
                     )
                 }
+                if (stacked) daysLeft()
             }
-            BasicText(
-                left,
-                style = typography.caption.copy(color = if (item.daysLeft <= URGENT_DAYS) colors.danger else colors.textSecondary),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (!stacked) daysLeft()
         }
     }
 }

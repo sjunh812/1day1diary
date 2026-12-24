@@ -34,11 +34,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellableContinuation
@@ -128,15 +130,18 @@ fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduce
         val shown = data ?: last ?: return@AnimatedVisibility
         val colors = DiaryTheme.colors
         var multiline by remember(shown) { mutableStateOf(false) }
+        // 버튼 옆이 좁아 글이 세 줄이 되거나 낱말이 쪼개지면 버튼을 아랫줄로(M3 스낵바)
+        var stacked by remember(shown) { mutableStateOf(false) }
         val action = shown.actionLabel
-        Row(
+        ToastFrame(
+            stacked,
             modifier =
                 Modifier
                     .padding(horizontal = DiarySpacing.x5)
                     .widthIn(max = MaxWidth)
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
-                    .clip(if (multiline) DiaryShapes.r20 else DiaryShapes.full)
+                    .clip(if (multiline || stacked) DiaryShapes.r20 else DiaryShapes.full)
                     .background(if (rememberOpaqueGlass()) colors.toast else colors.toast.copy(alpha = TOAST_OPACITY))
                     .pointerInput(shown) {
                         awaitEachGesture {
@@ -152,18 +157,22 @@ fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduce
                     .padding(
                         start = if (shown.leading != null) DiarySpacing.x3_5 else DiarySpacing.x5,
                         end = if (action != null) DiarySpacing.x3 else DiarySpacing.x5
-                    ),
-            // 글과 버튼 글 사이 16(Figma 토스트): 사이 8 + 버튼 누름 면 안쪽 8
-            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),
-            verticalAlignment = Alignment.CenterVertically
+                    )
         ) {
-            shown.leading?.invoke()
-            PhraseText(
-                text = shown.message,
-                style = DiaryTheme.typography.bodyStrong.copy(color = colors.onToast),
-                onTextLayout = { multiline = it.lineCount > 1 },
-                modifier = Modifier.weight(1f).padding(vertical = DiarySpacing.x3)
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2), verticalAlignment = Alignment.CenterVertically) {
+                shown.leading?.invoke()
+                PhraseText(
+                    text = shown.message,
+                    style = DiaryTheme.typography.bodyStrong.copy(color = colors.onToast),
+                    onTextLayout = {
+                        multiline = it.lineCount > 1
+                        if (action != null && (it.lineCount > MAX_LINES_BESIDE_ACTION || it.splitsWord())) stacked = true
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(top = DiarySpacing.x3, bottom = if (stacked) DiarySpacing.x1 else DiarySpacing.x3)
+                )
+            }
             if (action != null) {
                 val interaction = remember { MutableInteractionSource() }
                 Box(
@@ -185,6 +194,27 @@ fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduce
         }
     }
 }
+
+/** 첫째 글, 둘째 버튼(없을 수 있음). 나란히 두고, [stacked]면 버튼을 글 아래 오른쪽에 */
+@Composable
+private fun ToastFrame(stacked: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+    Layout(content, modifier) { measurables, constraints ->
+        // 글과 버튼 글 사이 16(Figma 토스트): 사이 8 + 버튼 누름 면 안쪽 8
+        val gap = DiarySpacing.x2.roundToPx()
+        val action = measurables.getOrNull(1)?.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val beside = if (action != null && !stacked) action.width + gap else 0
+        val below = if (action != null && stacked) action.height else 0
+        val width = constraints.maxWidth
+        // 버튼이 아랫줄이면 글 끝도 버튼 글 끝에 맞춤
+        val message = measurables[0].measure(Constraints.fixedWidth((width - if (below > 0) gap else beside).coerceAtLeast(0)))
+        val height = maxOf(constraints.minHeight, message.height + below, action?.height ?: 0)
+        layout(width, height) {
+            message.placeRelative(0, (height - below - message.height) / 2)
+            action?.placeRelative(width - action.width, if (stacked) height - action.height else (height - action.height) / 2)
+        }
+    }
+
+private const val MAX_LINES_BESIDE_ACTION = 2
 
 // 태블릿에서도 폰과 같은 크기로 보이게 막음(M3 스낵바 344~672, 안드로이드 태블릿 스낵바 576 안쪽)
 private val MaxWidth = 400.dp

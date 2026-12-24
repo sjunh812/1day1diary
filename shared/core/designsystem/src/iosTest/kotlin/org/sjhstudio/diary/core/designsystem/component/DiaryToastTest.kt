@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -21,9 +22,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -111,5 +115,39 @@ class DiaryToastTest {
         val alone = onNodeWithText("첫 백업 배지를 받았어요").getUnclippedBoundsInRoot()
         val screen = onNodeWithTag("화면").getUnclippedBoundsInRoot()
         assertEquals(16.dp, screen.bottom - ((alone.top + alone.bottom) / 2 + 26.dp))
+    }
+
+    @Test
+    fun the_action_sits_beside_a_short_message() = actionToast(fontScale = 1f) { message, action ->
+        assertTrue(action.left >= message.right)
+    }
+
+    // 큰 글자에서 버튼 옆이 좁아 "In den Pa / pierkorb"처럼 끊겼음
+    @Test
+    fun the_action_moves_below_when_the_message_would_split_a_word() = actionToast(fontScale = 2f) { message, action ->
+        assertTrue(action.top >= message.bottom)
+    }
+
+    private fun actionToast(fontScale: Float, check: (message: DpRect, action: DpRect) -> Unit) = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val state = DiaryToastState()
+        lateinit var scope: CoroutineScope
+        setContent {
+            scope = rememberCoroutineScope()
+            DiaryTheme(darkTheme = false) {
+                CompositionLocalProvider(
+                    LocalReduceMotion provides true,
+                    LocalDensity provides Density(LocalDensity.current.density, fontScale)
+                ) {
+                    Box(Modifier.requiredSize(360.dp, 640.dp)) { DiaryToastHost(state) }
+                }
+            }
+        }
+        runOnIdle { scope.launch { state.show("In den Papierkorb verschoben", "Rückgängig") } }
+        mainClock.advanceTimeBy(250)
+        check(
+            onNodeWithText("In den Papierkorb verschoben", useUnmergedTree = true).getUnclippedBoundsInRoot(),
+            onNodeWithText("Rückgängig", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        )
     }
 }

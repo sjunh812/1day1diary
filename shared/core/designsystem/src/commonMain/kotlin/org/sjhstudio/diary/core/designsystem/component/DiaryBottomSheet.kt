@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.resources.Res
@@ -350,9 +351,9 @@ fun Modifier.diarySheetRowAction(onClick: () -> Unit): Modifier {
         .fillMaxWidth()
         .layout { measurable, constraints ->
             val outset = DiarySpacing.x3.roundToPx()
-            val width = constraints.maxWidth + outset * 2
-            val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-            layout(constraints.maxWidth, placeable.height) { placeable.place(-outset, 0) }
+            // 메뉴가 가장 긴 줄의 폭을 잴 때는 최대 폭이 무한대라 직접 더하면 넘침
+            val placeable = measurable.measure(constraints.offset(horizontal = outset * 2))
+            layout(placeable.width - outset * 2, placeable.height) { placeable.place(-outset, 0) }
         }
         .diaryPress(interaction, DiaryTheme.colors.textPrimary, DiaryShapes.r12)
         .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)

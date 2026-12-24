@@ -5,11 +5,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -25,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -61,6 +64,7 @@ fun DiaryActionMenu(onDismiss: () -> Unit, endInset: Dp = 0.dp, content: @Compos
     val inset = with(LocalDensity.current) { endInset.roundToPx() }
     val margin = with(LocalDensity.current) { DiarySpacing.x5.roundToPx() }
     val position = remember(gap, inset, margin) { ActionMenuPosition(gap, inset, margin) }
+    val maxWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } - DiarySpacing.x5 * 2
     Popup(
         popupPositionProvider = position,
         onDismissRequest = onDismiss,
@@ -68,7 +72,9 @@ fun DiaryActionMenu(onDismiss: () -> Unit, endInset: Dp = 0.dp, content: @Compos
     ) {
         Column(
             Modifier
-                .width(232.dp)
+                // 큰 글자와 긴 언어에서 낱말이 쪼개지지 않게 가장 긴 줄만큼 넓힘
+                .widthIn(min = MenuMinWidth, max = maxWidth)
+                .width(IntrinsicSize.Max)
                 .menuEntrance { position.above }
                 .modalGlass(glass, DiaryRadius.r28, tint)
                 .verticalScroll(rememberScrollState())
@@ -78,6 +84,8 @@ fun DiaryActionMenu(onDismiss: () -> Unit, endInset: Dp = 0.dp, content: @Compos
         }
     }
 }
+
+private val MenuMinWidth = 232.dp
 
 internal fun DiaryColors.menuTint(dark: Boolean) = if (dark) sheetTint(true) else surface.copy(alpha = 0.95f)
 

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -291,6 +292,7 @@ private fun SheetContainer(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .then(if (typingInside) Modifier.imePadding() else Modifier)
+                .keepBelow(WindowInsets.statusBars)
                 .onFocusChanged { typingInside = it.hasFocus },
             contentAlignment = Alignment.BottomCenter
         ) {
@@ -302,6 +304,16 @@ private fun SheetContainer(
             )
         }
     }
+}
+
+/**
+ * 키보드로 자리가 줄어도 시트가 [bar]를 덮지 않게 높이만 제한
+ * 여백으로 두면 시트 위의 빈 곳을 눌러도 닫히지 않음
+ */
+internal fun Modifier.keepBelow(bar: WindowInsets): Modifier = layout { measurable, limits ->
+    val room = (limits.maxHeight - bar.getTop(this)).coerceAtLeast(limits.minHeight)
+    val sheet = measurable.measure(limits.copy(maxHeight = room))
+    layout(sheet.width, sheet.height) { sheet.place(0, 0) }
 }
 
 /** 제목이 여러 줄이어도 닫기 버튼은 첫 줄 옆. 가운데에 맞추면 오른쪽 위에서 내려옴 */

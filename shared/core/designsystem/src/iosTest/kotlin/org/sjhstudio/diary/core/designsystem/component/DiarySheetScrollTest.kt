@@ -2,9 +2,15 @@ package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -100,6 +106,22 @@ class DiarySheetScrollTest {
         val content = onNodeWithTag("first").getBoundsInRoot()
         assertEquals(120.dp, content.bottom - content.top)
         onNodeWithText("완료").performScrollTo().assertIsDisplayed()
+    }
+
+    /** 키보드로 자리가 줄어도 긴 시트는 상태 표시줄 아래까지만 올라가고, 짧은 시트는 그대로 */
+    @Test
+    fun a_tall_sheet_stays_below_the_status_bar() = runSkikoComposeUiTest(SMALL_PHONE, Density(1f)) {
+        var content by mutableStateOf(1200.dp)
+        setContent {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                Box(Modifier.testTag("sheet").keepBelow(WindowInsets(top = 47.dp))) { Box(Modifier.fillMaxWidth().height(content)) }
+            }
+        }
+        assertEquals(47.dp, onNodeWithTag("sheet").getBoundsInRoot().top)
+
+        content = 100.dp
+        waitForIdle()
+        assertEquals(100.dp, onNodeWithTag("sheet").getBoundsInRoot().let { it.bottom - it.top })
     }
 
     private fun SkikoComposeUiTest.setSheet(height: Int = 1200, extraButtons: Int = 0) {

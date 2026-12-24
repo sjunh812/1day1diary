@@ -120,7 +120,8 @@ class SnapshotWriter(private val db: DiaryDatabase, private val fileSystem: File
 /**
  * [snapshot]에 담은 일기마다 "이 값까지 밖에 내보냈다"고 적음
  * 다음 합치기가 양쪽에서 고쳤는지, 한쪽만 고쳤는지를 이 값으로 구분
- * 스냅샷을 뜬 뒤에 영구 삭제한 일기는 적을 곳이 없어 뺌
+ * 스냅샷을 뜬 뒤에 영구 삭제했거나, 복원이 더 앞선 글로 바꾸거나 새 글을 들인 일기는 뺌
+ * 기준값이 지금 글과 어긋나면 다음 합치기가 백업의 글을 이미 본 것으로 여겨 버림
  */
 internal suspend fun DiaryDatabase.rememberBases(snapshot: Path) {
     val connection = BundledSQLiteDriver().open(snapshot.toString())
@@ -136,7 +137,15 @@ internal suspend fun DiaryDatabase.rememberBases(snapshot: Path) {
         }
     withWriteTransaction {
         val dao = backupDao()
-        val here = dao.entryIds().toHashSet()
-        dao.setBase(bases.filter { it.entryId in here })
+        val here = dao.entryTimes().associate { it.id to it.updatedAt }
+        val known = dao.bases().associate { it.entryId to it.baseUpdatedAt }
+        dao.setBase(
+            bases.filter {
+                val now = here[it.entryId] ?: return@filter false
+                // 시계가 뒤로 간 기기는 앞선 기준값이 지금 글보다 늦을 수 있음
+                val before = known[it.entryId]?.takeIf { base -> base <= now } ?: Long.MIN_VALUE
+                it.baseUpdatedAt in before..now
+            }
+        )
     }
 }

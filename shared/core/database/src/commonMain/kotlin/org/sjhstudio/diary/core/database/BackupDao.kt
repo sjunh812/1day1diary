@@ -19,9 +19,9 @@ interface BackupDao :
     @Query("SELECT * FROM entry")
     suspend fun allEntries(): List<EntryEntity>
 
-    /** 본문을 읽지 않고 일기 ID만 읽음 */
-    @Query("SELECT id FROM entry")
-    suspend fun entryIds(): List<String>
+    /** 본문을 읽지 않고 고친 시각만 읽음 */
+    @Query("SELECT id, updated_at AS updatedAt FROM entry")
+    suspend fun entryTimes(): List<EntryTime>
 
     @Query("SELECT * FROM media")
     suspend fun allMedia(): List<MediaEntity>
@@ -193,6 +193,8 @@ interface BackupCounts {
     )
     fun visiblePhotos(): Flow<Int>
 }
+
+data class EntryTime(val id: String, val updatedAt: Long)
 
 /**
  * 기기에 파일이 있는 사진

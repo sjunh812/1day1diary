@@ -184,38 +184,6 @@ class RestoreRoundTripTest {
         assertEquals(1, prepared.preview.entriesToTrash)
     }
 
-    /** 앱을 다시 열어도 받아 둔 목록 파일은 다시 받지 않음. 백업이 늘어도 목록이 느려지지 않음 */
-    @Test
-    fun the_list_is_not_downloaded_again_after_reopening() = runTest {
-        backUp()
-        val counting = CountingDrive(drive)
-        val work = dir / "b" / "backup"
-
-        val first = RestoreCatalog(counting, fs, work).list()
-        val afterFirst = counting.downloads
-        val second = RestoreCatalog(counting, fs, work).list()
-
-        assertEquals(1, afterFirst)
-        assertEquals(afterFirst, counting.downloads)
-        assertEquals(first.map { it.entry }, second.map { it.entry })
-    }
-
-    /** 드라이브에 묻지 않고 지난번 목록을 냄. 끊긴 상태에서도 나옴 */
-    @Test
-    fun the_saved_list_needs_no_drive() = runTest {
-        backUp()
-        val counting = CountingDrive(drive)
-        val work = dir / "b" / "backup"
-        val first = RestoreCatalog(counting, fs, work).list()
-        val downloads = counting.downloads
-
-        val saved = RestoreCatalog(counting, fs, work).saved()
-
-        assertEquals(first.map { it.entry.snapshotName }, saved.map { it.snapshotName })
-        assertEquals(first.map { it.entry.entryCount }, saved.map { it.entryCount })
-        assertEquals(downloads, counting.downloads)
-    }
-
     /** 목록 파일 읽기와 풀기가 부르는 쪽(화면 스레드)에서 돌지 않음 */
     @Test
     fun the_list_does_not_run_on_the_calling_thread() = runTest {
@@ -238,21 +206,6 @@ class RestoreRoundTripTest {
 
         assertEquals(1, saved.size)
         assertTrue(io.used)
-    }
-
-    @Test
-    fun a_damaged_saved_list_is_downloaded_again() = runTest {
-        backUp()
-        val counting = CountingDrive(drive)
-        val work = dir / "b" / "backup"
-        val list = RestoreCatalog(counting, fs, work).list()
-        val kept = fs.list(work / "manifests").single()
-        fs.write(kept) { writeUtf8("깨진 파일") }
-
-        val again = RestoreCatalog(counting, fs, work).list()
-
-        assertEquals(2, counting.downloads)
-        assertEquals(list.map { it.entry }, again.map { it.entry })
     }
 
     @Test

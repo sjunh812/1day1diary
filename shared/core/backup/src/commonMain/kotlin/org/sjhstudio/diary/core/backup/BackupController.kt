@@ -109,7 +109,8 @@ abstract class AutomaticBackupController internal constructor(
     protected val clock: Clock,
     protected val failures: BackupFailureLog
 ) : BackupRepository {
-    override suspend fun runIfDue(): Boolean = !isDue() || runAutomatic() !is BackupOutcome.Failed
+    // 복원과 겹쳐 시작도 못 한 것은 한 것이 아님
+    override suspend fun runIfDue(): Boolean = !isDue() || runAutomatic().let { it != BackupOutcome.Busy && it !is BackupOutcome.Failed }
 
     /**
      * 자동 백업 한 번

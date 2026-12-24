@@ -36,4 +36,12 @@ class RetentionPolicyTest {
         assertEquals(17, backups.size - deleted.size)
         assertEquals((1L..8).map { "b$it" }.toSet(), deleted)
     }
+
+    /** 끊긴 올리기를 다시 해 목록 파일이 둘인 백업도 한 개로 셈 */
+    @Test
+    fun a_backup_listed_twice_takes_one_place() {
+        val backups = (1L..6).map { backup(it, "2026-11") } + backup(6, "2026-11")
+
+        assertEquals(emptySet(), RetentionPolicy.toDelete(backups.drop(1)))
+    }
 }

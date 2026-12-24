@@ -667,7 +667,7 @@ class BackupRunner(
                     )
                 }
             for (name in RetentionPolicy.toDelete(backups)) {
-                manifests.firstOrNull { it.name == "$name.json" }?.let { drive.trash(it.id) }
+                manifests.filter { it.name == "$name.json" }.forEach { drive.trash(it.id) }
                 snapshots.filter { snapshotBase(it.name) == name }.forEach { drive.trash(it.id) }
             }
             // 목록 파일 없이 7일 넘게 남은 스냅샷은 끊긴 백업
@@ -677,7 +677,7 @@ class BackupRunner(
             // 덜 급한 정리라 끝. 실패해도 위의 보관 정리는 끝남
             damaged.forEach { drive.trash(it.id) }
             // 보관 정리로 밀려난 백업이 가리키던 사진까지 보게 맨 끝
-            val cache = ManifestCache(drive, fileSystem, workDir)
+            val cache = ManifestCache(drive, fileSystem, workDir, receiving = workDir / OUTGOING)
             quietly { cache.keep(sent.file, sent.path) }
             MediaJanitor(drive, cache).sweep(folders.media, sent.manifest, sent.file.createdAt)
         }

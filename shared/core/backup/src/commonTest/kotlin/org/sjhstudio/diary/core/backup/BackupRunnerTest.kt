@@ -312,6 +312,24 @@ class BackupRunnerTest {
         assertEquals(manifests.size, names(DriveLayout.KIND_SNAPSHOT).size)
     }
 
+    /** 올리다 끊겨 다시 보낸 백업은 목록 파일이 둘. 하나만 정리하면 스냅샷 없는 목록이 남음 */
+    @Test
+    fun both_manifests_of_one_backup_age_out() = runTest {
+        seed()
+        assertIs<BackupOutcome.Done>(runner().run())
+        val first = names(DriveLayout.KIND_MANIFEST).single()
+        fs.write(dir / "copy.json") { write(drive.bytes(first.id)) }
+        drive.uploadSmall(NewFile(first.name, first.parents.single(), "application/json", first.props), dir / "copy.json")
+
+        // 첫 백업이 최근 5개에서 막 빠진 때. 더 돌리면 다음 정리가 남은 것을 지워 차이가 가려짐
+        repeat(6) { i ->
+            now = Instant.parse("2026-11-${(i + 6).toString().padStart(2, '0')}T01:00:00Z")
+            assertIs<BackupOutcome.Done>(runner().run())
+        }
+
+        assertTrue(names(DriveLayout.KIND_MANIFEST).none { it.name == first.name })
+    }
+
     /** 이 앱 전에 올린 형식 2 백업(.db)도 보관 규칙대로 목록 파일과 함께 정리 */
     @Test
     fun an_old_uncompressed_backup_ages_out_with_its_manifest() = runTest {

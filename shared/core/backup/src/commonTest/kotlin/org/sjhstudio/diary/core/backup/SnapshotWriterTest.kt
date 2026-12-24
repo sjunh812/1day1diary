@@ -129,4 +129,52 @@ class SnapshotWriterTest {
         db.entryDao().insertAll(listOf(entry("d", mood = "excited"), entry("e", deletedAt = 5, mood = "annoyed")))
         assertEquals(2, SnapshotWriter(db, fs).write(dir / "new.db").newMoods)
     }
+
+    private suspend fun baseAfterWriting(meanwhile: suspend () -> Unit): Long? {
+        db.entryDao().insertAll(listOf(entry("a").copy(updatedAt = 100)))
+        val snapshot = SnapshotWriter(db, fs).write(dir / "snapshot.db")
+        meanwhile()
+        db.rememberBases(snapshot.path)
+        return db.backupDao().bases().singleOrNull()?.baseUpdatedAt
+    }
+
+    /** 파일을 만드는 사이 더 앞선 백업으로 바꿈. 새 글을 본 것으로 적으면 그 파일을 합칠 때 빠짐 */
+    @Test
+    fun an_entry_replaced_with_an_older_one_keeps_the_restored_base() = runTest {
+        val base = baseAfterWriting {
+            db.backupDao().updateEntry(entry("a").copy(updatedAt = 50))
+            db.backupDao().setBase(listOf(SyncBaseEntity("a", 50)))
+        }
+
+        assertEquals(50, base)
+    }
+
+    /** 파일을 만드는 사이 새 글을 합침. 기준값이 뒤로 가면 같은 글이 다음 합치기에서 둘로 남음 */
+    @Test
+    fun an_entry_merged_meanwhile_keeps_the_newer_base() = runTest {
+        val base = baseAfterWriting {
+            db.backupDao().updateEntry(entry("a").copy(updatedAt = 150))
+            db.backupDao().setBase(listOf(SyncBaseEntity("a", 150)))
+        }
+
+        assertEquals(150, base)
+    }
+
+    @Test
+    fun an_entry_edited_meanwhile_remembers_what_was_written() = runTest {
+        val base = baseAfterWriting { db.backupDao().updateEntry(entry("a").copy(updatedAt = 150)) }
+
+        assertEquals(100, base)
+    }
+
+    /** 시계를 뒤로 돌린 기기는 앞선 기준값이 지금 글보다 늦음 */
+    @Test
+    fun a_base_later_than_the_entry_is_corrected() = runTest {
+        db.entryDao().insertAll(listOf(entry("a").copy(updatedAt = 80)))
+        db.backupDao().setBase(listOf(SyncBaseEntity("a", 100)))
+
+        db.rememberBases(SnapshotWriter(db, fs).write(dir / "snapshot.db").path)
+
+        assertEquals(80, db.backupDao().bases().single().baseUpdatedAt)
+    }
 }

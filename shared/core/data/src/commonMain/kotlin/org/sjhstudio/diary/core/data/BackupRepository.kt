@@ -67,7 +67,7 @@ interface BackupRepository {
 
     /**
      * 찾은 백업을 복원하기로 함
-     * 복원이 끝날 때까지 백업하지 않음
+     * 이 기기 일기는 다음 자동 백업부터 올림
      */
     fun takeFoundBackup()
 
@@ -89,7 +89,7 @@ interface BackupRepository {
     /**
      * 시스템이 준 시간 안에서 호출
      * 때가 됐으면 백업이 끝날 때까지 기다림(iOS 백그라운드 작업)
-     * 백업이 실패로 끝나면 거짓. 시스템 작업에 결과를 알림
+     * 백업이 실패하거나 다른 일과 겹쳐 시작하지 못하면 거짓. 시스템 작업에 결과를 알림
      */
     suspend fun runIfDue(): Boolean
 

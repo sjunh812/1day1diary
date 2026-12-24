@@ -150,6 +150,7 @@ private class RoomDraftReader(private val db: DiaryDatabase, private val clock: 
     private val drafts get() = db.draftDao()
     private val entries get() = db.entryDao()
     private val media get() = db.mediaDao()
+    private val edits = DraftEntries(db, clock)
 
     override fun draft(key: DraftKey): Flow<Draft?> =
         combine(drafts.observe(key.value), drafts.observeMedia(key.value)) { draft, rows -> draft?.asModel(rows) }
@@ -160,7 +161,9 @@ private class RoomDraftReader(private val db: DiaryDatabase, private val clock: 
 
     override suspend fun openEdit(entryId: String): OpenedEdit? =
         drafts.openEdit(entryId, clock.now().toEpochMilliseconds(), entries, media)?.let { opened ->
-            OpenedEdit(opened.draft.asModel(opened.media), opened.resumed, opened.draft.entryChanged)
+            // 열어만 두고 앱이 꺼지면 일기와 같은 저장본이 남음. 이어 여는 글로 보지 않음
+            val resumed = opened.resumed && !edits.matchesEntry(DraftKey.Edit(entryId))
+            OpenedEdit(opened.draft.asModel(opened.media), resumed, opened.draft.entryChanged)
         }
 }
 

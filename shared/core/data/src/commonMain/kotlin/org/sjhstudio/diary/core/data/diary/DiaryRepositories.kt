@@ -75,7 +75,7 @@ interface EntryMutations {
 
 /**
  * 수정 화면을 열어 받은 임시 저장본
- * [resumed]면 전에 남겨 둔 것을 이어 연 것, 아니면 일기에서 새로 만든 것
+ * [resumed]면 고치다 남겨 둔 것을 이어 연 것, 아니면 일기와 같은 것
  */
 data class OpenedEdit(
     val draft: Draft,

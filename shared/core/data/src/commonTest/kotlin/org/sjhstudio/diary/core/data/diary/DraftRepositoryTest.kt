@@ -290,9 +290,21 @@ class DraftRepositoryTest {
     @Test
     fun opening_an_edit_says_whether_a_draft_was_left() = runTest {
         db.seed(entry("e1"))
+        val draft = assertNotNull(repository.openEdit("e1")).also { assertFalse(it.resumed) }.draft
+
+        repository.save(draft.copy(bodyHtml = "<p>고치던 글</p>"))
+
+        assertTrue(assertNotNull(repository.openEdit("e1")).resumed)
+    }
+
+    /** 수정 화면을 열어만 두고 앱이 꺼지면 손대지 않은 저장본이 남음 */
+    @Test
+    fun an_untouched_draft_is_not_a_resumed_edit() = runTest {
+        db.seed(entry("e1"))
+        db.seedPhotos(photo("p1", "e1", 0))
+        repository.openEdit("e1")
 
         assertFalse(assertNotNull(repository.openEdit("e1")).resumed)
-        assertTrue(assertNotNull(repository.openEdit("e1")).resumed)
     }
 
     @Test

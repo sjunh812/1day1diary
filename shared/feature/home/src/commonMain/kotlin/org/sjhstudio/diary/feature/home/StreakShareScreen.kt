@@ -241,7 +241,7 @@ private fun Swatch(background: DiaryShareBackground, selected: Boolean, onClick:
     val colors = DiaryTheme.colors
     val name = stringResource(background.label())
     val interaction = remember { MutableInteractionSource() }
-    val accent = colors.accent
+    val ring = colors.accentIcon
     Box(
         Modifier
             .diaryTouchOutset(horizontal = TOUCH_OUTSET, vertical = TOUCH_OUTSET)
@@ -252,7 +252,7 @@ private fun Swatch(background: DiaryShareBackground, selected: Boolean, onClick:
         Box(
             Modifier
                 .size(DiaryStreakSize.shareSwatch)
-                .then(if (selected) Modifier.drawBehind { drawRing(accent) } else Modifier)
+                .then(if (selected) Modifier.drawBehind { drawRing(ring) } else Modifier)
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
                 .clip(DiaryShapes.full)
                 .background(background.background)

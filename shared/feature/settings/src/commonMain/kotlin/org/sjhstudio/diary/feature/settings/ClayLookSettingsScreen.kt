@@ -201,7 +201,7 @@ private fun SkinRow(selected: ClaySkin, onSkin: (ClaySkin) -> Unit, modifier: Mo
     ) {
         for (skin in skins) {
             val name = stringResource(skin.label())
-            val ring = if (selected == skin) Modifier.border(DiarySpacing.x0_5, colors.accent, DiaryShapes.full) else Modifier
+            val ring = if (selected == skin) Modifier.border(DiarySpacing.x0_5, colors.accentIcon, DiaryShapes.full) else Modifier
             val press = remember { MutableInteractionSource() }
             Box(
                 Modifier

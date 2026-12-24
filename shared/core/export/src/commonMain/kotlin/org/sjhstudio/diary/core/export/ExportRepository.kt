@@ -65,7 +65,7 @@ data class ExportRequest(val range: ExportRange, val format: ExportFormat, val p
  * 꾸민 PDF 재료(Plus). 표지와 기분 얼굴은 화면이 그려 넘김
  * [title]은 쪽 머리말. 비우면 기간
  */
-class PdfDecoration(val title: String?, val accent: Long, val cover: ExportImage, val faces: Map<Mood, ExportImage>, val font: DiaryFont)
+class PdfDecoration(val title: String?, val dateColor: Long, val cover: ExportImage, val faces: Map<Mood, ExportImage>, val font: DiaryFont)
 
 /** 화면이 그린 그림. 만드는 쪽 스레드에서 PNG로 바꿈 */
 fun interface ExportImage {
@@ -407,7 +407,7 @@ class ExportController(
             page = page,
             assets = prepared,
             footer = text.footer,
-            decorated = art?.let { PdfDecorated(it.decoration.accent, it.cover, prepared.chosenFont) }
+            decorated = art?.let { PdfDecorated(it.decoration.dateColor, it.cover, prepared.chosenFont) }
         )
     }
 

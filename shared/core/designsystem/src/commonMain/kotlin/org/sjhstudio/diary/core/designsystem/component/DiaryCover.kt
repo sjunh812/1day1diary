@@ -282,7 +282,7 @@ fun DiaryCoverOption(
         Box(
             Modifier
                 .size(OPTION_RING)
-                .then(if (selected) Modifier.border(OPTION_STROKE, colors.accent, OPTION_RING_SHAPE) else Modifier),
+                .then(if (selected) Modifier.border(OPTION_STROKE, colors.accentIcon, OPTION_RING_SHAPE) else Modifier),
             contentAlignment = Alignment.Center
         ) {
             Box(Modifier.size(OPTION_TILE).clip(DiaryShapes.r14).background(colors.sunken), contentAlignment = Alignment.Center) {

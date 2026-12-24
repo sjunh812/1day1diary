@@ -81,6 +81,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryValueRow
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.diaryPageDateColor
 import org.sjhstudio.diary.core.designsystem.component.diaryToastBottom
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
@@ -194,6 +195,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
     val period = exportTitle(choice.range, text, today, summary?.period)
     // PDF는 종이라 다크에서도 라이트 테마 색
     val accent = DiaryTheme.brand.light.accent
+    val dateColor = diaryPageDateColor()
     val decorated = choice.decorated && plus == true && choice.format == ExportFormat.PDF
     val layers = rememberExportArtLayers()
     val share = rememberShareFile()
@@ -289,7 +291,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
                     cover = coverActions,
                     coverDraft = coverDraft,
                     onExport = {
-                        val argb = accent.toArgb().toLong() and ARGB
+                        val argb = dateColor.toArgb().toLong() and ARGB
                         viewModel.export(text, look = if (decorated) ({ layers.capture(argb) }) else null)
                     },
                     onBack = onBack
@@ -610,7 +612,7 @@ private fun DecoratedBook(cover: ExportCover, title: String, accent: Color, samp
     DiaryBookStack(
         cover = { ExportCoverArt(cover, title, accent, spine = true, Modifier.fillMaxSize()) },
         page = {
-            DiaryDecoratedPage(sample.decorated, cover.title.ifBlank { title }, accent, family) { index, size ->
+            DiaryDecoratedPage(sample.decorated, cover.title.ifBlank { title }, family) { index, size ->
                 sample.moods.getOrNull(index)?.let { DiaryPaperColors { FramedMoodFace(it, size) } }
             }
         }

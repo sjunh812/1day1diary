@@ -469,7 +469,7 @@ class ExportControllerTest {
         seed(entry("a", "2026-11-01", mood = Mood.GOOD), entry("b", "2026-11-02", mood = Mood.GOOD), entry("c", "2026-11-03"))
         val decoration = PdfDecoration(
             title = "바다 보러 간 겨울",
-            accent = 0xFF6550B9,
+            dateColor = 0xFF6550B9,
             cover = { byteArrayOf(1) },
             faces = mapOf(Mood.GOOD to ExportImage { byteArrayOf(2) }),
             font = DiaryFont.NANUM_CHEER
@@ -490,7 +490,7 @@ class ExportControllerTest {
         seed(entry("a", "2026-11-01"))
         val decoration = PdfDecoration(
             title = null,
-            accent = 0xFF6550B9,
+            dateColor = 0xFF6550B9,
             cover = { byteArrayOf(1) },
             faces = emptyMap(),
             font = DiaryFont.KYOBO_2019

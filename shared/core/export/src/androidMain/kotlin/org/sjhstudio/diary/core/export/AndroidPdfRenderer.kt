@@ -48,7 +48,7 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
 
     private val titlePaint = paint(bold, M.TITLE_SIZE, M.INK)
     private val headingBounds = Rect()
-    private val headingPaint = paint(semiBold, M.HEADING_SIZE, decorated?.accent ?: M.INK).apply { isFakeBoldText = chosen != null }
+    private val headingPaint = paint(semiBold, M.HEADING_SIZE, decorated?.dateColor ?: M.INK).apply { isFakeBoldText = chosen != null }
     private val headerPaint = paint(regular, M.HEADER_SIZE, M.INK_SECONDARY)
     private val detailsPaint = paint(regular, M.DETAILS_SIZE, M.INK_SECONDARY)
     private val bodyPaint = paint(regular, M.BODY_SIZE, M.INK)

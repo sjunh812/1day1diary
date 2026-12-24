@@ -115,11 +115,11 @@ private fun DrawScope.drawSteps(slide: PillSlide, count: Int, colors: DiaryColor
     val handle = Offset(slide.bounds(size, layoutDirection, this).center.x, y)
     val line = DiarySpacing.x1.toPx()
     drawLine(colors.lineStrong, Offset(left, y), Offset(right, y), line, StrokeCap.Round)
-    drawLine(colors.accent, Offset(if (rtl) right else left, y), handle, line, StrokeCap.Round)
+    drawLine(colors.accentIcon, Offset(if (rtl) right else left, y), handle, line, StrokeCap.Round)
     repeat(count) {
         val x = left + it * step
         val filled = stepFilled(x, handle.x, line, rtl)
-        drawCircle(if (filled) colors.accent else colors.lineStrong, line, Offset(x, y))
+        drawCircle(if (filled) colors.accentIcon else colors.lineStrong, line, Offset(x, y))
     }
     val width = DiarySpacing.x10.toPx() + slide.grow * DiarySpacing.x2.toPx()
     val height = DiarySpacing.x6.toPx() + slide.grow * DiarySpacing.x1.toPx()

@@ -142,7 +142,7 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
     private val ink = color(M.INK)
     private val inkSecondary = color(M.INK_SECONDARY)
     private val inkRule = color(M.INK_RULE)
-    private val accent = decorated?.let { color(it.accent) }
+    private val dateColor = decorated?.let { color(it.dateColor) }
 
     /** 쓴 서식의 글자 색·형광펜. 같은 색은 한 번만 만듦 */
     private val markColors = mutableMapOf<String, CGColorRef?>()
@@ -157,7 +157,7 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
     private val heading = TextStyle(
         font(semiBoldFont, M.HEADING_SIZE, bold = true),
         M.HEADING_LINE,
-        accent ?: ink,
+        dateColor ?: ink,
         fauxBold =
             chosenFont != null
     )
@@ -233,7 +233,7 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
         CGContextRelease(context)
         listOf(title, heading, details, body, footer, headerStyle).forEach(TextStyle::release)
         listOfNotNull(regularFont, semiBoldFont, boldFont).distinct().forEach(::CGFontRelease)
-        (listOf(ink, inkSecondary, inkRule, accent) + markColors.values).forEach(::CGColorRelease)
+        (listOf(ink, inkSecondary, inkRule, dateColor) + markColors.values).forEach(::CGColorRelease)
         (listOf(icon) + faces.values).filterNotNull().forEach(::CGImageRelease)
     }
 

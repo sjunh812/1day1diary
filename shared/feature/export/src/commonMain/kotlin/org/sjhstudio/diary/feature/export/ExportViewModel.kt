@@ -314,7 +314,7 @@ class ExportViewModel(
                         choice.format == ExportFormat.PDF && choice.decorated &&
                             plans.awaitConfirmed() == Plan.PLUS
                     }
-                    val decoration = decorate?.invoke()?.let { PdfDecoration(choice.cover.title, it.accent, it.cover, it.faces, font()) }
+                    val decoration = decorate?.invoke()?.let { PdfDecoration(choice.cover.title, it.dateColor, it.cover, it.faces, font()) }
                     reveal = launch {
                         delay(SHOW_AFTER)
                         _stage.value = latest

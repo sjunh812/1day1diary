@@ -58,7 +58,7 @@ data class PdfStyle(
  */
 data class PdfDecorated(
     /** 날짜 머리 색(0xAARRGGBB) */
-    val accent: Long,
+    val dateColor: Long,
     /** 쪽 전체를 채우는 표지(PNG) */
     val cover: String?,
     /** 고른 글꼴 파일. 없으면 기본 PDF 글꼴 */

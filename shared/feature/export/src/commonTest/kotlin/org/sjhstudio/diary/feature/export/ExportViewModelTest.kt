@@ -593,7 +593,7 @@ class ExportViewModelTest {
         val decoration = assertNotNull(repository.requested?.decoration)
         assertEquals("바다 보러 간 겨울", decoration.title)
         assertEquals(FONT, decoration.font)
-        assertEquals(Look.accent, decoration.accent)
+        assertEquals(Look.dateColor, decoration.dateColor)
     }
 
     @Test

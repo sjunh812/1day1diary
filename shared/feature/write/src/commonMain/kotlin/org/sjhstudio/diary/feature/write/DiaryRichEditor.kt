@@ -2,6 +2,7 @@ package org.sjhstudio.diary.feature.write
 
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -14,6 +15,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -97,31 +99,45 @@ internal fun DiaryRichEditor(
     }
 }
 
-/** 입력칸의 글에서 뺀 글머리를 제자리에 그림. 체크리스트 표시는 `checklistMarks`가 그림 */
+/** 입력칸의 글에서 뺀 글머리를 제자리에 그림. 고르면 글에 있는 글머리처럼 선택 색도 칠함. 체크리스트 표시는 `checklistMarks`가 그림 */
 @Composable
 private fun Modifier.drawHiddenBullets(input: EditorInput, indent: () -> MarkIndent, layout: () -> TextLayoutResult?): Modifier {
     if (input.lines == null) return this
     val measurer = rememberTextMeasurer()
+    val pick = LocalTextSelectionColors.current.backgroundColor
     return drawWithCache {
         val result = layout()
-        val text = input.state.annotatedString
+        val text = input.state.annotatedString.text
         val bullets = if (result == null) {
             emptyList()
         } else {
             input.hidden.marks.mapNotNull { mark ->
                 val at = input.hidden.shown(mark.min)
-                val width = indent().bulletAt(text.text, mark.min)
+                val width = indent().bulletAt(text, mark.min)
                 if (width == null || at > result.layoutInput.text.length) return@mapNotNull null
-                val letters = text.subSequence(mark)
-                // 문단 들여쓰기까지 재면 글머리가 밀림
-                val bullet = measurer.measure(AnnotatedString(letters.text, letters.spanStyles), result.layoutInput.style)
-                val left = result.getHorizontalPosition(at, usePrimaryDirection = true) - width.toPx()
-                bullet to Offset(left, result.getLineBaseline(result.getLineForOffset(at)) - bullet.firstBaseline)
+                val line = result.getLineForOffset(at)
+                val right = result.getHorizontalPosition(at, usePrimaryDirection = true)
+                val bullet = measurer.measure(text.substring(mark.min, mark.max), result.layoutInput.style)
+                HiddenBullet(
+                    mark,
+                    Rect(right - width.toPx(), result.getLineTop(line), right, result.getLineBottom(line)),
+                    bullet,
+                    result.getLineBaseline(line) - bullet.firstBaseline
+                )
             }
         }
-        onDrawBehind { for ((bullet, place) in bullets) drawText(bullet, topLeft = place) }
+        onDrawBehind {
+            val picked = input.state.selection
+            for (bullet in bullets) {
+                if (bullet.mark in picked) drawRect(pick, bullet.place.topLeft, bullet.place.size)
+                drawText(bullet.letters, topLeft = Offset(bullet.place.left, bullet.top))
+            }
+        }
     }
 }
+
+/** 뺀 글머리 [letters]를 그릴 자리. [place]는 글 앞에 비워 둔 칸, [top]은 글과 기준선이 맞는 위쪽 */
+private class HiddenBullet(val mark: TextRange, val place: Rect, val letters: TextLayoutResult, val top: Float)
 
 /** 형광펜 한 구간. [end]는 들어가지 않음 */
 internal data class Mark(val start: Int, val end: Int, val color: Color)

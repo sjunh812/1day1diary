@@ -5,6 +5,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.mohamedrejeb.richeditor.annotation.ExperimentalRichTextApi
 import com.mohamedrejeb.richeditor.model.RichTextState
+import org.sjhstudio.diary.core.model.Checklist
 
 /** 같은 글자가 이어져도 커서 앞에서 바뀐 범위를 먼저 찾음 */
 @OptIn(ExperimentalRichTextApi::class)
@@ -69,9 +70,29 @@ private fun RichTextState.erase(range: TextRange) {
 private fun RichTextState.repeats(index: Int, letter: Char): Boolean = annotatedString.text.getOrNull(index) == letter
 
 /** 체크리스트 표시에 닿은 글자는 표시 뒤에 넣음 */
+@OptIn(ExperimentalRichTextApi::class)
 private fun RichTextState.insertTyped(at: Int, text: String, endsEmpty: Boolean = false) {
-    if (text == "\n" && breakCheck(at, endsEmpty)) return
-    insertStyled(maxOf(at, checkMarkAt(at)?.max ?: at), text)
+    if (text == "\n") {
+        if (!breakCheck(at, endsEmpty)) insertStyled(at, text)
+        return
+    }
+    val check = checkMarkAt(at)
+    val letters = pastedInto(at, check, text.replace("\r\n", "\n"))
+    when {
+        // 목록 칸에 표시만 붙여넣음
+        letters.isEmpty() -> Unit
+
+        check == null || !Checklist.startsItem(letters, 0) -> insertStyled(maxOf(at, check?.max ?: at), letters)
+
+        else -> history.group {
+            // 원래 표시를 지우고 커서를 옮기면 이어 쓸 서식이 풀림
+            val style = currentSpanStyle
+            selection = TextRange(at)
+            joinItem(check, letters)
+            typeWith(style)
+            insertStyled(selection.min, letters)
+        }
+    }
 }
 
 /** 앞 글자와 다른 서식으로 바로 넣으면 라이브러리가 글자를 다른 자리에 둠. 앞 글자의 서식으로 넣고 그 글만 칠함 */

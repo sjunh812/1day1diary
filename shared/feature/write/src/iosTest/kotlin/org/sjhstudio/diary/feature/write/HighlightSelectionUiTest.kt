@@ -116,6 +116,45 @@ class HighlightSelectionUiTest {
         }
     }
 
+    /** 안드로이드는 둘째 줄부터 글머리를 글 밖에 그림. 고르면 첫 줄 글머리에만 선택 색이 칠해지면 안 됨 */
+    @Test
+    fun every_picked_bullet_has_the_selection_color() {
+        for (fixKeyboard in listOf(false, true)) {
+            runComposeUiTest {
+                val state = RichTextState().apply { setHtml("<ul><li>가나</li><li><b>다</b></li><li>라</li></ul>") }
+                val input = EditorInput(state, fixKeyboard)
+                var layout: TextLayoutResult? = null
+                setContent {
+                    CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(pick, pick)) {
+                        DiaryRichEditor(
+                            input = input,
+                            readOnly = false,
+                            textStyle = TextStyle(fontSize = 17.sp, lineHeight = 28.7.sp, color = Color.Black),
+                            cursorBrush = SolidColor(Color.Black),
+                            onTextLayout = { layout = it },
+                            modifier = Modifier.testTag(EDITOR).background(Color.White)
+                        )
+                    }
+                }
+                onNodeWithTag(EDITOR).performClick()
+                fun picked(range: TextRange): List<Boolean> {
+                    runOnIdle { state.selection = range }
+                    waitForIdle()
+                    val pixels = onNodeWithTag(EDITOR).captureToImage().toPixelMap()
+                    val drawn = checkNotNull(layout)
+                    return (0 until 3).map { line ->
+                        val color = pixels[1, ((drawn.getLineTop(line) + drawn.getLineBottom(line)) / 2).toInt()]
+                        color.blue - color.red > 0.03f
+                    }
+                }
+                val text = state.annotatedString.text
+                assertEquals(listOf(true, true, true), picked(TextRange(0, text.length)), "iPhone=$fixKeyboard")
+                assertEquals(listOf(false, true, false), picked(TextRange(text.indexOf('나'), text.indexOf('다') + 1)), "iPhone=$fixKeyboard")
+                assertEquals(listOf(false, false, false), picked(TextRange(text.length)), "iPhone=$fixKeyboard")
+            }
+        }
+    }
+
     private fun assertNear(expected: Color, actual: Color, message: String) {
         val near =
             abs(expected.red - actual.red) < 0.03f && abs(expected.green - actual.green) < 0.03f && abs(expected.blue - actual.blue) < 0.03f

@@ -66,8 +66,7 @@ internal class EditorClipboard(private val state: RichTextState, private val hid
         state.history.group {
             state.removePicked()
             state.selection = TextRange(maxOf(state.selection.min, state.lineAt(state.selection.min).body.min))
-            state.placeByCheck(content.plain)
-            state.insertHtmlAfterSelection(state.htmlToPaste(content.html, from, withBullet))
+            state.insertHtmlAfterSelection(state.htmlToPaste(content, from, withBullet))
             // 마지막 줄은 원래 문단 서식을 이어 가고 붙여넣기 한 번으로 되돌림
             state.addParagraphStyle(paragraph)
         }
@@ -98,19 +97,31 @@ internal fun RichTextState.textIn(selected: TextRange): ClipboardText {
 }
 
 @OptIn(ExperimentalRichTextApi::class)
-private fun RichTextState.htmlToPaste(html: String, from: EditorLine, withBullet: Boolean): String {
+private fun RichTextState.htmlToPaste(content: ClipboardText, from: EditorLine, withBullet: Boolean): String {
+    val html = content.html
     val literal = if (html.contains("<ol", ignoreCase = true)) bodyToEditor(editorToBody(html)) else html
     // 마지막 br은 편집기가 닫는 표시로 읽으므로 빈 문단으로 넘김
     val pasted = RichTextState().apply { setHtml(if (literal.endsWith("<br>")) literal + "<br>" else literal) }
+    itemToJoin(content.plain)?.let { return checksToPaste(pasted, it) }
     val lines = pasted.lines()
     val items = itemsToPaste(pasted, lines, from, withBullet)
-    if (selection.min <= lineAt(selection.min).body.min || lines.size > 1) pasted.removeCopiedBullets(lines, items)
+    if (selection.min <= lineAt(selection.min).body.min || lines.size > 1) pasted.removeCopiedMarks(lines, items)
     val doc = pasted.toRichTextDocument()
     val blocks = doc.blocks.mapIndexed { i, block ->
         val type = if (items[i]) RichTextBlockType.ListItem(ordered = false, indent = (from.level - 1).coerceAtLeast(0)) else block.type
         block.copy(type = type, isLineBreak = false)
     }
     return pasted.setRichTextDocument(doc.copy(blocks = blocks)).toHtml()
+}
+
+/** 항목 [mark]에 붙여넣을 [pasted]의 줄을 항목으로 만들고 커서를 둠 */
+@OptIn(ExperimentalRichTextApi::class)
+private fun RichTextState.checksToPaste(pasted: RichTextState, mark: TextRange): String {
+    val doc = pasted.toRichTextDocument()
+    pasted.setRichTextDocument(doc.copy(blocks = doc.blocks.map { it.copy(type = RichTextBlockType.Paragraph, isLineBreak = false) }))
+    pasted.applyEdits(itemEdits(pasted.toText(), joins = selection.min > mark.max, check = annotatedString.text[mark.min]))
+    joinItem(mark, pasted.toText())
+    return pasted.toHtml()
 }
 
 /**
@@ -135,10 +146,10 @@ private fun RichTextState.itemsToPaste(
     }
 }
 
-private fun RichTextState.removeCopiedBullets(lines: List<EditorLine>, items: List<Boolean>) {
+private fun RichTextState.removeCopiedMarks(lines: List<EditorLine>, items: List<Boolean>) {
     for (i in lines.indices.reversed()) {
-        val start = lines[i].start
-        val marked = items[i] && annotatedString.text.startsWith(BULLET_PREFIX, start)
-        if (marked) removeTextRange(TextRange(start, start + BULLET_PREFIX.length))
+        val body = lines[i].body
+        val mark = if (items[i]) leadingMark(annotatedString.text.substring(body.min, body.max)) else ""
+        if (mark.isNotEmpty()) removeTextRange(TextRange(body.min, body.min + mark.length))
     }
 }

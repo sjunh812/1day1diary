@@ -1,6 +1,7 @@
 package org.sjhstudio.diary.feature.write
 
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -106,6 +107,97 @@ class ChecklistInputTest {
                 assertEquals(old, text())
                 state.history.redo()
                 assertEquals(pasted, text())
+            }
+        }
+    }
+
+    /** 항목에 붙여넣은 줄은 모두 항목이 됨. 서식 없이 글자만 복사해 온 글도 같음 */
+    @Test
+    fun lines_pasted_into_an_item_become_items() {
+        for ((copied, atStart, inside) in listOf(
+            Triple("빵", "☑ 빵우유", "☑ 우빵유"),
+            Triple("• 빵", "☑ 빵우유", "☑ 우• 빵유"),
+            Triple("☐ 빵", "☐ 빵우유", "☑ 우☐ 빵유"),
+            Triple("빵/잼", "☐ 빵/☑ 잼우유", "☑ 우빵/☐ 잼유"),
+            Triple("• 빵/• 잼", "☐ 빵/☑ 잼우유", "☑ 우빵/☐ 잼유"),
+            Triple("☑ 빵/☐ 잼", "☑ 빵/☐ 잼우유", "☑ 우빵/☐ 잼유"),
+            Triple("빵//잼", "☐ 빵//☑ 잼우유", "☑ 우빵//☐ 잼유"),
+            // 줄째 붙이면 원래 항목은 표시까지 그대로 아랫줄로 감
+            Triple("빵/", "☐ 빵/☑ 우유", "☑ 우빵/☐ 유"),
+            Triple("• 빵/", "☐ 빵/☑ 우유", "☑ 우빵/☐ 유")
+        )) {
+            for ((caret, expected) in listOf(2 to atStart, 3 to inside)) {
+                pasting(copied, "<p>☑ 우유</p>", caret, expected)
+            }
+        }
+    }
+
+    /** 목록 칸에 붙여넣은 체크리스트는 목록 칸이 됨. 글머리와 표시가 겹쳐 보이지 않음 */
+    @Test
+    fun items_pasted_into_a_bullet_become_bullets() {
+        for ((copied, atStart, inside) in listOf(
+            Triple("☐ 빵", "• 빵우유", "• 우☐ 빵유"),
+            Triple("• 빵", "• 빵우유", "• 우• 빵유"),
+            Triple("☐ ", "• 우유", "• 우☐ 유"),
+            Triple("• ", "• 우유", "• 우• 유"),
+            Triple("☐ 빵/☑ 잼", "• 빵/• 잼우유", "• 우빵/• 잼유"),
+            Triple("• 빵/• 잼", "• 빵/• 잼우유", "• 우빵/• 잼유")
+        )) {
+            for ((caret, expected) in listOf(2 to atStart, 3 to inside)) {
+                pasting(copied, "<ul><li>우유</li></ul>", caret, expected)
+            }
+        }
+    }
+
+    private fun pasting(copied: String, body: String, caret: Int, expected: String) {
+        val text = copied.replace("/", "\n")
+        for (html in listOf(copied.replace("/", "<br>"), null)) {
+            typing(body, expected) {
+                val old = text()
+                pick(caret)
+                if (html == null) type(text) else paste(ClipboardText(text, html))
+                state.history.undo()
+                assertEquals(old, text())
+                state.history.redo()
+            }
+        }
+    }
+
+    /** 표시만 붙여넣으면 고른 글만 지움 */
+    @Test
+    fun a_mark_pasted_over_a_bullet_only_removes_the_picked_text() {
+        for (mark in listOf("☐ ", "☑ ", "• ")) {
+            typing("<ul><li>우유</li></ul>", "• ") {
+                pick(2, 4)
+                type(mark)
+            }
+        }
+    }
+
+    /** 고른 글을 덮어쓴 글은 고른 글의 서식을 이어받음. 표시가 붙어 와도 같음 */
+    @Test
+    fun text_pasted_over_bold_text_stays_bold() {
+        for ((body, expected) in listOf(
+            "<p><b>우유</b></p>" to "☐ 빵",
+            "<p>☑ <b>우유</b></p>" to "☐ 빵",
+            "<ul><li><b>우유</b></li></ul>" to "• 빵"
+        )) {
+            typing(body, expected) {
+                pickText("우유")
+                type("☐ 빵")
+                val letter = text().lastIndex
+                assertEquals(FontWeight.Bold, state.getSpanStyle(TextRange(letter, letter + 1)).fontWeight, body)
+            }
+        }
+    }
+
+    /** Windows에서 온 글의 줄바꿈 */
+    @Test
+    fun carriage_returns_are_not_kept() {
+        for ((body, expected) in listOf("<p></p>" to "가//나", "<p>☐ </p>" to "☐ 가//☐ 나", "<ul><li></li></ul>" to "• 가/• /• 나")) {
+            typing(body, expected) {
+                pick(text().length)
+                type("가\r\n\r\n나")
             }
         }
     }

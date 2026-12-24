@@ -37,6 +37,13 @@ class KeepWordsTest {
         assertEquals(listOf("일기\u00A010,004편과", "사진\u00A05,003장이"), breakable("일기 10,004편과 사진 5,003장이"))
     }
 
+    // "Galaxy S24 / · 10월 31일"처럼 가운뎃점이 줄 맨 앞에 왔음
+    @Test
+    fun keepsMiddleDotWithTheWordBeforeIt() {
+        assertEquals(listOf("S24\u00A0·", "10월\u00A031일"), breakable("S24 · 10월 31일"))
+        assertEquals("Galaxy S24\u00A0· Oct 31", keepWords("Galaxy S24 · Oct 31"))
+    }
+
     @Test
     fun leavesTextWithoutHangulAlone() {
         assertEquals("1,204 photos", keepWords("1,204 photos"))

@@ -100,6 +100,7 @@ fun DiaryStatusBox(
  * 한글이 든 낱말 안 글자 사이에 줄바꿈하지 않는 표시(U+2060)를 넣음. 화면 표시용
  * 숫자와 단위도 묶어 "5,002 / 장"처럼 끊기지 않음
  * 낱말 뒤 숫자 앞 띄어쓰기는 줄바꿈 없는 공백으로 바꿔 "사진 / 5,002장"처럼 끊기지 않음
+ * 가운뎃점 앞 띄어쓰기도 같게 바꿔 줄이 "· 10월"로 시작하지 않음
  */
 internal fun keepWords(text: String): String = keepWords(AnnotatedString(text)).text
 
@@ -113,7 +114,7 @@ internal fun keepWords(text: AnnotatedString, allowBreakBeforeCount: Boolean = f
             val before = source.getOrNull(index - 1)
             if (before != null && joins(before, char)) append(WORD_JOINER)
             moved[index] = length
-            append(if (!allowBreakBeforeCount && char == ' ' && countFollows(source, index)) NO_BREAK_SPACE else char)
+            append(if (char == ' ' && staysWithNext(source, index, allowBreakBeforeCount)) NO_BREAK_SPACE else char)
         }
     }
 
@@ -126,6 +127,9 @@ internal fun keepWords(text: AnnotatedString, allowBreakBeforeCount: Boolean = f
         text.paragraphStyles.map { it.copy(start = start(it.start), end = end(it.end, it.start)) }
     )
 }
+
+private fun staysWithNext(text: String, space: Int, allowBreakBeforeCount: Boolean): Boolean =
+    text.getOrNull(space + 1) == MIDDLE_DOT || (!allowBreakBeforeCount && countFollows(text, space))
 
 private fun countFollows(text: String, space: Int): Boolean {
     val before = text.getOrNull(space - 1) ?: return false
@@ -141,3 +145,4 @@ private fun Char.isHangul(): Boolean = this in '\uAC00'..'\uD7A3'
 
 private const val WORD_JOINER = '\u2060'
 private const val NO_BREAK_SPACE = '\u00A0'
+private const val MIDDLE_DOT = '·'

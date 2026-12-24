@@ -82,7 +82,7 @@
     <string name="reminder_write">Daily reminder</string>
     <string name="reminder_streak">Streak reminder</string>
     <string name="reminder_streak_body">We'll let you know before your streak ends.</string>
-    <string name="reminder_streak_time">If you haven't written today, it arrives around %1$s.</string>
+    <string name="reminder_streak_time">It arrives around %1$s if you haven't written today.</string>
 
     <!-- Font (G1). Font names are proper nouns and stay in Latin letters. %1$s in font_download is a size such as 7.2MB, in font_downloading a percent such as 42%. -->
     <string name="settings_font">Font</string>

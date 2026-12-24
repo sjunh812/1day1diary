@@ -74,7 +74,7 @@
     <string name="reminder_write">Recordatorio diario</string>
     <string name="reminder_streak">Recordatorio de racha</string>
     <string name="reminder_streak_body">Te avisaremos antes de que se corte tu racha.</string>
-    <string name="reminder_streak_time">Si hoy no has escrito, llegará hacia las %1$s.</string>
+    <string name="reminder_streak_time">Llegará hacia las %1$s si hoy no has escrito.</string>
 
     <string name="settings_font">Fuente</string>
     <string name="font_name_system">Fuente del sistema</string>

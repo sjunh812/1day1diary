@@ -87,7 +87,7 @@
     <string name="restore_preview_top">Restore</string>
     <string name="restore_preview_title">Merge this backup</string>
     <string name="restore_preview_title_nothing">Everything in this backup is already here</string>
-    <string name="restore_preview_body">Backup from %1$s, %2$s.\nEntries on this device are kept and the backup is merged in.</string>
+    <string name="restore_preview_body">Backed up %2$s on %1$s.\nEntries on this device are kept and the backup is merged in.</string>
     <string name="restore_value_added">Entries to add</string>
     <string name="restore_value_updated">Entries updated to the newer version</string>
     <string name="restore_value_both">Entries kept in both versions</string>

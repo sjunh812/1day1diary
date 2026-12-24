@@ -86,7 +86,7 @@
     <string name="restore_preview_top">Restaurar</string>
     <string name="restore_preview_title">Combinar esta copia</string>
     <string name="restore_preview_title_nothing">Todo lo de esta copia ya está aquí</string>
-    <string name="restore_preview_body">Copia de %1$s, %2$s.\nLas entradas de este dispositivo se conservan y se combinan con la copia.</string>
+    <string name="restore_preview_body">Copia del %2$s en %1$s.\nLas entradas de este dispositivo se conservan y se combinan con la copia.</string>
     <string name="restore_value_added">Entradas que se agregarán</string>
     <string name="restore_value_updated">Entradas que pasan a la versión más reciente</string>
     <string name="restore_value_both">Entradas que conservan ambas versiones</string>

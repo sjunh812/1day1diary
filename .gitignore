@@ -31,7 +31,7 @@ scripts/legacy/out/
 # Firebase 설정 파일. 비밀은 아니지만 프로젝트 정보라 저장소에 두지 않는다.
 composeApp/google-services.json
 iosApp/iosApp/GoogleService-Info.plist
-# 스토어 스크린샷과 홍보 영상. 원본은 Figma에 둔다.
+# 스토어 스크린샷은 Figma에 두고 홍보 영상은 쓰고 나면 지운다.
 /docs/store/screens/
 /docs/store/source/
 /docs/store/promo/*.mp4

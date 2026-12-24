@@ -13,7 +13,7 @@ Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으�
 | `docs/design.md` | 디자인 시스템과 넓은 화면 규칙 |
 | `docs/business.md` | 수익 모델과 무료/유료 범위 |
 | `docs/release.md` | 스토어 출시 준비(출시 국가, 결제·광고 키, 개인정보처리방침, App Store 제출) |
-| `docs/store/<버전>/` | 그 버전에 넣은 스토어 문구, 키워드, 출시 노트(2.7.0까지는 `docs/store/listing.md`). 스크린샷과 홍보 영상은 저장소에 올리지 않고 Figma "스토어 · 버전별 스크린샷"에 둔다 |
+| `docs/store/<버전>/` | 그 버전에 넣은 스토어 문구, 키워드, 출시 노트(2.7.0까지는 `docs/store/listing.md`). 스크린샷은 저장소에 올리지 않고 Figma "스토어 · 버전별 스크린샷"에 둔다. 홍보 영상은 쓰고 나면 지우고, 중요한 영상은 지우기 전에 사용자에게 묻는다 |
 | `docs/marketing-posts.md` | 홍보 글 초안 |
 | `docs/web-review.md` | 웹 버전 검토(정한 것 없음) |
 | `docs/DECISIONS.md` | 결정 기록과 열린 결정 |

@@ -16,14 +16,17 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 
 /**
  * 이름과 값을 양 끝에 두는 읽기 전용 줄(`docs/design.md` 값 줄, Figma 기록 이전 결과 M5의 count 줄)
- * 최소 48 · 좌우 화면 여백 · 이름 `body`(textSecondary) · 값 `bodyStrong`(textPrimary)
+ * 최소 48 · 위아래 12 · 좌우 화면 여백 · 이름 `body`(textSecondary) · 값 `bodyStrong`(textPrimary)
  */
 @Composable
 fun DiaryValueRow(label: String, value: String, modifier: Modifier = Modifier) {
     DiaryValueLine(
         label,
         value,
-        modifier.heightIn(min = DiarySpacing.minTouchTarget).padding(horizontal = LocalScreenGutter.current)
+        modifier
+            .heightIn(min = DiarySpacing.minTouchTarget)
+            // 값이 아랫줄로 내려가도 다음 줄보다 제 이름에 가깝게
+            .padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x3)
     )
 }
 

@@ -156,6 +156,24 @@ class DiaryComponentLayoutTest {
         assertTrue(value.right <= 340.dp)
     }
 
+    // 큰 글자에서 값이 아랫줄로 내려가도 제 이름에 더 가까워야 짝이 헷갈리지 않음
+    @Test
+    fun a_value_under_its_name_stays_closer_to_it_than_to_the_next_name() = runComposeUiTest {
+        val rows = listOf("Übertragene Einträge" to "1.284 Einträge", "Nicht gefundene Fotos" to "33 Fotos")
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                DiaryTheme(darkTheme = false) {
+                    Column(Modifier.width(360.dp)) { rows.forEach { (name, value) -> DiaryValueRow(name, value) } }
+                }
+            }
+        }
+        val name = onNodeWithText(rows[0].first, useUnmergedTree = true).getBoundsInRoot()
+        val value = onNodeWithText(rows[0].second, useUnmergedTree = true).getBoundsInRoot()
+        val next = onNodeWithText(rows[1].first, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue(value.top >= name.bottom)
+        assertTrue(next.top - value.bottom > (value.top - name.bottom) * 2)
+    }
+
     // "Stimmungst / hemen"처럼 쪼개지지 않고 글자를 줄여 한 줄
     @Test
     fun a_title_shrinks_when_one_word_is_wider_than_the_line() = runComposeUiTest {
@@ -172,6 +190,16 @@ class DiaryComponentLayoutTest {
         val long = onNodeWithText("Stimmungsthemen").getBoundsInRoot()
         val short = onNodeWithText("Backup").getBoundsInRoot()
         assertEquals(short.bottom - short.top, long.bottom - long.top)
+    }
+
+    @Test
+    fun a_single_line_value_row_keeps_its_height() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Box(Modifier.width(360.dp)) { DiaryValueRow("옮긴 일기", "1,284편", Modifier.testTag("row")) }
+            }
+        }
+        onNodeWithTag("row").assertHeightIsEqualTo(48.dp)
     }
 
     @Test

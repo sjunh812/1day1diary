@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
@@ -85,9 +88,12 @@ fun StreakSheet(
     ) {
         streak.start?.let { start -> StartedLine(start, today) }
         RecentDays(state.recent, onOpen, onWrite)
-        Row(Modifier.fillMaxWidth().padding(top = DiarySpacing.x1), horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
-            Stat(stringResource(Res.string.streak_longest), streak.longest, Modifier.weight(1f))
-            Stat(stringResource(Res.string.streak_days_written), streak.daysWritten, Modifier.weight(1f))
+        Row(
+            Modifier.fillMaxWidth().padding(top = DiarySpacing.x1).height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
+        ) {
+            Stat(stringResource(Res.string.streak_longest), streak.longest, Modifier.weight(1f).fillMaxHeight())
+            Stat(stringResource(Res.string.streak_days_written), streak.daysWritten, Modifier.weight(1f).fillMaxHeight())
         }
     }
 }

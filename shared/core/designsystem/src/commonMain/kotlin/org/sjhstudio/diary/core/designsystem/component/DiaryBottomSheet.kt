@@ -306,16 +306,18 @@ private fun SheetContainer(
 /** 제목이 여러 줄이어도 닫기 버튼은 첫 줄 옆. 가운데에 맞추면 오른쪽 위에서 내려옴 */
 @Composable
 private fun SheetHeader(title: String?, header: (@Composable () -> Unit)?, onDismiss: () -> Unit) {
-    val titled = header == null && title != null
     val firstLine = with(LocalDensity.current) { DiaryTheme.typography.title2.lineHeight.toDp() } + DiarySpacing.x2 * 2
-    val rowHeight = maxOf(firstLine, DiarySpacing.minTouchTarget)
+    val rowHeight = if (title == null && header == null) DiarySpacing.minTouchTarget else maxOf(firstLine, DiarySpacing.minTouchTarget)
     Row(
         Modifier.fillMaxWidth().padding(start = DiarySpacing.x6, end = DiarySpacing.x3),
         horizontalArrangement = Arrangement.End,
-        verticalAlignment = if (titled) Alignment.Top else Alignment.CenterVertically
+        verticalAlignment = Alignment.Top
     ) {
         if (header != null) {
-            Box(Modifier.weight(1f).padding(end = DiarySpacing.x2)) { header() }
+            Box(
+                Modifier.weight(1f).padding(end = DiarySpacing.x2).heightIn(min = rowHeight),
+                contentAlignment = Alignment.CenterStart
+            ) { header() }
         } else if (title != null) {
             Box(
                 Modifier
@@ -330,7 +332,7 @@ private fun SheetHeader(title: String?, header: (@Composable () -> Unit)?, onDis
             DiaryIcons.Close,
             stringResource(Res.string.ds_close),
             onDismiss,
-            if (titled) Modifier.padding(top = (rowHeight - DiarySpacing.minTouchTarget) / 2) else Modifier
+            Modifier.padding(top = (rowHeight - DiarySpacing.minTouchTarget) / 2)
         )
     }
 }

@@ -12,11 +12,11 @@ Android and iOS share one codebase and have the same features.
 The app is in Korean, English, Japanese, Traditional Chinese, Simplified Chinese, Spanish, Portuguese, German, and French.
 
 <p>
-  <img src="docs/store/screens/en/phone-1.png" width="19%" alt="Diary list" />
-  <img src="docs/store/screens/en/phone-2.png" width="19%" alt="Picking a mood" />
-  <img src="docs/store/screens/en/phone-4.png" width="19%" alt="Mood themes" />
-  <img src="docs/store/screens/en/phone-6.png" width="19%" alt="Mood insights" />
-  <img src="docs/store/screens/en/phone-8.png" width="19%" alt="Google Drive backup" />
+  <img src="docs/store/readme/diary-list.jpg" width="19%" alt="Diary list" />
+  <img src="docs/store/readme/mood-picker.jpg" width="19%" alt="Picking a mood" />
+  <img src="docs/store/readme/mood-themes.jpg" width="19%" alt="Mood themes" />
+  <img src="docs/store/readme/mood-insights.jpg" width="19%" alt="Mood insights" />
+  <img src="docs/store/readme/drive-backup.jpg" width="19%" alt="Google Drive backup" />
 </p>
 
 ## Features

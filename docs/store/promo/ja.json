@@ -6,7 +6,7 @@
  "out": "docs/store/promo/promo-ja.mp4",
  "home": "docs/store/promo/assets/home-dark-ja.jpg",
  "capScale": 0.92,
- "themeList": "docs/store/source/ios/ja/2.3.0/phone/theme-list.png",
+ "themeList": "docs/store/promo/assets/theme-list-ja.png",
  "copy": {
   "line": "忙しい日は\n1行で十分",
   "lineHl": "1行",

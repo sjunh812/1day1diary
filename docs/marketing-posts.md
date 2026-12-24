@@ -45,6 +45,8 @@
 
 ## 스크린샷 (올릴 순서)
 
+> 아래에 적힌 스크린샷과 영상은 저장소에 없다. Figma "스토어 · 버전별 스크린샷"에서 내보내고, 영상은 [만드는 법](store/listing.md)을 따른다.
+
 `docs/store/screens/` 한국어 폰 화면이다(2.3.0 순서, `docs/store/listing.md` "스크린샷 머리말"). 영어 글에는 `docs/store/screens/en/`을 쓴다.
 
 1. `phone-2.png` 기분 고르기

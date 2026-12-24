@@ -67,6 +67,9 @@ Android 값은 `sh scripts/release/set-secrets.sh <업로드 키 .jks> [Play 서
 | `docs/store/screens/ios/<언어>/ipad-1~7` | 2064×2752 세로 | App Store iPad 13" |
 | `docs/store/screens/ios/<언어>/header.png` | 3840×1646 | App Store 헤더 |
 
+아이콘을 뺀 그림은 저장소에 없다. Figma "스토어 · 버전별 스크린샷"에서 이 이름과 크기로 내보낸다. `docs/store/screens/`와 `docs/store/source/`는 Git에서 제외했으니 작업할 때만 쓴다.
+2.8.0 제출본은 `git archive 11037e03d docs/store/screens | tar -x`로 꺼낸다. Play의 한국어 외 여덟 언어 그림은 Figma에 없어 여기서만 꺼낼 수 있다.
+
 `<언어>`는 `ko`, `en`, `ja`, `zh-Hant`, `zh-Hans`, `es`, `pt`, `de`, `fr`이다. Play 한국어는 언어 폴더 없이 `screens/` 바로 아래에 둔다. [맞춤 페이지별 이미지 순서](store/2.8.0/custom-images.json)도 함께 확인한다.
 
 이전 버전의 촬영 절차는 [2.7.0까지의 기록](store/listing.md)에 있다. `scripts/store/store_shots.sh`만 실행하면 2.8.0에서 편집한 구도와 제목이 사라질 수 있다. 별도 폴더에서 작업하고 제출본과 비교한다.

@@ -83,9 +83,12 @@ internal actual fun NativeAdCard(key: String, shape: AdShape, covered: Boolean, 
     val player = koinInject<AdPlayer>() as? IosAdPlayer ?: return
     val loaded = player.loaded[key] == true
     val allowed by player.consent.adsAllowed.collectAsStateWithLifecycle()
-    if (!covered) player.consent.gate.AskWhileShown(key)
-    // Swift가 치운 자리는 받음 표시가 지워져 다시 받음. 동의 창에 답해도 다시 받음
-    LaunchedEffect(key, loaded, allowed) { if (!loaded) player.loadNative(key) }
+    // 시트가 덮고 있으면 새 요청은 닫은 뒤에 보냄. 이미 받은 광고는 목록에 그대로 둠
+    if (!covered) {
+        player.consent.gate.AskWhileShown(key)
+        // Swift가 치운 자리는 받음 표시가 지워져 다시 받음. 동의 창에 답해도 다시 받음
+        LaunchedEffect(key, loaded, allowed) { if (!loaded) player.loadNative(key) }
+    }
     val style = rememberAdStyle(player)
     val view = if (loaded && style != null) remember(key, shape, style) { player.nativeView(key, shape == AdShape.Card, style) } else null
     if (view != null) frame { AdView(player, view) }

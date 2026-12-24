@@ -23,7 +23,7 @@
     <string name="weather_sleet">Neige fondue</string>
     <string name="weather_snow">Neige</string>
     <string name="entry_kept_both">Deux versions</string>
-    <string name="entry_favorite">Favoris</string>
+    <string name="entry_favorite">Favori</string>
     <string name="tip_close">Fermer</string>
     <string name="checklist_check">Cocher %1$s</string>
     <string name="checklist_uncheck">Décocher %1$s</string>

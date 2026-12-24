@@ -47,7 +47,7 @@
     <string name="export_saved_files">Guardado en Archivos › %1$s</string>
     <string name="export_saved_picked">Guardado en la carpeta elegida</string>
     <string name="export_decorate">Diseñar como libro</string>
-    <string name="export_decorate_body">Agrega portada y tus estados de ánimo, como un libro.</string>
+    <string name="export_decorate_body">Agrega una portada y tus estados de ánimo, como en un libro.</string>
     <string name="export_decorate_plus_title">El diseño de libro es una función de Plus</string>
     <string name="export_decorate_plus_body">Crea un PDF tipo libro con portada y tus estados de ánimo.</string>
     <string name="export_decorate_plus_cover">Días de atardecer</string>

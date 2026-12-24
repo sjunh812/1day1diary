@@ -6,7 +6,7 @@
     <string name="home_badge_favorites">%1$s Favoriten</string>
     <string name="home_badge_favorites_one">Noch ein Favorit bis zum Abzeichen</string>
     <string name="home_badge_favorites_two">Noch zwei Favoriten bis zum Abzeichen</string>
-    <string name="home_badge_places">%1$s Orte festgehalten</string>
+    <string name="home_badge_places">%1$s verschiedene Orte festgehalten</string>
     <string name="home_badge_places_one">Noch ein Ort bis zum Abzeichen</string>
     <string name="home_badge_places_two">Noch zwei Orte bis zum Abzeichen</string>
     <string name="home_badge_entries">%1$s Einträge geschrieben</string>

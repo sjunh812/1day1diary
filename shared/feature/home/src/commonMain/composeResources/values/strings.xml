@@ -6,7 +6,7 @@
     <string name="home_badge_favorites">%1$s favorite entries</string>
     <string name="home_badge_favorites_one">One more favorite for the badge</string>
     <string name="home_badge_favorites_two">Two more favorites for the badge</string>
-    <string name="home_badge_places">%1$s places recorded</string>
+    <string name="home_badge_places">%1$s different places recorded</string>
     <string name="home_badge_places_one">One more place for the badge</string>
     <string name="home_badge_places_two">Two more places for the badge</string>
     <string name="home_badge_entries">%1$s entries written</string>

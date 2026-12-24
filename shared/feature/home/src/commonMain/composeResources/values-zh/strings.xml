@@ -6,7 +6,7 @@
     <string name="home_badge_favorites">已收藏%1$s篇日記</string>
     <string name="home_badge_favorites_one">再收藏1篇就能獲得徽章</string>
     <string name="home_badge_favorites_two">再收藏2篇就能獲得徽章</string>
-    <string name="home_badge_places">已記錄%1$s個地點</string>
+    <string name="home_badge_places">已記錄%1$s個不同地點</string>
     <string name="home_badge_places_one">再記錄1個新地點就能獲得徽章</string>
     <string name="home_badge_places_two">再記錄2個新地點就能獲得徽章</string>
     <string name="home_badge_entries">已寫了%1$s篇日記</string>

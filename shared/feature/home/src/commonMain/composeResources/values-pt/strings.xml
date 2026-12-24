@@ -6,7 +6,7 @@
     <string name="home_badge_favorites">%1$s entradas favoritas</string>
     <string name="home_badge_favorites_one">Falta uma favorita para ganhar a insígnia</string>
     <string name="home_badge_favorites_two">Faltam duas favoritas para ganhar a insígnia</string>
-    <string name="home_badge_places">%1$s lugares registrados</string>
+    <string name="home_badge_places">%1$s lugares diferentes registrados</string>
     <string name="home_badge_places_one">Falta um lugar para ganhar a insígnia</string>
     <string name="home_badge_places_two">Faltam dois lugares para ganhar a insígnia</string>
     <string name="home_badge_entries">%1$s entradas escritas</string>

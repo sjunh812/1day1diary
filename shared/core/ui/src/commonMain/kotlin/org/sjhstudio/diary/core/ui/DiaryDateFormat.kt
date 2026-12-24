@@ -154,6 +154,18 @@ private const val REGION_DIGITS = 3
 internal fun String.keepTogether(): String = replace(' ', ' ')
 
 /**
+ * 요일이 든 날짜는 요일과 날짜 사이에서만 줄을 바꿈
+ * 통째로 묶으면 큰 글자의 긴 언어에서 칸을 넘어 "24. Dezemb / er"처럼 낱말 중간에서 끊김
+ */
+internal fun String.keepDayTogether(weekday: String): String {
+    val glued = keepTogether()
+    val at = glued.indexOf(weekday)
+    if (at < 0) return glued
+    val edges = setOf(at - 1, glued.indexOf('\u00a0', at + weekday.length))
+    return glued.mapIndexed { index, char -> if (index in edges && char == '\u00a0') ' ' else char }.joinToString("")
+}
+
+/**
  * 기간 줄바꿈. 뒤 날짜는 한 덩어리라 이음표 뒤에서 먼저 바꿈
  * 앞 날짜는 성분 사이에서도 바꿀 수 있게 둠. 다 붙이면 큰 글자에서 앞 날짜가 한 줄을 넘어 날짜 한가운데가 끊기고 잘림
  * 숫자와 단위("27일")는 어디서나 붙이고, 이음표는 줄 첫머리에 오지 않게 앞 공백을 붙임

@@ -103,7 +103,8 @@ internal class IosDateFormat(private val locale: NSLocale, override val is24Hour
             nsDate(end.utcMillis())
         ).keepRangeTogether()
 
-    override fun dayWithWeekday(date: LocalDate): String = dayWeekdayFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
+    override fun dayWithWeekday(date: LocalDate): String =
+        dayWeekdayFormat.stringFromDate(nsDate(date.utcMillis())).keepDayTogether(weekday(date))
 
     override fun dayWithWeekdayCompact(date: LocalDate): String = compactDayFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
 

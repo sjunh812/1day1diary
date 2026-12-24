@@ -80,7 +80,7 @@ private class AndroidDateFormat(locale: Locale, override val is24Hour: Boolean) 
             FieldPosition(0)
         ).toString().keepRangeTogether()
 
-    override fun dayWithWeekday(date: LocalDate): String = dayWeekdayFormat.format(Date(date.utcMillis())).keepTogether()
+    override fun dayWithWeekday(date: LocalDate): String = dayWeekdayFormat.format(Date(date.utcMillis())).keepDayTogether(weekday(date))
 
     override fun dayWithWeekdayCompact(date: LocalDate): String = compactDayFormat.format(Date(date.utcMillis())).keepTogether()
 

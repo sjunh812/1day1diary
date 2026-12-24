@@ -273,12 +273,7 @@ internal fun backupWhen(at: Instant, withTime: Boolean = false): String {
         today.minus(DatePeriod(days = 1)) -> stringResource(Res.string.backup_line_yesterday, time)
 
         else -> if (withTime) {
-            stringResource(
-                Res.string.backup_when_day_time,
-                // 여러 줄인 상태 상자는 긴 달 이름 가운데보다 날짜의 공백에서 줄을 바꾼다.
-                dates.dayWithWeekday(local.date).replace('\u00a0', ' '),
-                time
-            )
+            stringResource(Res.string.backup_when_day_time, dates.dayWithWeekday(local.date), time)
         } else {
             dates.dayWithWeekday(local.date)
         }

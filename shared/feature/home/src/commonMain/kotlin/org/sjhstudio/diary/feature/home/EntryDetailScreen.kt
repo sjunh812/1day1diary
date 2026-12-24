@@ -284,10 +284,12 @@ internal fun Body(
             modifier = content,
             style = DiaryTheme.typography.caption.copy(color = colors.textSecondary)
         )
+        val dateStyle = DiaryTheme.typography.title1.copy(color = colors.textPrimary)
         BasicText(
             dates.dayWithWeekday(entry.date),
             modifier = content.onPlaced { lines.titleBottom = it.positionInParent().y + it.size.height - topPx },
-            style = DiaryTheme.typography.title1.copy(color = colors.textPrimary)
+            style = dateStyle,
+            autoSize = shrinkToFit(dateStyle)
         )
         // 날짜·줄은 머리 한 묶음이라 8, 줄·사진은 묶음이 바뀌어 24
         Spacer(Modifier.height(DiarySpacing.x1))

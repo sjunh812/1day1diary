@@ -196,17 +196,14 @@ fun FaceLabel(name: String, selected: Boolean, modifier: Modifier = Modifier, co
             color = color,
             textAlign = TextAlign.Center
         )
-    // 칸 폭이 고정이라 긴 이름은 두 줄까지
-    // 한 낱말은 글자 단위로 쪼개지지 않게 한 줄로 두고, 넘치면 글자를 조금 줄임(영어 Laughing, 일본어 具合が悪い)
-    // 말줄임을 함께 걸면 줄이기 전에 …로 맞춰 버려 줄이기가 동작하지 않음
-    val oneWord = ' ' !in name
+    // 칸 폭이 고정이라 여러 낱말은 두 줄까지, 한 낱말은 한 줄에 두고 넘치면 글자를 줄임(영어 Laughing, 일본어 具合が悪い)
     BasicText(
         name,
         modifier = modifier,
         style = style,
-        maxLines = if (oneWord) 1 else NAME_LINES,
-        overflow = if (oneWord) TextOverflow.Clip else TextOverflow.Ellipsis,
-        autoSize = if (oneWord) shrinkToFit(style, MIN_NAME_SCALE) else null
+        maxLines = if (' ' in name) NAME_LINES else 1,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = shrinkToFit(style, MIN_NAME_SCALE)
     )
 }
 
@@ -239,5 +236,5 @@ private const val GRID_COLUMNS = 5
 private const val NAME_LINES = 2
 private const val POP_SCALE = 1.2f
 
-/** 한 낱말 이름을 줄일 수 있는 끝(본래 크기의 80%) */
-private const val MIN_NAME_SCALE = 0.8f
+/** 기기 글자 크기를 200%로 키운 360폭에서도 가장 긴 이름("Gelangweilt")이 칸에 들어감 */
+private const val MIN_NAME_SCALE = 0.4f

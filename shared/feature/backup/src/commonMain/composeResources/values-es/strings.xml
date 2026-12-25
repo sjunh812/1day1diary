@@ -132,6 +132,8 @@
     <string name="restore_failed_busy_body">Hay una restauración en curso. Podrás elegir otra copia cuando termine.</string>
     <string name="restore_failed_mismatch_title">No se pudo verificar la copia</string>
     <string name="restore_failed_mismatch_body">El archivo descargado no coincide con la copia, así que nos detuvimos. No cambió nada en este dispositivo.</string>
+    <string name="restore_failed_gone_title">Elige la copia de nuevo</string>
+    <string name="restore_failed_gone_body">Hay que volver a elegirla si la app se cierra o abres otra copia. No cambió nada en este dispositivo.</string>
     <string name="restore_failed_other_title">No se pudo restaurar</string>
     <string name="restore_failed_other_body">Vuelve a intentarlo en un momento. No cambió nada en este dispositivo.</string>
     <string name="restore_needs_update_body">Actualiza la app desde la tienda y vuelve a intentarlo. No cambió nada en este dispositivo.</string>

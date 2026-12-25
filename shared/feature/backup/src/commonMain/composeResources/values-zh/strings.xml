@@ -131,6 +131,8 @@
     <string name="restore_failed_busy_body">正在還原中，完成後就能選擇其他備份。</string>
     <string name="restore_failed_mismatch_title">無法驗證備份</string>
     <string name="restore_failed_mismatch_body">下載的檔案和備份不一致，因此已停止。這部裝置上的內容都沒有變更。</string>
+    <string name="restore_failed_gone_title">請重新選擇備份</string>
+    <string name="restore_failed_gone_body">App 關閉或開啟其他備份後，需要重新選擇。這部裝置上的內容都沒有變更。</string>
     <string name="restore_failed_other_title">無法還原</string>
     <string name="restore_failed_other_body">請稍後再試一次。這部裝置上的內容都沒有變更。</string>
     <string name="restore_needs_update_body">請到商店更新 App 後再試一次。這部裝置上的內容都沒有變更。</string>

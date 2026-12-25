@@ -374,7 +374,7 @@ class BundleTest {
         assertIs<RestorePreparation.Ready>(controller.prepareFile(fs.source(zip)))
         assertTrue(fs.exists(incoming / "picked"))
 
-        controller.dismiss()
+        controller.discard()
 
         withContext(Dispatchers.Default) {
             withTimeout(5_000) {

@@ -246,6 +246,25 @@ class RollbackEdgeTest {
         assertEquals(listOf(first, second), phone.db.mediaDao().forEntry("before").map { it.sha256 })
     }
 
+    /** 바꾼 뒤에 받은 사진은 되돌린 뒤 바로 보임. 받지 못했거나 내용이 다른 사진은 그대로 */
+    @Test
+    fun a_photo_that_arrived_after_the_replace_is_shown_after_the_rollback() = runTest {
+        phone.write("before")
+        val rows =
+            listOf("pending", "missing", "pending", "pending", "missing").mapIndexed { index, status ->
+                TestPhone.photoRow("before", index, "사진 $index").copy(status = status)
+            }
+        phone.db.mediaDao().insertAll(rows)
+        phone.manager().replace(backup("new"), "drive")
+        listOf("사진 0", "사진 1", "깨진 내용").zip(rows).forEach { (text, row) ->
+            fs.write(phone.media / requireNotNull(row.fileName)) { writeUtf8(text) }
+        }
+
+        phone.manager().rollBack()
+
+        assertEquals(listOf("normal", "normal", "pending", "pending", "missing"), phone.db.mediaDao().forEntry("before").map { it.status })
+    }
+
     @Test
     fun trash_comes_back_with_the_rollback() = runTest {
         val deleted = phone.clock.now().toEpochMilliseconds()

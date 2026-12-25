@@ -2,6 +2,8 @@ package org.sjhstudio.diary.core.data
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import org.sjhstudio.diary.core.model.AccountChange
 import org.sjhstudio.diary.core.model.BackupEntry
 import org.sjhstudio.diary.core.model.BackupFailure
@@ -16,6 +18,7 @@ import org.sjhstudio.diary.core.platform.ConnectResult
  */
 @Suppress("TooManyFunctions") // 연결·백업·권하기가 같은 연결 상태와 잠금을 함께 봄
 interface BackupRepository {
+    /** 백업 기록을 읽지 못하면 예외. 꺼짐으로 보이지 않게 화면이 실패를 알림 */
     val status: Flow<BackupStatus>
 
     /**
@@ -100,3 +103,7 @@ interface BackupRepository {
     /** 연결을 끊어도 드라이브의 백업은 지우지 않음 */
     suspend fun disconnect()
 }
+
+/** 다른 값과 묶어 보는 곳에 사용. 읽지 못하면 null을 주어 함께 묶은 값까지 멈추지 않음 */
+val BackupRepository.statusOrNull: Flow<BackupStatus?>
+    get() = status.map<BackupStatus, BackupStatus?> { it }.catch { if (it is Exception) emit(null) else throw it }

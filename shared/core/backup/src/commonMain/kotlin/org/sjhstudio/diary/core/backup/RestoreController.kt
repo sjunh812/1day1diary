@@ -1,7 +1,6 @@
 package org.sjhstudio.diary.core.backup
 
 import androidx.room3.withWriteTransaction
-import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -23,18 +22,9 @@ import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import okio.ByteString
-import okio.ByteString.Companion.decodeHex
 import okio.FileSystem
-import okio.IOException
 import okio.Path
-import okio.Path.Companion.toPath
-import okio.Source
-import okio.buffer
-import okio.openZip
-import org.sjhstudio.diary.core.data.BackupList
 import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.LocalPhotoRow
@@ -42,15 +32,12 @@ import org.sjhstudio.diary.core.datastore.BackupPrefs
 import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.drive.DriveException
 import org.sjhstudio.diary.core.model.BackupEntry
-import org.sjhstudio.diary.core.model.BackupEntryState
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BundleEstimate
 import org.sjhstudio.diary.core.model.BundleStep
-import org.sjhstudio.diary.core.model.PLATFORM_LEGACY
 import org.sjhstudio.diary.core.model.PhotoProgress
 import org.sjhstudio.diary.core.model.PhotoRun
 import org.sjhstudio.diary.core.model.PhotoStop
-import org.sjhstudio.diary.core.model.RESTORE_FROM_FILE
 import org.sjhstudio.diary.core.model.RestoreFailure
 import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.model.RestoreResult
@@ -61,7 +48,6 @@ import org.sjhstudio.diary.core.model.WaitingPhotos
 import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.platform.BackupScheduler
-import org.sjhstudio.diary.core.platform.ErrorArea
 import org.sjhstudio.diary.core.platform.ErrorReporter
 import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.NetworkState
@@ -143,36 +129,38 @@ abstract class BackupFilesController internal constructor(
     }
 }
 
+/** 시작한 복원. 실패하면 같은 백업으로 같은 일을 다시 함 */
+private class RestoreAttempt(val shown: RestorePreparation.Ready, val work: suspend (PreparedBackup) -> RestoreResult)
+
 /**
  * [RestoreRepository]의 구현
  * 글을 먼저 합치고 사진은 그 뒤에 받아 받는 동안에도 일기를 볼 수 있음
  */
 class RestoreController(
     catalog: Lazy<RestoreCatalog>,
-    private val planner: Lazy<RestorePlanner>,
+    planner: Lazy<RestorePlanner>,
     private val applier: Lazy<MergeApplier>,
     private val fetcher: Lazy<PhotoFetcher>,
-    private val legacy: Lazy<LegacyBackupImporter>,
+    legacy: Lazy<LegacyBackupImporter>,
     private val rollbackManager: Lazy<RollbackManager>,
     exporter: Lazy<BundleExporter>,
     private val db: Lazy<DiaryDatabase>,
     store: BackupStore,
     private val network: NetworkState,
-    private val fileSystem: FileSystem,
+    fileSystem: FileSystem,
     private val workDir: Path,
     private val applySettings: suspend (ManifestSettings) -> Unit,
     scope: CoroutineScope,
     gate: BackupGate = BackupGate(),
     private val scheduler: BackupScheduler = NoBackupScheduler,
-    private val freeSpace: FreeSpace = FreeSpace { Long.MAX_VALUE },
+    freeSpace: FreeSpace = FreeSpace { Long.MAX_VALUE },
     private val clock: Clock = Clock.System,
     private val lockOnHere: suspend () -> Boolean = { false },
-    private val errors: ErrorReporter = ErrorReporter.None,
-    private val failures: BackupFailureLog = BackupFailureLog(store, clock),
+    errors: ErrorReporter = ErrorReporter.None,
+    failures: BackupFailureLog = BackupFailureLog(store, clock),
     /** 일기와 설정을 들이는 동안 감쌈. 배지가 이 사이 세기로 오늘 받은 것처럼 적히지 않게 함 */
     private val arriving: suspend (suspend () -> Unit) -> Unit = { it() }
-) : BackupFilesController(catalog, exporter, store, scope, gate) {
-    private val preparation = RestorePreparationWork()
+) : RestorePreparationController(catalog, planner, legacy, exporter, store, failures, errors, fileSystem, workDir, freeSpace, scope, gate) {
     private val entries = EntryRestore()
     private val photos = PhotoRestore()
     private val downloads = DriveDownloads()
@@ -184,21 +172,6 @@ class RestoreController(
 
     private val _state = MutableStateFlow<RestoreState>(RestoreState.Idle)
     override val state: StateFlow<RestoreState> = _state.asStateFlow()
-
-    @Volatile
-    private var candidates = emptyList<RestoreCandidate>()
-
-    @Volatile
-    private var prepared: PreparedRestore? = null
-
-    @Volatile
-    private var preparedLegacy: LegacyPlan? = null
-
-    @Volatile
-    private var preparedFile: RestorePreparation? = null
-
-    /** 받아 둔 사본을 만들고 지우는 일이 겹치지 않게 함 */
-    private val preparing = Mutex()
 
     /** 사본을 읽고 일기 수를 세는 일이 메인 스레드에서 돌지 않게 함 */
     override val rollback: Flow<RollbackInfo?> = flow { emitAll(rollbackManager.value.info) }.flowOn(Dispatchers.IO)
@@ -233,88 +206,32 @@ class RestoreController(
     private val RollbackRun.isGoing: Boolean
         get() = this == RollbackRun.WAITING || this == RollbackRun.RUNNING
 
-    // 모르는 실패도 예외 종류 이름을 남겨야 원인을 찾음
-    @Suppress("TooGenericExceptionCaught")
-    override suspend fun backups(): BackupList {
-        val connected = store.current().accountKey
-        return try {
-            candidates = catalog.value.list()
-            // 어느 계정의 목록인지 적어 다른 계정을 연결했을 때 먼저 보이지 않게 함
-            store.updateIfConnected(connected) { it.copy(listedAccount = connected) }
-            BackupList.Loaded(candidates.map { it.entry })
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            val kind =
-                when (error) {
-                    is DriveException -> error.kind
-                    is IOException -> BackupFailure.LOCAL_IO
-                    else -> BackupFailure.UNKNOWN
-                }
-            // 백업 화면이 [다시 연결]을 보이도록 백업 실패와 같은 자리에 기록
-            if (kind == BackupFailure.AUTH) failures.record(connected, BackupFailure.AUTH)
-            // 인터넷 끊김은 고칠 것이 없어 남기지 않음. 메시지는 버리고 종류와 응답 코드만
-            if (kind != BackupFailure.OFFLINE) {
-                // 드라이브·입출력 예외만 정한 이름. 나머지는 클래스 이름 그대로
-                val source =
-                    when (error) {
-                        is DriveException -> "drive"
-                        is IOException -> "io"
-                        else -> error::class.simpleName
-                    }
-                errors.report(
-                    ErrorArea.RESTORE_LIST,
-                    "$source.${kind.name}",
-                    (error as? DriveException)?.status?.toLong() ?: 0
-                )
-            }
-            BackupList.Failed(kind)
-        }
-    }
-
-    override suspend fun prepareFile(source: Source, byteSize: Long?): RestorePreparation = when {
-        restoring -> preparation.busy()
-        else -> preparation.readingFile(source, byteSize)
-    }
-
-    private val restoring: Boolean
+    override val restoring: Boolean
         get() = _state.value.let { it == RestoreState.WaitingForBackup || it == RestoreState.Merging || it is RestoreState.FetchingPhotos }
 
-    override suspend fun prepare(snapshotName: String): RestorePreparation = when {
-        snapshotName == RESTORE_FROM_FILE -> preparedFile ?: RestorePreparation.Failed(RestoreFailure.OTHER)
-
-        restoring -> preparation.busy()
-
-        // 백업을 권하려고 막 받아 둔 스냅샷은 지우지 않음
-        else -> preparation.preparingCopy(reuse = RestorePlanner.RECEIVED) {
-            val result = preparation.prepareFromDrive(snapshotName)
-            if (result is RestorePreparation.Failed) preparation.clearCopies()
-            result
-        }
+    override fun merge(shown: RestorePreparation.Ready) = entries.run(shown) { ready ->
+        val backup = ready.backup
+        if (backup != null) entries.mergeBackup(backup) else entries.importLegacy(requireNotNull(ready.legacy))
     }
 
-    override fun merge() = entries.run { ready ->
-        if (ready != null) entries.mergeBackup(ready) else entries.importLegacy(requireNotNull(preparedLegacy))
-    }
-
-    override fun replace() = entries.run { ready -> entries.replaceWith(requireNotNull(ready)) }
+    override fun replace(shown: RestorePreparation.Ready) = entries.run(shown) { entries.replaceWith(requireNotNull(it.backup)) }
 
     /**
      * 실패한 복원을 사용자가 고른 그대로 다시 함
      * 바꾸기가 실패했는데 합치기로 넘어가지 않음
      */
     override fun retry() {
-        entries.lastWork?.let { entries.run(it) }
+        entries.last?.let { entries.run(it.shown, it.work) }
     }
 
     /**
-     * 미리보기나 결과를 닫을 때 호출
      * 복원이 도는 중이면 뒤로 간 것뿐이라 그대로 둠
+     * 실패한 복원이 다시 시도하려고 남긴 사본도 지움
      */
     override fun dismiss() {
         if (restoring) return
         _state.value = RestoreState.Idle
-        scope.launch { preparing.withLock { withContext(Dispatchers.IO) { if (!restoring) preparation.clearCopies() } } }
+        entries.last?.let { discard(it.shown) }
     }
 
     override suspend fun resumePhotos(): Boolean = downloads.resuming(cellularOnce = false)
@@ -326,198 +243,23 @@ class RestoreController(
     override val waitingPhotos: Flow<WaitingPhotos?> =
         flow {
             val pending = db.value.backupDao().pendingFileCount()
-            emitAll(combine(pending, store.prefs, _photoProgress, downloads::waitingOf))
+            emitAll(combine(pending, store.prefsOrThrow, _photoProgress, downloads::waitingOf))
         }.flowOn(Dispatchers.IO)
 
-    private inner class RestorePreparationWork {
-        private val pickedFile = PickedFile()
-
-        /** 옮기기 전에 공간 확인 */
-        fun lacking(byteSize: Long?): RestorePreparation.Failed? {
-            val needed = (byteSize ?: return null) + ROOM_MARGIN
-            val free = freeSpace.bytes()
-            return if (free < needed) RestorePreparation.Failed(RestoreFailure.NO_SPACE, needed - free) else null
-        }
-
-        /**
-         * 옮기다 실패했을 때 공간이 없어서인지 확인
-         * 공간이 찬 것을 파일이 깨졌다고 말하지 않음
-         */
-        private fun outOfRoom(): RestorePreparation.Failed? =
-            if (freeSpace.bytes() < ROOM_MARGIN) RestorePreparation.Failed(RestoreFailure.NO_SPACE) else null
-
-        /**
-         * 복원은 고른 파일과 받은 사본을 끝까지 씀
-         * 그 사이에 다른 백업을 받으면 같은 자리를 덮어써 남은 사진이 모두 깨진 사진이 됨
-         */
-        fun busy() = RestorePreparation.Failed(RestoreFailure.BUSY)
-
-        suspend fun readingFile(source: Source, byteSize: Long?): RestorePreparation = preparingCopy {
-            val result =
-                try {
-                    pickedFile.readFile(source, byteSize)
-                } catch (_: RestoreMismatch) {
-                    RestorePreparation.Failed(RestoreFailure.MISMATCH)
-                } catch (_: RestoreNeedsUpdate) {
-                    RestorePreparation.Failed(RestoreFailure.NEEDS_UPDATE)
-                } catch (_: RestoreUnreadable) {
-                    outOfRoom() ?: RestorePreparation.Failed(RestoreFailure.UNREADABLE)
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Exception) {
-                    outOfRoom() ?: RestorePreparation.Failed(RestoreFailure.MISMATCH)
-                }
-            if (result is RestorePreparation.Failed) clearCopies()
-            preparedFile = result
-            result
-        }
-
-        /**
-         * 준비는 한 번에 하나만, 메인 스레드 밖에서 실행
-         * 지난번 사본을 지우고 시작하고, 멈추면 쓰던 사본을 남기지 않음
-         * [reuse]에 든 받은 파일은 남겨 두고, 받는 쪽이 확인값으로 다시 쓸지 정함
-         * 받는 파일은 일기 사본이라 쓰지 않게 되면 바로 지움
-         * 앱을 나가도 이어 받게 시간을 받아 둠
-         */
-        suspend fun <T> preparingCopy(reuse: Set<String> = emptySet(), block: suspend () -> T): T = gate.longWork.holding {
-            preparing.withLock {
-                withContext(Dispatchers.IO) {
-                    try {
-                        clearCopies(except = reuse)
-                        block()
-                    } catch (error: CancellationException) {
-                        clearCopies()
-                        throw error
-                    }
-                }
-            }
-        }
-
-        /**
-         * 합치는 중이거나 사진을 꺼내는 중이면 그 일이 쓰는 파일은 두고 잊기만 함
-         * [except]에 든 받은 파일은 남김
-         */
-        fun clearCopies(except: Set<String> = emptySet()) {
-            prepared = null
-            preparedLegacy = null
-            preparedFile = null
-            if (restoring) return
-            val incoming = workDir / INCOMING
-            if (except.isEmpty()) {
-                fileSystem.deleteRecursively(incoming, mustExist = false)
-            } else {
-                fileSystem.listOrNull(incoming)?.filterNot { it.name in except }?.forEach { fileSystem.deleteRecursively(it) }
-            }
-        }
-
-        suspend fun prepareFromDrive(snapshotName: String): RestorePreparation {
-            // 앱이 꺼졌다 돌아오면 목록이 비어 있음
-            if (candidates.isEmpty()) backups()
-            val candidate =
-                candidates.firstOrNull { it.entry.snapshotName == snapshotName } ?: return RestorePreparation.Failed(RestoreFailure.OTHER)
-            return try {
-                val file = candidate.legacy
-                if (file != null) {
-                    val plan = legacy.value.prepare(file)
-                    preparedLegacy = plan
-                    RestorePreparation.Ready(candidate.entry, plan.preview)
-                } else {
-                    val ready = planner.value.prepare(candidate)
-                    prepared = ready
-                    RestorePreparation.Ready(candidate.entry, ready.preview)
-                }
-            } catch (_: RestoreMismatch) {
-                RestorePreparation.Failed(RestoreFailure.MISMATCH)
-            } catch (_: RestoreNeedsUpdate) {
-                RestorePreparation.Failed(RestoreFailure.NEEDS_UPDATE)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                outOfRoom() ?: RestorePreparation.Failed(RestoreFailure.OTHER)
-            }
-        }
-
-        /**
-         * 앱이 꺼지면 받아 둔 사본을 지울 기회가 없음
-         * 쓰는 곳이 없을 때만 지움
-         */
-        suspend fun clearAbandonedCopies() = preparing.withLock {
-            val inUse = prepared != null || preparedLegacy != null || preparedFile != null || restoring
-            if (!inUse) clearCopies()
-        }
-    }
-
-    private inner class PickedFile {
-        /**
-         * 머리로 형식부터 보고 백업일 때만 공간을 확인하고 앱 안으로 옮김
-         * 백업이 아닌 큰 파일에 공간 부족이라 하지 않고, 옮기다 끊긴 것은 깨진 파일과 따로 알림
-         */
-        suspend fun readFile(source: Source, byteSize: Long?): RestorePreparation {
-            val picked = source.buffer()
-            val head = unreadableOnFailure { picked.peek().let { if (it.request(HEAD)) it.readByteString(HEAD) else ByteString.EMPTY } }
-            if (head != ZIP_HEAD && head != SQLITE_HEAD) throw RestoreMismatch()
-            preparation.lacking(byteSize)?.let { return it }
-            val incoming = workDir / INCOMING
-            fileSystem.createDirectories(incoming)
-            val path = incoming / PICKED
-            unreadableOnFailure { fileSystem.write(path) { writeAll(picked) } }
-            return if (head == ZIP_HEAD) readZip(path) else readLegacy(path, zipped = false)
-        }
-
-        private inline fun <T> unreadableOnFailure(block: () -> T): T = try {
-            block()
-        } catch (_: IOException) {
-            throw RestoreUnreadable()
-        }
-
-        private suspend fun readZip(path: Path): RestorePreparation {
-            val root = "/".toPath()
-            val archive = fileSystem.openZip(path)
-            if (!archive.exists(root / BundleExporter.MANIFEST)) {
-                if (!archive.exists(root / BundleExporter.LEGACY_DB)) throw RestoreMismatch()
-                return readLegacy(path, zipped = true)
-            }
-            val ready = planner.value.prepareBundle(path)
-            prepared = ready
-            return RestorePreparation.Ready(fileEntry(ready), ready.preview)
-        }
-
-        private suspend fun readLegacy(path: Path, zipped: Boolean): RestorePreparation {
-            val plan = legacy.value.prepareFile(path, zipped)
-            preparedLegacy = plan
-            val now = Instant.fromEpochMilliseconds(fileSystem.metadata(path).lastModifiedAtMillis ?: 0)
-            return RestorePreparation.Ready(
-                BackupEntry(RESTORE_FROM_FILE, PLATFORM_LEGACY, "", PLATFORM_LEGACY, now, 0, 0, 0, "", BackupEntryState.Ready),
-                plan.preview
-            )
-        }
-
-        private fun fileEntry(ready: PreparedRestore): BackupEntry {
-            val manifest = ready.manifest
-            return BackupEntry(
-                snapshotName = RESTORE_FROM_FILE,
-                deviceId = manifest.device.id,
-                deviceName = manifest.device.name,
-                platform = manifest.app.platform,
-                createdAt = Instant.fromEpochMilliseconds(manifest.createdAt),
-                entryCount = manifest.counts.entries,
-                photoCount = manifest.media.count { it.inBackup },
-                photosNotInBackup = manifest.media.count { !it.inBackup },
-                appVersion = manifest.app.versionName,
-                state = BackupEntryState.Ready
-            )
-        }
-    }
-
     private inner class EntryRestore {
-        var lastWork: (suspend (PreparedRestore?) -> RestoreResult)? = null
+        /** 마지막으로 시작한 복원 */
+        var last: RestoreAttempt? = null
             private set
 
-        fun run(work: suspend (PreparedRestore?) -> RestoreResult) {
-            lastWork = work
-            val ready = prepared
-            if (ready == null && preparedLegacy == null) return
+        fun run(shown: RestorePreparation.Ready, work: suspend (PreparedBackup) -> RestoreResult) {
             if (restoring) return
+            last = RestoreAttempt(shown, work)
+            val ready = held?.takeIf { it.shown == shown }
+            if (ready == null) {
+                // 그사이 다른 백업을 준비함. 화면에 보인 것과 다른 백업을 들이지 않음
+                _state.value = RestoreState.Failed(RestoreFailure.GONE)
+                return
+            }
             _state.value = RestoreState.Merging
             scope.launch {
                 // 도는 백업이 있으면 끝날 때까지 기다림
@@ -543,9 +285,9 @@ class RestoreController(
 
         suspend fun importLegacy(plan: LegacyPlan): RestoreResult {
             val result = legacy.value.apply(plan, arriving)
-            preparedLegacy = null
+            release()
             // 받아 둔 파일 지우기는 곁일. 실패라고 하면 이미 들어온 일기를 두고 복원 실패로 말함
-            quietly { fileSystem.delete(workDir / INCOMING / PICKED, mustExist = false) }
+            quietly { copies.clearPicked() }
             return result
         }
 
@@ -602,7 +344,7 @@ class RestoreController(
             }
             // 받아 둔 사본 지우기도 곁일. 실패라고 하면 다시 시도로 같은 백업을 또 합침
             quietly { fileSystem.delete(ready.snapshot, mustExist = false) }
-            prepared = null
+            release()
             return photos.fetchPhotos(counts, ready, repairs)
         }
     }
@@ -843,7 +585,7 @@ class RestoreController(
          */
         suspend fun resuming(cellularOnce: Boolean): Boolean = withContext(Dispatchers.IO) {
             quietly { rollbackManager.value.expire() }
-            quietly { preparation.clearAbandonedCopies() }
+            quietly { clearAbandonedCopies() }
             if (!gate.tryEnter()) return@withContext true
             try {
                 quietly { photos.unpackLeftovers() }
@@ -876,16 +618,8 @@ class RestoreController(
 
     private companion object {
         const val SOURCE_DRIVE = "drive"
-        const val INCOMING = "incoming"
-        const val PICKED = "picked"
         const val UNPACKING = "unpacking"
         const val BUNDLE = "bundle.zip"
         val KEEP_BUNDLE = 7.days
-        const val HEAD = 4L
-
-        /** 파일을 옮기고 일기 사본을 꺼낼 때 남겨 둘 여유 */
-        const val ROOM_MARGIN = 10L * 1024 * 1024
-        val ZIP_HEAD = "504b0304".decodeHex()
-        val SQLITE_HEAD = "53514c69".decodeHex()
     }
 }

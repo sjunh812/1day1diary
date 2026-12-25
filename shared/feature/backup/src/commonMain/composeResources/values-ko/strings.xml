@@ -130,6 +130,8 @@
     <string name="restore_failed_busy_body">지금 복원하고 있어요. 끝나면 다른 백업을 선택할 수 있어요.</string>
     <string name="restore_failed_mismatch_title">백업을 확인하지 못했어요</string>
     <string name="restore_failed_mismatch_body">받은 파일이 백업할 때와 달라서 멈췄어요. 이 기기의 기록은 그대로 있어요.</string>
+    <string name="restore_failed_gone_title">백업을 다시 선택해 주세요</string>
+    <string name="restore_failed_gone_body">앱이 꺼졌거나 다른 백업을 열면 다시 선택해야 해요. 이 기기의 기록은 그대로 있어요.</string>
     <string name="restore_failed_other_title">복원하지 못했어요</string>
     <string name="restore_failed_other_body">잠시 뒤 다시 시도해 주세요. 이 기기의 기록은 그대로 있어요.</string>
     <string name="restore_needs_update_body">스토어에서 앱을 업데이트한 뒤 다시 시도해 주세요. 이 기기의 기록은 그대로 있어요.</string>

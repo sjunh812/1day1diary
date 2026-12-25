@@ -25,6 +25,7 @@ import org.sjhstudio.diary.core.platform.NoBackupScheduler
 import org.sjhstudio.diary.core.testing.FakeBackupNotifier
 import org.sjhstudio.diary.core.testing.FakeDriveAuthorizer
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
+import org.sjhstudio.diary.core.testing.UnreadableDataStore
 
 /** contracts/backup-flow.md 권하기 카드 조건 */
 class BackupNudgeTest {
@@ -51,8 +52,8 @@ class BackupNudgeTest {
         fs.deleteRecursively(dir)
     }
 
-    private fun controller(migrated: Boolean = false, account: String? = null) = BackupController(
-        store, lazy { db }, lazy { error("쓰지 않는다") }, FakeDriveAuthorizer(), NoBackupScheduler, FakeBackupNotifier(),
+    private fun controller(migrated: Boolean = false, account: String? = null, record: BackupStore = store) = BackupController(
+        record, lazy { db }, lazy { error("쓰지 않는다") }, FakeDriveAuthorizer(), NoBackupScheduler, FakeBackupNotifier(),
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined), clock, { migrated }, { account }
     )
 
@@ -111,6 +112,14 @@ class BackupNudgeTest {
     @Test
     fun migrated_user_with_nothing_left_does_not_see_it() = runTest {
         assertNull(controller(migrated = true, account = "old@gmail.com").nudge.first())
+    }
+
+    /** 백업 기록을 읽지 못하면 이미 연결한 사람에게 백업을 켜라고 권하지 않음 */
+    @Test
+    fun an_unreadable_record_is_not_a_reason_to_nudge() = runTest {
+        entries(3)
+
+        assertNull(controller(record = BackupStore(UnreadableDataStore)).nudge.first())
     }
 
     @Test

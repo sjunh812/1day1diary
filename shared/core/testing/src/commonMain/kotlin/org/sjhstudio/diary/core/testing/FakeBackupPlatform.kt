@@ -83,6 +83,15 @@ class FakeBackupScheduler : BackupScheduler {
     override fun startNow(cellularOnce: Boolean): Boolean {
         startedNow++
         lastCellular = cellularOnce
+        nowWaiting = takesNow
         return takesNow
+    }
+
+    /** 시스템이 받은 지금 백업이 남아 있음 */
+    var nowWaiting = false
+        private set
+
+    override fun cancelNow() {
+        nowWaiting = false
     }
 }

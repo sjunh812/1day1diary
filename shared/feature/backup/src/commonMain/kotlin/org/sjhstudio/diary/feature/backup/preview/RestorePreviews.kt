@@ -169,6 +169,14 @@ private fun CheckNoSpaceLight() = Check(false, RestorePreparation.Ready(Sample, 
 @Composable
 private fun CheckMismatchLight() = Check(false, RestorePreparation.Failed(RestoreFailure.MISMATCH))
 
+@Preview(locale = "ko")
+@Composable
+private fun CheckGoneLight() = Check(false, RestorePreparation.Failed(RestoreFailure.GONE))
+
+@Preview(locale = "ko")
+@Composable
+private fun CheckGoneDark() = Check(true, RestorePreparation.Failed(RestoreFailure.GONE))
+
 private val LegacyBroken =
     RestorePreparation.Ready(Sample.copy(platform = PLATFORM_LEGACY, entryCount = 0, photoCount = 0), Numbers.copy(entriesUnreadable = 12))
 

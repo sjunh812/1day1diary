@@ -179,10 +179,10 @@ internal class RestoreEdgeTest : RestoreFixture() {
         threeWithPhotos()
         a.backUp()
         val controller = b.controller(backgroundScope)
-        controller.ready()
+        val shown = controller.ready()
 
-        controller.merge()
-        controller.merge()
+        controller.merge(shown)
+        controller.merge(shown)
         assertIs<RestoreState.Done>(controller.finished())
 
         assertEquals(3, b.ids().size)
@@ -827,16 +827,6 @@ internal class RestorePreviewTest : RestoreFixture() {
     @Test
     fun an_unknown_snapshot_name_fails_quietly() = runTest {
         assertIs<RestorePreparation.Failed>(b.controller(backgroundScope).prepare("없는 이름"))
-    }
-
-    @Test
-    fun merging_without_a_preview_does_nothing() = runTest {
-        val controller = b.controller(backgroundScope)
-
-        controller.merge()
-        controller.replace()
-
-        assertEquals(RestoreState.Idle, controller.state.value)
     }
 
     // 시간

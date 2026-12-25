@@ -68,6 +68,8 @@ import org.sjhstudio.diary.feature.backup.resources.restore_done_trash
 import org.sjhstudio.diary.feature.backup.resources.restore_done_updated
 import org.sjhstudio.diary.feature.backup.resources.restore_failed_busy_body
 import org.sjhstudio.diary.feature.backup.resources.restore_failed_busy_title
+import org.sjhstudio.diary.feature.backup.resources.restore_failed_gone_body
+import org.sjhstudio.diary.feature.backup.resources.restore_failed_gone_title
 import org.sjhstudio.diary.feature.backup.resources.restore_failed_mismatch_body
 import org.sjhstudio.diary.feature.backup.resources.restore_failed_mismatch_title
 import org.sjhstudio.diary.feature.backup.resources.restore_failed_other_body
@@ -381,6 +383,7 @@ internal fun pendingBody(result: RestoreResult): StringResource = when {
  * Figma "B6 · 백업을 확인하지 못했어요"
  * 어떤 실패든 기기의 기록은 그대로
  * 새 버전이 필요하면 다시 시도 대신 스토어의 이 앱 화면을 엶. 받기 진행은 두지 않음
+ * 확인한 백업이 남아 있지 않으면 다시 시도해도 같아 백업을 다시 고르게 함
  */
 @Composable
 internal fun ColumnScope.Failure(reason: RestoreFailure, onRetry: () -> Unit, onPickOther: () -> Unit, onUpdate: () -> Unit) {
@@ -390,20 +393,18 @@ internal fun ColumnScope.Failure(reason: RestoreFailure, onRetry: () -> Unit, on
             RestoreFailure.NO_SPACE -> Res.string.restore_failed_space_title to Res.string.restore_failed_space_body
             RestoreFailure.NEEDS_UPDATE -> Res.string.restore_needs_update to Res.string.restore_needs_update_body
             RestoreFailure.BUSY -> Res.string.restore_failed_busy_title to Res.string.restore_failed_busy_body
+            RestoreFailure.GONE -> Res.string.restore_failed_gone_title to Res.string.restore_failed_gone_body
             RestoreFailure.UNREADABLE, RestoreFailure.OTHER -> Res.string.restore_failed_other_title to Res.string.restore_failed_other_body
         }
     DiaryActionScroll(
         bottom = {
-            if (reason == RestoreFailure.NEEDS_UPDATE) {
-                DiaryButton(
-                    stringResource(Res.string.restore_update_in_store),
-                    onUpdate,
-                    Modifier.fillMaxWidth(),
-                    size = DiaryButtonSize.XLarge
-                )
-            } else {
-                DiaryButton(stringResource(Res.string.restore_retry), onRetry, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
-            }
+            val (label, onClick) =
+                when (reason) {
+                    RestoreFailure.NEEDS_UPDATE -> Res.string.restore_update_in_store to onUpdate
+                    RestoreFailure.GONE -> Res.string.restore_pick_other to onPickOther
+                    else -> Res.string.restore_retry to onRetry
+                }
+            DiaryButton(stringResource(label), onClick, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
         }
     ) {
         Spacer(Modifier.height(DiarySpacing.x10))
@@ -414,7 +415,9 @@ internal fun ColumnScope.Failure(reason: RestoreFailure, onRetry: () -> Unit, on
             tone = DiaryBadgeTone.Danger,
             fill = false
         )
-        DiarySettingsRow(stringResource(Res.string.restore_pick_other), onClick = onPickOther, leadingIcon = DiaryIcons.History)
+        if (reason != RestoreFailure.GONE) {
+            DiarySettingsRow(stringResource(Res.string.restore_pick_other), onClick = onPickOther, leadingIcon = DiaryIcons.History)
+        }
         val openLink = rememberOpenLink()
         var noMail by rememberSaveable { mutableStateOf(false) }
         DiarySettingsRow(stringResource(Res.string.restore_contact), onClick = {

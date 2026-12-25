@@ -152,6 +152,8 @@ class RollbackManager(
         val before = SnapshotReader.read(copy)
         val bases = RollbackReader.readBases(copy)
         val marks = RollbackReader.readMarks(copy)
+        // 파일 내용을 견주는 일이라 쓰기 전에 마침
+        val photos = before.flatMap { it.media }.map(applier::received)
         val dao = db.backupDao()
         val used = before.mapNotNullTo(HashSet()) { it.entry.legacyId }
         // 바꾼 뒤에 합쳐 온 일기는 시각도 기준값도 바꾸기가 넣은 일기와 같아 보임. 적어 둔 ID로 구분
@@ -171,7 +173,7 @@ class RollbackManager(
                 val currentMarks = dao.allMarks()
                 clearAll()
                 db.entryDao().insertAll(before.map { it.entry })
-                db.mediaDao().insertAll(before.flatMap { it.media })
+                db.mediaDao().insertAll(photos)
                 dao.setBase(bases)
                 dao.mark(marks)
                 // 되돌리기에서는 어느 쪽 시계가 앞서든 바꾸기 전 글과 뒤에 고친 글을 모두 보존

@@ -69,21 +69,29 @@ class RestorePreviewViewModel(private val snapshotName: String, private val rest
         }
     }
 
-    private var restoring = false
-
-    fun merge() {
-        restoring = true
-        restore.merge()
+    /** 화면이 다시 보일 때 부름. 다른 탭에서 연 백업에 자리를 내줬으면 이 백업을 다시 받음 */
+    fun refresh() {
+        val shown = _state.value as? RestorePreparation.Ready ?: return
+        if (shown != restore.prepared) load()
     }
 
-    fun replace() {
-        restoring = true
-        restore.replace()
+    private var started = false
+
+    fun merge() = start(restore::merge)
+
+    fun replace() = start(restore::replace)
+
+    /** 한 화면에서 한 번만. 시작하면 진행 화면으로 바뀜 */
+    private fun start(work: (RestorePreparation.Ready) -> Unit) {
+        val shown = _state.value as? RestorePreparation.Ready
+        if (shown == null || started) return
+        started = true
+        work(shown)
     }
 
     /** 복원하지 않고 나가면 받아 둔 일기 사본을 지움 */
     override fun onCleared() {
-        if (!restoring) restore.dismiss()
+        if (!started) (_state.value as? RestorePreparation.Ready)?.let(restore::discard)
     }
 }
 

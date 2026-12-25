@@ -100,6 +100,8 @@ class FakeRestoreRepository(var entries: List<BackupEntry>? = emptyList(), val b
     BundleFiles by bundle {
     override val state = MutableStateFlow<RestoreState>(RestoreState.Idle)
     var preparation: RestorePreparation = RestorePreparation.Failed(RestoreFailure.OTHER)
+    var prepares = 0
+        private set
     var merges = 0
         private set
 
@@ -107,7 +109,7 @@ class FakeRestoreRepository(var entries: List<BackupEntry>? = emptyList(), val b
     var replaces = 0
         private set
 
-    override fun replace() {
+    override fun replace(shown: RestorePreparation.Ready) {
         replaces++
     }
 
@@ -155,9 +157,23 @@ class FakeRestoreRepository(var entries: List<BackupEntry>? = emptyList(), val b
         return entries?.let { BackupList.Loaded(it) } ?: BackupList.Failed(failure)
     }
 
-    override suspend fun prepare(snapshotName: String): RestorePreparation = preparation
+    override suspend fun prepare(snapshotName: String): RestorePreparation = preparation.also {
+        prepares++
+        prepared = it as? RestorePreparation.Ready
+    }
 
-    override fun merge() {
+    override suspend fun look(snapshotName: String): RestorePreparation = preparation
+
+    /** 다른 화면이 백업을 준비하면 바뀜 */
+    override var prepared: RestorePreparation.Ready? = null
+
+    val discarded = mutableListOf<RestorePreparation.Ready>()
+
+    override fun discard(shown: RestorePreparation.Ready) {
+        discarded += shown
+    }
+
+    override fun merge(shown: RestorePreparation.Ready) {
         merges++
     }
 

@@ -557,7 +557,7 @@ class BackupFailureTest {
         phone.write("from-the-future", updated = 9_000)
         phone.write("diary", updated = 10)
         done()
-        phone.db.entryDao().setFavorite("diary", true, 20)
+        phone.db.entryDao().toggleFavorite("diary", 20)
         phone.clock.advance(1.days)
 
         assertIs<BackupOutcome.Done>(phone.runner().runIfChanged())
@@ -569,7 +569,7 @@ class BackupFailureTest {
     fun an_edit_made_with_the_clock_set_back_is_still_backed_up() = runTest {
         phone.write("diary", updated = 10)
         done()
-        phone.db.entryDao().setFavorite("diary", true, 5)
+        phone.db.entryDao().toggleFavorite("diary", 5)
         phone.clock.advance(1.days)
 
         assertIs<BackupOutcome.Done>(phone.runner().runIfChanged())
@@ -584,14 +584,14 @@ class BackupFailureTest {
             other.write("theirs")
             repeat(8) {
                 other.clock.advance(1.days)
-                other.db.entryDao().setFavorite("theirs", it % 2 == 0, it.toLong())
+                other.db.entryDao().toggleFavorite("theirs", it.toLong())
                 assertIs<BackupOutcome.Done>(other.runner().run())
             }
             val theirs = manifests().size
             phone.write("mine")
             repeat(8) {
                 phone.clock.advance(1.days)
-                phone.db.entryDao().setFavorite("mine", it % 2 == 0, it.toLong())
+                phone.db.entryDao().toggleFavorite("mine", it.toLong())
                 done()
             }
 
@@ -630,7 +630,7 @@ class BackupFailureTest {
         phone.write("diary")
         repeat(7) {
             phone.clock.advance(1.days)
-            phone.db.entryDao().setFavorite("diary", it % 2 == 0, it.toLong())
+            phone.db.entryDao().toggleFavorite("diary", it.toLong())
             done()
         }
 
@@ -655,7 +655,7 @@ class BackupFailureTest {
         phone.write("diary")
         for (name in listOf("../../밖으로", "민수's 폰", "폰 \\ 하나", "  ", "😀 폰", "a:b/c", "..")) {
             phone.clock.advance(1.days)
-            phone.db.entryDao().setFavorite("diary", name.length % 2 == 0, phone.clock.now().toEpochMilliseconds())
+            phone.db.entryDao().toggleFavorite("diary", phone.clock.now().toEpochMilliseconds())
             assertIs<BackupOutcome.Done>(phone.runner(deviceName = name).run(), name)
         }
 
@@ -696,7 +696,7 @@ class BackupFailureTest {
         drive.onUpload = { meta ->
             if (!edited && meta.props[DriveLayout.KEY_KIND] == DriveLayout.KIND_PHOTO) {
                 edited = true
-                phone.db.entryDao().setFavorite("diary", true, 99)
+                phone.db.entryDao().toggleFavorite("diary", 99)
             }
         }
 

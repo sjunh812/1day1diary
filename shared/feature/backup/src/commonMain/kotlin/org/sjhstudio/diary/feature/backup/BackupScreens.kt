@@ -342,6 +342,9 @@ fun BackupSettingsScreen(
     receivingPhotos: Boolean = false
 ) {
     val colors = DiaryTheme.colors
+    // 파일에서 사진을 꺼내는 동안은 연결이 끝날 때까지 기다려 '연결 중'만 몇 분씩 돎
+    // 받는 중임은 아래 사진 받기 상자가 알림
+    val mayConnect = !connecting && !receivingPhotos
     DiaryPageScaffold(bar = { DiaryTopBar(stringResource(Res.string.backup_title), onBack = onBack) }, modifier = modifier) { top ->
         Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().diaryPageScroll(top)) {
             // 파일로 바꾼 사람은 연결이 없어도 되돌릴 수 있어야 함
@@ -370,7 +373,7 @@ fun BackupSettingsScreen(
                 // 읽기 전에 기본값으로 그리면 켜 둔 백업이 잠깐 꺼짐으로 보임
                 // 읽는 데 한 순간이라 아무것도 그리지 않음
             } else if (status.connection == BackupConnection.NotConnected) {
-                NotConnected(connecting, receivingPhotos, onConnect)
+                NotConnected(mayConnect, onConnect)
                 FileRestoreNotice(fileState)
                 DiarySettingsRow(
                     stringResource(Res.string.file_top),
@@ -404,7 +407,8 @@ fun BackupSettingsScreen(
                                 stringResource(Res.string.backup_reconnect),
                                 onConnect,
                                 Modifier.fillMaxWidth(),
-                                size = DiaryButtonSize.XLarge
+                                size = DiaryButtonSize.XLarge,
+                                enabled = mayConnect
                             )
                         }
                     }
@@ -537,7 +541,7 @@ private fun Rollback(info: RollbackInfo, onRollBack: () -> Unit) {
  * 드라이브·파일 백업·파일 복원 세 갈래로 가는 화면이라 버튼을 아래에 붙이지 않고 위에서부터 쌓음
  */
 @Composable
-private fun NotConnected(connecting: Boolean, receivingPhotos: Boolean, onConnect: () -> Unit) {
+private fun NotConnected(mayConnect: Boolean, onConnect: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         DiaryResultHeader(
             DiaryIcons.CloudUpload,
@@ -567,14 +571,12 @@ private fun NotConnected(connecting: Boolean, receivingPhotos: Boolean, onConnec
                     )
                 )
             )
-            // 파일에서 사진을 꺼내는 동안은 연결이 끝날 때까지 기다려 '연결 중'만 몇 분씩 돎
-            // 받는 중임은 아래 사진 받기 상자가 알림
             DiaryButton(
                 stringResource(Res.string.backup_connect),
                 onConnect,
                 Modifier.fillMaxWidth(),
                 size = DiaryButtonSize.XLarge,
-                enabled = !connecting && !receivingPhotos
+                enabled = mayConnect
             )
         }
         Spacer(Modifier.height(DiarySpacing.x4))

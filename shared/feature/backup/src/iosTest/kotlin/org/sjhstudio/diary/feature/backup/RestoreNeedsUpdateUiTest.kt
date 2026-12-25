@@ -9,8 +9,10 @@ import kotlin.test.assertEquals
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.RestoreFailure
+import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.model.RestoreState
 import org.sjhstudio.diary.feature.backup.resources.Res
+import org.sjhstudio.diary.feature.backup.resources.restore_pick_other
 import org.sjhstudio.diary.feature.backup.resources.restore_retry
 import org.sjhstudio.diary.feature.backup.resources.restore_update_in_store
 
@@ -42,6 +44,24 @@ class RestoreNeedsUpdateUiTest {
         onNode(hasText(update)).performClick()
         assertEquals(1, updates)
         assertEquals(0, retries)
+    }
+
+    /** 확인한 백업이 남아 있지 않으면 다시 시도해도 같은 실패라 다시 고르게 함 */
+    @Test
+    fun a_backup_that_is_gone_is_picked_again_instead_of_retried() = runComposeUiTest {
+        var picks = 0
+        var pick = ""
+        var retry = ""
+        setContent {
+            pick = stringResource(Res.string.restore_pick_other)
+            retry = stringResource(Res.string.restore_retry)
+            DiaryTheme(darkTheme = false) {
+                RestorePreviewScreen(RestorePreparation.Failed(RestoreFailure.GONE), onMerge = {}, onRetry = {}, onBack = { picks++ })
+            }
+        }
+        onNode(hasText(retry)).assertDoesNotExist()
+        onNode(hasText(pick)).performClick()
+        assertEquals(1, picks)
     }
 
     @Test

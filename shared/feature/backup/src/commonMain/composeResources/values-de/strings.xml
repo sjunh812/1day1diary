@@ -133,6 +133,8 @@
     <string name="restore_failed_busy_body">Eine Wiederherstellung läuft. Danach kannst du ein anderes Backup wählen.</string>
     <string name="restore_failed_mismatch_title">Backup konnte nicht geprüft werden</string>
     <string name="restore_failed_mismatch_body">Die geladene Datei weicht vom Backup ab, daher haben wir abgebrochen. Auf diesem Gerät hat sich nichts geändert.</string>
+    <string name="restore_failed_gone_title">Wähle das Backup erneut aus</string>
+    <string name="restore_failed_gone_body">Das ist nötig, wenn die App geschlossen oder ein anderes Backup geöffnet wurde. Auf diesem Gerät hat sich nichts geändert.</string>
     <string name="restore_failed_other_title">Wiederherstellung fehlgeschlagen</string>
     <string name="restore_failed_other_body">Versuch es gleich noch einmal. Auf diesem Gerät hat sich nichts geändert.</string>
     <string name="restore_needs_update_body">Aktualisiere die App im Store und versuch es dann erneut. Auf diesem Gerät hat sich nichts geändert.</string>

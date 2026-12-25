@@ -110,11 +110,11 @@ class RestorePlanner(
     private val workDir: Path,
     private val thisDevice: (suspend () -> String)? = null
 ) {
-    suspend fun prepare(candidate: RestoreCandidate): PreparedRestore {
+    /** [incoming]에 받아서 확인 */
+    suspend fun prepare(candidate: RestoreCandidate, incoming: Path = workDir / INCOMING): PreparedRestore {
         val manifest = readable(candidate.manifest)
         if (candidate.snapshots.isEmpty()) throw RestoreMismatch()
         if (!RestoreNames.isSingleName(manifest.snapshot.fileName)) throw RestoreMismatch()
-        val incoming = workDir / INCOMING
         fileSystem.createDirectories(incoming)
         // 다른 기기가 지은 이름에는 SQLite가 열지 못하는 글자가 있을 수 있어 받을 때는 이름을 정해 둠
         val path = incoming / BundleExporter.SNAPSHOT
@@ -231,12 +231,9 @@ class RestorePlanner(
         return manifest.media.filter { it.inBackup && it.sha256 !in here && (it.sha256 in incoming || it.sha256 in waiting) }
     }
 
-    internal companion object {
-        private const val INCOMING = "incoming"
-        private const val PACKED = "snapshot.db.gz"
-
-        /** 드라이브에서 받은 스냅샷 이름. 확인값이 같으면 다시 받지 않음 */
-        val RECEIVED = setOf(BundleExporter.SNAPSHOT, PACKED)
+    private companion object {
+        const val INCOMING = "incoming"
+        const val PACKED = "snapshot.db.gz"
     }
 }
 

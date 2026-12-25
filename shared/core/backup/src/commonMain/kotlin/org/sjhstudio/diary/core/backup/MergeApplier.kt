@@ -50,10 +50,12 @@ class MergeApplier(
     private val newId: () -> String = { Uuid.random().toString() }
 ) {
     /** 이 기기에 내용까지 맞는 파일이 있어 받을 필요가 없는 사진 */
-    internal fun available(photo: MediaEntity): Boolean {
+    internal fun available(photo: MediaEntity): Boolean = photo.status == MediaStatus.NORMAL.id && intact(photo)
+
+    private fun intact(photo: MediaEntity): Boolean {
         val name = photo.fileName
         val hash = photo.sha256
-        return photo.status == MediaStatus.NORMAL.id && name != null && hash != null && intact(name, hash)
+        return name != null && hash != null && intact(name, hash)
     }
 
     private fun intact(name: String, sha256: String): Boolean = fileSystem.isIntact(mediaDir / name, sha256)
@@ -159,6 +161,10 @@ class MergeApplier(
         val here = fileName?.let { fileSystem.exists(mediaDir / it) } == true
         return copy(status = (if (here) MediaStatus.NORMAL else MediaStatus.PENDING).id)
     }
+
+    /** 사본을 뜰 때 없던 사진도 그 뒤에 받아 이 기기에 있으면 바로 씀 */
+    internal fun received(photo: MediaEntity): MediaEntity =
+        if (photo.status != MediaStatus.NORMAL.id && intact(photo)) photo.copy(status = MediaStatus.NORMAL.id) else photo
 
     /** 복원 직후 자동 비움으로 다시 잃지 않게 휴지통 남은 날이 하루보다 적으면 7일을 줌 */
     private fun keepInTrash(deletedAt: Long?, now: Long): Long? {

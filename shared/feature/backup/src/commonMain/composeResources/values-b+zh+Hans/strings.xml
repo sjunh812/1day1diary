@@ -131,6 +131,8 @@
     <string name="restore_failed_busy_body">正在恢复中，完成后就能选择其他备份。</string>
     <string name="restore_failed_mismatch_title">无法验证备份</string>
     <string name="restore_failed_mismatch_body">下载的文件和备份不一致，因此已停止。这台设备上的内容都没有更改。</string>
+    <string name="restore_failed_gone_title">请重新选择备份</string>
+    <string name="restore_failed_gone_body">App 关闭或打开其他备份后，需要重新选择。这台设备上的内容都没有更改。</string>
     <string name="restore_failed_other_title">无法恢复</string>
     <string name="restore_failed_other_body">请稍后再试一次。这台设备上的内容都没有更改。</string>
     <string name="restore_needs_update_body">请到商店更新 App 后再试一次。这台设备上的内容都没有更改。</string>

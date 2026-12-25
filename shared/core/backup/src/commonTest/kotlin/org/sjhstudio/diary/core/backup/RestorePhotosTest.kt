@@ -5,6 +5,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -22,12 +23,14 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
+import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 import okio.SYSTEM
 import okio.buffer
 import okio.openZip
 import okio.use
+import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.drive.DriveUnauthorized
 import org.sjhstudio.diary.core.model.BackupFailure
@@ -41,6 +44,7 @@ import org.sjhstudio.diary.core.model.RestoreState
 import org.sjhstudio.diary.core.model.RollbackRun
 import org.sjhstudio.diary.core.model.WaitingPhotos
 import org.sjhstudio.diary.core.testing.FakeDrive
+import org.sjhstudio.diary.core.testing.UnreadableDataStore
 
 /**
  * 사진을 받다가 일이 꼬였을 때 남은 사진이 돌아오는지 확인
@@ -102,6 +106,7 @@ class RestorePhotosTest {
 
         assertEquals(RestoreFailure.BUSY, assertIs<RestorePreparation.Failed>(second).reason)
         assertEquals(RestoreFailure.BUSY, assertIs<RestorePreparation.Failed>(controller.prepare("snapshot")).reason)
+        assertEquals(RestoreFailure.BUSY, assertIs<RestorePreparation.Failed>(controller.look("snapshot")).reason)
         b.gate.leave()
         val result = assertIs<RestoreState.Done>(controller.finished()).result
         assertEquals(2, result.photosRestored)
@@ -356,6 +361,14 @@ class RestorePhotosTest {
     }
 
     private suspend fun RestoreController.waiting() = waitingPhotos.first()
+
+    /** 드라이브에서 받던 사진인데 파일에서 고르라고 안내하지 않음 */
+    @Test
+    fun an_unreadable_record_does_not_ask_for_a_file() = runTest {
+        cutDriveRestore(backgroundScope)
+
+        assertFailsWith<IOException> { b.controller(backgroundScope, record = BackupStore(UnreadableDataStore)).waiting() }
+    }
 
     @Test
     fun a_cut_download_waits_for_the_network_by_itself() = runTest {

@@ -42,7 +42,9 @@ import org.sjhstudio.diary.core.model.BackupNudge
 import org.sjhstudio.diary.core.model.BackupSkip
 import org.sjhstudio.diary.core.model.BackupStatus
 import org.sjhstudio.diary.core.model.PLATFORM_LEGACY
+import org.sjhstudio.diary.core.model.RestoreFailure
 import org.sjhstudio.diary.core.model.RestorePreparation
+import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.model.passed
 import org.sjhstudio.diary.core.platform.BackupNotifier
 import org.sjhstudio.diary.core.platform.BackupScheduler
@@ -69,8 +71,7 @@ fun backupToOffer(backups: List<BackupEntry>?, migrated: Boolean): BackupEntry? 
 
 /**
  * 연결한 드라이브에서 권할 백업
- * 목록을 못 읽으면 던짐. 없음으로 넘기면 다른 기기 백업을 묻기 전에 올라감
- * 권하지 않으면 확인하려고 받은 사본을 지움
+ * 목록을 못 읽거나 복원 중이면 던짐. 없음으로 넘기면 다른 기기 백업을 묻기 전에 올라감
  */
 suspend fun findBackupToOffer(restore: RestoreRepository, migrated: Boolean): BackupEntry? {
     val entries =
@@ -78,27 +79,24 @@ suspend fun findBackupToOffer(restore: RestoreRepository, migrated: Boolean): Ba
             is BackupList.Loaded -> list.entries
             is BackupList.Failed -> throw DriveException(list.kind)
         }
-    val latest = backupToOffer(entries, migrated)
-    return offerIfNew(latest) { restore.prepare(it) }.also { if (it == null && latest != null) restore.dismiss() }
+    return offerIfNew(backupToOffer(entries, migrated), restore::look)
 }
+
+/** 복원 중이라 권할 백업을 세지 못함. 다음 찾기에서 다시 봄 */
+internal class RestoreRunning : Exception("restore is running")
 
 /**
  * 권할 백업이 이 기기에 더할 것을 실제로 갖고 있을 때만 권함
  * 같은 기기가 올린 백업처럼 더할 일기도, 받을 사진도 없으면 "백업이 있어요"를 띄우지 않음
  * 받아 보지 못했으면(오프라인, 깨진 파일) 그대로 권해 복원 화면에서 까닭을 보게 함
- * 받아 둔 백업은 복원 화면이 다시 받지 않고 씀
  */
-suspend fun offerIfNew(entry: BackupEntry?, prepare: suspend (String) -> RestorePreparation): BackupEntry? {
+suspend fun offerIfNew(entry: BackupEntry?, look: suspend (String) -> RestorePreparation): BackupEntry? {
     if (entry == null || entry.platform == PLATFORM_LEGACY) return entry
-    val ready =
-        try {
-            prepare(entry.snapshotName) as? RestorePreparation.Ready
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-    return entry.takeIf { ready == null || ready.preview.bringsSomething() }
+    return when (val looked = orElseOnFailure(null) { look(entry.snapshotName) }) {
+        is RestorePreparation.Ready -> entry.takeIf { looked.preview.bringsSomething() }
+        is RestorePreparation.Failed -> if (looked.reason == RestoreFailure.BUSY) throw RestoreRunning() else entry
+        null -> entry
+    }
 }
 
 abstract class AutomaticBackupController internal constructor(
@@ -210,7 +208,7 @@ class BackupController(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override val status: Flow<BackupStatus> =
-        store.prefs.flatMapLatest { prefs ->
+        store.prefsOrThrow.flatMapLatest { prefs ->
             // 사진만 못 올린 공간 부족에는 실패 시각이 없음. 그 뒤 사진이 바뀌었을 수 있어 지금 남은 사진으로 봄
             val textFailed = prefs.failingSince != null
             val notBackedUp = prefs.accountKey?.let { db.value.backupDao().notBackedUp(it) } ?: flowOf(emptyList())
@@ -241,7 +239,7 @@ class BackupController(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override val nudge: Flow<BackupNudge?> =
-        store.prefs.flatMapLatest { prefs ->
+        store.prefsOrThrow.flatMapLatest { prefs ->
             if (!mayNudge(prefs)) {
                 flowOf(null)
             } else {
@@ -469,8 +467,10 @@ class BackupController(
                     foundBackupWaiting = false
                 )
             }
-            authorizer.disconnect()
+            // 권한을 지우기 전에 거둠. 그사이 도는 백업이 권한 오류로 끝나면 연결이 끊겼다고 알림
             scheduler.cancelDaily()
+            scheduler.cancelNow()
+            authorizer.disconnect()
             _foundBackup.value = null
             notifier.cancel()
         }
@@ -543,6 +543,8 @@ class BackupController(
                             // 드라이브를 읽지 못함. 기다림을 둬 고르기 전에 올리지 않음
                             // 아는 까닭만 화면에 둬 [지금 백업]으로 다시 찾게 함
                             if (error.kind != BackupFailure.UNKNOWN) failures.record(connected, error.kind) else notChecked(userAsked)
+                        } catch (_: RestoreRunning) {
+                            notChecked(userAsked, BackupSkip.BUSY)
                         } catch (_: Exception) {
                             notChecked(userAsked)
                         } finally {
@@ -559,9 +561,9 @@ class BackupController(
             finding.value = false
         }
 
-        /** 까닭을 모르는 찾기 실패는 기록하지 않고, 누른 사람에게만 한 번 알림. 말없이 돌아오면 버튼이 고장 난 것처럼 보임 */
-        private fun notChecked(userAsked: Boolean) {
-            if (userAsked) _skipped.tryEmit(BackupSkip.NOT_CHECKED)
+        /** 복원 중이거나 까닭을 모르는 찾기 실패는 기록하지 않고, 누른 사람에게만 한 번 알림. 말없이 돌아오면 버튼이 고장 난 것처럼 보임 */
+        private fun notChecked(userAsked: Boolean, reason: BackupSkip = BackupSkip.NOT_CHECKED) {
+            if (userAsked) _skipped.tryEmit(reason)
         }
     }
 }

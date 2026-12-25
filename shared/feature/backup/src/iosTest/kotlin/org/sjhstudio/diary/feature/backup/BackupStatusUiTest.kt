@@ -1,8 +1,12 @@
 package org.sjhstudio.diary.feature.backup
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -46,6 +50,7 @@ import org.sjhstudio.diary.feature.backup.resources.backup_options
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_next
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_on_wifi
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_waiting
+import org.sjhstudio.diary.feature.backup.resources.backup_reconnect
 import org.sjhstudio.diary.feature.backup.resources.backup_space_photos
 import org.sjhstudio.diary.feature.backup.resources.backup_stopped_title
 import org.sjhstudio.diary.feature.backup.resources.backup_upload_cellular
@@ -342,5 +347,34 @@ class BackupStatusUiTest {
 
         onNodeWithText(row).assertExists()
         onAllNodesWithText(counts).assertCountEquals(0)
+    }
+
+    /** 파일에서 사진을 받는 동안 누르면 끝날 때까지 '연결 중'만 돎 */
+    @Test
+    fun reconnecting_waits_while_photos_arrive() = runComposeUiTest {
+        var reconnect = ""
+        var receiving by mutableStateOf(true)
+        setContent {
+            reconnect = stringResource(Res.string.backup_reconnect)
+            DiaryTheme(darkTheme = false) {
+                BackupSettingsScreen(
+                    BackupStatus(connection = BackupConnection.NeedsReconnect("diary@gmail.com"), lastFailure = BackupFailure.AUTH),
+                    false,
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    receivingPhotos = receiving
+                )
+            }
+        }
+        onNode(hasText(reconnect) and hasClickAction()).assertIsNotEnabled()
+
+        receiving = false
+        waitForIdle()
+        onNode(hasText(reconnect) and hasClickAction()).assertIsEnabled()
     }
 }

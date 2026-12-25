@@ -132,6 +132,8 @@
     <string name="restore_failed_busy_body">Há uma restauração em andamento. Você pode escolher outro backup quando ela terminar.</string>
     <string name="restore_failed_mismatch_title">Não foi possível verificar o backup</string>
     <string name="restore_failed_mismatch_body">O arquivo baixado é diferente do backup, então paramos. Nada mudou neste dispositivo.</string>
+    <string name="restore_failed_gone_title">Escolha o backup de novo</string>
+    <string name="restore_failed_gone_body">É preciso escolher de novo quando o app fecha ou outro backup é aberto. Nada mudou neste dispositivo.</string>
     <string name="restore_failed_other_title">Não foi possível restaurar</string>
     <string name="restore_failed_other_body">Tente de novo em instantes. Nada mudou neste dispositivo.</string>
     <string name="restore_needs_update_body">Atualize o app pela loja e tente de novo. Nada mudou neste dispositivo.</string>

@@ -157,7 +157,8 @@ internal class TestPhone(
         files: FileSystem = fs,
         api: DriveApi = drive,
         rollback: RollbackManager = manager(files),
-        errors: ErrorReporter = ErrorReporter.None
+        errors: ErrorReporter = ErrorReporter.None,
+        record: BackupStore = store
     ): RestoreController {
         val applier = lazy { applier(files) }
         return RestoreController(
@@ -166,7 +167,7 @@ internal class TestPhone(
             lazy { rollback },
             lazy { exporter(files) },
             lazy { db },
-            store, network, files, work,
+            record, network, files, work,
             { settings ->
                 settingsFailure?.let { throw it }
                 appliedSettings += settings
@@ -255,7 +256,16 @@ internal suspend fun RestoreController.finished(): RestoreState = withContext(Di
     withTimeout(10_000) { state.first { it is RestoreState.Done || it is RestoreState.Failed } }
 }
 
-/** 닫기의 사본 정리는 뒤에서 돎. 같은 폴더를 쓰는 다음 컨트롤러와 엇갈리지 않게 끝날 때까지 기다림 */
+/** 확인 화면에서 [합치기]를 누름 */
+internal fun RestoreController.merge() = merge(requireNotNull(prepared))
+
+/** 확인 화면에서 [바꾸기]를 누름 */
+internal fun RestoreController.replace() = replace(requireNotNull(prepared))
+
+/** 복원하지 않고 확인 화면을 닫음 */
+internal fun RestoreController.discard() = discard(requireNotNull(prepared))
+
+/** 결과 화면을 닫음. 사본 정리는 뒤에서 돌아, 같은 폴더를 쓰는 다음 컨트롤러와 엇갈리지 않게 끝날 때까지 기다림 */
 internal suspend fun TestPhone.dismiss(controller: RestoreController) {
     controller.dismiss()
     until { !fs.exists(work / "incoming") }

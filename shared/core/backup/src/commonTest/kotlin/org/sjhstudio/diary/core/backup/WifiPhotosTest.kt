@@ -13,6 +13,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
 import okio.SYSTEM
@@ -26,6 +27,7 @@ class WifiPhotosTest {
     private val fs = FileSystem.SYSTEM
     private val root = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "wifi-${Random.nextLong()}"
     private val phone = TestPhone(root.also(fs::createDirectories), FakeDrive(fs), connected = true)
+    private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val controller =
         BackupController(
             phone.store,
@@ -34,7 +36,7 @@ class WifiPhotosTest {
             phone.auth,
             phone.scheduler,
             FakeBackupNotifier(),
-            CoroutineScope(Dispatchers.Unconfined),
+            scope,
             phone.clock
         )
 
@@ -52,6 +54,12 @@ class WifiPhotosTest {
         phone.photo("e1", 0, "사진")
     }
 
+    /** 기록을 남긴 뒤 Wi-Fi를 부탁하는 일까지 끝나야 다음 줄과 섞이지 않음 */
+    private suspend fun backUpNow() {
+        controller.backUpNow()
+        scope.coroutineContext.job.children.forEach { it.join() }
+    }
+
     private suspend fun waiting() = phone.store.current().run { photosWaitingForWifi && photosNotBackedUp == 1 }
 
     @Test
@@ -67,9 +75,9 @@ class WifiPhotosTest {
     fun a_backup_the_user_started_asks_for_wifi_too() = runTest {
         onMobileData()
 
-        controller.backUpNow()
+        backUpNow()
 
-        until { phone.scheduler.wifiPhotos == 1 }
+        assertEquals(1, phone.scheduler.wifiPhotos)
     }
 
     /** 바뀐 것이 없어 올리지 않은 날에도 기다리는 사진은 남아 있음 */
@@ -257,8 +265,8 @@ class WifiPhotosTest {
     @Test
     fun photos_do_not_go_up_by_themselves_when_auto_is_off() = runTest {
         onMobileData(auto = false)
-        controller.backUpNow()
-        until { waiting() }
+        backUpNow()
+        assertTrue(waiting())
         phone.network.isUnmetered = true
 
         controller.runIfDue()
@@ -270,8 +278,8 @@ class WifiPhotosTest {
     @Test
     fun turning_auto_back_on_asks_for_wifi_again() = runTest {
         onMobileData(auto = false)
-        controller.backUpNow()
-        until { waiting() }
+        backUpNow()
+        assertTrue(waiting())
 
         controller.setAuto(true)
 

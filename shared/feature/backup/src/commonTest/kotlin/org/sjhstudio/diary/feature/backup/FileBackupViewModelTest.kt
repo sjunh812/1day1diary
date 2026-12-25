@@ -555,6 +555,7 @@ class FileBackupViewModelTest {
     fun leaving_without_choosing_a_place_removes_the_file() = runTest {
         val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
         viewModel(restore, writer, store).makeFile()
+        waitUntil { writer.news.arrival.value != null }
         writer.news.see()
 
         store.clear()

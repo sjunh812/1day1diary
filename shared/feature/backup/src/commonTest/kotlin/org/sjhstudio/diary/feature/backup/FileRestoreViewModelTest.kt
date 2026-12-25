@@ -82,7 +82,7 @@ class FileRestoreViewModelTest {
         assertEquals(FileRestoreUi.Failed(RestoreFailure.NO_SPACE, 5_000), viewModel.state.value)
     }
 
-    /** 고른 파일을 열지 못하면 파일이 틀렸다고 하지 않고 받지 못했다고 알림 */
+    /** 고른 파일을 열지 못하면 깨진 파일이라 하지 않고 다시 고르게 함 */
     @Test
     fun a_picked_file_that_cannot_be_opened_is_not_called_a_wrong_file() = runTest {
         val viewModel = viewModel()
@@ -90,7 +90,7 @@ class FileRestoreViewModelTest {
         viewModel.read({ throw IOException("열 수 없다") })
         waitUntil { viewModel.state.value != FileRestoreUi.Reading }
 
-        assertEquals(FileRestoreUi.Failed(RestoreFailure.OTHER), viewModel.state.value)
+        assertEquals(FileRestoreUi.Failed(RestoreFailure.UNREADABLE), viewModel.state.value)
     }
 
     /** 크기를 묻다 실패해도 읽기는 이어 감 */

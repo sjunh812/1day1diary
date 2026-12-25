@@ -132,6 +132,8 @@
     <string name="restore_failed_busy_body">Une restauration est en cours. Vous pourrez choisir une autre sauvegarde ensuite.</string>
     <string name="restore_failed_mismatch_title">Impossible de vérifier la sauvegarde</string>
     <string name="restore_failed_mismatch_body">Le fichier téléchargé ne correspond pas à la sauvegarde, nous avons donc arrêté. Rien n’a changé sur cet appareil.</string>
+    <string name="restore_failed_gone_title">Choisissez à nouveau la sauvegarde</string>
+    <string name="restore_failed_gone_body">C’est nécessaire quand l’app a été fermée ou qu’une autre sauvegarde a été ouverte. Rien n’a changé sur cet appareil.</string>
     <string name="restore_failed_other_title">Restauration impossible</string>
     <string name="restore_failed_other_body">Réessayez dans un moment. Rien n’a changé sur cet appareil.</string>
     <string name="restore_needs_update_body">Mettez l’app à jour depuis le store, puis réessayez. Rien n’a changé sur cet appareil.</string>

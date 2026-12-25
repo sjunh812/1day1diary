@@ -706,7 +706,7 @@ class RestoreRoundTripTest {
         controller.prepare(controller.backups().entriesOrNull!!.single().snapshotName)
         assertTrue(copiesLeft().isNotEmpty())
 
-        controller.dismiss()
+        controller.discard()
 
         untilTrue { copiesLeft().isEmpty() }
     }

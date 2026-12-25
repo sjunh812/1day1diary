@@ -109,16 +109,16 @@ data class BackupPrefs(
 }
 
 class BackupStore(private val dataStore: DataStore<Preferences>) {
-    // 파일을 읽지 못하면 연결 전 상태로 읽음. 예외가 흐름을 끊으면 백업 화면과 진행 표시가 멈춤
-    val prefs: Flow<BackupPrefs> =
-        dataStore.data
-            .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-            .map { it.toPrefs() }
+    /** 백업 상태를 보이는 곳에 사용. 읽기 실패를 던져 켜 둔 백업을 꺼짐으로 보이지 않음 */
+    val prefsOrThrow: Flow<BackupPrefs> = dataStore.data.map { it.toPrefs() }
+
+    // 파일을 읽지 못하면 연결 전 상태로 읽음. 예외가 흐름을 끊으면 복원과 진행 표시가 멈춤
+    val prefs: Flow<BackupPrefs> = prefsOrThrow.catch { if (it is IOException) emit(emptyPreferences().toPrefs()) else throw it }
 
     suspend fun current(): BackupPrefs = prefs.first()
 
     /** 사본 정리와 계정 확인에 사용. 읽기 실패를 빈 설정으로 보지 않음 */
-    suspend fun readOrThrow(): BackupPrefs = dataStore.data.first().toPrefs()
+    suspend fun readOrThrow(): BackupPrefs = prefsOrThrow.first()
 
     suspend fun update(transform: (BackupPrefs) -> BackupPrefs) {
         dataStore.edit { preferences -> preferences.write(transform(preferences.toPrefs())) }

@@ -17,6 +17,7 @@ Android 시스템 백업(클라우드 자동 백업, 기기 간 이전)에는 �
 | 진행 중인 백업·복원 | `files/backup/state.json`, `files/backup/restore.json` | `Application Support/backup/` | 안 올림 | 뺀다 |
 | 올리기 전 스냅샷 | `files/backup/outgoing/<이름>.db` | 같음 | 이것을 올림. 끝나면 지운다 | 뺀다 |
 | 받은 스냅샷 | `files/backup/incoming/<이름>.db` | 같음 | 안 올림. 합친 뒤 지운다 | 뺀다 |
+| 권할지 세려고 받은 스냅샷 | `files/backup/looked/<이름>.db` | 같음 | 안 올림. 더할 것이 없거나 앱을 다시 열면 지운다 | 뺀다 |
 | 되돌리기 사본 | `files/backup/rollback/<시각>/diary.db`, `settings.json` | 같음 | 안 올림. 7일 뒤 지운다 | 뺀다 |
 | 묶음 파일 만들기 | `files/backup/bundle/` | 같음 | 안 올림. 저장이 끝나면 지운다 | 뺀다 |
 

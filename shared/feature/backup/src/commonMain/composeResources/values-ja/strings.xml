@@ -130,6 +130,8 @@
     <string name="restore_failed_busy_body">いま復元しています。終わると別のバックアップを選べます。</string>
     <string name="restore_failed_mismatch_title">バックアップを確認できませんでした</string>
     <string name="restore_failed_mismatch_body">ダウンロードしたファイルがバックアップ時と異なるため中止しました。このデバイスの日記はそのままです。</string>
+    <string name="restore_failed_gone_title">バックアップをもう一度選んでください</string>
+    <string name="restore_failed_gone_body">アプリが終了したり別のバックアップを開いたりすると、選び直しが必要です。このデバイスの日記はそのままです。</string>
     <string name="restore_failed_other_title">復元できませんでした</string>
     <string name="restore_failed_other_body">しばらくしてからもう一度お試しください。このデバイスの日記はそのままです。</string>
     <string name="restore_needs_update_body">ストアでアプリをアップデートしてから、もう一度お試しください。このデバイスの日記はそのままです。</string>

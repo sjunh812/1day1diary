@@ -78,26 +78,24 @@ interface BundleFiles {
  */
 interface RestoreRepository :
     BundleFiles,
-    SavedBackups {
+    SavedBackups,
+    PreparedBackups {
     val state: StateFlow<RestoreState>
 
     /** 드라이브의 백업 목록. 읽지 못하면 까닭과 함께 실패 */
     suspend fun backups(): BackupList
 
-    /** 스냅샷을 받아 확인하고 쓰기 없이 결과 숫자를 냄 */
-    suspend fun prepare(snapshotName: String): RestorePreparation
-
     /**
-     * 확인한 백업을 합치고 사진을 받음
+     * 화면에 보인 백업([shown])을 합치고 사진을 받음
      * 지금 기기의 일기는 지우지 않음
      */
-    fun merge()
+    fun merge(shown: RestorePreparation.Ready)
 
     /**
-     * 지금 일기를 이 백업으로 바꿈
+     * 지금 일기를 화면에 보인 백업([shown])으로 바꿈
      * 사본을 만들어 7일 동안 되돌릴 수 있음
      */
-    fun replace()
+    fun replace(shown: RestorePreparation.Ready)
 
     /** 실패한 복원을 같은 방식으로 다시 시도 */
     fun retry()
@@ -122,13 +120,6 @@ interface RestoreRepository :
     val folderRecreated: Flow<Boolean>
 
     fun dismissFolderRecreated()
-
-    /**
-     * 사용자가 고른 파일을 앱 안으로 옮겨 확인
-     * 미리보기는 [RESTORE_FROM_FILE]로 다시 읽음
-     * [byteSize]를 알면 옮기기 전에 공간이 되는지 먼저 봄
-     */
-    suspend fun prepareFile(source: Source, byteSize: Long? = null): RestorePreparation
 
     /** 결과 화면을 닫을 때 호출 */
     fun dismiss()
@@ -163,6 +154,35 @@ interface RestoreRepository :
     val lastPhotoRun: PhotoRun?
 }
 
+/**
+ * 복원하기 전에 백업을 받아 확인
+ * 한 번에 하나만 쥐어, 다른 백업을 준비하면 앞의 것은 지워짐
+ */
+interface PreparedBackups {
+    /** 지금 쥔 백업. 화면에 보인 것과 다르면 그 화면은 다시 받아야 함 */
+    val prepared: RestorePreparation.Ready?
+
+    /** 스냅샷을 받아 확인하고 쓰기 없이 결과 숫자를 냄 */
+    suspend fun prepare(snapshotName: String): RestorePreparation
+
+    /**
+     * 사용자가 고른 파일을 앱 안으로 옮겨 확인
+     * 미리보기는 [RESTORE_FROM_FILE]로 다시 읽음
+     * [byteSize]를 알면 옮기기 전에 공간이 되는지 먼저 봄
+     */
+    suspend fun prepareFile(source: Source, byteSize: Long? = null): RestorePreparation
+
+    /**
+     * 백업을 권할지 정하려고 받아서 세어 봄
+     * [prepared]는 바꾸지 않고, 받은 사본은 [prepare]가 다시 받지 않고 씀
+     * 복원 중에는 [RestoreFailure.BUSY]
+     */
+    suspend fun look(snapshotName: String): RestorePreparation
+
+    /** 복원하지 않고 화면을 닫을 때 호출. 그 화면에 보인 백업만 지움 */
+    fun discard(shown: RestorePreparation.Ready)
+}
+
 /** 지난번에 읽어 둔 백업 목록. 드라이브에 묻기 전에 먼저 보여 줌 */
 interface SavedBackups {
     /** 없거나 다른 계정의 것이면 빈 목록 */
@@ -172,7 +192,7 @@ interface SavedBackups {
 /**
  * 고른 파일을 [open]으로 열어 [prepareFile]에 넘기고 닫음
  * 크기를 묻고 여는 일은 입출력 스레드에서 함
- * 열지 못하면 고른 파일을 받지 못한 것으로 알림
+ * 열지 못한 것도 끝까지 읽지 못한 것과 같음. 파일이 깨졌다고 하지 않음
  */
 suspend fun RestoreRepository.prepareFile(open: () -> Source, byteSize: () -> Long?): RestorePreparation = withContext(Dispatchers.IO) {
     val source =
@@ -181,7 +201,7 @@ suspend fun RestoreRepository.prepareFile(open: () -> Source, byteSize: () -> Lo
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            return@withContext RestorePreparation.Failed(RestoreFailure.OTHER)
+            return@withContext RestorePreparation.Failed(RestoreFailure.UNREADABLE)
         }
     try {
         source.use { prepareFile(it, orElseOnFailure(null) { byteSize() }) }

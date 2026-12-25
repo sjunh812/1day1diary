@@ -20,15 +20,21 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
@@ -36,11 +42,12 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -103,7 +110,6 @@ fun DiaryPageSheet(modifier: Modifier = Modifier, paper: Color = Color.White, co
             .size(PAGE_WIDTH, PAGE_HEIGHT)
             .shadow(SHADOW, PAGE_SHAPE, ambientColor = SHADOW_COLOR, spotColor = SHADOW_COLOR)
             .background(paper, PAGE_SHAPE)
-            // 실제 일기는 길어 종이 밖으로 넘칠 수 있음
             .clip(PAGE_SHAPE)
     ) {
         CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1f)) { content() }
@@ -160,7 +166,7 @@ fun DiaryDecoratedPage(
 ) {
     val dateColor = diaryPageDateColor()
     Box(modifier.size(PAGE_WIDTH, PAGE_HEIGHT)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = SIDE).padding(top = HEADER_TOP)) {
+        Column(Modifier.padding(horizontal = SIDE).padding(top = HEADER_TOP, bottom = BODY_BOTTOM)) {
             BasicText(header, style = style(family, DETAILS_SIZE, DETAILS_LINE, FontWeight.Normal, INK_SECONDARY), maxLines = 1)
             Spacer(Modifier.height(GAP_4))
             Box(Modifier.fillMaxWidth().height(RULE).background(INK_RULE))
@@ -192,7 +198,7 @@ fun DiaryBasicPage(sample: DiaryPageSample, footer: String, icon: Painter?, modi
 
 @Composable
 private fun BasicPageBody(sample: DiaryPageSample, family: FontFamily) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = SIDE).padding(top = SIDE)) {
+    Column(Modifier.padding(horizontal = SIDE).padding(top = SIDE, bottom = BODY_BOTTOM)) {
         BasicText(sample.title, style = style(family, TITLE_SIZE, TITLE_LINE, FontWeight.Bold, INK), maxLines = 1)
         Spacer(Modifier.height(GAP_1))
         BasicText(sample.subtitle, style = style(family, DETAILS_SIZE, DETAILS_LINE, FontWeight.Normal, INK_SECONDARY), maxLines = 1)
@@ -209,36 +215,44 @@ private fun BasicPageBody(sample: DiaryPageSample, family: FontFamily) {
 /** 텍스트 파일 첫 쪽. .txt에는 굵기·크기·색이 없어 한 가지 글자 */
 @Composable
 fun DiaryTextPage(text: String, modifier: Modifier = Modifier) {
-    BasicText(
-        text,
-        modifier.padding(SIDE),
-        style = style(pretendardFamily(), PLAIN_SIZE, PLAIN_LINE, FontWeight.Normal, INK_BODY),
-        overflow = TextOverflow.Clip
+    WholeLinesText(
+        AnnotatedString(text),
+        style(pretendardFamily(), PLAIN_SIZE, PLAIN_LINE, FontWeight.Normal, INK_BODY),
+        modifier.padding(SIDE)
     )
 }
 
 @Composable
 private fun Entry(entry: DiaryPageSampleEntry, family: FontFamily, date: Color = INK, face: (@Composable () -> Unit)? = null) = Column {
     entry.heading?.let {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FACE_GAP)) {
+        Row(
+            Modifier.wholeOrNextPage(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(FACE_GAP)
+        ) {
             face?.invoke()
             BasicText(it, style = style(family, HEADING_SIZE, HEADING_LINE, FontWeight.SemiBold, date), maxLines = 1)
         }
         Spacer(Modifier.height(GAP_1))
     }
     entry.details?.let {
-        BasicText(it, style = style(family, DETAILS_SIZE, DETAILS_LINE, FontWeight.Normal, INK_SECONDARY), maxLines = 1)
+        BasicText(
+            it,
+            Modifier.wholeOrNextPage(),
+            style = style(family, DETAILS_SIZE, DETAILS_LINE, FontWeight.Normal, INK_SECONDARY),
+            maxLines = 1
+        )
         Spacer(Modifier.height(AFTER_DETAILS))
     }
     val body = style(family, BODY_SIZE, BODY_LINE, FontWeight.Normal, INK_BODY)
     entry.blocks.forEachIndexed { index, block ->
         if (index > 0) Spacer(Modifier.height(if (entry.blocks[index - 1] is DiaryPageBlock.Lines) AFTER_LIST else BLOCK_GAP))
         when (block) {
-            is DiaryPageBlock.Paragraph -> BasicText(block.text, style = body)
+            is DiaryPageBlock.Paragraph -> WholeLinesText(block.text, body)
 
-            is DiaryPageBlock.Lines -> block.lines.forEach { BasicText(it, style = body, maxLines = 1) }
+            is DiaryPageBlock.Lines -> block.lines.forEach { BasicText(it, Modifier.wholeOrNextPage(), style = body, maxLines = 1) }
 
-            is DiaryPageBlock.Photos -> Row(horizontalArrangement = Arrangement.spacedBy(PHOTO_GAP)) {
+            is DiaryPageBlock.Photos -> Row(Modifier.wholeOrNextPage(), horizontalArrangement = Arrangement.spacedBy(PHOTO_GAP)) {
                 if (block.photos.isEmpty()) {
                     repeat(2) { SamplePhoto(block.tall) }
                 } else {
@@ -247,6 +261,31 @@ private fun Entry(entry: DiaryPageSampleEntry, family: FontFamily, date: Color =
             }
         }
     }
+}
+
+/** 쪽 끝에 걸린 줄은 반만 보이지 않게 뺌 */
+@Composable
+private fun WholeLinesText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) {
+    var lines by remember { mutableStateOf<TextLayoutResult?>(null) }
+    BasicText(
+        text,
+        modifier.drawWithContent {
+            val bottom = lines?.run { (0 until lineCount).map(::getLineBottom).lastOrNull { it <= size.height } } ?: 0f
+            clipRect(bottom = bottom) { this@drawWithContent.drawContent() }
+        },
+        style = style,
+        onTextLayout = { lines = it }
+    )
+}
+
+/**
+ * 남은 자리에 다 들어가지 않으면 그리지 않음. 실제 파일은 다음 쪽으로 넘김
+ * 뒤에 오는 작은 것이 앞질러 들어가지 않게 남은 자리를 모두 차지함
+ */
+private fun Modifier.wholeOrNextPage(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(maxHeight = Constraints.Infinity))
+    val fits = placeable.height <= constraints.maxHeight
+    layout(placeable.width, minOf(placeable.height, constraints.maxHeight)) { if (fits) placeable.place(0, 0) }
 }
 
 @Composable
@@ -320,6 +359,9 @@ private val PHOTO_TALL = 33.dp
 private val PHOTO_GAP = 3.dp
 private val PHOTO_SHAPE = RoundedCornerShape(2.dp)
 private val FOOTER_BOTTOM = 10.5.dp
+
+/** 본문이 끝나는 자리. 꼬리 글자 위로 조금 띄움 */
+private val BODY_BOTTOM = 19.dp
 private val FOOTER_ICON = 3.6.dp
 private val FOOTER_ICON_GAP = 1.2.dp
 private val ICON_SHAPE = RoundedCornerShape(0.8.dp)

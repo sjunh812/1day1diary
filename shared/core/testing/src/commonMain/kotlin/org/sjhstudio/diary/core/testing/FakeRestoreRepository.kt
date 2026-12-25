@@ -3,6 +3,7 @@ package org.sjhstudio.diary.core.testing
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import okio.Buffer
 import okio.Source
 import org.sjhstudio.diary.core.data.BackupList
 import org.sjhstudio.diary.core.data.BundleFiles
@@ -40,6 +41,27 @@ class FakeBundleFiles : BundleFiles {
 
     /** 파일에 쓸 바이트 수 */
     var bundleBytes = 0
+
+    /** 앱 안에 만들던 파일을 지움 */
+    var stagedRemoved = false
+        private set
+
+    /** 앱 안에 만든 파일을 사용자가 고른 곳에 둠 */
+    var stagedPlaced = false
+        private set
+
+    /** 앱 안에 만들 파일이 쓸 수 있는 크기 */
+    var stagedRoom: Long? = null
+
+    override fun stagedTarget(name: String) = SaveTarget({ Buffer() }, { false }, { stagedRemoved = true }, { stagedRoom }, name)
+
+    override suspend fun stagedPlaced() {
+        stagedPlaced = true
+    }
+
+    override suspend fun dropStaged() {
+        stagedRemoved = true
+    }
 
     override suspend fun writeBundle(target: SaveTarget, onProgress: (done: Int, total: Int) -> Unit) {
         prepareFailure?.let { throw it }

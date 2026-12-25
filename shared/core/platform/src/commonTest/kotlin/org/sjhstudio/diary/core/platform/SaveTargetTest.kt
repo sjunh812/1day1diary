@@ -165,4 +165,15 @@ class SaveTargetTest {
         assertFalse(target.saved)
         assertTrue(deleted)
     }
+
+    /** 앱 안의 파일은 사용자가 지울 수 없음 */
+    @Test
+    fun a_staged_file_never_asks_the_user_to_delete_it() = runTest {
+        val target = SaveTarget({ file }, { false }, { throw IOException("지울 수 없음") }, stagedPath = "a.zip")
+
+        assertFailsWith<IOException> { target.write { throw IOException("쓰다 실패") } }
+        target.discard()
+
+        assertFalse(target.left)
+    }
 }

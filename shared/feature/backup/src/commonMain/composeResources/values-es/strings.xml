@@ -213,6 +213,7 @@
     <string name="file_body_empty">Aún no tienes entradas para guardar.</string>
     <string name="file_place_title">Guárdalo donde quieras</string>
     <string name="file_place_body">Elige el almacenamiento del dispositivo u otra app de nube.</string>
+    <string name="file_place_action">Elegir dónde guardarlo</string>
     <string name="file_move_title">Pásalo tú al nuevo dispositivo</string>
     <string name="file_move_body">Cópialo con una computadora o una app de nube. Si tiene muchas fotos, puede ser demasiado grande para las apps de mensajería.</string>
     <string name="file_trust_title">Guárdalo en un lugar de confianza</string>
@@ -221,7 +222,9 @@
     <string name="file_restore_body">Elige un archivo de copia y combínalo con tu diario.</string>
     <string name="file_action">Crear archivo</string>
     <string name="file_writing">Creando el archivo</string>
+    <string name="file_made">El archivo de copia aún no está guardado</string>
     <string name="file_create_failed">No se pudo crear el archivo. Tus entradas siguen intactas en este dispositivo.</string>
+    <string name="file_create_no_space">No hay suficiente espacio. Libera algo de espacio y vuelve a intentarlo.</string>
     <string name="file_create_no_room">No hay suficiente espacio en la ubicación elegida. Libera algo de espacio o elige otra ubicación.</string>
     <string name="file_write_failed">No se pudo terminar el archivo. Elimínalo del lugar donde lo guardaste y crea uno nuevo. Tus entradas siguen intactas en este dispositivo.</string>
     <string name="file_reading">Revisando el archivo</string>
@@ -229,7 +232,7 @@
     <string name="file_stop_title">¿Dejar de crear el archivo?</string>
     <string name="file_stop_body">Si lo detienes ahora, se eliminará el archivo sin terminar. Tus entradas siguen intactas en este dispositivo.</string>
     <string name="file_stop_action">Detener</string>
-    <string name="file_stopped_notice">El archivo de copia no se terminó. Vuelve a crearlo.</string>
+    <string name="file_stopped_notice">El archivo de copia no se guardó. Vuelve a crearlo.</string>
     <string name="file_stopped_left_notice">El archivo de copia no se terminó. Elimínalo del lugar donde lo guardaste y crea uno nuevo.</string>
     <string name="file_saved_notice">Archivo de copia guardado</string>
     <string name="file_failed_notice">No se pudo crear el archivo de copia</string>

@@ -14,17 +14,19 @@ import okio.use
 import org.sjhstudio.diary.core.model.orElseOnFailure
 
 /**
- * 저장 창에서 고른 자리 하나
- * 창이 방금 만든 빈 파일일 수도, 덮어쓰려고 고른 옛 파일일 수도 있음
+ * 저장할 자리 하나
+ * 저장 창이 방금 만든 빈 파일일 수도, 덮어쓰려고 고른 옛 파일일 수도, 앱 안의 임시 파일일 수도 있음
  * [open]은 비우고 엶. 닫기까지 끝나야 다 쓴 것
  * [isEmpty]는 아직 아무것도 들지 않은 파일인지, [delete]는 지우지 못하면 예외
  * [room]은 이 자리에 쓸 수 있는 크기. 덮어쓸 파일을 비우면 생기는 공간도 넣음. 잴 수 없으면 null
+ * [stagedPath]는 앱 안에 먼저 쓰는 파일. 사용자는 다 쓴 뒤에 둘 곳을 고름. 고른 곳에 바로 쓰면 null
  */
 class SaveTarget(
     private val open: () -> Sink,
     private val isEmpty: suspend () -> Boolean,
     private val delete: suspend () -> Unit,
-    private val room: suspend () -> Long? = { null }
+    private val room: suspend () -> Long? = { null },
+    val stagedPath: String? = null
 ) {
     /** 공간이 모자라 열지 않음. 덮어쓰려던 옛 파일이 그대로 남음 */
     var noRoom = false
@@ -41,6 +43,12 @@ class SaveTarget(
     /** 끝까지 쓰고 닫힘. 이때부터 사용자의 파일이라 지우지 않음 */
     var saved = false
         private set
+
+    /** 앱 안에 먼저 쓰는 자리 */
+    val staged get() = stagedPath != null
+
+    /** 앱 안에 다 써서 사용자가 둘 곳을 고르기를 기다림 */
+    val waiting get() = staged && saved
 
     private var deleted = false
 
@@ -76,7 +84,7 @@ class SaveTarget(
                     delete()
                     true
                 }
-            left = !deleted
+            left = !deleted && !staged
         }
     }
 

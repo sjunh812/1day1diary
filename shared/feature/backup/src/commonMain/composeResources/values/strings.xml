@@ -214,6 +214,7 @@
     <string name="file_body_empty">You have no diary entries to save yet.</string>
     <string name="file_place_title">Save it wherever you like</string>
     <string name="file_place_body">Choose device storage or another cloud app.</string>
+    <string name="file_place_action">Choose where to save</string>
     <string name="file_move_title">Move it to your new device yourself</string>
     <string name="file_move_body">Copy it through a computer or a cloud app. With many photos, it may be too large for messaging apps.</string>
     <string name="file_trust_title">Keep it somewhere you trust</string>
@@ -222,7 +223,9 @@
     <string name="file_restore_body">Pick a backup file and merge it with your diary.</string>
     <string name="file_action">Create file</string>
     <string name="file_writing">Creating the file</string>
+    <string name="file_made">Your backup file isn't saved yet</string>
     <string name="file_create_failed">Couldn't create the file. Your entries on this device are unchanged.</string>
+    <string name="file_create_no_space">Not enough storage. Free up some space and try again.</string>
     <string name="file_create_no_room">Not enough space where you're saving. Free up some space or choose another location.</string>
     <string name="file_write_failed">Couldn't finish the file. Delete it from where you saved it and create a new one. Your entries on this device are unchanged.</string>
     <string name="file_reading">Checking the file</string>
@@ -230,7 +233,7 @@
     <string name="file_stop_title">Stop creating the file?</string>
     <string name="file_stop_body">If you stop now, the unfinished file will be deleted. Your entries on this device stay as they are.</string>
     <string name="file_stop_action">Stop</string>
-    <string name="file_stopped_notice">The backup file wasn't finished. Please create it again.</string>
+    <string name="file_stopped_notice">Your backup file wasn't saved. Please create it again.</string>
     <string name="file_stopped_left_notice">The backup file wasn't finished. Delete it from where you saved it and create a new one.</string>
     <string name="file_saved_notice">Backup file saved</string>
     <string name="file_failed_notice">Couldn't create the backup file</string>

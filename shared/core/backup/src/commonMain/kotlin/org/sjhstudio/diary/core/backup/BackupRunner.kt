@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import okio.FileSystem
@@ -38,6 +37,7 @@ import org.sjhstudio.diary.core.drive.listAll
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BackupProgress
 import org.sjhstudio.diary.core.model.BackupStep
+import org.sjhstudio.diary.core.model.fileStamp
 import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.platform.BackupNotifier
 import org.sjhstudio.diary.core.platform.DeviceName
@@ -244,8 +244,7 @@ class BackupRunner(
 
         step(BackupStep.Snapshotting)
         val now = clock.now()
-        val local = now.toLocalDateTime(timeZone())
-        val base = snapshotBaseName(snapshots.stamp(local), deviceName.current(), deviceId)
+        val base = snapshotBaseName(fileStamp(now, timeZone()), deviceName.current(), deviceId)
         val snapshot = SnapshotWriter(db, fileSystem).write(workDir / OUTGOING / "$base.db")
         val packed = snapshots.pack(snapshot, base)
 
@@ -684,11 +683,6 @@ class BackupRunner(
 
         /** 형식 2(`.db`)와 3(`.db.gz`) 스냅샷이 같은 백업 이름을 가리키게 함 */
         private fun snapshotBase(name: String): String = name.removeSuffix(PACKED_SUFFIX).removeSuffix(".db")
-
-        fun stamp(t: LocalDateTime): String {
-            fun two(value: Int) = value.toString().padStart(2, '0')
-            return "${t.year}-${two(t.month.ordinal + 1)}-${two(t.day)}_${two(t.hour)}-${two(t.minute)}-${two(t.second)}"
-        }
     }
 
     private inner class DriveUploader {

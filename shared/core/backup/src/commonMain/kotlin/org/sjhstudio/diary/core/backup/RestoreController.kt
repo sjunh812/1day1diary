@@ -82,37 +82,62 @@ abstract class BackupFilesController internal constructor(
 
     override suspend fun bundleEstimate(): BundleEstimate = exporter.value.estimate()
 
+    override fun stagedTarget(name: String): SaveTarget = exporter.value.stagedTarget(name)
+
     override val folderRecreated: Flow<Boolean> = store.prefs.map { it.folderRecreated }
 
     override fun dismissFolderRecreated() {
         scope.launch { store.update { it.copy(folderRecreated = false) } }
     }
 
-    @Volatile
-    internal var bundleBeingWritten = false
-        private set
+    /** 작업 폴더가 하나라 한 번에 하나만 만듦. 앱 안에 만든 파일은 둘 곳을 고를 때까지 쥠 */
+    private val bundle = Mutex()
 
     /**
      * 앱을 나가도 이어 쓰게 시간을 받아 둠
      * 쓰다 만 파일을 지운 뒤에 시간과 표시를 돌려줌. 먼저 돌려주면 지우기 전에 앱이 꺼질 수 있음
      */
     override suspend fun writeBundle(target: SaveTarget, onProgress: (done: Int, total: Int) -> Unit): Unit = gate.longWork.holding {
-        bundleBeingWritten = true
+        bundle.lock()
         try {
             exporter.value.write(target, onProgress)
         } finally {
             target.discard()
-            withContext(NonCancellable) { quietly { store.update { it.copy(bundleStep = null) } } }
-            bundleBeingWritten = false
+            if (!target.waiting) finishBundle()
         }
     }
 
+    override suspend fun stagedPlaced(): Unit = gate.longWork.holding {
+        try {
+            exporter.value.placed()
+        } finally {
+            dropStaged()
+        }
+    }
+
+    override suspend fun dropStaged() = withContext(NonCancellable) {
+        clearStaged()
+        finishBundle()
+    }
+
+    /** 앱을 열 때 불려 exporter를 화면 스레드에서 처음 만들지 않게 함 */
+    private suspend fun clearStaged() = withContext(Dispatchers.IO) { quietly { exporter.value.clear() } }
+
+    private suspend fun finishBundle() {
+        withContext(NonCancellable) { quietly { store.update { it.copy(bundleStep = null) } } }
+        bundle.unlock()
+    }
+
     override suspend fun takeStoppedBundle(): BundleStep? {
-        val step = store.current().bundleStep
-        // 읽은 뒤에 봄. 먼저 보면 그 사이 시작한 만들기를 멈춘 것으로 앎
-        if (step == null || bundleBeingWritten) return null
-        store.update { it.copy(bundleStep = null) }
-        return step
+        // 지금 만드는 중이면 멈춘 것이 아님
+        if (!bundle.tryLock()) return null
+        return try {
+            // 저장했다고 적은 뒤 지우기 전에 꺼졌으면 표시 없이 파일만 남음
+            clearStaged()
+            store.current().bundleStep?.also { store.update { prefs -> prefs.copy(bundleStep = null) } }
+        } finally {
+            bundle.unlock()
+        }
     }
 }
 

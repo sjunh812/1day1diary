@@ -27,6 +27,7 @@ import org.sjhstudio.diary.core.testing.FakeRestoreRepository
 import org.sjhstudio.diary.core.ui.ResultNotice
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.file_failed_notice
+import org.sjhstudio.diary.feature.backup.resources.file_made
 import org.sjhstudio.diary.feature.backup.resources.file_saved_notice
 import org.sjhstudio.diary.feature.backup.resources.file_stopped_left_notice
 import org.sjhstudio.diary.feature.backup.resources.file_stopped_notice
@@ -65,6 +66,18 @@ class FileBackupNoticeUiTest {
         waitUntil(timeoutMillis = 5_000) { toast.current != null }
 
         assertEquals(runBlocking { getString(Res.string.file_saved_notice) }, toast.current?.message)
+    }
+
+    /** 아직 저장하지 않았으니 저장했다고 하지 않음 */
+    @Test
+    fun a_file_made_after_leaving_is_told_as_made() = runComposeUiTest {
+        val toast = DiaryToastState()
+        setContent { FileBackupNotice(toast, onResultScreen = false, quiet = false) {} }
+
+        writer.make("a.zip")
+        waitUntil(timeoutMillis = 5_000) { toast.current != null }
+
+        assertEquals(runBlocking { getString(Res.string.file_made) }, toast.current?.message)
     }
 
     @Test

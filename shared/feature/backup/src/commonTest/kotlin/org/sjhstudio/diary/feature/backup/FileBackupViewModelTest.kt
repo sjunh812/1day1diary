@@ -417,4 +417,179 @@ class FileBackupViewModelTest {
 
         assertEquals(FileBackupUi.WriteFailed(UnfinishedFile.NOT_STARTED), viewModel.state.value)
     }
+
+    /** 저장할 곳을 나중에 고르는 iPhone */
+    private suspend fun FileBackupViewModel.makeFile() {
+        make("a.zip")
+        waitUntil { state.value is FileBackupUi.Made }
+    }
+
+    @Test
+    fun a_file_made_first_is_saved_once_a_place_is_chosen() = runTest {
+        restore.bundle.bundleBytes = 5
+        val viewModel = viewModel()
+
+        viewModel.makeFile()
+        assertEquals("a.zip", (viewModel.state.value as FileBackupUi.Made).path)
+        // 저장 창에서 이름을 바꿀 수 있음
+        viewModel.placed("b.zip")
+        waitUntil { restore.bundle.stagedPlaced }
+
+        assertEquals(FileBackupUi.Saved("b.zip", 5), viewModel.state.value)
+        assertFalse(restore.bundle.stagedRemoved)
+    }
+
+    /** 닫은 저장 창이 화면을 다시 그릴 때마다 저절로 뜨면 안 됨 */
+    @Test
+    fun a_closed_picker_stays_closed_until_asked() = runTest {
+        val viewModel = viewModel()
+        viewModel.makeFile()
+        assertTrue((viewModel.state.value as FileBackupUi.Made).choosing)
+
+        viewModel.choosePlace(false)
+        assertFalse((viewModel.state.value as FileBackupUi.Made).choosing)
+
+        viewModel.choosePlace(true)
+        assertTrue((viewModel.state.value as FileBackupUi.Made).choosing)
+    }
+
+    /** 멈출지 묻는 사이 다 만들었어도 멈추면 지움. 저장하지 않은 파일을 알리지도 않음 */
+    @Test
+    fun stopping_just_after_the_file_is_made_removes_it() = runTest {
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        val viewModel = viewModel(restore, writer, store)
+        viewModel.makeFile()
+
+        viewModel.stop()
+        waitUntil { restore.bundle.stagedRemoved }
+
+        assertEquals(FileBackupUi.Idle, viewModel.state.value)
+        assertEquals(null, writer.news.arrival.value)
+    }
+
+    /** 앱 안의 파일을 지우지 않으면 다음 파일을 만들지 못함 */
+    @Test
+    fun stopping_right_after_the_last_byte_removes_a_file_made_first() = runTest {
+        val screen = ScreenThread()
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + screen))
+        val viewModel = viewModel(restore, writer, store)
+        screen.run { viewModel.make("a.zip") }
+        // 파일은 다 썼지만 결과를 받을 차례가 아직 오지 않음
+        withContext(Dispatchers.Default) { delay(100) }
+        assertTrue(viewModel.state.value is FileBackupUi.Writing)
+
+        screen.run { viewModel.stop() }
+        waitUntil {
+            screen.run {}
+            restore.bundle.stagedRemoved
+        }
+
+        assertEquals(FileBackupUi.Idle, viewModel.state.value)
+        assertEquals(null, writer.news.arrival.value)
+    }
+
+    /** 예상 크기를 세기 전에 눌러도 다 만든 화면에 일기 수가 나옴 */
+    @Test
+    fun the_estimate_is_counted_after_the_file_is_made() = runTest {
+        val expected = BundleEstimate(2, 3, 400)
+        val counted = CompletableDeferred<Unit>()
+        val repository = object : RestoreRepository by restore {
+            override suspend fun bundleEstimate(): BundleEstimate {
+                counted.await()
+                return expected
+            }
+        }
+        val viewModel = viewModel(repository)
+        viewModel.makeFile()
+
+        counted.complete(Unit)
+
+        waitUntil { viewModel.estimate.value == expected }
+    }
+
+    @Test
+    fun a_file_made_first_is_told_after_leaving() = runTest {
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        restore.bundle.holdWrite = true
+        val first = ViewModelStore()
+        viewModel(restore, writer, first).make("a.zip")
+        waitUntil { restore.bundle.writing }
+
+        first.clear()
+        restore.bundle.finishWrite()
+        waitUntil { writer.news.arrival.value?.result is FileBackupUi.Made }
+
+        assertTrue(viewModel(restore, writer, store).state.value is FileBackupUi.Made)
+    }
+
+    /** 돌아온 화면도 일기 수와 크기를 그대로 보임 */
+    @Test
+    fun coming_back_to_a_file_made_first_shows_the_same_estimate() = runTest {
+        val expected = BundleEstimate(2, 3, 400)
+        val repository = object : RestoreRepository by restore {
+            override suspend fun bundleEstimate() = expected
+        }
+        val writer = FileBackupWriter(repository, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        val first = ViewModelStore()
+        val before = viewModel(repository, writer, first)
+        waitUntil { before.estimate.value != null }
+        before.makeFile()
+
+        first.clear()
+
+        assertEquals(expected, viewModel(repository, writer, store).estimate.value)
+    }
+
+    /** 고르지 않고 화면을 떠나면 앱 안에 큰 파일을 남기지 않음 */
+    @Test
+    fun leaving_without_choosing_a_place_removes_the_file() = runTest {
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        viewModel(restore, writer, store).makeFile()
+        writer.news.see()
+
+        store.clear()
+        waitUntil { writer.state.value == FileBackupUi.Idle }
+        waitForWork()
+
+        assertTrue(restore.bundle.stagedRemoved)
+    }
+
+    /** 만들던 파일은 앱 안에 있어 사용자가 지울 것이 없음 */
+    @Test
+    fun a_file_that_fails_while_made_first_leaves_nothing_to_delete() = runTest {
+        restore.bundle.writeFailure = IOException("공간이 없다")
+        val viewModel = viewModel()
+
+        viewModel.make("a.zip")
+        waitUntil { viewModel.state.value is FileBackupUi.WriteFailed }
+
+        assertEquals(FileBackupUi.WriteFailed(UnfinishedFile.REMOVED), viewModel.state.value)
+        assertTrue(restore.bundle.stagedRemoved)
+    }
+
+    @Test
+    fun no_space_on_this_device_is_told_apart_from_the_chosen_place() = runTest {
+        restore.bundle.stagedRoom = 0
+        val viewModel = viewModel()
+
+        viewModel.make("a.zip")
+        waitUntil { viewModel.state.value is FileBackupUi.WriteFailed }
+
+        assertEquals(FileBackupUi.WriteFailed(UnfinishedFile.NO_SPACE), viewModel.state.value)
+    }
+
+    @Test
+    fun tapping_twice_makes_one_file() = runTest {
+        var made = 0
+        val repository = object : RestoreRepository by restore {
+            override fun stagedTarget(name: String) = restore.stagedTarget(name).also { made++ }
+        }
+        restore.bundle.holdWrite = true
+        val viewModel = viewModel(repository)
+
+        viewModel.make("a.zip")
+        viewModel.make("a.zip")
+
+        assertEquals(1, made)
+    }
 }

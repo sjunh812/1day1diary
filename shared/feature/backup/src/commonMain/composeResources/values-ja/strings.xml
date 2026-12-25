@@ -211,6 +211,7 @@
     <string name="file_body_empty">ファイルにする日記はまだありません。</string>
     <string name="file_place_title">好きな場所に保存できます</string>
     <string name="file_place_body">デバイスの保存先やほかのクラウドアプリから選べます。</string>
+    <string name="file_place_action">保存先を選ぶ</string>
     <string name="file_move_title">新しいデバイスへ自分で移します</string>
     <string name="file_move_body">パソコン経由でコピーするか、クラウドアプリで移します。写真が多いとサイズが大きくなり、メッセージアプリでは送りにくい場合があります。</string>
     <string name="file_trust_title">信頼できる場所にだけ置いてください</string>
@@ -219,7 +220,9 @@
     <string name="file_restore_body">バックアップファイルを選んで今の日記と統合します。</string>
     <string name="file_action">ファイルを作る</string>
     <string name="file_writing">ファイルを作っています</string>
+    <string name="file_made">バックアップファイルはまだ保存されていません</string>
     <string name="file_create_failed">ファイルを作成できませんでした。このデバイスの日記はそのままです。</string>
+    <string name="file_create_no_space">空き容量が足りません。空き容量を増やしてからもう一度お試しください。</string>
     <string name="file_create_no_room">保存先の空き容量が足りません。空き容量を増やすか、別の場所に保存してください。</string>
     <string name="file_write_failed">ファイルを最後まで書けませんでした。保存先のファイルを削除して作り直してください。このデバイスの日記はそのままです。</string>
     <string name="file_reading">ファイルを確認しています</string>
@@ -227,7 +230,7 @@
     <string name="file_stop_title">ファイルの作成を中止しますか？</string>
     <string name="file_stop_body">中止すると作成中のファイルは削除されます。このデバイスの日記はそのままです。</string>
     <string name="file_stop_action">中止</string>
-    <string name="file_stopped_notice">バックアップファイルを最後まで作成できませんでした。もう一度作成してください。</string>
+    <string name="file_stopped_notice">バックアップファイルを保存できませんでした。もう一度作成してください。</string>
     <string name="file_stopped_left_notice">バックアップファイルを最後まで作成できませんでした。保存先のファイルを削除して作り直してください。</string>
     <string name="file_saved_notice">バックアップファイルを保存しました</string>
     <string name="file_failed_notice">バックアップファイルを作成できませんでした</string>

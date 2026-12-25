@@ -133,7 +133,11 @@ internal class TestPhone(
         DeviceName {
             name
         },
-        files, media, work, BackupAppInfo("2.0.0", 37, "android"), { "README" }, { ManifestSettings() }, clock, { zone }
+        files, media, work, BackupAppInfo("2.0.0", 37, "android"),
+        FreeSpace {
+            freeBytes
+        },
+        { "README" }, { ManifestSettings() }, clock, { zone }
     )
 
     fun controller(

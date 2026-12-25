@@ -214,6 +214,7 @@
     <string name="file_body_empty">Du hast noch keine Einträge zum Speichern.</string>
     <string name="file_place_title">Speichere sie, wo du willst</string>
     <string name="file_place_body">Wähle den Gerätespeicher oder eine andere Cloud-App.</string>
+    <string name="file_place_action">Speicherort wählen</string>
     <string name="file_move_title">Bring sie selbst aufs neue Gerät</string>
     <string name="file_move_body">Kopiere sie über einen Computer oder eine Cloud-App. Mit vielen Fotos ist sie für Messenger evtl. zu groß.</string>
     <string name="file_trust_title">Bewahre sie sicher auf</string>
@@ -222,7 +223,9 @@
     <string name="file_restore_body">Wähle eine Backup-Datei und führe sie mit deinem Tagebuch zusammen.</string>
     <string name="file_action">Datei erstellen</string>
     <string name="file_writing">Datei wird erstellt</string>
+    <string name="file_made">Die Backup-Datei ist noch nicht gespeichert</string>
     <string name="file_create_failed">Die Datei konnte nicht erstellt werden. Deine Einträge bleiben erhalten.</string>
+    <string name="file_create_no_space">Nicht genug Speicherplatz. Gib etwas Speicher frei und versuch es erneut.</string>
     <string name="file_create_no_room">Am gewählten Speicherort ist nicht genug Platz. Gib etwas Speicher frei oder wähle einen anderen Ort.</string>
     <string name="file_write_failed">Die Datei wurde nicht fertig. Lösche sie am Speicherort und erstelle eine neue. Deine Einträge bleiben erhalten.</string>
     <string name="file_reading">Datei wird geprüft</string>
@@ -230,7 +233,7 @@
     <string name="file_stop_title">Erstellen der Datei abbrechen?</string>
     <string name="file_stop_body">Die unfertige Datei wird gelöscht. Deine Einträge bleiben erhalten.</string>
     <string name="file_stop_action">Stoppen</string>
-    <string name="file_stopped_notice">Die Backup-Datei wurde nicht fertig. Bitte erstelle sie erneut.</string>
+    <string name="file_stopped_notice">Die Backup-Datei wurde nicht gespeichert. Bitte erstelle sie erneut.</string>
     <string name="file_stopped_left_notice">Die Backup-Datei wurde nicht fertig. Lösche sie am Speicherort und erstelle eine neue.</string>
     <string name="file_saved_notice">Backup-Datei gespeichert</string>
     <string name="file_failed_notice">Backup-Datei konnte nicht erstellt werden</string>

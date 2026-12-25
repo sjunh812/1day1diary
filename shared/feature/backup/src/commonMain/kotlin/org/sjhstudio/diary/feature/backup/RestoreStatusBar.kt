@@ -48,6 +48,7 @@ import org.sjhstudio.diary.feature.backup.resources.backup_skip_busy
 import org.sjhstudio.diary.feature.backup.resources.backup_skip_empty
 import org.sjhstudio.diary.feature.backup.resources.backup_skip_not_checked
 import org.sjhstudio.diary.feature.backup.resources.file_failed_notice
+import org.sjhstudio.diary.feature.backup.resources.file_made
 import org.sjhstudio.diary.feature.backup.resources.file_saved_notice
 import org.sjhstudio.diary.feature.backup.resources.file_stopped_left_notice
 import org.sjhstudio.diary.feature.backup.resources.file_stopped_notice
@@ -106,6 +107,7 @@ fun RestoreResultNotice(toast: DiaryToastState, onResultScreen: Boolean, quiet: 
 @Composable
 fun FileBackupNotice(toast: DiaryToastState, onResultScreen: Boolean, quiet: Boolean, onOpen: () -> Unit) {
     val writer = koinInject<FileBackupWriter>()
+    val madeTitle = stringResource(Res.string.file_made)
     val savedTitle = stringResource(Res.string.file_saved_notice)
     val failedTitle = stringResource(Res.string.file_failed_notice)
     val action = stringResource(Res.string.restore_see_result)
@@ -113,13 +115,18 @@ fun FileBackupNotice(toast: DiaryToastState, onResultScreen: Boolean, quiet: Boo
     val scope = rememberCoroutineScope()
     val open by rememberUpdatedState(onOpen)
     ResultNotice(writer.news, onResultScreen, quiet) { result ->
-        val message = if (result is FileBackupUi.Saved) savedTitle else failedTitle
+        val message =
+            when (result) {
+                is FileBackupUi.Made -> madeTitle
+                is FileBackupUi.Saved -> savedTitle
+                else -> failedTitle
+            }
         scope.launch { if (toast.show(message, action) == DiaryToastResult.ActionPerformed) open() }
     }
 }
 
 /**
- * 파일을 만들다 앱이 꺼졌으면 다음에 앱을 열 때 한 번 알림
+ * 파일을 저장하기 전에 앱이 꺼졌으면 다음에 앱을 열 때 한 번 알림
  * 쓰다 만 파일이 남았으면 지우라고 함
  * 보기를 누르면 파일로 백업하기로 감
  * 일기를 쓰는 동안은 기다림([quiet])

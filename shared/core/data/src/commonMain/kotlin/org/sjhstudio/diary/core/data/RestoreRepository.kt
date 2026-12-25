@@ -29,12 +29,21 @@ interface BundleFiles {
     /** 파일로 만들면 담길 수와 어림 크기 */
     suspend fun bundleEstimate(): BundleEstimate
 
+    /** 앱 안에 [name]으로 먼저 만들 자리. 다 만들었으면 [stagedPlaced]나 [dropStaged]로 끝냄 */
+    fun stagedTarget(name: String): SaveTarget
+
+    /** 사용자가 고른 곳에 둔 뒤 부름. 내보냈다고 적고 앱 안의 파일을 지움 */
+    suspend fun stagedPlaced()
+
+    /** 앱 안에 다 만든 파일을 두지 않고 지움 */
+    suspend fun dropStaged()
+
     /** 일기와 사진을 zip 하나로 [target]에 스트리밍으로 씀 */
     suspend fun writeBundle(target: SaveTarget, onProgress: (done: Int, total: Int) -> Unit)
 
     /**
      * 앱이 꺼져 끝나지 못한 묶음 파일 만들기가 있으면 멈춘 곳을 한 번 돌려줌
-     * 없거나 지금 만드는 중이면 null
+     * 없거나 지금 만드는 중이면 null. 앱 안에 남은 파일은 멈춘 곳이 없어도 지움
      */
     suspend fun takeStoppedBundle(): BundleStep?
 

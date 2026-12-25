@@ -213,6 +213,7 @@
     <string name="file_body_empty">Vous n’avez encore aucune entrée à enregistrer.</string>
     <string name="file_place_title">Enregistrez-le où vous voulez</string>
     <string name="file_place_body">Choisissez le stockage de l’appareil ou une autre app cloud.</string>
+    <string name="file_place_action">Choisir l’emplacement</string>
     <string name="file_move_title">Transférez-le vous-même sur le nouvel appareil</string>
     <string name="file_move_body">Copiez-le via un ordinateur ou une app cloud. Avec beaucoup de photos, il peut être trop lourd pour les messageries.</string>
     <string name="file_trust_title">Gardez-le en lieu sûr</string>
@@ -221,7 +222,9 @@
     <string name="file_restore_body">Choisissez un fichier de sauvegarde et fusionnez-le avec votre journal.</string>
     <string name="file_action">Créer le fichier</string>
     <string name="file_writing">Création du fichier</string>
+    <string name="file_made">Le fichier de sauvegarde n’est pas encore enregistré</string>
     <string name="file_create_failed">Impossible de créer le fichier. Vos entrées restent intactes sur cet appareil.</string>
+    <string name="file_create_no_space">Espace de stockage insuffisant. Libérez de l’espace et réessayez.</string>
     <string name="file_create_no_room">Espace insuffisant à l’emplacement choisi. Libérez de l’espace ou choisissez un autre emplacement.</string>
     <string name="file_write_failed">Impossible de terminer le fichier. Supprimez-le de l’endroit où vous l’avez enregistré et créez-en un nouveau. Vos entrées restent intactes sur cet appareil.</string>
     <string name="file_reading">Vérification du fichier</string>
@@ -229,7 +232,7 @@
     <string name="file_stop_title">Arrêter la création du fichier ?</string>
     <string name="file_stop_body">Si vous arrêtez maintenant, le fichier inachevé sera supprimé. Vos entrées restent intactes sur cet appareil.</string>
     <string name="file_stop_action">Arrêter</string>
-    <string name="file_stopped_notice">Le fichier de sauvegarde n’a pas été terminé. Veuillez le recréer.</string>
+    <string name="file_stopped_notice">Le fichier de sauvegarde n’a pas été enregistré. Veuillez le recréer.</string>
     <string name="file_stopped_left_notice">Le fichier de sauvegarde n’a pas été terminé. Supprimez-le de l’endroit où vous l’avez enregistré et créez-en un nouveau.</string>
     <string name="file_saved_notice">Fichier de sauvegarde enregistré</string>
     <string name="file_failed_notice">Impossible de créer le fichier de sauvegarde</string>

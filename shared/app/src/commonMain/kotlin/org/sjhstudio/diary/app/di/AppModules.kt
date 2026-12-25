@@ -518,6 +518,7 @@ private val backupModule =
                             mediaDir = media,
                             workDir = work,
                             app = appInfo,
+                            freeSpace = freeSpace,
                             readme = { fileBackupReadme() },
                             settings = { bridge.current() }
                         )

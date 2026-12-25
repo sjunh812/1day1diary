@@ -212,6 +212,7 @@
     <string name="file_body_empty">還沒有可儲存的日記。</string>
     <string name="file_place_title">存在你想要的地方</string>
     <string name="file_place_body">可選擇裝置儲存空間或其他雲端 App。</string>
+    <string name="file_place_action">選擇儲存位置</string>
     <string name="file_move_title">自行移到新裝置</string>
     <string name="file_move_body">可透過電腦或雲端 App 複製。照片很多時，檔案可能太大，無法用通訊 App 傳送。</string>
     <string name="file_trust_title">存放在可信任的地方</string>
@@ -220,7 +221,9 @@
     <string name="file_restore_body">選擇備份檔案，與日記合併。</string>
     <string name="file_action">建立檔案</string>
     <string name="file_writing">正在建立檔案</string>
+    <string name="file_made">備份檔案尚未儲存</string>
     <string name="file_create_failed">無法建立檔案。這部裝置上的日記沒有變更。</string>
+    <string name="file_create_no_space">儲存空間不足。請釋放一些空間後再試一次。</string>
     <string name="file_create_no_room">儲存位置的空間不足。請釋放一些空間，或儲存到其他位置。</string>
     <string name="file_write_failed">無法完成檔案。請到儲存位置刪除檔案後重新建立。這部裝置上的日記沒有變更。</string>
     <string name="file_reading">正在檢查檔案</string>
@@ -228,7 +231,7 @@
     <string name="file_stop_title">要停止建立檔案嗎？</string>
     <string name="file_stop_body">現在停止的話，未完成的檔案會被刪除。這部裝置上的日記不會變更。</string>
     <string name="file_stop_action">停止</string>
-    <string name="file_stopped_notice">備份檔案沒有完成。請重新建立。</string>
+    <string name="file_stopped_notice">備份檔案未能儲存。請重新建立。</string>
     <string name="file_stopped_left_notice">備份檔案沒有完成。請到儲存位置刪除檔案後重新建立。</string>
     <string name="file_saved_notice">已儲存備份檔案</string>
     <string name="file_failed_notice">無法建立備份檔案</string>

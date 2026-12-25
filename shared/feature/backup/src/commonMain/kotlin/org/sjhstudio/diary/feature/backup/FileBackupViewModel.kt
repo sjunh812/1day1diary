@@ -16,7 +16,14 @@ import org.sjhstudio.diary.core.ui.launchSafely
 
 /** 파일로 백업하기 화면. 만들기는 화면을 떠나도 이어지게 [writer]가 맡음 */
 class FileBackupViewModel(private val restore: RestoreRepository, private val writer: FileBackupWriter) : ViewModel() {
-    private val _estimate = MutableStateFlow((writer.state.value as? FileBackupUi.Writing)?.estimate)
+    private val _estimate =
+        MutableStateFlow(
+            when (val now = writer.state.value) {
+                is FileBackupUi.Writing -> now.estimate
+                is FileBackupUi.Made -> now.estimate
+                else -> null
+            }
+        )
     val estimate: StateFlow<BundleEstimate?> = _estimate.asStateFlow()
 
     val state: StateFlow<FileBackupUi> = writer.state
@@ -24,13 +31,19 @@ class FileBackupViewModel(private val restore: RestoreRepository, private val wr
     init {
         // 만드는 동안에는 사진을 동시에 읽지 않게 예상 크기 계산을 멈춤
         viewModelScope.launchSafely {
-            state.map { it == FileBackupUi.Idle || it is FileBackupUi.WriteFailed }.distinctUntilChanged().collectLatest { asking ->
+            state.map { it !is FileBackupUi.Writing && it !is FileBackupUi.Saved }.distinctUntilChanged().collectLatest { asking ->
                 if (asking && _estimate.value == null) _estimate.value = orElseOnFailure(null) { restore.bundleEstimate() }
             }
         }
     }
 
     fun write(name: () -> String, target: SaveTarget) = writer.write(name, target, estimate.value)
+
+    fun make(name: String) = writer.make(name, estimate.value)
+
+    fun choosePlace(choosing: Boolean) = writer.choosePlace(choosing)
+
+    fun placed(name: String) = writer.placed(name)
 
     fun saveFailed() = writer.saveFailed()
 

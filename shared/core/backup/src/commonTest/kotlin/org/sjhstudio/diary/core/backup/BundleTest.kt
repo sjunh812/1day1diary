@@ -123,7 +123,7 @@ class BundleTest {
     private fun exporterA() = BundleExporter(
         phoneA, BackupStore(InMemoryDataStore(emptyPreferences())), DeviceName { "A" }, fs, dir / "a" / "media",
         dir / "a" / "backup",
-        BackupAppInfo("2.0.0", 37, "android"), { "README" }, { ManifestSettings() }
+        BackupAppInfo("2.0.0", 37, "android"), FreeSpace { Long.MAX_VALUE }, { "README" }, { ManifestSettings() }
     )
 
     private suspend fun exportFromA(): Path {
@@ -406,7 +406,7 @@ class BundleTest {
             BundleExporter(
                 phoneA, BackupStore(InMemoryDataStore(emptyPreferences())), DeviceName { "A" }, fs, dir / "a" / "media",
                 dir / "a" / "backup",
-                BackupAppInfo("2.0.0", 37, "android"), { "README" }, { ManifestSettings() }
+                BackupAppInfo("2.0.0", 37, "android"), FreeSpace { Long.MAX_VALUE }, { "README" }, { ManifestSettings() }
             )
 
         val estimate = exporter.estimate()

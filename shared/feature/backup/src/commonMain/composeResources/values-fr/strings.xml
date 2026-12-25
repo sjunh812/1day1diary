@@ -235,6 +235,7 @@
     <string name="file_stop_action">Arrêter</string>
     <string name="file_stopped_notice">Le fichier de sauvegarde n’a pas été enregistré. Veuillez le recréer.</string>
     <string name="file_stopped_left_notice">Le fichier de sauvegarde n’a pas été terminé. Supprimez-le de l’endroit où vous l’avez enregistré et créez-en un nouveau.</string>
+    <string name="file_stopped_placing_notice">Impossible de vérifier si le fichier de sauvegarde a été enregistré. Si vous ne le trouvez pas, veuillez le recréer.</string>
     <string name="file_saved_notice">Fichier de sauvegarde enregistré</string>
     <string name="file_failed_notice">Impossible de créer le fichier de sauvegarde</string>
     <string name="file_read_failed">Ce n’est pas un fichier de sauvegarde, ou une partie est endommagée. Rien n’a changé sur cet appareil.</string>

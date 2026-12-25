@@ -444,7 +444,7 @@ class FileBackupViewModelTest {
         viewModel.makeFile()
         assertEquals("a.zip", (viewModel.state.value as FileBackupUi.Made).path)
         // 저장 창에서 이름을 바꿀 수 있음
-        viewModel.placed("b.zip")
+        viewModel.place { "b.zip" }
         waitUntil { restore.bundle.stagedPlaced }
 
         assertEquals(FileBackupUi.Saved("b.zip", 5), viewModel.state.value)
@@ -458,10 +458,10 @@ class FileBackupViewModelTest {
         viewModel.makeFile()
         assertTrue((viewModel.state.value as FileBackupUi.Made).choosing)
 
-        viewModel.choosePlace(false)
+        viewModel.place { null }
         assertFalse((viewModel.state.value as FileBackupUi.Made).choosing)
 
-        viewModel.choosePlace(true)
+        viewModel.choosePlace()
         assertTrue((viewModel.state.value as FileBackupUi.Made).choosing)
     }
 

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.model.BundleEstimate
+import org.sjhstudio.diary.core.model.BundleStep
 import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.model.quietly
@@ -97,14 +98,23 @@ class FileBackupWriter(private val restore: RestoreRepository, private val badge
         start(target, estimate) { finish(FileBackupUi.Made(target.stagedPath.orEmpty(), target.written, estimate)) }
     }
 
-    /** 저장 창을 띄우거나([choosing]) 닫음 */
-    fun choosePlace(choosing: Boolean) = _state.update { if (it is FileBackupUi.Made) it.copy(choosing = choosing) else it }
+    /** 닫은 저장 창을 다시 띄움 */
+    fun choosePlace() = _state.update { if (it is FileBackupUi.Made) it.copy(choosing = true) else it }
 
-    /** 다 만든 파일을 사용자가 고른 곳에 [name]으로 둔 뒤 부름 */
-    fun placed(name: String) {
+    /** 다 만든 파일을 저장 창([pick])에서 고른 곳에 둠. [pick]은 둔 이름을 돌려주고, 고르지 않으면 null */
+    suspend fun place(pick: suspend (path: String) -> String?) {
         val made = _state.value as? FileBackupUi.Made ?: return
-        finish(FileBackupUi.Saved(name, made.bytes))
+        // 창이 뜬 채 앱이 꺼지면 다음에 저장했는지 확인해달라고 알림
+        quietly { restore.markBundle(BundleStep.PLACING) }
+        val name = pick(made.path)
+        if (name == null) {
+            quietly { restore.markBundle(BundleStep.PREPARING) }
+            return _state.update { if (it is FileBackupUi.Made) it.copy(choosing = false) else it }
+        }
         scope.launchSafely {
+            // 저장했다고 보인 뒤 앱이 꺼져도 다음에 되묻지 않게 먼저 적음
+            quietly { restore.markBundle(null) }
+            finish(FileBackupUi.Saved(name, made.bytes))
             quietly { restore.stagedPlaced() }
             badges.used(Badge.FIRST_BACKUP)
         }

@@ -23,10 +23,9 @@ internal actual fun rememberMakeFile(viewModel: FileBackupViewModel, made: FileB
         if (made?.choosing != true) return@LaunchedEffect
         // 앱 밖에서 다 만들었으면 돌아온 뒤에 엶. 그 전에 열면 잠금 화면 위에 뜸
         lifecycle.withResumed { }
-        val name = controller.choosePlace(made.path)
-        if (name == null) viewModel.choosePlace(false) else viewModel.placed(name)
+        viewModel.place { path -> controller.choosePlace(path) }
     }
-    return { name -> if (made == null) viewModel.make("$name.zip") else viewModel.choosePlace(true) }
+    return { name -> if (made == null) viewModel.make("$name.zip") else viewModel.choosePlace() }
 }
 
 /**

@@ -41,9 +41,9 @@ class FileBackupViewModel(private val restore: RestoreRepository, private val wr
 
     fun make(name: String) = writer.make(name, estimate.value)
 
-    fun choosePlace(choosing: Boolean) = writer.choosePlace(choosing)
+    fun choosePlace() = writer.choosePlace()
 
-    fun placed(name: String) = writer.placed(name)
+    suspend fun place(pick: suspend (path: String) -> String?) = writer.place(pick)
 
     fun saveFailed() = writer.saveFailed()
 

@@ -52,6 +52,7 @@ import org.sjhstudio.diary.feature.backup.resources.file_made
 import org.sjhstudio.diary.feature.backup.resources.file_saved_notice
 import org.sjhstudio.diary.feature.backup.resources.file_stopped_left_notice
 import org.sjhstudio.diary.feature.backup.resources.file_stopped_notice
+import org.sjhstudio.diary.feature.backup.resources.file_stopped_placing_notice
 import org.sjhstudio.diary.feature.backup.resources.restore_note_pending
 import org.sjhstudio.diary.feature.backup.resources.restore_note_pending_body
 import org.sjhstudio.diary.feature.backup.resources.restore_note_pending_space_body
@@ -145,6 +146,7 @@ fun BundleStoppedNotice(toast: DiaryToastState, quiet: Boolean, onOpen: () -> Un
                 when (step) {
                     BundleStep.PREPARING -> Res.string.file_stopped_notice
                     BundleStep.WRITING -> Res.string.file_stopped_left_notice
+                    BundleStep.PLACING -> Res.string.file_stopped_placing_notice
                 }
             val action = getString(Res.string.restore_see_result)
             scope.launch { if (toast.show(getString(message), action) == DiaryToastResult.ActionPerformed) open() }

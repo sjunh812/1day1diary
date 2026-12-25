@@ -235,6 +235,7 @@
     <string name="file_stop_action">Parar</string>
     <string name="file_stopped_notice">O arquivo de backup não foi salvo. Crie-o novamente.</string>
     <string name="file_stopped_left_notice">O arquivo de backup não foi concluído. Exclua-o do local onde você salvou e crie um novo.</string>
+    <string name="file_stopped_placing_notice">Não foi possível confirmar se o arquivo de backup foi salvo. Se não o encontrar, crie-o novamente.</string>
     <string name="file_saved_notice">Arquivo de backup salvo</string>
     <string name="file_failed_notice">Não foi possível criar o arquivo de backup</string>
     <string name="file_read_failed">Este não é um arquivo de backup, ou parte dele está danificada. Nada mudou neste dispositivo.</string>

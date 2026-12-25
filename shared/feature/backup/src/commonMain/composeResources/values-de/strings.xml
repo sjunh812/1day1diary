@@ -236,6 +236,7 @@
     <string name="file_stop_action">Stoppen</string>
     <string name="file_stopped_notice">Die Backup-Datei wurde nicht gespeichert. Bitte erstelle sie erneut.</string>
     <string name="file_stopped_left_notice">Die Backup-Datei wurde nicht fertig. Lösche sie am Speicherort und erstelle eine neue.</string>
+    <string name="file_stopped_placing_notice">Es ließ sich nicht prüfen, ob die Backup-Datei gespeichert wurde. Falls du sie nicht findest, erstelle sie erneut.</string>
     <string name="file_saved_notice">Backup-Datei gespeichert</string>
     <string name="file_failed_notice">Backup-Datei konnte nicht erstellt werden</string>
     <string name="file_read_failed">Das ist keine Backup-Datei oder ein Teil ist beschädigt. Auf diesem Gerät hat sich nichts geändert.</string>

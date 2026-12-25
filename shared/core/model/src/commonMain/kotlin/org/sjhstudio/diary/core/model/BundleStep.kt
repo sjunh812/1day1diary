@@ -6,7 +6,10 @@ enum class BundleStep {
     PREPARING,
 
     /** 고른 자리에 쓰는 중. 이때 앱이 꺼지면 쓰다 만 파일이 남음 */
-    WRITING;
+    WRITING,
+
+    /** 앱 안에 다 만들고 저장 창을 띄움. 이때 앱이 꺼지면 저장했는지 알 수 없음 */
+    PLACING;
 
     companion object {
         fun fromName(name: String?): BundleStep? = entries.firstOrNull { it.name == name }

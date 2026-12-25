@@ -233,6 +233,7 @@
     <string name="file_stop_action">中止</string>
     <string name="file_stopped_notice">バックアップファイルを保存できませんでした。もう一度作成してください。</string>
     <string name="file_stopped_left_notice">バックアップファイルを最後まで作成できませんでした。保存先のファイルを削除して作り直してください。</string>
+    <string name="file_stopped_placing_notice">バックアップファイルを保存できたか確認できませんでした。保存先にファイルがない場合は、もう一度作成してください。</string>
     <string name="file_saved_notice">バックアップファイルを保存しました</string>
     <string name="file_failed_notice">バックアップファイルを作成できませんでした</string>
     <string name="file_read_failed">バックアップファイルではないか、一部が壊れています。このデバイスの日記はそのままです。</string>

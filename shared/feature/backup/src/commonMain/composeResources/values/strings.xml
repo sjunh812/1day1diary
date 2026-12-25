@@ -236,6 +236,7 @@
     <string name="file_stop_action">Stop</string>
     <string name="file_stopped_notice">Your backup file wasn't saved. Please create it again.</string>
     <string name="file_stopped_left_notice">The backup file wasn't finished. Delete it from where you saved it and create a new one.</string>
+    <string name="file_stopped_placing_notice">Couldn't confirm that your backup file was saved. If you can't find it, please create it again.</string>
     <string name="file_saved_notice">Backup file saved</string>
     <string name="file_failed_notice">Couldn't create the backup file</string>
     <string name="file_read_failed">This isn't a backup file, or part of it is damaged. Nothing on this device changed.</string>

@@ -12,10 +12,12 @@ import kotlinx.coroutines.test.runTest
 import okio.FileSystem
 import okio.IOException
 import okio.Path
+import okio.Path.Companion.toPath
 import okio.SYSTEM
+import org.sjhstudio.diary.core.model.BundleStep
 import org.sjhstudio.diary.core.testing.FakeDrive
 
-/** 파일로 백업하기에서 고른 자리. 이미 있는 백업은 그대로 둠 */
+/** 파일로 백업하기에서 고른 자리. 이미 있는 백업과 저장 창이 뜬 채 꺼진 앱 */
 class BundlePlaceTest {
     private val fs = FileSystem.SYSTEM
     private lateinit var dir: Path
@@ -63,5 +65,21 @@ class BundlePlaceTest {
 
         assertTrue(target.saved)
         assertEquals(target.written, fs.metadata(fresh).size)
+    }
+
+    /** 저장 창이 뜬 채 꺼졌으면 저장했는지 모른다고 한 번 알리고, 앱 안의 파일은 지움 */
+    @Test
+    fun an_app_closed_with_the_picker_open_asks_to_check_once() = runTest {
+        a.write("one")
+        val controller = a.controller(backgroundScope)
+        val target = controller.stagedTarget("a.zip")
+        controller.saveBundle(target) { _, _ -> }
+        controller.markBundle(BundleStep.PLACING)
+        val next = a.controller(backgroundScope)
+
+        assertEquals(BundleStep.PLACING, next.takeStoppedBundle())
+
+        assertNull(next.takeStoppedBundle())
+        assertFalse(fs.exists(target.stagedPath!!.toPath()))
     }
 }

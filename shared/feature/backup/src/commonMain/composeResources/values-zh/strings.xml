@@ -234,6 +234,7 @@
     <string name="file_stop_action">停止</string>
     <string name="file_stopped_notice">備份檔案未能儲存。請重新建立。</string>
     <string name="file_stopped_left_notice">備份檔案沒有完成。請到儲存位置刪除檔案後重新建立。</string>
+    <string name="file_stopped_placing_notice">無法確認備份檔案是否已儲存。如果儲存位置沒有檔案，請重新建立。</string>
     <string name="file_saved_notice">已儲存備份檔案</string>
     <string name="file_failed_notice">無法建立備份檔案</string>
     <string name="file_read_failed">這不是備份檔案，或有部分已損壞。這部裝置上的內容都沒有變更。</string>

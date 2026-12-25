@@ -31,6 +31,7 @@ import org.sjhstudio.diary.feature.backup.resources.file_made
 import org.sjhstudio.diary.feature.backup.resources.file_saved_notice
 import org.sjhstudio.diary.feature.backup.resources.file_stopped_left_notice
 import org.sjhstudio.diary.feature.backup.resources.file_stopped_notice
+import org.sjhstudio.diary.feature.backup.resources.file_stopped_placing_notice
 
 /** 파일을 만드는 동안 다른 화면으로 가도 끝난 결과를 앎 */
 @OptIn(ExperimentalTestApi::class)
@@ -105,12 +106,13 @@ class FileBackupNoticeUiTest {
         assertNull(toast.current)
     }
 
-    /** 쓰다 만 파일이 남았을 때만 지우라고 함. 열기 전이면 덮어쓰려던 예전 백업이 그대로 있음 */
+    /** 쓰다 만 파일이 남았을 때만 지우라고 하고, 저장 창이 뜬 채 꺼졌으면 저장했는지 보라고 함 */
     @Test
     fun only_a_file_cut_while_writing_is_told_to_be_deleted() {
         val messages = mapOf(
             BundleStep.PREPARING to Res.string.file_stopped_notice,
-            BundleStep.WRITING to Res.string.file_stopped_left_notice
+            BundleStep.WRITING to Res.string.file_stopped_left_notice,
+            BundleStep.PLACING to Res.string.file_stopped_placing_notice
         )
         for ((step, message) in messages) {
             restore.bundle.stoppedBundle = step

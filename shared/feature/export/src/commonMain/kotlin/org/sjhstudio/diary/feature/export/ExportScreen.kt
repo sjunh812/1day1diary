@@ -80,6 +80,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryValueRow
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.ProvideTopBarBack
 import org.sjhstudio.diary.core.designsystem.component.diaryPageDateColor
 import org.sjhstudio.diary.core.designsystem.component.diaryToastBottom
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -748,7 +749,15 @@ fun ExportDoneScreen(
     modifier: Modifier = Modifier
 ) {
     val file = done.file
-    DiaryPageScaffold(bar = { DiaryTopBar(stringResource(Res.string.export_top), onBack = onBack) }, modifier = modifier) { top ->
+    DiaryPageScaffold(
+        bar = {
+            // 뒤로 가면 고르기로 돌아감
+            ProvideTopBarBack(moved = true) {
+                DiaryTopBar(stringResource(Res.string.export_top), onBack = onBack)
+            }
+        },
+        modifier = modifier
+    ) { top ->
         Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxSize()) {
             DiaryActionScroll(
                 bottom = {

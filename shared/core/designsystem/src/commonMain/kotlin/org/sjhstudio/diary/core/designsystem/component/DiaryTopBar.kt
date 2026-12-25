@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -27,6 +28,12 @@ import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
  * 왼쪽 목록이 옆에 있어 돌아갈 곳이 없으니 뒤로 단추를 두지 않음
  */
 val LocalTopBarBackHidden = compositionLocalOf { false }
+
+/** 화면 안에서 단계를 옮겼으면([moved]) 돌아갈 곳이 있으니 두 칸의 오른쪽에서도 뒤로 단추를 둠 */
+@Composable
+fun ProvideTopBarBack(moved: Boolean, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalTopBarBackHidden provides (LocalTopBarBackHidden.current && !moved), content = content)
+}
 
 /** 상단 바 오른쪽 글자 동작(저장 같은). 채운 버튼이 아니라 글자 버튼 */
 class DiaryTopBarAction(val label: String, val enabled: Boolean = true, val danger: Boolean = false, val onClick: () -> Unit)

@@ -33,6 +33,7 @@ import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.export.ExportFormat
@@ -349,6 +350,23 @@ class ExportScreenUiTest {
         onNodeWithText(saved).assertIsNotEnabled()
         onNodeWithText(share).performClick()
         assertEquals(1, shares)
+    }
+
+    /** 두 칸 오른쪽에서는 첫 화면의 뒤로 단추를 숨기지만, 완료에서 고르기로 돌아가는 단추는 남김 */
+    @Test
+    fun done_goes_back_to_choosing_beside_the_list() = runComposeUiTest {
+        var backs = 0
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalTopBarBackHidden provides true) {
+                    val done = ExportStage.Done(ExportProgress.Done("/s/a.pdf", "a.pdf", ExportFormat.PDF, 3))
+                    ExportDoneScreen(done, busy = false, onSave = {}, onShare = {}, onBack = { backs++ })
+                }
+            }
+        }
+
+        onNode(keyIsDefined(SemanticsProperties.ContentDescription) and hasClickAction()).performClick()
+        assertEquals(1, backs)
     }
 
     @Test

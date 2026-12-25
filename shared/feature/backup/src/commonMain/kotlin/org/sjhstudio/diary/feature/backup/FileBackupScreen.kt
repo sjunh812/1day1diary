@@ -42,6 +42,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryProgressBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryResultHeader
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.ProvideTopBarBack
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -140,7 +141,16 @@ fun FileBackupScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    DiaryPageScaffold(bar = { DiaryTopBar(stringResource(Res.string.file_top), onBack = onBack) }, modifier = modifier) { top ->
+    // 만들기 시작한 뒤에는 멈추거나 나갈 단추가 있어야 함
+    val started = state !is FileBackupUi.Idle && state !is FileBackupUi.WriteFailed
+    DiaryPageScaffold(
+        bar = {
+            ProvideTopBarBack(moved = started) {
+                DiaryTopBar(stringResource(Res.string.file_top), onBack = onBack)
+            }
+        },
+        modifier = modifier
+    ) { top ->
         Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxSize()) {
             when (state) {
                 is FileBackupUi.Saved -> Saved(state, top, onDone)

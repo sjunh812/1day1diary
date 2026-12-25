@@ -1,7 +1,6 @@
 package org.sjhstudio.diary.feature.lock
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,7 +12,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
-import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
+import org.sjhstudio.diary.core.designsystem.component.ProvideTopBarBack
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryPinDotsState
 import org.sjhstudio.diary.feature.lock.resources.Res
 import org.sjhstudio.diary.feature.lock.resources.lock_confirm_title
@@ -83,9 +82,7 @@ fun LockSettingsRoute(onBack: () -> Unit) {
         }
     }
 
-    // 비밀번호 확인·새 비밀번호 단계는 이 화면 안의 이동이라 두 칸 오른쪽에서도 뒤로 단추를 둠
-    val hideBack = LocalTopBarBackHidden.current && step == SettingsStep.Main
-    CompositionLocalProvider(LocalTopBarBackHidden provides hideBack) {
+    ProvideTopBarBack(moved = step != SettingsStep.Main) {
         when (step) {
             SettingsStep.Main ->
                 LockSettingsScreen(

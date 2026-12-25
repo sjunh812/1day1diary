@@ -73,7 +73,7 @@ final class GlassFlow: DeviceTestCase {
         sleep(1)
         scroll(); scroll()
         during(0.0..<1.2, "push") {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.18)).tap()
+            tapEntry()
         }
         sleep(2); shot("detail")
         during(0.0..<4.0, "swipe") {
@@ -182,7 +182,7 @@ final class GlassFlow: DeviceTestCase {
         scroll(); sleep(1); shot("s02-home-scroll\(tail)")
         tapIfExists("검색", timeout: 3); sleep(2); shot("s03-search\(tail)")
         back()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.18)).tap()
+        tapEntry()
         sleep(2); shot("s04-detail\(tail)")
         scroll(); sleep(1); shot("s05-detail-scroll\(tail)")
         back()
@@ -196,6 +196,12 @@ final class GlassFlow: DeviceTestCase {
         // 쓰던 글이 있으면 시트가 떠 되돌아갈 수 없어 맨 뒤에 둠
         back(); tapContains("달력"); sleep(1)
         tapIfExists("일기 쓰기", timeout: 3); sleep(3); shot("s13-write\(tail)")
+    }
+
+    /** 목록 가운데의 일기를 누름. 두 칸에서는 목록이 왼쪽 위에 있음 */
+    private func tapEntry() {
+        let spot = app.frame.width >= 840 ? CGVector(dx: 0.25, dy: 0.13) : CGVector(dx: 0.4, dy: 0.4)
+        app.coordinate(withNormalizedOffset: spot).tap()
     }
 
     private func back() {

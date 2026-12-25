@@ -22,6 +22,11 @@ final class FeatureFlow: DeviceTestCase {
         tapIfExists("새로 쓰기", timeout: 2)
     }
 
+    /** 상세에서 목록으로. 두 칸에서는 목록이 옆에 있어 뒤로 단추가 없음 */
+    func leaveDetail() {
+        tapIfExists("뒤로 가기", timeout: 3)
+    }
+
     func typeBody(_ text: String) {
         let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
         if field.waitForExistence(timeout: 5) {
@@ -71,7 +76,7 @@ final class FeatureFlow: DeviceTestCase {
         shot("detail-after-save")
         tapIfExists("즐겨찾기 추가")
         shot("detail-favorited")
-        tap("뒤로 가기")
+        leaveDetail()
         sleep(1)
         shot("home-after-first-save")
 
@@ -102,7 +107,7 @@ final class FeatureFlow: DeviceTestCase {
             tapIfExists("수정한 내용 버리기")
             sleep(1)
             shot("after-discard")
-            tap("뒤로 가기")
+            leaveDetail()
             // 오늘 광고는 이미 봐서 두 번째 저장에도 뜨지 않았어야 함
             sleep(3)
             shot("home-two-entries-no-second-ad")
@@ -501,7 +506,7 @@ final class FeatureFlow: DeviceTestCase {
             shot("photo-viewer")
             tapIfExists("닫기", timeout: 3)
         }
-        tap("뒤로 가기")
+        leaveDetail()
         sleep(2)
         shot("home-with-photo")
     }
@@ -562,7 +567,7 @@ final class FeatureFlow: DeviceTestCase {
             tapContains("Tips line one")
             sleep(1)
             shot("tips-open-\(i)")
-            tap("뒤로 가기")
+            leaveDetail()
             sleep(1)
         }
         shot("tips-after-three-opens")

@@ -102,14 +102,19 @@ final class HangulStyleFlow: DeviceTestCase {
         pick("붙여넣기")
         type("ㄱㅏ")
         XCTAssertEqual(written(field), "하루가")
-        XCTAssertFalse(element("붙여넣기").exists)
+        XCTAssertFalse(menuItem("붙여넣기").exists)
         shot("menu-closed")
     }
 
     private func pick(_ item: String) {
-        tap(item)
-        XCTAssertTrue(element(item).waitForNonExistence(timeout: 3), "메뉴가 남음: \(item)")
+        let target = menuItem(item)
+        XCTAssertTrue(target.waitForExistence(timeout: 10), "못 찾음: \(item)")
+        target.tap()
+        XCTAssertTrue(target.waitForNonExistence(timeout: 3), "메뉴가 남음: \(item)")
     }
+
+    // 아이패드 키보드에도 [붙여넣기]가 있어 편집 메뉴만 봄
+    private func menuItem(_ item: String) -> XCUIElement { app.menuItems[item].firstMatch }
 
     /** 쓰던 일기는 그대로 두고 빈 본문을 엶. 시험 글은 끝나면 비워 남기지 않음 */
     private func openEmptyEditor() throws -> XCUIElement? {

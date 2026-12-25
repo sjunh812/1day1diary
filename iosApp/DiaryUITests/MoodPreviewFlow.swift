@@ -25,7 +25,7 @@ final class MoodPreviewFlow: DeviceTestCase {
         XCTAssertTrue(element("사용 중").waitForExistence(timeout: 5))
         shot("current")
         tap("닫기")
-        tap("클레이 얼굴")
+        tap("클레이 얼굴, Plus")
         XCTAssertTrue(element("Plus 알아보기").waitForExistence(timeout: 5))
         shot("locked")
         tap("닫기")

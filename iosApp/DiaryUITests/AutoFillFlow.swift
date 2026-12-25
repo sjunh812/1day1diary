@@ -8,6 +8,7 @@ final class AutoFillFlow: DeviceTestCase {
     func testAutoFillScreens() {
         app.launch()
         sleep(2)
+        closeBadgeIntroIfShown()
 
         tap("설정")
         sleep(1)
@@ -20,6 +21,7 @@ final class AutoFillFlow: DeviceTestCase {
         tap("홈")
         sleep(1)
         tap("일기 쓰기")
+        tapIfExists("새로 쓰기", timeout: 4)
         // 자동 입력이 켜져 있으면 받을 때까지 기다림
         sleep(5)
         shot("write")

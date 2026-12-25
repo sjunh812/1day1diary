@@ -66,6 +66,8 @@ final class ListPasteFlow: DeviceTestCase {
         sleep(1)
         closeAd()
         closeBadgeIfShown()
+        // App Store 별점 창
+        tapIfExists("지금 안 함", timeout: 4)
         shot("detail-saved")
 
         // 손대지 않고 닫으면 묻지 않음

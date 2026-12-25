@@ -39,13 +39,16 @@ sealed interface FileBackupUi {
 
 /** 끝까지 만들지 못한 파일의 뒤 */
 enum class UnfinishedFile {
-    /** 쓰기 전에 실패함. 덮어쓰려던 예전 파일은 그대로임 */
+    /** 쓰기 전에 실패함 */
     NOT_STARTED,
+
+    /** 이미 내용이 있는 파일을 골라 쓰지 않음. 그 파일은 그대로임 */
+    OCCUPIED,
 
     /** 이 기기에 공간이 모자라 만들지 않음 */
     NO_SPACE,
 
-    /** 고른 곳에 공간이 모자라 쓰지 않음. 예전 파일은 [NOT_STARTED]와 같음 */
+    /** 고른 곳에 공간이 모자라 쓰지 않음 */
     NO_ROOM,
     REMOVED,
 
@@ -122,6 +125,7 @@ class FileBackupWriter(private val restore: RestoreRepository, private val badge
     private fun unfinished(target: SaveTarget) = when {
         target.left -> UnfinishedFile.LEFT
         target.opened -> UnfinishedFile.REMOVED
+        target.occupied -> UnfinishedFile.OCCUPIED
         target.noRoom -> if (target.staged) UnfinishedFile.NO_SPACE else UnfinishedFile.NO_ROOM
         else -> UnfinishedFile.NOT_STARTED
     }

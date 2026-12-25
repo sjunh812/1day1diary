@@ -53,7 +53,7 @@ class FakeBundleFiles : BundleFiles {
     /** 앱 안에 만들 파일이 쓸 수 있는 크기 */
     var stagedRoom: Long? = null
 
-    override fun stagedTarget(name: String) = SaveTarget({ Buffer() }, { false }, { stagedRemoved = true }, { stagedRoom }, name)
+    override fun stagedTarget(name: String) = SaveTarget({ Buffer() }, { true }, { stagedRemoved = true }, { stagedRoom }, name)
 
     override suspend fun stagedPlaced() {
         stagedPlaced = true
@@ -65,6 +65,7 @@ class FakeBundleFiles : BundleFiles {
 
     override suspend fun writeBundle(target: SaveTarget, onProgress: (done: Int, total: Int) -> Unit) {
         prepareFailure?.let { throw it }
+        target.requireEmpty()
         target.requireRoom(bundleBytes.toLong())
         target.write { sink ->
             sink.write(ByteArray(bundleBytes))

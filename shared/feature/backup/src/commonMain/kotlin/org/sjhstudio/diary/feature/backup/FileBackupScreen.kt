@@ -62,6 +62,7 @@ import org.sjhstudio.diary.feature.backup.resources.file_body_entries
 import org.sjhstudio.diary.feature.backup.resources.file_create_failed
 import org.sjhstudio.diary.feature.backup.resources.file_create_no_room
 import org.sjhstudio.diary.feature.backup.resources.file_create_no_space
+import org.sjhstudio.diary.feature.backup.resources.file_create_occupied
 import org.sjhstudio.diary.feature.backup.resources.file_done
 import org.sjhstudio.diary.feature.backup.resources.file_made
 import org.sjhstudio.diary.feature.backup.resources.file_move_body
@@ -259,6 +260,7 @@ internal fun readFailedText(failed: FileRestoreUi.Failed): String = when (failed
 
 private fun UnfinishedFile.message(): StringResource = when (this) {
     UnfinishedFile.NOT_STARTED -> Res.string.file_create_failed
+    UnfinishedFile.OCCUPIED -> Res.string.file_create_occupied
     UnfinishedFile.NO_SPACE -> Res.string.file_create_no_space
     UnfinishedFile.NO_ROOM -> Res.string.file_create_no_room
     UnfinishedFile.REMOVED -> Res.string.file_write_failed_removed

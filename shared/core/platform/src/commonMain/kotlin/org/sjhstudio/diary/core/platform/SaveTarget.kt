@@ -32,6 +32,10 @@ class SaveTarget(
     var noRoom = false
         private set
 
+    /** 이미 내용이 있는 파일이라 열지 않음 */
+    var occupied = false
+        private set
+
     /** 비우고 새로 쓰기 시작함 */
     var opened = false
         private set
@@ -55,6 +59,16 @@ class SaveTarget(
     /** 쓰다 만 파일을 지우지 못함. 사용자가 지워야 함 */
     var left = false
         private set
+
+    /**
+     * 하나뿐일 수 있는 파일을 덮어쓰지 않으려면 열기 전에 부름
+     * 열면 옛 파일이 비워져, 쓰다 멈추거나 앱이 꺼지면 옛것도 새것도 남지 않음
+     * 저장 앱이 알려주지 않으면 저장 창이 방금 만든 파일로 봄
+     */
+    suspend fun requireEmpty() {
+        occupied = !orElseOnFailure(true) { isEmpty() }
+        if (occupied) throw IOException("이미 내용이 있는 파일")
+    }
 
     /** 열기 전에 부름. 열면 옛 파일이 비워져, 쓰다 공간이 모자라면 옛것도 새것도 남지 않음 */
     suspend fun requireRoom(bytes: Long) {

@@ -34,7 +34,7 @@ import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.platform.SaveTarget
 import org.sjhstudio.diary.core.testing.FakeDrive
 
-/** 파일로 백업하기. 쓰다 만 파일과 덮어쓰려던 예전 백업의 뒤 */
+/** 파일로 백업하기. 끝까지 쓰지 못한 파일의 뒤 */
 class WriteBundleTest {
     private val fs = FileSystem.SYSTEM
     private lateinit var dir: Path
@@ -124,7 +124,7 @@ class WriteBundleTest {
         assertNull(controller.takeStoppedBundle())
     }
 
-    /** 글은 담기지만 사진까지는 담기지 않는 자리. 덮어쓰려던 예전 백업을 비우지 않고 끝냄 */
+    /** 글은 담기지만 사진까지는 담기지 않는 자리. 쓰다 멈추지 않고 열기 전에 끝냄 */
     @Test
     fun a_file_that_will_not_fit_is_not_opened() = runTest {
         a.write("one")
@@ -133,7 +133,7 @@ class WriteBundleTest {
         val estimate = a.exporter().estimate().bytes
         val steps = mutableListOf<BundleStep?>()
         val target =
-            SaveTarget({ error("열지 않음") }, { false }, { error("지우지 않음") }, {
+            SaveTarget({ error("열지 않음") }, { true }, {}, {
                 steps += a.store.current().bundleStep
                 // 여유 4MB에서 100바이트가 모자람
                 estimate + 4 * 1024 * 1024 - 100

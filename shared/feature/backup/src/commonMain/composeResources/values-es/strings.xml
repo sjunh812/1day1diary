@@ -226,6 +226,7 @@
     <string name="file_create_failed">No se pudo crear el archivo. Tus entradas siguen intactas en este dispositivo.</string>
     <string name="file_create_no_space">No hay suficiente espacio. Libera algo de espacio y vuelve a intentarlo.</string>
     <string name="file_create_no_room">No hay suficiente espacio en la ubicación elegida. Libera algo de espacio o elige otra ubicación.</string>
+    <string name="file_create_occupied">Ese archivo ya existe y no se sobrescribió. Guarda la copia con otro nombre.</string>
     <string name="file_write_failed">No se pudo terminar el archivo. Elimínalo del lugar donde lo guardaste y crea uno nuevo. Tus entradas siguen intactas en este dispositivo.</string>
     <string name="file_reading">Revisando el archivo</string>
     <string name="file_write_failed_removed">No se pudo terminar el archivo, así que lo quitamos. Tus entradas siguen intactas en este dispositivo.</string>

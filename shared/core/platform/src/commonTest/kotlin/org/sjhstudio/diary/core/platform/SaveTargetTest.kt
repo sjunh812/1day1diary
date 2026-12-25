@@ -62,6 +62,27 @@ class SaveTargetTest {
     }
 
     @Test
+    fun a_file_with_something_in_it_is_refused_and_kept() = runTest {
+        val old = target(isEmpty = { false })
+
+        assertFailsWith<IOException> { old.requireEmpty() }
+        old.discard()
+
+        assertTrue(old.occupied)
+        assertFalse(deleted)
+    }
+
+    /** 열어 보지 못하는 저장 앱에서 아예 저장하지 못하면 안 됨 */
+    @Test
+    fun a_file_that_cannot_be_looked_into_is_not_refused() = runTest {
+        for (new in listOf(target(), target(isEmpty = { throw IOException("알 수 없음") }))) {
+            new.requireEmpty()
+
+            assertFalse(new.occupied)
+        }
+    }
+
+    @Test
     fun an_old_file_is_kept_until_it_is_opened() = runTest {
         target(isEmpty = { false }).discard()
 

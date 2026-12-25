@@ -226,6 +226,7 @@
     <string name="file_create_failed">Não foi possível criar o arquivo. Suas entradas continuam intactas neste dispositivo.</string>
     <string name="file_create_no_space">Espaço de armazenamento insuficiente. Libere espaço e tente de novo.</string>
     <string name="file_create_no_room">Espaço insuficiente no local escolhido. Libere espaço ou escolha outro local.</string>
+    <string name="file_create_occupied">Esse arquivo já existe e não foi substituído. Salve o backup com outro nome.</string>
     <string name="file_write_failed">Não foi possível concluir o arquivo. Exclua-o do local onde você salvou e crie um novo. Suas entradas continuam intactas neste dispositivo.</string>
     <string name="file_reading">Verificando o arquivo</string>
     <string name="file_write_failed_removed">Não foi possível concluir o arquivo, então ele foi removido. Suas entradas continuam intactas neste dispositivo.</string>

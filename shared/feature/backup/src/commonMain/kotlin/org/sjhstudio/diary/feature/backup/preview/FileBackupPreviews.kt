@@ -35,6 +35,14 @@ private fun MadeDark() = Screen(FileBackupUi.Made("", 1_840_000_000), dark = tru
 @Composable
 private fun NoSpaceLight() = Screen(FileBackupUi.WriteFailed(UnfinishedFile.NO_SPACE))
 
+@Preview(name = "이미 있는 파일을 고름", locale = "ko")
+@Composable
+private fun OccupiedLight() = Screen(FileBackupUi.WriteFailed(UnfinishedFile.OCCUPIED))
+
+@Preview(name = "이미 있는 파일을 고름", locale = "ko")
+@Composable
+private fun OccupiedDark() = Screen(FileBackupUi.WriteFailed(UnfinishedFile.OCCUPIED), dark = true)
+
 @Preview(locale = "ko")
 @Composable
 private fun SavedDark() = Screen(FileBackupUi.Saved("1일1일기-백업-2026-12-25_21-30-00.zip", 1_840_000_000), dark = true)

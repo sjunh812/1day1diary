@@ -42,7 +42,7 @@ class BundleExporter(
         val file = dir / name
         return SaveTarget(
             open = { fileSystem.sink(file) },
-            isEmpty = { false },
+            isEmpty = { true },
             delete = { fileSystem.delete(file, mustExist = false) },
             room = { freeSpace.bytes() },
             stagedPath = file.toString()
@@ -95,6 +95,8 @@ class BundleExporter(
     suspend fun write(target: SaveTarget, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }) = withContext(Dispatchers.IO) {
         // 앞서 남은 파일이 차지한 공간까지 비운 뒤에 잼
         fileSystem.deleteRecursively(dir)
+        // 예전 백업이 이 기기에 없는 일기를 담은 하나뿐인 사본일 수 있음
+        target.requireEmpty()
         // 글만 담기에도 모자라면 준비하지 않음
         target.requireRoom(databaseBytes())
         // 만드는 중에 앱이 꺼지면 지울 기회가 없어 다음에 알림
@@ -128,7 +130,7 @@ class BundleExporter(
                     local.map { row -> row.fileName!!.let { BundleItem("$MEDIA/$it", mediaDir / it) } }
             val writer = BundleWriter(fileSystem)
             target.requireRoom(writer.size(items))
-            // 열기 전에 적음. 적지 못한 채 열면 덮어쓰려던 예전 파일만 비움
+            // 열기 전에 적음. 적지 못한 채 열면 쓰다 만 파일이 남아도 알리지 못함
             if (!target.staged) store.update { it.copy(bundleStep = BundleStep.WRITING) }
             target.write { sink ->
                 writer.write(sink, items) { done ->

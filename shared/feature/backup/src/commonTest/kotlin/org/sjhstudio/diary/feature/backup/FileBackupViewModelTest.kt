@@ -158,19 +158,19 @@ class FileBackupViewModelTest {
         assertEquals(FileBackupUi.WriteFailed(UnfinishedFile.REMOVED), viewModel.state.value)
     }
 
-    /** 열면 덮어쓰려던 예전 백업이 비워짐 */
     @Test
-    fun an_old_backup_is_kept_and_the_reason_is_told_when_there_is_no_room() = runTest {
+    fun no_room_where_the_file_goes_is_told_without_opening_it() = runTest {
         var opened = false
         val viewModel = viewModel()
-        val target = SaveTarget({ Buffer().also { opened = true } }, { false }, { removed = true }, { 0 })
+        val target = SaveTarget({ Buffer().also { opened = true } }, { true }, { removed = true }, { 0 })
 
         viewModel.write({ "a.zip" }, target)
         waitUntil { viewModel.state.value is FileBackupUi.WriteFailed }
 
         assertEquals(FileBackupUi.WriteFailed(UnfinishedFile.NO_ROOM), viewModel.state.value)
         assertFalse(opened)
-        assertFalse(removed)
+        // 저장 창이 만들어 둔 빈 파일
+        assertTrue(removed)
     }
 
     @Test

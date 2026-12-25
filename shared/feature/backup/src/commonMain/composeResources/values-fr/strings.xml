@@ -226,6 +226,7 @@
     <string name="file_create_failed">Impossible de créer le fichier. Vos entrées restent intactes sur cet appareil.</string>
     <string name="file_create_no_space">Espace de stockage insuffisant. Libérez de l’espace et réessayez.</string>
     <string name="file_create_no_room">Espace insuffisant à l’emplacement choisi. Libérez de l’espace ou choisissez un autre emplacement.</string>
+    <string name="file_create_occupied">Ce fichier existe déjà et n’a pas été remplacé. Enregistrez la sauvegarde sous un autre nom.</string>
     <string name="file_write_failed">Impossible de terminer le fichier. Supprimez-le de l’endroit où vous l’avez enregistré et créez-en un nouveau. Vos entrées restent intactes sur cet appareil.</string>
     <string name="file_reading">Vérification du fichier</string>
     <string name="file_write_failed_removed">Impossible de terminer le fichier, nous l’avons donc supprimé. Vos entrées restent intactes sur cet appareil.</string>

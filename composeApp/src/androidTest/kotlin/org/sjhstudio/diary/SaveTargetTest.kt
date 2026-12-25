@@ -137,6 +137,21 @@ class SaveTargetTest {
     }
 
     @Test
+    fun only_an_older_backup_is_refused() {
+        for (known in listOf(true, false)) {
+            storage.knowsSize = known
+            file.writeText("")
+            runBlocking { target.requireEmpty() }
+            assertFalse(target.occupied)
+
+            file.writeText("older backup")
+            assertTrue(runCatching { runBlocking { target.requireEmpty() } }.exceptionOrNull() is IOException)
+            assertTrue(target.occupied)
+            assertEquals("older backup", file.readText())
+        }
+    }
+
+    @Test
     fun the_empty_file_made_by_the_picker_is_deleted() {
         storage.canWrite = false
         stopWhileWriting()

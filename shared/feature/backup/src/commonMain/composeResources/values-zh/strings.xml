@@ -225,6 +225,7 @@
     <string name="file_create_failed">無法建立檔案。這部裝置上的日記沒有變更。</string>
     <string name="file_create_no_space">儲存空間不足。請釋放一些空間後再試一次。</string>
     <string name="file_create_no_room">儲存位置的空間不足。請釋放一些空間，或儲存到其他位置。</string>
+    <string name="file_create_occupied">這個檔案已存在，因此沒有覆寫。請以其他名稱儲存。</string>
     <string name="file_write_failed">無法完成檔案。請到儲存位置刪除檔案後重新建立。這部裝置上的日記沒有變更。</string>
     <string name="file_reading">正在檢查檔案</string>
     <string name="file_write_failed_removed">無法完成檔案，因此已將它刪除。這部裝置上的日記沒有變更。</string>

@@ -225,6 +225,7 @@
     <string name="file_create_failed">无法创建文件。这台设备上的日记没有更改。</string>
     <string name="file_create_no_space">存储空间不足。请释放一些空间后再试一次。</string>
     <string name="file_create_no_room">保存位置的空间不足。请释放一些空间，或保存到其他位置。</string>
+    <string name="file_create_occupied">这个文件已存在，因此没有覆盖。请用其他名称保存。</string>
     <string name="file_write_failed">无法完成文件。请到保存位置删除文件后重新创建。这台设备上的日记没有更改。</string>
     <string name="file_reading">正在检查文件</string>
     <string name="file_write_failed_removed">无法完成文件，因此已将它删除。这台设备上的日记没有更改。</string>

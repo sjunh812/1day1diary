@@ -197,6 +197,8 @@ class MigrationRunner(
         val (notes, summary) = files.readSnapshot() ?: return@withContext PartialRetry.Added(0)
         // 일부만 옮긴 사본에 일기가 하나도 없으면 정상적으로 읽은 것이 아님
         if (notes.isEmpty()) return@withContext PartialRetry.Added(0)
+        // 번호 없이 글로만 견주면 고친 일기를 못 옮긴 일기로 보고 한 편 더 넣음
+        if (!moved.recorded) moved.recover(numbersIn(db, notes))
         val missing = transfer.remainingAfterMatching(db, notes)
         val counts = Counts()
         var leftOut = 0

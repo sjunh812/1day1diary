@@ -93,13 +93,26 @@ class FileBackupViewModelTest {
             waiting.trySend(block)
         }
 
+        /** 차례를 기다리는 일이 있음 */
+        val hasWaiting get() = !waiting.isEmpty
+
         /** 화면 스레드에서 [action]을 하고 기다리던 일을 이어 함 */
         fun run(action: () -> Unit) {
             here = true
             action()
-            while (true) (waiting.tryReceive().getOrNull() ?: break).run()
+            // 이어 하는 사이 다른 스레드에서 돌아온 일도 차례를 기다리게 함
             here = false
+            while (true) (waiting.tryReceive().getOrNull() ?: break).run()
         }
+    }
+
+    /** 파일은 다 썼지만 결과를 받을 차례가 아직 오지 않은 때까지 감 */
+    private suspend fun writeToLastByte(screen: ScreenThread, start: () -> Unit) {
+        restore.bundle.holdWrite = true
+        screen.run(start)
+        waitUntil { restore.bundle.writing }
+        restore.bundle.finishWrite()
+        waitUntil { screen.hasWaiting }
     }
 
     @Test
@@ -261,9 +274,8 @@ class FileBackupViewModelTest {
         val screen = ScreenThread()
         val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + screen))
         val viewModel = viewModel(restore, writer, store)
-        screen.run { viewModel.write({ "a.zip" }, place()) }
-        // 파일은 다 썼지만 결과를 받을 차례가 아직 오지 않음
-        withContext(Dispatchers.Default) { delay(100) }
+        writeToLastByte(screen) { viewModel.write({ "a.zip" }, place()) }
+        assertTrue(viewModel.state.value is FileBackupUi.Writing)
 
         screen.run { viewModel.stop() }
         waitUntil {
@@ -473,9 +485,7 @@ class FileBackupViewModelTest {
         val screen = ScreenThread()
         val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + screen))
         val viewModel = viewModel(restore, writer, store)
-        screen.run { viewModel.make("a.zip") }
-        // 파일은 다 썼지만 결과를 받을 차례가 아직 오지 않음
-        withContext(Dispatchers.Default) { delay(100) }
+        writeToLastByte(screen) { viewModel.make("a.zip") }
         assertTrue(viewModel.state.value is FileBackupUi.Writing)
 
         screen.run { viewModel.stop() }

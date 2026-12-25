@@ -332,8 +332,7 @@ class RestoreRoundTripTest {
         assertTrue(gate.tryEnter())
 
         controller.merge()
-        withContext(Dispatchers.Default) { delay(100) }
-        assertEquals(RestoreState.WaitingForBackup, controller.state.value)
+        withContext(Dispatchers.Default) { withTimeout(5_000) { controller.state.first { it == RestoreState.WaitingForBackup } } }
 
         gate.leave()
         withContext(Dispatchers.Default) { withTimeout(5_000) { controller.state.first { it is RestoreState.Done } } }
@@ -744,6 +743,8 @@ class RestoreRoundTripTest {
         controller.merge()
 
         controller.dismiss()
+        withContext(Dispatchers.Default) { withTimeout(5_000) { controller.state.first { it == RestoreState.WaitingForBackup } } }
+        // 늦게 지우는 일이 있으면 이 사이에 끝남
         withContext(Dispatchers.Default) { delay(100) }
 
         assertEquals(RestoreState.WaitingForBackup, controller.state.value)

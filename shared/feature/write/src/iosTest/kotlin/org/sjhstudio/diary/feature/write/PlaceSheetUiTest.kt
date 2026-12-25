@@ -3,6 +3,7 @@ package org.sjhstudio.diary.feature.write
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -17,7 +18,9 @@ import androidx.compose.ui.unit.DpRect
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -76,6 +79,16 @@ class PlaceSheetUiTest {
         assertTrue(button.top >= hint.bottom, "안내 $hint 버튼 $button")
     }
 
+    /** 찾은 이름이 한도에서 이모지에 걸리면 그 이모지를 통째로 뺌 */
+    @Test
+    fun a_found_name_drops_the_emoji_on_the_limit() = runComposeUiTest {
+        val kept = "가".repeat(MAX_PLACE - 1)
+        setContent { DiaryTheme(darkTheme = false) { Sheet(found = flowOf("$kept😀")) } }
+        waitForIdle()
+
+        onNode(hasSetTextAction()).assertTextEquals(kept)
+    }
+
     private fun hintAndButton(fontScale: Float): Pair<DpRect, DpRect> {
         var bounds: Pair<DpRect, DpRect>? = null
         runSkikoComposeUiTest(SMALL_PHONE, Density(1f, fontScale)) {
@@ -95,11 +108,11 @@ class PlaceSheetUiTest {
     }
 
     @Composable
-    private fun Sheet() = PlaceSheet(
+    private fun Sheet(found: Flow<String> = emptyFlow()) = PlaceSheet(
         initial = "",
         recent = listOf("망원동"),
         locating = PlaceLocating.Idle,
-        found = emptyFlow(),
+        found = found,
         auto = AutoSlot.Idle,
         autoName = "",
         onType = {},

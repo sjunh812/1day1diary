@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontFamily
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
@@ -38,13 +37,16 @@ import org.sjhstudio.diary.core.designsystem.component.PasteMenu
 import org.sjhstudio.diary.core.designsystem.component.fieldName
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
+import org.sjhstudio.diary.core.designsystem.theme.DiaryFontMetrics
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTypeface
 import org.sjhstudio.diary.core.designsystem.theme.pretendardFamily
 import org.sjhstudio.diary.core.ui.LocalChosenFont
 import org.sjhstudio.diary.core.ui.export.exportFooterIcon
 import org.sjhstudio.diary.core.ui.export.exportFooterName
+import org.sjhstudio.diary.core.ui.metrics
 import org.sjhstudio.diary.feature.export.resources.Res
 import org.sjhstudio.diary.feature.export.resources.export_cover
 import org.sjhstudio.diary.feature.export.resources.export_cover_art
@@ -66,7 +68,7 @@ internal fun ExportCoverArt(cover: ExportCover, period: String, accent: Color, s
         period = period.takeIf { cover.title.isNotBlank() },
         scene = (cover.art as? CoverArt.Scene)?.scene ?: DiaryCoverScene.SUNSET,
         accent = accent,
-        family = exportFontFamily(),
+        family = exportTypeface().family,
         footer = exportFooterName(),
         icon = exportFooterIcon(),
         modifier = modifier,
@@ -77,8 +79,15 @@ internal fun ExportCoverArt(cover: ExportCover, period: String, accent: Color, s
 
 /** 꾸민 PDF 글꼴. 파일에 넣지 못하는 글꼴은 PDF와 같이 Pretendard로 보임 */
 @Composable
-internal fun exportFontFamily(): FontFamily =
-    if (LocalChosenFont.current.exportable) DiaryTheme.typography.body.fontFamily ?: pretendardFamily() else pretendardFamily()
+internal fun exportTypeface(): DiaryTypeface {
+    val font = LocalChosenFont.current
+    val family = DiaryTheme.typography.body.fontFamily
+    return if (font.exportable && family != null) {
+        DiaryTypeface(family, font.metrics)
+    } else {
+        DiaryTypeface(pretendardFamily(), DiaryFontMetrics.Pretendard)
+    }
+}
 
 /** 표지 이름 줄 값: "제목 · 그림" */
 @Composable

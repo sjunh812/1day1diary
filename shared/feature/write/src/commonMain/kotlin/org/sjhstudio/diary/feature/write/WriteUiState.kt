@@ -70,12 +70,6 @@ sealed interface ChecklistPick {
 /** 장소 이름 길이 */
 internal const val MAX_PLACE = 30
 
-/** 장소 이름을 한도로 자름. 이모지가 반쪽만 남지 않게 */
-internal fun clipPlace(name: String): String {
-    val cut = name.take(MAX_PLACE)
-    return if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut
-}
-
 data class WriteUiState(
     val loading: Boolean = true,
     val isEdit: Boolean = false,

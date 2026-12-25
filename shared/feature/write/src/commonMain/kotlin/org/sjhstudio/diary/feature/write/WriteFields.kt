@@ -8,6 +8,7 @@ import org.sjhstudio.diary.core.data.autofill.AutoField
 import org.sjhstudio.diary.core.data.autofill.AutoFillUpdate
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
+import org.sjhstudio.diary.core.model.takeWhole
 
 internal class WriteFields(
     private val state: MutableStateFlow<WriteUiState>,
@@ -36,7 +37,7 @@ internal class WriteFields(
 
     fun setPlace(name: String) = pick {
         auto.touched(AutoField.PLACE)
-        state.update { it.copy(placeName = clipPlace(name)) }
+        state.update { it.copy(placeName = name.takeWhole(MAX_PLACE)) }
     }
 
     /** 오늘이 아닌 날로 바꾸면 자동으로 채운 날씨만 지우고 받기를 멈춤 */
@@ -67,7 +68,7 @@ internal class WriteFields(
     /** 자동 입력이 받은 값을 넣음. 빈 칸인지는 [AutoFillSession]이 이미 봄 */
     fun fillAuto(update: AutoFillUpdate) {
         when (update) {
-            is AutoFillUpdate.PlaceFound -> state.update { it.copy(placeName = clipPlace(update.name)) }
+            is AutoFillUpdate.PlaceFound -> state.update { it.copy(placeName = update.name.takeWhole(MAX_PLACE)) }
 
             is AutoFillUpdate.WeatherFound -> {
                 state.update { it.copy(weather = update.weather, weatherAuto = true) }

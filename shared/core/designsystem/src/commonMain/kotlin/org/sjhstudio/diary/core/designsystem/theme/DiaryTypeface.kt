@@ -30,15 +30,18 @@ fun TextStyle.withTypeface(typeface: DiaryTypeface): TextStyle = copy(fontFamily
 /**
  * 글꼴 메트릭에 맞춘 글자 크기와 세로 자리
  * 문자 잉크 높이가 Pretendard와 같아지게 글자 크기를 맞춤(CSS font-size-adjust와 같은 생각). 줄 높이는 토큰 그대로
- * 잉크 가운데가 줄 가운데에 오게 줄 높이 안 남는 자리를 위아래로 나눔
  */
 internal fun TextStyle.fittedTo(metrics: DiaryFontMetrics?): TextStyle {
     if (metrics == null || !fontSize.isSp || !lineHeight.isSp) return this
-    val size = fontSize.value * metrics.sizeScale
+    return copy(fontSize = (fontSize.value * metrics.sizeScale).sp).centeredTo(metrics)
+}
+
+/** 잉크 가운데가 줄 가운데에 오게 줄 높이 안 남는 자리를 위아래로 나눔. 글자 크기는 그대로 */
+internal fun TextStyle.centeredTo(metrics: DiaryFontMetrics?): TextStyle {
+    if (metrics == null || !fontSize.isSp || !lineHeight.isSp) return this
     return copy(
-        fontSize = size.sp,
         lineHeightStyle = LineHeightStyle(
-            alignment = LineHeightStyle.Alignment(metrics.topRatio(lineHeight.value / size)),
+            alignment = LineHeightStyle.Alignment(metrics.topRatio(lineHeight.value / fontSize.value)),
             trim = LineHeightStyle.Trim.None
         )
     )

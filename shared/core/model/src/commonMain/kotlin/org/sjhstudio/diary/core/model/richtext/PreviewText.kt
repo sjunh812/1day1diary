@@ -3,6 +3,7 @@ package org.sjhstudio.diary.core.model.richtext
 import org.sjhstudio.diary.core.model.PreviewLength
 import org.sjhstudio.diary.core.model.RichSpan
 import org.sjhstudio.diary.core.model.RichText
+import org.sjhstudio.diary.core.model.wholeIndex
 
 /**
  * 목록 미리보기 글 만들기(contracts/preview-text.md)
@@ -70,7 +71,7 @@ object PreviewText {
                 origin += at
             }
         }
-        val end = cut(out, limit)
+        val end = if (out.length <= limit) out.length else out.wholeIndex(limit)
         val shaped = out.substring(0, end)
         val spans = moveSpans(source.spans, origin.subList(0, end), shaped)
         val cut = shaped.isNotEmpty() && (stopped || truncated || overLines || end < out.length)
@@ -92,12 +93,6 @@ object PreviewText {
         }
         while (kept.isNotEmpty() && kept.last().isEmpty()) kept.removeAt(kept.lastIndex)
         return kept
-    }
-
-    /** 이모지를 반으로 자르지 않음 */
-    private fun cut(text: CharSequence, count: Int): Int {
-        if (text.length <= count) return text.length
-        return if (text[count - 1].isHighSurrogate()) count - 1 else count
     }
 
     private fun moveSpans(spans: List<RichSpan>, origin: List<Int>, text: String): List<RichSpan> {

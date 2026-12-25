@@ -30,6 +30,7 @@ import org.sjhstudio.diary.core.model.RichText
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.model.parseRichText
 import org.sjhstudio.diary.core.model.richtext.PreviewText
+import org.sjhstudio.diary.core.model.takeWhole
 
 /** `IN` 조건 한 번에 넘길 일기 수 */
 internal const val MEDIA_CHUNK = 500
@@ -64,7 +65,7 @@ internal fun EntryListRow.toRow(
             else -> {
                 val source = text ?: plainText
                 val read = previewInputChars(mode.length)
-                PreviewText.shape(RichText(source.safePrefix(read), emptyList()), mode.length, truncated = source.length >= read)
+                PreviewText.shape(RichText(source.takeWhole(read), emptyList()), mode.length, truncated = source.length >= read)
             }
         }
     return baseRow(media, mediaDir, Checklist.forPreview(shaped.text)).copy(

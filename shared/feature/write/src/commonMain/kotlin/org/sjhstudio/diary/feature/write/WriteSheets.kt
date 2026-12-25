@@ -83,6 +83,7 @@ import org.sjhstudio.diary.core.model.Checklist
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.model.currentDate
+import org.sjhstudio.diary.core.model.takeWhole
 import org.sjhstudio.diary.core.platform.PlaceLookup
 import org.sjhstudio.diary.core.ui.DaySaver
 import org.sjhstudio.diary.core.ui.DiaryMonthBody
@@ -246,7 +247,7 @@ internal fun PlaceSheet(
         }
     // 찾은 이름은 입력 칸에 넣어 고칠 수 있게 둠
     // 완료를 눌러야 일기에 들어감
-    LaunchedEffect(found) { found.collect { text.setTextAndPlaceCursorAtEnd(clipPlace(it)) } }
+    LaunchedEffect(found) { found.collect { text.setTextAndPlaceCursorAtEnd(it.takeWhole(MAX_PLACE)) } }
     // 시트를 연 채로 자동 입력이 장소를 넣으면 손대지 않은 입력 칸에도 보임
     LaunchedEffect(autoName) {
         if (!typed && text.text.isEmpty() && autoName.isNotEmpty()) text.setTextAndPlaceCursorAtEnd(autoName)

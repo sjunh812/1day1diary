@@ -47,6 +47,12 @@ am instrument -w -e class org.sjhstudio.diary.benchmarks.BaselineProfileGenerato
 
 결과(`/sdcard/Android/media/org.sjhstudio.diary.benchmarks/*-prof.txt`)를 `composeApp/src/main/generated/baselineProfiles/`에 넣는다.
 폰과 태블릿은 지나는 코드가 달라서, 한 기기에서만 만들었으면 지금 파일에 새 규칙만 덧붙인다(`awk '!seen[$0]++' 지금 새것 > 합친것`).
+덧붙인 뒤에는 지금 앱에 없는 코드의 규칙을 지운다. 쌓이면 CI의 파일 크기 한도(15MB)를 넘는다.
+
+```bash
+python3 -I scripts/android/prune-profile.py composeApp/build/outputs/apk/nonMinifiedRelease/composeApp-nonMinifiedRelease.apk composeApp/src/main/generated/baselineProfiles/*-prof.txt
+```
+
 `generateBaselineProfile` 작업은 붙은 기기를 모두 쓰므로 실기기가 연결되어 있을 때는 쓰지 않는다.
 홈 스크롤은 `ScrollBenchmark`를 `benchmarkRelease` APK로 돌린다. Android 14 이상에서는 Baseline Profile만 쓴 상태로 잰다.
 시작 시간은 같은 방법으로 `StartupBenchmark`를 `benchmarkRelease` APK로 돌린다(에뮬레이터는 `-e androidx.benchmark.suppressErrors EMULATOR`).

@@ -82,7 +82,7 @@ fun DiarySearchField(state: TextFieldState, hint: String, clearLabel: String, mo
                                 autoSize = shrinkToFit(hintStyle)
                             )
                         }
-                        inner()
+                        SteadyMenu(inner)
                     }
                     if (state.text.isNotEmpty()) ClearSearchButton(clearLabel) { state.clearText() }
                 }

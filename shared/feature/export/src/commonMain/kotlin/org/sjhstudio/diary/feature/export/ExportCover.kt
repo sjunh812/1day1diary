@@ -34,6 +34,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryCoverPickMark
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverSceneThumb
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
 import org.sjhstudio.diary.core.designsystem.component.PasteMenu
+import org.sjhstudio.diary.core.designsystem.component.SteadyMenu
 import org.sjhstudio.diary.core.designsystem.component.fieldName
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
@@ -181,7 +182,8 @@ private fun TitleField(initial: String, hint: String, onChange: (String) -> Unit
                 inputTransformation = InputTransformation.keepFirst(TITLE_MAX),
                 lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = DiaryTheme.typography.body.copy(color = colors.textPrimary),
-                cursorBrush = SolidColor(colors.accentIcon)
+                cursorBrush = SolidColor(colors.accentIcon),
+                decorator = { SteadyMenu(it) }
             )
         }
     }

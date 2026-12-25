@@ -33,6 +33,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import org.sjhstudio.diary.core.designsystem.component.PasteMenu
+import org.sjhstudio.diary.core.designsystem.component.SteadyMenu
 import org.sjhstudio.diary.core.ui.MarkIndent
 import org.sjhstudio.diary.core.ui.rememberMarkIndent
 
@@ -94,7 +95,8 @@ internal fun DiaryRichEditor(
                     }
                     result?.let(input.drawn::update)
                 },
-                cursorBrush = cursorBrush
+                cursorBrush = cursorBrush,
+                decorator = { SteadyMenu(it) }
             )
         }
     }

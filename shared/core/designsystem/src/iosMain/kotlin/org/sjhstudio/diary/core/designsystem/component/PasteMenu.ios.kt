@@ -17,6 +17,10 @@ actual fun PasteMenu(field: @Composable (Modifier) -> Unit) {
     CompositionLocalProvider(LocalTextToolbar provides menu) { field(Modifier) }
 }
 
+/** iOS 메뉴는 닫힐 때 자리를 옮기지 않음 */
+@Composable
+actual fun SteadyMenu(field: @Composable () -> Unit) = field()
+
 private class FieldMenu(private val platform: TextToolbar) : TextToolbar {
     /** 화면에 보이는지와 상관없이 입력칸이 연 메뉴를 정리할 때까지 Shown */
     override var status = TextToolbarStatus.Hidden

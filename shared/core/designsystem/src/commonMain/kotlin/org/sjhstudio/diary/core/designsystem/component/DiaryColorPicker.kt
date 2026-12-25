@@ -145,7 +145,7 @@ fun DiaryColorPicker(
                         Spacer(Modifier.width(DiarySpacing.x3))
                         BasicText("#", style = DiaryTheme.typography.reading.copy(color = colors.textSecondary))
                         Spacer(Modifier.width(DiarySpacing.x0_5))
-                        Box(Modifier.weight(1f)) { field() }
+                        Box(Modifier.weight(1f)) { SteadyMenu(field) }
                     }
                 }
             )

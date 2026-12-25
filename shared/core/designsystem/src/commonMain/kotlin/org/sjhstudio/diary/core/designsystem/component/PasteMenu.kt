@@ -9,3 +9,7 @@ import androidx.compose.ui.Modifier
  */
 @Composable
 expect fun PasteMenu(field: @Composable (Modifier) -> Unit)
+
+/** 닫히는 메뉴를 보이던 자리에 둠. 입력칸의 decorator에서 글 자리 [field]를 감쌈 */
+@Composable
+expect fun SteadyMenu(field: @Composable () -> Unit)

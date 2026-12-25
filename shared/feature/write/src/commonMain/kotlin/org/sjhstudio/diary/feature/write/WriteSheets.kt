@@ -71,6 +71,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryTimeWheel
 import org.sjhstudio.diary.core.designsystem.component.PasteMenu
+import org.sjhstudio.diary.core.designsystem.component.SteadyMenu
 import org.sjhstudio.diary.core.designsystem.component.fieldName
 import org.sjhstudio.diary.core.designsystem.component.fitsWords
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
@@ -327,7 +328,8 @@ private fun PlaceField(text: TextFieldState, finding: Boolean, findingText: Stri
                     inputTransformation = input,
                     lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = style.copy(color = colors.textPrimary),
-                    cursorBrush = SolidColor(colors.accentIcon)
+                    cursorBrush = SolidColor(colors.accentIcon),
+                    decorator = { SteadyMenu(it) }
                 )
             }
         }

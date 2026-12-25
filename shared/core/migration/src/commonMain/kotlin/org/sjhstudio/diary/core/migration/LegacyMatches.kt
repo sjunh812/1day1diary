@@ -4,7 +4,7 @@ import org.sjhstudio.diary.core.database.EntryDao
 import org.sjhstudio.diary.core.database.EntryEntity
 import org.sjhstudio.diary.core.database.LegacyEntryRow
 
-fun EntryEntity.legacyRow() = LegacyEntryRow(id, date, time, legacyId, legacyCreateDate, plainText)
+fun EntryEntity.legacyRow() = LegacyEntryRow(id, date, time, legacyId, legacyCreateDate, plainText, updatedAt)
 
 /** 양쪽에 옛 작성 시각이 있으면 초까지 비교. 한쪽이라도 없으면 분까지 비교 */
 class LegacyMatches(local: List<LegacyEntryRow>) {

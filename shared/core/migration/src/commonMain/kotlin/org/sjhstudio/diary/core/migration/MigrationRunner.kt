@@ -197,23 +197,22 @@ class MigrationRunner(
         val (notes, summary) = files.readSnapshot() ?: return@withContext PartialRetry.Added(0)
         // 일부만 옮긴 사본에 일기가 하나도 없으면 정상적으로 읽은 것이 아님
         if (notes.isEmpty()) return@withContext PartialRetry.Added(0)
-        // 번호 없이 글로만 견주면 고친 일기를 못 옮긴 일기로 보고 한 편 더 넣음
-        if (!moved.recorded) moved.recover(numbersIn(db, notes))
-        val missing = transfer.remainingAfterMatching(db, notes)
-        val counts = Counts()
-        var leftOut = 0
-        if (missing.isNotEmpty()) {
-            val fragments = missing.photos()
-            val shortage = files.spaceShortage(fragments)
-            if (shortage > 0) return@withContext PartialRetry.NoSpace(shortage)
-            leftOut = transfer.addVerified(db, notes.size, missing, fragments.size, counts)
+        val (known, missing) = transfer.split(db, notes, movedInPartial(db, notes))
+        val shortage = if (missing.isEmpty()) 0 else files.spaceShortage(missing.photos())
+        if (shortage > 0) {
+            // 이번에 더하지 못해도 번호는 남김. 그사이 삭제한 일기를 되살리지 않음
+            quietly { moved.record(known) }
+            return@withContext PartialRetry.NoSpace(shortage)
         }
+        moved.record(known)
+        val counts = Counts()
+        val leftOut = if (missing.isEmpty()) 0 else transfer.addVerified(db, notes.size, missing, known, counts)
         val added = missing.size - leftOut - counts.matched
         val unreadable = summary.unreadable + leftOut
         val old = store.readReport() ?: emptyReport(clock.now())
         // 지난 결과에 더하지 않고 다시 셈. 앞선 시도가 일기를 넣고 결과를 적기 전에 끊겼을 수 있음
-        val known = moved.read()
-        val total = countMoved(db, notes.filter { it.id.toInt() in known })
+        val arrived = moved.read()
+        val total = countMoved(db, notes.filter { it.id.toInt() in arrived })
         val report =
             old.copy(
                 entriesTotal = notes.size + summary.unreadable,
@@ -290,10 +289,29 @@ class MigrationRunner(
 
     private fun Counts.report(migrated: Int, unreadable: Int) = toReport(migrated, unreadable, journal.migratedSettings(), clock.now())
 
-    /** [notes] 가운데 [db]에 들어 있는 일기 번호. 다른 기기에서 합친 일기는 번호가 같아도 작성 시각이 다름 */
-    private suspend fun numbersIn(db: DiaryDatabase, notes: List<LegacyNote>): List<Int> {
-        val written = db.entryDao().legacyRows().mapTo(HashSet()) { it.legacyId to it.legacyCreateDate }
-        return notes.filter { (it.id.toInt() to it.createDate) in written }.map { it.id.toInt() }
+    /**
+     * [notes] 가운데 이 기기에서 이미 옮겨 [db]에 든 일기 번호
+     * 같은 옛 기록의 백업을 합치면 번호와 작성 시각까지 같은 일기가 들어옴
+     * 원본을 사본으로 뜬([copiedAt]) 뒤 고쳤거나 글과 사진이 모두 있어야 옮긴 일기. 아니면 이 기기에만 있는 글이나 사진이 빠짐
+     */
+    private suspend fun movedHere(db: DiaryDatabase, notes: List<LegacyNote>, copiedAt: Long?): Set<Int> {
+        val rows = db.entryDao().legacyRows().associateBy { it.legacyId to it.legacyCreateDate }
+        val photos = db.mediaDao().legacyPaths().toSet()
+        val since = copiedAt ?: Long.MAX_VALUE
+        return notes.filter { note ->
+            val row = rows[note.id.toInt() to note.createDate] ?: return@filter false
+            row.updatedAt > since || (row.plainText == note.contents.orEmpty() && photos.containsAll(PhotoPaths.fragments(note.picture)))
+        }.mapTo(HashSet()) { it.id.toInt() }
+    }
+
+    /**
+     * 일부만 옮긴 기기에서 이미 옮긴 번호. 적어 둔 번호가 [db]에 없으면 옮긴 뒤 삭제한 일기
+     * 2.8.0까지는 번호를 적지 못했거나, 백업에서 합쳐 온 일기의 번호까지 적었을 수 있어 [movedHere]로 가름
+     */
+    private suspend fun movedInPartial(db: DiaryDatabase, notes: List<LegacyNote>): Set<Int> {
+        if (moved.reliable) return moved.read()
+        val present = db.entryDao().legacyRows().mapNotNullTo(HashSet()) { it.legacyId }
+        return moved.read() - present + movedHere(db, notes, files.copiedAt())
     }
 
     /**
@@ -316,22 +334,30 @@ class MigrationRunner(
 
     private class MismatchException : Exception()
 
+    /** 이미 옮긴 번호와 아직 옮기지 않은 일기 */
+    private data class SplitNotes(val moved: Set<Int>, val missing: List<LegacyNote>)
+
     /** 미뤄 둔 이전. 이미 쓰는 [db]에 없는 일기만 더함 */
     private inner class DeferredMigration(private val db: DiaryDatabase, private val attempt: Int) {
         private val startedAt = clock.now()
 
+        // 사본이 깨졌으면 다시 뜨면서 시각이 바뀜
+        private val copiedAt = files.copiedAt()
+
         suspend fun run(): MigrationResult = migrationAttempt {
-            moved.forgetUnsure()
             val shortage = files.snapshotShortage()
             if (shortage > 0) noSpace(maxOf(shortage, knownPhotoShortage())) else copyAndAdd()
         }.getOrElse { files.failure(MigrationStep.SNAPSHOTTING, MigrationFailureKind.READ_ERROR) }
 
         /** 앞서 뜬 사본이 있으면 사진까지 셈함. 원본만 셈하면 비운 뒤에 또 모자란다고 알림 */
-        private suspend fun knownPhotoShortage(): Long =
-            files.readSnapshot()?.let { (notes, _) -> files.spaceShortage(remaining(notes).photos()) } ?: 0
+        private suspend fun knownPhotoShortage(): Long {
+            val (notes, _) = files.readSnapshot() ?: return 0
+            return files.spaceShortage(transfer.split(db, notes, arrivedNumbers(notes)).missing.photos())
+        }
 
-        // 옮긴 번호가 없는데 같은 시각의 일기가 있으면 다른 곳에서 온 것. 글까지 같아야 같은 일기
-        private suspend fun remaining(notes: List<LegacyNote>) = transfer.remainingAfterMatching(db, notes)
+        /** 앞선 시도가 넣고 끊긴 일기의 번호. 2.8.0까지는 넣지 못한 일기의 번호도 적었을 수 있어 [movedHere]인 것만 믿음 */
+        private suspend fun arrivedNumbers(notes: List<LegacyNote>): Set<Int> =
+            if (moved.reliable) moved.read() else moved.read() intersect movedHere(db, notes, copiedAt)
 
         private fun noSpace(shortage: Long) = MigrationResult.Failed(MigrationStep.SNAPSHOTTING, MigrationFailureKind.NO_SPACE, shortage)
 
@@ -344,16 +370,18 @@ class MigrationRunner(
         }
 
         private suspend fun addMissing(notes: List<LegacyNote>, unreadable: Int): MigrationResult {
-            val known = moved.read()
-            // 앞선 시도가 일기 DB에 넣고 끊긴 일기. 결과에 함께 셈
-            val arrived = notes.filter { it.id.toInt() in known }
-            val missing = remaining(notes)
-            val fragments = missing.photos()
-            val shortage = files.spaceShortage(fragments)
-            if (shortage > 0) return noSpace(shortage)
+            val numbers = arrivedNumbers(notes)
+            val arrived = notes.filter { it.id.toInt() in numbers }
+            val (known, missing) = transfer.split(db, notes, numbers)
+            val shortage = files.spaceShortage(missing.photos())
+            if (shortage > 0) {
+                quietly { moved.record(known) }
+                return noSpace(shortage)
+            }
             return migrationAttempt {
+                moved.record(known)
                 val counts = countMoved(db, arrived)
-                val leftOut = if (missing.isEmpty()) 0 else transfer.addVerified(db, notes.size, missing, fragments.size, counts)
+                val leftOut = if (missing.isEmpty()) 0 else transfer.addVerified(db, notes.size, missing, known, counts)
                 // 이미 들어 있는 일기가 있으면 남은 일기가 모두 빠져도 일부만 옮긴 이전
                 if (leftOut > 0 && leftOut == notes.size) {
                     MigrationResult.Failed(MigrationStep.VERIFYING, MigrationFailureKind.MISMATCH)
@@ -506,7 +534,7 @@ class MigrationRunner(
                 enter(MigrationStep.VERIFYING)
                 leftOut = Verification(db, counts).verify(notes.size)
                 if (leftOut == notes.size) throw MismatchException()
-                moved.stage(numbersIn(db, notes))
+                moved.stage(db.entryDao().legacyRows().mapNotNullTo(HashSet()) { it.legacyId })
             } finally {
                 db.close()
             }
@@ -534,8 +562,9 @@ class MigrationRunner(
             val report =
                 try {
                     moved.forgetUnsure()
-                    val numbers = numbersIn(db, notes).toSet()
-                    moved.add(numbers)
+                    val numbers = movedHere(db, notes, files.copiedAt())
+                    // 적지 못해도 앱은 쓰게 함. 번호는 다음에 일기 DB에서 되찾음
+                    quietly { moved.record(moved.read() + numbers) }
                     // 앱이 이미 열렸던 길이라 다른 일기는 사용자가 고친 글일 수 있음
                     val leftOut = Verification(db, keep = true).verify(notes.size)
                     if (leftOut == notes.size) throw MismatchException()
@@ -624,18 +653,18 @@ class MigrationRunner(
          * 사용자가 쓰고 고친 일기는 건드리지 않게 방금 옮긴 줄만 검증
          * 빠진 일기 수를 돌려줌
          */
-        suspend fun addVerified(db: DiaryDatabase, expectedRows: Int, missing: List<LegacyNote>, photosTotal: Int, counts: Counts): Int {
+        suspend fun addVerified(db: DiaryDatabase, expectedRows: Int, missing: List<LegacyNote>, known: Set<Int>, counts: Counts): Int {
             files.deleteDatabase(paths.newDatabase)
             fileSystem.createDirectories(paths.migrationDir)
             val staging = openDatabase(paths.newDatabase.toString())
             try {
-                copy(staging, missing, photosTotal, counts)
+                copy(staging, missing, missing.photos().size, counts)
                 val added = counts.added(missing)
                 val leftOut = Verification(staging, counts).verify(expectedRows, only = added)
                 val entries = added.values.mapNotNull { id -> id?.let { staging.entryDao().get(it) } }
                 val media = entries.associate { it.id to staging.mediaDao().forEntry(it.id) }
                 // 다른 기기에서 합친 일기의 옛 번호는 제외
-                moved.stage(entries.mapNotNull { it.legacyId })
+                moved.stage(known + entries.mapNotNull { it.legacyId })
                 arriving {
                     // 전원이 갑자기 끊겨 방금 넣은 일기가 되돌아가면, 번호만 남아 다시 옮기지 않음
                     db.withDurableTransaction {
@@ -670,19 +699,17 @@ class MigrationRunner(
          * 옛 번호는 기기 안에서만 유일해서 다른 기기에서 합쳐 온 일기와 겹침
          * 번호만 보면 그 일기를 옮긴 것으로 치고 건너뛰어 이 기기의 옛 일기가 영영 안 옮겨짐
          * 옛 작성 시각은 초 단위까지 기기 안에서 유일하니 이 값과 글로 같은 일기를 찾음
-         * 옮긴 번호로 적은 일기는 그 뒤에 고치거나 완전히 삭제했어도 다시 고르지 않음
+         * 옮긴 번호([known])의 일기는 그 뒤에 고치거나 완전히 삭제했어도 다시 고르지 않음
+         * 합쳐 온 같은 일기도 이 기기의 원본 번호로 옮긴 번호에 더함
          */
-        suspend fun remainingAfterMatching(db: DiaryDatabase, notes: List<LegacyNote>): List<LegacyNote> {
+        suspend fun split(db: DiaryDatabase, notes: List<LegacyNote>, known: Set<Int>): SplitNotes {
             val rows = db.entryDao().legacyRows()
             val written = rows.filter { it.legacyCreateDate != null }.mapTo(HashSet()) { it.legacyCreateDate to it.plainText }
-            val known = moved.read()
             val (matched, remaining) = notes.filterNot { it.id.toInt() in known }.partition { note ->
                 // 같은 글이어도 이 기기에만 있는 사진은 사본에서 검증한 뒤 합침
                 (note.createDate to note.contents.orEmpty()) in written && PhotoPaths.fragments(note.picture).isEmpty()
             }
-            // 합쳐 온 같은 일기도 삭제 후 다시 옮기지 않도록 이 기기의 원본 번호로 기록
-            if (matched.isNotEmpty()) moved.add(matched.map { it.id.toInt() })
-            return remaining
+            return SplitNotes(known + matched.map { it.id.toInt() }, remaining)
         }
     }
 
@@ -835,6 +862,9 @@ class MigrationRunner(
     }
 
     private inner class MigrationFiles {
+        /** 원본을 사본으로 뜬 때. 옮긴 일기는 모두 그 뒤에 고침. 다시 시도하거나 업데이트해도 바뀌지 않음 */
+        fun copiedAt(): Long? = snapshotter.readManifest(paths.snapshotDir / LegacySnapshotter.MANIFEST)?.createdAtMillis
+
         /**
          * 사본을 `_id` 순으로 모두 읽음
          * 열지 못하면 null.

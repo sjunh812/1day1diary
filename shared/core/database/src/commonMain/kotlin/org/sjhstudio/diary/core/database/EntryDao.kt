@@ -379,7 +379,8 @@ interface LegacyEntryQueries {
      * 지운 일기까지 읽어 휴지통으로 보낸 일기가 다시 들어오지 않게 함
      */
     @Query(
-        "SELECT id, date, time, legacy_id AS legacyId, legacy_create_date AS legacyCreateDate, plain_text AS plainText FROM entry"
+        "SELECT id, date, time, legacy_id AS legacyId, legacy_create_date AS legacyCreateDate, plain_text AS plainText, " +
+            "updated_at AS updatedAt FROM entry"
     )
     suspend fun legacyRows(): List<LegacyEntryRow>
 
@@ -414,5 +415,6 @@ data class LegacyEntryRow(
     val time: String,
     val legacyId: Int?,
     val legacyCreateDate: String?,
-    val plainText: String
+    val plainText: String,
+    val updatedAt: Long
 )

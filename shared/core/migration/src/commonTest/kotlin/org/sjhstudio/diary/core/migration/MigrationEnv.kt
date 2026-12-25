@@ -7,6 +7,7 @@ import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.IOException
 import okio.Path
+import okio.Sink
 import okio.Source
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.DiaryDatabaseConstructor
@@ -39,6 +40,14 @@ internal class MigrationEnv(val dir: TempDir) {
         .configured()
         .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
         .build()
+
+    /** [name] 파일을 쓸 공간만 없음 */
+    fun fullFor(name: String): FileSystem = object : ForwardingFileSystem(dir.fs) {
+        override fun sink(file: Path, mustCreate: Boolean): Sink {
+            if (file.name == name) throw IOException("ENOSPC")
+            return super.sink(file, mustCreate)
+        }
+    }
 
     fun runner(
         versionCode: Int = 37,

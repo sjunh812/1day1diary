@@ -6,14 +6,13 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import okio.FileSystem
-import okio.ForwardingFileSystem
+import kotlinx.datetime.TimeZone
 import okio.IOException
-import okio.Path
-import okio.Sink
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.asEntity
 import org.sjhstudio.diary.core.model.Entry
@@ -48,14 +47,23 @@ class MissingNumbersRetryTest {
         }
     }
 
-    private suspend fun DiaryDatabase.edit(legacyId: Int, text: String) {
-        val moved = assertNotNull(entryDao().getByLegacyId(legacyId))
-        backupDao().updateEntry(moved.copy(plainText = text, bodyHtml = "<p>$text</p>"))
+    /** 이전한 뒤 앱에서 고치면 고친 시각도 바뀜 */
+    private suspend fun MigrationEnv.edit(db: DiaryDatabase, legacyId: Int, text: String) {
+        val moved = assertNotNull(db.entryDao().getByLegacyId(legacyId))
+        val later = clock.now().toEpochMilliseconds() + 60_000
+        db.backupDao().updateEntry(moved.copy(plainText = text, bodyHtml = "<p>$text</p>", updatedAt = later))
+    }
+
+    /** 예전 드라이브 백업에서 합쳐 온 둘째. 번호와 작성 시각이 이 기기의 둘째와 같음 */
+    private suspend fun MigrationEnv.mergeSecondFromOldBackup(db: DiaryDatabase, text: String) {
+        val note = LegacyNote(2, "2024-01-02 10:00:00", "2024-01-02 10:00:00", text, null, null, null, null, null, null, null)
+        val mapper = LegacyEntryMapper(LocalDate(2024, 1, 2), TimeZone.of("Asia/Seoul")) { "merged" }
+        db.entryDao().insertAll(listOf(mapper.map(note).entry.asEntity()))
     }
 
     @Test
     fun an_edited_entry_is_not_added_again() = onPhoneWithoutNumbers { db ->
-        db.edit(1, "고친 글")
+        edit(db, 1, "고친 글")
 
         assertEquals(PartialRetry.Added(1), runner(versionCode = 38).retryPartial(db))
 
@@ -107,10 +115,71 @@ class MissingNumbersRetryTest {
         assertEquals("둘째", db.entryDao().getByLegacyId(2)?.plainText)
     }
 
+    /** 백업한 뒤 1.7.x에서 더 고친 글이 이 기기에만 있음 */
+    @Test
+    fun a_merged_older_text_does_not_hide_the_newer_text_on_this_phone() = onPhoneWithoutNumbers { db ->
+        mergeSecondFromOldBackup(db, "백업할 때의 둘째")
+        edit(db, 1, "고친 글")
+
+        assertEquals(PartialRetry.Added(1), runner(versionCode = 38).retryPartial(db))
+
+        assertEquals(3, db.entryDao().countAll())
+        assertEquals("둘째", db.entryDao().getByLegacyId(2)?.plainText)
+        assertEquals("백업할 때의 둘째", db.entryDao().get("merged")?.plainText)
+        assertEquals("고친 글", db.entryDao().getByLegacyId(1)?.plainText)
+    }
+
+    /** 2.8.0은 번호와 작성 시각만 같으면 합쳐 온 일기도 옮긴 일기로 적음 */
+    @Test
+    fun a_number_the_previous_app_took_from_a_merged_entry_does_not_hide_the_text_on_this_phone() = onPhoneWithoutNumbers { db ->
+        mergeSecondFromOldBackup(db, "백업할 때의 둘째")
+        dir.write("files/migration/moved-numbers.txt", "1,2")
+
+        assertEquals(PartialRetry.Added(1), runner(versionCode = 38).retryPartial(db))
+
+        assertEquals(3, db.entryDao().countAll())
+        assertEquals("둘째", db.entryDao().getByLegacyId(2)?.plainText)
+    }
+
+    /** 상태 파일을 잃고, 고친 뒤 2.8.0이 한 번 더 읽어 결과 파일이 새로 적힌 기기 */
+    @Test
+    fun an_edited_entry_is_not_added_again_when_the_state_is_broken_too() = onPhoneWithoutNumbers { db ->
+        edit(db, 1, "고친 글")
+        val store = MigrationStateStore(dir.fs, paths.migrationDir)
+        store.writeReport(assertNotNull(store.readReport()).copy(finishedAt = clock.now() + 1.hours))
+        dir.write("files/migration/state.json", "{")
+
+        assertEquals(PartialRetry.Added(1), runner(versionCode = 38).retryPartial(db))
+
+        assertEquals(2, db.entryDao().countAll())
+    }
+
+    /** 같은 글이 합쳐 왔어도 사진은 이 기기에만 있을 수 있음 */
+    @Test
+    fun a_merged_copy_without_its_photo_gets_the_photo_on_this_phone() = onPhoneWithoutNumbers { db ->
+        mergeSecondFromOldBackup(db, "둘째")
+
+        runner(versionCode = 38).retryPartial(db)
+
+        assertEquals(2, db.entryDao().countAll())
+        assertEquals(1, db.mediaDao().forEntry("merged").size)
+    }
+
+    /** 번호도 적지 못할 만큼 공간이 없으면 얼마나 비워야 하는지 알림 */
+    @Test
+    fun a_full_phone_is_told_how_much_room_is_needed() = onPhoneWithoutNumbers { db ->
+        free = 0
+
+        val retried = runner(versionCode = 38, fileSystem = fullFor("moved-entries.tmp")).retryPartial(db)
+
+        assertTrue(assertIs<PartialRetry.NoSpace>(retried).bytesShort > 0)
+        assertEquals(1, db.entryDao().countAll())
+    }
+
     /** 번호를 적지 못한 채 더하면 다음에 또 두 편이 됨. 적을 수 있을 때까지 미룸 */
     @Test
     fun nothing_is_added_until_the_numbers_can_be_written() = onPhoneWithoutNumbers { db ->
-        db.edit(1, "고친 글")
+        edit(db, 1, "고친 글")
 
         assertFailsWith<IOException> { runner(versionCode = 38, fileSystem = fullFor("moved-entries.tmp")).retryPartial(db) }
         assertEquals(1, db.entryDao().countAll())
@@ -118,12 +187,5 @@ class MissingNumbersRetryTest {
 
         assertEquals(PartialRetry.Added(1), runner(versionCode = 38).retryPartial(db))
         assertEquals(2, db.entryDao().countAll())
-    }
-
-    private fun MigrationEnv.fullFor(name: String): FileSystem = object : ForwardingFileSystem(dir.fs) {
-        override fun sink(file: Path, mustCreate: Boolean): Sink {
-            if (file.name == name) throw IOException("ENOSPC")
-            return super.sink(file, mustCreate)
-        }
     }
 }

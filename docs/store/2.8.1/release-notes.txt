@@ -11,7 +11,7 @@
 • See which badges you’re close to earning.
 • Preview mood themes before you apply them.
 • Fixed an issue where text in lists and checklists could disappear or get mixed up.
-• Screens no longer get cut off when you use large text.
+• Improved screen layouts for large text sizes.
 • Improved app stability.
 </en-US>
 <ja-JP>
@@ -27,7 +27,7 @@
 • 會提醒你即將獲得的徽章。
 • 套用前可以先預覽心情主題。
 • 修正了清單和核取清單中文字消失或順序錯亂的問題。
-• 放大文字時，畫面內容不會再被截斷。
+• 針對放大文字調整了畫面版面。
 • 提升了 App 的穩定性。
 </zh-TW>
 <zh-CN>
@@ -35,38 +35,38 @@
 • 会提醒你即将获得的徽章。
 • 应用前可以先预览心情主题。
 • 修复了列表和待办清单中文字消失或顺序错乱的问题。
-• 放大文字时，画面内容不会再被截断。
+• 针对放大文字调整了页面布局。
 • 提升了应用的稳定性。
 </zh-CN>
 <es-419>
 [Versión 2.8.1]
 • Ahora puedes ver qué insignias estás a punto de conseguir.
 • Mira cómo queda un tema de ánimo antes de aplicarlo.
-• Corregimos un error que hacía desaparecer o mezclarse el texto en las listas.
-• Las pantallas ya no se cortan al usar texto grande.
+• Corregimos un error que hacía desaparecer o mezclarse el texto en las listas y en las listas de tareas.
+• Ajustamos el diseño de las pantallas para texto grande.
 • Mejoramos la estabilidad de la app.
 </es-419>
 <pt-BR>
 [Versão 2.8.1]
 • Agora você vê quais insígnias está perto de conquistar.
 • Veja como fica um tema de humor antes de aplicá-lo.
-• Corrigimos um problema que fazia o texto das listas sumir ou se misturar.
-• As telas não ficam mais cortadas com o texto grande.
+• Corrigimos um problema que fazia o texto de listas e checklists sumir ou se misturar.
+• Ajustamos o layout das telas para textos grandes.
 • Melhoramos a estabilidade do app.
 </pt-BR>
 <de-DE>
 [Version 2.8.1]
 • Du siehst jetzt, welche Abzeichen du bald bekommst.
 • Stimmungsthemen lassen sich vor dem Anwenden ansehen.
-• Text in Listen und Checklisten verschwindet nicht mehr und gerät nicht mehr durcheinander.
-• Bei großer Schrift werden Inhalte nicht mehr abgeschnitten.
+• Fehler behoben, durch den Text in Listen und Checklisten verschwinden oder durcheinandergeraten konnte.
+• Das Layout wurde für große Schrift angepasst.
 • Die App läuft jetzt stabiler.
 </de-DE>
 <fr-FR>
 [Version 2.8.1]
 • Découvrez les badges que vous êtes sur le point d’obtenir.
 • Prévisualisez un thème d’humeur avant de l’appliquer.
-• Correction d’un problème qui faisait disparaître ou mélangeait le texte des listes.
-• Les écrans ne sont plus coupés avec une grande taille de texte.
+• Correction d’un problème qui faisait disparaître ou mélangeait le texte des listes et des listes à cocher.
+• Mise en page ajustée pour les grandes tailles de texte.
 • L’app est plus stable.
 </fr-FR>

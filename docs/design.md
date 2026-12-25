@@ -393,7 +393,7 @@ Figma 부품은 같은 `종류`마다 `테마=라이트`·`테마=다크` 변형
 - **따옴표**: Compose 리소스는 `\'`와 `\"`를 풀지 않아 역슬래시가 화면에 그대로 나온다. 그냥 따옴표로 쓰고, `stringResourceCheck`가 막는다.
 - **글꼴**: 기본 글꼴일 때 일본어·중국어 밖의 화면은 Pretendard다. 일본어·중국어 화면은 시스템 글꼴이다(iOS 히라기노 산스·PingFang TC·SC, Android Noto Sans CJK. 일본어는 열린 결정 D13의 추천안으로 두었고, 일본 사용자 문의가 들어오면 정한다). 판단은 `usesSystemFont`. 글꼴은 앱 언어별로 기억한다. 현재 언어에서 지원하는 글꼴을 선택하면 그 글꼴로 표시하고, 없는 글자는 시스템 글꼴로 채운다.
   Pretendard는 가나 184자는 있지만 한자가 없어 섞으면 한 낱말 안에서 글꼴이 바뀐다.
-- **줄바꿈**: 글의 언어를 따른다. 화면 글은 화면 언어다. 한국어·일본어는 Android 13 이상에서 구절 단위로 바꾼다(`LineBreak.WordBreak.Phrase`).
+- **줄바꿈**: 글의 언어를 따른다. 화면 글은 화면 언어다. 한국어·일본어는 Android 13 이상에서 구절 단위로 바꾼다(`LineBreak.WordBreak.Phrase`). 긴 파일 이름은 날짜와 시각 앞에서 바꾼다(`keepWords`).
   언어를 한국어로 묶지 않는다. 묶으면 일본어 한자가 한국어 글자 모양으로 그려진다(한중일 통합 한자).
   가운데 맞춘 여러 줄 글(빈 상태, 완료 화면, 온보딩, 편지 제목)은 줄 길이를 고르게 나눠 마지막 줄에 낱말 하나만 남기지 않는다(`CenteredLineBreak`, 2026-11-11 사용자 지적).
 - **날짜와 시각**: 플랫폼의 언어별 형식으로 만든다(Android `DateFormat.getBestDateTimePattern`, iOS `DateFormatter.setLocalizedDateFormatFromTemplate`).

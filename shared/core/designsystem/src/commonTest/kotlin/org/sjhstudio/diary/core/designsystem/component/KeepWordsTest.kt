@@ -49,6 +49,15 @@ class KeepWordsTest {
         assertEquals("1,204 photos", keepWords("1,204 photos"))
     }
 
+    // "…_11-22-33.zi / p"처럼 확장자 가운데서 끊겼음
+    @Test
+    fun breaksFileNamesBeforeTheDateAndTime() {
+        fun parts(name: String) = keepWords(name).replace("\u2060", "").split('\u200B')
+        assertEquals(listOf("백업-", "2026-12-25_", "11-22-33.zip"), parts("백업-2026-12-25_11-22-33.zip"))
+        assertEquals(listOf("1Day1Diary-backup-", "2026-12-25_", "11-22-33.zip"), parts("1Day1Diary-backup-2026-12-25_11-22-33.zip"))
+        assertEquals(listOf("peut-être"), parts("peut-être"))
+    }
+
     // 강조가 붙임 글자만큼 밀리지 않으면 앞 낱말 끝 글자가 굵어짐
     @Test
     fun keepsEmphasisOnTheSameWord() {

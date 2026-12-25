@@ -101,6 +101,7 @@ fun DiaryStatusBox(
  * 숫자와 단위도 묶어 "5,002 / 장"처럼 끊기지 않음
  * 낱말 뒤 숫자 앞 띄어쓰기는 줄바꿈 없는 공백으로 바꿔 "사진 / 5,002장"처럼 끊기지 않음
  * 가운뎃점 앞 띄어쓰기도 같게 바꿔 줄이 "· 10월"로 시작하지 않음
+ * 긴 파일 이름은 날짜와 시각 앞에서 바꿔 "….zi / p"처럼 끊기지 않음
  */
 internal fun keepWords(text: String): String = keepWords(AnnotatedString(text)).text
 
@@ -112,7 +113,10 @@ internal fun keepWords(text: AnnotatedString, allowBreakBeforeCount: Boolean = f
     val joined = buildString(source.length * 2) {
         source.forEachIndexed { index, char ->
             val before = source.getOrNull(index - 1)
-            if (before != null && joins(before, char)) append(WORD_JOINER)
+            when {
+                startsStamp(source, index) -> append(ZERO_WIDTH_SPACE)
+                before != null && joins(before, char) -> append(WORD_JOINER)
+            }
             moved[index] = length
             append(if (char == ' ' && staysWithNext(source, index, allowBreakBeforeCount)) NO_BREAK_SPACE else char)
         }
@@ -136,6 +140,13 @@ private fun countFollows(text: String, space: Int): Boolean {
     return before.isHangul() && text.getOrNull(space + 1)?.isDigit() == true
 }
 
+/** 파일 이름 "백업-2026-12-25_11-22-33.zip"에서 날짜와 시각이 시작하는 자리 */
+private fun startsStamp(text: String, index: Int): Boolean = text[index].isDigit() && when (text.getOrNull(index - 1)) {
+    '_' -> true
+    '-' -> text.getOrNull(index - 2)?.isLetter() == true
+    else -> false
+}
+
 private fun joins(before: Char, char: Char): Boolean {
     if (before.isWhitespace() || char.isWhitespace()) return false
     return before.isHangul() || char.isHangul()
@@ -144,5 +155,6 @@ private fun joins(before: Char, char: Char): Boolean {
 private fun Char.isHangul(): Boolean = this in '\uAC00'..'\uD7A3'
 
 private const val WORD_JOINER = '\u2060'
+private const val ZERO_WIDTH_SPACE = '\u200B'
 private const val NO_BREAK_SPACE = '\u00A0'
 private const val MIDDLE_DOT = '·'

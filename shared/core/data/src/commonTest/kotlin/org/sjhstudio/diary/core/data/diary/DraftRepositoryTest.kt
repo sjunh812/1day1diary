@@ -242,7 +242,7 @@ class DraftRepositoryTest {
         db.seed(entry("e1"))
         val draft = assertNotNull(repository.openEdit("e1")).draft
         repository.save(draft.copy(bodyHtml = "<p>남겨 둔 글</p>"))
-        db.entryDao().setFavorite("e1", true, T0.toEpochMilliseconds())
+        db.entryDao().toggleFavorite("e1", T0.toEpochMilliseconds())
 
         repository.commit(DraftKey.Edit("e1"))
 

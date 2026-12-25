@@ -4,9 +4,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.WriteReminder
 import org.sjhstudio.diary.core.model.upcomingWriteReminders
@@ -74,6 +76,20 @@ class ReminderRepositoryTest {
 
         assertEquals(1, scheduler.canceled)
         assertEquals(Instant.parse("2026-11-02T22:30:00Z"), scheduler.calls.last().first().at)
+    }
+
+    /** 설정을 읽지 못한 것을 꺼 둔 것으로 보면 켜 둔 알림이 사라짐 */
+    @Test
+    fun unreadable_settings_keep_the_scheduled_reminder() = runTest {
+        val scheduler = RecordingReminderScheduler()
+        val unreadable = object : SettingsRepository by FakeSettingsRepository() {
+            override val savedSettings = flow<AppSettings> { error("읽기 실패") }
+        }
+
+        ReminderRepository(unreadable, scheduler).reschedule()
+
+        assertEquals(0, scheduler.canceled)
+        assertEquals(emptyList(), scheduler.calls)
     }
 
     /** 오늘 썼으면 오늘 알림은 그대로 오고 문구만 바뀜(iOS는 걸 때 정함) */

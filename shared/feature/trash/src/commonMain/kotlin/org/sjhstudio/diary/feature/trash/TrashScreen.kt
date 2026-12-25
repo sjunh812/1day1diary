@@ -139,8 +139,11 @@ fun TrashRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
             destructive = true
         )
     }
-    if (confirmAll) {
-        val count = list?.size ?: 0
+    // 앱이 다시 떠도 창이 남음. 목록을 읽어 몇 편인지 안 뒤에 보이고, 비울 일기가 없어지면 닫음
+    val count = list.orEmpty().size
+    val nothingLeft = list != null && count == 0
+    LaunchedEffect(nothingLeft) { if (nothingLeft) confirmAll = false }
+    if (confirmAll && count > 0) {
         DiaryDialog(
             title = stringResource(Res.string.trash_confirm_title),
             confirmLabel = stringResource(Res.string.trash_confirm_delete),
@@ -172,7 +175,7 @@ internal fun TrashScreen(
                 title = stringResource(Res.string.trash_title),
                 onBack = onBack,
                 action =
-                    if (items.isNullOrEmpty()) {
+                    if (failed || items.isNullOrEmpty()) {
                         null
                     } else {
                         DiaryTopBarAction(stringResource(Res.string.trash_empty), danger = true, onClick = onEmpty)
@@ -181,7 +184,10 @@ internal fun TrashScreen(
         }
     ) { top ->
         when {
-            items == null -> if (failed) Box(Modifier.padding(top = top)) { LoadFailed(onRetry) }
+            // 앞에 읽은 목록이 있어도 실패를 먼저 보임. 복원하거나 지워도 줄이 그대로 남기 때문
+            failed -> Box(Modifier.padding(top = top)) { LoadFailed(onRetry) }
+
+            items == null -> Unit
 
             items.isEmpty() ->
                 Column(Modifier.fillMaxSize().padding(top = top), horizontalAlignment = Alignment.CenterHorizontally) {

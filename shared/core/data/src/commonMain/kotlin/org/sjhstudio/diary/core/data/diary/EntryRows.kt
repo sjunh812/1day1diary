@@ -139,7 +139,7 @@ internal fun CoroutineScope.watchFromBaseline(changes: (onBaseline: () -> Unit) 
  * 쿼리 바로 뒤에 붙여, 다시 붙어도 뒤의 중복 거르기가 같은 값을 거름
  * 목록은 화면 스레드에서 모아 예외가 새면 앱이 꺼짐
  */
-internal fun <T> Flow<T>.rejoining(onFailure: () -> Unit = {}): Flow<T> = retryWhen { cause, _ ->
+fun <T> Flow<T>.rejoining(onFailure: () -> Unit = {}): Flow<T> = retryWhen { cause, _ ->
     (cause is Exception).also { retry ->
         if (retry) {
             onFailure()

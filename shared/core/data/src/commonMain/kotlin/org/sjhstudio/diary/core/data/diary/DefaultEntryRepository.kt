@@ -181,8 +181,9 @@ class DefaultEntryRepository(
         rows.map { it.toRow(photos[it.id].orEmpty(), mediaDir).copy(keptBoth = it.id in ids) }
     }.flowOn(compute).rejoiningAfterFirst()
 
+    // 달력 칸에는 실패 안내가 없어 처음부터 다시 붙음. 빈 달로 보인 채 멈추지 않음
     override fun month(month: YearMonth): Flow<Map<LocalDate, DayMood>> =
-        entries.dayMoods(month.onDay(1).toString(), month.onDay(month.numberOfDays).toString()).rejoiningAfterFirst().map(::toDayMoods)
+        entries.dayMoods(month.onDay(1).toString(), month.onDay(month.numberOfDays).toString()).rejoining().map(::toDayMoods)
 
     override fun search(filter: SearchFilter): Flow<PagingData<EntryRow>> = pages(InvalidatingPagingSourceFactory { searchPages(filter) })
 

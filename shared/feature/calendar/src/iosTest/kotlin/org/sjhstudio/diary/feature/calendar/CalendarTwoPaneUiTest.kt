@@ -68,7 +68,7 @@ class CalendarTwoPaneUiTest {
         }
         setContent {
             DiaryTheme(darkTheme = false) {
-                Box(Modifier.requiredSize(1000.dp, HEIGHT)) { CalendarRoute(twoPane = true, {}, {}, {}, {}) }
+                Box(Modifier.requiredSize(1000.dp, HEIGHT)) { CalendarRoute(twoPane = true, {}, {}, {}, {}, {}) }
             }
         }
         waitShown(label(SECOND, 0))

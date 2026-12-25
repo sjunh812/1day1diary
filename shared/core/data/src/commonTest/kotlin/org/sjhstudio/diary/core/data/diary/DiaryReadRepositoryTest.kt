@@ -1,9 +1,12 @@
 package org.sjhstudio.diary.core.data.diary
 
 import androidx.paging.PagingSource
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -17,6 +20,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -298,6 +302,20 @@ class DiaryReadRepositoryTest {
         assertEquals(Mood.SAD, month[LocalDate(2026, 10, 31)]?.previousMood)
         assertNull(month[LocalDate(2026, 10, 29)]?.mood)
         assertNull(month[LocalDate(2026, 10, 29)]?.previousMood)
+    }
+
+    /** 달력 칸은 실패 안내가 없어 첫 읽기가 실패해도 스스로 다시 읽음. 일기가 있는 달이 빈 채로 남지 않게 */
+    @Test
+    fun a_month_that_cannot_be_read_is_read_again() = runTest {
+        db.seed(entry("a", mood = Mood.GOOD))
+        db.useWriterConnection { it.executeSQL("ALTER TABLE entry RENAME COLUMN mood TO hidden") }
+        val month = async { runCatching { entries.month(YearMonth(2026, 10)).first() } }
+        withContext(Dispatchers.Default) { withTimeoutOrNull(300.milliseconds) { month.join() } }
+        assertFalse(month.isCompleted)
+
+        db.useWriterConnection { it.executeSQL("ALTER TABLE entry RENAME COLUMN hidden TO mood") }
+
+        assertEquals(Mood.GOOD, month.await().getOrThrow()[LocalDate(2026, 10, 31)]?.mood)
     }
 
     @Test

@@ -9,6 +9,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import org.sjhstudio.diary.core.datastore.SettingsStore
 import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.ReminderText
 import org.sjhstudio.diary.core.model.Streak
@@ -18,6 +19,7 @@ import org.sjhstudio.diary.core.testing.FakeStreakReminderPreferences
 import org.sjhstudio.diary.core.testing.FakeStreakRepository
 import org.sjhstudio.diary.core.testing.RecordingStreakReminderScheduler
 import org.sjhstudio.diary.core.testing.TestClock
+import org.sjhstudio.diary.core.testing.UnreadableDataStore
 
 // 연속 알림 예약과 울릴 때 확인, 저장 뒤 권한 묻기(스펙 016 FR-008)
 class StreakReminderRepositoryTest {
@@ -30,18 +32,19 @@ class StreakReminderRepositoryTest {
     private var ready = true
 
     // 서울 2026-12-05 12:00
-    private val repository =
-        StreakReminderRepository(
-            preferences = preferences,
-            streaks = streaks,
-            scheduler = scheduler,
-            permission = object : NotificationPermission {
-                override suspend fun isGranted() = granted
-            },
-            text = { ReminderText("${it.days}", it.body.toString()) },
-            dataReady = { ready },
-            clock = TestClock(Instant.parse("2026-12-05T03:00:00Z"))
-        ) { seoul }
+    private val repository = repository(preferences)
+
+    private fun repository(preferences: StreakReminderPreferences) = StreakReminderRepository(
+        preferences = preferences,
+        streaks = streaks,
+        scheduler = scheduler,
+        permission = object : NotificationPermission {
+            override suspend fun isGranted() = granted
+        },
+        text = { ReminderText("${it.days}", it.body.toString()) },
+        dataReady = { ready },
+        clock = TestClock(Instant.parse("2026-12-05T03:00:00Z"))
+    ) { seoul }
 
     private fun streak(current: Int, writtenToday: Boolean) =
         Streak(current, writtenToday, start = today, longest = current, daysWritten = current, brokenBefore = false)
@@ -52,6 +55,19 @@ class StreakReminderRepositoryTest {
         repository.refresh()
         val copy = StreakReminderCopy.of(2)
         assertEquals(Instant.parse("2026-12-05T13:00:00Z") to ReminderText("3", copy.body.toString()), scheduler.last)
+    }
+
+    /** 설정을 읽지 못한 것을 켜진 것으로 보면 꺼 둔 알림이 옴 */
+    @Test
+    fun unreadable_settings_leave_the_schedule_alone() = runTest {
+        streaks.streak.value = streak(current = 2, writtenToday = false)
+        val unreadable = repository(DefaultStreakReminderPreferences(SettingsStore(UnreadableDataStore)))
+
+        unreadable.refresh()
+
+        assertEquals(emptyList(), scheduler.calls)
+        assertNull(unreadable.due())
+        assertFalse(unreadable.shouldAskNotificationAfterSave())
     }
 
     /** 어제 힘든 기분이면 걸어 둘 때도, 울릴 때도 차분한 문구 */

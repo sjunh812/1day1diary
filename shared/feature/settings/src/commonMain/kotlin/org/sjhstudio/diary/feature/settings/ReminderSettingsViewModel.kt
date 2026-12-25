@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
 import org.sjhstudio.diary.core.data.SettingsRepository
+import org.sjhstudio.diary.core.data.diary.rejoining
 import org.sjhstudio.diary.core.data.reminder.NotificationAllowance
 import org.sjhstudio.diary.core.data.reminder.ReminderRepository
 import org.sjhstudio.diary.core.data.streak.StreakReminderRepository
@@ -25,7 +26,7 @@ import org.sjhstudio.diary.core.ui.stateInSafely
  * [allowed]는 아직 모르면 null
  * [streakHour]는 연속 알림이 올 시. 세기 전에는 null이라 시각 줄을 그리지 않음
  * 두 알림을 모두 꺼 두면 허용 안내를 보이지 않음
- * [loaded] 전에는 스위치를 그리지 않음. 꺼 둔 알림이 켜졌다 꺼지는 것처럼 보이지 않게
+ * [loaded] 전이나 설정을 읽지 못했을 때는 스위치를 그리지 않음. 꺼 둔 알림이 켜진 것처럼 보이지 않게
  */
 data class ReminderUiState(
     val enabled: Boolean = false,
@@ -68,9 +69,11 @@ class ReminderSettingsViewModel(
     private val streakHour = flow<Int?> { emit(streaks.reminderHour()) }.onStart { emit(null) }
 
     val state: StateFlow<ReminderUiState> =
-        combine(settings.settings, streakReminder.enabled, streakHour, notifications.allowed) { app, streak, hour, allowed ->
+        combine(settings.savedSettings, streakReminder.enabled, streakHour, notifications.allowed) { app, streak, hour, allowed ->
             ReminderUiState(app.reminderEnabled, app.reminderMinuteOfDay, streak, hour, allowed, loaded = true)
         }
+            // 설정을 읽지 못하면 잠시 뒤 스스로 다시 읽음
+            .rejoining()
             .stateInSafely(viewModelScope, WhileUiSubscribed, ReminderUiState())
 
     /** 화면에 돌아올 때마다 기기 설정의 알림 허용을 다시 읽음 */

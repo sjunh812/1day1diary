@@ -3,6 +3,7 @@ package org.sjhstudio.diary.app.backup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import org.sjhstudio.diary.core.backup.ManifestBadge
@@ -102,6 +103,25 @@ class BackupSettingsBridgeTest {
         assertFails { bridge.apply(backup) }
         assertEquals(setOf("first_entry"), badges.merged.single().earned.keys)
         assertEquals(1, rescheduled)
+    }
+
+    /** 읽지 못한 설정을 기본값으로 적으면 복원하거나 되돌릴 때 고른 설정이 사라짐 */
+    @Test
+    fun unreadable_settings_are_left_out_and_change_nothing_later() = runTest {
+        val chosen = FakeSettingsRepository(AppSettings(themeMode = ThemeMode.DARK, reminderEnabled = true))
+        chosen.fontPreferences.select("ko", DiaryFont.HAKGYOANSIM_GEURIMILGI)
+        val unreadable = object : SettingsRepository by chosen {
+            override val savedSettings = flow<AppSettings> { error("읽기 실패") }
+        }
+        val before = chosen.settings.value
+
+        val saved = BackupSettingsBridge(unreadable, lockEnabled = { true }, reschedule = {}, badges = badges).current()
+        assertEquals(ManifestSettings(lockEnabled = true), saved.copy(badges = null))
+
+        val bridge = BackupSettingsBridge(chosen, lockEnabled = { true }, reschedule = {}, badges = badges)
+        bridge.apply(saved)
+        bridge.rollback(saved)
+        assertEquals(before, chosen.settings.value)
     }
 
     @Test

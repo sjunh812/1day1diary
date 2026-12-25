@@ -279,7 +279,8 @@ internal fun SearchScreen(
     sheetOpen: () -> Boolean = { false }
 ) {
     // 안내 문구와 로딩 화면은 검색창 아래에 고정. 결과 목록만 바 뒤로 스크롤
-    val hasResults by remember(results) { derivedStateOf { results.itemCount > 0 } }
+    // 새 조건으로 읽다 실패하면 앞 결과가 남아 있어도 결과로 보지 않음
+    val hasResults by remember(results) { derivedStateOf { results.itemCount > 0 && results.loadState.refresh !is LoadState.Error } }
     DiaryPageScaffold(
         contentBehindBar = !filter.isEmpty && hasResults,
         bar = {

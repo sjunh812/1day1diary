@@ -135,6 +135,7 @@ fun CalendarRoute(
     onWriteOn: (LocalDate) -> Unit,
     onEdit: (String) -> Unit,
     onTrash: (String) -> Unit,
+    showText: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val viewModel = koinViewModel<CalendarViewModel>()
@@ -287,7 +288,7 @@ fun CalendarRoute(
             }
         }
     }
-    EntryMenuEvents(viewModel.menu, onTrash)
+    EntryMenuEvents(viewModel.menu, onTrash, showText)
     if (picking) {
         DiaryMonthSheet(
             title = stringResource(Res.string.calendar_month_sheet_title),
@@ -449,6 +450,7 @@ private fun DayCell(
     val description =
         listOfNotNull(
             dates.dayWithWeekday(date),
+            if (today) stringResource(Res.string.calendar_today) else null,
             day?.mood?.let { moodName(it) },
             day?.let { pluralStringResource(Res.plurals.calendar_day_count, it.count, it.count) }
         ).joinToString(", ")

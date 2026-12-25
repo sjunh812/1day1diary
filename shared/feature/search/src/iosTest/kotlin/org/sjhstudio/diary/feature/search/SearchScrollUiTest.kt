@@ -25,7 +25,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,6 +65,12 @@ private object NoFonts : FontInstaller {
     override fun install(id: String) = emptyFlow<FontInstallState>()
 }
 
+private object Unreadable : PagingSource<Int, EntryRow>() {
+    override suspend fun load(params: LoadParams<Int>) = LoadResult.Error<Int, EntryRow>(IllegalStateException("읽지 못함"))
+
+    override fun getRefreshKey(state: PagingState<Int, EntryRow>): Int? = null
+}
+
 /** 조건이 바뀌면 맨 위로, 상세에 다녀왔을 때는 보던 자리로 */
 @OptIn(ExperimentalTestApi::class)
 class SearchScrollUiTest {
@@ -71,6 +81,7 @@ class SearchScrollUiTest {
     private val entries =
         object : EntryRepository by FakeEntryRepository() {
             override fun search(filter: SearchFilter): Flow<PagingData<EntryRow>> {
+                if (filter.hasPhoto && photosFail) return Pager(PagingConfig(ROWS)) { Unreadable }.flow
                 val range = if (filter.hasPhoto) FIRST_WITH_PHOTO until ROWS else 0 until ROWS
                 val rows = range.filter { filter.query in label(it) }.map { fakeEntryRow("e$it", DAY, label(it)) }
                 val done = LoadState.NotLoading(endOfPaginationReached = true)
@@ -80,6 +91,9 @@ class SearchScrollUiTest {
 
     /** 앞쪽을 읽지 못한 때 */
     private var before: LoadState = LoadState.NotLoading(endOfPaginationReached = true)
+
+    /** 사진 조건으로 읽지 못한 때 */
+    private var photosFail = false
 
     private var retry = ""
 
@@ -211,6 +225,18 @@ class SearchScrollUiTest {
         search()
 
         onNode(hasText(retry)).assertExists()
+    }
+
+    /** 새 조건으로 읽지 못하면 앞 조건의 결과를 그대로 두지 않음 */
+    @Test
+    fun results_of_the_last_filter_do_not_stay_when_the_new_one_fails() = runComposeUiTest {
+        search()
+        photosFail = true
+
+        model.togglePhoto()
+
+        waitUntil(timeoutMillis = TIMEOUT) { onAllNodes(hasText(retry)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(0, onAllNodes(hasText(label(0), substring = true)).fetchSemanticsNodes().size)
     }
 
     @Test

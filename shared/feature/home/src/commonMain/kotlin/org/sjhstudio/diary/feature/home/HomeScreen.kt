@@ -125,6 +125,7 @@ fun HomeRoute(
     onSearch: () -> Unit,
     onEdit: (String) -> Unit,
     onMoveToTrash: (String) -> Unit,
+    showText: (String) -> Unit,
     selectedId: String?,
     modifier: Modifier = Modifier,
     backupLine: @Composable () -> Unit = {},
@@ -273,7 +274,7 @@ fun HomeRoute(
         },
         adSlot = adSlot
     )
-    EntryMenuEvents(viewModel.menu, onMoveToTrash)
+    EntryMenuEvents(viewModel.menu, onMoveToTrash, showText)
     LaunchedEffect(viewModel, style) {
         viewModel.jumps.collect { (month, position) ->
             // scrollToItem은 중첩 스크롤을 거치지 않아 큰 제목도 함께 접음
@@ -383,6 +384,11 @@ internal fun HomeScreen(
         val refresh = rows.loadState.refresh
         Box(Modifier.fillMaxSize().nestedScroll(header.connection)) {
             when {
+                // 앞 목록이 남아 있어도 실패를 먼저 알림. 거르기 전 목록이나 방금 쓴 일기가 빠진 목록으로 보이지 않음
+                refresh is LoadState.Error -> Box(Modifier.padding(top = top, bottom = LocalTabBarSpace.current)) {
+                    LoadFailed(rows::retry)
+                }
+
                 rows.entryCount > 0 -> {
                     val dates = rememberDiaryDateFormat()
                     when (style) {
@@ -409,10 +415,6 @@ internal fun HomeScreen(
 
                         null -> Unit
                     }
-                }
-
-                refresh is LoadState.Error -> Box(Modifier.padding(top = top, bottom = LocalTabBarSpace.current)) {
-                    LoadFailed(rows::retry)
                 }
 
                 // 목록 위 카드 아래로 차례로 쌓음. 겹쳐 두면 빈 안내나 뼈대가 카드를 덮음

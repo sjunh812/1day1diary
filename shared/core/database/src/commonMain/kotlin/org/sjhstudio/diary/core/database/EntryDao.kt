@@ -99,9 +99,6 @@ interface EntryDao :
     @Query("SELECT * FROM entry WHERE id = :id AND deleted_at IS NULL")
     fun observeVisible(id: String): Flow<EntryEntity?>
 
-    @Query("UPDATE entry SET is_favorite = :favorite, updated_at = :now WHERE id = :id")
-    suspend fun setFavorite(id: String, favorite: Boolean, now: Long)
-
     /** 저장된 값을 뒤집음. 화면 값을 읽어 반대로 쓰면 빠르게 두 번 누를 때 두 번째가 묻힘 */
     @Query("UPDATE entry SET is_favorite = NOT is_favorite, updated_at = :now WHERE id = :id")
     suspend fun toggleFavorite(id: String, now: Long)

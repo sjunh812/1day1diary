@@ -792,6 +792,7 @@ private fun Content(
                         onSearch = { nav.push(SearchKey()) },
                         onEdit = { nav.push(WriteKey(entryId = it)) },
                         onMoveToTrash = closeTrashed,
+                        showText = showText,
                         selectedId = homeStack.filterIsInstance<EntryDetailKey>().lastOrNull()?.entryId?.takeIf { splitWindow },
                         // 첫 광고는 얇은 줄, 그 뒤는 그림 카드. 홈을 처음 열 때 큰 광고가 바로 보이지 않게 함
                         // 두 칸에서 상세가 열려 있는 동안은 옆 목록에도 광고를 두지 않음
@@ -864,7 +865,8 @@ private fun Content(
                         onOpen = nav::openEntry,
                         onWriteOn = { nav.push(WriteKey(date = it.toString())) },
                         onEdit = { nav.push(WriteKey(entryId = it)) },
-                        onTrash = closeTrashed
+                        onTrash = closeTrashed,
+                        showText = showText
                     )
                 }
                 entry<InsightKey>(metadata = tabRoot(InsightKey)) {

@@ -19,6 +19,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.TrashedEntry
 import org.sjhstudio.diary.core.testing.fakeEntryRow
+import org.sjhstudio.diary.core.ui.loadFailedRetryLabel
 import org.sjhstudio.diary.feature.trash.resources.Res
 import org.sjhstudio.diary.feature.trash.resources.trash_days_left
 import org.sjhstudio.diary.feature.trash.resources.trash_delete_forever
@@ -63,6 +64,27 @@ class TrashScreenUiTest {
         assertEquals(listOf("a"), confirmations)
         assertEquals(listOf("b"), restored)
         assertEquals(0, onAllNodes(hasText(restore)).fetchSemanticsNodes().size)
+    }
+
+    /** 다시 읽다 실패하면 앞 목록을 두지 않음. 복원하거나 지워도 줄이 그대로 남음 */
+    @Test
+    fun a_failed_read_hides_the_old_rows() = runComposeUiTest {
+        var retried = 0
+        var empty = ""
+        var retry = ""
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                empty = stringResource(Res.string.trash_empty)
+                retry = loadFailedRetryLabel()
+                TrashScreen(listOf(item("a", "지운 일기")), {}, {}, {}, {}, failed = true, onRetry = { retried++ })
+            }
+        }
+        waitForIdle()
+
+        assertEquals(0, onAllNodes(hasText("지운 일기", substring = true)).fetchSemanticsNodes().size)
+        assertEquals(0, onAllNodes(hasText(empty)).fetchSemanticsNodes().size)
+        onNode(hasText(retry)).performClick()
+        assertEquals(1, retried)
     }
 
     /** iOS 화면 읽기는 줄 하나에서 다섯 조각까지만 읽어, 본문과 남은 날을 한 글로 둠 */

@@ -10,13 +10,16 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.data.reminder.NotificationAllowance
 import org.sjhstudio.diary.core.data.reminder.ReminderRepository
 import org.sjhstudio.diary.core.data.streak.StreakReminderRepository
@@ -53,7 +56,7 @@ class ReminderSettingsViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = ReminderSettingsViewModel(
+    private fun viewModel(settings: SettingsRepository = this.settings) = ReminderSettingsViewModel(
         settings,
         ReminderRepository(settings, scheduler),
         StreakReminderRepository(streakPreferences, streaks, streakScheduler, permission, text = { ReminderText("", "") }),
@@ -97,6 +100,26 @@ class ReminderSettingsViewModelTest {
         assertFalse(vm.state.value.loaded)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         advanceUntilIdle()
+        assertTrue(vm.state.value.loaded)
+    }
+
+    /** 읽지 못한 설정을 기본값으로 그리면 켜 둔 알림이 꺼진 것으로 보임. 다시 읽히면 그때 그림 */
+    @Test
+    fun unreadable_settings_are_read_again_before_showing_the_switches() = runTest(dispatcher) {
+        var readable = false
+        val saved = settings.savedSettings
+        val vm = viewModel(
+            object : SettingsRepository by settings {
+                override val savedSettings = saved.onStart { if (!readable) error("읽기 실패") }
+            }
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        runCurrent()
+        assertFalse(vm.state.value.loaded)
+
+        readable = true
+        advanceUntilIdle()
+
         assertTrue(vm.state.value.loaded)
     }
 

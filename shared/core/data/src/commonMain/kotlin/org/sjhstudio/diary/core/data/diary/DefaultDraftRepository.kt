@@ -153,7 +153,7 @@ private class RoomDraftReader(private val db: DiaryDatabase, private val clock: 
     private val edits = DraftEntries(db, clock)
 
     override fun draft(key: DraftKey): Flow<Draft?> =
-        combine(drafts.observe(key.value), drafts.observeMedia(key.value)) { draft, rows -> draft?.asModel(rows) }
+        combine(drafts.observe(key.value), drafts.observeMedia(key.value)) { draft, rows -> draft?.asModel(rows) }.rejoiningAfterFirst()
 
     override suspend fun recentPlaces(): List<String> = db.entryDao().recentPlaces(RECENT_PLACES)
 

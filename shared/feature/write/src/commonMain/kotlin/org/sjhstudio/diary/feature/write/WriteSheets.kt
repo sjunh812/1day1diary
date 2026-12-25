@@ -246,7 +246,7 @@ internal fun PlaceSheet(
         }
     // 찾은 이름은 입력 칸에 넣어 고칠 수 있게 둠
     // 완료를 눌러야 일기에 들어감
-    LaunchedEffect(found) { found.collect { text.setTextAndPlaceCursorAtEnd(it.take(MAX_PLACE)) } }
+    LaunchedEffect(found) { found.collect { text.setTextAndPlaceCursorAtEnd(clipPlace(it)) } }
     // 시트를 연 채로 자동 입력이 장소를 넣으면 손대지 않은 입력 칸에도 보임
     LaunchedEffect(autoName) {
         if (!typed && text.text.isEmpty() && autoName.isNotEmpty()) text.setTextAndPlaceCursorAtEnd(autoName)

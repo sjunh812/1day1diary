@@ -37,6 +37,20 @@ class DiaryTextInputTest {
         assertEquals("제주 애월", text.text.toString())
     }
 
+    /** 한도에 걸린 이모지는 반쪽을 남기지 않고 통째로 뺌 */
+    @Test
+    fun keep_first_drops_a_whole_emoji_at_the_limit() = runComposeUiTest {
+        val text = TextFieldState("제주")
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                BasicTextField(text, Modifier.testTag("field"), inputTransformation = InputTransformation.keepFirst(5))
+            }
+        }
+        onNodeWithTag("field").performTextInput(" 밤🌙")
+        waitForIdle()
+        assertEquals("제주 밤", text.text.toString())
+    }
+
     @Test
     fun color_code_takes_six_hex_digits_and_reports_the_color() = runComposeUiTest {
         val picked = mutableListOf<Int?>()

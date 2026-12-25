@@ -131,15 +131,17 @@ class SaveTargetTest {
     @Test
     fun the_older_backup_stays_when_its_size_is_unknown() {
         file.writeText("older backup")
-        storage.knowsSize = false
-        runBlocking { target.discard() }
-        assertEquals("older backup", file.readText())
+        for (unknown in UNKNOWN_SIZES) {
+            storage.size = unknown
+            runBlocking { target.discard() }
+            assertEquals("older backup", file.readText())
+        }
     }
 
     @Test
     fun only_an_older_backup_is_refused() {
-        for (known in listOf(true, false)) {
-            storage.knowsSize = known
+        for (size in UNKNOWN_SIZES + File::length) {
+            storage.size = size
             file.writeText("")
             runBlocking { target.requireEmpty() }
             assertFalse(target.occupied)
@@ -149,6 +151,14 @@ class SaveTargetTest {
             assertTrue(target.occupied)
             assertEquals("older backup", file.readText())
         }
+    }
+
+    /** 저장 앱이 꺼지는 등으로 볼 수 없으면 방금 만든 파일로 봄. 이미 있는 파일이라고 하면 이름을 바꿔도 저장하지 못함 */
+    @Test
+    fun a_file_that_cannot_be_looked_at_is_taken_as_new() {
+        storage.canRead = false
+        runBlocking { target.requireEmpty() }
+        assertFalse(target.occupied)
     }
 
     @Test
@@ -179,9 +189,14 @@ class SaveTargetTest {
         target.discard()
     }
 
+    private companion object {
+        val UNKNOWN_SIZES = listOf<(File) -> Long?>({ null }, { 0 }, { -1 })
+    }
+
     private class FakeStorage(private val file: File) : ContentProvider() {
         var canWrite = true
-        var knowsSize = true
+        var canRead = true
+        var size: (File) -> Long? = File::length
         var isAllowed = true
         var onDelete: () -> Unit = { file.delete() }
 
@@ -197,11 +212,12 @@ class SaveTargetTest {
             if (!isAllowed) throw SecurityException("Permission Denial")
             if (!file.exists()) return null
             val columns = projection.orEmpty()
-            val row = columns.map { if (it == OpenableColumns.SIZE) file.length().takeIf { knowsSize } else file.name }
+            val row = columns.map { if (it == OpenableColumns.SIZE) size(file) else file.name }
             return MatrixCursor(columns).apply { addRow(row) }
         }
 
-        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+            if (mode == "r" && !canRead) return null
             if (mode != "r" && !canWrite) throw FileNotFoundException("Read only")
             // 구글 드라이브처럼 "wt"로 열어도 앞의 내용을 비우지 않음
             val access = if (mode == "r") ParcelFileDescriptor.MODE_READ_ONLY else ParcelFileDescriptor.MODE_WRITE_ONLY

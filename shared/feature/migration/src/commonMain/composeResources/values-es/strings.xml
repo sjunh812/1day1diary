@@ -74,6 +74,7 @@
     <string name="migration_export_failed">No se pudieron guardar los archivos originales. Vuelve a elegir dónde guardarlos.</string>
     <string name="migration_export_failed_left">No se pudieron guardar los archivos originales. Elimina el archivo incompleto del lugar donde lo guardaste.</string>
     <string name="migration_export_no_room">No hay suficiente espacio en la ubicación elegida. Libera algo de espacio o elige otra ubicación.</string>
+    <string name="migration_export_occupied">Ese archivo ya existe y no se sobrescribió. Elige otro nombre.</string>
     <string name="migration_mail_missing">No se encontró ninguna app de correo. Escríbenos a %1$s.</string>
     <string name="migration_mail_subject">[1 Day 1 Diary] Ayuda con la transferencia de entradas</string>
     <string name="migration_mail_body">Los datos de abajo solo se usan para encontrar y solucionar el problema. No incluyen tus entradas.\n\nVersión de la app: %1$s\nDispositivo: %2$s\nSe detuvo en: %3$s\nTipo de problema: %4$s\nIntentos: %5$s\nEntradas: %6$s\nFotos: %7$s\nEntradas ilegibles: %8$s\n\nCuéntanos qué pasó o qué quieres preguntar.\n</string>

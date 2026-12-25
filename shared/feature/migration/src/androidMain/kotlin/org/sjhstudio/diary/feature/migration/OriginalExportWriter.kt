@@ -15,6 +15,7 @@ import org.sjhstudio.diary.feature.migration.resources.migration_export_done_par
 import org.sjhstudio.diary.feature.migration.resources.migration_export_failed
 import org.sjhstudio.diary.feature.migration.resources.migration_export_failed_left
 import org.sjhstudio.diary.feature.migration.resources.migration_export_no_room
+import org.sjhstudio.diary.feature.migration.resources.migration_export_occupied
 import org.sjhstudio.diary.feature.migration.resources.migration_readme
 
 /** 원본 내보내기. 앱 범위([scope])라 화면을 떠나도 끝까지 쓰고 결과를 알림 */
@@ -35,6 +36,7 @@ class OriginalExportWriter(
         return when {
             target.saved -> if (complete) Res.string.migration_export_done else Res.string.migration_export_done_partly
             target.left -> Res.string.migration_export_failed_left
+            target.occupied -> Res.string.migration_export_occupied
             target.noRoom -> Res.string.migration_export_no_room
             else -> Res.string.migration_export_failed
         }

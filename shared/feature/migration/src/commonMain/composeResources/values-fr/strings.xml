@@ -74,6 +74,7 @@
     <string name="migration_export_failed">Impossible d’enregistrer les fichiers d’origine. Choisissez à nouveau où les enregistrer.</string>
     <string name="migration_export_failed_left">Impossible d’enregistrer les fichiers d’origine. Supprimez le fichier inachevé là où vous l’avez enregistré.</string>
     <string name="migration_export_no_room">Espace insuffisant à l’emplacement choisi. Libérez de l’espace ou choisissez un autre emplacement.</string>
+    <string name="migration_export_occupied">Ce fichier existe déjà et n’a pas été remplacé. Choisissez un autre nom.</string>
     <string name="migration_mail_missing">Aucune app de messagerie trouvée. Écrivez-nous à %1$s.</string>
     <string name="migration_mail_subject">[1 Day 1 Diary] Aide pour le transfert des entrées</string>
     <string name="migration_mail_body">Les informations ci-dessous servent uniquement à trouver et corriger le problème. Vos entrées n’y figurent pas.\n\nVersion de l’app : %1$s\nAppareil : %2$s\nArrêt à l’étape : %3$s\nType de problème : %4$s\nTentatives : %5$s\nEntrées : %6$s\nPhotos : %7$s\nEntrées illisibles : %8$s\n\nDites-nous ce qui s’est passé ou ce que vous souhaitez demander.\n</string>

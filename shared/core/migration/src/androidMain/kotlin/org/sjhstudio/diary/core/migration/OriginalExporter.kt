@@ -18,7 +18,7 @@ import org.sjhstudio.diary.core.platform.SaveTarget
  * `media/`의 이전 사진, `README.txt`
  * 사본에 없거나 사본을 읽을 수 없는 파일은 원본에서 읽어 같은 자리에 담음
  * 원본은 읽기만 하고 SQLite 연결은 열지 않음
- * 담을 것을 모두 읽어본 뒤에 자리를 엶. 연 뒤에 실패하면 덮어쓰려던 예전 묶음을 잃음
+ * 담을 것을 모두 읽어본 뒤에 자리를 엶. 이미 내용이 있는 파일에는 쓰지 않음
  * 일기 파일(`note.db`)을 읽을 수 없으면 실패. 일기 없는 묶음을 내보냈다고 하지 않기 위함
  */
 class OriginalExporter(private val fileSystem: FileSystem, private val paths: MigrationPaths) {
@@ -28,6 +28,7 @@ class OriginalExporter(private val fileSystem: FileSystem, private val paths: Mi
         val diary = paths.legacy.noteDb.name
         check(records.values.any { it != null } && (diary !in records || records[diary] != null)) { "담을 파일이 없다" }
         val (photos, unreadable) = legacyPhotos().partition(::isReadable)
+        target.requireEmpty()
         // 압축하기 전 크기
         target.requireRoom((records.values.filterNotNull() + photos).sumOf { fileSystem.metadata(it).size ?: 0 })
         target.write { sink ->

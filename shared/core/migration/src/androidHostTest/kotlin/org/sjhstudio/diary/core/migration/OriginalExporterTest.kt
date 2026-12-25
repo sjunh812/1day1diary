@@ -128,7 +128,7 @@ class OriginalExporterTest {
         }
     }
 
-    /** 자리를 연 뒤에 실패하면 덮어쓰려던 예전 묶음을 잃으므로 열기 전에 실패해야 함 */
+    /** 자리를 연 뒤에 실패하면 쓰다 만 묶음이 남으므로 열기 전에 실패해야 함 */
     @Test
     fun theOriginalFillsInForAnUnreadableCopyOrItFailsBeforeOpening() {
         TempDir().use { dir ->
@@ -145,17 +145,21 @@ class OriginalExporterTest {
         }
     }
 
-    /** 열면 덮어쓰려던 예전 묶음이 비워짐 */
+    /** 하나뿐인 백업 파일을 골랐거나 공간이 모자라면 그 자리를 건드리지 않음 */
     @Test
-    fun noRoomFailsBeforeOpening() {
+    fun anOccupiedOrFullPlaceFailsBeforeOpening() {
         TempDir().use { dir ->
             dir.write("databases/note.db", "db")
-            val target = SaveTarget({ error("열지 않음") }, { false }, {}, { 1 })
+            val occupied = SaveTarget({ error("열지 않음") }, { false }, {})
+            val full = SaveTarget({ error("열지 않음") }, { true }, {}, { 1 })
 
-            assertFailsWith<IOException> { runBlocking { OriginalExporter(dir.fs, paths(dir)).write(target, "readme") } }
+            for (target in listOf(occupied, full)) {
+                assertFailsWith<IOException> { runBlocking { OriginalExporter(dir.fs, paths(dir)).write(target, "readme") } }
+                assertFalse(target.opened)
+            }
 
-            assertTrue(target.noRoom)
-            assertFalse(target.opened)
+            assertTrue(occupied.occupied)
+            assertTrue(full.noRoom)
         }
     }
 

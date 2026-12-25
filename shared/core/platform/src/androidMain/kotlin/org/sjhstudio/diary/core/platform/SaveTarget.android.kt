@@ -83,10 +83,12 @@ private fun ContentResolver.exists(uri: Uri): Boolean = try {
     false
 }
 
-/** 크기를 모를 때 비워 두거나 0이라고 하는 저장 앱이 있어 한 바이트를 읽어봄 */
+/** 크기를 모를 때 비워 두거나 0, -1이라고 하는 저장 앱이 있어 한 바이트를 읽어봄. 읽지 못하면 던짐 */
 private fun ContentResolver.isEmpty(uri: Uri): Boolean {
     val size = query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else 0L } ?: 0L
-    return size == 0L && openInputStream(uri)?.use { it.read() } == -1
+    if (size > 0) return false
+    val content = openInputStream(uri) ?: throw IOException("저장 앱이 파일을 열지 않음")
+    return content.use { it.read() } == -1
 }
 
 /** 공용 저장소의 [uri]를 비우고 씀. 닫기까지 끝나야 저장 장치에 다 적힌 것 */

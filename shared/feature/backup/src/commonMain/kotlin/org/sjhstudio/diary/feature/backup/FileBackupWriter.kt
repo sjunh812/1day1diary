@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.update
 import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.model.BundleEstimate
-import org.sjhstudio.diary.core.model.BundleStep
 import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.model.quietly
@@ -104,17 +103,12 @@ class FileBackupWriter(private val restore: RestoreRepository, private val badge
     /** 다 만든 파일을 저장 창([pick])에서 고른 곳에 둠. [pick]은 둔 이름을 돌려주고, 고르지 않으면 null */
     suspend fun place(pick: suspend (path: String) -> String?) {
         val made = _state.value as? FileBackupUi.Made ?: return
-        // 창이 뜬 채 앱이 꺼지면 다음에 저장했는지 확인해달라고 알림
-        quietly { restore.markBundle(BundleStep.PLACING) }
-        val name = pick(made.path)
-        if (name == null) {
-            quietly { restore.markBundle(BundleStep.PREPARING) }
-            return _state.update { if (it is FileBackupUi.Made) it.copy(choosing = false) else it }
-        }
+        val name = restore.placeStaged { pick(made.path) }
+        val next = if (name == null) made.copy(choosing = false) else FileBackupUi.Saved(name, made.bytes)
+        // 창이 닫히는 사이 화면을 떠났으면 앱 안의 파일은 이미 지움
+        if (!_state.compareAndSet(made, next) || next !is FileBackupUi.Saved) return
+        news.arrive(next)
         scope.launchSafely {
-            // 저장했다고 보인 뒤 앱이 꺼져도 다음에 되묻지 않게 먼저 적음
-            quietly { restore.markBundle(null) }
-            finish(FileBackupUi.Saved(name, made.bytes))
             quietly { restore.stagedPlaced() }
             badges.used(Badge.FIRST_BACKUP)
         }

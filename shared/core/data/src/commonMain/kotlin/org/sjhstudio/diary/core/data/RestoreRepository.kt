@@ -32,8 +32,11 @@ interface BundleFiles {
     /** 앱 안에 [name]으로 먼저 만들 자리. 다 만들었으면 [stagedPlaced]나 [dropStaged]로 끝냄 */
     fun stagedTarget(name: String): SaveTarget
 
-    /** 앱이 꺼지면 다음에 알릴 [step]을 적음. 알릴 일이 없으면 null */
-    suspend fun markBundle(step: BundleStep?)
+    /**
+     * 앱 안에 다 만든 파일을 사용자가 저장 창([pick])에서 고른 곳에 둠. [pick]이 돌려준 이름을 그대로 돌려주고, 두지 않았으면 null
+     * 도중에 앱이 꺼지면 어디서 멈췄는지 다음에 [takeStoppedBundle]이 알림
+     */
+    suspend fun placeStaged(pick: suspend () -> String?): String?
 
     /** 사용자가 고른 곳에 둔 뒤 부름. 내보냈다고 적고 앱 안의 파일을 지움 */
     suspend fun stagedPlaced()

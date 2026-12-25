@@ -8,6 +8,7 @@ final class FileBackupFlow: DeviceTestCase {
     private let make = "파일 만들기"
     private let choose = "저장할 곳 고르기"
     private let saved = "파일을 저장했어요"
+    private let unsure = "백업 파일을 저장했는지 확인하지 못했어요"
 
     func testCancelAndSaveTwice() {
         continueAfterFailure = false
@@ -44,6 +45,31 @@ final class FileBackupFlow: DeviceTestCase {
         tapContains("파일로 백업하기")
         XCTAssertTrue(element(make).waitForExistence(timeout: 5))
         XCTAssertFalse(element(choose).exists)
+    }
+
+    /** 저장 창이 뜬 채 꺼지면 저장했는지 모른다고 한 번 알리고, 저장한 뒤 꺼지면 알리지 않음 */
+    func testStopWhileChoosingAndAfterSaving() {
+        continueAfterFailure = false
+        app.launch()
+        openFileBackup()
+        tap(make)
+        XCTAssertTrue(saveButton.waitForExistence(timeout: 60), "저장 창이 열리지 않음")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(contains(unsure).waitForExistence(timeout: 10), "저장했는지 확인해달라는 안내가 없음")
+        shot("unsure")
+
+        app.terminate()
+        app.launch()
+        openFileBackup()
+        XCTAssertFalse(contains(unsure).exists, "같은 안내가 또 뜸")
+        tap(make)
+        save()
+        XCTAssertTrue(element(saved).waitForExistence(timeout: 30), "저장이 끝나지 않음")
+        app.terminate()
+        app.launch()
+        XCTAssertFalse(contains("백업 파일을 저장").waitForExistence(timeout: 5), "저장했는데 다시 알림")
+        shot("saved-then-stopped")
     }
 
     /** 저장 창이 떠 있을 때 잠기면 창을 닫음. 그대로 두면 잠금을 풀지 않고 일기를 내보낼 수 있음 */

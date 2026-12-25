@@ -107,9 +107,7 @@ abstract class BackupFilesController internal constructor(
         }
     }
 
-    override suspend fun markBundle(step: BundleStep?) {
-        store.update { it.copy(bundleStep = step) }
-    }
+    override suspend fun placeStaged(pick: suspend () -> String?): String? = exporter.value.place(pick)
 
     override suspend fun stagedPlaced(): Unit = gate.longWork.holding {
         try {
@@ -128,7 +126,7 @@ abstract class BackupFilesController internal constructor(
     private suspend fun clearStaged() = withContext(Dispatchers.IO) { quietly { exporter.value.clear() } }
 
     private suspend fun finishBundle() {
-        withContext(NonCancellable) { quietly { markBundle(null) } }
+        withContext(NonCancellable) { quietly { store.update { it.copy(bundleStep = null) } } }
         bundle.unlock()
     }
 
@@ -138,7 +136,7 @@ abstract class BackupFilesController internal constructor(
         return try {
             // 저장했다고 적은 뒤 지우기 전에 꺼졌으면 표시 없이 파일만 남음
             clearStaged()
-            store.current().bundleStep?.also { markBundle(null) }
+            store.current().bundleStep?.also { store.update { it.copy(bundleStep = null) } }
         } finally {
             bundle.unlock()
         }

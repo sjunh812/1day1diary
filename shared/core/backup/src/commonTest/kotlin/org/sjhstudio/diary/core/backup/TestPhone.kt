@@ -1,5 +1,7 @@
 package org.sjhstudio.diary.core.backup
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room3.Room
 import kotlin.concurrent.atomics.AtomicInt
@@ -64,7 +66,16 @@ internal class TestPhone(
     val thumbs = root / "thumbs"
     val work = root / "backup"
     val clock = TestClock(start)
-    val store = if (connected) connectedBackupStore() else BackupStore(InMemoryDataStore(emptyPreferences()))
+
+    /** 참이면 백업 상태를 적을 공간이 없음 */
+    var storeFull = false
+    private val preferences = object : DataStore<Preferences> {
+        private val saved = InMemoryDataStore(emptyPreferences())
+        override val data = saved.data
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) =
+            if (storeFull) throw IOException("ENOSPC") else saved.updateData(transform)
+    }
+    val store = if (connected) connectedBackupStore() else BackupStore(preferences)
     val auth = FakeDriveAuthorizer()
     val network = FakeNetworkState()
     val gate = BackupGate()

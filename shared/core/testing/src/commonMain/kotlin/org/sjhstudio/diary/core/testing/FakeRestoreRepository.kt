@@ -55,13 +55,7 @@ class FakeBundleFiles : BundleFiles {
 
     override fun stagedTarget(name: String) = SaveTarget({ Buffer() }, { true }, { stagedRemoved = true }, { stagedRoom }, name)
 
-    /** 앱이 꺼지면 다음에 알릴 일 */
-    var marked: BundleStep? = null
-        private set
-
-    override suspend fun markBundle(step: BundleStep?) {
-        marked = step
-    }
+    override suspend fun placeStaged(pick: suspend () -> String?) = pick()
 
     override suspend fun stagedPlaced() {
         stagedPlaced = true

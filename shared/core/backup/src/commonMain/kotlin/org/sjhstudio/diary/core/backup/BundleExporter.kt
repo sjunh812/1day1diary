@@ -4,6 +4,7 @@ import androidx.room3.useReaderConnection
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -15,6 +16,7 @@ import org.sjhstudio.diary.core.database.LocalPhotoRow
 import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.model.BundleEstimate
 import org.sjhstudio.diary.core.model.BundleStep
+import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.platform.DeviceName
 import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.SaveTarget
@@ -48,6 +50,23 @@ class BundleExporter(
             stagedPath = file.toString()
         )
     }
+
+    /** 저장 창([pick])이 뜬 채 앱이 꺼지면 저장했는지 알 수 없다고, 고르지 않고 닫힌 뒤 꺼지면 저장하지 못했다고 다음에 알림 */
+    suspend fun place(pick: suspend () -> String?): String? {
+        var name: String? = null
+        try {
+            quietly { move(BundleStep.PREPARING, BundleStep.PLACING) }
+            name = pick()
+        } finally {
+            // 저장했다고 보이기 전에 적음. 보인 뒤 앱이 꺼지면 다음에 저장했는지 되물음
+            withContext(NonCancellable) { quietly { move(BundleStep.PLACING, BundleStep.PREPARING.takeIf { name == null }) } }
+        }
+        return name
+    }
+
+    /** 저장 창이 닫히는 사이 화면을 떠나 파일을 버렸으면([BackupFilesController.dropStaged]) 지운 표시를 되살리지 않음 */
+    private suspend fun move(from: BundleStep, to: BundleStep?) =
+        store.update { prefs -> if (prefs.bundleStep == from) prefs.copy(bundleStep = to) else prefs }
 
     /** 작업 파일을 지움 */
     suspend fun clear() = withContext(Dispatchers.IO) { fileSystem.deleteRecursively(dir) }

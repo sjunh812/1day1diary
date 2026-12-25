@@ -110,6 +110,16 @@ class DraftRepositoryTest {
     }
 
     @Test
+    fun a_mood_with_only_list_marks_has_no_text() = runTest {
+        repository.save(newDraft("<ul><li></li><li></li></ul>", Mood.GOOD))
+
+        val entry = assertNotNull(db.entryDao().get(repository.commit(DraftKey.New())))
+
+        assertEquals("", entry.bodyHtml)
+        assertEquals("", entry.plainText)
+    }
+
+    @Test
     fun failed_commit_keeps_the_draft_and_writes_nothing() = runTest {
         repository.save(newDraft())
         val draft = assertNotNull(db.draftDao().get(DraftKey.New().value))
@@ -328,6 +338,21 @@ class DraftRepositoryTest {
         repository.commit(second)
 
         assertEquals("<p>쓰던 글</p>", repository.latestNew()?.bodyHtml)
+    }
+
+    /** 글을 다 지운 채 앱이 꺼지거나 목록 버튼만 누르면 내용 없는 저장본이 남을 수 있음 */
+    @Test
+    fun an_empty_draft_does_not_hide_the_one_being_written() = runTest {
+        repository.save(newDraft("<p>쓰던 글</p>"))
+        listOf("<ul><li></li></ul>", "").forEachIndexed { index, body ->
+            clock.advance(1.hours)
+            repository.save(newDraft(body).copy(key = DraftKey.New("new-$index"), updatedAt = clock.now()))
+        }
+
+        assertEquals("<p>쓰던 글</p>", repository.latestNew()?.bodyHtml)
+        repository.discard(DraftKey.New())
+
+        assertNull(repository.latestNew())
     }
 
     @Test
@@ -734,6 +759,11 @@ class DraftRepositoryTest {
         assertFalse(newDraft("").canSave())
         assertTrue(newDraft("<p>글</p>").canSave())
         assertTrue(newDraft("", Mood.GOOD).canSave())
+        // 목록 버튼만 누른 글
+        assertFalse(newDraft("<ul><li></li></ul>").canSave())
+        assertTrue(newDraft("<ul><li>글</li></ul>").canSave())
+        // 직접 친 번호
+        assertTrue(newDraft("<p>1. </p>").canSave())
     }
 }
 

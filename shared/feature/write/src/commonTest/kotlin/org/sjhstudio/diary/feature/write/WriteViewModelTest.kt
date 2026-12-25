@@ -208,11 +208,12 @@ class WriteViewModelTest {
     fun saving_right_after_typing_keeps_the_last_letter() = runTest(dispatcher) {
         val repository = FakeDraftRepository()
         val vm = vm(repository)
+        advanceUntilIdle()
+        val key = DraftKey.New(vm.state.value.draftKey.orEmpty())
         val body = mutableListOf<String>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            repository.draft(DraftKey.New()).collect { draft -> draft?.let { body += it.bodyHtml } }
+            repository.draft(key).collect { draft -> draft?.let { body += it.bodyHtml } }
         }
-        advanceUntilIdle()
         val editor = FakeEditor(vm)
 
         editor.type("<p>마지막 글자</p>")
@@ -456,6 +457,25 @@ class WriteViewModelTest {
 
         assertEquals(listOf<WriteEvent>(WriteEvent.Closed(keptDraft = true)), events)
         assertEquals(1, repository.saved.size)
+    }
+
+    /** 목록 버튼만 누르고 쓰지 않은 글은 저장도 임시 저장도 하지 않음 */
+    @Test
+    fun an_empty_list_item_is_not_writing() = runTest(dispatcher) {
+        val repository = FakeDraftRepository()
+        val vm = vm(repository)
+        val events = events(vm)
+        advanceUntilIdle()
+
+        FakeEditor(vm).type("<ul><li></li></ul>", hasText = false)
+        advanceUntilIdle()
+        assertFalse(vm.state.value.canSave)
+        assertTrue(repository.saved.isEmpty())
+
+        vm.close()
+        advanceUntilIdle()
+        assertEquals(listOf<WriteEvent>(WriteEvent.Closed(keptDraft = false)), events)
+        assertTrue(repository.saved.isEmpty())
     }
 
     @Test

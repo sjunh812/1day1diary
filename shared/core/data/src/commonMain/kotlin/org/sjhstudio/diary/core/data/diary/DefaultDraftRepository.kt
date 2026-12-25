@@ -28,13 +28,14 @@ import org.sjhstudio.diary.core.model.PhotoLimit
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.RemovedPhoto
 import org.sjhstudio.diary.core.model.richtext.RichTextSanitizer
+import org.sjhstudio.diary.core.model.richtext.hasWords
 import org.sjhstudio.diary.core.model.richtext.toPlainText
 
 /**
  * 저장 조건: 글, 사진, 기분 가운데 하나는 있어야 함
  * [hasText]는 본문을 아직 HTML로 꺼내지 않았을 때 넘김
  */
-fun Draft.canSave(hasText: Boolean = toPlainText(bodyHtml).isNotBlank()): Boolean = hasText || photos.isNotEmpty() || mood != null
+fun Draft.canSave(hasText: Boolean = hasWords(toPlainText(bodyHtml))): Boolean = hasText || photos.isNotEmpty() || mood != null
 
 class DefaultDraftRepository(
     private val db: DiaryDatabase,
@@ -157,7 +158,8 @@ private class RoomDraftReader(private val db: DiaryDatabase, private val clock: 
 
     override suspend fun recentPlaces(): List<String> = db.entryDao().recentPlaces(RECENT_PLACES)
 
-    override suspend fun latestNew(): Draft? = drafts.latestNew()?.let { it.asModel(drafts.media(it.key)) }
+    override suspend fun latestNew(): Draft? =
+        drafts.newDrafts().firstNotNullOfOrNull { row -> row.asModel(drafts.media(row.key)).takeIf { it.canSave() } }
 
     override suspend fun openEdit(entryId: String): OpenedEdit? =
         drafts.openEdit(entryId, clock.now().toEpochMilliseconds(), entries, media)?.let { opened ->
@@ -227,8 +229,8 @@ private class DraftEntries(private val db: DiaryDatabase, private val clock: Clo
         // 고치지 않은 본문은 그대로 둠
         // 레거시 원문과 서식 없는 글이 바뀌지 않게
         val kept = old != null && bodyHtml == old.bodyHtml
-        // 공백과 빈 줄뿐인 본문은 빈 본문(기분만 남긴 일기)
-        val body = if (kept) bodyHtml else RichTextSanitizer.sanitize(bodyHtml).takeUnless { toPlainText(it).isBlank() }.orEmpty()
+        // 쓴 글이 없는 본문은 빈 본문(기분만 남긴 일기)
+        val body = if (kept) bodyHtml else RichTextSanitizer.sanitize(bodyHtml).takeIf { hasWords(toPlainText(it)) }.orEmpty()
         val plain = if (kept) old.plainText else toPlainText(body)
         val entry =
             EntryEntity(

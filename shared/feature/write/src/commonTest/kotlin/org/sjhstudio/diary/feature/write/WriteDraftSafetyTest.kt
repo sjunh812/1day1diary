@@ -76,6 +76,19 @@ class WriteDraftSafetyTest {
         assertEquals(null, vm.state.value.resume)
     }
 
+    /** 글을 다 지운 채 앱이 꺼지면 빈 저장본이 지난 날짜로 남음 */
+    @Test
+    fun a_blank_page_does_not_take_the_date_of_an_old_empty_draft() = runTest(dispatcher) {
+        val repository = FakeDraftRepository(listOf(draft(body = "").copy(date = LocalDate(2026, 10, 30))))
+        val opened = testWriteViewModel(WriteTarget.New(), repository, clock, TimeZone.UTC)
+        advanceUntilIdle()
+
+        val restored = testWriteViewModel(WriteTarget.New(), repository, clock, TimeZone.UTC, restoredKey = opened.state.value.draftKey)
+        advanceUntilIdle()
+
+        assertEquals(today, restored.state.value.date)
+    }
+
     @Test
     fun a_restored_screen_continues_without_asking_again() = runTest(dispatcher) {
         val key = DraftKey.New("new-1")

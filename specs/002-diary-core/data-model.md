@@ -55,7 +55,7 @@ DB 열 이름과 타입은 스펙 001 `data-model.md`(확정 2026-11-01)가 원�
 
 | 필드 | 타입 | 규칙 |
 | --- | --- | --- |
-| `key` | String | 새 일기는 `"new"`, 고치는 일기는 `Entry.id` |
+| `key` | String | 새 일기는 `"new-<UUID>"`(예전 글은 `"new"`), 고치는 일기는 `Entry.id` |
 | `date`, `time`, `bodyHtml`, `mood`, `weather`, `placeName`, `isFavorite` | Entry와 같음 | |
 | `weatherAutoFilled` | Boolean | 자동으로 채운 날씨인지. 날짜를 바꾸면 이것만 지운다(FR-005) |
 | `updatedAt` | Instant | |

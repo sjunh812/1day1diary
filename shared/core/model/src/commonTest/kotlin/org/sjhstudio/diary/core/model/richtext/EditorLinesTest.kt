@@ -158,10 +158,11 @@ class EditorLinesTest {
     @Test
     fun a_list_mark_alone_is_not_writing() {
         assertFalse(hasWords("• "))
-        assertFalse(hasWords("1. \n2. "))
+        assertFalse(hasWords("• \n• "))
         assertFalse(hasWords("  \n"))
         assertTrue(hasWords("• 가"))
-        assertTrue(hasWords("1.5배 늘었다"))
+        // 번호는 목록 버튼이 아니라 직접 친 글자
+        assertTrue(hasWords("1. "))
         assertTrue(hasWords("☐ "))
     }
 
@@ -171,5 +172,7 @@ class EditorLinesTest {
         assertEquals("<p>&lt;가&gt; &amp;</p>", keepingEditorText("<p></p>", "<가> &"))
         assertEquals("<p>본문</p>", keepingEditorText("<p>본문</p>", "다른 글"))
         assertEquals("", keepingEditorText("", "• "))
+        // 목록 표시만 남고 글이 빠진 결과
+        assertEquals("<p>• 가</p>", keepingEditorText("<ul><li></li></ul>", "• 가"))
     }
 }

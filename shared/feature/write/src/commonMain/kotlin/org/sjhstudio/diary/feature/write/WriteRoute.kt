@@ -116,7 +116,7 @@ fun WriteRoute(
     }
     // HTML 변환은 쓰기 직전으로 미루고 여기서는 바뀜 표시만
     LaunchedEffect(rich) {
-        snapshotFlow { rich.annotatedString }.drop(1).collect { viewModel.editor.onEditorChanged(hasWords(it.text)) }
+        snapshotFlow { rich.annotatedString }.drop(1).collect { viewModel.editor.onEditorChanged(hasWords(rich.toText())) }
     }
     // 자동 입력은 쓰기 화면이 실제로 보이는 동안만. 잠금 화면이 이 화면을 치우면 ON_STOP 없이 빠져서 구성에 묶음
     LifecycleStartEffect(viewModel) {

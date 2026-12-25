@@ -18,7 +18,7 @@ private val LIST_TAGS = Regex("""</?(?:ul|ol|li)\b[^>]*>""", RegexOption.IGNORE_
 private val LINE_TAGS = Regex("""</?(?:p|ul|ol|li)\b[^>]*>""", RegexOption.IGNORE_CASE)
 private val ANY_TAG = Regex("""<[^>]*>""")
 private val KEPT_SPACE = Regex("""^[ \t]+|(?<=[>\s])[ \t]+| {2,}|\t+|[ \t]+$""")
-private val LIST_MARK = Regex("""^\s*(?:•|\d+\.)(?:\s|$)""")
+private val LIST_MARK = Regex("""^\s*•(?:\s|$)""")
 
 private sealed interface Block {
     /** 문단 하나나 목록 밖 글 */
@@ -149,15 +149,15 @@ fun bodyToEditor(html: String): String {
  */
 private fun keepSpaces(line: String): String = KEPT_SPACE.replace(line) { match -> match.value.replace(" ", "&#32;").replace("\t", "&#9;") }
 
-/** 에디터 글에 실제로 쓴 글자가 있는지. 목록 버튼만 눌러 표시만 있는 줄은 쓴 글이 아님 */
-fun hasWords(editorText: String): Boolean = editorText.lineSequence().any { it.replace(LIST_MARK, "").isNotBlank() }
+/** 서식 없는 글에 실제로 쓴 글자가 있는지. 목록 버튼만 눌러 표시만 있는 줄은 쓴 글이 아님 */
+fun hasWords(plainText: String): Boolean = plainText.lineSequence().any { it.replace(LIST_MARK, "").isNotBlank() }
 
 /**
  * 변환 결과가 비었는데 에디터에는 글이 있으면 보이는 글을 그대로 저장 형식으로 만듦
  * 라이브러리가 낯선 꼴을 내놓아도 사용자의 글은 남아야 함(헌법 I)
  */
 fun keepingEditorText(body: String, editorText: String): String {
-    if (toPlainText(RichTextSanitizer.sanitize(body)).isNotBlank() || !hasWords(editorText)) return body
+    if (hasWords(toPlainText(RichTextSanitizer.sanitize(body))) || !hasWords(editorText)) return body
     val escaped = editorText.trim().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     return escaped.split("\n\n").joinToString("") { "<p>" + it.replace("\n", "<br>") + "</p>" }
 }

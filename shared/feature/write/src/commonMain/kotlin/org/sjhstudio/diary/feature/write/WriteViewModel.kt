@@ -235,7 +235,7 @@ class WriteViewModel(
                 return
             }
             val existing = drafts.latestNew()
-            if (existing != null && existing.canSave()) {
+            if (existing != null) {
                 // "…에 쓰던 글"은 마지막으로 고친 때. 일기 날짜를 지난날로 바꿨어도 쓴 때를 알림
                 val edited = existing.updatedAt.toLocalDateTime(timeZone)
                 _state.update {
@@ -243,11 +243,14 @@ class WriteViewModel(
                 }
                 return
             }
-            startBlank(new.date, existing?.key ?: key)
+            startBlank(new.date)
         }
 
-        /** 빈 글로 시작. 편집기에 남은 글도 함께 비움 */
-        private fun startBlank(date: LocalDate?, draftKey: DraftKey) {
+        /**
+         * 빈 글로 시작. 편집기에 남은 글도 함께 비움
+         * 새 키를 써서 남아 있는 다른 임시 저장본을 덮거나 그 날짜를 이어받지 않음
+         */
+        private fun startBlank(date: LocalDate?, draftKey: DraftKey = freshKey()) {
             key = draftKey
             editor.load("")
             stored = false
@@ -258,7 +261,7 @@ class WriteViewModel(
         }
 
         fun startBlankIfNotReady(date: LocalDate?) {
-            if (!ready.isCompleted) startBlank(date, freshKey())
+            if (!ready.isCompleted) startBlank(date)
         }
 
         suspend fun openEdit(entry: WriteTarget.Edit) {
@@ -281,7 +284,7 @@ class WriteViewModel(
         }
 
         /** [새로 쓰기]. 쓰던 글은 버리기 전까지 그대로 두고 다른 칸에 씀 */
-        fun startFresh() = startBlank((target as? WriteTarget.New)?.date, freshKey())
+        fun startFresh() = startBlank((target as? WriteTarget.New)?.date)
 
         @OptIn(ExperimentalUuidApi::class)
         private fun freshKey() = DraftKey.New("${DraftKey.New.PREFIX}-${Uuid.random()}")
@@ -330,8 +333,7 @@ class WriteViewModel(
         fun discardOffered() {
             write(WriteFailure.DISCARD) {
                 drafts.latestNew()?.let { drafts.discard(it.key) }
-                // 남아 있는 다른 임시 저장본을 덮지 않게 새 키로 시작
-                startBlank((target as? WriteTarget.New)?.date, freshKey())
+                startBlank((target as? WriteTarget.New)?.date)
             }
         }
     }

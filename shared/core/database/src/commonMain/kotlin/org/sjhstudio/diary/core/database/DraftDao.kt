@@ -158,12 +158,12 @@ interface DraftRows {
     @Query("SELECT * FROM draft WHERE `key` = :key")
     suspend fun get(key: String): DraftEntity?
 
-    /** 복원 뒤 원래 일기가 사라진 수정본도 새 일기로 이어 쓰기 */
+    /** 새 일기로 이어 쓸 저장본. 최근에 고친 것부터. 복원 뒤 원래 일기가 사라진 수정본도 들어감 */
     @Query(
         "SELECT * FROM draft WHERE `key` LIKE 'new%' OR " +
-            "(entry_changed = 1 AND NOT EXISTS (SELECT 1 FROM entry WHERE id = draft.`key`)) ORDER BY updated_at DESC LIMIT 1"
+            "(entry_changed = 1 AND NOT EXISTS (SELECT 1 FROM entry WHERE id = draft.`key`)) ORDER BY updated_at DESC"
     )
-    suspend fun latestNew(): DraftEntity?
+    suspend fun newDrafts(): List<DraftEntity>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfAbsent(draft: DraftEntity): Long

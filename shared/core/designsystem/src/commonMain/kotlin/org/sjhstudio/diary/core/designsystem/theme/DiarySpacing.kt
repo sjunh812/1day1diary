@@ -260,8 +260,8 @@ object DiaryWriteSize {
     val dayCell: Dp = 40.dp
 
     /**
-     * 본문 스크롤이 커서·선택 끝을 보일 때 위아래 가장자리에서 띄우는 거리
-     * 한 줄 높이(28)와 선택 핸들(약 22)이 도구 줄에 걸리지 않는 값
+     * 글을 쓸 때 쓰는 줄을 위아래 가장자리에서 띄우는 거리
+     * 두 줄 높이(28씩)
      */
     val editorScrollMargin: Dp = 56.dp
 

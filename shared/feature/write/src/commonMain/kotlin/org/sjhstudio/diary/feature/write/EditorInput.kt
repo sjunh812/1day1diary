@@ -56,6 +56,7 @@ internal class EditorInput(
 
     /** 입력칸의 글에서 뺀 줄 앞 표시. iOS는 빼지 않음 */
     val hidden: HiddenMarks get() = lines?.hidden ?: HiddenMarks.None
+    val drawn = DrawnText(state) { hidden }
     val clipboard = EditorClipboard(state) { hidden }
     private val lineKeys = LineKeys(this, movedBySystem = fixKeyboard)
 

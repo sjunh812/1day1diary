@@ -92,6 +92,7 @@ internal fun DiaryRichEditor(
                         input.layout = getLayout
                         onTextLayout(result)
                     }
+                    result?.let(input.drawn::update)
                 },
                 cursorBrush = cursorBrush
             )

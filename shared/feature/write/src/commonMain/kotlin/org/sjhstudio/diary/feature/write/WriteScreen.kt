@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -31,7 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -47,7 +45,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -385,7 +382,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                     Box(Modifier.padding(top = top)) { FailureNotice(state) }
                 } else if (editing) {
                     DiaryPageEdge(bodyScroll)
-                    val writeArea = Modifier.fillMaxSize().then(tapToWrite).verticalScroll(bodyScroll)
+                    val viewport = rememberEditorViewport(bodyScroll, DiaryWriteSize.editorScrollMargin, top = top, bottom = ToolbarSpace)
                     // 폴더블을 펴거나 태블릿을 돌려도 편집기 자리가 같아 커서와 키보드가 남음
                     // 넓은 화면은 옆 칸만 붙임
                     Row(Modifier.fillMaxSize()) {
@@ -394,31 +391,25 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                             horizontalAlignment = if (wide) Alignment.CenterHorizontally else Alignment.Start
                         ) {
                             // 에디터가 스스로 스크롤하면 체크 칸 자리가 글과 어긋나 바깥에서 스크롤
-                            EditorScrollMargin(
-                                DiaryWriteSize.editorScrollMargin,
-                                Modifier.weight(1f).fillMaxWidth(),
-                                top = top,
-                                bottom = ToolbarSpace
-                            ) {
-                                Column(writeArea, horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Spacer(Modifier.height(top))
-                                    // 태블릿 세로 폭에서도 줄이 너무 길어지지 않게
-                                    Column(Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth()) {
-                                        if (!wide) NarrowAttachments(state, actions, location, openPicker, openSheet)
-                                        Editor(
-                                            tools.input,
-                                            state.leaving,
-                                            tools::plainText,
-                                            bodyStyle,
-                                            editorFocus,
-                                            geometry,
-                                            wantsFocus,
-                                            onAutoFocus,
-                                            Modifier.fillMaxWidth().onFocusChanged { editorHasFocus = it.hasFocus }
-                                        )
-                                    }
-                                    Spacer(Modifier.height(ToolbarSpace))
+                            EditorScrollArea(viewport, Modifier.weight(1f).fillMaxWidth().then(tapToWrite)) {
+                                Spacer(Modifier.height(top))
+                                // 태블릿 세로 폭에서도 줄이 너무 길어지지 않게
+                                Column(Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth()) {
+                                    if (!wide) NarrowAttachments(state, actions, location, openPicker, openSheet)
+                                    Editor(
+                                        tools.input,
+                                        state.leaving,
+                                        tools::plainText,
+                                        bodyStyle,
+                                        editorFocus,
+                                        geometry,
+                                        viewport,
+                                        wantsFocus,
+                                        onAutoFocus,
+                                        Modifier.fillMaxWidth().onFocusChanged { editorHasFocus = it.hasFocus }
+                                    )
                                 }
+                                Spacer(Modifier.height(ToolbarSpace))
                             }
                             BelowEditor(state) { askDiscardHere = true }
                         }
@@ -824,6 +815,7 @@ private fun Editor(
     style: TextStyle,
     focus: FocusRequester,
     geometry: EditorGeometry,
+    viewport: EditorViewport,
     wantsFocus: Boolean,
     onAutoFocus: () -> Unit,
     modifier: Modifier = Modifier
@@ -833,9 +825,13 @@ private fun Editor(
     // 편집기는 화면 배치 단계에 만들어져 바깥에서 초점을 주면 붙기 전일 수 있음
     // 본문 입력칸은 초점을 받으면 키보드를 열어 따로 열기를 요청하지 않음
     val currentOnAutoFocus by rememberUpdatedState(onAutoFocus)
+    val reveal = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(wantsFocus) {
         if (wantsFocus) {
             focus.requestFocus()
+            // 외장 키보드를 쓰면 본문 칸이 줄지 않아, 회전한 뒤 커서가 화면 밖에 남을 수 있음
+            scope.launch { reveal.showCaret(input, viewport) }
             currentOnAutoFocus()
         }
     }
@@ -848,38 +844,6 @@ private fun Editor(
         if (empty) BasicText(hint, Modifier.clearAndSetSemantics {}, style = style.copy(color = colors.placeholder))
         var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
         val touch = with(LocalDensity.current) { DiarySpacing.minTouchTarget.toPx() }
-        // 선택 핸들을 끄는 동안 움직이는 끝을 가장자리에서 띄워 보이게
-        // 편집기는 스스로 스크롤하지 않아 핸들을 화면 끝으로 끌면 도구 줄·키보드 밑으로 숨어 더 끌 수 없음
-        // 바깥 스크롤이 [EditorScrollMargin]의 여백만큼 따라 올라와 이어서 끌 수 있음
-        // 끄는 프레임마다 요청하되 앞 요청을 취소하지 않아 한 애니메이션으로 따라옴
-        val reveal = remember { BringIntoViewRequester() }
-        LaunchedEffect(state) {
-            var before = state.selection
-            snapshotFlow { state.selection }.collect { selection ->
-                val moving = movingEdge(before, selection)?.let(input.hidden::shown)
-                before = selection
-                val text = layout ?: return@collect
-                if (moving == null || moving > text.layoutInput.text.length) return@collect
-                val edge = text.getCursorRect(moving)
-                launch { reveal.bringIntoView(edge) }
-            }
-        }
-        // 키보드가 올라와 본문 칸이 줄면 커서가 키보드 밑에 남을 수 있음
-        // 바깥 스크롤은 초점이 간 본문 칸 전체만 맞추고 그 안의 커서는 보지 않아 커서 자리를 따로 보이게 함
-        val ime = WindowInsets.ime
-        val density = LocalDensity.current
-        var focused by remember { mutableStateOf(false) }
-        // 키보드가 올라오는 프레임마다 요청하되 앞 요청을 취소하지 않음
-        // 스크롤 칸이 겹친 요청을 한 애니메이션으로 합쳐 한 번에 올라옴
-        // 취소하면 매번 다시 시작해 끊겨 올라옴
-        LaunchedEffect(state, ime, density) {
-            snapshotFlow { ime.getBottom(density) }.collect { bottom ->
-                val text = layout
-                if (bottom == 0 || !focused || text == null) return@collect
-                val caret = text.getCursorRect(input.hidden.shown(state.selection.max).coerceAtMost(text.layoutInput.text.length))
-                launch { reveal.bringIntoView(caret) }
-            }
-        }
         val actions =
             checklistActions(checklistText) { item, _ ->
                 state.applyEdit(Checklist.toggle(state.toText(), item.start))
@@ -894,8 +858,7 @@ private fun Editor(
                     // 빈 곳 누르기는 바깥 스크롤 칸(tapToWrite)이 받음
                     .fillMaxWidth()
                     .onGloballyPositioned { geometry.field = it }
-                    .bringIntoViewRequester(reveal)
-                    .onFocusChanged { focused = it.isFocused }
+                    .followCaret(viewport, input, reveal)
                     .focusRequester(focus)
                     .fieldName(hint) { empty }
                     .semantics { customActions = actions }

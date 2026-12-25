@@ -38,7 +38,7 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalDiaryColors
 /**
  * 대화상자(`docs/design.md` 대화상자, M3 Dialog, 토스 UX 가이드)
  * 폭 290 · 모서리 28 · 제목과 본문은 글이 시작되는 쪽에 맞춤
- * 왼쪽 버튼은 기본 "닫기", 오른쪽이 하려는 일
+ * 왼쪽 버튼은 기본 "닫기", [destructive]면 "취소". 오른쪽이 하려는 일
  * 왼쪽에 다른 일을 두면 [secondaryLabel]·[onSecondary]. 바깥을 누르거나 뒤로 가면 [onDismiss]
  * 큰 글자나 낮은 화면에서 넘치면 스크롤해 버튼에 닿음
  */

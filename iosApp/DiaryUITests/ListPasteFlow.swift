@@ -91,6 +91,7 @@ final class ListPasteFlow: DeviceTestCase {
         shot("enter-middle")
         tap("저장")
         sleep(2)
+        closeBadgeIfShown()
         shot("detail-edited")
 
         // 다시 열어도 같은지

@@ -611,6 +611,7 @@ final class FeatureFlow: DeviceTestCase {
     func testInsightPeriods() {
         app.launch()
         sleep(2)
+        closeBadgeIntroIfShown()
         tapContains("돌아보기")
         tapIfExists("월")
         sleep(1)

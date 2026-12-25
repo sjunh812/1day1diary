@@ -30,11 +30,11 @@ final class BadgeFlow: DeviceTestCase {
         app.swipeUp()
         shot("collection-hidden")
 
-        app.swipeDown()
-        app.swipeDown()
-        app.swipeDown()
-        app.swipeDown()
-        app.swipeDown()
+        for _ in 0..<5 {
+            // 시험 광고에 붙는 AdMob 점검 창이 화면 가운데를 가리면 밀리지 않음
+            tapIfExists("Dismiss", timeout: 1)
+            app.swipeDown()
+        }
         tapContains("매일 쓰기")
         sleep(2)
         shot("detail")

@@ -1,7 +1,7 @@
 import XCTest
 
 /**
- * 앱 시작, 홈 스크롤, 탭 옮기기, 일기 열고 닫기, 글자 치기를 잼
+ * 앱 시작, 홈 스크롤, 탭 옮기기, 달 넘기기, 일기 열고 닫기, 글자 치기를 잼
  * 재는 동안에는 화면 요소를 찾지 않음. 접근성 트리를 만드느라 앱이 느려짐
  */
 @available(iOS 26.0, *)
@@ -25,11 +25,27 @@ final class PerformanceFlow: DeviceTestCase {
 
     @MainActor func testTabs() {
         openHome()
-        let tabs = ["달력", "돌아보기", "설정", "홈"].map { center(element($0)) }
+        // 새 배지가 있으면 "돌아보기, 새 배지"
+        let tabs = [element("달력"), contains("돌아보기"), element("설정"), element("홈")].map { center($0) }
         measure(metrics: metrics, options: options(5)) {
             for tab in tabs {
                 tab.tap()
                 Thread.sleep(forTimeInterval: 0.6)
+            }
+        }
+    }
+
+    @MainActor func testMonths() {
+        openHome()
+        tap("달력")
+        Thread.sleep(forTimeInterval: 2)
+        let left = point(0.15, 0.4), right = point(0.85, 0.4)
+        measure(metrics: metrics, options: options(5)) {
+            for (from, to) in [(left, right), (right, left)] {
+                for _ in 0..<4 {
+                    from.press(forDuration: 0, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
+                    Thread.sleep(forTimeInterval: 0.6)
+                }
             }
         }
     }

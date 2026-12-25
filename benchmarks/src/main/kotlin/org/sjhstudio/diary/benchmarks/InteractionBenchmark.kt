@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 탭 옮기기, 일기 열고 닫기, 글자 치기의 프레임 시간 측정
+ * 탭 옮기기, 달 넘기기, 일기 열고 닫기, 글자 치기의 프레임 시간 측정
  * 일기가 쌓인 기기에서 돎. 쓰던 글은 그대로 두고 새 글에서만 침
  * Android 14 이상에서 돎. 그 아래는 컴파일 초기화가 앱을 다시 깔아 일기가 지워짐
  */
@@ -30,6 +30,25 @@ class InteractionBenchmark {
         for (tab in listOf(CALENDAR, INSIGHT, SETTINGS, HOME)) {
             OurApp.press(tab)
             device.waitForIdle()
+        }
+    }
+
+    /** 옆 달로 네 번 넘겼다가 돌아옴 */
+    @Test
+    fun months() = measure(setup = {
+        OurApp.press(CALENDAR)
+        // 첫 화면 다음 프레임에 양옆 달이 붙음
+        device.waitForIdle()
+    }) {
+        val y = device.displayHeight * 2 / 5
+        val left = device.displayWidth / EDGE_DIVISOR
+        val right = device.displayWidth - left
+        for ((from, to) in listOf(left to right, right to left)) {
+            repeat(MONTHS) {
+                OurApp.checkInFront()
+                check(device.swipe(from, y, to, y, MONTH_SWIPE_STEPS))
+                device.waitForIdle()
+            }
         }
     }
 
@@ -107,6 +126,9 @@ class InteractionBenchmark {
         const val ITERATIONS = 5
         const val LONG_LINES = 60
         const val KEY_GAP = 80L
+        const val EDGE_DIVISOR = 6
+        const val MONTHS = 4
+        const val MONTH_SWIPE_STEPS = 10
 
         val HOME: Pattern = Pattern.compile("홈|Home|ホーム")
         val CALENDAR: Pattern = Pattern.compile("달력|Calendar|カレンダー")

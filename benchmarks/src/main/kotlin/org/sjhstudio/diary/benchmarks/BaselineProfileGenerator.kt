@@ -57,8 +57,13 @@ class BaselineProfileGenerator {
         startActivityAndWait()
         waitForTabs()
         device.scrollHomeList(FLINGS, TIMEOUT)
-        checkNotNull(device.wait(Until.findObject(By.textContains(SAMPLE_ENTRY)), TIMEOUT)) { "견본 일기를 찾지 못했다" }.click()
-        check(device.wait(Until.hasObject(By.desc(DETAIL_EDIT)), TIMEOUT)) { "상세가 열리지 않았다" }
+        // 목록이 덜 멈췄으면 누르기가 목록을 멈추는 데만 쓰여 열릴 때까지 누름
+        val opened =
+            waitUntil {
+                device.findObject(By.textContains(SAMPLE_ENTRY))?.click()
+                device.wait(Until.hasObject(By.desc(DETAIL_EDIT)), SHEET_TIMEOUT)
+            }
+        check(opened) { "상세가 열리지 않았다" }
         device.waitForIdle()
         // 넓은 화면은 목록 옆 칸에 열려 탭이 남음
         if (!device.hasObject(By.text(CALENDAR_TAB))) {

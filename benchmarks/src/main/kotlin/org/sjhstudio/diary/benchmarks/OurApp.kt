@@ -9,6 +9,7 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
+import java.util.concurrent.TimeoutException
 import java.util.regex.Pattern
 
 /** 실기기에서 우리 앱만 누르고 치는 도우미. 다른 앱이 앞에 뜨면 멈춤 */
@@ -16,6 +17,7 @@ internal object OurApp {
     const val PACKAGE_NAME = "org.sjhstudio.diary"
     private const val TIMEOUT = 10_000L
     private const val POLL = 100L
+    private const val EVENT_TIMEOUT = 1_000L
 
     @Volatile
     private var interrupted = false
@@ -46,7 +48,7 @@ internal object OurApp {
         while (SystemClock.uptimeMillis() < until) {
             val button = root?.find { label.matches(it.text) || label.matches(it.contentDescription) }?.button()
             // 이미 고른 탭은 누를 수 없다고 나옴
-            if (button != null && (button.isSelected || button.performAction(AccessibilityNodeInfo.ACTION_CLICK))) return
+            if (button != null && (button.isSelected || button.click())) return
             SystemClock.sleep(POLL)
         }
         error("$label 단추를 누르지 못했다")
@@ -65,6 +67,21 @@ internal object OurApp {
     fun editor(): AccessibilityNodeInfo = checkNotNull(root?.find { it.isEditable }) { "편집기를 찾지 못했다" }
 
     fun AccessibilityNodeInfo.bounds() = Rect().also(::getBoundsInScreen)
+
+    /** 화면이 바뀌었다는 알림까지 기다림. 그 전에는 waitForIdle이 바로 끝남 */
+    private fun AccessibilityNodeInfo.click(): Boolean {
+        var clicked = false
+        try {
+            automation.executeAndWaitForEvent(
+                { clicked = performAction(AccessibilityNodeInfo.ACTION_CLICK) },
+                { it.packageName == PACKAGE_NAME },
+                EVENT_TIMEOUT
+            )
+        } catch (_: TimeoutException) {
+            // 눌러도 바뀌는 것이 없는 화면
+        }
+        return clicked
+    }
 
     private fun AccessibilityNodeInfo.button() = generateSequence(this) { it.parent }.firstOrNull { it.isClickable || it.isSelected }
 

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -351,13 +352,15 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
         // 읽기 전에는 위 줄만 그림
         // 빈 내용이 비치지 않고, 버려질 빈 편집기를 건드릴 길도 없음
         val editing = !state.loading && !state.openFailed
-        // 낮은 화면에서는 키보드가 올라오면 바와 도구 줄 사이에 쓰는 줄이 들어갈 자리가 없음
-        val low = maxHeight < DiaryWriteSize.barRoomMin
         val density = LocalDensity.current
+        val height = maxHeight
+        val folded = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         // iOS는 읽을 때마다 새 객체를 줘서, 그대로 쓰면 화면을 구성할 때마다 아래 상태가 새로 생김
-        val keyboardTarget by rememberUpdatedState(imeTarget())
+        val keyboardTarget by rememberUpdatedState(imeTarget().exclude(WindowInsets.systemBars))
         // 키보드가 움직이기 시작할 때 바도 같이 움직임
-        val barFolded by remember(low, density) { derivedStateOf { low && keyboardTarget.getBottom(density) > 0 } }
+        val barFolded by remember(height, folded, density) {
+            derivedStateOf { foldsBar(height, top = folded, keyboard = with(density) { keyboardTarget.getBottom(this).toDp() }) }
+        }
         val barShown = animateFloatAsState(if (barFolded) 0f else 1f, tween(DiaryMotion.QUICK_MILLIS), label = "write bar")
         val fits by remember(bodyScroll) { derivedStateOf { bodyScroll.viewportSize == 0 || bodyScroll.maxValue == 0 } }
         DiaryPageScaffold(
@@ -397,7 +400,6 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                     Box(Modifier.padding(top = top)) { FailureNotice(state) }
                 } else if (editing) {
                     DiaryPageEdge(bodyScroll)
-                    val folded = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                     val barHeight = { lerp(folded, top, barShown.value) }
                     val viewport =
                         rememberEditorViewport(
@@ -867,6 +869,7 @@ private fun Editor(
         if (empty) BasicText(hint, Modifier.clearAndSetSemantics {}, style = style.copy(color = colors.placeholder))
         var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
         val touch = with(LocalDensity.current) { DiarySpacing.minTouchTarget.toPx() }
+        // 저장하거나 닫는 동안 바꾼 체크는 남지 않아 체크 동작을 뺌
         val actions =
             checklistActions(checklistText) { item, _ ->
                 state.applyEdit(Checklist.toggle(state.toText(), item.start))
@@ -1018,6 +1021,17 @@ internal fun Modifier.below(barHeight: () -> Dp) = layout { content, constraints
 
 /** 떠 있는 도구 줄과 화면 아래 사이 */
 private val ToolbarGap = DiarySpacing.x2
+/**
+ * 낮은 화면에서 키보드가 올라와 바와 도구 줄 사이에 쓰는 줄이 들어갈 자리가 없는지
+ * 외장 키보드를 쓸 때 나오는 얇은 도구 막대는 자리가 남아 바를 그대로 둠
+ * [height]는 아래 시스템 바를 뺀 화면 높이, [keyboard]도 그만큼 뺀 높이
+ */
+internal fun foldsBar(height: Dp, top: Dp, keyboard: Dp): Boolean {
+    if (height >= DiaryWriteSize.barRoomMin || keyboard <= Dp.Hairline) return false
+    val room = height - keyboard - top - DiarySpacing.x14 - ToolbarSpace
+    return room < DiaryWriteSize.editorScrollMargin
+}
+
 
 /** 본문 아래를 비우는 높이. 도구 줄과 그 위아래 틈 */
 private val ToolbarSpace = DiaryWriteSize.toolbar + ToolbarGap * 2

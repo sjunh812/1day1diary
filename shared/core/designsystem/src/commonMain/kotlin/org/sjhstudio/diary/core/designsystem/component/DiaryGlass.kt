@@ -69,9 +69,11 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazePerformanceMode
 import dev.chrisbanes.haze.HazeProgressive
@@ -192,6 +194,7 @@ fun DiaryPageEdge(scroll: ScrollableState) {
  * 바 높이는 글자 크기에 따라 달라져 먼저 재고, [content]는 그만큼 스크롤 안에서 위를 비움
  * [floating]은 내용 위에 떠 있는 아래쪽 부품. 바와 함께 내용을 유리로 읽음
  * [contentBehindBar]는 내용이 바 뒤로 지나갈 수 있는 화면에서만 켬
+ * [barShown]은 바를 편 정도. 0이면 상태 표시줄 자리만 남음. [content]가 받는 높이는 늘 다 폈을 때의 높이
  */
 @Composable
 fun DiaryPageScaffold(
@@ -199,6 +202,7 @@ fun DiaryPageScaffold(
     modifier: Modifier = Modifier,
     floating: @Composable BoxScope.() -> Unit = {},
     contentBehindBar: Boolean = true,
+    barShown: () -> Float = { 1f },
     content: @Composable BoxScope.(top: Dp) -> Unit
 ) {
     val haze = rememberHazeState()
@@ -209,11 +213,11 @@ fun DiaryPageScaffold(
         val over =
             subcompose(PageSlot.Bar) {
                 CompositionLocalProvider(LocalGlassSource provides source) {
-                    // 바의 빈 곳을 눌러 밑의 내용이 눌리지 않게
-                    Box(Modifier.fillMaxWidth().pointerInput(Unit) {}) {
-                        if (contentBehindBar) DiaryTopSurface({ surface.value }, Modifier.matchParentSize())
-                        Box(Modifier.fillMaxWidth().statusBarsPadding(), contentAlignment = Alignment.TopCenter) { bar() }
-                    }
+                    FoldingBar(
+                        barShown,
+                        surface = { if (contentBehindBar) DiaryTopSurface({ surface.value }, Modifier.fillMaxSize()) },
+                        bar = bar
+                    )
                     Box(Modifier.fillMaxSize(), content = floating)
                 }
             }.map { it.measure(constraints.copy(minHeight = 0)) }
@@ -233,6 +237,35 @@ fun DiaryPageScaffold(
 }
 
 private enum class PageSlot { Bar, Content }
+
+/**
+ * 상태 표시줄 밑으로 접히는 바. [shown]은 배치 단계에서만 읽음
+ * 크기는 늘 다 폈을 때로 알려, 접히는 동안 화면을 다시 구성하지 않음
+ */
+@Composable
+private fun FoldingBar(shown: () -> Float, surface: @Composable () -> Unit, bar: @Composable () -> Unit) = Layout(
+    content = {
+        Box { surface() }
+        Box(Modifier.statusBarsPadding())
+        // 바의 빈 곳을 눌러 밑의 내용이 눌리지 않게
+        Box(Modifier.fillMaxWidth().pointerInput(Unit) {}.statusBarsPadding(), contentAlignment = Alignment.TopCenter) { bar() }
+    }
+) { (back, status, front), constraints ->
+    val full = front.measure(constraints)
+    val folded = status.measure(constraints.copy(minWidth = 0)).height
+    val fraction = shown()
+    val height = lerp(folded, full.height, fraction)
+    val face = back.measure(Constraints.fixed(full.width, height))
+    layout(full.width, full.height) {
+        face.place(0, 0)
+        when {
+            fraction == 1f -> full.place(0, 0)
+
+            // 놓지 않으면 눌리지도 읽히지도 않음
+            fraction > 0f -> full.placeWithLayer(0, height - full.height) { alpha = fraction }
+        }
+    }
+}
 
 /** 화면 맨 아래 Android 3버튼 자리에서 내용을 옅게 가림. 제스처 막대와 iOS는 누르는 자리가 없어 높이가 0 */
 @Composable

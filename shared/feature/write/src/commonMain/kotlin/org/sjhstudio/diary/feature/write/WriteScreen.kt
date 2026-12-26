@@ -1,5 +1,7 @@
 package org.sjhstudio.diary.feature.write
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +28,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -61,7 +65,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
@@ -73,6 +77,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohamedrejeb.richeditor.annotation.ExperimentalRichTextApi
 import com.mohamedrejeb.richeditor.model.RichTextState
@@ -111,6 +117,7 @@ import org.sjhstudio.diary.core.designsystem.component.fieldName
 import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
+import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -204,7 +211,6 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     val geometry = remember { EditorGeometry() }
     val tapToWrite =
         Modifier
-            .onGloballyPositioned { geometry.viewport = it }
             .pointerInput(actions.rich) {
                 detectTapGestures { tap ->
                     actions.rich.selection = TextRange(geometry.offsetAt(tap) ?: actions.rich.annotatedString.length)
@@ -345,10 +351,19 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
         // 읽기 전에는 위 줄만 그림
         // 빈 내용이 비치지 않고, 버려질 빈 편집기를 건드릴 길도 없음
         val editing = !state.loading && !state.openFailed
+        // 낮은 화면에서는 키보드가 올라오면 바와 도구 줄 사이에 쓰는 줄이 들어갈 자리가 없음
+        val low = maxHeight < DiaryWriteSize.barRoomMin
+        val density = LocalDensity.current
+        // iOS는 읽을 때마다 새 객체를 줘서, 그대로 쓰면 화면을 구성할 때마다 아래 상태가 새로 생김
+        val keyboardTarget by rememberUpdatedState(imeTarget())
+        // 키보드가 움직이기 시작할 때 바도 같이 움직임
+        val barFolded by remember(low, density) { derivedStateOf { low && keyboardTarget.getBottom(density) > 0 } }
+        val barShown = animateFloatAsState(if (barFolded) 0f else 1f, tween(DiaryMotion.QUICK_MILLIS), label = "write bar")
         val fits by remember(bodyScroll) { derivedStateOf { bodyScroll.viewportSize == 0 || bodyScroll.maxValue == 0 } }
         DiaryPageScaffold(
             // 본문 위아래 여백이 두 바를 덮으므로 스크롤이 없으면 바 뒤는 빈 바탕
             contentBehindBar = wide || (!state.loading && (!editing || !fits)),
+            barShown = { barShown.value },
             bar = { TopRow(state, onClose = vm::close, onDate = { openSheet(Sheet.DateTime) }, onSave = vm::save) },
             floating = {
                 Box(Modifier.fillMaxSize().imePadding()) {
@@ -382,7 +397,16 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                     Box(Modifier.padding(top = top)) { FailureNotice(state) }
                 } else if (editing) {
                     DiaryPageEdge(bodyScroll)
-                    val viewport = rememberEditorViewport(bodyScroll, DiaryWriteSize.editorScrollMargin, top = top, bottom = ToolbarSpace)
+                    val folded = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                    val barHeight = { lerp(folded, top, barShown.value) }
+                    val viewport =
+                        rememberEditorViewport(
+                            bodyScroll,
+                            DiaryWriteSize.editorScrollMargin,
+                            top = { if (barFolded) folded else top },
+                            bottom = ToolbarSpace,
+                            bar = barHeight
+                        )
                     // 폴더블을 펴거나 태블릿을 돌려도 편집기 자리가 같아 커서와 키보드가 남음
                     // 넓은 화면은 옆 칸만 붙임
                     Row(Modifier.fillMaxSize()) {
@@ -391,10 +415,9 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                             horizontalAlignment = if (wide) Alignment.CenterHorizontally else Alignment.Start
                         ) {
                             // 에디터가 스스로 스크롤하면 체크 칸 자리가 글과 어긋나 바깥에서 스크롤
-                            EditorScrollArea(viewport, Modifier.weight(1f).fillMaxWidth().then(tapToWrite)) {
-                                Spacer(Modifier.height(top))
+                            EditorScrollArea(viewport, geometry, Modifier.weight(1f).fillMaxWidth().then(tapToWrite)) {
                                 // 태블릿 세로 폭에서도 줄이 너무 길어지지 않게
-                                Column(Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth()) {
+                                Column(Modifier.below(barHeight).widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth()) {
                                     if (!wide) NarrowAttachments(state, actions, location, openPicker, openSheet)
                                     Editor(
                                         tools.input,
@@ -419,7 +442,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                                 state,
                                 actions,
                                 location,
-                                top = top,
+                                barHeight,
                                 onPick = openPicker,
                                 onPlace = { openSheet(Sheet.Place) }
                             )
@@ -853,12 +876,9 @@ private fun Editor(
             readOnly = readOnly,
             modifier =
                 Modifier
-                    // 최소 높이를 두지 않음
-                    // 키보드가 화면을 줄일 때 스크롤 칸이 초점 칸 전체를 보이려고 화면을 밀어 올림
-                    // 빈 곳 누르기는 바깥 스크롤 칸(tapToWrite)이 받음
+                    // 최소 높이를 두지 않음. 빈 곳 누르기는 바깥 스크롤 칸(tapToWrite)이 받음
                     .fillMaxWidth()
-                    .onGloballyPositioned { geometry.field = it }
-                    .followCaret(viewport, input, reveal)
+                    .followCaret(viewport, geometry, input, reveal)
                     .focusRequester(focus)
                     .fieldName(hint) { empty }
                     .semantics { customActions = actions }
@@ -882,7 +902,6 @@ private fun Editor(
             onTextLayout = {
                 layout = it
                 geometry.layout = it
-                geometry.input = input
             }
         )
     }
@@ -942,7 +961,14 @@ private fun AutoTip(state: WriteUiState, actions: WriteActions, location: Locati
 
 /** 넓은 화면 옆 칸: 기분, 날씨, 장소, 사진. 폰 칩 줄과 같은 순서(Figma "S2 · 태블릿") */
 @Composable
-private fun SidePanel(state: WriteUiState, actions: WriteActions, location: LocationFix, top: Dp, onPick: () -> Unit, onPlace: () -> Unit) {
+private fun SidePanel(
+    state: WriteUiState,
+    actions: WriteActions,
+    location: LocationFix,
+    barHeight: () -> Dp,
+    onPick: () -> Unit,
+    onPlace: () -> Unit
+) {
     val vm = actions.viewModel
     val scroll = rememberScrollState()
     DiaryPageEdge(scroll)
@@ -951,7 +977,7 @@ private fun SidePanel(state: WriteUiState, actions: WriteActions, location: Loca
             .width(DiaryWriteSize.sidePanel)
             .fillMaxHeight()
             .verticalScroll(scroll)
-            .padding(top = top)
+            .below(barHeight)
             .padding(DiarySpacing.x6),
         verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)
     ) {
@@ -981,6 +1007,13 @@ private fun Section(title: String, content: @Composable () -> Unit) {
         BasicText(title, style = DiaryTheme.typography.label.copy(color = DiaryTheme.colors.textSecondary))
         content()
     }
+}
+
+/** 상단 바만큼 위를 비움. 바가 접히면 내용도 그만큼 올라감. [barHeight]는 배치 단계에서만 읽음 */
+internal fun Modifier.below(barHeight: () -> Dp) = layout { content, constraints ->
+    val top = barHeight().roundToPx()
+    val placed = content.measure(constraints.offset(vertical = -top))
+    layout(placed.width, placed.height + top) { placed.place(0, top) }
 }
 
 /** 떠 있는 도구 줄과 화면 아래 사이 */

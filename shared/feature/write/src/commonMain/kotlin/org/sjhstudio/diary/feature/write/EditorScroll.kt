@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
@@ -39,40 +40,72 @@ import kotlin.math.abs
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.sjhstudio.diary.core.designsystem.component.liftAboveKeyboard
 import org.sjhstudio.diary.core.ui.HiddenMarks
 
 /**
  * 본문 스크롤 칸에서 글이 보이는 자리. 편집기는 스스로 스크롤하지 않고 바깥 칸이 스크롤함
  * [top]·[bottom]은 떠 있는 바와 도구 줄에 가려지는 높이, [margin]은 글을 쓰는 줄을 가장자리에서 띄우는 거리
+ * [top]은 바가 다 접히거나 펴진 뒤의 높이. 화면 구성은 키보드보다 한 프레임 늦어, 스크롤할 때 바로 읽음
+ * [bar]는 접히거나 펴지는 바의 지금 높이. 글이 바와 함께 움직여, 지금 바 아래에 맞춘 줄은 다 접힌 뒤에도 바 아래에 있음
  */
 @OptIn(ExperimentalFoundationApi::class)
-internal class EditorViewport(val scroll: ScrollState, private val margin: Float, private val top: Float, private val bottom: Float) :
-    BringIntoViewSpec {
+internal class EditorViewport(
+    val scroll: ScrollState,
+    private val margin: Float,
+    private val top: () -> Float,
+    private val bottom: Float,
+    val bar: () -> Float
+) : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
-        scrollDistance(offset - top, size, containerSize - top - bottom)
+        bar().let { scrollDistance(offset - it, size, containerSize - it - bottom) }
 
     fun withRoom(line: Rect): Rect = line.withRoom(margin, visible)
 
     fun withoutRoom(line: Rect): Rect = line.withRoom(0f, visible)
 
-    private val visible get() = scroll.viewportSize - top - bottom
+    /** 여백까지 보이려면 [line]을 옮길 거리 */
+    fun distanceTo(line: Rect): Float = withRoom(line).let { calculateScrollDistance(it.top, it.height, scroll.viewportSize.toFloat()) }
+
+    /** [line]이 도구 줄 위로 조금이라도 보이는지. 도구 줄에 붙은 줄은 반올림으로 1px쯤 걸치기도 함 */
+    fun shows(line: Rect): Boolean = line.top < scroll.viewportSize - bottom
+
+    private val visible get() = scroll.viewportSize - top() - bottom
 }
 
 @Composable
-internal fun rememberEditorViewport(scroll: ScrollState, margin: Dp, top: Dp, bottom: Dp): EditorViewport {
+internal fun rememberEditorViewport(scroll: ScrollState, margin: Dp, top: () -> Dp, bottom: Dp, bar: () -> Dp): EditorViewport {
     val density = LocalDensity.current
-    return remember(scroll, density, margin, top, bottom) {
-        with(density) { EditorViewport(scroll, margin.toPx(), top.toPx(), bottom.toPx()) }
+    return remember(scroll, density, margin, top, bottom, bar) {
+        with(density) { EditorViewport(scroll, margin.toPx(), { top().toPx() }, bottom.toPx()) { bar().toPx() } }
     }
 }
 
 /** [viewport]는 바깥 스크롤에만 줌. 입력칸과 사진 줄의 스크롤에도 주면 이미 보이는 줄을 가려진 것으로 보고 본문을 밂 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun EditorScrollArea(viewport: EditorViewport, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun EditorScrollArea(
+    viewport: EditorViewport,
+    geometry: EditorGeometry,
+    modifier: Modifier = Modifier,
+    keyboard: WindowInsets = imeTarget(),
+    content: @Composable ColumnScope.() -> Unit
+) {
     val inner = LocalBringIntoViewSpec.current
+    val density = LocalDensity.current
     CompositionLocalProvider(LocalBringIntoViewSpec provides viewport) {
-        Column(modifier.verticalScroll(viewport.scroll), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier
+                .onGloballyPositioned { geometry.viewport = it }
+                // 여백이 모자라 남은 거리는 followCaret이 채움
+                .liftAboveKeyboard(viewport.scroll, keyboard, viewport.bar) {
+                    // 키보드가 내려가며 바가 펴질 때는 보이던 줄만 따라감
+                    val line = geometry.caretLine()?.takeIf { keyboard.getBottom(density) > 0 || viewport.shows(it) }
+                    line?.let(viewport::distanceTo) ?: 0f
+                }
+                .verticalScroll(viewport.scroll),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             CompositionLocalProvider(LocalBringIntoViewSpec provides inner) { content() }
         }
     }
@@ -105,32 +138,40 @@ internal fun scrollDistance(offset: Float, size: Float, containerSize: Float): F
 
 /** 글을 쓰거나 커서·선택을 옮기면 그 자리가 보이게 본문을 스크롤 */
 @Composable
-internal fun Modifier.followCaret(viewport: EditorViewport, input: EditorInput, reveal: BringIntoViewRequester): Modifier {
-    var focused by remember { mutableStateOf(false) }
+internal fun Modifier.followCaret(
+    viewport: EditorViewport,
+    geometry: EditorGeometry,
+    input: EditorInput,
+    reveal: BringIntoViewRequester,
+    keyboard: WindowInsets = WindowInsets.ime
+): Modifier {
     val visible by rememberUpdatedState(viewport)
-    val ime = WindowInsets.ime
+    val ime by rememberUpdatedState(keyboard)
     val density = LocalDensity.current
     // 스크롤 칸이 겹친 요청을 한 애니메이션으로 합치게 앞 요청을 취소하지 않음. 취소하면 매번 다시 시작해 끊김
-    LaunchedEffect(input) {
+    LaunchedEffect(input, geometry) {
         var before: EditorSpot? = null
         snapshotFlow { input.drawn.spot }.collect { spot ->
             val last = before
             before = spot
-            if (!focused || last == null || spot == null) return@collect
+            if (!geometry.focused || last == null || spot == null) return@collect
             visible.toShow(last, spot)?.let { launch { reveal.bringIntoView(it) } }
         }
     }
-    // 키보드가 올라와 본문 칸이 줄면 커서를 보여줌. 바깥 스크롤은 본문 칸 전체만 맞춤
+    // 키보드가 올라와 본문 칸이 줄면 커서를 보여줌. 스크롤 칸은 여백 없이 맞추고, 화면 밖에 있던 커서는 따라가지 않음
     // 키보드 높이는 본문 칸보다 먼저 바뀌어 그때 맞추면 마지막에 줄어든 만큼 가려짐
-    LaunchedEffect(input, ime, density) {
+    LaunchedEffect(input, geometry, density) {
         var before: Int? = null
-        snapshotFlow { if (focused) visible.scroll.viewportSize else null }.collect { height ->
+        snapshotFlow { if (geometry.focused) visible.scroll.viewportSize else null }.collect { height ->
             val shrunk = before.let { it != null && height != null && height < it }
             before = height
             if (shrunk && ime.getBottom(density) > 0) launch { reveal.showCaret(input, visible) }
         }
     }
-    return bringIntoViewRequester(reveal).ignoreOwnScroll().onFocusChanged { focused = it.isFocused }
+    return onGloballyPositioned { geometry.placed(it, input) }
+        .bringIntoViewRequester(reveal)
+        .ignoreOwnScroll()
+        .onFocusChanged { geometry.focused = it.isFocused }
 }
 
 /**
@@ -232,14 +273,29 @@ internal fun movingEdge(before: TextRange, after: TextRange, length: Int): Int? 
 }
 
 /**
- * 본문 칸을 누른 자리를 글자 위치로 바꾸는 데 쓰는 배치 정보
+ * 본문 칸을 누른 자리를 글자 위치로, 쓰는 줄을 본문 칸의 자리로 바꾸는 데 쓰는 배치 정보
  * [viewport]는 누름을 받는 스크롤 칸, [field]는 입력칸, [layout]은 그 글 배치
  */
 internal class EditorGeometry {
     var viewport: LayoutCoordinates? = null
-    var field: LayoutCoordinates? = null
     var layout: TextLayoutResult? = null
-    var input: EditorInput? = null
+    var focused by mutableStateOf(false)
+    private var field: LayoutCoordinates? = null
+    private var input: EditorInput? = null
+
+    fun placed(field: LayoutCoordinates, input: EditorInput) {
+        this.field = field
+        this.input = input
+    }
+
+    /** 스크롤 칸에서 쓰는 줄이 있는 자리. 쓰고 있지 않으면 null */
+    fun caretLine(): Rect? {
+        val viewport = viewport?.takeIf { it.isAttached }
+        val field = field?.takeIf { it.isAttached }
+        val line = input?.drawn?.spot?.caret?.takeIf { focused }
+        if (viewport == null || field == null || line == null) return null
+        return line.translate(viewport.localPositionOf(field, Offset.Zero))
+    }
 
     /**
      * 스크롤 칸에서 누른 [tap]에 가장 가까운 편집기 글의 자리

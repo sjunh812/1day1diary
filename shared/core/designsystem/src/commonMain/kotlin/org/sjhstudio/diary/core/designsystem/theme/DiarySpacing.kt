@@ -265,6 +265,9 @@ object DiaryWriteSize {
      */
     val editorScrollMargin: Dp = 56.dp
 
+    /** 화면이 이보다 낮으면 키보드가 올라와 있는 동안 상단 바를 접음(M3 낮은 화면 기준) */
+    val barRoomMin: Dp = 480.dp
+
     /** 두 칸의 왼쪽 목록 폭(M3 고정 판) */
     val listPane: Dp = 360.dp
 

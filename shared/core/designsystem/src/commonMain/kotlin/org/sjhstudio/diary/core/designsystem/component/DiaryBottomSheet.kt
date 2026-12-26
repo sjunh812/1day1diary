@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -183,7 +184,12 @@ private fun SheetBody(
 ) {
     val scroll = rememberScrollState()
     val whole = rememberScrollState()
-    val bodyScroll = if (pinned) Modifier.fadeScrollEdges(scroll, bottom = actions != null).verticalScroll(scroll) else Modifier
+    val keyboard = WindowInsets.ime
+    val bodyScroll = if (pinned) {
+        Modifier.fadeScrollEdges(scroll, bottom = actions != null).liftAboveKeyboard(scroll, keyboard).verticalScroll(scroll)
+    } else {
+        Modifier
+    }
     BoxWithConstraints(modifier) {
         val room = constraints.maxHeight
         Layout(
@@ -197,7 +203,7 @@ private fun SheetBody(
                 )
                 if (actions != null) SheetColumn(onDismiss, bottom = DiarySpacing.x8, content = actions)
             },
-            modifier = Modifier.fadeScrollEdges(whole, bottom = false).verticalScroll(whole)
+            modifier = Modifier.fadeScrollEdges(whole, bottom = false).liftAboveKeyboard(whole, keyboard).verticalScroll(whole)
         ) { parts, limits ->
             val loose = limits.copy(minHeight = 0)
             val bar = parts.getOrNull(1)?.measure(loose)

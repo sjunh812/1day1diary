@@ -30,6 +30,6 @@ fun FeedbackCard(onSend: () -> Unit, onClose: () -> Unit, modifier: Modifier = M
         onAction = onSend,
         secondaryLabel = stringResource(Res.string.feedback_card_close),
         onSecondary = onClose,
-        secondaryKind = DiaryButtonKind.Text
+        secondaryKind = DiaryButtonKind.QuietText
     )
 }

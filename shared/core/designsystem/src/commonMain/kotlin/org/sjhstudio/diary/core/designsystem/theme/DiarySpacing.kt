@@ -225,7 +225,7 @@ object DiaryWriteSize {
      */
     val moodThemeFace: Dp = 23.dp
 
-    /** Plus 미리보기 시트 얼굴 원(Figma 그림 칸 44) */
+    /** 기분 테마 미리보기 시트 얼굴 원(Figma 그림 칸 44) */
     val moodPreviewFace: Dp = 36.dp
 
     /** 클레이 꾸미기: 위 미리보기 얼굴 원(그림 칸 56), 머리 스타일 칸 얼굴 원(그림 칸 48), 피부톤 원과 누르는 칸 */
@@ -247,6 +247,9 @@ object DiaryWriteSize {
     /** 넓은 화면 옆 칸 */
     val sidePanel: Dp = 360.dp
 
+    /** 넓은 화면의 기분 테마 미리보기 */
+    val moodPreviewWidth: Dp = 370.dp
+
     /** 넓은 화면 본문 폭 */
     val bodyMax: Dp = 680.dp
 
@@ -257,10 +260,13 @@ object DiaryWriteSize {
     val dayCell: Dp = 40.dp
 
     /**
-     * 본문 스크롤이 커서·선택 끝을 보일 때 위아래 가장자리에서 띄우는 거리
-     * 한 줄 높이(28)와 선택 핸들(약 22)이 도구 줄에 걸리지 않는 값
+     * 글을 쓸 때 쓰는 줄을 위아래 가장자리에서 띄우는 거리
+     * 두 줄 높이(28씩)
      */
     val editorScrollMargin: Dp = 56.dp
+
+    /** 화면이 이보다 낮으면 키보드에 자리를 내주려 상단 바를 접을 수 있음(M3 낮은 화면 기준) */
+    val barRoomMin: Dp = 480.dp
 
     /** 두 칸의 왼쪽 목록 폭(M3 고정 판) */
     val listPane: Dp = 360.dp
@@ -363,6 +369,18 @@ object DiaryExportSize {
 
 /** 배지(스펙 018, `docs/design.md` 배지 줄) */
 object DiaryBadgeSize {
+    /** 모음 안내 카드의 메달 그림 칸 */
+    val nearbyMedal: Dp = 48.dp
+
+    /** 다음 배지 카드에서 겹쳐 놓은 메달 중심 사이 거리 */
+    val nearbyStep: Dp = 20.dp
+
+    /** 다음 배지 카드에서 글을 메달 옆에 둘 최소 폭 */
+    val nearbyTextMin: Dp = 144.dp
+
+    /** 다음 배지 시트의 그림 칸 */
+    val nearbyArt: Dp = 60.dp
+
     /** 모음 격자 배지 */
     val grid: Dp = 88.dp
 
@@ -386,15 +404,11 @@ object DiaryBadgeSize {
     /** 돌아보기 칩 배지 그림 */
     val chipArt: Dp = 24.dp
 
-    /** 유리 칩의 새 배지 점. 유리 위에서 테두리 없이 보이게 탭 점보다 큼 */
-    val chipDot: Dp = 8.dp
-
     /** 모음 점과 그림 가장자리 사이(오른쪽 위 45°). 그림마다 테 크기가 달라 칸 모서리가 아니라 그림 끝에서 잼 */
     val freshDotGap: Dp = DiarySpacing.x3
 
-    /** 상세 큰 배지와 위 여백, 뒤 번짐 높이 */
+    /** 상세 큰 배지와 뒤 번짐 높이 */
     val hero: Dp = 184.dp
-    val heroTop: Dp = 100.dp
     val heroGlow: Dp = 400.dp
 
     /** 상세 꼬리표 */
@@ -412,8 +426,7 @@ object DiaryBadgeSize {
     /** 토스트 앞 그림 */
     val toast: Dp = 28.dp
 
-    /** 받는 카드 그림 칸과 배지. 여럿이면 작게 겹쳐 둠 */
-    val receiveWindow: Dp = 152.dp
+    /** 받는 창의 배지. 여럿이면 같은 높이 안에 작게 겹쳐 둠 */
     val receiveOne: Dp = 128.dp
     val receiveMany: Dp = 96.dp
     val receiveManyStep: Dp = 72.dp

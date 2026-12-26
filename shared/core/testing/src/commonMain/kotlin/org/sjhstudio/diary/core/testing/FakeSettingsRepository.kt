@@ -2,6 +2,7 @@ package org.sjhstudio.diary.core.testing
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import org.sjhstudio.diary.core.data.FontPreferences
 import org.sjhstudio.diary.core.data.SettingsRepository
@@ -40,7 +41,8 @@ class FakeSettingsRepository(initial: AppSettings = AppSettings()) : SettingsRep
     override suspend fun setReminder(enabled: Boolean, minuteOfDay: Int) =
         state.update { it.copy(reminderEnabled = enabled, reminderMinuteOfDay = minuteOfDay) }
 
-    override suspend fun setListStyle(style: ListStyle) = state.update { it.copy(list = it.list.copy(listStyle = style)) }
+    override suspend fun setListStyle(style: ListStyle): ListStyle =
+        state.getAndUpdate { it.copy(list = it.list.copy(listStyle = style)) }.list.listStyle
 
     override suspend fun setPreviewLength(length: PreviewLength, chosen: Boolean) =
         state.update { it.copy(list = it.list.copy(previewLength = length, previewChosen = it.list.previewChosen || chosen)) }

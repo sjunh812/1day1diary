@@ -81,7 +81,7 @@ private fun UpdateCardContent(
                 // 꼭 필요한 업데이트는 닫을 수 없음. 앱은 그대로 씀
                 secondaryLabel = stringResource(Res.string.update_card_later).takeUnless { notice.required },
                 onSecondary = onLater,
-                secondaryKind = DiaryButtonKind.Text
+                secondaryKind = DiaryButtonKind.QuietText
             )
         }
 
@@ -111,7 +111,7 @@ private fun UpdateCardContent(
                 // 꼭 필요한 업데이트는 받은 뒤에도 닫을 수 없음
                 secondaryLabel = stringResource(Res.string.update_card_later).takeUnless { notice.required },
                 onSecondary = onLater,
-                secondaryKind = DiaryButtonKind.Text
+                secondaryKind = DiaryButtonKind.QuietText
             )
 
         UpdateNotice.None -> Unit

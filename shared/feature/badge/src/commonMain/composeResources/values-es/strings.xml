@@ -5,6 +5,10 @@
     <string name="badges_heading_all">Conseguiste las %1$d</string>
     <plurals name="badges_fresh_count"><item quantity="one">Tienes %1$d insignia nueva.</item><item quantity="other">Tienes %1$d insignias nuevas.</item></plurals>
     <string name="badges_fresh_badge">Nueva</string>
+    <string name="badges_nearby_title">Insignias a tu alcance</string>
+    <plurals name="badges_nearby_count"><item quantity="one">Te falta poco para conseguir %1$d insignia</item><item quantity="other">Te falta poco para conseguir %1$d insignias</item></plurals>
+    <plurals name="badges_nearby_entries"><item quantity="one">Falta %1$d entrada</item><item quantity="other">Faltan %1$d entradas</item></plurals>
+    <plurals name="badges_nearby_places"><item quantity="one">Falta %1$d lugar</item><item quantity="other">Faltan %1$d lugares</item></plurals>
     <string name="badges_group_steady">Constancia</string>
     <string name="badges_group_moment">Momentos especiales</string>
     <string name="badges_group_time_weather">Hora y clima</string>

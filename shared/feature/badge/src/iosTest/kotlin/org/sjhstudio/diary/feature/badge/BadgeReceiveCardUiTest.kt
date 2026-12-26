@@ -1,6 +1,8 @@
 package org.sjhstudio.diary.feature.badge
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -43,9 +45,11 @@ class BadgeReceiveCardUiTest {
         }
         onNode(hasText(title)).assertExists()
         onNode(hasText(share)).assertDoesNotExist()
+        onNode(medals).performScrollTo().performClick()
+        assertEquals(1, opens)
         onNode(hasText(go)).performScrollTo().performClick()
         onNode(hasText(confirm)).performScrollTo().performClick()
-        assertEquals(1, opens)
+        assertEquals(2, opens)
         assertEquals(1, confirms)
     }
 
@@ -66,9 +70,14 @@ class BadgeReceiveCardUiTest {
         }
         onNode(hasText(title)).assertExists()
         onNode(hasText(share)).assertDoesNotExist()
-        onNode(hasText(go)).performScrollTo().performClick()
+        onNode(medals).performScrollTo().performClick()
         assertEquals(1, opens)
+        onNode(hasText(go)).performScrollTo().performClick()
+        assertEquals(2, opens)
     }
+
+    /** 제목과 버튼이 이름과 가는 곳을 말해 화면 읽기에서는 뺀 메달 */
+    private val medals = SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility)
 
     private fun badges(vararg badges: Badge) = badges.map { NewBadge(it, 1, LocalDate(2026, 12, 15)) }
 }

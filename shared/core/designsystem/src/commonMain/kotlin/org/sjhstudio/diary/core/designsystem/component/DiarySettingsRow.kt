@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.core.designsystem.component
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -18,27 +17,39 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
@@ -50,7 +61,7 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 // 설정 줄(`docs/design.md` 설정 줄, TDS ListRow, M3 1줄 56)
 // 최소 56 · 위아래 14 · 좌우 화면 여백 · 이름 reading. 설명이 붙으면 이름 아래 caption 두 줄짜리
 
-/** 오른쪽 값이 줄에서 차지할 수 있는 최대 몫. 넘으면 값을 말줄임해 이름 자리를 남김 */
+/** 값이 이름 옆에 한 줄로 들어가지 않을 때 차지할 수 있는 최대 몫 */
 private const val VALUE_MAX_SHARE = 0.5f
 
 /** 오른쪽 값 최대 줄 수 */
@@ -109,18 +120,20 @@ fun DiarySettingsRow(
         modifier =
             modifier
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-                .background(if (selected) colors.selected else Color.Transparent)
+                .diarySelectedFill(selected)
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
                     role = Role.Button,
                     onClick = onClick
-                ),
+                )
+                // 탭 바에 제목이 가려져도 누를 수 있는 줄에는 이름을 남김
+                .semantics { text = AnnotatedString(title) },
         title = title,
         description = description,
         leadingIcon = leadingIcon,
         value = if (value != null || valueAction != null) valueText(value, valueAction, colors.accentText) else null,
-        chevron = true
+        clickable = true
     )
 }
 
@@ -131,12 +144,12 @@ fun DiarySettingsRow(
 @Composable
 fun DiarySettingsValueRow(title: String, value: String, modifier: Modifier = Modifier, valueNote: String? = null) {
     ValueRowFrame(
-        modifier = modifier,
+        modifier = modifier.semantics(mergeDescendants = true) {},
         title = title,
         description = null,
         leadingIcon = null,
         value = valueText(value, valueNote, DiaryTheme.colors.textSecondary),
-        chevron = false
+        clickable = false
     )
 }
 
@@ -150,7 +163,8 @@ private fun valueText(value: String?, action: String?, actionColor: Color): Anno
 
 /**
  * 값이 있는 줄(이름 · 값 · 화살표)
- * 값은 남은 폭의 반까지 두 줄 안에 들어가면 화살표 옆에 두고, 넘치면 이름 아래 온 폭으로 내림
+ * 값은 이름을 뺀 자리에 한 줄로 들어가면 화살표 옆에 둠
+ * 한 줄로 안 되면 남은 폭의 반까지 두 줄로 두고, 그래도 넘치면 이름 아래 온 폭으로 내림
  * 큰 글자에서 값을 말줄임하지 않으려는 것(HIG 값 셀이 큰 글자에서 아래로 내려가는 것과 같음)
  * `weight`로 나누면 짧은 값일 때 이름 칸이 반으로 고정돼 값과 화살표가 줄 가운데에 뜸
  */
@@ -160,18 +174,19 @@ private fun ValueRowFrame(
     description: String?,
     leadingIcon: ImageVector?,
     value: AnnotatedString?,
-    chevron: Boolean,
+    clickable: Boolean,
     modifier: Modifier = Modifier
 ) {
     val colors = DiaryTheme.colors
     val valueStyle = DiaryTheme.typography.body.copy(color = colors.textSecondary)
-    val measurer = rememberTextMeasurer(cacheSize = 2)
+    val titleStyle = DiaryTheme.typography.reading
+    val measurer = rememberTextMeasurer(cacheSize = 4)
     Layout(
         content = {
             if (leadingIcon != null) {
                 DiaryIcon(leadingIcon, contentDescription = null, tint = colors.textPrimary, Modifier.layoutId(Slot.Leading))
             }
-            TitleBlock(title, description, badge = null, Modifier.layoutId(Slot.Title))
+            TitleBlock(title, description, badge = null, Modifier.layoutId(Slot.Title), titleOnRow = clickable)
             if (value != null) {
                 BasicText(
                     text = value,
@@ -181,7 +196,7 @@ private fun ValueRowFrame(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (chevron) {
+            if (clickable) {
                 DiaryIcon(
                     DiaryIcons.ChevronRight,
                     contentDescription = null,
@@ -203,18 +218,27 @@ private fun ValueRowFrame(
         val start = leading?.let { it.width + gap } ?: 0
         val textWidth = (constraints.maxWidth - start).coerceAtLeast(0)
         val arrowWidth = arrow?.width ?: 0
-        val sideMax = ((textWidth - gap - arrowWidth - (if (arrow != null) valueGap else 0)) * VALUE_MAX_SHARE).toInt().coerceAtLeast(0)
-        val stacked =
-            value != null &&
-                measurer
-                    .measure(
-                        value,
-                        valueStyle,
-                        maxLines = VALUE_MAX_LINES,
-                        constraints = Constraints(maxWidth = sideMax),
-                        layoutDirection = layoutDirection
-                    )
-                    .hasVisualOverflow
+        val tail = if (arrow != null) valueGap + arrowWidth else 0
+        val room = (textWidth - gap - tail).coerceAtLeast(0)
+        val valueLine = value?.let { measurer.lineWidth(it, valueStyle, layoutDirection) } ?: 0
+        val fitsBeside = measurer.lineWidth(AnnotatedString(title), titleStyle, layoutDirection) + valueLine <= room
+        val sideMax = if (fitsBeside) valueLine else (room * VALUE_MAX_SHARE).toInt()
+        val side = value?.let {
+            measurer.measure(
+                it,
+                valueStyle,
+                maxLines = VALUE_MAX_LINES,
+                constraints = Constraints(maxWidth = sideMax),
+                layoutDirection = layoutDirection
+            )
+        }
+        val titleRoom = (room - (side?.size?.width ?: 0)).coerceAtLeast(0)
+        // 값이 옆에 넘치거나, 값이나 이름이 낱말 중간에서 끊길 때 내림
+        val stacked = side != null &&
+            (
+                side.hasVisualOverflow || side.splitsWord() || side.wrapsUnspaced() ||
+                    !measurer.fitsWords(title, titleStyle, titleRoom, TITLE_MAX_LINES, layoutDirection)
+                )
         val valueMeasurable = measurables.firstOrNull { it.layoutId == Slot.Value }
         val titleMeasurable = measurables.first { it.layoutId == Slot.Title }
         val arrowSpace = if (arrow != null) gap + arrowWidth else 0
@@ -250,6 +274,13 @@ private fun ValueRowFrame(
     }
 }
 
+/** 줄을 바꾸지 않았을 때의 폭 */
+private fun TextMeasurer.lineWidth(text: AnnotatedString, style: TextStyle, direction: LayoutDirection): Int =
+    measure(text, style, softWrap = false, maxLines = 1, layoutDirection = direction).size.width
+
+/** 띄어쓰기 없는 값(일본어·중국어)은 꺾인 자리가 낱말 가운데라 두 줄이면 내림 */
+private fun TextLayoutResult.wrapsUnspaced(): Boolean = lineCount > 1 && layoutInput.text.none { it.isWhitespace() }
+
 private enum class Slot { Leading, Title, Value, Chevron }
 
 /** 오른쪽에 스위치가 있는 줄. 줄 전체가 누르는 곳 */
@@ -264,6 +295,13 @@ fun DiarySettingsSwitchRow(
     badge: String? = null
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val haptic = LocalHapticFeedback.current
+    var asked by remember { mutableStateOf<Boolean?>(null) }
+    // 누른 값이 적용될 때 울림. 결제 안내나 권한 거부로 값이 그대로면 울리지 않음
+    LaunchedEffect(checked) {
+        if (asked == checked) haptic.performHapticFeedback(if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+        asked = null
+    }
     RowFrame(
         badge = badge,
         modifier =
@@ -273,7 +311,10 @@ fun DiarySettingsSwitchRow(
                 role = Role.Switch,
                 interactionSource = interaction,
                 indication = null,
-                onValueChange = onCheckedChange
+                onValueChange = {
+                    asked = it
+                    onCheckedChange(it)
+                }
             ),
         title = title,
         description = description
@@ -321,7 +362,7 @@ fun DiarySettingsChoiceRow(
 
 /**
  * 제목 자리를 직접 그리는 고르기 줄(글꼴 목록처럼 이름을 그 글꼴이나 그림으로 그릴 때)
- * [label]은 스크린 리더이 읽는 이름
+ * [label]은 화면 읽기가 읽는 이름, [status]는 이름 뒤에 읽는 상태. 이름을 따로 주면 줄 안의 글은 읽히지 않음
  * 오른쪽은 [trailing]이 정하고, 없으면 고른 줄에 체크를 둠
  */
 @Composable
@@ -331,6 +372,8 @@ fun DiarySettingsChoiceRow(
     onClick: () -> Unit,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    status: String? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -341,13 +384,16 @@ fun DiarySettingsChoiceRow(
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
                 .selectable(
                     selected = selected,
+                    enabled = enabled,
                     role = Role.RadioButton,
                     interactionSource = interaction,
                     indication = null,
                     onClick = onClick
                 )
-                .semantics(mergeDescendants = true) { contentDescription = label }
-                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {
+                    contentDescription = label
+                    if (status != null) stateDescription = status
+                }.fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .padding(horizontal = LocalScreenGutter.current, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3),
@@ -372,22 +418,27 @@ private fun RowFrame(
 ) {
     val colors = DiaryTheme.colors
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = LocalScreenGutter.current, vertical = 14.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = LocalScreenGutter.current),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (leadingIcon != null) DiaryIcon(leadingIcon, contentDescription = null, tint = colors.textPrimary)
-        TitleBlock(title, description, badge, Modifier.weight(1f))
+        // 스위치(32)가 이름 한 줄(28)보다 높아 위아래 여백은 글에만 둠. 옆 줄과 같은 높이
+        TitleBlock(title, description, badge, Modifier.weight(1f).padding(vertical = 14.dp))
         trailing()
     }
 }
 
 /** 줄 이름과 그 아래 설명. 이름 옆 Plus 칩은 이름이 길어도 밀려나지 않음 */
 @Composable
-private fun TitleBlock(title: String, description: String?, badge: String?, modifier: Modifier = Modifier) {
+private fun TitleBlock(title: String, description: String?, badge: String?, modifier: Modifier = Modifier, titleOnRow: Boolean = false) {
     val colors = DiaryTheme.colors
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = if (titleOnRow) Modifier.clearAndSetSemantics {} else Modifier,
+            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             BasicText(
                 text = title,
                 modifier = Modifier.weight(1f, fill = false),

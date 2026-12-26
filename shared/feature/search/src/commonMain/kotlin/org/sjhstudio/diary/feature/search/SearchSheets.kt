@@ -53,13 +53,15 @@ internal fun MoodSheet(selected: Set<Mood>, onApply: (Set<Mood>) -> Unit, onDism
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(Res.string.search_chip_mood),
-        description = stringResource(Res.string.search_pick_many)
+        description = stringResource(Res.string.search_pick_many),
+        actions = {
+            SheetButtons({ draft = emptySet() }) {
+                onApply(draft)
+                onDismiss()
+            }
+        }
     ) {
         DiaryMoodGrid({ it in draft }, { draft = if (it in draft) draft - it else draft + it })
-        SheetButtons({ draft = emptySet() }) {
-            onApply(draft)
-            onDismiss()
-        }
     }
 }
 
@@ -69,13 +71,15 @@ internal fun WeatherSheet(selected: Set<Weather>, onApply: (Set<Weather>) -> Uni
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(Res.string.search_chip_weather),
-        description = stringResource(Res.string.search_pick_many)
+        description = stringResource(Res.string.search_pick_many),
+        actions = {
+            SheetButtons({ draft = emptySet() }) {
+                onApply(draft)
+                onDismiss()
+            }
+        }
     ) {
         DiaryWeatherGrid({ it in draft }, { draft = if (it in draft) draft - it else draft + it })
-        SheetButtons({ draft = emptySet() }) {
-            onApply(draft)
-            onDismiss()
-        }
     }
 }
 

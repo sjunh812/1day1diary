@@ -67,6 +67,9 @@ interface IosConsentBridge {
     /** 앱을 켠 뒤 동의 정보를 받으면 [then]. 받지 못해도 지난번 답으로 이어 감 */
     fun afterConsentKnown(then: () -> Unit)
 
+    /** 아직 받지 못한 동의 정보를 다시 받음 */
+    fun refreshConsent()
+
     /** 광고를 받을 수 있는지와 동의를 다시 고르는 곳이 필요한지 알림. 등록하면 지금 값부터 */
     fun setConsentListener(listener: (allowed: Boolean, choicesRequired: Boolean) -> Unit)
 
@@ -84,6 +87,7 @@ interface IosConsentBridge {
  * 앱 토큰 색(ARGB), 글꼴 파일, "광고" 표시. Swift가 Android 카드와 같은 꼴로 그림
  * [page]는 카드 둥근 모서리 바깥. 뷰 뒤 시스템 바탕이 비치지 않게 화면 바탕으로 칠함
  * 글꼴은 앱에 넣은 파일 이름이나 받은 파일 경로. null이면 시스템 글꼴
+ * [fontScale]은 앱 글자와 같은 배율. iOS가 주는 배율은 큰 글자에서 Compose보다 커짐
  */
 class IosAdStyle(
     val label: String,
@@ -97,7 +101,8 @@ class IosAdStyle(
     val mediaFill: Long,
     val regularFont: String?,
     val mediumFont: String?,
-    val semiBoldFont: String?
+    val semiBoldFont: String?,
+    val fontScale: Float
 )
 
 /** iOS 광고 동의. Swift가 동의 정보를 받거나 바꿀 때마다 알려 줌. 창은 [gate]가 띄울 때를 정함 */
@@ -125,6 +130,8 @@ class IosAdConsent(private val bridge: IosConsentBridge) : AdPrivacy {
     }
 
     internal fun prepare() = gate.prepare()
+
+    override fun refreshChoices() = bridge.refreshConsent()
 
     override fun showChoices(onFailed: () -> Unit) = bridge.showPrivacyChoices(onFailed)
 }
@@ -190,6 +197,8 @@ class IosAdPlayer(private val bridge: IosAdBridge) : AdPlayer {
 
     internal fun loadNative(key: String) {
         if (!available || loaded[key] == true) return
+        // 오프라인으로 켜 시작할 때 못 받은 동의 창을 다시 받음
+        consent.prepare()
         bridge.loadNative(key, onLoaded = { loaded[key] = true }, onDropped = { loaded.remove(key) })
     }
 

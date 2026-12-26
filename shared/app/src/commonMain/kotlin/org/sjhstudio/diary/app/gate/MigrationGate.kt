@@ -2,10 +2,10 @@ package org.sjhstudio.diary.app.gate
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,15 +13,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
-import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
+import org.sjhstudio.diary.core.designsystem.component.diaryToastBottom
 import org.sjhstudio.diary.core.model.currentDate
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.migration.LegacyReaderScreen
@@ -30,13 +31,10 @@ import org.sjhstudio.diary.feature.migration.MigrationMessage
 import org.sjhstudio.diary.feature.migration.MigrationScreen
 import org.sjhstudio.diary.feature.migration.MigrationUiState
 import org.sjhstudio.diary.feature.migration.MigrationViewModel
+import org.sjhstudio.diary.feature.migration.OriginalExportNotice
 import org.sjhstudio.diary.feature.migration.SupportAttachSheet
 import org.sjhstudio.diary.feature.migration.message
 import org.sjhstudio.diary.feature.migration.rememberMigrationActions
-
-/** 결과·실패 화면의 아래 버튼 위 16. 화면 끝 20 + 큰 버튼 56 + 사이 8 + 글자 버튼 48 위에 뜸 */
-private val ToastAboveButtons =
-    DiarySpacing.x5 + DiarySpacing.x14 + DiarySpacing.x2 + DiarySpacing.minTouchTarget + DiarySpacing.x4
 
 /**
  * 기록 이전 관문(contracts/migration-flow.md "화면 상태")
@@ -46,22 +44,27 @@ private val ToastAboveButtons =
  * 실패 화면에서는 예전 일기 보기(읽기 전용), 원본 내보내기, 문의하기 가능
  * 잠금이 켜져 있으면 이 관문은 잠금 관문 안쪽에 놓임
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun MigrationGate(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun MigrationGate(onFirstScreen: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val viewModel = koinViewModel<MigrationViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val toast = remember { DiaryToastState() }
     val scope = rememberCoroutineScope()
     // 관문을 지난 뒤의 알림은 앱 틀 위에 한 번 띄움
     LaunchedEffect(viewModel) { viewModel.notices.collect { toast.show(it.message()) } }
+    // 관문을 지난 뒤의 원본 내보내기 결과는 앱 틀이 알림
+    OriginalExportNotice(toast, quiet = state == MigrationUiState.Passed)
+    LifecycleResumeEffect(viewModel) {
+        viewModel.resumed()
+        onPauseOrDispose {}
+    }
     var reading by rememberSaveable { mutableStateOf(false) }
     Box(modifier.fillMaxSize()) {
         if (state == MigrationUiState.Passed) {
             content()
         } else if (reading && state is MigrationUiState.Failed) {
-            FirstScreenShown()
-            BackHandler { reading = false }
+            SideEffect(onFirstScreen)
+            DiaryBackHandler { reading = false }
             val reader = koinViewModel<LegacyReaderViewModel>()
             val readerState by reader.state.collectAsStateWithLifecycle()
             LegacyReaderScreen(
@@ -72,7 +75,7 @@ fun MigrationGate(modifier: Modifier = Modifier, content: @Composable () -> Unit
             )
         } else {
             // 원본을 확인하는 동안은 바탕뿐이라 시작 화면이 덮음
-            if (state != MigrationUiState.Checking) FirstScreenShown()
+            if (state != MigrationUiState.Checking) SideEffect(onFirstScreen)
             val actions = rememberMigrationActions(MigrationMessage { message -> scope.launch { toast.show(message) } })
             var asking by rememberSaveable { mutableStateOf(false) }
             MigrationScreen(
@@ -100,15 +103,10 @@ fun MigrationGate(modifier: Modifier = Modifier, content: @Composable () -> Unit
                 )
             }
         }
-        val bottom =
-            when {
-                state == MigrationUiState.Passed -> toastBottomOverApp()
-                reading && state is MigrationUiState.Failed -> DiarySpacing.x4
-                else -> ToastAboveButtons
-            }
+        val tabBar = if (state == MigrationUiState.Passed) tabBarOverApp() else Dp.Hairline
         DiaryToastHost(
             toast,
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = bottom),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = diaryToastBottom(tabBar)),
             reduceMotion = rememberReduceMotion()
         )
     }

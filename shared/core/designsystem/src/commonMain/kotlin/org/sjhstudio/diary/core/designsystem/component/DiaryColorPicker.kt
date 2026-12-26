@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -114,35 +115,41 @@ fun DiaryColorPicker(
         Box(Modifier.padding(top = DiarySpacing.x3 - BAR_SLACK)) {
             HueBar(hue, hueLabel, onPick = { picked(it, saturation, value) })
         }
-        BasicTextField(
-            hex,
-            inputTransformation = HexInput,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            textStyle = DiaryTheme.typography.reading.copy(color = colors.textPrimary),
-            cursorBrush = SolidColor(colors.accentIcon),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii),
-            modifier =
-                Modifier
-                    .padding(top = DiarySpacing.x3 - BAR_SLACK)
-                    .fillMaxWidth()
-                    .clip(DiaryShapes.r12)
-                    .background(colors.sunken)
-                    .semantics { contentDescription = hexLabel },
-            // 고른 색은 판을 덮지 않는 이 칸 앞에도 늘 보임
-            decorator = { field ->
-                Row(Modifier.height(FIELD_HEIGHT).padding(horizontal = DiarySpacing.x4), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier
-                            .size(PREVIEW)
-                            .background(Color(hsvToRgb(hue, saturation, value).toLong() or OPAQUE), DiaryShapes.full)
-                    )
-                    Spacer(Modifier.width(DiarySpacing.x3))
-                    BasicText("#", style = DiaryTheme.typography.reading.copy(color = colors.textSecondary))
-                    Spacer(Modifier.width(DiarySpacing.x0_5))
-                    Box(Modifier.weight(1f)) { field() }
+        PasteMenu { menu ->
+            BasicTextField(
+                hex,
+                inputTransformation = HexInput,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                textStyle = DiaryTheme.typography.reading.copy(color = colors.textPrimary),
+                cursorBrush = SolidColor(colors.accentIcon),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii),
+                modifier =
+                    Modifier
+                        .padding(top = DiarySpacing.x3 - BAR_SLACK)
+                        .fillMaxWidth()
+                        .clip(DiaryShapes.r12)
+                        .background(colors.sheetPanel)
+                        .fieldName(hexLabel) { hex.text.isEmpty() }
+                        .then(menu),
+                // 고른 색은 판을 덮지 않는 이 칸 앞에도 늘 보임
+                decorator = { field ->
+                    Row(
+                        Modifier.heightIn(min = FIELD_MIN_HEIGHT).padding(horizontal = DiarySpacing.x4),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier
+                                .size(PREVIEW)
+                                .background(Color(hsvToRgb(hue, saturation, value).toLong() or OPAQUE), DiaryShapes.full)
+                        )
+                        Spacer(Modifier.width(DiarySpacing.x3))
+                        BasicText("#", style = DiaryTheme.typography.reading.copy(color = colors.textSecondary))
+                        Spacer(Modifier.width(DiarySpacing.x0_5))
+                        Box(Modifier.weight(1f)) { SteadyMenu(field) }
+                    }
                 }
-            }
-        )
+            )
+        }
     }
 }
 
@@ -179,7 +186,7 @@ private fun SaturationPad(hue: Float, saturation: Float, value: Float, label: St
                 detectDragGestures(onDragStart = { pick(it, size) }) { change, _ -> pick(change.position, size) }
             }
     ) {
-        // 손잡이는 판 안에서만 움직인다. 색이 바뀌는 구간과 손가락의 이동 구간을 맞춘다.
+        // 손잡이는 판 안에서만 움직임. 색이 바뀌는 구간과 손가락의 이동 구간을 맞춤
         clipPath(Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(PAD_RADIUS.toPx()))) }) {
             drawRect(pure)
             drawRect(Brush.horizontalGradient(listOf(Color.White, Color.White.copy(alpha = 0f)), startX = inset, endX = size.width - inset))
@@ -295,7 +302,7 @@ private val BAR_HEIGHT = 28.dp
 
 // 띠 위아래로 넓혀 누르는 곳 48
 private val BAR_SLACK = 10.dp
-private val FIELD_HEIGHT = 48.dp
+private val FIELD_MIN_HEIGHT = 48.dp
 private val KNOB = 28.dp
 private val KNOB_BORDER = 3.dp
 private val PAD_RADIUS = 12.dp

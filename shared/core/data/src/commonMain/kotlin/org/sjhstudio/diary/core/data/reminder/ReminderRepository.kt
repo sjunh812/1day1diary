@@ -8,6 +8,7 @@ import kotlinx.datetime.toLocalDateTime
 import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.model.WriteReminder
 import org.sjhstudio.diary.core.model.isWriteReminderDay
+import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.model.upcomingWriteReminders
 import org.sjhstudio.diary.core.platform.ReminderScheduler
 
@@ -25,7 +26,8 @@ class ReminderRepository(
     private val timeZone: () -> TimeZone = TimeZone::currentSystemDefault
 ) {
     suspend fun reschedule() {
-        val current = settings.settings.first()
+        // 설정을 읽지 못하면 꺼진 것으로 보지 않고 맞춰 둔 알림을 그대로 둠
+        val current = orElseOnFailure(null) { settings.savedSettings.first() } ?: return
         if (current.reminderEnabled) {
             scheduler.schedule(upcomingWriteReminders(clock.now(), timeZone(), current.reminderMinuteOfDay, lastWritten(), UPCOMING))
         } else {

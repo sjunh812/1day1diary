@@ -78,6 +78,10 @@ sealed interface ChunkResult {
 
 - 큰 파일은 이어 올리기(resumable)로 올린다. 조각은 256KiB의 배수(8MiB)다. 연결이 끊기면 같은 조각을 다시 보내고,
   세션이 없어지면(`Expired`) 처음부터 다시 올린다. 세션 주소는 기기에 남기지 않는다.
+- 308 응답은 설명 글(`Resume Incomplete`, 빈 글 등)과 상관없이 숫자로만 `Progress`로 본다.
+- 포기 기준: 한 세션에서 드라이브가 확인한 가장 먼 위치가 조각 네 번 연달아 늘지 않으면(정체 4번) 그 파일을 `DRIVE_ERROR`로 멈춘다.
+  두 위치를 오가며 늘지 않는 경우도 정체로 센다. 세션은 처음 세션 말고 세 번까지 새로 열고, 새 세션에서는 정체 수와 가장 먼 위치를 다시 센다.
+  멈춘 백업은 "백업 중" 표시를 거두고 실패로 적으며, 그 파일은 다음 백업 때 다시 올린다(2026-12-20).
 - 본문은 파일에서 흘려 보낸다(`ChannelWriterContent` + Okio 소스). 사진 하나를 통째로 메모리에 올리지 않는다(SC-005).
 - 받은 파일 정보에는 늘 `id,name,size,parents,sha256Checksum,md5Checksum,appProperties,createdTime`을 달라고 한다.
 - 이전 버전 백업 찾기: `legacy_backup_file_id`가 있으면 `get`으로 먼저 보고, 없거나 실패하면 `name = 'note.db' and trashed = false`로 찾는다.

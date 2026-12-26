@@ -52,7 +52,7 @@ fun DiaryStatusBox(
             modifier
                 .fillMaxWidth()
                 .clip(DiaryShapes.r16)
-                .background(colors.sunken)
+                .background(colors.sheetPanel)
                 .padding(DiarySpacing.x5),
         verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
     ) {
@@ -80,6 +80,7 @@ fun DiaryStatusBox(
             // 큰 글자나 긴 언어에서 두 버튼이 한 줄에 안 들어가면 아래 줄로 내려감
             // 줄 사이 16은 누르는 곳 48끼리 겹치지 않는 값
             FlowRow(
+                modifier = Modifier.diaryListItemFocus(),
                 horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),
                 verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
             ) {
@@ -99,20 +100,25 @@ fun DiaryStatusBox(
  * 한글이 든 낱말 안 글자 사이에 줄바꿈하지 않는 표시(U+2060)를 넣음. 화면 표시용
  * 숫자와 단위도 묶어 "5,002 / 장"처럼 끊기지 않음
  * 낱말 뒤 숫자 앞 띄어쓰기는 줄바꿈 없는 공백으로 바꿔 "사진 / 5,002장"처럼 끊기지 않음
+ * 가운뎃점 앞 띄어쓰기도 같게 바꿔 줄이 "· 10월"로 시작하지 않음
+ * 긴 파일 이름은 날짜와 시각 앞에서 바꿔 "….zi / p"처럼 끊기지 않음
  */
 internal fun keepWords(text: String): String = keepWords(AnnotatedString(text)).text
 
 /** 꾸밈 범위는 붙임 글자만큼 밀어 같은 글자에 남김 */
-internal fun keepWords(text: AnnotatedString): AnnotatedString {
+internal fun keepWords(text: AnnotatedString, allowBreakBeforeCount: Boolean = false): AnnotatedString {
     val source = text.text
     // 원래 글자 자리 → 바꾼 글의 자리
     val moved = IntArray(source.length)
     val joined = buildString(source.length * 2) {
         source.forEachIndexed { index, char ->
             val before = source.getOrNull(index - 1)
-            if (before != null && joins(before, char)) append(WORD_JOINER)
+            when {
+                startsStamp(source, index) -> append(ZERO_WIDTH_SPACE)
+                before != null && joins(before, char) -> append(WORD_JOINER)
+            }
             moved[index] = length
-            append(if (char == ' ' && countFollows(source, index)) NO_BREAK_SPACE else char)
+            append(if (char == ' ' && staysWithNext(source, index, allowBreakBeforeCount)) NO_BREAK_SPACE else char)
         }
     }
 
@@ -126,9 +132,19 @@ internal fun keepWords(text: AnnotatedString): AnnotatedString {
     )
 }
 
+private fun staysWithNext(text: String, space: Int, allowBreakBeforeCount: Boolean): Boolean =
+    text.getOrNull(space + 1) == MIDDLE_DOT || (!allowBreakBeforeCount && countFollows(text, space))
+
 private fun countFollows(text: String, space: Int): Boolean {
     val before = text.getOrNull(space - 1) ?: return false
     return before.isHangul() && text.getOrNull(space + 1)?.isDigit() == true
+}
+
+/** 파일 이름 "백업-2026-12-25_11-22-33.zip"에서 날짜와 시각이 시작하는 자리 */
+private fun startsStamp(text: String, index: Int): Boolean = text[index].isDigit() && when (text.getOrNull(index - 1)) {
+    '_' -> true
+    '-' -> text.getOrNull(index - 2)?.isLetter() == true
+    else -> false
 }
 
 private fun joins(before: Char, char: Char): Boolean {
@@ -139,4 +155,6 @@ private fun joins(before: Char, char: Char): Boolean {
 private fun Char.isHangul(): Boolean = this in '\uAC00'..'\uD7A3'
 
 private const val WORD_JOINER = '\u2060'
+private const val ZERO_WIDTH_SPACE = '\u200B'
 private const val NO_BREAK_SPACE = '\u00A0'
+private const val MIDDLE_DOT = '·'

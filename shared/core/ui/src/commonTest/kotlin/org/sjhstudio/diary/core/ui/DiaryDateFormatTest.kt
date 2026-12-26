@@ -43,6 +43,18 @@ class DiaryDateFormatTest {
         assertEquals("11월 12일 오후 7:48", "11월 12일 오후 7:48".keepTogether())
     }
 
+    // 큰 글자에서 "24. Dezemb / er"처럼 낱말 중간에서 끊기지 않게 함
+    @Test
+    fun longDayBreaksOnlyBesideTheWeekday() {
+        listOf(
+            Triple("12월 24일 목요일", "목요일", "12월\u00a024일 목요일"),
+            Triple("Donnerstag, 24. Dezember", "Donnerstag", "Donnerstag, 24.\u00a0Dezember"),
+            Triple("jeudi 24 décembre", "jeudi", "jeudi 24\u00a0décembre"),
+            Triple("quinta-feira, 24 de dezembro", "quinta-feira", "quinta-feira, 24\u00a0de\u00a0dezembro"),
+            Triple("12月24日木曜日", "木曜日", "12月24日木曜日")
+        ).forEach { (day, weekday, expected) -> assertEquals(expected, day.keepDayTogether(weekday)) }
+    }
+
     /**
      * 뒤 날짜는 한 덩어리라 이음표 뒤에서 먼저 줄을 바꿈
      * 앞 날짜는 성분 사이에서도 바꿀 수 있어 큰 글자에서 셋째 줄로 밀려 잘리지 않음. 숫자와 단위("27일")는 붙임
@@ -67,6 +79,8 @@ class DiaryDateFormatTest {
 
         override fun yearMonth(date: LocalDate) = "${date.year}년 ${date.month.number}월"
 
+        override fun yearMonthCompact(date: LocalDate) = yearMonth(date)
+
         override fun monthShort(date: LocalDate) = month(date)
 
         override fun year(date: LocalDate) = "${date.year}년"
@@ -74,6 +88,7 @@ class DiaryDateFormatTest {
         override fun monthDay(date: LocalDate) = month(date)
 
         override fun fullDate(date: LocalDate) = yearMonth(date)
+        override fun fullDateCompact(date: LocalDate) = yearMonth(date)
 
         override fun numericDate(date: LocalDate) = yearMonth(date)
 

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -13,12 +14,20 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import okio.IOException
+import org.sjhstudio.diary.core.data.statusOrNull
 import org.sjhstudio.diary.core.datastore.BackupPrefs
 import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.drive.DriveException
@@ -39,7 +48,9 @@ import org.sjhstudio.diary.core.testing.FakeBackupNotifier
 import org.sjhstudio.diary.core.testing.FakeBackupScheduler
 import org.sjhstudio.diary.core.testing.FakeDriveAuthorizer
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
+import org.sjhstudio.diary.core.testing.UnreadableDataStore
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class BackupConnectTest {
     private val entry =
         BackupEntry("s", "d", "Pixel", "android", Instant.parse("2026-11-05T09:25:00Z"), 12, 3, 0, "2.0.0", BackupEntryState.Ready)
@@ -52,19 +63,23 @@ class BackupConnectTest {
 
     private val gate = BackupGate()
 
-    private fun controller(found: BackupEntry? = null, find: suspend () -> BackupEntry? = { found }, backupStore: BackupStore = store) =
-        BackupController(
-            backupStore,
-            lazy { error("쓰지 않는다") },
-            lazy { error("쓰지 않는다") },
-            authorizer,
-            scheduler,
-            FakeBackupNotifier(),
-            CoroutineScope(Dispatchers.Unconfined),
-            findBackup = find,
-            running = { running },
-            gate = gate
-        )
+    private fun controller(
+        found: BackupEntry? = null,
+        find: suspend () -> BackupEntry? = { found },
+        backupStore: BackupStore = store,
+        scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined)
+    ) = BackupController(
+        backupStore,
+        lazy { error("쓰지 않는다") },
+        lazy { error("쓰지 않는다") },
+        authorizer,
+        scheduler,
+        FakeBackupNotifier(),
+        scope,
+        findBackup = find,
+        running = { running },
+        gate = gate
+    )
 
     @Test
     fun no_backup_on_drive_starts_the_first_backup() = runTest {
@@ -171,6 +186,40 @@ class BackupConnectTest {
         assertFalse(store.current().foundBackupWaiting)
     }
 
+    /** 찾기가 시작하기 전에 멈췄고 공간이 없어 끊지도 못했으면, 지금 백업으로 다시 찾을 수 있어야 함 */
+    @Test
+    fun a_search_stopped_before_it_starts_does_not_block_the_next_one() = runTest {
+        store.update { it.copy(accountKey = "sub-1", foundBackupWaiting = true) }
+        var full = false
+        val disk = object : DataStore<Preferences> by dataStore {
+            override suspend fun updateData(transform: suspend (Preferences) -> Preferences) =
+                if (full) throw IOException("ENOSPC") else dataStore.updateData(transform)
+        }
+        var searches = 0
+        val controller = controller(
+            find = {
+                searches++
+                null
+            },
+            backupStore = BackupStore(disk),
+            scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        )
+        val now = UnconfinedTestDispatcher(testScheduler)
+        // 끊기가 먼저 줄을 서 찾기는 시작하기 전에 멈춤
+        val disconnecting = async(now) { runCatching { controller.disconnect() } }
+        launch(now) { controller.backUpIfDue() }
+        full = true
+        advanceUntilIdle()
+        assertTrue(disconnecting.await().isFailure)
+        assertEquals(0, searches)
+
+        full = false
+        controller.backUpNow()
+        advanceUntilIdle()
+
+        assertEquals(1, searches)
+    }
+
     @Test
     fun later_starts_this_phones_first_backup() = runTest {
         val controller = controller(found = entry)
@@ -248,6 +297,27 @@ class BackupConnectTest {
         assertNull(prefs.rootFolderId)
         assertEquals(0, prefs.photosNotBackedUp)
         assertEquals(0, prefs.bytesShort)
+    }
+
+    /** 기다리던 지금 백업이 끊은 뒤에 돌면 스스로 끊고도 연결이 끊겼다는 알림을 받음 */
+    @Test
+    fun disconnecting_drops_the_waiting_backup() = runTest {
+        val controller = controller(found = null)
+        controller.connect()
+        assertTrue(scheduler.nowWaiting)
+
+        controller.disconnect()
+
+        assertFalse(scheduler.nowWaiting)
+    }
+
+    /** 백업 기록을 읽지 못하면 켜 둔 백업을 꺼짐으로 알리지 않음. 함께 묶어 보는 곳은 모름으로 받음 */
+    @Test
+    fun an_unreadable_record_is_not_shown_as_disconnected() = runTest {
+        val controller = controller(backupStore = BackupStore(UnreadableDataStore))
+
+        assertFailsWith<IOException> { controller.status.first() }
+        assertNull(controller.statusOrNull.first())
     }
 
     /** 끊은 뒤 다른 계정을 연결해도 옛 계정의 백업 시각이 보이지 않음 */
@@ -543,6 +613,20 @@ class BackupConnectTest {
         assertEquals(listOf(BackupSkip.NOT_CHECKED, BackupSkip.NOT_CHECKED), told)
     }
 
+    /** 복원 중이라 미룬 찾기를 드라이브를 확인하지 못했다고 하지 않음 */
+    @Test
+    fun a_search_put_off_by_a_restore_says_to_wait() = runTest {
+        val controller = controller(find = { throw RestoreRunning() })
+        val told = mutableListOf<BackupSkip>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { controller.skipped.toList(told) }
+        controller.connect()
+
+        controller.backUpNow()
+
+        assertEquals(listOf(BackupSkip.BUSY, BackupSkip.BUSY), told)
+        assertTrue(store.current().foundBackupWaiting)
+    }
+
     /** 앱을 열 때 다시 찾다 실패하면 누른 사람이 없어 알리지 않음 */
     @Test
     fun a_search_at_app_open_fails_quietly() = runTest {
@@ -708,6 +792,12 @@ class BackupConnectTest {
     fun a_backup_that_could_not_be_checked_is_still_offered() = runTest {
         assertEquals(entry, offerIfNew(entry) { RestorePreparation.Failed(RestoreFailure.OTHER) })
         assertEquals(entry, offerIfNew(entry) { error("오프라인") })
+    }
+
+    /** 복원 중에는 셀 수 없음. 방금 복원한 백업을 또 권하지 않게 다음 찾기로 미룸 */
+    @Test
+    fun a_running_restore_puts_off_the_offer() = runTest {
+        assertFailsWith<RestoreRunning> { offerIfNew(entry) { RestorePreparation.Failed(RestoreFailure.BUSY) } }
     }
 
     /** 옛 백업은 받아 보지 않고 그대로 권함 */

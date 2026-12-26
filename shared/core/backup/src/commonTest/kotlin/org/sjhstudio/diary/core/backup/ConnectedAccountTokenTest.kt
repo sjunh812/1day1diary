@@ -1,16 +1,21 @@
 package org.sjhstudio.diary.core.backup
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
+import okio.IOException
 import okio.Path
 import okio.SYSTEM
 import org.sjhstudio.diary.core.data.BackupList
+import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.drive.ChunkResult
 import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.drive.DriveException
@@ -108,6 +113,19 @@ class ConnectedAccountTokenTest {
 
         assertIs<BackupOutcome.Done>(b.runner(api = drives(), authorizer = appAuthorizer()).run())
         assertEquals(0, secondRequests)
+    }
+
+    @Test
+    fun unreadable_settings_block_the_token_without_requesting_a_new_login() = runTest {
+        val unreadable =
+            object : DataStore<Preferences> {
+                override val data = flow<Preferences> { throw IOException("읽기 실패") }
+
+                override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = error("쓰기")
+            }
+        val auth = ConnectedAccountAuthorizer(b.auth, BackupStore(unreadable))
+
+        assertEquals(TokenResult.Failed(BackupFailure.LOCAL_IO), auth.accessToken())
     }
 
     @Test

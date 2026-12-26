@@ -75,7 +75,7 @@ private fun pretendardTypeface() = DiaryTypeface(pretendardFamily(), DiaryFontMe
  * 줄 상자는 OS/2 USE_TYPO_METRICS가 켜진 글꼴은 typo 값, 그 밖은 hhea 값(Skia가 고르는 값)
  * 잉크는 자주 쓰는 언어별 표본 문자 경계의 평균. 글꼴 파일을 바꾸면 다시 잼(`docs/design.md` 일기 본문 글꼴)
  */
-private val DiaryFont.metrics: DiaryFontMetrics?
+val DiaryFont.metrics: DiaryFontMetrics?
     get() = when (this) {
         DiaryFont.PRETENDARD -> DiaryFontMetrics.Pretendard
         DiaryFont.SYSTEM -> null

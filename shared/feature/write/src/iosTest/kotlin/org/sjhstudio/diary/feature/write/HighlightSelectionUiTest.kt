@@ -24,6 +24,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.sjhstudio.diary.core.ui.checklistMarks
 
 // 형광펜 위를 골라도 고른 곳은 선택 색, 나머지는 형광펜. 고르는 동안 글을 다시 배치하지 않음
 @OptIn(ExperimentalTestApi::class)
@@ -38,12 +39,14 @@ class HighlightSelectionUiTest {
         state.selection = TextRange(0, 19)
         state.addSpanStyle(SpanStyle(background = yellow))
         state.selection = TextRange(19)
+        val input = EditorInput(state)
         var layout: TextLayoutResult? = null
         var layouts = 0
         setContent {
             CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(pick, pick)) {
                 DiaryRichEditor(
-                    state = state,
+                    input = input,
+                    readOnly = false,
                     textStyle = TextStyle(fontSize = 24.sp, color = Color.Black),
                     cursorBrush = SolidColor(Color.Black),
                     onTextLayout = {
@@ -72,6 +75,84 @@ class HighlightSelectionUiTest {
             assertTrue(picked.blue > picked.red && picked.blue > picked.green, "고른 곳은 선택 색 $range: $picked")
         }
         assertEquals(settled, layouts, "고르는 동안 다시 배치")
+
+        runOnIdle { state.setText("새 본문") }
+        waitForIdle()
+        assertTrue(layouts > settled, "본문이 바뀌면 다시 배치")
+        assertEquals("새 본문", layout!!.layoutInput.text.text)
+    }
+
+    /** 덮개가 줄보다 낮으면 칸 사이에 고른 색이 얇은 선으로 남음 */
+    @Test
+    fun check_boxes_leave_no_selection_color_between_them() {
+        for (fixKeyboard in listOf(false, true)) {
+            runComposeUiTest {
+                val state = RichTextState().apply { setHtml("<p>☐ 가나<br>☑ 다<br>☐ <br>☐ 라<br>☑ 마</p>") }
+                val input = EditorInput(state, fixKeyboard)
+                var layout: TextLayoutResult? = null
+                setContent {
+                    CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(pick, pick)) {
+                        DiaryRichEditor(
+                            input = input,
+                            readOnly = false,
+                            textStyle = TextStyle(fontSize = 17.sp, lineHeight = 28.7.sp, color = Color.Black),
+                            cursorBrush = SolidColor(Color.Black),
+                            onTextLayout = { layout = it },
+                            modifier = Modifier.testTag(EDITOR).background(Color.White)
+                                .checklistMarks({ state.toText() }, { layout }, Color.White) { input.hidden }
+                        )
+                    }
+                }
+                onNodeWithTag(EDITOR).performClick()
+                runOnIdle { state.selection = TextRange(0, state.annotatedString.length) }
+                waitForIdle()
+                val pixels = onNodeWithTag(EDITOR).captureToImage().toPixelMap()
+                val drawn = checkNotNull(layout)
+                val x = drawn.getHorizontalPosition(2, usePrimaryDirection = true).toInt() - 3
+                val colors = (0 until drawn.size.height).map { pixels[x, it] }
+                val left = colors.indices.filter { colors[it].blue - colors[it].red > 0.03f }
+                assertEquals(emptyList(), left, "iPhone=$fixKeyboard ${left.map { colors[it] }}")
+            }
+        }
+    }
+
+    /** 안드로이드는 둘째 줄부터 글머리를 글 밖에 그림. 고르면 첫 줄 글머리에만 선택 색이 칠해지면 안 됨 */
+    @Test
+    fun every_picked_bullet_has_the_selection_color() {
+        for (fixKeyboard in listOf(false, true)) {
+            runComposeUiTest {
+                val state = RichTextState().apply { setHtml("<ul><li>가나</li><li><b>다</b></li><li>라</li></ul>") }
+                val input = EditorInput(state, fixKeyboard)
+                var layout: TextLayoutResult? = null
+                setContent {
+                    CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(pick, pick)) {
+                        DiaryRichEditor(
+                            input = input,
+                            readOnly = false,
+                            textStyle = TextStyle(fontSize = 17.sp, lineHeight = 28.7.sp, color = Color.Black),
+                            cursorBrush = SolidColor(Color.Black),
+                            onTextLayout = { layout = it },
+                            modifier = Modifier.testTag(EDITOR).background(Color.White)
+                        )
+                    }
+                }
+                onNodeWithTag(EDITOR).performClick()
+                fun picked(range: TextRange): List<Boolean> {
+                    runOnIdle { state.selection = range }
+                    waitForIdle()
+                    val pixels = onNodeWithTag(EDITOR).captureToImage().toPixelMap()
+                    val drawn = checkNotNull(layout)
+                    return (0 until 3).map { line ->
+                        val color = pixels[1, ((drawn.getLineTop(line) + drawn.getLineBottom(line)) / 2).toInt()]
+                        color.blue - color.red > 0.03f
+                    }
+                }
+                val text = state.annotatedString.text
+                assertEquals(listOf(true, true, true), picked(TextRange(0, text.length)), "iPhone=$fixKeyboard")
+                assertEquals(listOf(false, true, false), picked(TextRange(text.indexOf('나'), text.indexOf('다') + 1)), "iPhone=$fixKeyboard")
+                assertEquals(listOf(false, false, false), picked(TextRange(text.length)), "iPhone=$fixKeyboard")
+            }
+        }
     }
 
     private fun assertNear(expected: Color, actual: Color, message: String) {

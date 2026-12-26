@@ -12,11 +12,11 @@ Android and iOS share one codebase and have the same features.
 The app is in Korean, English, Japanese, Traditional Chinese, Simplified Chinese, Spanish, Portuguese, German, and French.
 
 <p>
-  <img src="docs/store/screens/en/phone-1.png" width="19%" alt="Diary list" />
-  <img src="docs/store/screens/en/phone-2.png" width="19%" alt="Picking a mood" />
-  <img src="docs/store/screens/en/phone-4.png" width="19%" alt="Mood themes" />
-  <img src="docs/store/screens/en/phone-6.png" width="19%" alt="Mood insights" />
-  <img src="docs/store/screens/en/phone-8.png" width="19%" alt="Google Drive backup" />
+  <img src="docs/store/readme/diary-list.jpg" width="19%" alt="Diary list" />
+  <img src="docs/store/readme/mood-picker.jpg" width="19%" alt="Picking a mood" />
+  <img src="docs/store/readme/mood-themes.jpg" width="19%" alt="Mood themes" />
+  <img src="docs/store/readme/mood-insights.jpg" width="19%" alt="Mood insights" />
+  <img src="docs/store/readme/drive-backup.jpg" width="19%" alt="Google Drive backup" />
 </p>
 
 ## Features
@@ -26,8 +26,10 @@ The app is in Korean, English, Japanese, Traditional Chinese, Simplified Chinese
 | Write | Text, photos, 15 moods, 7 weather types, and a place in one entry. Weather and place can fill in on their own when you turn it on. Bold, underline, text color, highlight, and lists. Drafts survive the app being closed. |
 | Look back | Find past entries by list, calendar, search, or favorites. Shared entries include the date and mood. |
 | Insights | See which moods came up most by week, month, or year. |
+| Streaks and badges | Keep track of days in a row and collect badges as you write. Share them as images without any diary text. |
 | Mood themes | 9 face styles for moods: 5 free, 4 with Plus. |
 | Backup and restore | Backs up entries and photos to your Google Drive once a day, on Android and iOS alike. Restoring merges with the entries already on the phone instead of erasing them. You can also move everything as a single file, without Drive. |
+| Export | Save entries as PDF or text files. |
 | Migration from 1.7.x | Moves existing entries, photos, and settings as they are. The original data is never changed or deleted. |
 | Lock and trash | Lock with a PIN or biometrics. Deleted entries stay in the trash for 30 days. |
 | Personalize | 7 app theme colors, 11 diary fonts, body text size, dark mode, and list styles. Tablets show the list and the entry side by side. |
@@ -39,7 +41,7 @@ There are two paid options.
 | Product | Price | What you get |
 | --- | --- | --- |
 | Remove ads | ₩9,900, one-time | No ads |
-| Plus | ₩14,900 per year or ₩1,900 per month | No ads, 30 photos per entry (10 on free), 4 extra mood themes, checklists, advanced insights, a theme color of your own, formatting kept in the list |
+| Plus | ₩14,900 per year or ₩1,900 per month | No ads, 30 photos per entry (10 on free), 4 extra mood themes, checklists, advanced insights, a theme color of your own, formatting kept in the list, book-style PDF |
 
 ## Principles
 
@@ -55,14 +57,14 @@ All work follows the [constitution](.specify/memory/constitution.md). In short:
 
 | Area | Used |
 | --- | --- |
-| Language and UI | Kotlin 2.4, Compose Multiplatform 1.12 |
+| Language and UI | Kotlin 2.5, Compose Multiplatform 1.13 |
 | Architecture | Koin 4, Navigation 3, `build-logic` convention plugins |
 | Data | Room 3 + `BundledSQLiteDriver` (FTS5, `VACUUM INTO`), DataStore, Paging |
 | Editor and media | compose-rich-editor, Coil 3, FileKit, Compottie (Lottie) |
 | Backup | Google Drive REST (Ktor), WorkManager, iOS BGTask, okio |
 | Payments and ads | RevenueCat (Android SDK, KMP SDK on iOS), AdMob, Firebase Remote Config |
 | Operations | Firebase Analytics, Crashlytics, Google UMP (ad consent in the EEA, UK, and Switzerland) |
-| Build and checks | AGP 9.3, Spotless (ktlint), detekt, Android Lint, Baseline Profile, GitHub Actions |
+| Build and checks | AGP 9.5, Spotless (ktlint), detekt, Android Lint, Baseline Profile, GitHub Actions |
 
 Exact versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
@@ -84,10 +86,12 @@ shared/
     weather/      Weather lookup for auto-fill (MET Norway)
     designsystem/ Color, type, and spacing tokens and shared components
     ui/           Screen pieces used by several features
+    export/       PDF and text export
     platform/     Android/iOS differences (expect/actual)
     testing/      Test doubles
   feature/        home, write, calendar, search, insight, trash, lock,
-                  migration, settings, backup, welcome, plus
+                  migration, settings, backup, export, badge, welcome,
+                  plus
 fonts/            Diary fonts downloaded on demand (Play on-demand delivery)
 benchmarks/       Startup benchmarks and Baseline Profile
 build-logic/      Gradle convention plugins and check tasks
@@ -147,7 +151,7 @@ The project documents are written in Korean.
 | [`docs/design.md`](docs/design.md) | Design system and large-screen rules |
 | [`docs/business.md`](docs/business.md) | Business model and free/paid scope |
 | [`docs/release.md`](docs/release.md) | Store release preparation and countries |
-| [`docs/store/listing.md`](docs/store/listing.md) | Store copy, keywords, release notes, screenshots |
+| [`docs/store/listing.md`](docs/store/listing.md) | Store copy, keywords, release notes, screenshots up to 2.7.0. Later versions are in `docs/store/<version>/` |
 | [`docs/marketing-posts.md`](docs/marketing-posts.md) | Promotion post drafts |
 | [`docs/web-review.md`](docs/web-review.md) | Review of a possible web version (not decided) |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | Decision log |

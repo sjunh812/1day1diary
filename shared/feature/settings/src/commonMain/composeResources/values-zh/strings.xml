@@ -25,7 +25,7 @@
     <string name="settings_version">App 版本</string>
     <string name="settings_version_update">更新</string>
     <string name="settings_version_downloading">正在下載%1$d%</string>
-    <string name="settings_version_downloading_unknown">正在下載</string>
+    <string name="settings_downloading">正在下載</string>
     <string name="settings_version_restart">重新啟動</string>
     <string name="settings_plus_badge">Plus 使用中</string>
     <string name="settings_feedback_subject">1日1日記意見回饋</string>
@@ -64,6 +64,8 @@
     <string name="reminder_time">提醒時間</string>
     <string name="reminder_save">儲存</string>
     <string name="reminder_permission_title">通知已關閉</string>
+    <string name="reminder_permission_title_writing">每日提醒已關閉</string>
+    <string name="reminder_permission_title_streak">連續紀錄提醒已關閉</string>
     <string name="reminder_permission_body">請在裝置設定中允許通知，才能收到提醒。</string>
     <string name="reminder_permission_allow">允許</string>
     <string name="reminder_write">每日提醒</string>
@@ -142,6 +144,7 @@
     <string name="migration_deferred_title">之前的日記還沒有轉移</string>
     <string name="migration_deferred_body">再試一次就能加入。之後寫的日記會保留。</string>
     <string name="migration_deferred_failed">這次還是無法轉移。我們會在下次 App 更新後再試一次。</string>
+    <string name="migration_deferred_no_space">轉移還需要%1$s的空間，請釋放這部裝置的空間後再試一次。</string>
     <string name="migration_deferred_retry">再試一次</string>
     <string name="migration_deferred_running">正在轉移</string>
     <string name="settings_backup">備份與還原</string>
@@ -233,7 +236,9 @@
     <string name="clay_skin_4">中等</string>
     <string name="clay_skin_5">偏深</string>
     <string name="clay_skin_6">深</string>
-    <string name="mood_theme_preview_body">Plus 可用這個主題顯示心情。</string>
+    <string name="mood_theme_apply">套用</string>
+    <string name="mood_theme_current">使用中</string>
+    <string name="mood_theme_preview_body">Plus 會員可以使用這個主題。</string>
     <string name="mood_theme_sticker_body">加上白色描邊和陰影。</string>
     <string name="clay_look_value">%1$s · %2$s</string>
     <string name="settings_convenience">便利功能</string>

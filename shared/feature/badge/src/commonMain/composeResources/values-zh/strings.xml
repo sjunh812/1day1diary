@@ -5,11 +5,15 @@
     <string name="badges_heading_all">%1$d個全部收集完成</string>
     <plurals name="badges_fresh_count"><item quantity="other">有%1$d個新獲得的徽章。</item></plurals>
     <string name="badges_fresh_badge">新獲得</string>
+    <string name="badges_nearby_title">即將獲得的徽章</string>
+    <plurals name="badges_nearby_count"><item quantity="other">有%1$d個徽章快要到手了</item></plurals>
+    <plurals name="badges_nearby_entries"><item quantity="other">還差%1$d篇</item></plurals>
+    <plurals name="badges_nearby_places"><item quantity="other">還差%1$d個地點</item></plurals>
     <string name="badges_group_steady">持之以恆</string>
     <string name="badges_group_moment">特別時刻</string>
     <string name="badges_group_time_weather">時間與天氣</string>
     <string name="badges_group_season">季節</string>
-    <string name="badges_group_record">記錄</string>
+    <string name="badges_group_record">紀錄</string>
     <string name="badges_group_use">善用功能</string>
     <string name="badges_group_hidden">隱藏徽章</string>
     <string name="badges_group_count">%1$d/%2$d</string>

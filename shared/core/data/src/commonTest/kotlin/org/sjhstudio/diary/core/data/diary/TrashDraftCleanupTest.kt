@@ -134,4 +134,13 @@ class TrashDraftCleanupTest {
 
         assertEquals(setOf("shared.jpg"), photosLeft())
     }
+
+    @Test
+    fun cleanup_reads_saved_and_draft_photo_names_together() = runTest {
+        db.seed(entry("a"))
+        db.seedPhotos(photo("saved", "a", 0))
+        editDraft("a", "draft.jpg", "saved.jpg")
+
+        assertEquals(listOf("draft.jpg", "saved.jpg"), db.mediaDao().fileNames().sorted())
+    }
 }

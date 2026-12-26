@@ -20,7 +20,6 @@ import org.sjhstudio.diary.core.model.AddPhotosResult
 import org.sjhstudio.diary.core.model.Checklist
 import org.sjhstudio.diary.core.model.Draft
 import org.sjhstudio.diary.core.model.DraftKey
-import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.testing.FakeDraftRepository
 import org.sjhstudio.diary.core.testing.FakePlanRepository
@@ -127,7 +126,7 @@ class WritePlanTableTest {
             advanceUntilIdle()
             drafts.nextAddResult = AddPhotosResult.LimitReached(photos, canUpgrade = plan != Plan.PLUS, added = 0)
 
-            viewModel.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+            viewModel.photos.addPhotos(listOf(pickedPhoto(1)))
             advanceUntilIdle()
 
             assertEquals(PhotoNotice.Limit(photos, plan != Plan.PLUS), viewModel.state.value.photoNotice, "$plan")

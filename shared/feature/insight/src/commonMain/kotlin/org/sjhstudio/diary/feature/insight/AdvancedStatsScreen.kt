@@ -79,6 +79,7 @@ import org.sjhstudio.diary.core.ui.emphasis
 import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryCountFormat
+import org.sjhstudio.diary.core.ui.rememberToday
 import org.sjhstudio.diary.core.ui.weatherName
 import org.sjhstudio.diary.core.ui.withEmphasis
 import org.sjhstudio.diary.feature.insight.resources.Res
@@ -129,7 +130,7 @@ import org.sjhstudio.diary.feature.insight.resources.insight_write
 fun AdvancedStatsRoute(onBack: () -> Unit, onMood: (Mood, DateRange?) -> Unit, modifier: Modifier = Modifier, onWrite: () -> Unit = {}) {
     val viewModel = koinViewModel<AdvancedStatsViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(viewModel) {
+    LifecycleResumeEffect(viewModel, rememberToday()) {
         viewModel.refreshToday()
         onPauseOrDispose {}
     }
@@ -154,7 +155,6 @@ internal fun AdvancedStatsScreen(
     onWrite: () -> Unit = {},
     onRetry: () -> Unit = {}
 ) {
-    val colors = DiaryTheme.colors
     DiaryPageScaffold(bar = { DiaryTopBar(stringResource(Res.string.insight_adv_title), onBack = onBack) }, modifier = modifier) { top ->
         if (state == null) return@DiaryPageScaffold
         val stats = state.data

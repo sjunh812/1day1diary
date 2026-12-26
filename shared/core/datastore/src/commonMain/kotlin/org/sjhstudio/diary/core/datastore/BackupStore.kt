@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import okio.IOException
 import org.sjhstudio.diary.core.model.BackupFailure
+import org.sjhstudio.diary.core.model.BundleStep
 import org.sjhstudio.diary.core.model.PhotoStop
 
 /**
@@ -56,6 +57,8 @@ data class BackupPrefs(
     val photosNotBackedUp: Int = 0,
     /** 마지막 백업이 사진을 올릴 수 없는 연결이라 올릴 사진을 남김 */
     val photosWaitingForWifi: Boolean = false,
+    /** 마지막 백업이 사진까지 올린 뒤 남은 드라이브 공간. 제한이 없거나 모르면 null */
+    val photoRoom: Long? = null,
     val nudgeDismissCount: Int = 0,
     val nudgeHiddenUntil: Instant? = null,
     val userDisconnected: Boolean = false,
@@ -65,7 +68,7 @@ data class BackupPrefs(
      * 같으면 자동 백업을 건너뜀
      */
     val lastSuccessFingerprint: String? = null,
-    /** 사진을 마저 올리려면 드라이브에 더 필요한 양 */
+    /** 일기 글이나 사진을 마저 올리려면 드라이브에 더 필요한 양 */
     val bytesShort: Long = 0,
     /**
      * 이 기기로 드라이브 백업을 복원했을 때 그 백업을 만든 시각
@@ -89,7 +92,7 @@ data class BackupPrefs(
     /** [photoAccount]의 이메일 */
     val photoAccountLabel: String? = null,
     /** 묶음 파일을 만드는 중. 앱이 꺼진 뒤에도 남아 있으면 끝나지 못한 것 */
-    val bundleWriting: Boolean = false,
+    val bundleStep: BundleStep? = null,
     /**
      * 기기에서 파일이 깨지거나 없어져 올릴 수 없는 사진의 내용 확인값
      * 기다려도 올라가지 않으니 남은 사진으로 세지 않음
@@ -99,16 +102,23 @@ data class BackupPrefs(
     /** 남은 복원 사진이 온 계정이 연결돼 있지 않음 */
     val photosOnOtherAccount: Boolean
         get() = photoAccount != null && photoAccount != accountKey
+
+    /** 쓰지 않는 사진도 지우지 않을 때. 되돌리면 바꾸기 전 일기의 사진이, 파일로 백업하는 중이면 담기로 한 사진이 필요함 */
+    val keepsEveryPhoto: Boolean
+        get() = rollbackUntil != null || bundleStep != null
 }
 
 class BackupStore(private val dataStore: DataStore<Preferences>) {
-    // 파일을 읽지 못하면 연결 전 상태로 읽음. 예외가 흐름을 끊으면 백업 화면과 진행 표시가 멈춤
-    val prefs: Flow<BackupPrefs> =
-        dataStore.data
-            .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-            .map { it.toPrefs() }
+    /** 백업 상태를 보이는 곳에 사용. 읽기 실패를 던져 켜 둔 백업을 꺼짐으로 보이지 않음 */
+    val prefsOrThrow: Flow<BackupPrefs> = dataStore.data.map { it.toPrefs() }
+
+    // 파일을 읽지 못하면 연결 전 상태로 읽음. 예외가 흐름을 끊으면 복원과 진행 표시가 멈춤
+    val prefs: Flow<BackupPrefs> = prefsOrThrow.catch { if (it is IOException) emit(emptyPreferences().toPrefs()) else throw it }
 
     suspend fun current(): BackupPrefs = prefs.first()
+
+    /** 사본 정리와 계정 확인에 사용. 읽기 실패를 빈 설정으로 보지 않음 */
+    suspend fun readOrThrow(): BackupPrefs = prefsOrThrow.first()
 
     suspend fun update(transform: (BackupPrefs) -> BackupPrefs) {
         dataStore.edit { preferences -> preferences.write(transform(preferences.toPrefs())) }
@@ -147,6 +157,7 @@ class BackupStore(private val dataStore: DataStore<Preferences>) {
         alertAt = instant(Keys.ALERT_AT),
         photosNotBackedUp = this[Keys.PHOTOS_NOT_BACKED_UP] ?: 0,
         photosWaitingForWifi = this[Keys.PHOTOS_WAITING_FOR_WIFI] ?: false,
+        photoRoom = this[Keys.PHOTO_ROOM],
         nudgeDismissCount = this[Keys.NUDGE_DISMISS_COUNT] ?: 0,
         nudgeHiddenUntil = instant(Keys.NUDGE_HIDDEN_UNTIL),
         userDisconnected = this[Keys.USER_DISCONNECTED] ?: false,
@@ -159,9 +170,13 @@ class BackupStore(private val dataStore: DataStore<Preferences>) {
         photosUnreachable = this[Keys.PHOTOS_UNREACHABLE] ?: 0,
         photoAccount = this[Keys.PHOTO_ACCOUNT],
         photoAccountLabel = this[Keys.PHOTO_ACCOUNT_LABEL],
-        bundleWriting = this[Keys.BUNDLE_WRITING] ?: false,
+        bundleStep = bundleStep(),
         unusablePhotos = this[Keys.UNUSABLE_PHOTOS].orEmpty()
     )
+
+    /** 2.8.0은 고른 자리에 쓰기 전부터 적음. 덮어쓰려던 옛 백업이 그대로일 수 있어 쓰는 중으로 보지 않음 */
+    private fun Preferences.bundleStep(): BundleStep? =
+        BundleStep.fromName(this[Keys.BUNDLE_STEP]) ?: BundleStep.PREPARING.takeIf { this[Keys.BUNDLE_STARTED] == true }
 
     private fun Preferences.instant(key: Preferences.Key<Long>): Instant? = this[key]?.let(Instant::fromEpochMilliseconds)
 
@@ -183,6 +198,7 @@ class BackupStore(private val dataStore: DataStore<Preferences>) {
         setOrRemove(Keys.ALERT_AT, prefs.alertAt?.toEpochMilliseconds())
         this[Keys.PHOTOS_NOT_BACKED_UP] = prefs.photosNotBackedUp
         this[Keys.PHOTOS_WAITING_FOR_WIFI] = prefs.photosWaitingForWifi
+        setOrRemove(Keys.PHOTO_ROOM, prefs.photoRoom)
         this[Keys.NUDGE_DISMISS_COUNT] = prefs.nudgeDismissCount
         setOrRemove(Keys.NUDGE_HIDDEN_UNTIL, prefs.nudgeHiddenUntil?.toEpochMilliseconds())
         this[Keys.USER_DISCONNECTED] = prefs.userDisconnected
@@ -195,7 +211,8 @@ class BackupStore(private val dataStore: DataStore<Preferences>) {
         this[Keys.PHOTOS_UNREACHABLE] = prefs.photosUnreachable
         setOrRemove(Keys.PHOTO_ACCOUNT, prefs.photoAccount)
         setOrRemove(Keys.PHOTO_ACCOUNT_LABEL, prefs.photoAccountLabel)
-        this[Keys.BUNDLE_WRITING] = prefs.bundleWriting
+        setOrRemove(Keys.BUNDLE_STEP, prefs.bundleStep?.name)
+        remove(Keys.BUNDLE_STARTED)
         this[Keys.UNUSABLE_PHOTOS] = prefs.unusablePhotos
     }
 
@@ -225,6 +242,7 @@ class BackupStore(private val dataStore: DataStore<Preferences>) {
         val ALERT_AT = longPreferencesKey("failure_alert_at")
         val PHOTOS_NOT_BACKED_UP = intPreferencesKey("photos_not_backed_up")
         val PHOTOS_WAITING_FOR_WIFI = booleanPreferencesKey("photos_waiting_for_wifi")
+        val PHOTO_ROOM = longPreferencesKey("photo_room")
         val NUDGE_DISMISS_COUNT = intPreferencesKey("nudge_dismiss_count")
         val NUDGE_HIDDEN_UNTIL = longPreferencesKey("nudge_hidden_until")
         val USER_DISCONNECTED = booleanPreferencesKey("user_disconnected")
@@ -234,7 +252,10 @@ class BackupStore(private val dataStore: DataStore<Preferences>) {
         val PHOTOS_UNREACHABLE = intPreferencesKey("photos_unreachable")
         val PHOTO_ACCOUNT = stringPreferencesKey("photo_account")
         val PHOTO_ACCOUNT_LABEL = stringPreferencesKey("photo_account_label")
-        val BUNDLE_WRITING = booleanPreferencesKey("bundle_writing")
+        val BUNDLE_STEP = stringPreferencesKey("bundle_step")
+
+        /** 2.8.0까지 씀 */
+        val BUNDLE_STARTED = booleanPreferencesKey("bundle_writing")
         val UNUSABLE_PHOTOS = stringSetPreferencesKey("unusable_photos")
     }
 }

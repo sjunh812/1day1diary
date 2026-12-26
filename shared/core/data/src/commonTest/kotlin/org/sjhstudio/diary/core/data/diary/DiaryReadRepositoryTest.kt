@@ -1,9 +1,12 @@
 package org.sjhstudio.diary.core.data.diary
 
 import androidx.paging.PagingSource
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -17,6 +20,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -192,7 +196,7 @@ class DiaryReadRepositoryTest {
 
         trash.deleteForever(listOf("b"))
 
-        assertEquals(emptyList(), db.backupDao().marks().first())
+        assertEquals(emptyList(), db.backupDao().allMarks())
     }
 
     /** 이쪽만 남기기를 되돌리면 두 판 표시도 그대로 돌아옴 */
@@ -300,6 +304,20 @@ class DiaryReadRepositoryTest {
         assertNull(month[LocalDate(2026, 10, 29)]?.previousMood)
     }
 
+    /** 달력 칸은 실패 안내가 없어 첫 읽기가 실패해도 스스로 다시 읽음. 일기가 있는 달이 빈 채로 남지 않게 */
+    @Test
+    fun a_month_that_cannot_be_read_is_read_again() = runTest {
+        db.seed(entry("a", mood = Mood.GOOD))
+        db.useWriterConnection { it.executeSQL("ALTER TABLE entry RENAME COLUMN mood TO hidden") }
+        val month = async { runCatching { entries.month(YearMonth(2026, 10)).first() } }
+        withContext(Dispatchers.Default) { withTimeoutOrNull(300.milliseconds) { month.join() } }
+        assertFalse(month.isCompleted)
+
+        db.useWriterConnection { it.executeSQL("ALTER TABLE entry RENAME COLUMN hidden TO mood") }
+
+        assertEquals(Mood.GOOD, month.await().getOrThrow()[LocalDate(2026, 10, 31)]?.mood)
+    }
+
     @Test
     fun same_time_uses_the_later_created_entry() = runTest {
         db.seed(entry("a", mood = Mood.SAD, createdAt = T0 + 1.hours), entry("b", mood = Mood.GOOD))
@@ -365,6 +383,22 @@ class DiaryReadRepositoryTest {
         assertEquals(listOf("b"), ids(SearchFilter(query = "C:\\")))
         // 기간은 첫날과 마지막 날을 모두 넣음
         assertEquals(setOf("a", "b"), ids(SearchFilter(period = october)).toSet())
+    }
+
+    /** SQLite LIKE는 영어만 대소문자를 같게 봄 */
+    @Test
+    fun search_ignores_case_in_european_languages() = runTest {
+        db.seed(
+            entry("de", text = "Übung macht den Meister"),
+            entry("fr", text = "un été à la mer"),
+            entry("plain", text = "Ubung"),
+            entry("signs", text = "[a] *b* 왜?")
+        )
+
+        assertEquals(listOf("de"), ids(SearchFilter(query = "übung")))
+        assertEquals(listOf("fr"), ids(SearchFilter(query = "ÉTÉ À")))
+        for (sign in listOf("[a]", "*b*", "왜?", "]")) assertEquals(listOf("signs"), ids(SearchFilter(query = sign)), sign)
+        assertEquals(emptyList(), ids(SearchFilter(query = "M*r")))
     }
 
     @Test

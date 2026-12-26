@@ -7,7 +7,7 @@ import org.gradle.kotlin.dsl.withType
 import org.sjhstudio.diary.buildlogic.library
 import org.sjhstudio.diary.buildlogic.libs
 
-// 앱과 공유 모듈, 벤치마크를 루트에서 한 번에 검사한다.
+// 앱과 공유 모듈, 벤치마크를 루트에서 한 번에 검사
 // 포맷은 spotless(ktlint) 담당, 겹치는 규칙은 detekt.yml에서 끔
 class DetektConventionPlugin : Plugin<Project> {
     override fun apply(target: Project): Unit = with(target) {

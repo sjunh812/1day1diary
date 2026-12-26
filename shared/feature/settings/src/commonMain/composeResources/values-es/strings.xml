@@ -28,7 +28,7 @@
     <string name="settings_version">Versión de la app</string>
     <string name="settings_version_update">Actualizar</string>
     <string name="settings_version_downloading">Descargando %1$d%</string>
-    <string name="settings_version_downloading_unknown">Descargando</string>
+    <string name="settings_downloading">Descargando</string>
     <string name="settings_version_restart">Reiniciar</string>
     <string name="settings_plus_badge">Plus activo</string>
     <string name="settings_feedback_subject">Comentarios sobre 1 Day 1 Diary</string>
@@ -67,12 +67,14 @@
     <string name="reminder_time">Hora del recordatorio</string>
     <string name="reminder_save">Guardar</string>
     <string name="reminder_permission_title">Notificaciones desactivadas</string>
+    <string name="reminder_permission_title_writing">Recordatorio diario desactivado</string>
+    <string name="reminder_permission_title_streak">Recordatorio de racha desactivado</string>
     <string name="reminder_permission_body">Permite las notificaciones en los ajustes del dispositivo para recibirlas.</string>
     <string name="reminder_permission_allow">Permitir</string>
     <string name="reminder_write">Recordatorio diario</string>
     <string name="reminder_streak">Recordatorio de racha</string>
     <string name="reminder_streak_body">Te avisaremos antes de que se corte tu racha.</string>
-    <string name="reminder_streak_time">Si hoy no has escrito, llegará hacia las %1$s.</string>
+    <string name="reminder_streak_time">Llegará hacia las %1$s si hoy no has escrito.</string>
 
     <string name="settings_font">Fuente</string>
     <string name="font_name_system">Fuente del sistema</string>
@@ -130,7 +132,7 @@
     <string name="font_replaced_change">Cambiar</string>
 
     <string name="text_size_small">Pequeño</string>
-    <string name="text_size_medium">Predeterminado</string>
+    <string name="text_size_medium">Normal</string>
     <string name="text_size_large">Grande</string>
     <string name="text_size_xlarge">Más grande</string>
     <string name="text_size_xxlarge">Muy grande</string>
@@ -145,6 +147,7 @@
     <string name="migration_deferred_title">Tus entradas anteriores aún no se transfirieron</string>
     <string name="migration_deferred_body">Vuelve a intentarlo para agregarlas. Las entradas que escribiste desde entonces se conservan.</string>
     <string name="migration_deferred_failed">Tampoco se pudieron transferir esta vez. Lo intentaremos de nuevo después de la próxima actualización.</string>
+    <string name="migration_deferred_no_space">Necesitas %1$s más de espacio para transferirlas. Libera espacio en este dispositivo y vuelve a intentarlo.</string>
     <string name="migration_deferred_retry">Reintentar</string>
     <string name="migration_deferred_running">Transfiriendo</string>
     <string name="settings_backup">Copia de seguridad y restauración</string>
@@ -176,7 +179,7 @@
     <string name="list_sample_place">Casa</string>
     <string name="settings_letter">Una carta del desarrollador</string>
     <string name="settings_plus_title">Más fácil y sin anuncios</string>
-    <string name="settings_plus_title_ad_free">Hazlo más fácil con Plus</string>
+    <string name="settings_plus_title_ad_free">Más fácil con Plus</string>
     <string name="settings_dev_mode">Modo de desarrollador</string>
     <string name="settings_plus_body">30 fotos por entrada, estadísticas avanzadas y colores de tema a tu gusto.</string>
     <string name="settings_plus_action">Ver Plus</string>
@@ -193,7 +196,7 @@
     <string name="theme_color_forest">Bosque</string>
     <string name="theme_color_sea">Océano</string>
     <string name="theme_color_black">Monocromo</string>
-    <string name="theme_custom">Personalizado</string>
+    <string name="theme_custom">Tu color</string>
     <string name="theme_custom_value">Color personalizado</string>
     <string name="theme_row_value">%1$s · %2$s</string>
     <string name="theme_custom_apply">Usar este color</string>
@@ -237,7 +240,9 @@
     <string name="clay_skin_4">Medio</string>
     <string name="clay_skin_5">Oscuro medio</string>
     <string name="clay_skin_6">Oscuro</string>
-    <string name="mood_theme_preview_body">Con Plus, tus estados de ánimo se ven con este tema.</string>
+    <string name="mood_theme_apply">Aplicar</string>
+    <string name="mood_theme_current">En uso</string>
+    <string name="mood_theme_preview_body">Este tema está disponible con Plus.</string>
     <string name="mood_theme_sticker_body">Agrega un borde blanco y sombra.</string>
     <string name="clay_look_value">%1$s · %2$s</string>
     <string name="settings_convenience">Funciones útiles</string>

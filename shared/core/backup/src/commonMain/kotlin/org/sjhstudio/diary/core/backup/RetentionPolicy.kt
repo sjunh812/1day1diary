@@ -20,7 +20,8 @@ object RetentionPolicy {
      * 다른 기기의 백업은 넘기지 않음
      */
     fun toDelete(backups: List<RetainedBackup>): Set<String> {
-        val sorted = backups.sortedByDescending { it.createdAt }
+        // 끊긴 올리기를 다시 하면 한 백업에 목록 파일이 둘일 수 있음
+        val sorted = backups.distinctBy { it.name }.sortedByDescending { it.createdAt }
         val keep = sorted.take(RECENT).map { it.name }.toMutableSet()
         // 최근 백업부터 묶여 앞쪽이 최근 달
         sorted.drop(RECENT).groupBy { it.month }.values.take(MONTHS).forEach { keep += it.first().name }

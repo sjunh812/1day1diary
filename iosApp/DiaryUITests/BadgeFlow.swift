@@ -30,11 +30,11 @@ final class BadgeFlow: DeviceTestCase {
         app.swipeUp()
         shot("collection-hidden")
 
-        app.swipeDown()
-        app.swipeDown()
-        app.swipeDown()
-        app.swipeDown()
-        app.swipeDown()
+        for _ in 0..<5 {
+            // 시험 광고에 붙는 AdMob 점검 창이 화면 가운데를 가리면 밀리지 않음
+            tapIfExists("Dismiss", timeout: 1)
+            app.swipeDown()
+        }
         tapContains("매일 쓰기")
         sleep(2)
         shot("detail")
@@ -49,5 +49,27 @@ final class BadgeFlow: DeviceTestCase {
             shot("share-sticker")
             tapIfExists("뒤로 가기")
         }
+    }
+
+    /** 새 배지가 있을 때 칩 모서리 점. 다크·큰 글자를 먼저 보고, 모음을 열면 칩과 탭 점이 사라지는지 봄 */
+    func testChipNews() {
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        launch(appearance: .dark)
+        tapContains("돌아보기")
+        sleep(2)
+        shot("chip-dark-large")
+        app.terminate()
+
+        app.launchArguments = []
+        launch(appearance: .light)
+        tapContains("돌아보기")
+        sleep(2)
+        shot("chip-news")
+        tapContains("모은 배지")
+        sleep(2)
+        shot("collection")
+        tap("뒤로 가기")
+        sleep(2)
+        shot("chip-cleared")
     }
 }

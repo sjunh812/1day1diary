@@ -46,6 +46,7 @@ Day One 저널 테마에 쓰인 공개 팔레트의 원문 값이다: Nord nord7
 | `onAccent` | 위 결과대로 `#FFFFFF` 또는 `#1A1C20` |
 | `selected` 라이트 | L 0.932, C = min(0.21C, 0.045) (회색 테마는 L 0.90) |
 | `accentIcon` | 라이트는 `accent`가 `sunken`(`#F3F4F5`)·`selected` 위 3:1 이상이면 그대로, 아니면 같은 색상·채도로 3:1이 되는 가장 밝은 L(별·고리·커서가 묻히지 않게). 다크는 다크 `accent`가 카드 면(`#1D2025`)·`sunken`(`#2B2E35`)·`selected` 위 3:1이 되게 밝힌 값 |
+| `onAccentIcon` | `accentIcon` 위에서 흰색·검은색 중 APCA \|Lc\|가 큰 쪽(켜진 스위치의 손잡이). 라이트의 `accentIcon`은 흰 바탕과 3:1 이상이라 늘 흰색 |
 | `accentText` 라이트 | C 0.9배, `selected` 위 5.0:1·흰 바탕 4.5:1을 넘는 가장 밝은 L(≤ min(accent L, 0.62)). 노랑(H 70~105)은 H−25(최소 70), 연두(105~125)는 H+20 |
 | `surfaceCard` 라이트 | L 0.981, C = min(0.05C, 0.010) |
 | `lilac` | L 0.789, C = min(0.71C, 0.13) |

@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -284,6 +285,7 @@ private fun problemText(state: BackupEntryState): String? = when (state) {
 fun RestorePreviewRoute(snapshotName: String, onBack: () -> Unit, onStartRestore: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel = koinViewModel<RestorePreviewViewModel>(key = snapshotName) { parametersOf(snapshotName) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.refresh() }
     val updates = koinInject<AppUpdateRepository>()
     RestorePreviewScreen(state, {
         viewModel.merge()

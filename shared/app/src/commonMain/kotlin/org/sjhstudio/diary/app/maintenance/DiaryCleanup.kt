@@ -3,6 +3,7 @@ package org.sjhstudio.diary.app.maintenance
 import kotlin.time.Clock
 import org.sjhstudio.diary.core.data.diary.MediaRepository
 import org.sjhstudio.diary.core.data.diary.TrashRepository
+import org.sjhstudio.diary.core.data.photo.TemporaryFiles
 import org.sjhstudio.diary.core.model.quietly
 
 /**
@@ -13,6 +14,7 @@ import org.sjhstudio.diary.core.model.quietly
 class DiaryCleanup(
     private val trash: TrashRepository,
     private val media: MediaRepository,
+    private val temporary: TemporaryFiles,
     private val clock: Clock = Clock.System,
     /** 옮겨 둔 사진 사본을 아직 쓸 수 있으면 사진 파일을 지우지 않음. 사본은 일기 줄이 없어 쓰지 않는 파일처럼 보임 */
     private val keepPhotos: suspend () -> Boolean = { false }
@@ -23,5 +25,7 @@ class DiaryCleanup(
             trash.purgeExpired(now)
             if (!keepPhotos()) media.cleanUnused(now)
         }
+        // 일기와 상관없는 사본이라 위에서 실패해도 지움
+        quietly { temporary.clean(now) }
     }
 }

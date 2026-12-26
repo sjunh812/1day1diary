@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -174,17 +173,18 @@ private fun FaceArt(
         val density = LocalDensity.current
         val fit = with(density) { ((constraints.maxWidth - gap.roundToPx() * (perRow - 1)) / perRow).toDp() }
         val face = minOf(size, fit)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(gap),
-            verticalArrangement = Arrangement.spacedBy(gap),
-            maxItemsInEachRow = perRow
-        ) {
-            moods.forEachIndexed { index, mood ->
-                val shown = Modifier.graphicsLayer { alpha = appear(progress(), index, moods.size) }
-                if (mood != null) {
-                    MoodFace(mood, face, shown)
-                } else {
-                    NoMoodCheck(face, shown, circle = colors.noMood, check = colors.check)
+        // FlowRow는 줄을 나눌 때 간격을 올림해 화면 밀도에 따라 마지막 얼굴이 다음 줄로 내려감
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            moods.chunked(perRow).forEachIndexed { row, line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    line.forEachIndexed { column, mood ->
+                        val shown = Modifier.graphicsLayer { alpha = appear(progress(), row * perRow + column, moods.size) }
+                        if (mood != null) {
+                            MoodFace(mood, face, shown)
+                        } else {
+                            NoMoodCheck(face, shown, circle = colors.noMood, check = colors.check)
+                        }
+                    }
                 }
             }
         }

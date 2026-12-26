@@ -12,12 +12,17 @@ import androidx.compose.runtime.retain.ManagedRetainedValuesStore
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
@@ -33,6 +38,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,14 +49,18 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.getString
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
+import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.Draft
 import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.testing.FakeDraftRepository
+import org.sjhstudio.diary.feature.write.resources.Res
+import org.sjhstudio.diary.feature.write.resources.write_place
 import platform.UIKit.UIViewController
 
 // 화면을 돌리거나 다른 화면에 가렸다 돌아와도 편집기가 옛 글로 돌아가지 않는지(헌법 I)
@@ -188,6 +198,27 @@ class WriteRouteUiTest {
         waitForIdle()
 
         assertEquals("일기 나", editorText())
+    }
+
+    /** 저장하는 동안 바꾼 체크는 남지 않아 화면 읽기의 체크 동작도 뺌 */
+    @Test
+    fun checks_cannot_change_while_saving() = runComposeUiTest {
+        val key = DraftKey.Edit("e1")
+        val repository = FakeDraftRepository(editable = mapOf("e1" to draft(key, "<p>☐ 우유</p>")))
+        val viewModel = testWriteViewModel(WriteTarget.Edit("e1"), repository, timeZone = TimeZone.UTC)
+        showWrite(viewModel) { true }
+        // 저장하는 동안에는 입력 동작이 없어 글로 찾음
+        val editor = onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText))
+        fun actions() = editor.fetchSemanticsNode().config.getOrElse(SemanticsActions.CustomActions) { emptyList() }
+        assertEquals(1, actions().size)
+        onAllNodes(hasSetTextAction())[0].performTextInput("새 ")
+        waitForIdle()
+
+        viewModel.save()
+        waitForIdle()
+
+        assertTrue(viewModel.state.value.leaving)
+        assertTrue(actions().isEmpty())
     }
 
     /** 열지 못한 일기는 빈 일기처럼 보이지 않게 편집기 없이 실패 안내만 그림 */
@@ -450,6 +481,19 @@ class WriteRouteUiTest {
         val selection = editor.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
         assertEquals(TextRange(0, 3), selection)
         assertEquals("고르던 글", editorText())
+    }
+
+    /** 넓은 화면 옆 칸의 "장소"에서 보이는 칩까지 8 */
+    @Test
+    fun the_side_panel_keeps_the_place_chip_close_to_its_name() = runComposeUiTest {
+        val place = runBlocking { getString(Res.string.write_place) }
+        showWrite(editViewModel(), width = { 1000.dp }) { true }
+
+        val chip = onNode(hasText(place) and hasClickAction()).getUnclippedBoundsInRoot()
+        val name = onNode(hasText(place) and hasClickAction().not()).getUnclippedBoundsInRoot()
+        // 누르는 곳 48의 가운데에 보이는 칩 32
+        val gap = chip.top + (chip.bottom - chip.top - DiarySpacing.x8) / 2 - name.bottom
+        assertTrue(abs((gap - DiarySpacing.x2).value) < 1f, "이름과 칩 사이 $gap")
     }
 
     @AfterTest

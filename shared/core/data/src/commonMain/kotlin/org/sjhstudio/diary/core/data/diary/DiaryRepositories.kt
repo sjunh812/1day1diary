@@ -36,7 +36,7 @@ interface EntryRepository : EntryMutations {
 
     fun entry(id: String): Flow<EntryDetail?>
 
-    /** 일기가 있는 달 */
+    /** 일기가 있는 달. 읽지 못하면 스스로 다시 읽음 */
     fun months(): Flow<Set<YearMonth>>
 
     /** 목록과 같은 순서(최근 달부터)의 달별 일기 수 */
@@ -47,7 +47,7 @@ interface EntryRepository : EntryMutations {
 
     fun day(date: LocalDate): Flow<List<EntryRow>>
 
-    /** 달력 칸: 마지막 일기의 기분과 편수 */
+    /** 달력 칸: 마지막 일기의 기분과 편수. 읽지 못하면 스스로 다시 읽음 */
     fun month(month: YearMonth): Flow<Map<LocalDate, DayMood>>
 
     fun search(filter: SearchFilter): Flow<PagingData<EntryRow>>
@@ -75,7 +75,7 @@ interface EntryMutations {
 
 /**
  * 수정 화면을 열어 받은 임시 저장본
- * [resumed]면 전에 남겨 둔 것을 이어 연 것, 아니면 일기에서 새로 만든 것
+ * [resumed]면 고치다 남겨 둔 것을 이어 연 것, 아니면 일기와 같은 것
  */
 data class OpenedEdit(
     val draft: Draft,
@@ -93,8 +93,8 @@ interface DraftReader {
     suspend fun recentPlaces(): List<String>
 
     /**
-     * 새 일기 임시 저장본 가운데 가장 최근 것
-     * 없으면 null
+     * 이어 쓸 새 일기 임시 저장본 가운데 가장 최근 것
+     * 내용이 없는 저장본은 건너뜀. 그 앞에 쓰던 글을 가리지 않게
      */
     suspend fun latestNew(): Draft?
 

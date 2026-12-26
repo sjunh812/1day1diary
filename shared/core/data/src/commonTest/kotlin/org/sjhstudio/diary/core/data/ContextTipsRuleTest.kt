@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -20,6 +21,7 @@ import org.sjhstudio.diary.core.model.ContextTip
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
 
 // 맥락 팁은 한 번에 하나, 하루에 하나
+@OptIn(ExperimentalCoroutinesApi::class)
 class ContextTipsRuleTest {
     private val store = WelcomeStore(InMemoryDataStore(emptyPreferences()))
     private var today = LocalDate(2026, 11, 17)

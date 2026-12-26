@@ -2,7 +2,11 @@ package org.sjhstudio.diary.core.ui
 
 import androidx.compose.runtime.Composable
 import kotlin.math.ceil
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.resources.Res as DesignRes
+import org.sjhstudio.diary.core.designsystem.resources.ds_language
 import org.sjhstudio.diary.core.ui.resources.Res
 import org.sjhstudio.diary.core.ui.resources.size_gb
 import org.sjhstudio.diary.core.ui.resources.size_kb
@@ -41,11 +45,19 @@ private fun tenths(value: Double): Long = ceil(value * TENTHS).toLong()
 @Composable
 fun sizeText(bytes: Long): String {
     val size = byteSize(bytes)
-    val unit =
-        when (size.unit) {
-            ByteUnit.KB -> Res.string.size_kb
-            ByteUnit.MB -> Res.string.size_mb
-            ByteUnit.GB -> Res.string.size_gb
-        }
-    return stringResource(unit, rememberDiaryCountFormat().decimal(size.tenths))
+    return stringResource(size.unit.text, rememberDiaryCountFormat().decimal(size.tenths))
 }
+
+/** 토스트처럼 화면 밖에서 만드는 [sizeText] */
+suspend fun Long.sizeTextOutside(): String {
+    val size = byteSize(this)
+    val count = localeCountFormat(getString(DesignRes.string.ds_language), systemLocaleTag())
+    return getString(size.unit.text, count.decimal(size.tenths))
+}
+
+private val ByteUnit.text: StringResource
+    get() = when (this) {
+        ByteUnit.KB -> Res.string.size_kb
+        ByteUnit.MB -> Res.string.size_mb
+        ByteUnit.GB -> Res.string.size_gb
+    }

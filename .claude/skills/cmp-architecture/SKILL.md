@@ -48,9 +48,12 @@ disable-model-invocation: false
 ## 2. 의존성 주입
 
 - Koin 4를 쓴다. KC는 컴파일 때 검증하는 Metro를 쓰지만, 옮기려면 등록 130여 개와 인자 있는 화면 모델을 모두 고쳐야 하고 Kotlin 판마다 맞춰야 하는 컴파일러 플러그인이 붙는다.
-- 대신 Koin 그래프가 다 풀리는지 보는 시험을 둔다(빠진 등록을 실행 전에 잡음).
+- 대신 `KoinGraphTest`가 Koin 그래프가 다 풀리는지 본다(빠진 등록을 실행 전에 잡음).
 - 디스패처는 생성자로 받는다. 저장소·백업·복원에서 `Dispatchers.IO`를 바로 쓰지 않는다(NIA `@Dispatcher(IO)`). 그래야 시험이 가상 시간으로 돈다.
   2026-11-17 기준 `core/data`(복원·잠금·사진), `core/backup`, `core/migration`, `DatabaseFactory`의 commonMain 20곳 가까이가 바로 쓴다(옮길 후보).
+- 화면을 떠나도 이어지는 일은 `APP_UI_SCOPE`(화면 스레드)에서 돌린다. `APP_SCOPE`는 `Dispatchers.IO`라 거기서 공유 창을 열면 iPhone 앱이 꺼진다.
+- 저장 창에서 고른 자리에는 `SaveTarget`으로, Android 다운로드 폴더에는 `openToSave`로 쓴다(`core/platform`). Android의 `openOutputStream`과 FileKit의 `sink`·`delete`는 공간 부족과 삭제 실패를 알리지 않고, 고른 파일이 덮어쓰려는 예전 파일일 수도 있다.
+- iOS는 저장 창을 먼저 띄우지 않는다. 앱 안에 다 만든 뒤(`stagedTarget`) 사본을 넘긴다. 먼저 고르게 하면 [대치]하는 순간 시스템이 예전 파일을 비운다.
 
 ## 3. 화면 모델과 단방향 흐름
 
@@ -80,7 +83,7 @@ disable-model-invocation: false
 - 화면 상태·저장소 시험은 `commonTest`, Compose 화면 시험은 `src/iosTest`(`runComposeUiTest`).
 - 시간과 날짜는 주입해 시험에서 바꾼다(`rememberToday`의 `read`·`waitForTomorrow` 같은 꼴). 실제 시간을 기다리는 시험을 만들지 않는다.
 - 위험한 곳(저장, 결제, 복원, 이전)은 실패하는 시험을 먼저 만들고, 고친 부분을 되돌리면 시험이 실패하는지 확인한다.
-- 화면 모델 시험마다 `setMain`/`resetMain`을 되풀이하지 않게 `shared/core/testing`에 도우미를 둔다(28곳이 되풀이함, 옮길 후보).
+- 화면 모델 시험마다 `setMain`/`resetMain`을 되풀이하지 않게 `shared/core/testing`에 도우미를 둔다(40곳 넘게 되풀이함, 옮길 후보).
 
 ## 7. 성능
 

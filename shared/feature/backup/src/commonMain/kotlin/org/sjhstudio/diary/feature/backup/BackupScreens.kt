@@ -49,6 +49,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryResultHeader
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsHeader
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsRow
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsSwitchRow
+import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryStatusBox
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
@@ -95,6 +96,7 @@ import org.sjhstudio.diary.feature.backup.resources.backup_disconnect
 import org.sjhstudio.diary.feature.backup.resources.backup_disconnect_body
 import org.sjhstudio.diary.feature.backup.resources.backup_disconnect_message
 import org.sjhstudio.diary.feature.backup.resources.backup_disconnect_title
+import org.sjhstudio.diary.feature.backup.resources.backup_done_left_space
 import org.sjhstudio.diary.feature.backup.resources.backup_failed_drive
 import org.sjhstudio.diary.feature.backup.resources.backup_failed_local
 import org.sjhstudio.diary.feature.backup.resources.backup_failed_offline
@@ -121,6 +123,7 @@ import org.sjhstudio.diary.feature.backup.resources.backup_no_space_title
 import org.sjhstudio.diary.feature.backup.resources.backup_now
 import org.sjhstudio.diary.feature.backup.resources.backup_options
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_next
+import org.sjhstudio.diary.feature.backup.resources.backup_photos_on_wifi
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_unusable
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_waiting
 import org.sjhstudio.diary.feature.backup.resources.backup_reconnect
@@ -179,7 +182,7 @@ fun BackupSettingsRoute(
     statusBar: @Composable (pickFile: () -> Unit) -> Unit = {}
 ) {
     val viewModel = koinViewModel<BackupViewModel>()
-    val files = koinViewModel<FileBackupViewModel>()
+    val files = koinViewModel<FileRestoreViewModel>()
     val fileState by files.state.collectAsStateWithLifecycle()
     val systemDialog = rememberSystemDialog()
     val picker =
@@ -193,7 +196,7 @@ fun BackupSettingsRoute(
     val preview by rememberUpdatedState(onFilePreview)
     LaunchedEffect(files) { files.ready.collect { preview() } }
     // 고른 파일을 옮기는 동안 다시 고르면 앞 파일의 사본을 지움
-    val openPicker = { if (fileState != FileBackupUi.Reading) systemDialog.open { picker.launch() } }
+    val openPicker = { if (fileState != FileRestoreUi.Reading) systemDialog.open { picker.launch() } }
     val loaded by viewModel.loadedStatus.collectAsStateWithLifecycle()
     val statusFailed by viewModel.statusFailed.collectAsStateWithLifecycle()
     val status = loaded ?: BackupStatus()
@@ -270,15 +273,9 @@ fun BackupConnectFailedSheet(failure: BackupFailure, onDismiss: () -> Unit, modi
         onDismiss,
         modifier,
         title = stringResource(Res.string.backup_connect_failed_title),
-        description = stringResource(body)
-    ) {
-        DiaryButton(
-            stringResource(Res.string.backup_connect_failed_close),
-            onDismiss,
-            Modifier.fillMaxWidth(),
-            size = DiaryButtonSize.XLarge
-        )
-    }
+        description = stringResource(body),
+        actions = { DiarySheetButton(stringResource(Res.string.backup_connect_failed_close), onDismiss) }
+    )
 }
 
 /**
@@ -288,25 +285,11 @@ fun BackupConnectFailedSheet(failure: BackupFailure, onDismiss: () -> Unit, modi
  */
 @Composable
 fun BackupFoundSheet(entry: BackupEntry, onLater: () -> Unit, onRestore: () -> Unit, modifier: Modifier = Modifier) {
-    DiaryBottomSheet(modifier = modifier, onDismiss = onLater, title = stringResource(Res.string.restore_found_title)) {
-        Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
-            if (entry.platform == PLATFORM_LEGACY) {
-                DiaryStatusBox(
-                    DiaryIcons.ShieldCheck,
-                    rememberDiaryDateFormat().fullDate(entry.createdAt.toLocalDateTime(TimeZone.currentSystemDefault()).date),
-                    stringResource(Res.string.restore_legacy_row)
-                )
-            } else {
-                DiaryStatusBox(
-                    DiaryIcons.ShieldCheck,
-                    stringResource(Res.string.restore_device_group, deviceName(entry), whenText(entry)),
-                    countsText(entry)
-                )
-            }
-            PhraseText(
-                stringResource(Res.string.restore_found_body),
-                style = DiaryTheme.typography.body.copy(color = DiaryTheme.colors.textSecondary)
-            )
+    DiaryBottomSheet(
+        modifier = modifier,
+        onDismiss = onLater,
+        title = stringResource(Res.string.restore_found_title),
+        actions = {
             DiaryButtonPair(
                 stringResource(Res.string.restore_found_later),
                 onLater,
@@ -315,6 +298,24 @@ fun BackupFoundSheet(entry: BackupEntry, onLater: () -> Unit, onRestore: () -> U
                 size = DiaryButtonSize.XLarge
             )
         }
+    ) {
+        if (entry.platform == PLATFORM_LEGACY) {
+            DiaryStatusBox(
+                DiaryIcons.ShieldCheck,
+                rememberDiaryDateFormat().fullDate(entry.createdAt.toLocalDateTime(TimeZone.currentSystemDefault()).date),
+                stringResource(Res.string.restore_legacy_row)
+            )
+        } else {
+            DiaryStatusBox(
+                DiaryIcons.ShieldCheck,
+                stringResource(Res.string.restore_device_group, deviceName(entry), whenText(entry)),
+                countsText(entry)
+            )
+        }
+        PhraseText(
+            stringResource(Res.string.restore_found_body),
+            style = DiaryTheme.typography.body.copy(color = DiaryTheme.colors.textSecondary)
+        )
     }
 }
 
@@ -334,13 +335,16 @@ fun BackupSettingsScreen(
     onRollBack: () -> Unit = {},
     onFile: () -> Unit = {},
     onFileRestore: () -> Unit = {},
-    fileState: FileBackupUi = FileBackupUi.Idle,
+    fileState: FileRestoreUi = FileRestoreUi.Idle,
     statusRead: BackupStatusRead = BackupStatusRead.Loaded,
     onRetryStatus: () -> Unit = {},
     onLink: (String) -> Unit = {},
     receivingPhotos: Boolean = false
 ) {
     val colors = DiaryTheme.colors
+    // 파일에서 사진을 꺼내는 동안은 연결이 끝날 때까지 기다려 '연결 중'만 몇 분씩 돎
+    // 받는 중임은 아래 사진 받기 상자가 알림
+    val mayConnect = !connecting && !receivingPhotos
     DiaryPageScaffold(bar = { DiaryTopBar(stringResource(Res.string.backup_title), onBack = onBack) }, modifier = modifier) { top ->
         Column(Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxWidth().diaryPageScroll(top)) {
             // 파일로 바꾼 사람은 연결이 없어도 되돌릴 수 있어야 함
@@ -369,7 +373,7 @@ fun BackupSettingsScreen(
                 // 읽기 전에 기본값으로 그리면 켜 둔 백업이 잠깐 꺼짐으로 보임
                 // 읽는 데 한 순간이라 아무것도 그리지 않음
             } else if (status.connection == BackupConnection.NotConnected) {
-                NotConnected(connecting, receivingPhotos, onConnect)
+                NotConnected(mayConnect, onConnect)
                 FileRestoreNotice(fileState)
                 DiarySettingsRow(
                     stringResource(Res.string.file_top),
@@ -403,7 +407,8 @@ fun BackupSettingsScreen(
                                 stringResource(Res.string.backup_reconnect),
                                 onConnect,
                                 Modifier.fillMaxWidth(),
-                                size = DiaryButtonSize.XLarge
+                                size = DiaryButtonSize.XLarge,
+                                enabled = mayConnect
                             )
                         }
                     }
@@ -446,12 +451,12 @@ private fun FileRestoreRow(onClick: () -> Unit) {
 
 /** 고른 파일을 앱으로 옮기는 동안의 안내와 실패 까닭 */
 @Composable
-private fun FileRestoreNotice(state: FileBackupUi) {
+private fun FileRestoreNotice(state: FileRestoreUi) {
     val text =
         when (state) {
-            FileBackupUi.Reading -> stringResource(Res.string.file_reading)
-            is FileBackupUi.ReadFailed -> readFailedText(state)
-            else -> return
+            FileRestoreUi.Reading -> stringResource(Res.string.file_reading)
+            is FileRestoreUi.Failed -> readFailedText(state)
+            FileRestoreUi.Idle -> return
         }
     DiaryNotice(text, Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x2))
 }
@@ -463,15 +468,17 @@ private fun FileRestoreNotice(state: FileBackupUi) {
 @Composable
 private fun NoSpace(status: BackupStatus, onRetry: () -> Unit, onFile: () -> Unit, onLink: (String) -> Unit) {
     val size = sizeText(status.bytesShort)
+    val needed =
+        if (status.failingSince != null) {
+            stringResource(Res.string.backup_space_text, size)
+        } else {
+            pluralStringResource(Res.plurals.backup_space_photos, status.photosNotBackedUp, status.photosNotBackedUp.grouped(), size)
+        }
     DiaryResultHeader(
         DiaryIcons.CircleAlert,
         stringResource(Res.string.backup_no_space_title),
-        description =
-            if (status.failingSince != null) {
-                stringResource(Res.string.backup_space_text, size)
-            } else {
-                pluralStringResource(Res.plurals.backup_space_photos, status.photosNotBackedUp, status.photosNotBackedUp.grouped(), size)
-            },
+        // 그 뒤에 쓴 글은 아직 안 올렸을 수 있어, 다 올렸다고 하지 않고 언제까지 백업됐는지 보임
+        description = listOfNotNull(needed, status.lastSuccessAt?.let { lastBackupText(it) }).joinToString(separator = "\n"),
         tone = DiaryBadgeTone.Danger
     )
     DiarySettingsRow(stringResource(Res.string.backup_space_manage), onClick = { onLink(STORAGE_URL) })
@@ -534,7 +541,7 @@ private fun Rollback(info: RollbackInfo, onRollBack: () -> Unit) {
  * 드라이브·파일 백업·파일 복원 세 갈래로 가는 화면이라 버튼을 아래에 붙이지 않고 위에서부터 쌓음
  */
 @Composable
-private fun NotConnected(connecting: Boolean, receivingPhotos: Boolean, onConnect: () -> Unit) {
+private fun NotConnected(mayConnect: Boolean, onConnect: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         DiaryResultHeader(
             DiaryIcons.CloudUpload,
@@ -564,20 +571,19 @@ private fun NotConnected(connecting: Boolean, receivingPhotos: Boolean, onConnec
                     )
                 )
             )
-            // 파일에서 사진을 꺼내는 동안은 연결이 끝날 때까지 기다려 '연결 중'만 몇 분씩 돎
-            // 받는 중임은 아래 사진 받기 상자가 알림
             DiaryButton(
                 stringResource(Res.string.backup_connect),
                 onConnect,
                 Modifier.fillMaxWidth(),
                 size = DiaryButtonSize.XLarge,
-                enabled = !connecting && !receivingPhotos
+                enabled = mayConnect
             )
         }
         Spacer(Modifier.height(DiarySpacing.x4))
     }
 }
 
+/** 아이콘이 상태를 말함. 방패는 사진까지 모두 백업했을 때만(홈 백업 줄과 같음) */
 @Composable
 private fun Status(status: BackupStatus, onCellular: () -> Unit) {
     val running = status.running
@@ -585,7 +591,7 @@ private fun Status(status: BackupStatus, onCellular: () -> Unit) {
     when {
         status.findingBackup ->
             DiaryStatusBox(
-                DiaryIcons.ShieldCheck,
+                DiaryIcons.Cloud,
                 stringResource(Res.string.backup_finding_title),
                 stringResource(Res.string.backup_finding_body)
             )
@@ -594,7 +600,7 @@ private fun Status(status: BackupStatus, onCellular: () -> Unit) {
             // 화면이 꺼지면 iOS에서는 올리기가 멈춤
             KeepScreenOn()
             DiaryStatusBox(
-                DiaryIcons.ShieldCheck,
+                DiaryIcons.CloudUpload,
                 stringResource(Res.string.backup_running),
                 if (running.photosTotal > 0) {
                     val done =
@@ -617,7 +623,7 @@ private fun Status(status: BackupStatus, onCellular: () -> Unit) {
 
         status.connection is BackupConnection.NeedsReconnect ->
             DiaryStatusBox(
-                DiaryIcons.ShieldCheck,
+                DiaryIcons.LinkOff,
                 stringResource(Res.string.backup_reconnect_title),
                 stringResource(Res.string.backup_reconnect_body)
             )
@@ -627,26 +633,18 @@ private fun Status(status: BackupStatus, onCellular: () -> Unit) {
         // 올린 사진은 남아 있음
         status.lastFailure != null -> FailedStatus(status.lastFailure, last)
 
-        // 마지막 백업이 Wi-Fi를 기다리느라 남긴 사진이 아니면 다음 백업이 올림(새로 넣은 사진, 모바일 데이터 허용)
-        status.photosNotBackedUp > 0 && last != null && !status.photosHeldForWifi ->
-            DiaryStatusBox(
-                DiaryIcons.ShieldCheck,
-                last,
-                pluralStringResource(Res.plurals.backup_photos_next, status.photosNotBackedUp, status.photosNotBackedUp.grouped())
-            )
-
         status.photosNotBackedUp > 0 && last != null ->
             DiaryStatusBox(
-                DiaryIcons.ShieldCheck,
+                if (status.photosHeldForWifi) DiaryIcons.Wifi else DiaryIcons.Cloud,
                 last,
-                pluralStringResource(Res.plurals.backup_photos_waiting, status.photosNotBackedUp, status.photosNotBackedUp.grouped()),
-                actionLabel = stringResource(Res.string.backup_upload_cellular),
+                photosLeftText(status),
+                actionLabel = if (status.photosHeldForWifi) stringResource(Res.string.backup_upload_cellular) else null,
                 onAction = onCellular
             )
 
         status.photosUnusable > 0 && last != null ->
             DiaryStatusBox(
-                DiaryIcons.ShieldCheck,
+                DiaryIcons.Cloud,
                 last,
                 pluralStringResource(Res.plurals.backup_photos_unusable, status.photosUnusable, status.photosUnusable.grouped())
             )
@@ -658,12 +656,32 @@ private fun Status(status: BackupStatus, onCellular: () -> Unit) {
         else -> {
             val restored = status.restoredBackupAt
             DiaryStatusBox(
-                DiaryIcons.ShieldCheck,
+                DiaryIcons.Cloud,
                 if (restored != null) restoredBackupText(restored) else stringResource(Res.string.backup_first_title),
                 stringResource(if (restored != null) Res.string.backup_restored_body else Res.string.backup_first_body)
             )
         }
     }
+}
+
+/** 아직 올리지 못한 사진을 언제 올리는지. 드라이브에 들어가지 않는 사진이 섞였으면 까닭을 나눠 말함 */
+@Composable
+private fun photosLeftText(status: BackupStatus): String {
+    val noRoom = status.photosWithoutRoom
+    val waiting = status.photosNotBackedUp - noRoom
+    val next =
+        when {
+            !status.photosHeldForWifi -> Res.plurals.backup_photos_next
+
+            status.autoEnabled -> Res.plurals.backup_photos_waiting
+
+            // 자동 백업을 껐으면 Wi-Fi에 연결돼도 저절로 올리지 않음
+            else -> Res.plurals.backup_photos_on_wifi
+        }
+    return listOfNotNull(
+        pluralStringResource(next, waiting, waiting.grouped()),
+        if (noRoom > 0) pluralStringResource(Res.plurals.backup_done_left_space, noRoom, noRoom.grouped()) else null
+    ).joinToString(separator = "\n")
 }
 
 /**

@@ -1,5 +1,7 @@
 package org.sjhstudio.diary.feature.write
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -16,22 +18,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -42,11 +45,11 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -63,10 +66,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -74,7 +78,10 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mohamedrejeb.richeditor.annotation.ExperimentalRichTextApi
 import com.mohamedrejeb.richeditor.model.RichTextState
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.FileKitMode
@@ -82,6 +89,7 @@ import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberCameraPickerLauncher
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.source
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -106,13 +114,17 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastResult
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.fieldName
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
+import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 import org.sjhstudio.diary.core.model.Checklist
 import org.sjhstudio.diary.core.model.ChecklistEdit
 import org.sjhstudio.diary.core.model.PickedImage
@@ -200,7 +212,6 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     val geometry = remember { EditorGeometry() }
     val tapToWrite =
         Modifier
-            .onGloballyPositioned { geometry.viewport = it }
             .pointerInput(actions.rich) {
                 detectTapGestures { tap ->
                     actions.rich.selection = TextRange(geometry.offsetAt(tap) ?: actions.rich.annotatedString.length)
@@ -275,8 +286,10 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     }
     val openPicker: () -> Unit = remember(vm) { { vm.picks.requestPhotos(PhotoSource.LIBRARY) } }
     val openCamera: () -> Unit = remember(vm) { { vm.picks.requestPhotos(PhotoSource.CAMERA) } }
+    val keyScope = rememberCoroutineScope()
     val tools = remember(actions) {
-        WriteTools(actions.rich, actions.colors) { text, start, end ->
+        val input = EditorInput(actions.rich) { endKey -> keyScope.launch(Dispatchers.Main) { endKey() } }
+        WriteTools(input, actions.colors) { text, start, end ->
             vm.picks.requestChecklist(ChecklistTarget(text, start, end))
         }
     }
@@ -307,7 +320,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     val keyboard =
         Modifier.onPreviewKeyEvent { event ->
             val save = event.type == KeyEventType.KeyDown && (event.isCtrlPressed || event.isMetaPressed) && event.key == Key.S
-            if (save && state.canSave && !state.saving) vm.save()
+            if (save && state.canSave && !state.leaving) vm.save()
             save
         }
     // 사진을 빼면 5초 동안 되돌릴 수 있음(TDS 토스트, 버튼이 있으면 5초)
@@ -329,6 +342,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     BoxWithConstraints(
         modifier
             .then(keyboard)
+            .ignoreTouches(state.leaving)
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
     ) {
@@ -338,10 +352,21 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
         // 읽기 전에는 위 줄만 그림
         // 빈 내용이 비치지 않고, 버려질 빈 편집기를 건드릴 길도 없음
         val editing = !state.loading && !state.openFailed
+        val density = LocalDensity.current
+        val height = maxHeight
+        val folded = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        // iOS는 읽을 때마다 새 객체를 줘서, 그대로 쓰면 화면을 구성할 때마다 아래 상태가 새로 생김
+        val keyboardTarget by rememberUpdatedState(imeTarget().exclude(WindowInsets.systemBars))
+        // 키보드가 움직이기 시작할 때 바도 같이 움직임
+        val barFolded by remember(height, folded, density) {
+            derivedStateOf { foldsBar(height, top = folded, keyboard = with(density) { keyboardTarget.getBottom(this).toDp() }) }
+        }
+        val barShown = animateFloatAsState(if (barFolded) 0f else 1f, tween(DiaryMotion.QUICK_MILLIS), label = "write bar")
         val fits by remember(bodyScroll) { derivedStateOf { bodyScroll.viewportSize == 0 || bodyScroll.maxValue == 0 } }
         DiaryPageScaffold(
             // 본문 위아래 여백이 두 바를 덮으므로 스크롤이 없으면 바 뒤는 빈 바탕
             contentBehindBar = wide || (!state.loading && (!editing || !fits)),
+            barShown = { barShown.value },
             bar = { TopRow(state, onClose = vm::close, onDate = { openSheet(Sheet.DateTime) }, onSave = vm::save) },
             floating = {
                 Box(Modifier.fillMaxSize().imePadding()) {
@@ -375,7 +400,15 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                     Box(Modifier.padding(top = top)) { FailureNotice(state) }
                 } else if (editing) {
                     DiaryPageEdge(bodyScroll)
-                    val writeArea = Modifier.fillMaxSize().then(tapToWrite).verticalScroll(bodyScroll)
+                    val barHeight = { lerp(folded, top, barShown.value) }
+                    val viewport =
+                        rememberEditorViewport(
+                            bodyScroll,
+                            DiaryWriteSize.editorScrollMargin,
+                            top = { if (barFolded) folded else top },
+                            bottom = ToolbarSpace,
+                            bar = barHeight
+                        )
                     // 폴더블을 펴거나 태블릿을 돌려도 편집기 자리가 같아 커서와 키보드가 남음
                     // 넓은 화면은 옆 칸만 붙임
                     Row(Modifier.fillMaxSize()) {
@@ -384,30 +417,24 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                             horizontalAlignment = if (wide) Alignment.CenterHorizontally else Alignment.Start
                         ) {
                             // 에디터가 스스로 스크롤하면 체크 칸 자리가 글과 어긋나 바깥에서 스크롤
-                            EditorScrollMargin(
-                                DiaryWriteSize.editorScrollMargin,
-                                Modifier.weight(1f).fillMaxWidth(),
-                                top = top,
-                                bottom = ToolbarSpace
-                            ) {
-                                Column(writeArea, horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Spacer(Modifier.height(top))
-                                    // 태블릿 세로 폭에서도 줄이 너무 길어지지 않게
-                                    Column(Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth()) {
-                                        if (!wide) NarrowAttachments(state, actions, location, openPicker, openSheet)
-                                        Editor(
-                                            actions.rich,
-                                            tools::plainText,
-                                            bodyStyle,
-                                            editorFocus,
-                                            geometry,
-                                            wantsFocus,
-                                            onAutoFocus,
-                                            Modifier.fillMaxWidth().onFocusChanged { editorHasFocus = it.hasFocus }
-                                        )
-                                    }
-                                    Spacer(Modifier.height(ToolbarSpace))
+                            EditorScrollArea(viewport, geometry, Modifier.weight(1f).fillMaxWidth().then(tapToWrite)) {
+                                // 태블릿 세로 폭에서도 줄이 너무 길어지지 않게
+                                Column(Modifier.below(barHeight).widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth()) {
+                                    if (!wide) NarrowAttachments(state, actions, location, openPicker, openSheet)
+                                    Editor(
+                                        tools.input,
+                                        state.leaving,
+                                        tools::plainText,
+                                        bodyStyle,
+                                        editorFocus,
+                                        geometry,
+                                        viewport,
+                                        wantsFocus,
+                                        onAutoFocus,
+                                        Modifier.fillMaxWidth().onFocusChanged { editorHasFocus = it.hasFocus }
+                                    )
                                 }
+                                Spacer(Modifier.height(ToolbarSpace))
                             }
                             BelowEditor(state) { askDiscardHere = true }
                         }
@@ -417,7 +444,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                                 state,
                                 actions,
                                 location,
-                                top = top,
+                                barHeight,
                                 onPick = openPicker,
                                 onPlace = { openSheet(Sheet.Place) }
                             )
@@ -452,10 +479,11 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                 onDismiss = { sheet = null }
             )
 
-        Sheet.Place ->
+        Sheet.Place -> {
+            val recentPlaces by vm.recentPlaces.collectAsStateWithLifecycle()
             PlaceSheet(
                 initial = state.placeName,
-                recent = state.recentPlaces,
+                recent = recentPlaces,
                 locating = state.locating,
                 found = vm.positioning.placeFound,
                 auto = state.autoPlace,
@@ -475,6 +503,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
                     sheet = null
                 }
             )
+        }
 
         Sheet.DateTime ->
             DateTimeSheet(state.date, state.time, onDone = { date: LocalDate, time: LocalTime ->
@@ -556,7 +585,7 @@ private fun DiscardButton(isEdit: Boolean, onClick: () -> Unit, modifier: Modifi
 
 /** 날짜는 화면의 제목. 유리는 닫기와 [저장]에만 둬 세 덩이가 나란히 서지 않음 */
 @Composable
-private fun DateTitle(text: String, onClick: () -> Unit) {
+internal fun DateTitle(text: String, onClick: () -> Unit) {
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
     Row(
@@ -568,12 +597,15 @@ private fun DateTitle(text: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1)
     ) {
+        // 다른 상단 제목처럼 1.3배까지만 커지고, 그래도 넘치면 날짜가 잘리지 않게 먼저 줄임
+        val style = DiaryTheme.typography.headline.copy(color = colors.textPrimary).limitFontScale()
         BasicText(
             text,
             Modifier.weight(1f, fill = false),
-            style = DiaryTheme.typography.headline.copy(color = colors.textPrimary),
+            style = style,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            autoSize = shrinkToFit(style, DATE_MIN_SCALE)
         )
         DiaryIcon(DiaryIcons.ChevronDown, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i16)
     }
@@ -600,7 +632,7 @@ private fun TopRow(state: WriteUiState, onClose: () -> Unit, onDate: () -> Unit,
                 // 올해가 아니면 연도까지
                 // 요일만 보면 지난해 일기인지 알 수 없음
                 DateTitle(
-                    if (state.date.year == today.year) dates.dayWithWeekdayCompact(state.date) else dates.fullDate(state.date),
+                    if (state.date.year == today.year) dates.dayWithWeekdayCompact(state.date) else dates.fullDateCompact(state.date),
                     onDate
                 )
             } else {
@@ -616,7 +648,7 @@ private fun TopRow(state: WriteUiState, onClose: () -> Unit, onDate: () -> Unit,
                     slowSave = true
                 }
             }
-            val canSave = state.canSave && !state.saving
+            val canSave = state.canSave && !state.leaving
             DiaryGlassTextButton(
                 stringResource(Res.string.write_save),
                 onSave,
@@ -685,7 +717,7 @@ private fun WeatherChip(state: WriteUiState, autoFilled: Flow<AutoField>, onClic
 }
 
 @Composable
-private fun PlaceChip(state: WriteUiState, autoFilled: Flow<AutoField>, onClick: () -> Unit) {
+private fun PlaceChip(state: WriteUiState, autoFilled: Flow<AutoField>, onClick: () -> Unit, fitVisible: Boolean = false) {
     val pop = rememberAutoPop(AutoField.PLACE, autoFilled)
     DiaryChip(
         text = state.placeName.ifEmpty { stringResource(Res.string.write_place) },
@@ -693,7 +725,8 @@ private fun PlaceChip(state: WriteUiState, autoFilled: Flow<AutoField>, onClick:
         onClick = onClick,
         modifier = Modifier.popScale(pop),
         leadingIcon = DiaryIcons.Pin,
-        trailing = if (state.autoPlace == AutoSlot.Finding) ({ AutoFindingDots() }) else null
+        trailing = if (state.autoPlace == AutoSlot.Finding) ({ AutoFindingDots() }) else null,
+        fitVisible = fitVisible
     )
 }
 
@@ -788,24 +821,42 @@ private fun NarrowAttachments(
     }
 }
 
+/** 저장하거나 닫는 동안 누름을 받지 않음. 글을 저장한 뒤 바꾼 것은 남지 않음 */
+internal fun Modifier.ignoreTouches(ignore: Boolean): Modifier = if (!ignore) {
+    this
+} else {
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+        }
+    }
+}
+
 @Composable
 private fun Editor(
-    state: RichTextState,
+    input: EditorInput,
+    readOnly: Boolean,
     plain: () -> String,
     style: TextStyle,
     focus: FocusRequester,
     geometry: EditorGeometry,
+    viewport: EditorViewport,
     wantsFocus: Boolean,
     onAutoFocus: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val state = input.state
     val colors = DiaryTheme.colors
     // 편집기는 화면 배치 단계에 만들어져 바깥에서 초점을 주면 붙기 전일 수 있음
-    // 본문 입력칸은 초점을 받으면 키보드를 열므로 따로 열기를 요청하지 않는다.
+    // 본문 입력칸은 초점을 받으면 키보드를 열어 따로 열기를 요청하지 않음
     val currentOnAutoFocus by rememberUpdatedState(onAutoFocus)
+    val reveal = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(wantsFocus) {
         if (wantsFocus) {
             focus.requestFocus()
+            // 외장 키보드를 쓰면 본문 칸이 줄지 않아, 회전한 뒤 커서가 화면 밖에 남을 수 있음
+            scope.launch { reveal.showCaret(input, viewport) }
             currentOnAutoFocus()
         }
     }
@@ -813,81 +864,42 @@ private fun Editor(
     val empty by remember(state) { derivedStateOf { state.annotatedString.isEmpty() } }
     val checklistText by remember(state, plain) { derivedStateOf(SameChecklist) { plain() } }
     Box(modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x3)) {
-        if (empty) {
-            BasicText(stringResource(Res.string.write_hint), style = style.copy(color = colors.placeholder))
-        }
+        val hint = stringResource(Res.string.write_hint)
+        // 낭독기는 입력칸의 이름으로 읽음
+        if (empty) BasicText(hint, Modifier.clearAndSetSemantics {}, style = style.copy(color = colors.placeholder))
         var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
         val touch = with(LocalDensity.current) { DiarySpacing.minTouchTarget.toPx() }
-        LaunchedEffect(state, plain) {
-            var before = plain()
-            snapshotFlow { plain() }.collect { after ->
-                val edit = Checklist.afterEdit(before, after, state.selection.min)
-                edit?.let(state::applyEdit)
-                before = if (edit == null) after else state.toText()
-            }
-        }
-        // 선택 핸들을 끄는 동안 움직이는 끝을 가장자리에서 띄워 보이게
-        // 편집기는 스스로 스크롤하지 않아 핸들을 화면 끝으로 끌면 도구 줄·키보드 밑으로 숨어 더 끌 수 없음
-        // 바깥 스크롤이 [EditorScrollMargin]의 여백만큼 따라 올라와 이어서 끌 수 있음
-        // 끄는 프레임마다 요청하되 앞 요청을 취소하지 않아 한 애니메이션으로 따라옴
-        val reveal = remember { BringIntoViewRequester() }
-        LaunchedEffect(state) {
-            var before = state.selection
-            snapshotFlow { state.selection }.collect { selection ->
-                val moving = movingEdge(before, selection)
-                before = selection
-                val text = layout ?: return@collect
-                if (moving == null || moving > text.layoutInput.text.length) return@collect
-                val edge = text.getCursorRect(moving)
-                launch { reveal.bringIntoView(edge) }
-            }
-        }
-        // 키보드가 올라와 본문 칸이 줄면 커서가 키보드 밑에 남을 수 있음
-        // 바깥 스크롤은 초점이 간 본문 칸 전체만 맞추고 그 안의 커서는 보지 않아 커서 자리를 따로 보이게 함
-        val ime = WindowInsets.ime
-        val density = LocalDensity.current
-        var focused by remember { mutableStateOf(false) }
-        // 키보드가 올라오는 프레임마다 요청하되 앞 요청을 취소하지 않음
-        // 스크롤 칸이 겹친 요청을 한 애니메이션으로 합쳐 한 번에 올라옴
-        // 취소하면 매번 다시 시작해 끊겨 올라옴
-        LaunchedEffect(state, ime, density) {
-            snapshotFlow { ime.getBottom(density) }.collect { bottom ->
-                val text = layout
-                if (bottom == 0 || !focused || text == null) return@collect
-                val caret = text.getCursorRect(state.selection.max.coerceAtMost(text.layoutInput.text.length))
-                launch { reveal.bringIntoView(caret) }
-            }
-        }
+        // 저장하거나 닫는 동안 바꾼 체크는 남지 않아 체크 동작을 뺌
         val actions =
-            checklistActions(checklistText) { item, _ ->
-                state.applyEdit(Checklist.toggle(state.toText(), item.start))
+            if (readOnly) {
+                emptyList()
+            } else {
+                checklistActions(checklistText) { item, _ -> state.applyEdit(Checklist.toggle(state.toText(), item.start)) }
             }
         DiaryRichEditor(
-            state = state,
+            input = input,
+            readOnly = readOnly,
             modifier =
                 Modifier
-                    // 최소 높이를 두지 않음
-                    // 키보드가 화면을 줄일 때 스크롤 칸이 초점 칸 전체를 보이려고 화면을 밀어 올림
-                    // 빈 곳 누르기는 바깥 스크롤 칸(tapToWrite)이 받음
+                    // 최소 높이를 두지 않음. 빈 곳 누르기는 바깥 스크롤 칸(tapToWrite)이 받음
                     .fillMaxWidth()
-                    .onGloballyPositioned { geometry.field = it }
-                    .bringIntoViewRequester(reveal)
-                    .onFocusChanged { focused = it.isFocused }
+                    .followCaret(viewport, geometry, input, reveal)
                     .focusRequester(focus)
+                    .fieldName(hint) { empty }
                     .semantics { customActions = actions }
-                    .checklistMarks(plain, { layout })
+                    .checklistMarks(plain, { layout }, hidden = input::hidden)
                     .pointerInput(state) {
                         // 표시를 누르면 커서를 옮기지 않고 체크만 바꿈
                         // 글자를 누르면 평소처럼 커서가 감
                         awaitEachGesture {
                             val down = awaitFirstDown(pass = PointerEventPass.Initial)
-                            val start = layout?.checkLineAt(down.position, touch, state.toText(), editing = true) ?: return@awaitEachGesture
+                            val text = state.toText()
+                            val start =
+                                layout?.checkLineAt(down.position, touch, text, editing = true, input.hidden) ?: return@awaitEachGesture
                             down.consume()
                             val up = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
                             up.consume()
-                            val cursor = state.selection
                             state.applyEdit(Checklist.toggle(state.toText(), start))
-                            state.selection = cursor
                         }
                     },
             textStyle = style.copy(color = colors.textPrimary),
@@ -915,10 +927,29 @@ private val WriteFailure.message: StringResource
             WriteFailure.CLOSE -> Res.string.write_close_failed
         }
 
-internal fun RichTextState.applyEdit(edit: ChecklistEdit) = when {
-    edit.start == edit.end -> addTextAtIndex(edit.start, edit.text)
-    edit.text.isEmpty() -> removeTextRange(TextRange(edit.start, edit.end))
-    else -> replaceTextRange(TextRange(edit.start, edit.end), edit.text)
+internal fun RichTextState.applyEdit(edit: ChecklistEdit) = applyEdits(listOf(edit))
+
+/**
+ * 뒤에서부터 온 [edits]로 글을 바꿈. 커서와 고른 범위는 같은 글을 가리키게 옮김
+ * 표시를 바꾸면 지우기와 넣기 두 번이라, 묶지 않으면 되돌릴 때 표시가 빠진 줄이 남음
+ */
+@OptIn(ExperimentalRichTextApi::class)
+internal fun RichTextState.applyEdits(edits: List<ChecklistEdit>) {
+    if (edits.isEmpty()) return
+    val picked = selection
+    history.group {
+        // 고른 채로 그 안을 바꾸면 라이브러리가 고른 글 전체를 첫 글자의 서식으로 맞춤
+        if (!picked.collapsed) selection = TextRange(edits.first().start)
+        for (edit in edits) {
+            when {
+                edit.start == edit.end -> addTextAtIndex(edit.start, edit.text)
+                edit.text.isEmpty() -> removeTextRange(TextRange(edit.start, edit.end))
+                else -> replaceTextRange(TextRange(edit.start, edit.end), edit.text)
+            }
+        }
+    }
+    val moved = edits.fold(picked) { at, edit -> TextRange(edit.shifted(at.start), edit.shifted(at.end)) }
+    if (selection != moved) selection = moved
 }
 
 /** 칩 줄 아래 자동 입력 팁. 처음 알리기와 권한 꺼짐은 함께 뜨지 않음 */
@@ -935,7 +966,14 @@ private fun AutoTip(state: WriteUiState, actions: WriteActions, location: Locati
 
 /** 넓은 화면 옆 칸: 기분, 날씨, 장소, 사진. 폰 칩 줄과 같은 순서(Figma "S2 · 태블릿") */
 @Composable
-private fun SidePanel(state: WriteUiState, actions: WriteActions, location: LocationFix, top: Dp, onPick: () -> Unit, onPlace: () -> Unit) {
+private fun SidePanel(
+    state: WriteUiState,
+    actions: WriteActions,
+    location: LocationFix,
+    barHeight: () -> Dp,
+    onPick: () -> Unit,
+    onPlace: () -> Unit
+) {
     val vm = actions.viewModel
     val scroll = rememberScrollState()
     DiaryPageEdge(scroll)
@@ -944,7 +982,7 @@ private fun SidePanel(state: WriteUiState, actions: WriteActions, location: Loca
             .width(DiaryWriteSize.sidePanel)
             .fillMaxHeight()
             .verticalScroll(scroll)
-            .padding(top = top)
+            .below(barHeight)
             .padding(DiarySpacing.x6),
         verticalArrangement = Arrangement.spacedBy(DiarySpacing.x6)
     ) {
@@ -959,7 +997,7 @@ private fun SidePanel(state: WriteUiState, actions: WriteActions, location: Loca
                 location = location
             )
         }
-        Section(stringResource(Res.string.write_place)) { PlaceChip(state, vm.autoFilled, onPlace) }
+        Section(stringResource(Res.string.write_place)) { PlaceChip(state, vm.autoFilled, onPlace, fitVisible = true) }
         Section(stringResource(Res.string.write_add_photo)) {
             PhotoRow(state, actions, onPick, inset = null)
             PhotoReorderTip(state)
@@ -974,6 +1012,24 @@ private fun Section(title: String, content: @Composable () -> Unit) {
         BasicText(title, style = DiaryTheme.typography.label.copy(color = DiaryTheme.colors.textSecondary))
         content()
     }
+}
+
+/** 상단 바만큼 위를 비움. 바가 접히면 내용도 그만큼 올라감. [barHeight]는 배치 단계에서만 읽음 */
+internal fun Modifier.below(barHeight: () -> Dp) = layout { content, constraints ->
+    val top = barHeight().roundToPx()
+    val placed = content.measure(constraints.offset(vertical = -top))
+    layout(placed.width, placed.height + top) { placed.place(0, top) }
+}
+
+/**
+ * 낮은 화면에서 키보드가 올라와 바와 도구 줄 사이에 쓰는 줄이 들어갈 자리가 없는지
+ * 외장 키보드를 쓸 때 나오는 얇은 도구 막대는 자리가 남아 바를 그대로 둠
+ * [height]는 아래 시스템 바를 뺀 화면 높이, [keyboard]도 그만큼 뺀 높이
+ */
+internal fun foldsBar(height: Dp, top: Dp, keyboard: Dp): Boolean {
+    if (height >= DiaryWriteSize.barRoomMin || keyboard <= Dp.Hairline) return false
+    val room = height - keyboard - top - DiarySpacing.x14 - ToolbarSpace
+    return room < DiaryWriteSize.editorScrollMargin
 }
 
 /** 떠 있는 도구 줄과 화면 아래 사이 */
@@ -1014,3 +1070,6 @@ private fun plusPromptOf(state: WriteUiState): PlusPrompt? {
         else -> null
     }
 }
+
+/** "Enregistrer"처럼 긴 [저장] 옆에서 큰 글자의 지난해 날짜까지 들어가는 끝 */
+private const val DATE_MIN_SCALE = 0.5f

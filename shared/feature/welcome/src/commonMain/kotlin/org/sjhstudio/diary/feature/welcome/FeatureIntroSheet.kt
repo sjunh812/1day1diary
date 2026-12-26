@@ -154,7 +154,18 @@ fun FeatureIntroSheet(
         modifier = modifier,
         title = content.title(),
         description = stringResource(content.body),
-        art = content.art
+        art = content.art,
+        actions = {
+            // 버튼 아래가 32라 위도 32. 24면 버튼이 점 줄에 붙어 보임
+            DiaryButtonPair(
+                secondary = stringResource(Res.string.intro_close),
+                onSecondary = onDismiss,
+                primary = stringResource(content.open),
+                onPrimary = onOpen,
+                modifier = Modifier.padding(top = DiarySpacing.x2),
+                size = DiaryButtonSize.XLarge
+            )
+        }
     ) {
         val colors = DiaryTheme.colors
         val line = with(LocalDensity.current) { type.body.lineHeight.toDp() }
@@ -169,15 +180,6 @@ fun FeatureIntroSheet(
                 }
             }
         }
-        // 버튼 아래가 32라 위도 32. 24면 버튼이 점 줄에 붙어 보임
-        DiaryButtonPair(
-            secondary = stringResource(Res.string.intro_close),
-            onSecondary = onDismiss,
-            primary = stringResource(content.open),
-            onPrimary = onOpen,
-            modifier = Modifier.padding(top = DiarySpacing.x2),
-            size = DiaryButtonSize.XLarge
-        )
     }
 }
 
@@ -202,7 +204,7 @@ private fun IntroFaces(faces: List<Pair<MoodTheme, Mood>>) {
             .fillMaxWidth()
             .height(DiaryArtSize.introHeight)
             .clip(DiaryShapes.r20)
-            .background(DiaryTheme.colors.sheetPanel)
+            .background(DiaryTheme.colors.sheetArt)
             .padding(horizontal = DiarySpacing.x6),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -232,7 +234,7 @@ private fun IntroFiles() {
             .fillMaxWidth()
             .height(DiaryArtSize.introHeight)
             .clip(DiaryShapes.r20)
-            .background(DiaryTheme.colors.sheetPanel),
+            .background(DiaryTheme.colors.sheetArt),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x6, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -248,7 +250,7 @@ private fun IntroFiles() {
 @Composable
 private fun IntroBadges() {
     val reduceMotion = rememberReduceMotion()
-    val sheetPanel = DiaryTheme.colors.sheetPanel
+    val sheetArt = DiaryTheme.colors.sheetArt
     val shift =
         if (reduceMotion) {
             null
@@ -264,7 +266,7 @@ private fun IntroBadges() {
             .fillMaxWidth()
             .height(DiaryArtSize.introHeight)
             .clip(DiaryShapes.r20)
-            .background(sheetPanel),
+            .background(sheetArt),
         contentAlignment = Alignment.CenterStart
     ) {
         Row(
@@ -288,14 +290,14 @@ private fun IntroBadges() {
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
                 .width(DiaryArtSize.introFade)
-                .background(Brush.horizontalGradient(listOf(sheetPanel, Color.Transparent)))
+                .background(Brush.horizontalGradient(listOf(sheetArt, Color.Transparent)))
         )
         Box(
             Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
                 .width(DiaryArtSize.introFade)
-                .background(Brush.horizontalGradient(listOf(Color.Transparent, sheetPanel)))
+                .background(Brush.horizontalGradient(listOf(Color.Transparent, sheetArt)))
         )
     }
 }

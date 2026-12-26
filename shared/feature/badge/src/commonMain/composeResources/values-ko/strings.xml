@@ -5,6 +5,10 @@
     <string name="badges_heading_all">%1$d개를 모두 모았어요</string>
     <plurals name="badges_fresh_count"><item quantity="other">새로 받은 배지가 %1$d개 있어요.</item></plurals>
     <string name="badges_fresh_badge">새 배지</string>
+    <string name="badges_nearby_title">곧 받을 수 있는 배지</string>
+    <plurals name="badges_nearby_count"><item quantity="other">곧 받을 수 있는 배지가 %1$d개 있어요</item></plurals>
+    <plurals name="badges_nearby_entries"><item quantity="other">%1$d편 남음</item></plurals>
+    <plurals name="badges_nearby_places"><item quantity="other">%1$d곳 남음</item></plurals>
     <string name="badges_group_steady">꾸준함</string>
     <string name="badges_group_moment">특별한 순간</string>
     <string name="badges_group_time_weather">시간과 날씨</string>

@@ -12,13 +12,18 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.dp
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -42,6 +47,7 @@ import org.sjhstudio.diary.core.testing.FakePlanRepository
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 import org.sjhstudio.diary.core.testing.FakeStreakRepository
 import org.sjhstudio.diary.core.testing.fakeEntryRow
+import org.sjhstudio.diary.core.ui.loadFailedRetryLabel
 import org.sjhstudio.diary.feature.home.resources.Res
 import org.sjhstudio.diary.feature.home.resources.home_empty_title
 import org.sjhstudio.diary.feature.home.resources.home_favorites_empty
@@ -55,15 +61,26 @@ private object NoFilterFonts : FontInstaller {
     override fun install(id: String) = emptyFlow<FontInstallState>()
 }
 
+private object Unreadable : PagingSource<Int, EntryRow>() {
+    override suspend fun load(params: LoadParams<Int>) = LoadResult.Error<Int, EntryRow>(IllegalStateException("읽지 못함"))
+
+    override fun getRefreshKey(state: PagingState<Int, EntryRow>): Int? = null
+}
+
 /** 즐겨찾기는 없고 일기는 있음. 전체 목록은 [allOpen]이 열릴 때까지 읽기를 마치지 못함 */
 private class GatedEntries(private val rows: List<EntryRow>) : EntryRepository by FakeEntryRepository(rows = rows) {
     val reads = mutableListOf<Boolean>()
     val allOpen = MutableStateFlow(true)
+    var favoritesFail = false
 
     override fun timeline(favoritesOnly: Boolean, modes: Flow<PreviewMode>): Flow<PagingData<EntryRow>> = flow {
         reads += favoritesOnly
         if (!favoritesOnly) allOpen.first { it }
-        emit(if (favoritesOnly) PagingData.empty() else PagingData.from(rows))
+        when {
+            !favoritesOnly -> emit(PagingData.from(rows))
+            favoritesFail -> emitAll(Pager(PagingConfig(pageSize = 1)) { Unreadable }.flow)
+            else -> emit(PagingData.empty())
+        }
     }
 }
 
@@ -71,6 +88,7 @@ private class GatedEntries(private val rows: List<EntryRow>) : EntryRepository b
 @OptIn(ExperimentalTestApi::class)
 class HomeFilterUiTest {
     private val row = "전체 목록의 일기"
+    private var retry = ""
 
     private fun text(resource: StringResource) = runBlocking { getString(resource) }
 
@@ -97,9 +115,10 @@ class HomeFilterUiTest {
             )
         }
         setContent {
+            retry = loadFailedRetryLabel()
             CompositionLocalProvider(LocalUIViewController provides UIViewController(null, null)) {
                 DiaryTheme(darkTheme = false) {
-                    Box(Modifier.size(400.dp, 800.dp)) { HomeRoute({}, {}, {}, {}, {}, selectedId = null) }
+                    Box(Modifier.size(400.dp, 800.dp)) { HomeRoute({}, {}, {}, {}, {}, {}, selectedId = null) }
                 }
             }
         }
@@ -155,5 +174,16 @@ class HomeFilterUiTest {
         waitForIdle()
 
         onNode(hasText(row, substring = true)).assertExists()
+    }
+
+    /** 즐겨찾기를 읽지 못하면 전체 목록을 즐겨찾기인 것처럼 두지 않음 */
+    @Test
+    fun the_full_list_does_not_stay_when_favorites_cannot_be_read() = runComposeUiTest {
+        home().favoritesFail = true
+
+        toggleFavorites()
+
+        onNode(hasText(retry)).assertExists()
+        onNode(hasText(row, substring = true)).assertDoesNotExist()
     }
 }

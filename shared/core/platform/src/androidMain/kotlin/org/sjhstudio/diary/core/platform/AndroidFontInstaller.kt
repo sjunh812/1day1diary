@@ -87,13 +87,13 @@ class AndroidFontInstaller(context: Context, private val files: AppFiles) : Font
     override fun install(id: String): Flow<FontInstallState> = flow { oneAtATime.withLock { emitAll(installNow(id)) } }
 
     private fun installNow(id: String): Flow<FontInstallState> = callbackFlow {
-        installedPath(id)?.let {
+        withContext(Dispatchers.IO) { installedPath(id) }?.let {
             send(FontInstallState.Installed(it))
             close()
             return@callbackFlow
         }
         // 개발 빌드는 자산을 앱 안에 담음. 출시 빌드는 받은 모듈이 있을 때만 여기로 옴
-        if (id in manager.installedModules || hasAsset(id)) {
+        if (withContext(Dispatchers.IO) { id in manager.installedModules || hasAsset(id) }) {
             send(copied(id))
             close()
             return@callbackFlow

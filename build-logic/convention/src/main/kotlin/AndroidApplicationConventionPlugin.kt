@@ -8,6 +8,7 @@ import org.sjhstudio.diary.buildlogic.javaVersion
 import org.sjhstudio.diary.buildlogic.jvmTarget
 import org.sjhstudio.diary.buildlogic.libs
 import org.sjhstudio.diary.buildlogic.string
+import org.sjhstudio.diary.buildlogic.useCatalog
 
 // composeApp용
 // AGP 9부터 코틀린 지원이 플러그인에 들어 있어 kotlin-android를 따로 적용하지 않음
@@ -16,7 +17,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         pluginManager.apply("com.android.application")
 
         extensions.configure<ApplicationExtension> {
-            compileSdk = libs.int("androidCompileSdk")
+            compileSdk { useCatalog(libs) }
             ndkVersion = libs.string("androidNdk")
 
             defaultConfig {

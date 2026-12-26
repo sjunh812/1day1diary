@@ -76,6 +76,14 @@ class RichTextSanitizerTest {
     }
 
     @Test
+    fun items_after_a_nested_list_stay_inside_the_outer_list() {
+        val nested = "<ul><li>가<ul><li>나<ul><li>다</li></ul></li><li>라</li></ul></li><li>마</li></ul>"
+        val flat = "<ul><li>가</li><li>나</li><li>다</li><li>라</li><li>마</li></ul>"
+        assertEquals(flat, clean(nested))
+        assertEquals(flat, clean(flat))
+    }
+
+    @Test
     fun broken_markup_is_balanced() {
         assertEquals("<p><b>글</b></p>", clean("<p><b>글"))
         assertEquals("<p>글</p>", clean("</b><p>글</p></u>"))

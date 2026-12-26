@@ -55,8 +55,9 @@
     <string name="migration_failed_body_unknown">Die Übertragung wurde wegen eines Fehlers abgebrochen. Dein ursprüngliches Tagebuch bleibt unverändert.</string>
     <string name="migration_view_legacy">Alte Einträge ansehen</string>
     <string name="migration_retry">Erneut versuchen</string>
-    <string name="migration_no_space_title">Zu wenig Speicher auf deinem Gerät</string>
+    <string name="migration_no_space_title">Nicht genug Speicher auf diesem Gerät</string>
     <string name="migration_no_space_body">Für die Übertragung brauchst du noch %1$s freien Speicher. Lösche Fotos oder Apps, die du nicht nutzt, und prüfe dann erneut. Dein ursprüngliches Tagebuch bleibt unverändert.</string>
+    <string name="migration_no_space_notice">Für deine früheren Einträge brauchst du noch %1$s freien Speicher. Gib Speicher frei und öffne die App erneut, dann geht die Übertragung weiter.</string>
     <string name="migration_check_again">Erneut prüfen</string>
 
     <!-- 관문을 지난 뒤 한 번 알림 -->
@@ -77,8 +78,11 @@
     <!-- 원본 내보내기, 문의하기. %1$s는 yyyyMMdd. -->
     <string name="migration_export_file_name">1Day1Diary-Original-%1$s.zip</string>
     <string name="migration_export_done">Originaldateien gespeichert</string>
+    <string name="migration_export_done_partly">Originaldateien gespeichert, außer denen, die nicht gelesen werden konnten</string>
     <string name="migration_export_failed">Originaldateien konnten nicht gespeichert werden. Wähle erneut einen Speicherort.</string>
     <string name="migration_export_failed_left">Originaldateien konnten nicht gespeichert werden. Lösche die unvollständige Datei am Speicherort.</string>
+    <string name="migration_export_no_room">Am gewählten Speicherort ist nicht genug Platz. Gib etwas Speicher frei oder wähle einen anderen Ort.</string>
+    <string name="migration_export_occupied">Diese Datei gibt es bereits, deshalb wurde sie nicht überschrieben. Wähle einen anderen Namen.</string>
     <string name="migration_mail_missing">Keine E-Mail-App gefunden. Bitte schreib an %1$s.</string>
     <string name="migration_mail_subject">[1 Day 1 Diary] Hilfe bei der Übertragung von Einträgen</string>
     <string name="migration_mail_body">Die folgenden Angaben dienen nur dazu, das Problem zu finden und zu beheben. Deine Einträge sind nicht enthalten.\n\nApp-Version: %1$s\nGerät: %2$s\nAbgebrochen bei: %3$s\nFehlerart: %4$s\nVersuche: %5$s\nEinträge: %6$s\nFotos: %7$s\nNicht lesbare Einträge: %8$s\n\nBeschreibe bitte, was passiert ist oder was du fragen möchtest.\n</string>

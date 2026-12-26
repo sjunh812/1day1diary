@@ -36,10 +36,12 @@ import org.sjhstudio.diary.core.database.EntryEntity
 import org.sjhstudio.diary.core.database.MediaEntity
 import org.sjhstudio.diary.core.database.configured
 import org.sjhstudio.diary.core.datastore.BackupStore
+import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.model.RestoreState
 import org.sjhstudio.diary.core.platform.DeviceName
 import org.sjhstudio.diary.core.platform.FreeSpace
+import org.sjhstudio.diary.core.platform.SaveTarget
 import org.sjhstudio.diary.core.testing.FakeDrive
 import org.sjhstudio.diary.core.testing.FakeNetworkState
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
@@ -100,6 +102,20 @@ class BundleTest {
         assertEquals("둘째", read(zip, "b.txt"))
     }
 
+    /** 저장할 곳의 공간을 이 크기로 잼 */
+    @Test
+    fun the_size_is_known_before_writing() {
+        val path = dir / "photo"
+        fs.write(path) { writeUtf8("사진 내용") }
+        val items = listOf(BundleItem("README.txt", path), BundleItem("media/사진.jpg", path))
+        val zip = dir / "sized.zip"
+        val writer = BundleWriter(fs)
+
+        fs.sink(zip).buffer().use { writer.write(it, items) }
+
+        assertEquals(fs.metadata(zip).size, writer.size(items))
+    }
+
     private val photo = "사진 내용".encodeToByteArray()
     private val hash = photo.toByteString().sha256().hex()
     private var estimated = 0L
@@ -107,7 +123,7 @@ class BundleTest {
     private fun exporterA() = BundleExporter(
         phoneA, BackupStore(InMemoryDataStore(emptyPreferences())), DeviceName { "A" }, fs, dir / "a" / "media",
         dir / "a" / "backup",
-        BackupAppInfo("2.0.0", 37, "android"), { "README" }, { ManifestSettings() }
+        BackupAppInfo("2.0.0", 37, "android"), FreeSpace { Long.MAX_VALUE }, { "README" }, { ManifestSettings() }
     )
 
     private suspend fun exportFromA(): Path {
@@ -121,7 +137,7 @@ class BundleTest {
         val exporter = exporterA()
         estimated = exporter.estimate().bytes
         val zip = dir / "exported.zip"
-        exporter.write({ fs.sink(zip) })
+        exporter.write(fs.target(zip))
         return zip
     }
 
@@ -133,7 +149,18 @@ class BundleTest {
         dir / "b" / "backup"
     )
 
-    private fun fetcher() = PhotoFetcher(phoneB, FakeDrive(fs), fs, dir / "b" / "media", dir / "b" / "backup", io = EmptyCoroutineContext)
+    private fun fetcher() = PhotoFetcher(
+        phoneB,
+        FakeDrive(fs),
+        fs,
+        dir / "b" / "media",
+        dir / "b" / "backup",
+        thumbnailsBeside(
+            fs,
+            dir / "b" / "media"
+        ),
+        io = EmptyCoroutineContext
+    )
 
     @Test
     fun saving_a_file_remembers_what_left_this_phone() = runTest {
@@ -153,7 +180,7 @@ class BundleTest {
                 override fun close() = throw IOException("닫지 못함")
             }
 
-        assertFailsWith<IOException> { exporterA().write({ closeFails }) }
+        assertFailsWith<IOException> { exporterA().write(SaveTarget({ closeFails }, { true }, {})) }
 
         assertEquals(emptyList(), phoneA.backupDao().bases())
     }
@@ -174,7 +201,7 @@ class BundleTest {
         val prepared = planner().prepareBundle(zip)
         assertEquals(2, prepared.preview.entriesAdded)
         assertEquals(1, prepared.preview.photosToDownload)
-        MergeApplier(phoneB, { false }).apply(prepared.plan, "bundle")
+        MergeApplier(phoneB, fs, dir / "b" / "media").apply(prepared.plan, "bundle")
         val (fetched, broken) = fetcher().fetchFrom(zip)
 
         assertEquals(1 to 0, fetched to broken)
@@ -188,7 +215,7 @@ class BundleTest {
         fs.write(dir / "a" / "media" / "$hash.jpg") { writeUtf8("broken") }
         assertEquals(0, exporterA().estimate().photos)
         val zip = dir / "second.zip"
-        exporterA().write({ fs.sink(zip) })
+        exporterA().write(fs.target(zip))
         assertEquals(false, ManifestCodec.decode(read(zip, "manifest.json"))?.media?.single()?.inBackup)
         assertFalse(fs.openZip(zip).exists("/media/$hash.jpg".toPath()))
     }
@@ -202,10 +229,12 @@ class BundleTest {
             val prepared = planner().prepareBundle(zip)
             assertEquals(1, prepared.preview.photosToDownload)
             applier.apply(prepared.plan, "bundle")
-            applier.revive(prepared.manifest.media.filter { it.inBackup }.mapTo(HashSet()) { it.sha256 })
-            fetcher().fetchFrom(zip)
+            val inBackup = prepared.manifest.media.filter { it.inBackup }.mapTo(HashSet()) { it.sha256 }
+            applier.revive(inBackup)
+            fetcher().fetchFrom(zip, repairs = applier.damaged(inBackup))
             assertEquals(2, phoneB.entryDao().countAll())
             assertEquals(hash, fs.hashes(media / "$hash.jpg").sha256)
+            assertEquals(setOf(MediaStatus.NORMAL.id), phoneB.backupDao().allMedia().map { it.status }.toSet())
             when (round) {
                 0 -> fs.delete(media / "$hash.jpg")
                 1 -> fs.write(media / "$hash.jpg") { write(ByteArray(photo.size)) }
@@ -232,7 +261,7 @@ class BundleTest {
         }
 
         val prepared = planner().prepareBundle(zip)
-        MergeApplier(phoneB, { false }).apply(prepared.plan, "bundle")
+        MergeApplier(phoneB, fs, dir / "b" / "media").apply(prepared.plan, "bundle")
         val (fetched, broken) = fetcher().fetchFrom(zip)
 
         assertEquals(0 to 1, fetched to broken)
@@ -252,11 +281,11 @@ class BundleTest {
             )
         )
         val zip = dir / "new-moods.zip"
-        exporterA().write({ fs.sink(zip) })
+        exporterA().write(fs.target(zip))
         assertEquals(4, ManifestCodec.decode(read(zip, "manifest.json"))?.formatVersion)
 
         val prepared = planner().prepareBundle(zip)
-        MergeApplier(phoneB, { false }).apply(prepared.plan, "bundle")
+        MergeApplier(phoneB, fs, dir / "b" / "media").apply(prepared.plan, "bundle")
         assertEquals("calm", phoneB.entryDao().get("calm")?.mood)
     }
 
@@ -303,7 +332,15 @@ class BundleTest {
         val zip = exportFromA()
         val controller =
             controller(
-                PhotoFetcher(phoneB, FakeDrive(fs), jammed, dir / "b" / "media", dir / "b" / "backup", io = EmptyCoroutineContext),
+                PhotoFetcher(
+                    phoneB,
+                    FakeDrive(fs),
+                    jammed,
+                    dir / "b" / "media",
+                    dir / "b" / "backup",
+                    thumbnailsBeside(jammed, dir / "b" / "media"),
+                    io = EmptyCoroutineContext
+                ),
                 backgroundScope
             )
         assertIs<RestorePreparation.Ready>(controller.prepareFile(fs.source(zip)))
@@ -337,7 +374,7 @@ class BundleTest {
         assertIs<RestorePreparation.Ready>(controller.prepareFile(fs.source(zip)))
         assertTrue(fs.exists(incoming / "picked"))
 
-        controller.dismiss()
+        controller.discard()
 
         withContext(Dispatchers.Default) {
             withTimeout(5_000) {
@@ -369,7 +406,7 @@ class BundleTest {
             BundleExporter(
                 phoneA, BackupStore(InMemoryDataStore(emptyPreferences())), DeviceName { "A" }, fs, dir / "a" / "media",
                 dir / "a" / "backup",
-                BackupAppInfo("2.0.0", 37, "android"), { "README" }, { ManifestSettings() }
+                BackupAppInfo("2.0.0", 37, "android"), FreeSpace { Long.MAX_VALUE }, { "README" }, { ManifestSettings() }
             )
 
         val estimate = exporter.estimate()
@@ -386,7 +423,7 @@ class BundleTest {
         fs.delete(dir / "a" / "media" / "${lost.sha256}.${lost.ext}")
 
         val again = dir / "again.zip"
-        exporterA().write({ fs.sink(again) })
+        exporterA().write(fs.target(again))
 
         val manifest = checkNotNull(ManifestCodec.decode(read(again, "manifest.json")))
         assertEquals(before.media.size, manifest.media.size)
@@ -415,10 +452,49 @@ class BundleTest {
             listOf(EntryEntity("odd", "2026-10-31", "21:40:30", "<p>글</p>", "글", null, null, null, false, 1, 7, null, null, null, null))
         )
         val zip = dir / "odd.zip"
-        exporterA().write({ fs.sink(zip) })
+        exporterA().write(fs.target(zip))
 
         assertFailsWith<RestoreMismatch> { planner().prepareBundle(zip) }
 
         assertEquals(0, phoneB.backupDao().allEntries().size)
+    }
+
+    @Test
+    fun a_bundle_restores_every_name_of_a_shared_photo() = runTest {
+        exportFromA()
+        fs.write(dir / "a" / "media" / "$hash.jpeg") { write(photo) }
+        phoneA.mediaDao().insertAll(listOf(MediaEntity("n", "two", 0, "normal", "$hash.jpeg", hash, 1, 1, photo.size.toLong(), null, 1)))
+        val zip = dir / "aliases.zip"
+        exporterA().write(fs.target(zip))
+
+        val prepared = planner().prepareBundle(zip)
+        MergeApplier(phoneB, fs, dir / "b" / "media").apply(prepared.plan, "bundle")
+        fetcher().fetchFrom(zip)
+
+        assertTrue(phoneB.backupDao().pendingFiles().isEmpty())
+        for (ext in listOf("jpg", "jpeg")) {
+            assertEquals(hash, fs.hashes(dir / "b" / "media" / "$hash.$ext").sha256)
+        }
+    }
+
+    @Test
+    fun a_bundle_uses_the_intact_copy_when_another_name_is_damaged() = runTest {
+        exportFromA()
+        fs.write(dir / "a" / "media" / "$hash.jpeg") { writeUtf8("손상") }
+        phoneA.mediaDao().insertAll(listOf(MediaEntity("n", "two", 0, "normal", "$hash.jpeg", hash, 1, 1, photo.size.toLong(), null, 1)))
+        val zip = dir / "aliases.zip"
+        val estimate = exporterA().estimate()
+        exporterA().write(fs.target(zip))
+
+        assertEquals(1, estimate.photos)
+        val item = checkNotNull(ManifestCodec.decode(read(zip, "manifest.json"))).media.single()
+        assertTrue(item.inBackup)
+        assertEquals("jpg", item.ext)
+        val prepared = planner().prepareBundle(zip)
+        MergeApplier(phoneB, fs, dir / "b" / "media").apply(prepared.plan, "bundle")
+        fetcher().fetchFrom(zip)
+        for (ext in listOf("jpg", "jpeg")) {
+            assertEquals(hash, fs.hashes(dir / "b" / "media" / "$hash.$ext").sha256)
+        }
     }
 }

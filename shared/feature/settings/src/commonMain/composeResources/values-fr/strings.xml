@@ -28,7 +28,7 @@
     <string name="settings_version">Version de l’app</string>
     <string name="settings_version_update">Mettre à jour</string>
     <string name="settings_version_downloading">Téléchargement %1$d %</string>
-    <string name="settings_version_downloading_unknown">Téléchargement</string>
+    <string name="settings_downloading">Téléchargement</string>
     <string name="settings_version_restart">Redémarrer</string>
     <string name="settings_plus_badge">Plus actif</string>
     <string name="settings_feedback_subject">Avis sur 1 Day 1 Diary</string>
@@ -67,6 +67,8 @@
     <string name="reminder_time">Heure du rappel</string>
     <string name="reminder_save">Enregistrer</string>
     <string name="reminder_permission_title">Les notifications sont désactivées</string>
+    <string name="reminder_permission_title_writing">Le rappel quotidien est désactivé</string>
+    <string name="reminder_permission_title_streak">Le rappel de série est désactivé</string>
     <string name="reminder_permission_body">Autorisez les notifications dans les réglages de l’appareil pour les recevoir.</string>
     <string name="reminder_permission_allow">Autoriser</string>
     <string name="reminder_write">Rappel quotidien</string>
@@ -145,6 +147,7 @@
     <string name="migration_deferred_title">Vos entrées précédentes ne sont pas encore transférées</string>
     <string name="migration_deferred_body">Réessayez pour les ajouter. Les entrées écrites depuis sont conservées.</string>
     <string name="migration_deferred_failed">Le transfert a encore échoué. Nous réessaierons après la prochaine mise à jour de l’app.</string>
+    <string name="migration_deferred_no_space">Il vous faut %1$s de plus pour le transfert. Libérez de l’espace sur cet appareil et réessayez.</string>
     <string name="migration_deferred_retry">Réessayer</string>
     <string name="migration_deferred_running">Transfert en cours</string>
     <string name="settings_backup">Sauvegarde et restauration</string>
@@ -237,7 +240,9 @@
     <string name="clay_skin_4">Moyen</string>
     <string name="clay_skin_5">Moyen foncé</string>
     <string name="clay_skin_6">Foncé</string>
-    <string name="mood_theme_preview_body">Avec Plus, vos humeurs s’affichent dans ce thème.</string>
+    <string name="mood_theme_apply">Appliquer</string>
+    <string name="mood_theme_current">En cours d’utilisation</string>
+    <string name="mood_theme_preview_body">Ce thème est disponible avec Plus.</string>
     <string name="mood_theme_sticker_body">Ajoute un contour blanc et une ombre.</string>
     <string name="clay_look_value">%1$s · %2$s</string>
     <string name="settings_convenience">Fonctions pratiques</string>

@@ -15,6 +15,9 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
         static let rewarded = "ca-app-pub-3940256099942544/1712485313"
     }
 
+    /// 동의 정보를 새로 받은 상태
+    private enum ConsentUpdate { case none, asking, failed, done }
+
     /// 들고 있는 네이티브 광고 수의 끝. 메모리를 많이 써 오래된 것부터 치움
     private static let maxNatives = 5
     private static let nativeLifetime: TimeInterval = 60 * 60
@@ -45,8 +48,7 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
     private var activeObservers: [NSObjectProtocol] = []
     private var activeWaiters: [() -> Void] = []
     /// 광고 동의(UMP). 앱을 켤 때마다 한 번 새로 받음
-    private var consentUpdated = false
-    private var consentUpdating = false
+    private var consentUpdate = ConsentUpdate.none
     private var afterConsentUpdate: [() -> Void] = []
     /// 받아 둔 동의 창. 띄울 때는 Kotlin `ConsentFormGate`가 정함
     private var consentForm: ConsentForm?
@@ -109,17 +111,21 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
         }
     }
 
-    /// 앱을 켤 때마다 한 번 동의 정보를 새로 받은 뒤 [then]. 받지 못해도 지난번 답으로 이어 감
+    /// 앱을 켤 때마다 한 번 동의 정보를 새로 받은 뒤 [then]
+    /// 받지 못해도 지난번 답으로 이어 가고, 설정을 열 때 [refreshConsent]가 다시 받음
     private func whenConsentKnown(_ then: @escaping () -> Void) {
-        if consentUpdated { return then() }
+        if consentUpdate == .failed || consentUpdate == .done { return then() }
         afterConsentUpdate.append(then)
-        guard !consentUpdating else { return }
-        consentUpdating = true
-        ConsentInformation.shared.requestConsentInfoUpdate(with: consentParameters()) { [weak self] _ in
+        updateConsent()
+    }
+
+    private func updateConsent() {
+        guard consentUpdate != .asking, consentUpdate != .done else { return }
+        consentUpdate = .asking
+        ConsentInformation.shared.requestConsentInfoUpdate(with: consentParameters()) { [weak self] error in
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
-                consentUpdating = false
-                consentUpdated = true
+                consentUpdate = error == nil ? .done : .failed
                 notifyConsent()
                 let works = afterConsentUpdate
                 afterConsentUpdate = []
@@ -132,6 +138,10 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
 
     func afterConsentKnown(then: @escaping () -> Void) {
         onMain { [self] in whenConsentKnown(then) }
+    }
+
+    func refreshConsent() {
+        onMain { [self] in updateConsent() }
     }
 
     func prepareConsentForm(onReady: @escaping () -> Void, onFailed: @escaping () -> Void) {
@@ -542,7 +552,7 @@ private final class NativeAdPage: UIView {
     required init?(coder: NSCoder) { nil }
 }
 
-/// 오른쪽은 앱의 × 자리(48)만큼 비우고, 줄 광고는 아래 여백까지 광고 뷰에 포함한다.
+/// 오른쪽은 앱의 × 자리(48)만큼 비우고, 줄 광고는 아래 여백까지 광고 뷰에 포함
 /// 광고 뷰가 × 밑까지 오면 앱 콘텐츠가 광고를 덮음(AdMob 네이티브 정책)
 /// SDK가 광고 뷰 구석에 넣는 AdChoices가 모서리 곡선에 잘리지 않음(AdMob 정책: 잘 보여야 함)
 private final class NativeAdFrame: UIView {
@@ -570,7 +580,7 @@ private final class NativeAdFrame: UIView {
     required init?(coder: NSCoder) { nil }
 }
 
-/// Android와 같은 간격으로 배치한다. 카드는 안쪽 16, 줄 광고는 위아래 20이다.
+/// Android와 같은 간격. 카드는 안쪽 16, 줄 광고는 위아래 20
 /// 글자는 앱 글꼴과 글자 단계, 행동 버튼은 앱의 작은 연보라 버튼 모양
 private final class NativeAdCardView: NativeAdView {
     private enum Size {
@@ -587,18 +597,27 @@ private final class NativeAdCardView: NativeAdView {
         static let actionHeight: CGFloat = 32
         static let actionPadding: CGFloat = 12
         static let actionCorner: CGFloat = 8
+        // iOS 손쉬운 사용 크기의 첫 단계
+        static let stackedScale: Float = 1.4
     }
 
     init(ad: NativeAd, card: Bool, style: IosAdStyle) {
         super.init(frame: .zero)
+        let scale = CGFloat(style.fontScale)
 
         // bodyStrong 15/22 SemiBold. AdMob이 제목 앞부분을 자르지 말라고 해 두 줄까지 둠
-        let headline = Self.label(AdFont.make(style.semiBoldFont, 15, .semibold), lineHeight: 22, color: UIColor(argb: style.title))
+        let headline = Self.label(AdFont.make(style.semiBoldFont, 15 * scale, .semibold), lineHeight: 22 * scale, color: UIColor(argb: style.title))
         headline.numberOfLines = 2
-        headline.lineBreakMode = .byTruncatingTail
-        headline.text = ad.headline
+        // 줄 끝에 걸리는 긴 낱말은 음절에서 하이픈으로 끊음
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.hyphenationFactor = 1
+        paragraph.lineBreakMode = .byTruncatingTail
+        headline.attributedText = NSAttributedString(
+            string: ad.headline ?? "",
+            attributes: [.font: headline.font as Any, .foregroundColor: headline.textColor as Any, .paragraphStyle: paragraph]
+        )
         // caption 13/18. 일기 줄의 시각·날씨처럼 보조 글자
-        let mark = Self.label(AdFont.make(style.regularFont, 13, .regular), lineHeight: 18, color: UIColor(argb: style.body))
+        let mark = Self.label(AdFont.make(style.regularFont, 13 * scale, .regular), lineHeight: 18 * scale, color: UIColor(argb: style.body))
         mark.text = style.label
         let titles = UIStackView(arrangedSubviews: [headline, mark])
         titles.axis = .vertical
@@ -636,6 +655,8 @@ private final class NativeAdCardView: NativeAdView {
                 constraints += [
                     action.topAnchor.constraint(greaterThanOrEqualTo: titles.bottomAnchor, constant: Size.padding),
                     action.leadingAnchor.constraint(equalTo: column.leadingAnchor),
+                    // 큰 글자에서 버튼이 광고 영역 밖으로 나가면 AdMob 검사가 막음
+                    action.trailingAnchor.constraint(lessThanOrEqualTo: column.trailingAnchor),
                     action.bottomAnchor.constraint(equalTo: column.bottomAnchor)
                 ]
             } else {
@@ -649,6 +670,8 @@ private final class NativeAdCardView: NativeAdView {
             content = row
         } else {
             // 얇은 줄: 아이콘, 제목과 "광고", 행동 버튼을 세로 가운데로
+            // 큰 글자에서는 버튼을 제목 아래로 내림. 옆에 두면 제목이 한두 글자만 남음(Android와 같음)
+            let stacked = style.fontScale >= Size.stackedScale
             var items: [UIView] = []
             if let image = ad.icon?.image {
                 let icon = UIImageView(image: image)
@@ -664,9 +687,15 @@ private final class NativeAdCardView: NativeAdView {
                 items.append(icon)
             }
             items.append(titles)
-            titles.setContentHuggingPriority(.defaultLow, for: .horizontal)
-            titles.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-            if let action { items.append(action) }
+            // 남는 폭은 제목이 받고, 모자라면 제목이 먼저 줄어듦
+            headline.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            headline.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            if let action, stacked {
+                titles.addArrangedSubview(action)
+                titles.setCustomSpacing(Size.padding, after: mark)
+            } else if let action {
+                items.append(action)
+            }
             let row = UIStackView(arrangedSubviews: items)
             row.axis = .horizontal
             row.alignment = .center
@@ -693,8 +722,12 @@ private final class NativeAdCardView: NativeAdView {
     /// captionStrong 13/18 Medium, `accentText` 글자에 `selected` 면
     /// 눌림은 AdMob이 세야 해서 버튼 부품이 아니라 모양만 맞춘 뷰(구글 안내: 행동 뷰는 사용자 입력을 받지 않음)
     private static func actionButton(_ text: String, style: IosAdStyle) -> UIView {
-        let label = Self.label(AdFont.make(style.mediumFont, 13, .medium), lineHeight: 18, color: UIColor(argb: style.action))
+        let scale = CGFloat(style.fontScale)
+        let label = Self.label(AdFont.make(style.mediumFont, 13 * scale, .medium), lineHeight: 18 * scale, color: UIColor(argb: style.action))
         label.text = text
+        // 줄을 바꾸지 않고, 칸이 모자라면 줄임(Android와 같음)
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.7
         let box = UIView()
         box.backgroundColor = UIColor(argb: style.actionFill)
         box.layer.cornerRadius = Size.actionCorner
@@ -718,15 +751,11 @@ private final class NativeAdCardView: NativeAdView {
         return box
     }
 
-    /// 기기 글자 크기를 따름(Android sp와 같음). 줄 높이도 같은 비율로 늘림
     private static func label(_ font: UIFont, lineHeight: CGFloat, color: UIColor) -> UILabel {
         let label = UILabel()
-        let metrics = UIFontMetrics(forTextStyle: .body)
-        label.font = metrics.scaledFont(for: font)
-        label.adjustsFontForContentSizeCategory = true
+        label.font = font
         label.textColor = color
-        let height = metrics.scaledValue(for: lineHeight)
-        label.heightAnchor.constraint(greaterThanOrEqualToConstant: height).isActive = true
+        label.heightAnchor.constraint(greaterThanOrEqualToConstant: lineHeight).isActive = true
         return label
     }
 }

@@ -13,6 +13,35 @@ class DeviceTestCase: XCTestCase {
         continueAfterFailure = true
     }
 
+    /** 기기 모드가 먼저 바뀌므로 앱 배경이 바뀐 뒤에만 다음 화면으로 이동 */
+    func launch(appearance: XCUIDevice.Appearance) {
+        let original = XCUIDevice.shared.appearance
+        addTeardownBlock { XCUIDevice.shared.appearance = original }
+        app.launch()
+        XCUIDevice.shared.appearance = appearance
+        let previous = continueAfterFailure
+        continueAfterFailure = false
+        defer { continueAfterFailure = previous }
+        let rendered = NSPredicate { [self] _, _ in
+            headerMatches(appearance)
+        }
+        let check = XCTNSPredicateExpectation(predicate: rendered, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [check], timeout: 12), .completed, "앱의 화면 모드를 확인할 수 없음")
+    }
+
+    /** 사진과 광고가 없는 상단의 밝기. 모드 전환 중 회색 화면은 제외 */
+    private func headerMatches(_ appearance: XCUIDevice.Appearance) -> Bool {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage,
+              let header = image.cropping(to: CGRect(x: 0, y: 0, width: image.width, height: image.height / 10)),
+              let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        else { return false }
+        context.interpolationQuality = .high
+        context.draw(header, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        guard let level = context.data?.load(as: UInt8.self) else { return false }
+        return appearance == .dark ? level < 85 : level > 170
+    }
+
     func element(_ label: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
@@ -34,6 +63,23 @@ class DeviceTestCase: XCTestCase {
     func tapIfExists(_ label: String, timeout: TimeInterval = 2) {
         let target = element(label)
         if target.waitForExistence(timeout: timeout) { target.tap() }
+    }
+
+    func selectMoodTheme(_ title: String, apply: String, current: String, close: String) {
+        let previous = continueAfterFailure
+        continueAfterFailure = false
+        defer { continueAfterFailure = previous }
+        tap(title)
+        let button = element(apply)
+        if button.waitForExistence(timeout: 5) {
+            button.tap()
+            XCTAssertTrue(button.waitForNonExistence(timeout: 5))
+            // 목록에서 같은 테마를 다시 열어 저장 결과까지 확인
+            tap(title)
+        }
+        XCTAssertTrue(element(current).waitForExistence(timeout: 5), "기분 테마 적용 확인 실패: \(title)")
+        tap(close)
+        XCTAssertTrue(element(current).waitForNonExistence(timeout: 5))
     }
 
     func shot(_ name: String) {
@@ -68,6 +114,15 @@ class DeviceTestCase: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)),
                    withVelocity: .default, thenHoldForDuration: 0.3)
+    }
+
+    /** 홈에서 받은 배지를 처음 소개하는 안내 */
+    func closeBadgeIntroIfShown() {
+        let intro = element("배지 보러 가기")
+        guard intro.waitForExistence(timeout: 5) else { return }
+        shot("badge-intro")
+        tap("닫기")
+        XCTAssertTrue(intro.waitForNonExistence(timeout: 5))
     }
 
     /** 저장한 일기로 새 배지를 받으면 상세 위에 뜨는 축하 창 */

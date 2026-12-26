@@ -55,6 +55,7 @@ import org.sjhstudio.diary.feature.settings.resources.settings_ad_privacy
 import org.sjhstudio.diary.feature.settings.resources.settings_backup
 import org.sjhstudio.diary.feature.settings.resources.settings_convenience
 import org.sjhstudio.diary.feature.settings.resources.settings_dev_mode
+import org.sjhstudio.diary.feature.settings.resources.settings_downloading
 import org.sjhstudio.diary.feature.settings.resources.settings_export
 import org.sjhstudio.diary.feature.settings.resources.settings_feedback
 import org.sjhstudio.diary.feature.settings.resources.settings_font
@@ -84,7 +85,6 @@ import org.sjhstudio.diary.feature.settings.resources.settings_trash
 import org.sjhstudio.diary.feature.settings.resources.settings_trash_count
 import org.sjhstudio.diary.feature.settings.resources.settings_version
 import org.sjhstudio.diary.feature.settings.resources.settings_version_downloading
-import org.sjhstudio.diary.feature.settings.resources.settings_version_downloading_unknown
 import org.sjhstudio.diary.feature.settings.resources.settings_version_restart
 import org.sjhstudio.diary.feature.settings.resources.settings_version_update
 import org.sjhstudio.diary.feature.settings.resources.theme_row_value
@@ -263,25 +263,25 @@ fun SettingsScreen(
                 value = if (state.loaded) listValue(state.settings.list) else null
             )
             DiarySettingsHeader(stringResource(Res.string.settings_group_notification_security), gapAbove = true)
-            // 연속 알림만 켜 두면 시각을 고르지 않아 값을 비움
             val reminderValue =
-                when {
-                    state.reminderBlocked == true -> stringResource(Res.string.reminder_value_blocked)
-
-                    state.settings.reminderEnabled -> {
+                when (state.reminder) {
+                    ReminderRow.WRITING -> {
                         val minute = state.settings.reminderMinuteOfDay
                         rememberDiaryDateFormat().time(LocalTime(minute / 60, minute % 60))
                     }
 
-                    state.settings.streakReminderEnabled -> null
+                    ReminderRow.BLOCKED -> stringResource(Res.string.reminder_value_blocked)
 
-                    else -> stringResource(Res.string.reminder_value_off)
+                    ReminderRow.OFF -> stringResource(Res.string.reminder_value_off)
+
+                    // 연속 알림만 오면 시각을 고르지 않아 값을 비움
+                    ReminderRow.STREAK_ONLY, null -> null
                 }
             DiarySettingsRow(
                 stringResource(Res.string.settings_reminder),
                 onClick = onReminder,
                 selected = selected == SettingsPane.REMINDER,
-                value = reminderValue?.takeIf { state.loaded && state.reminderBlocked != null }
+                value = reminderValue
             )
             DiarySettingsRow(
                 stringResource(Res.string.settings_lock),
@@ -350,4 +350,4 @@ private fun UpdateNotice.actionLabel(): String = stringResource(
 @Composable
 private fun UpdateNotice.Downloading.progressLabel(): String =
     percent()?.let { stringResource(Res.string.settings_version_downloading, it) }
-        ?: stringResource(Res.string.settings_version_downloading_unknown)
+        ?: stringResource(Res.string.settings_downloading)

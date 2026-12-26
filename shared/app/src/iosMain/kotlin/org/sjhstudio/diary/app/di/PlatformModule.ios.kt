@@ -84,8 +84,8 @@ internal actual val platformModule: Module =
         single<StartupWork> { StartupWork { get<IosBilling>() } }
         single<PlanRepository> { get<IosBilling>().plans }
         single<PurchaseRepository> { get<IosBilling>().purchases }
-        // 날마다 되풀이하는 달력 알림 하나
         single<TelemetrySink> { IosTelemetry.sink }
+        // 다가오는 알림을 날짜마다 하나씩 예약
         single<ReminderScheduler> { IosReminderScheduler() }
         single<StreakReminderScheduler> { IosStreakReminderScheduler() }
         single<NotificationPermission> { IosNotificationPermission() }
@@ -101,7 +101,7 @@ internal actual val platformModule: Module =
         single<BackupScheduler> { NoBackupScheduler }
         single<BackupNotifier> { IosBackupNotifier() }
         single<PdfRenderer> { IosPdfRenderer() }
-        single<ExportSaver> { DocumentsExportSaver() }
+        single<ExportSaver> { DocumentsExportSaver(get()) }
         single<FreeSpace> { IosFreeSpace() }
         // iOS에는 레거시 사진 경로가 없어 예전 백업의 사진은 찾을 수 없는 사진으로 남음
         single { LegacyPhotoCopier { _, _, _ -> null } }

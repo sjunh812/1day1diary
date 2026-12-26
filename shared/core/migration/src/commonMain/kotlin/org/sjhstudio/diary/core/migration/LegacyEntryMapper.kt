@@ -112,14 +112,8 @@ class LegacyEntryMapper(private val migratedOn: LocalDate, private val timeZone:
          */
         internal fun looseLegacyDate(text: String): LocalDate? {
             val m = LOOSE.find(text) ?: return null
-            val groups = m.groupValues.iterator()
-            groups.next()
-            val y = groups.next()
-            val mo = groups.next()
-            val d = groups.next()
-            val h = groups.next()
-            val mi = groups.next()
-            val s = groups.next()
+            val (y, mo, d) = m.destructured
+            val (h, mi, s) = m.groupValues.takeLast(TIME_PARTS)
             return runCatching {
                 val base = LocalDate(y.toInt(), 1, 1).plus(DatePeriod(months = mo.toInt() - 1, days = d.toInt() - 1))
                 val seconds = h.toLong() * 3600 + mi.toLong() * 60 + s.toLong()
@@ -132,6 +126,7 @@ class LegacyEntryMapper(private val migratedOn: LocalDate, private val timeZone:
         private const val DATE_LENGTH = 10
         private const val TIME_START = DATE_LENGTH + 1
         private const val TIME_LENGTH = 5
+        private const val TIME_PARTS = 3
         private val DATE = Regex("""\d{4}-\d{2}-\d{2}""")
         private val TIME = Regex("""\d{2}:\d{2}""")
         private val LOOSE = Regex("""^(\d{1,4})-(\d{1,2})-(\d{1,2}) (\d{1,4}):(\d{1,4}):(\d{1,6})""")

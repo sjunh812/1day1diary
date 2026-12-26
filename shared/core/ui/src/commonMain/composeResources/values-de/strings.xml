@@ -17,12 +17,13 @@
     <string name="mood_annoyed">Genervt</string>
     <string name="weather_sunny">Sonnig</string>
     <string name="weather_partly_cloudy">Leicht bewölkt</string>
-    <string name="weather_mostly_cloudy">Überwiegend bewölkt</string>
+    <string name="weather_mostly_cloudy">Stark bewölkt</string>
     <string name="weather_cloudy">Bedeckt</string>
     <string name="weather_rain">Regen</string>
     <string name="weather_sleet">Schneeregen</string>
     <string name="weather_snow">Schnee</string>
     <string name="entry_kept_both">Zwei Versionen</string>
+    <string name="entry_favorite">Favorit</string>
     <string name="tip_close">Schließen</string>
     <string name="checklist_check">%1$s abhaken</string>
     <string name="checklist_uncheck">Haken bei %1$s entfernen</string>

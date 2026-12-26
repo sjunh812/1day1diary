@@ -9,12 +9,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -42,12 +46,14 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryChip
 import org.sjhstudio.diary.core.designsystem.component.DiaryStillPage
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
 import org.sjhstudio.diary.core.designsystem.component.diaryTouchOutset
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShareBackground
@@ -117,7 +123,10 @@ internal fun StreakShareScreen(
     val gutter = LocalScreenGutter.current
     DiaryStillPage {
         Column(
-            Modifier.fillMaxSize().systemBarsPadding(),
+            // 아래쪽은 버튼 자리가 비움
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             DiaryTopBar(title = stringResource(Res.string.streak_share_title), onBack = onBack)
@@ -155,36 +164,41 @@ internal fun StreakShareScreen(
                         OptionGroup(stringResource(Res.string.streak_share_ratio)) {
                             Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
                                 ShareRatio.entries.forEach { ratio ->
-                                    DiaryChip(stringResource(ratio.label()), selected = ratio == state.ratio, onClick = {
-                                        onRatio(ratio)
-                                    }, role = Role.RadioButton)
+                                    DiaryChip(
+                                        stringResource(ratio.label()),
+                                        selected = ratio == state.ratio,
+                                        onClick = { onRatio(ratio) },
+                                        role = Role.RadioButton,
+                                        fitVisible = true
+                                    )
                                 }
                             }
                         }
                     }
                 }
             )
-            DiaryButton(
-                stringResource(Res.string.streak_share_button),
-                onShare,
-                Modifier
-                    .widthIn(max = DiaryWriteSize.settingsMax)
-                    .fillMaxWidth()
-                    .padding(start = gutter, end = gutter, top = DiarySpacing.x8, bottom = DiarySpacing.x6),
-                size = DiaryButtonSize.XLarge,
-                enabled = state.anniversary != null,
-                loading = busy
-            )
+            DiaryActionBar(Modifier.widthIn(max = DiaryWriteSize.settingsMax).padding(top = DiarySpacing.x5)) {
+                DiaryButton(
+                    stringResource(Res.string.streak_share_button),
+                    onShare,
+                    Modifier.fillMaxWidth(),
+                    size = DiaryButtonSize.XLarge,
+                    enabled = state.anniversary != null,
+                    loading = busy
+                )
+            }
         }
     }
 }
 
 /**
  * 미리보기는 남는 높이를 채우되 [DiaryStreakSize.sharePreviewMin]보다 작아지지 않음
- * 가로 폰처럼 모자라면 고르기와 함께 스크롤
+ * 가로 폰과 큰 글자처럼 모자라면 고르기와 함께 스크롤하고 아래 끝을 흐림
  */
 @Composable
 private fun PreviewAndOptions(preview: @Composable () -> Unit, options: @Composable () -> Unit, modifier: Modifier = Modifier) {
+    val scroll = rememberScrollState()
+    val canvas = DiaryTheme.colors.canvas
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val viewport = constraints.maxHeight
         Layout(
@@ -192,7 +206,7 @@ private fun PreviewAndOptions(preview: @Composable () -> Unit, options: @Composa
                 Box { preview() }
                 Box(contentAlignment = Alignment.Center) { options() }
             },
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            modifier = Modifier.fillMaxWidth().diaryScrollFade(scroll, canvas).verticalScroll(scroll)
         ) { measurables, outer ->
             val width = outer.maxWidth
             val optionsPlaced = measurables[1].measure(Constraints(minWidth = width, maxWidth = width))
@@ -227,19 +241,18 @@ private fun Swatch(background: DiaryShareBackground, selected: Boolean, onClick:
     val colors = DiaryTheme.colors
     val name = stringResource(background.label())
     val interaction = remember { MutableInteractionSource() }
-    val outset = (DiarySpacing.minTouchTarget - DiaryStreakSize.shareSwatch) / 2
-    val accent = colors.accent
+    val ring = colors.accentIcon
     Box(
         Modifier
-            .diaryTouchOutset(horizontal = outset, vertical = outset)
+            .diaryTouchOutset(horizontal = TOUCH_OUTSET, vertical = TOUCH_OUTSET)
             .selectable(selected, interactionSource = interaction, indication = null, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = name }
-            .padding(outset)
+            .padding(TOUCH_OUTSET)
     ) {
         Box(
             Modifier
                 .size(DiaryStreakSize.shareSwatch)
-                .then(if (selected) Modifier.drawBehind { drawRing(accent) } else Modifier)
+                .then(if (selected) Modifier.drawBehind { drawRing(ring) } else Modifier)
                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
                 .clip(DiaryShapes.full)
                 .background(background.background)
@@ -247,6 +260,9 @@ private fun Swatch(background: DiaryShareBackground, selected: Boolean, onClick:
         )
     }
 }
+
+/** 견본은 보이는 원이 32. 누르는 곳만 사방으로 넓혀 48 */
+private val TOUCH_OUTSET = (DiarySpacing.minTouchTarget - DiaryStreakSize.shareSwatch) / 2
 
 /** 원에서 2 띄운 고리. 자리를 차지하지 않고 바깥으로 그림 */
 private fun DrawScope.drawRing(color: Color) {

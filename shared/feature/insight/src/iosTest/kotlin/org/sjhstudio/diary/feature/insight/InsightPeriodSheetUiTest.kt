@@ -51,7 +51,7 @@ class InsightPeriodSheetUiTest {
                 title = when (start) {
                     is StatsPeriod.Month -> dates.year(today)
                     is StatsPeriod.Year -> stringResource(Res.string.insight_year_sheet_title)
-                    is StatsPeriod.Week -> dates.yearMonth(today).replace('\u00a0', ' ')
+                    is StatsPeriod.Week -> dates.yearMonthCompact(today)
                     StatsPeriod.All -> error("전체에는 기간 선택 시트가 없음")
                 }
                 target = cell(dates)
@@ -76,7 +76,7 @@ class InsightPeriodSheetUiTest {
             onNode(hasText(name, substring = true).and(hasClickAction())).performClick()
             waitForIdle()
             onNode(hasText(title)).assertExists()
-            onNode(hasText(target).and(hasClickAction()).and(isEnabled())).performClick()
+            onNode(hasText(target).or(hasContentDescription(target)).and(hasClickAction()).and(isEnabled())).performClick()
             waitForIdle()
             onNode(hasText(title)).assertDoesNotExist()
         }
@@ -105,7 +105,7 @@ class InsightPeriodSheetUiTest {
             StatsPeriod.Week(LocalDate(2026, 11, 1)),
             pick(StatsPeriod.Week(LocalDate(2026, 11, 8)), {
                 it.dateRange(LocalDate(2026, 11, 8), LocalDate(2026, 11, 14), withYear = false)
-            }) { "4" }
+            }) { it.dayWithWeekday(LocalDate(2026, 11, 4)) }
         )
     }
 

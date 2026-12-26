@@ -83,7 +83,7 @@
     <string name="badge_passport_name">入国スタンプ</string>
     <string name="badge_passport_condition">別の国で現在地を入れた日記</string>
     <string name="badge_drive_linked_name">ドライブ接続</string>
-    <string name="badge_drive_linked_condition">バックアップ用にGoogleドライブに接続</string>
+    <string name="badge_drive_linked_condition">バックアップ用にGoogle ドライブに接続</string>
     <string name="badge_first_backup_name">初バックアップ</string>
     <string name="badge_first_backup_condition">ドライブかファイルで初めてのバックアップ</string>
     <string name="badge_auto_backup_name">自動バックアップ</string>

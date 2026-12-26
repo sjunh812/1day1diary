@@ -99,9 +99,6 @@ interface EntryDao :
     @Query("SELECT * FROM entry WHERE id = :id AND deleted_at IS NULL")
     fun observeVisible(id: String): Flow<EntryEntity?>
 
-    @Query("UPDATE entry SET is_favorite = :favorite, updated_at = :now WHERE id = :id")
-    suspend fun setFavorite(id: String, favorite: Boolean, now: Long)
-
     /** 저장된 값을 뒤집음. 화면 값을 읽어 반대로 쓰면 빠르게 두 번 누를 때 두 번째가 묻힘 */
     @Query("UPDATE entry SET is_favorite = NOT is_favorite, updated_at = :now WHERE id = :id")
     suspend fun toggleFavorite(id: String, now: Long)
@@ -213,13 +210,13 @@ interface TimelineQueries {
 
     /**
      * 찾기
-     * [like]는 이스케이프한 `%글자%`이고 빈 글자면 조건에서 빠짐
+     * [glob]은 대소문자를 함께 적은 `*글자*`이고 빈 글자면 조건에서 빠짐. `LIKE`는 영어만 대소문자를 같게 봄
      * 목록 조건은 빈 목록이 `IN ()`이 되지 않게 [anyMood], [anyWeather]로 끔
      * 찾은 글자가 뒤에 있어도 미리보기에 보여야 해서 `plain_text`는 다 읽음
      */
     @Query(
         "SELECT id, date, time, plain_text, mood, weather, place_name, is_favorite FROM entry WHERE deleted_at IS NULL " +
-            "AND (:like = '' OR plain_text LIKE :like ESCAPE '\\' OR place_name LIKE :like ESCAPE '\\') " +
+            "AND (:glob = '' OR plain_text GLOB :glob OR place_name GLOB :glob) " +
             "AND (:anyMood OR mood IN (:moods)) " +
             "AND (:anyWeather OR weather IN (:weathers)) " +
             "AND (:favoritesOnly = 0 OR is_favorite = 1) " +
@@ -228,7 +225,7 @@ interface TimelineQueries {
             "ORDER BY date DESC, time DESC, created_at DESC"
     )
     fun search(
-        like: String,
+        glob: String,
         anyMood: Boolean,
         moods: List<String>,
         anyWeather: Boolean,
@@ -379,10 +376,16 @@ interface LegacyEntryQueries {
      * 지운 일기까지 읽어 휴지통으로 보낸 일기가 다시 들어오지 않게 함
      */
     @Query(
-        "SELECT legacy_id AS legacyId, legacy_create_date AS legacyCreateDate, plain_text AS plainText FROM entry " +
-            "WHERE legacy_id IS NOT NULL OR legacy_create_date IS NOT NULL"
+        "SELECT id, date, time, legacy_id AS legacyId, legacy_create_date AS legacyCreateDate, plain_text AS plainText, " +
+            "updated_at AS updatedAt FROM entry"
     )
     suspend fun legacyRows(): List<LegacyEntryRow>
+
+    @Query("UPDATE entry SET updated_at = CASE WHEN updated_at = :now THEN :now + 1 ELSE :now END WHERE id = :id")
+    suspend fun markPhotosMerged(id: String, now: Long)
+
+    @Query("UPDATE entry SET legacy_create_date = :original WHERE id = :id AND legacy_create_date IS NULL")
+    suspend fun rememberOriginalTime(id: String, original: String)
 
     /**
      * 옛 번호만 비움
@@ -403,4 +406,12 @@ interface LegacyEntryQueries {
 data class EntryTextRow(val id: String, val text: String)
 
 /** 옛 일기를 옮겼는지 보는 데 쓰는 값 */
-data class LegacyEntryRow(val legacyId: Int?, val legacyCreateDate: String?, val plainText: String)
+data class LegacyEntryRow(
+    val id: String,
+    val date: String,
+    val time: String,
+    val legacyId: Int?,
+    val legacyCreateDate: String?,
+    val plainText: String,
+    val updatedAt: Long
+)

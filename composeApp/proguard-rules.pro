@@ -2,3 +2,6 @@
 
 # Play 리뷰 ktx가 컴파일 때만 쓰는 주석을 가리킴. 실행에는 없어도 됨(R8 missing_rules)
 -dontwarn com.google.android.gms.common.annotation.NoNullnessRewrite
+
+# 잡은 예외를 보고할 때 종류 이름만 남김(`FirebaseTelemetrySink`). 이름이 바뀌면 무슨 실패인지 알 수 없음
+-keepnames class * extends java.lang.Throwable

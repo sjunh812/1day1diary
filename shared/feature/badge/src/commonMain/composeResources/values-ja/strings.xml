@@ -5,6 +5,10 @@
     <string name="badges_heading_all">%1$d個すべて集めました</string>
     <plurals name="badges_fresh_count"><item quantity="other">新しく獲得したバッジが%1$d個あります。</item></plurals>
     <string name="badges_fresh_badge">新しく獲得</string>
+    <string name="badges_nearby_title">もうすぐ獲得できるバッジ</string>
+    <plurals name="badges_nearby_count"><item quantity="other">あと少しで獲得できるバッジが%1$d個あります</item></plurals>
+    <plurals name="badges_nearby_entries"><item quantity="other">あと%1$d件</item></plurals>
+    <plurals name="badges_nearby_places"><item quantity="other">あと%1$dか所</item></plurals>
     <string name="badges_group_steady">コツコツ</string>
     <string name="badges_group_moment">特別な瞬間</string>
     <string name="badges_group_time_weather">時間と天気</string>
@@ -29,7 +33,7 @@
     <string name="badge_hint">ヒント：%1$s</string>
     <string name="badge_collect_together">一緒に集めたいバッジ</string>
     <string name="badge_related_hidden">ほかの隠れバッジ</string>
-    <string name="badge_share">共有する</string>
+    <string name="badge_share">共有</string>
     <string name="badge_flip">裏返す</string>
     <string name="badge_last_year">去年の今日の日記</string>
     <string name="badges_chip_label">集めたバッジ</string>
@@ -42,7 +46,7 @@
     <string name="badge_receive_confirm">OK</string>
     <string name="badge_receive_go">バッジを見る</string>
     <string name="badge_receive_one_go">バッジを見る</string>
-    <string name="badge_share_title">共有する</string>
+    <string name="badge_share_title">共有</string>
     <string name="badge_share_card">カード</string>
     <string name="badge_share_sticker">ステッカー</string>
     <string name="badge_share_sticker_note">背景が透明なので、写真の上に貼れます。</string>

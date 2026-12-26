@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import org.sjhstudio.diary.core.data.diary.MediaRepository
 import org.sjhstudio.diary.core.data.diary.TrashRepository
+import org.sjhstudio.diary.core.data.photo.TemporaryFiles
 import org.sjhstudio.diary.core.model.TrashedEntry
 import org.sjhstudio.diary.core.testing.TestClock
 
@@ -36,25 +37,27 @@ class DiaryCleanupTest {
             }
         }
 
+    private val temporary = TemporaryFiles { calls += "temporary" }
+
     @Test
     fun purges_before_cleaning_files() = runTest {
-        DiaryCleanup(trash(), media, TestClock(Instant.fromEpochSeconds(0))).run()
+        DiaryCleanup(trash(), media, temporary, TestClock(Instant.fromEpochSeconds(0))).run()
 
-        assertEquals(listOf("purge", "clean"), calls)
+        assertEquals(listOf("purge", "clean", "temporary"), calls)
     }
 
     /** 미뤄 둔 이전의 사진 사본은 일기 줄이 없어 쓰지 않는 파일처럼 보임. 휴지통만 비움(헌법 I) */
     @Test
     fun photo_files_stay_while_old_entries_are_waiting_to_move() = runTest {
-        DiaryCleanup(trash(), media, TestClock(Instant.fromEpochSeconds(0)), keepPhotos = { true }).run()
+        DiaryCleanup(trash(), media, temporary, TestClock(Instant.fromEpochSeconds(0)), keepPhotos = { true }).run()
 
-        assertEquals(listOf("purge"), calls)
+        assertEquals(listOf("purge", "temporary"), calls)
     }
 
     @Test
     fun failure_does_not_reach_the_app() = runTest {
-        DiaryCleanup(trash(failing = true), media, TestClock(Instant.fromEpochSeconds(0))).run()
+        DiaryCleanup(trash(failing = true), media, temporary, TestClock(Instant.fromEpochSeconds(0))).run()
 
-        assertEquals(listOf("purge"), calls)
+        assertEquals(listOf("purge", "temporary"), calls)
     }
 }

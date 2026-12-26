@@ -25,6 +25,7 @@ import org.sjhstudio.diary.core.export.ExportText
 import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
+import org.sjhstudio.diary.core.model.takeWhole
 import org.sjhstudio.diary.core.ui.rememberThumbnailPainter
 import org.sjhstudio.diary.core.ui.richAnnotated
 import org.sjhstudio.diary.feature.export.resources.Res
@@ -65,7 +66,7 @@ internal fun rememberPreviewContent(
     return remember(entries, text, title, subtitle, painters, paper) {
         val stacked = entries.size > 1
         fun blocks(entry: ExportPreviewEntry, styled: Boolean): List<DiaryPageBlock> {
-            val body = entry.body.text.take(PREVIEW_CHARS)
+            val body = entry.body.text.takeWhole(PREVIEW_CHARS)
             val paragraph = if (styled) {
                 val spans = entry.body.spans.mapNotNull {
                     it.copy(end = minOf(it.end, body.length)).takeIf { span -> span.end > span.start }
@@ -97,7 +98,7 @@ internal fun rememberPreviewContent(
             page(styled = false),
             page(styled = true),
             entries.map { it.entry.mood },
-            entries.joinToString(ENTRY_GAP) { text.plain(it.entry).take(PREVIEW_CHARS) }
+            entries.joinToString(ENTRY_GAP) { text.plain(it.entry).takeWhole(PREVIEW_CHARS) }
         )
     }
 }
@@ -213,8 +214,8 @@ private fun sampleEntry(date: LocalDate, time: LocalTime, mood: Mood, weather: W
     updatedAt = Instant.fromEpochMilliseconds(0)
 )
 
-// 120dp 쪽에 들어가는 글보다 넉넉히. 긴 일기를 통째로 줄 나누지 않게
-private const val PREVIEW_CHARS = 400
+// 견본 쪽에는 한글 1,000자, 영어 1,500자쯤 들어감. 자른 자리가 보이지 않을 만큼만 넉넉히
+private const val PREVIEW_CHARS = 2_000
 
 // 기본 PDF·텍스트 파일과 같은 체크 표시
 private const val DONE = "✓"

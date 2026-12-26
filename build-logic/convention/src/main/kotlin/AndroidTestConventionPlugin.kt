@@ -7,6 +7,7 @@ import org.sjhstudio.diary.buildlogic.int
 import org.sjhstudio.diary.buildlogic.javaVersion
 import org.sjhstudio.diary.buildlogic.jvmTarget
 import org.sjhstudio.diary.buildlogic.libs
+import org.sjhstudio.diary.buildlogic.useCatalog
 
 // 다른 모듈의 APK를 띄워 재는 테스트 모듈(:benchmarks)용
 class AndroidTestConventionPlugin : Plugin<Project> {
@@ -14,7 +15,7 @@ class AndroidTestConventionPlugin : Plugin<Project> {
         pluginManager.apply("com.android.test")
 
         extensions.configure<TestExtension> {
-            compileSdk = libs.int("androidCompileSdk")
+            compileSdk { useCatalog(libs) }
 
             defaultConfig {
                 // Baseline Profile은 안드로이드 9부터 만들 수 있음

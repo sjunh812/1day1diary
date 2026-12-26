@@ -9,7 +9,7 @@ import org.sjhstudio.diary.core.data.PlanRepository
 import org.sjhstudio.diary.core.model.PhotoLimit
 import org.sjhstudio.diary.core.ui.launchSafely
 
-/** 요금제 확인이 끝나면 사진이나 체크리스트 선택을 이어 간다. */
+/** 요금제 확인이 끝나면 사진이나 체크리스트 선택을 이어 감 */
 internal class WritePicks(
     private val scope: CoroutineScope,
     private val state: MutableStateFlow<WriteUiState>,

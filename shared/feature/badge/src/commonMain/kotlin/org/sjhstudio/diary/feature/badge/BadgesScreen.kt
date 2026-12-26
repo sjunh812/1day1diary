@@ -1,7 +1,6 @@
 package org.sjhstudio.diary.feature.badge
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -12,9 +11,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -24,8 +23,12 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -38,7 +41,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlin.math.sqrt
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -48,6 +50,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryPageContentPadding
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
@@ -55,6 +58,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.badge.BadgeBook
@@ -107,6 +111,9 @@ fun BadgesRoute(
 ) {
     val viewModel = koinViewModel<BadgesViewModel>()
     val book by viewModel.book.collectAsStateWithLifecycle()
+    // 모음을 보는 동안 들어온 새 배지도 바로 본 것으로
+    val hasNews = book?.hasNews == true
+    LaunchedEffect(hasNews) { if (hasNews) viewModel.opened() }
     BadgesScreen(book, onBack, onOpen, modifier, adSlot, endAdSlot, initialBadge)
 }
 
@@ -139,17 +146,25 @@ private fun BadgeGrid(
     // 칸마다 만들지 않게 격자에서 한 번
     val formats = CellFormats(rememberDiaryDateFormat(), rememberDiaryCountFormat())
     val groups = remember(book.badges) { book.badges.groupBy { it.badge.group } }
+    val nearby = remember(book.badges) { book.nearby }
+    var showNearby by rememberSaveable { mutableStateOf(false) }
     val start = remember(groups, initialBadge) { badgeGridStart(groups, initialBadge) }
     val grid = rememberLazyGridState(initialFirstVisibleItemIndex = start)
     DiaryPageEdge(grid)
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyVerticalGrid(
             state = grid,
             columns = GridCells.Adaptive(DiaryBadgeSize.gridCellMin * LocalDensity.current.fontScale.coerceIn(1f, MAX_CELL_SCALE)),
-            modifier = Modifier.fillMaxSize(),
+            // 칸이 끝없이 늘면 태블릿에서 여덟 개뿐인 묶음이 왼쪽에 몰림
+            modifier = Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxSize(),
             contentPadding = diaryPageContentPadding(top, horizontal = gutter, bottom = DiarySpacing.x6)
         ) {
-            item(key = "heading", span = { GridItemSpan(maxLineSpan) }, contentType = "heading") { Heading(book) }
+            item(key = "heading", span = { GridItemSpan(maxLineSpan) }, contentType = "heading") {
+                Column {
+                    Heading(book)
+                    if (nearby.isNotEmpty()) NearbyBadgeCard(nearby) { showNearby = true }
+                }
+            }
             BadgeGroup.entries.forEachIndexed { index, group ->
                 // 숨은 배지까지 내려야 보이지 않게 계절 다음에 둠. 광고가 없으면 여백도 없게 묶음 제목과 한 칸
                 val adAbove = BadgeGroup.entries.getOrNull(index - 1) == BadgeGroup.SEASON
@@ -166,6 +181,9 @@ private fun BadgeGrid(
             }
         }
     }
+    if (showNearby) {
+        NearbyBadgeSheet(nearby, onDismiss = { showNearby = false }, onOpen = onOpen)
+    }
 }
 
 @Composable
@@ -175,7 +193,7 @@ private fun Heading(book: BadgeBook) {
     val total = book.badges.size
     val earned = book.earnedCount
     Column(Modifier.padding(top = DiarySpacing.x2), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)) {
-        PhraseText(
+        PhraseTitle(
             if (earned == total) {
                 stringResource(Res.string.badges_heading_all, total)
             } else {
@@ -198,7 +216,7 @@ internal fun badgeGridStart(groups: Map<BadgeGroup, List<BadgeView>>, target: Ba
     val offset = groups[target.group].orEmpty().indexOfFirst { it.badge == target }
     var index = 1 // 목록 제목
     for (group in BadgeGroup.entries) {
-        index++ // 묶음 제목과 광고는 한 칸을 쓴다.
+        index++ // 묶음 제목과 광고가 같은 칸
         if (group == target.group) break
         index += groups[group].orEmpty().size
     }
@@ -239,7 +257,7 @@ private fun GroupHeader(group: BadgeGroup, earned: Int, total: Int, first: Boole
         verticalAlignment = Alignment.CenterVertically
     ) {
         BasicText(stringResource(group.title), style = typography.label.copy(color = colors.textSecondary))
-        BasicText(stringResource(Res.string.badges_group_count, earned, total), style = typography.label.copy(color = colors.textTertiary))
+        BasicText(stringResource(Res.string.badges_group_count, earned, total), style = typography.label.copy(color = colors.textSecondary))
     }
 }
 
@@ -272,30 +290,22 @@ private fun BadgeCell(view: BadgeView, today: LocalDate, formats: CellFormats, o
             ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(Modifier.size(DiaryBadgeSize.grid)) {
-            // 숨은 배지도 다른 못 받은 배지처럼 흐리게. 색은 상세에서만
-            val locked = !view.earned
-            Image(
-                painter = rememberBadgePainter(badge, view.tier, number = view.artNumber(today), size = DiaryBadgeSize.grid),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                alpha = if (locked) LOCKED_BADGE_ALPHA else 1f,
-                colorFilter = if (locked) LockedBadgeFilter else null
-            )
-            if (view.fresh) {
-                // 그림마다 테 크기가 달라 그림 끝에서 같은 거리에
-                val reach = badgeArtReach(badge, view.tier, view.artNumber(today))
-                val half = DiaryBadgeSize.grid / 2
-                val along = (DiaryBadgeSize.grid * reach + DiaryBadgeSize.freshDotGap + DiaryBadgeSize.freshDot / 2) / SQRT_2
-                val dotHalf = DiaryBadgeSize.freshDot / 2
-                Box(
-                    Modifier
-                        .offset(x = half + along - dotHalf, y = half - along - dotHalf)
-                        .size(DiaryBadgeSize.freshDot)
-                        .background(colors.accentOnGlass, DiaryShapes.full)
-                )
-            }
-        }
+        // 숨은 배지도 다른 못 받은 배지처럼 흐리게. 색은 상세에서만
+        val locked = !view.earned
+        val number = view.artNumber(today)
+        val art = Modifier.size(DiaryBadgeSize.grid)
+        Image(
+            painter = rememberBadgePainter(badge, view.tier, number = number, size = DiaryBadgeSize.grid),
+            contentDescription = null,
+            modifier =
+                if (view.fresh) {
+                    art.freshBadgeDot(badgeArtReach(badge, view.tier, number), colors.accentOnGlass)
+                } else {
+                    art
+                },
+            alpha = if (locked) LOCKED_BADGE_ALPHA else 1f,
+            colorFilter = if (locked) LockedBadgeFilter else null
+        )
         // 무지개·플래티넘은 그림 아래 투명 여백이 얕아 글씨에 붙지 않게
         Spacer(Modifier.height(DiaryBadgeSize.gridNameGap))
         if (unknown) {
@@ -326,7 +336,7 @@ private fun BadgeCell(view: BadgeView, today: LocalDate, formats: CellFormats, o
         Spacer(Modifier.height(DiarySpacing.x0_5))
         // 날짜·진행은 큰 글자에서 넘치면 조금 줄임
         val detailStyle = typography.micro.copy(
-            color = if (view.earned) colors.textSecondary else colors.textTertiary,
+            color = colors.textSecondary,
             textAlign = TextAlign.Center
         )
         BasicText(
@@ -380,5 +390,3 @@ private const val MAX_CELL_SCALE = 1.5f
 /** 모음 칸이 나눠 쓰는 형식기 */
 @Immutable
 private data class CellFormats(val date: DiaryDateFormat, val count: DiaryCountFormat)
-
-private val SQRT_2 = sqrt(2f)

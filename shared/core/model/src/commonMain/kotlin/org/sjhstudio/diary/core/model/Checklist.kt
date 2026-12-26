@@ -4,18 +4,14 @@ package org.sjhstudio.diary.core.model
 data class ChecklistEdit(val start: Int, val end: Int, val text: String) {
     override fun toString(): String = "ChecklistEdit"
 
-    companion object {
-        /**
-         * [edits]를 차례로 고친 뒤의 [index] 자리. 고르던 범위가 표시를 넣고 빼도 같은 글을 가리키게 함
-         * 줄 맨 앞에 표시를 넣으면 그 뒤로 밀고, 빼는 표시 안에 있던 자리는 줄 맨 앞으로 옮김
-         */
-        fun shifted(index: Int, edits: List<ChecklistEdit>): Int = edits.fold(index) { at, edit ->
-            when {
-                at >= edit.end -> at + edit.text.length - (edit.end - edit.start)
-                at > edit.start -> edit.start
-                else -> at
-            }
-        }
+    /**
+     * 고친 뒤의 [index] 자리. 고르던 범위가 표시를 넣고 빼도 같은 글을 가리키게 함
+     * 줄 맨 앞에 표시를 넣으면 그 뒤로 밀고, 빼는 표시 안에 있던 자리는 줄 맨 앞으로 옮김
+     */
+    fun shifted(index: Int): Int = when {
+        index >= end -> index + text.length - (end - start)
+        index > start -> start
+        else -> index
     }
 }
 
@@ -40,7 +36,11 @@ object Checklist {
     /** 새 항목의 앞머리 */
     const val PREFIX: String = "$OPEN "
 
-    private val ITEM_IN_HTML = Regex("""(?:<p\b[^>]*>|<br\s*/?>)(?:<[a-z][^>]*>)*([$OPEN$DONE]) """, RegexOption.IGNORE_CASE)
+    // 표시와 뒤 공백 사이에 서식이 끝나거나 시작해도 같은 항목
+    private val ITEM_IN_HTML = Regex(
+        """(?:<p\b[^>]*>|<br\s*/?>)(?:<[a-z][^>]*>)*[$OPEN$DONE](?=(?:</?(?:b|strong|i|em|u|s|strike|span|a|font|del|mark)\b[^>]*>)*(?: |&#(?:0*32|x0*20);))""",
+        RegexOption.IGNORE_CASE
+    )
 
     fun isItem(line: String): Boolean = startsItem(line, 0)
 
@@ -75,8 +75,7 @@ object Checklist {
     /** 저장된 본문에서 [index]번째 항목을 뒤집음. 그런 항목이 없으면 null */
     fun toggleInHtml(html: String, index: Int): String? {
         val match = ITEM_IN_HTML.findAll(html).elementAtOrNull(index) ?: return null
-        // 표시는 맞은 글 끝 공백 바로 앞. 그룹 자리(MatchGroup.range)는 공통 코드에 없음
-        val at = match.range.last - 1
+        val at = match.range.last
         val flipped = if (html[at] == OPEN) DONE else OPEN
         return html.replaceRange(at, at + 1, flipped.toString())
     }
@@ -101,30 +100,6 @@ object Checklist {
         pickedLines(text, selectionStart, selectionEnd).asReversed().mapNotNull { (at, line) ->
             ChecklistEdit(at, at + PREFIX_LENGTH, "").takeIf { isItem(line) }
         }
-
-    /**
-     * 글이 바뀐 뒤 목록을 이어 갈 편집. [cursor]는 바뀐 뒤 커서 자리
-     * 줄바꿈하면 다음 항목을 잇고, 빈 항목에서 줄바꿈하거나 표시 뒤 칸을 지우면 항목을 끝냄
-     */
-    fun afterEdit(before: String, after: String, cursor: Int): ChecklistEdit? = when {
-        after.length == before.length + 1 && cursor > 0 && after[cursor - 1] == '\n' -> {
-            val start = lineStart(after, cursor - 1)
-            val line = after.substring(start, cursor - 1)
-            when {
-                !isItem(line) -> null
-                line.length == PREFIX_LENGTH -> ChecklistEdit(start, cursor, "")
-                else -> ChecklistEdit(cursor, cursor, PREFIX)
-            }
-        }
-
-        after.length == before.length - 1 && cursor > 0 -> {
-            val start = lineStart(after, cursor)
-            val line = after.substring(start, lineEnd(after, cursor))
-            if (line.length == 1 && isMark(line[0])) ChecklistEdit(start, start + 1, "") else null
-        }
-
-        else -> null
-    }
 }
 
 private fun isMark(char: Char) = char == Checklist.OPEN || char == Checklist.DONE

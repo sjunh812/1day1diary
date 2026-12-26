@@ -23,13 +23,17 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.sjhstudio.diary.core.data.DefaultSettingsRepository
 import org.sjhstudio.diary.core.data.lock.DefaultLockRepository
 import org.sjhstudio.diary.core.data.reminder.NotificationAllowance
 import org.sjhstudio.diary.core.datastore.LockStore
+import org.sjhstudio.diary.core.datastore.SettingsStore
 import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.DiaryFont
+import org.sjhstudio.diary.core.model.ListStyle
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.model.ThemeColor
+import org.sjhstudio.diary.core.platform.NotificationChannels
 import org.sjhstudio.diary.core.platform.NotificationPermission
 import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.platform.TelemetrySink
@@ -38,6 +42,7 @@ import org.sjhstudio.diary.core.testing.FakePinKeyStore
 import org.sjhstudio.diary.core.testing.FakePlanRepository
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
+import org.sjhstudio.diary.core.testing.RecordingTelemetrySink
 import org.sjhstudio.diary.core.testing.TestTelemetry
 
 // 이전 상태는 파일을 읽어서 확인
@@ -53,10 +58,13 @@ class SettingsViewModelTest {
         )
 
     private var granted = true
+    private var channels: NotificationChannels? = null
     private val notifications =
         NotificationAllowance(
             object : NotificationPermission {
                 override suspend fun isGranted() = granted
+
+                override suspend fun channels() = channels ?: NotificationChannels(granted)
             }
         )
 
@@ -182,12 +190,33 @@ class SettingsViewModelTest {
         granted = false
         viewModel.refreshNotifications()
         advanceUntilIdle()
-        assertEquals(true, viewModel.state.value.reminderBlocked)
+        assertEquals(ReminderRow.BLOCKED, viewModel.state.value.reminder)
 
         granted = true
         viewModel.refreshNotifications()
         advanceUntilIdle()
-        assertEquals(false, viewModel.state.value.reminderBlocked)
+        assertEquals(ReminderRow.WRITING, viewModel.state.value.reminder)
+    }
+
+    /** 한 알림만 막으면 오는 알림을 따름. 쓰기 알림이 오는데 꺼졌다고 하지 않음 */
+    @Test
+    fun the_reminder_row_follows_the_alarm_that_still_arrives() = runTest(dispatcher) {
+        val settings = FakeSettingsRepository(AppSettings(reminderEnabled = true, streakReminderEnabled = true))
+        val viewModel =
+            SettingsViewModel(settings, lock, flowOf(0), FakePlanRepository(Plan.FREE), {
+                false
+            }, fonts = FakeFontInstaller(), notifications = notifications, telemetry = TestTelemetry)
+        backgroundScope.launch { viewModel.state.collect {} }
+
+        suspend fun rowWhen(blocked: NotificationChannels): ReminderRow? {
+            channels = blocked
+            viewModel.refreshNotifications()
+            advanceUntilIdle()
+            return viewModel.state.value.reminder
+        }
+        assertEquals(ReminderRow.WRITING, rowWhen(NotificationChannels(app = true, streak = false)))
+        assertEquals(ReminderRow.STREAK_ONLY, rowWhen(NotificationChannels(app = true, writing = false)))
+        assertEquals(ReminderRow.BLOCKED, rowWhen(NotificationChannels(app = true, writing = false, streak = false)))
     }
 
     /** 허용을 읽기 전에는 시각을 그리지 않음. 막아 둔 사람에게 시각이 보였다가 꺼짐으로 바뀌지 않게 */
@@ -200,7 +229,7 @@ class SettingsViewModelTest {
             }, fonts = FakeFontInstaller(), notifications = notifications, telemetry = TestTelemetry)
         backgroundScope.launch { viewModel.state.collect {} }
         advanceUntilIdle()
-        assertNull(viewModel.state.value.reminderBlocked)
+        assertNull(viewModel.state.value.reminder)
     }
 
     @Test
@@ -238,6 +267,41 @@ class SettingsViewModelTest {
 
         assertFalse(viewModel.state.value.loaded)
         assertEquals(Plan.FREE, viewModel.state.value.plan)
+    }
+
+    @Test
+    fun list_changes_count_only_a_new_choice_saved_from_settings() = runTest(dispatcher) {
+        val store = InMemoryDataStore<Preferences>(emptyPreferences())
+        val settings = DefaultSettingsRepository(SettingsStore(store))
+        val sink = RecordingTelemetrySink()
+        val viewModel = SettingsViewModel(
+            settings,
+            lock,
+            flowOf(0),
+            FakePlanRepository(Plan.FREE),
+            { false },
+            fonts = FakeFontInstaller(),
+            notifications = notifications,
+            telemetry = Telemetry(sink, strict = true)
+        )
+        // 백업에서 복원한 뒤 같은 보기를 다시 누름
+        settings.setListStyle(ListStyle.CARD)
+        viewModel.setListStyle(ListStyle.CARD)
+        viewModel.setListStyle(ListStyle.PHOTO_GRID)
+        viewModel.setListStyle(ListStyle.PHOTO_GRID)
+        viewModel.setListStyle(ListStyle.FEED)
+        advanceUntilIdle()
+        store.failWrites = true
+        viewModel.setListStyle(ListStyle.CARD)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(
+                "list_style_changed" to mapOf("from_style" to "card", "to_style" to "photo_grid"),
+                "list_style_changed" to mapOf("from_style" to "photo_grid", "to_style" to "feed")
+            ),
+            sink.events
+        )
     }
 
     /** 테마 색 저장과 통계(허용한 이름만, 직접 고른 색 값은 보내지 않음) */

@@ -30,7 +30,6 @@ import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.resources.Res as DsRes
 import org.sjhstudio.diary.core.designsystem.resources.ds_close
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
-import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
@@ -40,6 +39,8 @@ import org.sjhstudio.diary.feature.settings.resources.reminder_body
 import org.sjhstudio.diary.feature.settings.resources.reminder_permission_allow
 import org.sjhstudio.diary.feature.settings.resources.reminder_permission_body
 import org.sjhstudio.diary.feature.settings.resources.reminder_permission_title
+import org.sjhstudio.diary.feature.settings.resources.reminder_permission_title_streak
+import org.sjhstudio.diary.feature.settings.resources.reminder_permission_title_writing
 import org.sjhstudio.diary.feature.settings.resources.reminder_save
 import org.sjhstudio.diary.feature.settings.resources.reminder_streak
 import org.sjhstudio.diary.feature.settings.resources.reminder_streak_body
@@ -53,7 +54,7 @@ import org.sjhstudio.diary.feature.settings.resources.settings_reminder
  * 설정 > 알림
  * 쓰기 알림을 켜면 알림 시각 줄이 생기고, 그 줄을 누르면 바텀 시트의 휠로 고름. 끄면 시각 줄을 숨김
  * 연속 기록 알림을 켜면 설명 아래 줄에 올 시각을 보임(평소 쓰는 시각+1시간, 고르지 않음)
- * 하나라도 켜 두었는데 기기에서 알림이 허용되지 않았으면 허용 안내를 보임
+ * 켜 둔 알림이 기기 설정에서 막혔으면 어느 알림인지와 허용 안내를 보임
  */
 @Composable
 fun ReminderSettingsScreen(
@@ -67,7 +68,6 @@ fun ReminderSettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = DiaryTheme.colors
     DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.settings_reminder), onBack = onBack)
     }, modifier = modifier) { top ->
@@ -91,10 +91,10 @@ fun ReminderSettingsScreen(
                         ?.let { "$streakBody\n${stringResource(Res.string.reminder_streak_time, it)}" }
                         ?: streakBody
             )
-            if (state.showsPermissionNotice) {
+            state.blocked?.let { blocked ->
                 DiaryStatusBox(
                     DiaryIcons.Bell,
-                    stringResource(Res.string.reminder_permission_title),
+                    stringResource(blocked.title()),
                     stringResource(Res.string.reminder_permission_body),
                     modifier = Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x4),
                     actionLabel = stringResource(Res.string.reminder_permission_allow),
@@ -105,6 +105,12 @@ fun ReminderSettingsScreen(
     }
 }
 
+private fun BlockedReminder.title() = when (this) {
+    BlockedReminder.ALL -> Res.string.reminder_permission_title
+    BlockedReminder.WRITING -> Res.string.reminder_permission_title_writing
+    BlockedReminder.STREAK -> Res.string.reminder_permission_title_streak
+}
+
 /**
  * 알림 시각 시트
  * 휠을 돌려도 "저장"을 눌러야 바뀌고, "닫기"는 그대로 둠
@@ -112,16 +118,21 @@ fun ReminderSettingsScreen(
 @Composable
 fun ReminderTimeSheet(minuteOfDay: Int, is24Hour: Boolean, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
     var picked by rememberSaveable { mutableIntStateOf(minuteOfDay) }
-    DiaryBottomSheet(onDismiss = onDismiss, title = stringResource(Res.string.reminder_time)) {
+    DiaryBottomSheet(
+        onDismiss = onDismiss,
+        title = stringResource(Res.string.reminder_time),
+        actions = {
+            DiaryButtonPair(
+                stringResource(DsRes.string.ds_close),
+                onDismiss,
+                stringResource(Res.string.reminder_save),
+                { onSave(picked) },
+                size = DiaryButtonSize.XLarge
+            )
+        }
+    ) {
         // 회전 뒤에도 돌려 둔 값에서 시작
         DiaryTimeWheel(minuteOfDay = picked, onChange = { picked = it }, is24Hour = is24Hour)
-        DiaryButtonPair(
-            stringResource(DsRes.string.ds_close),
-            onDismiss,
-            stringResource(Res.string.reminder_save),
-            { onSave(picked) },
-            size = DiaryButtonSize.XLarge
-        )
     }
 }
 
@@ -149,11 +160,11 @@ fun ReminderSettingsRoute(onBack: () -> Unit) {
             viewModel.setEnabled(enabled)
             // 켤 때 아직 허용되지 않았으면 시스템 창으로 물음
             // 거절해도 켜 둔 채 안내를 보임
-            if (enabled && state.notificationsAllowed != true) access.request { viewModel.refreshPermission() }
+            if (enabled && state.allowed?.app != true) access.request { viewModel.refreshPermission() }
         },
         onStreakEnabledChange = { enabled ->
             viewModel.setStreakEnabled(enabled)
-            if (enabled && state.notificationsAllowed != true) access.request { viewModel.refreshPermission() }
+            if (enabled && state.allowed?.app != true) access.request { viewModel.refreshPermission() }
         },
         onTime = { picking = true },
         onAllow = { access.allow { viewModel.refreshPermission() } },

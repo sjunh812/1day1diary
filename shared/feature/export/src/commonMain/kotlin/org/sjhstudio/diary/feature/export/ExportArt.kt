@@ -23,14 +23,14 @@ import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.ui.FramedMoodFace
 
 /** 꾸민 PDF에 넣을 그림. 화면이 그려 둔 것을 누를 때 한 번 찍음 */
-class ExportLook(val accent: Long, val cover: ExportImage, val faces: Map<Mood, ExportImage>)
+class ExportLook(val dateColor: Long, val cover: ExportImage, val faces: Map<Mood, ExportImage>)
 
 /** 표지와 기분 얼굴을 그려 둘 판 */
 @Stable
 internal class ExportArtLayers(val cover: GraphicsLayer, val faces: Map<Mood, GraphicsLayer>) {
     /** 그려 둔 판을 그림으로. 화면 스레드에서 부름 */
-    suspend fun capture(accent: Long): ExportLook = ExportLook(
-        accent = accent,
+    suspend fun capture(dateColor: Long): ExportLook = ExportLook(
+        dateColor = dateColor,
         cover = cover.snapshot().asExportImage(),
         faces = faces.mapValues { (_, layer) -> layer.snapshot().asExportImage() }
     )

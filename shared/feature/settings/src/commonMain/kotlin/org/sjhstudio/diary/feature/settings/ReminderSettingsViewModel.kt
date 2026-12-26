@@ -7,12 +7,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
 import org.sjhstudio.diary.core.data.SettingsRepository
+import org.sjhstudio.diary.core.data.diary.rejoining
 import org.sjhstudio.diary.core.data.reminder.NotificationAllowance
 import org.sjhstudio.diary.core.data.reminder.ReminderRepository
 import org.sjhstudio.diary.core.data.streak.StreakReminderRepository
 import org.sjhstudio.diary.core.data.streak.StreakRepository
 import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.platform.AnalyticsEvents
+import org.sjhstudio.diary.core.platform.NotificationChannels
 import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.ui.WhileUiSubscribed
 import org.sjhstudio.diary.core.ui.launchSafely
@@ -21,22 +23,35 @@ import org.sjhstudio.diary.core.ui.stateInSafely
 
 /**
  * 알림 화면 상태(쓰기 알림, 연속 알림)
- * [notificationsAllowed]는 아직 모르면 null
+ * [allowed]는 아직 모르면 null
  * [streakHour]는 연속 알림이 올 시. 세기 전에는 null이라 시각 줄을 그리지 않음
  * 두 알림을 모두 꺼 두면 허용 안내를 보이지 않음
- * [loaded] 전에는 스위치를 그리지 않음. 꺼 둔 알림이 켜졌다 꺼지는 것처럼 보이지 않게
+ * [loaded] 전이나 설정을 읽지 못했을 때는 스위치를 그리지 않음. 꺼 둔 알림이 켜진 것처럼 보이지 않게
  */
 data class ReminderUiState(
     val enabled: Boolean = false,
     val minuteOfDay: Int = AppSettings.DEFAULT_REMINDER_MINUTE_OF_DAY,
     val streakEnabled: Boolean = true,
     val streakHour: Int? = null,
-    val notificationsAllowed: Boolean? = null,
+    val allowed: NotificationChannels? = null,
     val loaded: Boolean = false
 ) {
-    val showsPermissionNotice: Boolean
-        get() = (enabled || streakEnabled) && notificationsAllowed == false
+    /** 켜 두었지만 기기 설정에서 막혀 오지 않는 알림. 없으면 null */
+    val blocked: BlockedReminder?
+        get() {
+            val channels = allowed ?: return null
+            val writing = enabled && !channels.writing
+            val streak = streakEnabled && !channels.streak
+            return when {
+                !writing && !streak -> null
+                !channels.app || (writing && streak) -> BlockedReminder.ALL
+                writing -> BlockedReminder.WRITING
+                else -> BlockedReminder.STREAK
+            }
+        }
 }
+
+enum class BlockedReminder { ALL, WRITING, STREAK }
 
 /**
  * 쓰기 알림 켜기·끄기와 시각, 연속 알림 켜기·끄기
@@ -54,9 +69,11 @@ class ReminderSettingsViewModel(
     private val streakHour = flow<Int?> { emit(streaks.reminderHour()) }.onStart { emit(null) }
 
     val state: StateFlow<ReminderUiState> =
-        combine(settings.settings, streakReminder.enabled, streakHour, notifications.allowed) { app, streak, hour, granted ->
-            ReminderUiState(app.reminderEnabled, app.reminderMinuteOfDay, streak, hour, granted, loaded = true)
+        combine(settings.savedSettings, streakReminder.enabled, streakHour, notifications.allowed) { app, streak, hour, allowed ->
+            ReminderUiState(app.reminderEnabled, app.reminderMinuteOfDay, streak, hour, allowed, loaded = true)
         }
+            // 설정을 읽지 못하면 잠시 뒤 스스로 다시 읽음
+            .rejoining()
             .stateInSafely(viewModelScope, WhileUiSubscribed, ReminderUiState())
 
     /** 화면에 돌아올 때마다 기기 설정의 알림 허용을 다시 읽음 */

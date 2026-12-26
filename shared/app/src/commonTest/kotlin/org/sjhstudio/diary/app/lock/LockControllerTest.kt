@@ -10,6 +10,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -27,6 +28,7 @@ import org.sjhstudio.diary.core.testing.InMemoryDataStore
 import org.sjhstudio.diary.core.testing.TestClock
 
 // 다시 잠그기(contracts/lock.md)
+@OptIn(ExperimentalCoroutinesApi::class)
 class LockControllerTest {
     private val clock = TestClock()
     private val keys = FakePinKeyStore()

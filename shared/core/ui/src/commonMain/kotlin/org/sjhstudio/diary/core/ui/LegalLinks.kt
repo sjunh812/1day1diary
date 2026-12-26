@@ -1,8 +1,8 @@
 package org.sjhstudio.diary.core.ui
 
 /**
- * 공개된 약관과 개인정보처리방침. 스토어에도 같은 주소를 씀(`docs/release.md`)
- * 한국어는 원문(노션), 그 밖의 언어는 사이트의 영어 번역본
+ * 공개된 약관과 개인정보처리방침. 한국어는 원문(노션), 그 밖의 언어는 사이트의 영어 번역본
+ * 스토어에 적은 주소는 `docs/release.md`
  */
 object LegalLinks {
     private const val TERMS_KO = "https://sjunh812.notion.site/411ec02c164a80d3b1f5f1b5bbe1c7c4"

@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -15,6 +16,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
+import org.sjhstudio.diary.core.data.diary.EntryRepository
+import org.sjhstudio.diary.core.model.EntryRow
 import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.badge.BadgeBook
 import org.sjhstudio.diary.core.model.badge.BadgeStatus
@@ -59,6 +62,20 @@ class BadgeDetailViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
         advanceUntilIdle()
         assertEquals(lastYear, viewModel.state.value?.lastYear)
+    }
+
+    /** 작년 일기를 읽지 못해도 배지까지 빈 화면이 되지 않음 */
+    @Test
+    fun an_unreadable_last_year_still_shows_the_badge() = runTest(dispatcher) {
+        val badges = FakeBadgeRepository(book(Badge.SAME_DAY_LAST_YEAR to listOf(earnedOn)))
+        val unreadable = object : EntryRepository by FakeEntryRepository() {
+            override fun day(date: LocalDate) = flow<List<EntryRow>> { error("읽기 실패") }
+        }
+        val viewModel = BadgeDetailViewModel(Badge.SAME_DAY_LAST_YEAR, badges, unreadable)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
+        advanceUntilIdle()
+        assertEquals(Badge.SAME_DAY_LAST_YEAR, viewModel.state.value?.badge)
+        assertNull(viewModel.state.value?.lastYear)
     }
 
     @Test

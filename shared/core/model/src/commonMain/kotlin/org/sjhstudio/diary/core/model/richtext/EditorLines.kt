@@ -12,10 +12,13 @@ private val BLOCK = Regex("""<p\b[^>]*>([\s\S]*?)</p>|<(?:ul|ol)\b[^>]*>|<br\s*/
 private val BREAK = Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE)
 private val LIST_EDGE = Regex("""<(/?)(?:ul|ol)\b[^>]*>""", RegexOption.IGNORE_CASE)
 private val LIST_ITEM = Regex("""<li\b[^>]*>""", RegexOption.IGNORE_CASE)
+private val ITEM_TEXT = Regex("""(<li\b[^>]*>)([\s\S]*?)(?=</?(?:ul|ol|li)\b|$)""", RegexOption.IGNORE_CASE)
+private val EMPTY_ITEM_BREAK = Regex("""(<li\b[^>]*>)<br\s*/?>(?=</li>|<(?:ul|ol)\b)""", RegexOption.IGNORE_CASE)
 private val LIST_TAGS = Regex("""</?(?:ul|ol|li)\b[^>]*>""", RegexOption.IGNORE_CASE)
+private val LINE_TAGS = Regex("""</?(?:p|ul|ol|li)\b[^>]*>""", RegexOption.IGNORE_CASE)
 private val ANY_TAG = Regex("""<[^>]*>""")
 private val KEPT_SPACE = Regex("""^[ \t]+|(?<=[>\s])[ \t]+| {2,}|\t+|[ \t]+$""")
-private val LIST_MARK = Regex("""^\s*(?:•|\d+\.)(?:\s|$)""")
+private val LIST_MARK = Regex("""^\s*•(?:\s|$)""")
 
 private sealed interface Block {
     /** 문단 하나나 목록 밖 글 */
@@ -73,11 +76,14 @@ private fun blocksOf(html: String): List<Block> {
     return blocks
 }
 
+/** 빈 목록 칸을 표시하는 br은 새 줄로 세지 않음 */
+private fun listLines(list: String): List<String> = list.split(LIST_ITEM).drop(1)
+    .map { it.replace(LIST_TAGS, "").trim() }
+    .filter { it.isNotEmpty() }
+    .map { it.takeUnless(BREAK::matches).orEmpty() }
+
 /** 번호 목록은 저장 형식에 없어 쓴 그대로 `1. ` 글자가 붙은 줄로 남김. 안쪽 목록의 항목도 차례대로 이음 */
-private fun numberedLines(list: String): List<String> =
-    list.split(LIST_ITEM).drop(1).map { it.replace(LIST_TAGS, "").trim() }.filter { it.isNotEmpty() }.mapIndexed { index, item ->
-        "${index + 1}. $item"
-    }
+private fun numberedLines(list: String): List<String> = listLines(list).mapIndexed { index, item -> "${index + 1}. $item" }
 
 /** 에디터가 내놓은 HTML을 저장 형식으로 바꿈. 빈 줄 없이 이어진 줄은 한 문단 안의 `br`이 됨 */
 fun editorToBody(html: String): String {
@@ -92,7 +98,8 @@ fun editorToBody(html: String): String {
         when (block) {
             is Block.Bullets -> {
                 flush()
-                out.append(block.html)
+                // 빈 항목에 편집기가 넣은 br은 항목 끝이나 하위 목록 바로 앞에만 있음
+                out.append(block.html.replace(EMPTY_ITEM_BREAK, "$1"))
             }
 
             is Block.Numbers -> lines += numberedLines(block.html)
@@ -106,24 +113,8 @@ fun editorToBody(html: String): String {
     return out.toString()
 }
 
-/** 글머리 목록을 `• `가 붙은 줄로. 서식 없는 글(`toPlainText`)과 같은 표시 */
-private fun bulletLines(list: String): List<String> =
-    list.split(LIST_ITEM).drop(1).map { it.replace(LIST_TAGS, "").trim() }.filter { it.isNotEmpty() }.map { "• $it" }
-
-/**
- * 에디터 HTML을 복사용으로 바꿈. 줄은 `br`로만 잇고 문단·목록 태그는 남기지 않음
- * 다른 앱은 HTML을 붙여넣을 때 문단·목록 사이를 빈 줄로 바꿔 줄바꿈이 두 번씩 들어감
- * 에디터는 `br`로 이은 줄을 다시 문단으로 읽음
- */
-fun editorToClipboard(html: String): String = blocksOf(html)
-    .flatMap { block ->
-        when (block) {
-            is Block.Bullets -> bulletLines(block.html)
-            is Block.Numbers -> numberedLines(block.html)
-            Block.Blank -> listOf("")
-            is Block.Line -> listOf(block.html.takeUnless { BREAK.matches(it.trim()) }.orEmpty())
-        }
-    }.joinToString("<br>")
+/** 에디터 한 줄의 HTML에서 문단·목록 태그를 뺌. 고른 띄어쓰기를 잃지 않게 다듬지 않음 */
+fun lineToClipboard(html: String): String = html.replace(LINE_TAGS, "")
 
 /** 저장 형식을 에디터에 넣을 HTML로 바꿈. 문단 안의 `br`은 줄로, 문단 사이는 빈 줄로 폄 */
 fun bodyToEditor(html: String): String {
@@ -138,7 +129,7 @@ fun bodyToEditor(html: String): String {
         when (block) {
             is Block.Bullets -> {
                 flush()
-                out.append(itemsPerLine(block.html))
+                out.append(itemsPerLine(block.html).replace(ITEM_TEXT) { it.groupValues[1] + keepSpaces(it.groupValues[2]) })
             }
 
             is Block.Numbers -> chunks += numberedLines(block.html).joinToString("\n")
@@ -158,15 +149,15 @@ fun bodyToEditor(html: String): String {
  */
 private fun keepSpaces(line: String): String = KEPT_SPACE.replace(line) { match -> match.value.replace(" ", "&#32;").replace("\t", "&#9;") }
 
-/** 에디터 글에 실제로 쓴 글자가 있는지. 목록 버튼만 눌러 표시만 있는 줄은 쓴 글이 아님 */
-fun hasWords(editorText: String): Boolean = editorText.lineSequence().any { it.replace(LIST_MARK, "").isNotBlank() }
+/** 서식 없는 글에 실제로 쓴 글자가 있는지. 목록 버튼만 눌러 표시만 있는 줄은 쓴 글이 아님 */
+fun hasWords(plainText: String): Boolean = plainText.lineSequence().any { it.replace(LIST_MARK, "").isNotBlank() }
 
 /**
  * 변환 결과가 비었는데 에디터에는 글이 있으면 보이는 글을 그대로 저장 형식으로 만듦
  * 라이브러리가 낯선 꼴을 내놓아도 사용자의 글은 남아야 함(헌법 I)
  */
 fun keepingEditorText(body: String, editorText: String): String {
-    if (toPlainText(RichTextSanitizer.sanitize(body)).isNotBlank() || !hasWords(editorText)) return body
+    if (hasWords(toPlainText(RichTextSanitizer.sanitize(body))) || !hasWords(editorText)) return body
     val escaped = editorText.trim().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     return escaped.split("\n\n").joinToString("") { "<p>" + it.replace("\n", "<br>") + "</p>" }
 }

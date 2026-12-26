@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -69,6 +70,12 @@ class ThemeSettingsUiTest {
         // 그림 둘 + 견본 여덟
         assertEquals(10, onAllNodes(radio).fetchSemanticsNodes().size)
         onNodeWithContentDescription(text(Res.string.theme_color_lavender)).assertIsSelected()
+    }
+
+    /** 이름을 따로 준 칸에 글까지 남으면 아이폰 화면 읽기가 "라벤더, 라벤더"로 읽음 */
+    @Test
+    fun each_choice_is_read_once() = run(ThemeChoice(), canCustom = false) {
+        onAllNodes(radio).assertAll(SemanticsMatcher.keyNotDefined(SemanticsProperties.Text))
     }
 
     @Test

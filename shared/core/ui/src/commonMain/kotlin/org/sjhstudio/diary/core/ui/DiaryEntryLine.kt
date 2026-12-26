@@ -17,6 +17,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryEntryRow
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.model.Checklist
 import org.sjhstudio.diary.core.model.EntryRow
 import org.sjhstudio.diary.core.ui.resources.Res
 import org.sjhstudio.diary.core.ui.resources.entry_kept_both
@@ -48,7 +49,7 @@ fun DiaryEntryLine(
         weekday = if (showDate) dates.weekdayShort(row.date) else null,
         day = if (showDate) row.date.day.toString() else null,
         preview = rememberPreview(row, highlight),
-        modifier = modifier,
+        modifier = modifier.entryReadout(row, dates),
         favorite = row.isFavorite,
         dividerAbove = dividerAbove,
         photo = if (row.photos.isEmpty()) null else ({ DiaryPhotoCell(row.photos) }),
@@ -58,14 +59,14 @@ fun DiaryEntryLine(
         onPreviewClip = onPreviewClip,
         verticalPadding = verticalPadding,
         meta = {
-            row.mood?.let { MoodFace(it, DiaryEntryFaceSize, contentDescription = moodName(it)) }
+            row.mood?.let { MoodFace(it, DiaryEntryFaceSize) }
             BasicText(
                 dates.time(row.time),
                 style = typography.captionStrong.copy(color = colors.textSecondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            row.weather?.let { WeatherIcon(it, DiaryIconSize.i16, colors.textSecondary, contentDescription = weatherName(it)) }
+            row.weather?.let { WeatherIcon(it, DiaryIconSize.i16, colors.textSecondary) }
             row.placeName?.let {
                 // 장소가 길어도 뒤에 오는 표시와 즐겨찾기 별을 밀어내지 않음
                 BasicText(
@@ -97,12 +98,20 @@ fun rememberPreview(row: EntryRow, highlight: String = ""): AnnotatedString {
     val colors = DiaryTheme.colors
     return remember(row.preview, row.previewSpans, highlight, colors) {
         if (row.previewSpans.isEmpty()) {
-            row.preview.highlighted(highlight, colors.accentText)
+            row.shownPreview.highlighted(highlight, colors.accentText)
         } else {
-            richAnnotated(row.preview, row.previewSpans, colors)
+            richAnnotated(row.shownPreview, row.previewSpans, colors)
         }
     }
 }
+
+/** 목록에 그릴 미리보기 */
+val EntryRow.shownPreview: String get() = preview.withPlainBoxes()
+
+/** 미리보기의 `☐`은 iOS에서 대신 그리는 글꼴 때문에 그 줄만 높아짐. 어느 글꼴에서도 줄 높이가 그대로인 빈 칸으로 바꿈 */
+fun String.withPlainBoxes(): String = replace(Checklist.OPEN, EMPTY_BOX)
+
+private const val EMPTY_BOX = '\u25A1'
 
 /** 일기 줄 메타의 기분 얼굴 크기 */
 val DiaryEntryFaceSize = 18.dp

@@ -13,7 +13,7 @@ import okio.SYSTEM
 
 /**
  * 설정, 잠금, 백업 DataStore 파일 열기(data-model)
- * 폴더는 `AppFiles.dataStoreDirectory`, 백업 설정만 `AppFiles.deviceDataStoreDirectory`
+ * 폴더는 `AppFiles.dataStoreDirectory`, 백업 설정과 배지 안내 이력만 `AppFiles.deviceDataStoreDirectory`
  * 한 파일에 DataStore는 프로세스마다 하나만 둠
  * Koin에서 한 번만 만듦
  */
@@ -29,6 +29,13 @@ class DataStoreFactory(private val directory: String, private val scope: Corouti
         corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
         scope = scope,
         produceFile = { deviceFile(BACKUP_FILE) }
+    )
+
+    // 새 기기로 옮기지 않는 안내 이력. 받은 배지는 [badges]
+    fun badgeHints(): DataStore<Preferences> = PreferenceDataStoreFactory.createWithPath(
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        scope = scope,
+        produceFile = { "$deviceDirectory/$BADGE_HINTS_FILE".toPath() }
     )
 
     fun welcome(): DataStore<Preferences> = create(WELCOME_FILE, ReplaceFileCorruptionHandler { emptyPreferences() })
@@ -70,5 +77,6 @@ class DataStoreFactory(private val directory: String, private val scope: Corouti
         const val PROMPT_FILE = "prompt.preferences_pb"
         const val STREAK_FILE = "streak.preferences_pb"
         const val BADGES_FILE = "badges.preferences_pb"
+        const val BADGE_HINTS_FILE = "badge_hints.preferences_pb"
     }
 }

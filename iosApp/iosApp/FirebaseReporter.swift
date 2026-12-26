@@ -48,6 +48,10 @@ final class FirebaseReporter: FirebaseReporting {
         }
     }
 
+    func setUserProperty(name: String, value: String) {
+        Analytics.setUserProperty(value, forName: name)
+    }
+
     func setCustomKey(key: String, value: String) {
         Crashlytics.crashlytics().setCustomValue(value, forKey: key)
     }

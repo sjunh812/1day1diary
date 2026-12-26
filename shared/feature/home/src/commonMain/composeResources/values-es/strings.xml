@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="home_badge_photos">%1$s entradas con fotos</string>
+    <string name="home_badge_photos_one">Falta una para la insignia</string>
+    <string name="home_badge_photos_two">Faltan dos para la insignia</string>
+    <string name="home_badge_favorites">%1$s entradas favoritas</string>
+    <string name="home_badge_favorites_one">Falta una favorita para la insignia</string>
+    <string name="home_badge_favorites_two">Faltan dos favoritas para la insignia</string>
+    <string name="home_badge_places">%1$s lugares distintos registrados</string>
+    <string name="home_badge_places_one">Falta un lugar para la insignia</string>
+    <string name="home_badge_places_two">Faltan dos lugares para la insignia</string>
+    <string name="home_badge_entries">%1$s entradas escritas</string>
+    <string name="home_badge_entries_one">Falta una para la insignia de %1$s entradas</string>
+    <string name="home_badge_entries_two">Faltan dos para la insignia de %1$s entradas</string>
     <string name="home_favorites_only">Solo favoritos</string>
     <string name="home_favorites_empty">No hay entradas favoritas</string>
     <string name="home_favorites_show_all">Ver todas las entradas</string>
@@ -16,6 +28,7 @@
     <string name="detail_trash">Mover a la papelera</string>
     <string name="detail_photo_close">Cerrar</string>
     <string name="detail_photo_page">%1$d / %2$d</string>
+    <string name="detail_photo_label">Foto %1$d de %2$d</string>
     <string name="detail_missing_photo">No se encontró la foto</string>
     <string name="home_search">Buscar</string>
     <string name="detail_kept_both_title">Se guardaron dos versiones</string>

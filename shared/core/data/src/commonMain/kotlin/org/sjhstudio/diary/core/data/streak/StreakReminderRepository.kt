@@ -5,8 +5,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import org.sjhstudio.diary.core.model.ReminderText
+import org.sjhstudio.diary.core.model.Streak
 import org.sjhstudio.diary.core.model.StreakReminderCopy
 import org.sjhstudio.diary.core.model.dueStreakReminder
+import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.model.streakReminderPlan
 import org.sjhstudio.diary.core.platform.NotificationPermission
 import org.sjhstudio.diary.core.platform.StreakReminderScheduler
@@ -40,9 +42,16 @@ class StreakReminderRepository(
     /** 오늘 썼으면 오늘 것을 지우고 내일 하나, 오늘 아직이면 오늘 하나, 연속이 없거나 꺼져 있으면 없음 */
     suspend fun refresh() {
         if (!dataReady()) return
-        // 꺼져 있으면 취소. 켜져 있는데 연속을 읽지 못하면 맞춰 둔 알림을 그대로 둠
-        val streak = if (preferences.enabled.first()) streaks.streak.first() ?: return else null
-        val plan = streak?.let { streakReminderPlan(it, streaks.reminderHour(), clock.now(), timeZone(), streaks.lastDayHard()) }
+        // 설정이나 연속을 읽지 못하면 맞춰 둔 알림을 그대로 둠
+        when (isOn()) {
+            true -> streaks.streak.first()?.let { schedule(it) }
+            false -> scheduler.cancel()
+            null -> Unit
+        }
+    }
+
+    private suspend fun schedule(streak: Streak) {
+        val plan = streakReminderPlan(streak, streaks.reminderHour(), clock.now(), timeZone(), streaks.lastDayHard())
         if (plan == null) scheduler.cancel() else scheduler.schedule(plan.at, text(plan.copy))
     }
 
@@ -51,15 +60,18 @@ class StreakReminderRepository(
      * 꺼져 있거나 오늘 이미 썼거나 연속이 끊겼으면 null
      */
     suspend fun due(): ReminderText? {
-        if (!preferences.enabled.first() || !dataReady()) return null
-        // 연속을 읽지 못하면 울리지 않음
+        // 설정이나 연속을 읽지 못하면 울리지 않음
+        if (isOn() != true || !dataReady()) return null
         return streaks.streak.first()?.let { dueStreakReminder(it, streaks.lastDayHard()) }?.let { text(it) }
     }
 
     /** 저장 뒤 알림 권한을 물을지. 연속 알림이 켜져 있고, 허용 전이고, 앞서 묻지 않았을 때 한 번 */
-    suspend fun shouldAskNotificationAfterSave(): Boolean = preferences.enabled.first() &&
+    suspend fun shouldAskNotificationAfterSave(): Boolean = isOn() == true &&
         !streaks.wasNotificationAsked() &&
         !permission.isGranted()
 
     suspend fun markNotificationAsked() = streaks.markNotificationAsked()
+
+    /** 설정을 읽지 못하면 null */
+    private suspend fun isOn(): Boolean? = orElseOnFailure(null) { preferences.enabled.first() }
 }

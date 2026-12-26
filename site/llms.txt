@@ -1,10 +1,10 @@
 # 1 Day 1 Diary (1일 1일기)
 
-> A simple diary app for busy people, on iPhone, iPad, and Android. One line is enough for today's entry. No sign-up, no server that stores entries: diaries and photos stay on the device and in the user's own Google Drive.
+> A simple diary app for busy people, on iPhone, iPad, and Android. One line is enough for today's entry. No sign-up, no server that stores entries: diaries and photos stay on the device and in the user's own backups (Google Drive and iCloud Backup).
 
 - Developer: 서주냥, Korea
 - Platforms: iOS, iPadOS, Android (phones, tablets, foldables)
-- Languages: Korean, English, Japanese, Traditional Chinese, Spanish, Portuguese, German, French
+- Languages: Korean, English, Japanese, Traditional Chinese, Simplified Chinese, Spanish, Portuguese, German, French
 - Price: free to download. Free features stay free. Optional Remove Ads (one-time) and Plus (yearly or monthly subscription)
 
 ## Features
@@ -14,7 +14,7 @@
 - Look back on moods by week, month, and year; calendar and search
 - Back up entries and photos to the user's own Google Drive; restore on a new phone, including between iPhone and Android
 - Passcode or biometric lock, drafts, 30-day trash, a choice of fonts, 7 theme colors, list styles, text formatting
-- Plus: no ads, 30 photos per entry, advanced stats, custom theme color, Plus mood themes, checklists, keep formatting in the list
+- Plus: no ads, 30 photos per entry, advanced stats, custom theme color, Plus mood themes, checklists, keep formatting in the list, book-style PDF
 
 ## Privacy
 

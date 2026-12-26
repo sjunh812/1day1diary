@@ -28,7 +28,7 @@
     <string name="settings_version">Versão do app</string>
     <string name="settings_version_update">Atualizar</string>
     <string name="settings_version_downloading">Baixando %1$d%</string>
-    <string name="settings_version_downloading_unknown">Baixando</string>
+    <string name="settings_downloading">Baixando</string>
     <string name="settings_version_restart">Reiniciar</string>
     <string name="settings_plus_badge">Plus ativo</string>
     <string name="settings_feedback_subject">Sugestão para o 1 Day 1 Diary</string>
@@ -67,6 +67,8 @@
     <string name="reminder_time">Horário do lembrete</string>
     <string name="reminder_save">Salvar</string>
     <string name="reminder_permission_title">Notificações desativadas</string>
+    <string name="reminder_permission_title_writing">Lembrete diário desativado</string>
+    <string name="reminder_permission_title_streak">Lembrete de sequência desativado</string>
     <string name="reminder_permission_body">Permita as notificações nas configurações do dispositivo para recebê-las.</string>
     <string name="reminder_permission_allow">Permitir</string>
     <string name="reminder_write">Lembrete diário</string>
@@ -145,6 +147,7 @@
     <string name="migration_deferred_title">Suas entradas anteriores ainda não foram transferidas</string>
     <string name="migration_deferred_body">Tente de novo para adicioná-las. As entradas que você escreveu desde então são mantidas.</string>
     <string name="migration_deferred_failed">Não foi possível transferir desta vez também. Vamos tentar de novo após a próxima atualização do app.</string>
+    <string name="migration_deferred_no_space">A transferência precisa de mais %1$s de espaço. Libere espaço neste dispositivo e tente de novo.</string>
     <string name="migration_deferred_retry">Tentar de novo</string>
     <string name="migration_deferred_running">Transferindo</string>
     <string name="settings_backup">Backup e restauração</string>
@@ -176,7 +179,7 @@
     <string name="list_sample_place">Casa</string>
     <string name="settings_letter">Uma carta do desenvolvedor</string>
     <string name="settings_plus_title">Mais fácil e sem anúncios</string>
-    <string name="settings_plus_title_ad_free">Fica mais fácil com o Plus</string>
+    <string name="settings_plus_title_ad_free">Mais fácil com o Plus</string>
     <string name="settings_dev_mode">Modo de desenvolvedor</string>
     <string name="settings_plus_body">30 fotos por entrada, estatísticas avançadas e cores de tema personalizadas.</string>
     <string name="settings_plus_action">Ver o Plus</string>
@@ -193,7 +196,7 @@
     <string name="theme_color_forest">Floresta</string>
     <string name="theme_color_sea">Oceano</string>
     <string name="theme_color_black">Preto e branco</string>
-    <string name="theme_custom">Personalizada</string>
+    <string name="theme_custom">Sua cor</string>
     <string name="theme_custom_value">Cor personalizada</string>
     <string name="theme_row_value">%1$s · %2$s</string>
     <string name="theme_custom_apply">Usar esta cor</string>
@@ -237,7 +240,9 @@
     <string name="clay_skin_4">Médio</string>
     <string name="clay_skin_5">Médio escuro</string>
     <string name="clay_skin_6">Escuro</string>
-    <string name="mood_theme_preview_body">Com o Plus, seus humores aparecem neste tema.</string>
+    <string name="mood_theme_apply">Aplicar</string>
+    <string name="mood_theme_current">Em uso</string>
+    <string name="mood_theme_preview_body">Este tema está disponível com o Plus.</string>
     <string name="mood_theme_sticker_body">Adiciona uma borda branca e sombra.</string>
     <string name="clay_look_value">%1$s · %2$s</string>
     <string name="settings_convenience">Recursos úteis</string>

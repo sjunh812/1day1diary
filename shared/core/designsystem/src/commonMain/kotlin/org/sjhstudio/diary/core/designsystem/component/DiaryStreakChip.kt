@@ -25,11 +25,10 @@ import androidx.compose.ui.text.TextStyle
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
-import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
 /**
  * 연속 기록 칩(`docs/design.md` 연속 기록 칩, 스펙 016 FR-002)
- * 32 · 왼쪽 10, 오른쪽 12 · full · `sunken` 면에 불 이모지와 `captionStrong` `textSecondary` · 터치 높이 48
+ * [DiaryStatusChip] 유리 면에 불 이모지와 `captionStrong` `textSecondary`
  *
  * [text]는 [number]가 든 문구("7일째"). [previousNumber]가 있으면 한 번 움직이고 [onAnimationEnd]를 부름:
  * 칩이 자동 입력 칩처럼 튀고, 같이 불이 진해지며 바뀐 자리만 위로 밀려 0.5초에 함께 끝. 바탕은 그대로
@@ -48,7 +47,6 @@ fun DiaryStreakChip(
     reduceMotion: Boolean = false,
     onAnimationEnd: () -> Unit = {}
 ) {
-    val colors = DiaryTheme.colors
     val scale = remember { Animatable(1f) }
     var shownNumber by remember { mutableStateOf(previousNumber ?: number) }
     val fireAlpha = remember { Animatable(if (writtenToday && previousNumber == null) 1f else UNLIT_ALPHA) }
@@ -80,7 +78,7 @@ fun DiaryStreakChip(
 
     val prefix = text.substringBefore(number, missingDelimiterValue = text)
     val suffix = if (text.contains(number)) text.substringAfter(number) else ""
-    val style = DiaryTheme.typography.captionStrong.copy(color = colors.textSecondary)
+    val style = statusChipTextStyle()
     DiaryStatusChip(contentDescription, onClick, modifier, scale = { scale.value }) {
         DiaryStatusChipEmoji(
             FIRE,

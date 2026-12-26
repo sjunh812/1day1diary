@@ -5,6 +5,7 @@ import androidx.sqlite.SQLiteException
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.random.Random
 import kotlin.test.AfterTest
@@ -82,11 +83,13 @@ class BackupRunnerTest {
     private fun runner(
         api: DriveApi = drive,
         authorizer: FakeDriveAuthorizer = auth,
-        settings: suspend () -> ManifestSettings = { ManifestSettings(font = "pretendard") }
+        settings: suspend () -> ManifestSettings = { ManifestSettings(font = "pretendard") },
+        gate: BackupGate = BackupGate()
     ) = BackupRunner(
         db, api, authorizer, store, network, DeviceName { "Galaxy S24" }, fs, dir / "media", dir / "backup",
         BackupAppInfo("2.0.0", 37, "android"), { "README" }, settings, clock, { TimeZone.UTC },
         BackupAlerts(notifier, { "폴더 제목" to "폴더 안내" }) { "제목" to (it?.name ?: "까닭 없음") },
+        gate,
         io = EmptyCoroutineContext
     )
 
@@ -307,6 +310,24 @@ class BackupRunnerTest {
         val manifests = names(DriveLayout.KIND_MANIFEST)
         assertTrue(manifests.size in 5..6, "${manifests.size}")
         assertEquals(manifests.size, names(DriveLayout.KIND_SNAPSHOT).size)
+    }
+
+    /** 올리다 끊겨 다시 보낸 백업은 목록 파일이 둘. 하나만 정리하면 스냅샷 없는 목록이 남음 */
+    @Test
+    fun both_manifests_of_one_backup_age_out() = runTest {
+        seed()
+        assertIs<BackupOutcome.Done>(runner().run())
+        val first = names(DriveLayout.KIND_MANIFEST).single()
+        fs.write(dir / "copy.json") { write(drive.bytes(first.id)) }
+        drive.uploadSmall(NewFile(first.name, first.parents.single(), "application/json", first.props), dir / "copy.json")
+
+        // 첫 백업이 최근 5개에서 막 빠진 때. 더 돌리면 다음 정리가 남은 것을 지워 차이가 가려짐
+        repeat(6) { i ->
+            now = Instant.parse("2026-11-${(i + 6).toString().padStart(2, '0')}T01:00:00Z")
+            assertIs<BackupOutcome.Done>(runner().run())
+        }
+
+        assertTrue(names(DriveLayout.KIND_MANIFEST).none { it.name == first.name })
     }
 
     /** 이 앱 전에 올린 형식 2 백업(.db)도 보관 규칙대로 목록 파일과 함께 정리 */
@@ -581,7 +602,7 @@ class BackupRunnerTest {
             get() = sessions.load()
 
         override suspend fun startResumable(meta: NewFile, size: Long): UploadSession {
-            sessions.incrementAndFetch()
+            sessions += 1
             return real.startResumable(meta, size)
         }
 
@@ -672,7 +693,47 @@ class BackupRunnerTest {
                 return ChunkResult.Progress(if (from == 0L) 1L else 0L)
             }
         }
-        assertIs<BackupOutcome.Failed>(runner(unstable).run())
+        val gate = BackupGate()
+        val oscillating = runner(unstable, gate = gate)
+
+        assertEquals(BackupOutcome.Failed(BackupFailure.DRIVE_ERROR), oscillating.run())
+
+        assertEquals(BackupFailure.DRIVE_ERROR, store.current().lastFailure)
+        assertNull(oscillating.progress.value, "백업 중 표시가 남았다")
+        assertIs<BackupOutcome.Done>(runner(gate = gate).run())
+        assertNull(store.current().lastFailure)
+    }
+
+    /** 세션 안에서 멈춘 횟수는 새 세션에서 다시 셈. 앞 세션의 정체로 새 세션을 포기하지 않음 */
+    @Test
+    fun an_upload_that_stalls_then_expires_finishes_in_a_new_session() = runTest {
+        largePhoto()
+        val flaky = object : DriveApi by drive {
+            var starts = 0
+            private var chunks = 0
+
+            override suspend fun startResumable(meta: NewFile, size: Long): UploadSession {
+                starts++
+                chunks = 0
+                return drive.startResumable(meta, size)
+            }
+
+            override suspend fun uploadChunk(session: UploadSession, from: Long, body: Path): ChunkResult {
+                chunks++
+                return when {
+                    starts == 1 && chunks <= FIRST_SESSION_CHUNKS -> ChunkResult.Progress(1)
+                    starts == 1 -> ChunkResult.Expired
+                    chunks == 1 -> ChunkResult.Progress(0)
+                    else -> drive.uploadChunk(session, from, body)
+                }
+            }
+        }
+
+        assertIs<BackupOutcome.Done>(runner(flaky).run())
+
+        assertEquals(2, flaky.starts)
+        val photo = drive.visible.single { it.props[DriveLayout.KEY_KIND] == DriveLayout.KIND_PHOTO }
+        assertEquals(photo.name.substringBefore('.'), photo.sha256)
     }
 
     @Test
@@ -730,5 +791,8 @@ class BackupRunnerTest {
     private companion object {
         const val TOO_MANY_CHUNKS = 200
         const val MOST_STARTS = 5
+
+        /** 첫 세션에서 확인 위치가 한 번 오른 뒤 세 번 그대로인 응답 수 */
+        const val FIRST_SESSION_CHUNKS = 4
     }
 }

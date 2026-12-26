@@ -4,11 +4,13 @@ private val ITEM_BREAK = Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE)
 private val NESTED_LIST = Regex("""</?(?:ul|ol)\b[^>]*>""", RegexOption.IGNORE_CASE)
 private val TAG = Regex("""<(/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>""")
 private val LIST_ITEM_BODY = Regex("""(<li\b[^>]*>)([\s\S]*?)</li>""", RegexOption.IGNORE_CASE)
+private val OWN_BULLET = Regex("""^((?:<[^>]*>)*)•\s?""")
 private val VOID_TAGS = setOf("br", "img", "hr", "wbr")
 
 /**
  * 목록 칸 안의 `br`을 칸 나눔으로. 에디터는 줄마다 문단 하나여야 함
  * 칸 안 줄바꿈을 그대로 넣으면 라이브러리 문단이 꼬여 그 줄에서 줄을 바꿀 때 앱이 꺼짐
+ * 붙여넣은 목록 줄은 글머리를 글자로 달고 와, 칸이 되면 그 글자를 뺌
  * 안쪽 목록이 든 칸은 칸 경계를 알 수 없어 그대로 둠
  */
 internal fun itemsPerLine(list: String): String = LIST_ITEM_BODY.replace(list) { item ->
@@ -18,7 +20,8 @@ internal fun itemsPerLine(list: String): String = LIST_ITEM_BODY.replace(list) {
     ) {
         item.value
     } else {
-        splitAtBreaks(body).joinToString("") { "$open$it</li>" }
+        val lines = splitAtBreaks(body)
+        (lines.take(1) + lines.drop(1).map { it.replace(OWN_BULLET, "$1") }).joinToString("") { "$open$it</li>" }
     }
 }
 

@@ -4,12 +4,15 @@ import androidx.datastore.preferences.core.emptyPreferences
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
@@ -45,12 +48,14 @@ import org.sjhstudio.diary.core.testing.InMemoryDataStore
 import org.sjhstudio.diary.core.testing.TestClock
 
 // 받은 배지는 줄지 않고, 업데이트 첫 세기·복원은 조건을 채운 날로 조용히 적음
+@OptIn(ExperimentalCoroutinesApi::class)
 class BadgeRepositoryTest {
     private val today = LocalDate(2026, 12, 13)
     private val clock = TestClock(today.atStartOfDayIn(TimeZone.UTC) + 12.hours)
     private val db = memoryDatabase()
     private val prefs = InMemoryDataStore(emptyPreferences())
-    private val store = BadgeStore(prefs)
+    private val hints = InMemoryDataStore(emptyPreferences())
+    private val store = BadgeStore(prefs, hints)
 
     private val inUse = MutableStateFlow(emptySet<Badge>())
 
@@ -63,8 +68,40 @@ class BadgeRepositoryTest {
         region = { region },
         inUse = inUse,
         scope = backgroundScope,
-        compute = StandardTestDispatcher(testScheduler)
+        compute = StandardTestDispatcher(testScheduler),
+        clock = clock
     )
+
+    @Test
+    fun failed_hint_write_is_remembered_until_next_launch_and_does_not_change_backup() = runTest {
+        val repo = repo()
+        write(0, 1, 2, 3, 4, 5, 6, 7)
+        repo.recount()
+        val before = repo.backup()
+        val entry = repo.book.filterNotNull().first().nearby.single()
+        assertEquals(entry, repo.eligibleHint(listOf(entry)))
+        hints.failWrites = true
+        repo.hintShown(entry)
+        assertNull(repo.eligibleHint(listOf(entry)))
+        assertEquals(before, repo.backup())
+    }
+
+    @Test
+    fun a_third_hint_waits_until_the_first_is_exactly_a_week_old() = runTest {
+        db.seed(*Array(9) { entry("d$it", favorite = true, placeName = "장소 $it") })
+        val repo = repo()
+        repo.recount()
+        val candidates = repo.book.filterNotNull().first().nearby
+        assertEquals(listOf(Badge.FAVORITES, Badge.PLACES, Badge.ENTRY_COUNT), candidates.map { it.badge })
+        val before = repo.backup()
+        repo.hintShown(candidates.first())
+        repo.hintShown(candidates[1])
+        clock.advance(168.hours - 1.seconds)
+        assertNull(repo.eligibleHint(candidates))
+        clock.advance(1.seconds)
+        assertEquals(candidates.last(), repo.eligibleHint(candidates))
+        assertEquals(before, repo.backup())
+    }
 
     @AfterTest
     fun tearDown() {
@@ -172,6 +209,31 @@ class BadgeRepositoryTest {
         repo.recount()
         repo.seen(Badge.FIRST_ENTRY)
         assertTrue(Badge.FIRST_ENTRY.id !in store.current().fresh)
+    }
+
+    /** 모음을 열면 칩과 탭에는 그만 알리고, 배지마다의 새 표시는 남김 */
+    @Test
+    fun opening_the_collection_clears_the_news_but_keeps_each_new_badge() = runTest {
+        write(3)
+        val repo = repo()
+        repo.recount()
+        assertTrue(repo.book.filterNotNull().first().hasNews)
+        repo.collectionOpened()
+        val book = repo.book.filterNotNull().first { !it.hasNews }
+        assertTrue(book[Badge.FIRST_ENTRY].fresh)
+
+        store.earn(mapOf(Badge.DAILY_STREAK.id to listOf(day(5))), fresh = setOf(Badge.DAILY_STREAK.id))
+        assertTrue(repo.book.filterNotNull().first { it.hasNews }[Badge.FIRST_ENTRY].fresh)
+    }
+
+    /** 다음 버전의 배지는 모음에 없어 눌러 지울 수 없음 */
+    @Test
+    fun an_unknown_badge_from_a_backup_is_not_news() = runTest {
+        val repo = repo()
+        repo.recount()
+        repo.mergeBackup(BadgeBackup(earned = mapOf("future_badge" to listOf(day(1))), progress = BadgeProgress()))
+        assertTrue("future_badge" in store.current().fresh)
+        assertFalse(repo.book.filterNotNull().first().hasNews)
     }
 
     @Test
@@ -320,7 +382,7 @@ class BadgeRepositoryTest {
     fun a_restore_that_fails_partway_counts_what_arrived_quietly() = runTest {
         val repo = repo()
         repo.recount()
-        runCatching {
+        assertFailsWith<IllegalStateException> {
             repo.restoring {
                 write(30)
                 error("복원 끊김")

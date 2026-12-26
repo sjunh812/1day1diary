@@ -31,6 +31,7 @@ import org.sjhstudio.diary.core.model.ReleaseNote
 import org.sjhstudio.diary.core.model.StoreCheck
 import org.sjhstudio.diary.core.model.UpdateNotice
 import org.sjhstudio.diary.core.model.orElseOnFailure
+import org.sjhstudio.diary.core.model.passed
 import org.sjhstudio.diary.core.model.quietly
 
 /**
@@ -152,7 +153,7 @@ class AppUpdateRepository(
         refreshCurrent()
     }
 
-    // App Store는 다시 묻는 중에도 저장한 카드로 열 수 있다. Play는 방금 확인한 설치 정보로 받기를 시작한다.
+    // App Store는 다시 묻는 중에도 저장한 카드로 열 수 있음. Play는 방금 확인한 설치 정보로 받기 시작
     private suspend fun refreshCurrent(): Boolean =
         if (store.checkEvery > Duration.ZERO) refreshLocked() else actions.withLock { refreshLocked() }
 
@@ -165,12 +166,11 @@ class AppUpdateRepository(
                 if (id.isNotEmpty() && AppVersion.isNewer(id, store.installed)) StoreCheck.Available(id) else StoreCheck.None
             }
             val remembers = store.checkEvery > Duration.ZERO
-            val checkedAt = prefs.updateCheckedAt
             if (remembers && known != null) {
                 // 기억한 값으로 먼저 정해 홈 맨 위 칸이 네트워크를 기다리지 않음
                 state.update { it.settle(known) }
                 checked.value = true
-                if (checkedAt != null && clock.now() - checkedAt < store.checkEvery) {
+                if (!prefs.updateCheckedAt.passed(store.checkEvery, clock.now())) {
                     retryNeeded = false
                     return true
                 }
@@ -258,12 +258,12 @@ class AppUpdateRepository(
         )
     }
 
-    // 실제 설치 알림은 예시를 보는 동안에도 유지한다. 예시를 바꿀 때마다 별도의 받기 상태를 쓴다.
+    // 실제 설치 알림은 예시를 보는 동안에도 유지. 예시를 바꿀 때마다 받기 상태를 따로 씀
     private class InstallSources(store: StoreUpdates, private val scope: CoroutineScope) {
         private val actual = MutableStateFlow(InstallState())
         private val selected = MutableStateFlow(actual)
 
-        // 실제 설치는 0, 예시는 같은 모드를 다시 골라도 별개의 작업이다.
+        // 실제 설치는 0, 예시는 같은 모드를 다시 골라도 별개 작업
         private var previewId = 0L
         private var previewJob: Job? = null
         val current get() = selected.value

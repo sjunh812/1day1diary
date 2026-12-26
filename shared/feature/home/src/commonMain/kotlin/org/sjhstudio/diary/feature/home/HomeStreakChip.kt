@@ -16,10 +16,10 @@ import org.sjhstudio.diary.feature.home.resources.streak_chip_description_not_ye
 
 /**
  * 홈 상단바 왼쪽 위 연속 기록 칩(스펙 016 FR-002)
- * 숫자가 올랐으면 화면이 앞에 있을 때 한 번 움직임. 전면 광고가 덮은 동안은 기다림
+ * 숫자가 올랐으면 화면이 앞에 있고 큰 제목이 펼쳐져 칩이 보일 때 한 번 움직임. 전면 광고가 덮은 동안은 기다림
  */
 @Composable
-internal fun HomeStreakChip(chip: StreakChip, onClick: () -> Unit, onShow: (Int) -> Unit) {
+internal fun HomeStreakChip(chip: StreakChip, shown: Boolean, onClick: () -> Unit, onShow: (Int) -> Unit) {
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val resumed = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
     val count = chip.count.grouped()
@@ -35,7 +35,7 @@ internal fun HomeStreakChip(chip: StreakChip, onClick: () -> Unit, onShow: (Int)
             ),
         onClick = onClick,
         previousNumber = chip.previous?.grouped(),
-        play = resumed,
+        play = resumed && shown,
         reduceMotion = rememberReduceMotion(),
         onAnimationEnd = { onShow(chip.count) }
     )

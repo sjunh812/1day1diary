@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -46,9 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -106,7 +104,7 @@ import org.sjhstudio.diary.app.navigation.ExportKey
 import org.sjhstudio.diary.app.navigation.FULL_SCREEN
 import org.sjhstudio.diary.app.navigation.FileBackupKey
 import org.sjhstudio.diary.app.navigation.FontSettingsKey
-import org.sjhstudio.diary.app.navigation.FullScreenEntry
+import org.sjhstudio.diary.app.navigation.FullScreen
 import org.sjhstudio.diary.app.navigation.HomeKey
 import org.sjhstudio.diary.app.navigation.InsightKey
 import org.sjhstudio.diary.app.navigation.ListDetailSceneStrategy
@@ -137,6 +135,7 @@ import org.sjhstudio.diary.app.navigation.coverTransition
 import org.sjhstudio.diary.app.navigation.coversAll
 import org.sjhstudio.diary.app.navigation.decoratedEntries
 import org.sjhstudio.diary.app.navigation.dimmedAlpha
+import org.sjhstudio.diary.app.navigation.fullScreenEntry
 import org.sjhstudio.diary.app.navigation.isSwipe
 import org.sjhstudio.diary.app.navigation.popTransition
 import org.sjhstudio.diary.app.navigation.predictivePopTransition
@@ -165,6 +164,7 @@ import org.sjhstudio.diary.app.resources.write_draft_kept
 import org.sjhstudio.diary.app.resources.write_failed
 import org.sjhstudio.diary.app.resources.write_new
 import org.sjhstudio.diary.app.settings.settingsEntries
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyArea
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyState
@@ -184,6 +184,7 @@ import org.sjhstudio.diary.core.designsystem.component.LocalGlassSource
 import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
 import org.sjhstudio.diary.core.designsystem.component.diaryNavigationBarHeight
+import org.sjhstudio.diary.core.designsystem.component.diaryToastBottom
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -207,6 +208,7 @@ import org.sjhstudio.diary.feature.backup.BackupNudgeCard
 import org.sjhstudio.diary.feature.backup.BackupSkipNotice
 import org.sjhstudio.diary.feature.backup.BackupStatusLine
 import org.sjhstudio.diary.feature.backup.BundleStoppedNotice
+import org.sjhstudio.diary.feature.backup.FileBackupNotice
 import org.sjhstudio.diary.feature.backup.RestoreResultNotice
 import org.sjhstudio.diary.feature.badge.BadgeChipArtWarmup
 import org.sjhstudio.diary.feature.badge.BadgeChipRoute
@@ -217,6 +219,7 @@ import org.sjhstudio.diary.feature.badge.BadgeToasts
 import org.sjhstudio.diary.feature.badge.BadgesRoute
 import org.sjhstudio.diary.feature.badge.freshBadgeLabel
 import org.sjhstudio.diary.feature.calendar.CalendarRoute
+import org.sjhstudio.diary.feature.export.ExportNotice
 import org.sjhstudio.diary.feature.export.ExportRoute
 import org.sjhstudio.diary.feature.home.EntryDetailRoute
 import org.sjhstudio.diary.feature.home.HomeRoute
@@ -225,6 +228,7 @@ import org.sjhstudio.diary.feature.home.StreakShareRoute
 import org.sjhstudio.diary.feature.home.StreakSheetRoute
 import org.sjhstudio.diary.feature.insight.AdvancedStatsRoute
 import org.sjhstudio.diary.feature.insight.InsightRoute
+import org.sjhstudio.diary.feature.migration.OriginalExportNotice
 import org.sjhstudio.diary.feature.plus.AdFreeSheet
 import org.sjhstudio.diary.feature.search.SearchRoute
 import org.sjhstudio.diary.feature.settings.FontReplacedNotice
@@ -272,15 +276,15 @@ fun AppScaffold(
     val writeLabel = stringResource(Res.string.write_new)
     // 앱 틀 전체에 하나 두는 토스트. 글꼴 바뀜, 복원·백업 소식처럼 화면을 넘나드는 알림
     val toast = remember { DiaryToastState() }
-    // 쓰기, 쓰기 위 편의 기능, 사진 크게 보기, 결제는 전체 화면이라 탭과 레일을 덮음
     val writing = nav.top is WriteKey
-    val fullScreen =
-        writing || nav.top is WriteConvenienceKey || nav.top is PhotoViewerKey || nav.top is PlusKey || nav.top is StreakShareKey ||
-            nav.top is BadgeShareKey
+    val fullScreen = nav.top is FullScreen
     // 앱을 열 때 한 번 알리는 소식은 다른 탭으로 데려가니 전체 화면을 닫은 뒤에
     FontReplacedNotice(toast, quiet = fullScreen) { nav.openInTab(SettingsKey, FontSettingsKey) }
     // 파일 불러오기는 일기를 지우지 않으니 다른 탭에 쌓인 화면(쓰던 일기 포함)을 비울 까닭 없음
     BundleStoppedNotice(toast, quiet = fullScreen) { nav.openInTab(SettingsKey, FileBackupKey) }
+    FileBackupNotice(toast, onResultScreen = nav.top is FileBackupKey, quiet = fullScreen) { nav.openInTab(SettingsKey, FileBackupKey) }
+    ExportNotice(toast, onResultScreen = nav.top is ExportKey, quiet = fullScreen) { nav.openInTab(SettingsKey, ExportKey) }
+    OriginalExportNotice(toast, quiet = fullScreen)
     BackupSkipNotice(toast)
     // 복원 중에 화면을 떠나도 결과를 다시 열 수 있게
     RestoreResultNotice(toast, onResultScreen = nav.top is RestoreProgressKey, quiet = fullScreen) {
@@ -296,7 +300,8 @@ fun AppScaffold(
             shell::saved,
             shell::restoreTrashed,
             adRemoval::open,
-            shell.streakNews::openSheet
+            shell.streakNews::openSheet,
+            shell.badgeHints
         )
     }
     AdRemovalSheets(adRemoval)
@@ -338,7 +343,7 @@ fun AppScaffold(
         BadgeReceiveCard(
             badges,
             onOpen = {
-                shell.streakNews.badgeCardClosed()
+                shell.badgesOpened()
                 nav.openInTab(InsightKey, receivedBadgeDestination(badges))
             },
             onDismiss = shell.streakNews::badgeCardClosed
@@ -370,6 +375,12 @@ fun AppScaffold(
     // 광고를 볼 사람이 홈에 처음 오면 앱 추적 허용(iOS)을 물음. 새 기능 시트·광고 안내가 떠 있지 않을 때만
     val showAds by shell.showAds.collectAsStateWithLifecycle()
     val homeClear = homeInFront && !introPending && !otherSheet
+    val hint by shell.badgeHints.hint.collectAsStateWithLifecycle()
+    val promptPending = homeTop != HomeTop.Empty || introPending || otherSheet
+    val hintBlocked = promptPending || nav.tab != HomeKey || badgeToasts.isNotEmpty()
+    LaunchedEffect(hint, hintBlocked) {
+        if (hintBlocked) shell.badgeHints.clear()
+    }
     if (showAds && homeClear) LaunchedEffect(shell) { shell.homeReady() }
     // 저장 없이 닿은 기념일(미래 일기, 복원)은 홈을 열 때 카드
     // 잠금으로 앱 틀이 빠지면 홈도 가려진 것. 풀린 뒤 다시 찾게
@@ -558,7 +569,8 @@ private fun tabBarSpace(covers: MutableSet<Any>, drawParallax: () -> Boolean) = 
                     drawRect(colors.line, topLeft = Offset(size.width, 0f), size = Size(edge, size.height))
                 }.background(colors.canvas)
         ) {
-            val glass = if (root != null && chrome != null) GlassBackdrop.Content(rememberHazeState()) else null
+            val haze = rememberHazeState()
+            val glass = if (root != null && chrome != null) GlassBackdrop.Content(haze) else null
             CompositionLocalProvider(LocalGlassSource provides glass, LocalTabBarSpace provides bottom) {
                 Box(Modifier.fillMaxSize().consumeWindowInsets(PaddingValues(bottom = bottom))) {
                     entry.Content()
@@ -625,7 +637,8 @@ private class ShellActions(
     val onSave: (entryId: String) -> Unit,
     val onRestore: (String) -> Unit,
     val onAdClose: () -> Unit,
-    val onStreak: () -> Unit
+    val onStreak: () -> Unit,
+    val badgeHints: HomeBadgeHints
 )
 
 /** 토스트는 탭과 레일 위, 화면 아래쪽에 뜸(`docs/design.md` 토스트) */
@@ -668,13 +681,12 @@ private fun ContentWithToast(
             }
         )
         val density = LocalDensity.current
-        // 탭 바 높이에 시스템 내비게이션 높이가 이미 들어 있어 또 더하면 그만큼 높이 뜸
         DiaryToastHost(
             toast,
             Modifier
                 .align(Alignment.BottomCenter)
-                .then(if (bottomInset > Dp.Hairline) Modifier else Modifier.navigationBarsPadding())
-                .padding(start = LocalRailWidth.current, bottom = DiarySpacing.x4 + bottomInset)
+                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+                .padding(start = LocalRailWidth.current, bottom = diaryToastBottom(bottomInset))
                 .onSizeChanged { size ->
                     if (size.height > 0) onToastHeight(with(density) { size.height.toDp() })
                 },
@@ -688,7 +700,6 @@ private fun SearchKey.toFilter() = SearchFilter(
     period = if (from != null && to != null) DateRange(LocalDate.parse(from), LocalDate.parse(to)) else null
 )
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun Content(
     shell: ShellActions,
@@ -748,7 +759,13 @@ private fun Content(
                 entry<HomeKey>(metadata = ListPane + tabRoot(HomeKey)) {
                     val top by koinInject<HomeTopState>().top.collectAsStateWithLifecycle()
                     // 홈에서 여는 설정 화면은 홈 위에 밀어 엶. 탭을 바꾸면 밀기 없이 바뀌고 뒤로 가기가 홈으로 오지 않음
+                    val hint by shell.badgeHints.hint.collectAsStateWithLifecycle()
+                    val onHome = nav.tab == HomeKey && (nav.top == HomeKey || (splitWindow && nav.top is EntryDetailKey))
                     HomeRoute(
+                        badgeHint = hint.takeIf { onHome && !sheetOver },
+                        onShowHint = shell.badgeHints::shown,
+                        onDismissHint = shell.badgeHints::clear,
+                        onOpenHint = { nav.push(BadgeDetailKey(it)) },
                         onStreakChip = shell.onStreak,
                         backupLine = {
                             BackupStatusLine(onOpen = { nav.push(BackupSettingsKey) })
@@ -775,6 +792,7 @@ private fun Content(
                         onSearch = { nav.push(SearchKey()) },
                         onEdit = { nav.push(WriteKey(entryId = it)) },
                         onMoveToTrash = closeTrashed,
+                        showText = showText,
                         selectedId = homeStack.filterIsInstance<EntryDetailKey>().lastOrNull()?.entryId?.takeIf { splitWindow },
                         // 첫 광고는 얇은 줄, 그 뒤는 그림 카드. 홈을 처음 열 때 큰 광고가 바로 보이지 않게 함
                         // 두 칸에서 상세가 열려 있는 동안은 옆 목록에도 광고를 두지 않음
@@ -783,13 +801,7 @@ private fun Content(
                             if (!splitWindow || homeStack.none { it is EntryDetailKey }) {
                                 AdSlot(
                                     "home-$order",
-                                    if (order ==
-                                        0
-                                    ) {
-                                        AdShape.Row
-                                    } else {
-                                        AdShape.Card
-                                    },
+                                    if (order == 0) AdShape.Row else AdShape.Card,
                                     shell.showAds,
                                     shell.onAdClose,
                                     sheetOver,
@@ -821,23 +833,24 @@ private fun Content(
                             nav.closeEntry(key.entryId)
                             onMoveToTrash(key.entryId)
                         },
+                        besideList = LocalInListDetail.current,
                         onTrashOther = closeTrashed,
                         onExport = { nav.push(EntryExportKey(it.id, it.date.toString())) }
                     )
                 }
                 // 내보내기에는 광고가 없어 넓은 화면에서도 옆 목록(광고 자리)과 함께 두지 않음
-                entry<EntryExportKey>(clazzContentKey = { it.contentKey }, metadata = FullScreenEntry) { key ->
+                fullScreenEntry<EntryExportKey>(contentKey = { it.contentKey }) { key ->
                     ExportRoute(
                         onBack = pop,
                         onPlus = { nav.push(PlusKey()) },
                         initial = ExportRange.Single(key.entryId, LocalDate.parse(key.date))
                     )
                 }
-                entry<PhotoViewerKey>(clazzContentKey = { "${it.entryId}/${it.index}" }, metadata = FullScreenEntry) { key ->
+                fullScreenEntry<PhotoViewerKey>(contentKey = { "${it.entryId}/${it.index}" }) { key ->
                     PhotoViewerRoute(key.entryId, key.index, onClose = pop)
                 }
                 // 기록 시트·기념일 카드의 [공유하기]. 무료 사용자의 광고 제거 시트에는 하루 광고 없음을 두지 않음
-                entry<StreakShareKey>(clazzContentKey = { it.contentKey }, metadata = FullScreenEntry) { key ->
+                fullScreenEntry<StreakShareKey>(contentKey = { it.contentKey }) { key ->
                     StreakShareRoute(
                         target = key.target,
                         onBack = pop,
@@ -852,7 +865,8 @@ private fun Content(
                         onOpen = nav::openEntry,
                         onWriteOn = { nav.push(WriteKey(date = it.toString())) },
                         onEdit = { nav.push(WriteKey(entryId = it)) },
-                        onTrash = closeTrashed
+                        onTrash = closeTrashed,
+                        showText = showText
                     )
                 }
                 entry<InsightKey>(metadata = tabRoot(InsightKey)) {
@@ -886,7 +900,7 @@ private fun Content(
                         onShare = { nav.push(BadgeShareKey(it)) }
                     )
                 }
-                entry<BadgeShareKey>(clazzContentKey = { "share:${it.badge.id}" }, metadata = FullScreenEntry) { key ->
+                fullScreenEntry<BadgeShareKey>(contentKey = { "share:${it.badge.id}" }) { key ->
                     BadgeShareRoute(
                         badge = key.badge,
                         onBack = pop,
@@ -915,9 +929,9 @@ private fun Content(
                     // 설정 목록 바로 위에 엶. 두 칸에서 다른 줄을 고르면 오른쪽 화면이 쌓이지 않고 바뀜
                     open = { nav.openInTab(SettingsKey, it) },
                     // 두 칸일 때만 왼쪽 목록에서 열린 줄을 칠함
-                    opened = { nav.stacks.getValue(SettingsKey).getOrNull(1)?.takeIf { splitWindow } }
+                    opened = { nav.openedSetting?.takeIf { splitWindow } }
                 )
-                entry<WriteKey>(clazzContentKey = { it.contentKey }, metadata = FullScreenEntry) { key ->
+                fullScreenEntry<WriteKey>(contentKey = { it.contentKey }) { key ->
                     val target = key.entryId?.let { WriteTarget.Edit(it) } ?: WriteTarget.New(key.date?.let(LocalDate::parse))
                     WriteRoute(
                         target = target,
@@ -939,7 +953,7 @@ private fun Content(
             }
         )
     // 다른 탭 첫 화면에서 뒤로 가면 홈으로
-    BackHandler(enabled = nav.backGoesHome, onBack = pop)
+    DiaryBackHandler(enabled = nav.backGoesHome, onBack = pop)
     // 가로 화면의 옆 내비게이션 바·카메라 자리는 여기서 한 번 비움. 레일과 화면이 그 밑에 깔리지 않게
     Box(
         modifier

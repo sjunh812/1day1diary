@@ -17,8 +17,9 @@ Android 시스템 백업(클라우드 자동 백업, 기기 간 이전)에는 �
 | 진행 중인 백업·복원 | `files/backup/state.json`, `files/backup/restore.json` | `Application Support/backup/` | 안 올림 | 뺀다 |
 | 올리기 전 스냅샷 | `files/backup/outgoing/<이름>.db` | 같음 | 이것을 올림. 끝나면 지운다 | 뺀다 |
 | 받은 스냅샷 | `files/backup/incoming/<이름>.db` | 같음 | 안 올림. 합친 뒤 지운다 | 뺀다 |
+| 권할지 세려고 받은 스냅샷 | `files/backup/looked/<이름>.db` | 같음 | 안 올림. 더할 것이 없거나 앱을 다시 열면 지운다 | 뺀다 |
 | 되돌리기 사본 | `files/backup/rollback/<시각>/diary.db`, `settings.json` | 같음 | 안 올림. 7일 뒤 지운다 | 뺀다 |
-| 묶음 파일 만들기 | `files/backup/export/` | 같음 | 안 올림. 저장이 끝나면 지운다 | 뺀다 |
+| 묶음 파일 만들기 | `files/backup/bundle/` | 같음 | 안 올림. 저장이 끝나면 지운다 | 뺀다 |
 
 드라이브에 올라가는 것은 스냅샷, 목록 파일, 사진뿐이다. 썸네일, 잠금 저장소, 이전 작업 파일, 위 표의 기기 파일은 올리지 않는다(FR-011).
 
@@ -43,7 +44,7 @@ Android 시스템 백업(클라우드 자동 백업, 기기 간 이전)에는 �
 
 ### `backup_media` (새로)
 
-드라이브에 올라가 확인까지 끝난 사진. 드라이브가 원본이고 이 표는 그 거울이다. 백업마다 드라이브의 `media/` 목록으로 다시 맞춘다.
+드라이브에 올라가 확인까지 끝난 사진. 드라이브가 원본이고 이 표는 그 거울이다. 백업할 때마다 드라이브의 `media/` 목록으로 다시 맞춘다. 드라이브에서 복원하며 `media/` 목록을 읽었으면 거기 있는 사진을 더한다.
 
 | 열 | 타입 | 널 | 규칙 |
 | --- | --- | --- | --- |
@@ -111,6 +112,8 @@ Android 시스템 백업(클라우드 자동 백업, 기기 간 이전)에는 �
 | `last_failure` | String? | 없음 | `AUTH`·`NO_SPACE`·`OFFLINE`·`DRIVE_ERROR`·`LOCAL_IO`·`UNKNOWN` |
 | `failure_notified_at` | Long? | 없음 | 7일 실패 알림을 보낸 시각. 성공하면 지운다(FR-016) |
 | `photos_not_backed_up` | Int | 0 | 마지막 백업에서 못 올린 사진 수 |
+| `photos_waiting_for_wifi` | Boolean | false | 마지막 백업이 사진을 올릴 수 없는 연결이라 올릴 사진을 남김 |
+| `photo_room` | Long? | 없음 | 마지막 백업이 사진까지 올린 뒤 남은 드라이브 공간. 제한이 없거나 모르면 비운다. 일기 글도 들어가지 않아 실패했으면 0이다. 다음에 올릴 사진과 들어가지 않는 사진, 부족한 용량을 지금 남은 사진으로 센다(2026-12-23) |
 | `nudge_dismiss_count` | Int | 0 | 권하기 카드 "나중에" 횟수(FR-036) |
 | `nudge_hidden_until` | Long? | 없음 | 이때까지 카드를 숨긴다 |
 | `user_disconnected` | Boolean | false | 스스로 연결을 끊었으면 true. 카드를 다시 띄우지 않는다 |

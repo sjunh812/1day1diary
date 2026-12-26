@@ -5,7 +5,7 @@
         <item name="android:windowBackground">@color/canvas</item>
     </style>
 
-    <!-- 시작 화면 하나(research R14). 설정·잠금을 읽는 동안만 붙잡고 바로 앱으로 넘어간다. 움직임은 없다. -->
+    <!-- 시작 화면 하나(research R14). 첫 화면이 그려질 때까지 두고 바로 넘어감. 움직임 없음 -->
     <style name="Theme.Diary.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/canvas</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_pencil</item>

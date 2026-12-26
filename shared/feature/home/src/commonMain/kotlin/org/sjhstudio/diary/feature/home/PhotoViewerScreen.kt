@@ -59,11 +59,13 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.EntryPhoto
+import org.sjhstudio.diary.core.ui.LoadFailed
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.home.resources.Res
 import org.sjhstudio.diary.feature.home.resources.detail_elsewhere_photo
 import org.sjhstudio.diary.feature.home.resources.detail_missing_photo
 import org.sjhstudio.diary.feature.home.resources.detail_photo_close
+import org.sjhstudio.diary.feature.home.resources.detail_photo_label
 import org.sjhstudio.diary.feature.home.resources.detail_photo_page
 
 /**
@@ -94,7 +96,12 @@ fun PhotoViewerRoute(entryId: String, index: Int, onClose: () -> Unit, modifier:
     ) {
         Box(Modifier.fillMaxSize().background(DiaryTheme.colors.photoBackdrop), contentAlignment = Alignment.Center) {
             when {
-                photos.isNotEmpty() -> HorizontalPager(pager, Modifier.fillMaxSize()) { page -> ZoomablePhoto(photos[page]) }
+                photos.isNotEmpty() -> HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                    ZoomablePhoto(photos[page], photoLabel(photos[page], page, photos.size))
+                }
+
+                state == EntryDetailState.Failed -> DiaryNightColors { LoadFailed(viewModel::retry) }
+
                 state != EntryDetailState.Loading -> PhotoNotice(pending = false)
             }
         }
@@ -146,10 +153,21 @@ private fun PhotoNotice(pending: Boolean, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
         DiaryIcon(if (pending) DiaryIcons.Image else DiaryIcons.ImageOff, contentDescription = null, tint = colors.onPhotoContent)
         PhraseText(
-            stringResource(if (pending) Res.string.detail_elsewhere_photo else Res.string.detail_missing_photo),
+            noticeText(pending),
             style = DiaryTheme.typography.body.copy(color = colors.onPhotoContent)
         )
     }
+}
+
+@Composable
+private fun noticeText(pending: Boolean) =
+    stringResource(if (pending) Res.string.detail_elsewhere_photo else Res.string.detail_missing_photo)
+
+/** 화면 읽기가 읽는 사진 이름. 보여줄 사진이 없으면 까닭까지 */
+@Composable
+internal fun photoLabel(photo: EntryPhoto, index: Int, count: Int): String {
+    val name = stringResource(Res.string.detail_photo_label, index + 1, count)
+    return if (photo.path == null) "$name, ${noticeText(photo.pending)}" else name
 }
 
 /**
@@ -158,7 +176,7 @@ private fun PhotoNotice(pending: Boolean, modifier: Modifier = Modifier) {
  */
 @OptIn(ExperimentalCoilApi::class)
 @Composable
-internal fun ZoomablePhoto(photo: EntryPhoto, zoom: PhotoZoom = rememberPhotoZoom(photo)) {
+internal fun ZoomablePhoto(photo: EntryPhoto, label: String, zoom: PhotoZoom = rememberPhotoZoom(photo)) {
     val scope = rememberCoroutineScope()
     val reduceMotion = rememberReduceMotion()
     Box(
@@ -209,7 +227,7 @@ internal fun ZoomablePhoto(photo: EntryPhoto, zoom: PhotoZoom = rememberPhotoZoo
                 }
             AsyncImage(
                 model = request,
-                contentDescription = null,
+                contentDescription = label,
                 contentScale = ContentScale.Fit,
                 modifier =
                     Modifier.fillMaxSize().graphicsLayer {

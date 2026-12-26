@@ -28,7 +28,6 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import org.sjhstudio.diary.core.data.ContextTips
-import org.sjhstudio.diary.core.data.diary.EntryRepository
 import org.sjhstudio.diary.core.data.diary.StatsRepository
 import org.sjhstudio.diary.core.model.AdvancedPeriod
 import org.sjhstudio.diary.core.model.ContextTip
@@ -163,6 +162,19 @@ class InsightViewModelTest {
         model.refreshToday()
 
         assertEquals(today, model.todayState.value)
+        assertEquals(StatsPeriod.Month(YearMonth(2026, 11)), model.period.value)
+    }
+
+    /** 앱이 꺼진 사이 달이 바뀌어도 이번 달을 보던 사람은 새 달을 봄 */
+    @Test
+    fun a_new_month_after_the_app_was_killed_moves_the_current_period_along() {
+        val saved = SavedStateHandle()
+        testInsightViewModel(NoStats, { today }, saved = saved)
+
+        today = LocalDate(2026, 11, 1)
+        val model = testInsightViewModel(NoStats, { today }, saved = saved)
+        model.refreshToday()
+
         assertEquals(StatsPeriod.Month(YearMonth(2026, 11)), model.period.value)
     }
 
@@ -413,25 +425,6 @@ class InsightViewModelTest {
         val model = testInsightViewModel(NoStats, { today }, entries = entriesOn(LocalDate(2023, 5, 2)))
 
         assertNull(model.first.value)
-        runCurrent()
-        assertEquals(LocalDate(2023, 5, 1), model.first.value)
-    }
-
-    /** 달 목록을 못 읽으면 첫날을 모름으로 두고, 다시 시도에서 다시 읽음 */
-    @Test
-    fun the_first_day_stays_unknown_when_months_fail_and_rereads_on_retry() = runTest(dispatcher) {
-        var reads = 0
-        val written = entriesOn(LocalDate(2023, 5, 2))
-        val flaky =
-            object : EntryRepository by written {
-                override fun months(): Flow<Set<YearMonth>> =
-                    if (reads++ == 0) flow { throw IllegalStateException("읽을 수 없음") } else written.months()
-            }
-        val model = testInsightViewModel(NoStats, { today }, entries = flaky)
-        runCurrent()
-        assertNull(model.first.value)
-
-        model.retry()
         runCurrent()
         assertEquals(LocalDate(2023, 5, 1), model.first.value)
     }

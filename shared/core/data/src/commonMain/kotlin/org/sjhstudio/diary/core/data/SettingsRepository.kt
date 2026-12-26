@@ -17,6 +17,9 @@ import org.sjhstudio.diary.core.model.ThemeMode
 interface SettingsRepository {
     val settings: Flow<AppSettings>
 
+    /** 읽기에 실패해 기본값으로 대체하기 전의 설정 */
+    val savedSettings: Flow<AppSettings> get() = settings
+
     val fontPreferences: FontPreferences
 
     suspend fun setFont(font: DiaryFont)
@@ -36,7 +39,8 @@ interface SettingsRepository {
     /** [minuteOfDay]는 0시부터 센 분(0~1439) */
     suspend fun setReminder(enabled: Boolean, minuteOfDay: Int)
 
-    suspend fun setListStyle(style: ListStyle)
+    /** 저장 직전의 보기 방식. 같은 선택을 다시 누른 경우를 구분 */
+    suspend fun setListStyle(style: ListStyle): ListStyle
 
     /**
      * 목록 미리보기 길이

@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.buildlogic
 
+import com.android.build.api.dsl.CompileSdkSpec
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.api.artifacts.MinimalExternalModuleDependency
@@ -17,6 +18,12 @@ internal fun VersionCatalog.int(alias: String): Int = findVersion(alias).get().r
 internal fun VersionCatalog.library(alias: String): Provider<MinimalExternalModuleDependency> = findLibrary(alias).get()
 
 internal fun VersionCatalog.string(alias: String): String = findVersion(alias).get().requiredVersion
+
+/** 카탈로그의 `37.1`을 주 버전과 부 버전으로 나눠 적용 */
+internal fun CompileSdkSpec.useCatalog(libs: VersionCatalog) {
+    val (major, minor) = libs.string("androidCompileSdk").split('.').map(String::toInt)
+    version = release(major) { minorApiLevel = minor }
+}
 
 /**
  * 코틀린과 자바가 카탈로그의 `jvmTarget` 하나를 봄

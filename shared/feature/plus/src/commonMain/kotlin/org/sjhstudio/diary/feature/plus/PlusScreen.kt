@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -62,6 +63,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -87,9 +89,11 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryPageScroll
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.CenteredLineBreak
 import org.sjhstudio.diary.core.designsystem.theme.DiaryArtSize
@@ -410,7 +414,7 @@ private fun PlusHeading(title: String, lines: List<String>) {
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        PhraseText(title, style = typography.title1.copy(color = colors.textPrimary, textAlign = TextAlign.Center))
+        PhraseTitle(title, style = typography.title1.copy(color = colors.textPrimary, textAlign = TextAlign.Center))
         Spacer(Modifier.height(DiarySpacing.x1_5))
         lines.forEach { line ->
             PhraseText(
@@ -566,7 +570,8 @@ private fun CheckLine(content: @Composable () -> Unit) {
 @Composable
 private fun PaywallLegal(onLink: (String) -> Unit) {
     val language = diaryLanguage()
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+    // 큰 글자와 긴 언어에서 한 줄에 안 들어가면 둘째를 다음 줄로
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         DiaryButton(
             stringResource(Res.string.plus_terms),
             { onLink(LegalLinks.terms(language)) },
@@ -729,17 +734,16 @@ private fun PlanCard(
             )
         }
         tag?.let {
-            PhraseText(
+            // 위 여백을 한 줄 높이로 셈
+            PlanLine(
                 it,
+                typography.micro.copy(color = colors.onAccent),
                 modifier =
                     Modifier
-                        .padding(start = DiarySpacing.x4)
+                        .padding(horizontal = DiarySpacing.x4)
                         .clip(DiaryShapes.r8)
                         .background(colors.accentIcon)
-                        .padding(horizontal = DiarySpacing.x2, vertical = DiarySpacing.x0_5),
-                style = typography.micro.copy(color = colors.onAccent),
-                // 위 여백을 한 줄 높이로 셈
-                maxLines = 1
+                        .padding(horizontal = DiarySpacing.x2, vertical = DiarySpacing.x0_5)
             )
         }
     }
@@ -750,12 +754,19 @@ private fun PlanCard(
  * 큰 글자와 긴 언어에서 넘치면 접지 않고 글자를 줄임
  */
 @Composable
-private fun PlanLine(text: String, style: TextStyle) = PhraseText(
+private fun PlanLine(text: String, style: TextStyle, modifier: Modifier = Modifier) = PhraseText(
     text,
     style = style,
+    modifier = modifier,
     maxLines = 1,
-    autoSize = TextAutoSize.StepBased(minFontSize = DiaryTheme.typography.micro.fontSize, maxFontSize = style.fontSize)
+    overflow = TextOverflow.Ellipsis,
+    autoSize = planLineSize(style)
 )
+
+/** 글자를 200%로 키워도 금액이 잘리지 않게 가장 작은 글자 크기(12)까지 줄임 */
+internal fun planLineSize(style: TextStyle): TextAutoSize = shrinkToFit(style, PLAN_LINE_MIN_SCALE)
+
+private const val PLAN_LINE_MIN_SCALE = 0.46f
 
 /**
  * 요금제 칸 두 개의 자리(`docs/design.md` 스켈레톤)

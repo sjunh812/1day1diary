@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,6 +52,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarAction
 import org.sjhstudio.diary.core.designsystem.component.diaryPageContentPadding
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -64,12 +66,12 @@ import org.sjhstudio.diary.core.ui.DiaryEntryFaceSize
 import org.sjhstudio.diary.core.ui.LoadFailed
 import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.WeatherIcon
+import org.sjhstudio.diary.core.ui.entryReadout
 import org.sjhstudio.diary.core.ui.grouped
-import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.core.ui.rememberToday
-import org.sjhstudio.diary.core.ui.weatherName
+import org.sjhstudio.diary.core.ui.shownPreview
 import org.sjhstudio.diary.feature.trash.resources.Res
 import org.sjhstudio.diary.feature.trash.resources.trash_confirm_body_all
 import org.sjhstudio.diary.feature.trash.resources.trash_confirm_body_one
@@ -88,6 +90,9 @@ import org.sjhstudio.diary.feature.trash.resources.trash_title
 
 /** 마지막 날이 다가오면 빨갛게 보임 */
 private const val URGENT_DAYS = 1
+
+/** 이 배율부터 남은 날을 글 아래에 둠 */
+private const val STACKED_SCALE = 1.5f
 
 /**
  * 휴지통(Figma "휴지통 (S6-7)")
@@ -134,8 +139,11 @@ fun TrashRoute(onBack: () -> Unit, modifier: Modifier = Modifier) {
             destructive = true
         )
     }
-    if (confirmAll) {
-        val count = list?.size ?: 0
+    // 앱이 다시 떠도 창이 남음. 목록을 읽어 몇 편인지 안 뒤에 보이고, 비울 일기가 없어지면 닫음
+    val count = list.orEmpty().size
+    val nothingLeft = list != null && count == 0
+    LaunchedEffect(nothingLeft) { if (nothingLeft) confirmAll = false }
+    if (confirmAll && count > 0) {
         DiaryDialog(
             title = stringResource(Res.string.trash_confirm_title),
             confirmLabel = stringResource(Res.string.trash_confirm_delete),
@@ -167,7 +175,7 @@ internal fun TrashScreen(
                 title = stringResource(Res.string.trash_title),
                 onBack = onBack,
                 action =
-                    if (items.isNullOrEmpty()) {
+                    if (failed || items.isNullOrEmpty()) {
                         null
                     } else {
                         DiaryTopBarAction(stringResource(Res.string.trash_empty), danger = true, onClick = onEmpty)
@@ -176,7 +184,10 @@ internal fun TrashScreen(
         }
     ) { top ->
         when {
-            items == null -> if (failed) Box(Modifier.padding(top = top)) { LoadFailed(onRetry) }
+            // 앞에 읽은 목록이 있어도 실패를 먼저 보임. 복원하거나 지워도 줄이 그대로 남기 때문
+            failed -> Box(Modifier.padding(top = top)) { LoadFailed(onRetry) }
+
+            items == null -> Unit
 
             items.isEmpty() ->
                 Column(Modifier.fillMaxSize().padding(top = top), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -195,18 +206,18 @@ internal fun TrashScreen(
                 val list = rememberLazyListState()
                 DiaryPageEdge(list)
                 LazyColumn(
-                    Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxSize(),
+                    Modifier.widthIn(max = DiaryWriteSize.settingsMax).fillMaxSize(),
                     state = list,
                     contentPadding = diaryPageContentPadding(top, bottom = DiarySpacing.x6)
                 ) {
-                    item {
+                    item(key = "notice", contentType = "notice") {
                         DiaryNotice(
                             stringResource(Res.string.trash_notice),
                             Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x2),
                             icon = DiaryIcons.Trash
                         )
                     }
-                    itemsIndexed(items, key = { _, item -> item.row.id }) { index, item ->
+                    itemsIndexed(items, key = { _, item -> item.row.id }, contentType = { _, _ -> "entry" }) { index, item ->
                         var expanded by remember { mutableStateOf(false) }
                         Box {
                             TrashRow(item, dividerAbove = index > 0, thisYear, dates) { expanded = true }
@@ -243,12 +254,24 @@ private fun TrashRow(item: TrashedEntry, dividerAbove: Boolean, thisYear: Int, d
     val row = item.row
     // 올해가 아니면 연도까지. 작년 일기가 올해 날짜처럼 보이지 않게
     val day = if (row.date.year == thisYear) dates.monthDay(row.date) else dates.fullDate(row.date)
+    val left = pluralStringResource(Res.plurals.trash_days_left, item.daysLeft, item.daysLeft)
+    val daysLeft: @Composable () -> Unit = {
+        BasicText(
+            left,
+            style = typography.caption.copy(color = if (item.daysLeft <= URGENT_DAYS) colors.danger else colors.textSecondary),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+    // 큰 글자에서 남은 날이 옆에 있으면 날짜가 잘림
+    val stacked = LocalDensity.current.fontScale >= STACKED_SCALE
     val interaction = remember { MutableInteractionSource() }
     Column(
         Modifier
             .fillMaxWidth()
             .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .entryReadout(row, dates, day, note = left)
     ) {
         if (dividerAbove) {
             Box(
@@ -261,18 +284,21 @@ private fun TrashRow(item: TrashedEntry, dividerAbove: Boolean, thisYear: Int, d
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x4),
-            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3)
+            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5), verticalAlignment = Alignment.CenterVertically) {
-                    row.mood?.let { MoodFace(it, DiaryEntryFaceSize, contentDescription = moodName(it)) }
+                    row.mood?.let { MoodFace(it, DiaryEntryFaceSize) }
+                    val whenStyle = typography.captionStrong.copy(color = colors.textSecondary)
                     BasicText(
                         stringResource(Res.string.trash_row_when, day, dates.time(row.time)),
-                        style = typography.captionStrong.copy(color = colors.textSecondary),
+                        style = whenStyle,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        autoSize = shrinkToFit(whenStyle)
                     )
-                    row.weather?.let { WeatherIcon(it, DiaryIconSize.i16, colors.textSecondary, contentDescription = weatherName(it)) }
+                    row.weather?.let { WeatherIcon(it, DiaryIconSize.i16, colors.textSecondary) }
                     row.placeName?.let {
                         // 장소가 길어도 앞의 시각과 날씨를 밀어내지 않음
                         BasicText(
@@ -286,18 +312,14 @@ private fun TrashRow(item: TrashedEntry, dividerAbove: Boolean, thisYear: Int, d
                 }
                 if (row.preview.isNotEmpty()) {
                     DiaryPreviewText(
-                        AnnotatedString(row.preview),
+                        AnnotatedString(row.shownPreview),
                         style = typography.body.copy(color = colors.textPrimary),
                         maxLines = 2
                     )
                 }
+                if (stacked) daysLeft()
             }
-            BasicText(
-                pluralStringResource(Res.plurals.trash_days_left, item.daysLeft, item.daysLeft),
-                style = typography.caption.copy(color = if (item.daysLeft <= URGENT_DAYS) colors.danger else colors.textSecondary),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (!stacked) daysLeft()
         }
     }
 }

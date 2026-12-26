@@ -14,9 +14,12 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -27,6 +30,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.number
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -47,6 +51,20 @@ class DiaryMonthPickerTest {
         val button = onAllNodes(hasClickAction())[0].getBoundsInRoot()
         assertEquals(16.dp, button.left)
         assertEquals(48.dp, button.bottom - button.top)
+    }
+
+    /** 고른 날은 색뿐 아니라 화면 읽기로도 알고, 앞뒤 달의 같은 숫자와 헷갈리지 않게 날짜를 다 읽음 */
+    @Test
+    fun a_picked_day_reads_its_full_date_and_is_selected() = runComposeUiTest {
+        val picked = LocalDate(2026, 7, 1)
+        lateinit var dates: DiaryDateFormat
+        setContent {
+            dates = rememberDiaryDateFormat()
+            DiaryTheme(darkTheme = false) { DiaryMonthDays(YearMonth(2026, 7), isPicked = { it == picked }, onPick = {}) }
+        }
+
+        onNodeWithContentDescription(dates.dayWithWeekday(picked)).assertIsSelected()
+        onNodeWithContentDescription(dates.dayWithWeekday(LocalDate(2026, 8, 1))).assertIsNotSelected()
     }
 
     @Test

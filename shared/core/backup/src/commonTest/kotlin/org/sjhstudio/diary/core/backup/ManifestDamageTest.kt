@@ -5,6 +5,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -174,6 +175,101 @@ class ManifestDamageTest {
         phone.plant(file.name, "다른 내용".encodeToByteArray(), file.props)
 
         assertEquals(BackupEntryState.Damaged(DamageReason.SNAPSHOT_MISMATCH), phone.catalog().list().single().entry.state)
+    }
+
+    @Test
+    fun a_matching_snapshot_wins_over_a_damaged_copy_with_the_same_name() = runTest {
+        goodBackup()
+        val good = phone.driveFiles(DriveLayout.KIND_SNAPSHOT).single()
+        phone.plant(good.name, "손상".encodeToByteArray(), good.props)
+
+        checkSnapshot()
+    }
+
+    @Test
+    fun a_matching_snapshot_wins_over_an_unverified_copy() = runTest {
+        goodBackup()
+        val good = phone.driveFiles(DriveLayout.KIND_SNAPSHOT).single()
+        drive.omitSha256 = true
+        phone.plant(good.name, "손상".encodeToByteArray(), good.props)
+
+        checkSnapshot()
+    }
+
+    @Test
+    fun a_snapshot_without_a_checksum_can_still_be_verified_on_download() = runTest {
+        goodBackup()
+        val file = phone.driveFiles(DriveLayout.KIND_SNAPSHOT).single()
+        val bytes = drive.bytes(file.id)
+        drive.deleteByUser(file.id)
+        drive.omitSha256 = true
+        phone.plant(file.name, bytes, file.props)
+        drive.omitSha256 = false
+        phone.plant(file.name, "손상".encodeToByteArray(), file.props)
+
+        checkSnapshot()
+    }
+
+    @Test
+    fun a_bad_download_does_not_hide_another_copy_without_a_checksum() = runTest {
+        goodBackup()
+        val file = phone.driveFiles(DriveLayout.KIND_SNAPSHOT).single()
+        val bytes = drive.bytes(file.id)
+        drive.deleteByUser(file.id)
+        drive.omitSha256 = true
+        phone.plant(file.name, "손상".encodeToByteArray(), file.props)
+        phone.plant(file.name, bytes, file.props)
+
+        checkSnapshot()
+    }
+
+    @Test
+    fun a_verified_snapshot_wins_when_two_manifests_disagree() = runTest {
+        goodBackup()
+        val db = phone.driveFiles(DriveLayout.KIND_SNAPSHOT).single()
+        val file = phone.driveFiles(DriveLayout.KIND_MANIFEST).single()
+        val bytes = drive.bytes(file.id)
+        val manifest = assertNotNull(ManifestCodec.decode(bytes.decodeToString()))
+        val wrong = manifest.copy(snapshot = manifest.snapshot.copy(sha256 = "0".repeat(64)))
+        drive.deleteByUser(file.id)
+        phone.plant(file.name, ManifestCodec.encode(wrong).encodeToByteArray(), file.props)
+        phone.plant(file.name, bytes, file.props)
+        drive.omitSha256 = true
+        phone.plant(db.name, "손상".encodeToByteArray(), db.props)
+
+        checkSnapshot()
+    }
+
+    @Test
+    fun a_snapshot_deleted_after_listing_does_not_hide_a_second_copy() = runTest {
+        goodBackup()
+        val file = phone.driveFiles(DriveLayout.KIND_SNAPSHOT).single()
+        phone.plant(file.name, drive.bytes(file.id), file.props)
+        val listed = phone.catalog().list().single()
+        drive.deleteByUser(file.id)
+
+        phone.planner().prepare(listed)
+    }
+
+    @Test
+    fun no_snapshot_is_accepted_when_all_downloads_are_damaged() = runTest {
+        goodBackup()
+        val file = phone.driveFiles(DriveLayout.KIND_SNAPSHOT).single()
+        drive.deleteByUser(file.id)
+        drive.omitSha256 = true
+        phone.plant(file.name, "손상 1".encodeToByteArray(), file.props)
+        phone.plant(file.name, "손상 2".encodeToByteArray(), file.props)
+        val listed = phone.catalog().list().single()
+
+        assertFailsWith<RestoreMismatch> { phone.planner().prepare(listed) }
+        assertEquals(setOf("diary"), phone.ids())
+        assertTrue(fs.listOrNull(phone.work / "incoming").orEmpty().isEmpty())
+    }
+
+    private suspend fun checkSnapshot() {
+        val listed = phone.catalog().list().single()
+        assertEquals(BackupEntryState.Ready, listed.entry.state)
+        phone.planner().prepare(listed)
     }
 
     @Test

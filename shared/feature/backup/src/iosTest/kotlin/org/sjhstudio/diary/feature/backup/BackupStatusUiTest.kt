@@ -1,19 +1,26 @@
 package org.sjhstudio.diary.feature.backup
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.BackupConnection
 import org.sjhstudio.diary.core.model.BackupEntry
@@ -22,20 +29,29 @@ import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BackupStatus
 import org.sjhstudio.diary.core.model.PLATFORM_LEGACY
 import org.sjhstudio.diary.core.model.PhotoProgress
+import org.sjhstudio.diary.core.ui.sizeText
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.backup_all_done
 import org.sjhstudio.diary.feature.backup.resources.backup_auto
+import org.sjhstudio.diary.feature.backup.resources.backup_connect_failed_close
 import org.sjhstudio.diary.feature.backup.resources.backup_connect_failed_offline
+import org.sjhstudio.diary.feature.backup.resources.backup_done_left_space
 import org.sjhstudio.diary.feature.backup.resources.backup_failed_offline
 import org.sjhstudio.diary.feature.backup.resources.backup_finding_title
+import org.sjhstudio.diary.feature.backup.resources.backup_last
 import org.sjhstudio.diary.feature.backup.resources.backup_line_all
 import org.sjhstudio.diary.feature.backup.resources.backup_line_days
 import org.sjhstudio.diary.feature.backup.resources.backup_line_failed
 import org.sjhstudio.diary.feature.backup.resources.backup_line_receiving
+import org.sjhstudio.diary.feature.backup.resources.backup_line_unusable
 import org.sjhstudio.diary.feature.backup.resources.backup_no_space_title
 import org.sjhstudio.diary.feature.backup.resources.backup_now
 import org.sjhstudio.diary.feature.backup.resources.backup_options
 import org.sjhstudio.diary.feature.backup.resources.backup_photos_next
+import org.sjhstudio.diary.feature.backup.resources.backup_photos_on_wifi
+import org.sjhstudio.diary.feature.backup.resources.backup_photos_waiting
+import org.sjhstudio.diary.feature.backup.resources.backup_reconnect
+import org.sjhstudio.diary.feature.backup.resources.backup_space_photos
 import org.sjhstudio.diary.feature.backup.resources.backup_stopped_title
 import org.sjhstudio.diary.feature.backup.resources.backup_upload_cellular
 import org.sjhstudio.diary.feature.backup.resources.restore_legacy_row
@@ -116,6 +132,47 @@ class BackupStatusUiTest {
         onNodeWithText(cellular).assertExists()
     }
 
+    /** 드라이브에 들어가지 않는 사진까지 Wi-Fi에 연결되면 올린다고 말하지 않음 */
+    @Test
+    fun photos_without_room_are_told_apart_from_photos_held_for_wifi() = runComposeUiTest {
+        var text = ""
+        setContent {
+            text = pluralStringResource(Res.plurals.backup_photos_waiting, 1, "1") + "\n" +
+                pluralStringResource(Res.plurals.backup_done_left_space, 2, "2")
+            Screen(connected.copy(photosNotBackedUp = 3, photosHeldForWifi = true, photosWithoutRoom = 2, autoEnabled = true))
+        }
+
+        onNodeWithText(text).assertExists()
+    }
+
+    /** 모바일 데이터를 허용했어도 드라이브에 들어가지 않는 사진까지 다음에 올린다고 말하지 않음 */
+    @Test
+    fun photos_without_room_are_told_apart_from_the_next_backup() = runComposeUiTest {
+        var text = ""
+        setContent {
+            text = pluralStringResource(Res.plurals.backup_photos_next, 1, "1") + "\n" +
+                pluralStringResource(Res.plurals.backup_done_left_space, 2, "2")
+            Screen(connected.copy(photosNotBackedUp = 3, photosWithoutRoom = 2))
+        }
+
+        onNodeWithText(text).assertExists()
+    }
+
+    /** 자동 백업을 끄면 Wi-Fi에 연결돼도 저절로 올리지 않아, Wi-Fi에서 백업할 때라고 말함 */
+    @Test
+    fun photos_held_for_wifi_with_auto_off_wait_for_a_backup_on_wifi() = runComposeUiTest {
+        var next = ""
+        var cellular = ""
+        setContent {
+            next = pluralStringResource(Res.plurals.backup_photos_on_wifi, 2, "2")
+            cellular = stringResource(Res.string.backup_upload_cellular)
+            Screen(connected.copy(photosNotBackedUp = 2, photosHeldForWifi = true, autoEnabled = false))
+        }
+
+        onNodeWithText(next).assertExists()
+        onNodeWithText(cellular).assertExists()
+    }
+
     /** 연결한 뒤 드라이브를 찾는 동안에는 찾는다고 말하고 백업을 막음 */
     @Test
     fun finding_backups_is_shown_and_backup_waits() = runComposeUiTest {
@@ -144,6 +201,21 @@ class BackupStatusUiTest {
         }
 
         onNodeWithText(receiving).assertExists()
+        onAllNodesWithText(all, substring = true).assertCountEquals(0)
+    }
+
+    /** 찾을 수 없어 빠진 사진이 있으면 홈도 사진까지 모두라고 말하지 않음 */
+    @Test
+    fun the_home_line_does_not_count_missing_photos_as_backed_up() = runComposeUiTest {
+        var left = ""
+        var all = ""
+        setContent {
+            left = stringResource(Res.string.backup_line_unusable, "2")
+            all = stringResource(Res.string.backup_line_all)
+            DiaryTheme(darkTheme = false) { BackupStatusLine(connected.copy(photosUnusable = 2), onOpen = {}) }
+        }
+
+        onNodeWithText(left, substring = true).assertExists()
         onAllNodesWithText(all, substring = true).assertCountEquals(0)
     }
 
@@ -208,6 +280,20 @@ class BackupStatusUiTest {
         onNodeWithText(days).assertExists()
     }
 
+    /** 백업한 뒤에 쓴 글이 있을 수 있어, 필요한 공간과 함께 언제까지 백업됐는지 보임 */
+    @Test
+    fun running_out_of_drive_space_says_when_the_last_backup_was() = runComposeUiTest {
+        var needed = ""
+        var last = ""
+        setContent {
+            needed = pluralStringResource(Res.plurals.backup_space_photos, 1, "1", sizeText(2_300_000_000))
+            last = stringResource(Res.string.backup_last, backupWhen(requireNotNull(connected.lastSuccessAt), withTime = true))
+            Screen(connected.copy(lastFailure = BackupFailure.NO_SPACE, bytesShort = 2_300_000_000, photosNotBackedUp = 1))
+        }
+
+        onNode(hasText(needed, substring = true) and hasText(last, substring = true)).assertExists()
+    }
+
     /** 드라이브 공간이 부족해도 복원, 자동 백업, 백업 설정 길이 사라지면 안 됨 */
     @Test
     fun running_out_of_drive_space_keeps_every_other_path() = runComposeUiTest {
@@ -232,12 +318,16 @@ class BackupStatusUiTest {
     @Test
     fun a_failed_connection_says_what_to_do() = runComposeUiTest {
         var offline = ""
+        var close = ""
         setContent {
             offline = stringResource(Res.string.backup_connect_failed_offline)
+            close = stringResource(Res.string.backup_connect_failed_close)
             DiaryTheme(darkTheme = false) { BackupConnectFailedSheet(BackupFailure.OFFLINE, {}) }
         }
 
-        onNodeWithText(offline).assertExists()
+        // 버튼이 하나여도 두 버튼 시트와 같은 간격
+        val gap = onNode(hasText(close) and hasClickAction()).getBoundsInRoot().top - onNodeWithText(offline).getBoundsInRoot().bottom
+        assertEquals(DiarySpacing.x6.value, gap.value, absoluteTolerance = 1f)
     }
 
     /** 예전 앱 백업은 편수를 모름. 0편으로 보이면 빈 백업으로 오해함 */
@@ -257,5 +347,34 @@ class BackupStatusUiTest {
 
         onNodeWithText(row).assertExists()
         onAllNodesWithText(counts).assertCountEquals(0)
+    }
+
+    /** 파일에서 사진을 받는 동안 누르면 끝날 때까지 '연결 중'만 돎 */
+    @Test
+    fun reconnecting_waits_while_photos_arrive() = runComposeUiTest {
+        var reconnect = ""
+        var receiving by mutableStateOf(true)
+        setContent {
+            reconnect = stringResource(Res.string.backup_reconnect)
+            DiaryTheme(darkTheme = false) {
+                BackupSettingsScreen(
+                    BackupStatus(connection = BackupConnection.NeedsReconnect("diary@gmail.com"), lastFailure = BackupFailure.AUTH),
+                    false,
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    receivingPhotos = receiving
+                )
+            }
+        }
+        onNode(hasText(reconnect) and hasClickAction()).assertIsNotEnabled()
+
+        receiving = false
+        waitForIdle()
+        onNode(hasText(reconnect) and hasClickAction()).assertIsEnabled()
     }
 }

@@ -40,6 +40,7 @@ class SettingsLargeTextUiTest {
                                         settings = AppSettings(reminderEnabled = true),
                                         trashCount = 128,
                                         plan = Plan.FREE,
+                                        reminder = ReminderRow.WRITING,
                                         loaded = true
                                     ),
                                     onFont = {},
@@ -66,10 +67,10 @@ class SettingsLargeTextUiTest {
                     val node = texts[index]
                     val bounds = node.getUnclippedBoundsInRoot()
                     val layouts = mutableListOf<TextLayoutResult>()
-                    node.fetchSemanticsNode().config.getOrElseNullable(SemanticsActions.GetTextLayoutResult) {
+                    val measured = node.fetchSemanticsNode().config.getOrElseNullable(SemanticsActions.GetTextLayoutResult) {
                         null
                     }?.action?.invoke(layouts)
-                    val layout = layouts.singleOrNull() ?: continue
+                    val layout = layouts.singleOrNull()?.takeIf { measured == true } ?: continue
                     // 줄 수를 막아 위아래가 잘렸거나 화면 오른쪽 밖으로 나간 글자를 모음
                     if (layout.didOverflowHeight || bounds.right > width + 0.5.dp) cut += layout.layoutInput.text.text
                 }

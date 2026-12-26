@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -41,7 +42,10 @@ import org.sjhstudio.diary.core.model.BackupNudge
 import org.sjhstudio.diary.core.model.BackupSkip
 import org.sjhstudio.diary.core.model.BackupStatus
 import org.sjhstudio.diary.core.model.PLATFORM_LEGACY
+import org.sjhstudio.diary.core.model.RestoreFailure
 import org.sjhstudio.diary.core.model.RestorePreparation
+import org.sjhstudio.diary.core.model.orElseOnFailure
+import org.sjhstudio.diary.core.model.passed
 import org.sjhstudio.diary.core.platform.BackupNotifier
 import org.sjhstudio.diary.core.platform.BackupScheduler
 import org.sjhstudio.diary.core.platform.ConnectResult
@@ -50,9 +54,9 @@ import org.sjhstudio.diary.core.platform.TokenResult
 
 /**
  * 마지막 백업이 Wi-Fi를 기다리느라 사진을 남겼고 지금도 Wi-Fi에서만 올림
- * 공간 부족, 아직 받지 않은 복원 사진, 그 뒤 새로 넣은 사진은 Wi-Fi 기다림이 아님
+ * 공간 부족과 아직 받지 않은 복원 사진은 Wi-Fi 기다림이 아님
  */
-internal fun BackupPrefs.photosHeldForWifi(): Boolean = !photosOnCellular && photosWaitingForWifi
+internal fun BackupPrefs.photosHeldForWifi(): Boolean = !photosOnCellular && photosWaitingForWifi && photosNotBackedUp > 0
 
 /**
  * 연결한 드라이브에서 권할 백업
@@ -67,8 +71,7 @@ fun backupToOffer(backups: List<BackupEntry>?, migrated: Boolean): BackupEntry? 
 
 /**
  * 연결한 드라이브에서 권할 백업
- * 목록을 못 읽으면 던짐. 없음으로 넘기면 다른 기기 백업을 묻기 전에 올라감
- * 권하지 않으면 확인하려고 받은 사본을 지움
+ * 목록을 못 읽거나 복원 중이면 던짐. 없음으로 넘기면 다른 기기 백업을 묻기 전에 올라감
  */
 suspend fun findBackupToOffer(restore: RestoreRepository, migrated: Boolean): BackupEntry? {
     val entries =
@@ -76,27 +79,24 @@ suspend fun findBackupToOffer(restore: RestoreRepository, migrated: Boolean): Ba
             is BackupList.Loaded -> list.entries
             is BackupList.Failed -> throw DriveException(list.kind)
         }
-    val latest = backupToOffer(entries, migrated)
-    return offerIfNew(latest) { restore.prepare(it) }.also { if (it == null && latest != null) restore.dismiss() }
+    return offerIfNew(backupToOffer(entries, migrated), restore::look)
 }
+
+/** 복원 중이라 권할 백업을 세지 못함. 다음 찾기에서 다시 봄 */
+internal class RestoreRunning : Exception("restore is running")
 
 /**
  * 권할 백업이 이 기기에 더할 것을 실제로 갖고 있을 때만 권함
  * 같은 기기가 올린 백업처럼 더할 일기도, 받을 사진도 없으면 "백업이 있어요"를 띄우지 않음
  * 받아 보지 못했으면(오프라인, 깨진 파일) 그대로 권해 복원 화면에서 까닭을 보게 함
- * 받아 둔 백업은 복원 화면이 다시 받지 않고 씀
  */
-suspend fun offerIfNew(entry: BackupEntry?, prepare: suspend (String) -> RestorePreparation): BackupEntry? {
+suspend fun offerIfNew(entry: BackupEntry?, look: suspend (String) -> RestorePreparation): BackupEntry? {
     if (entry == null || entry.platform == PLATFORM_LEGACY) return entry
-    val ready =
-        try {
-            prepare(entry.snapshotName) as? RestorePreparation.Ready
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-    return entry.takeIf { ready == null || ready.preview.bringsSomething() }
+    return when (val looked = orElseOnFailure(null) { look(entry.snapshotName) }) {
+        is RestorePreparation.Ready -> entry.takeIf { looked.preview.bringsSomething() }
+        is RestorePreparation.Failed -> if (looked.reason == RestoreFailure.BUSY) throw RestoreRunning() else entry
+        null -> entry
+    }
 }
 
 abstract class AutomaticBackupController internal constructor(
@@ -107,7 +107,8 @@ abstract class AutomaticBackupController internal constructor(
     protected val clock: Clock,
     protected val failures: BackupFailureLog
 ) : BackupRepository {
-    override suspend fun runIfDue(): Boolean = !isDue() || runAutomatic() !is BackupOutcome.Failed
+    // 복원과 겹쳐 시작도 못 한 것은 한 것이 아님
+    override suspend fun runIfDue(): Boolean = !isDue() || runAutomatic().let { it != BackupOutcome.Busy && it !is BackupOutcome.Failed }
 
     /**
      * 자동 백업 한 번
@@ -117,7 +118,16 @@ abstract class AutomaticBackupController internal constructor(
         // 끄거나 끊은 뒤에 남아 있던 시스템 작업이 깨워도 올리지 않음
         if (!store.current().autoAllowed()) return BackupOutcome.Unchanged
         // 잠금을 쥔 뒤 한 번 더 봄. 그 사이 계정이 바뀌어도 새 드라이브를 찾기 전에 올리지 않게
-        return runner.value.runIfChanged { store.current().autoAllowed() }
+        return runner.value.runIfChanged { store.current().autoAllowed() }.also { askForWifi() }
+    }
+
+    /**
+     * Wi-Fi를 기다리는 사진이 있으면 연결될 때 이어 올리게 맡김
+     * 자동 백업을 끈 사람의 사진은 저절로 올리지 않음
+     */
+    protected suspend fun askForWifi() {
+        val prefs = store.current()
+        if (prefs.photosHeldForWifi() && prefs.autoAllowed()) scheduler.scheduleWifiPhotos()
     }
 
     /** 자동 백업이 올려도 되는지. 끄거나 끊었거나 그 드라이브를 아직 찾지 못했으면 아님 */
@@ -125,10 +135,13 @@ abstract class AutomaticBackupController internal constructor(
 
     protected suspend fun isDue(): Boolean {
         val prefs = store.current()
-        val last = prefs.lastSuccessAt
         val paused = prefs.foundBackupWaiting || prefs.lastFailure == BackupFailure.AUTH
         if (paused || prefs.accountKey == null || !prefs.autoEnabled) return false
-        return last == null || clock.now() - last >= 24.hours
+        // 기다리던 Wi-Fi에 연결됐으면 하루가 안 됐어도 이어 올림. 시스템 예약이 없는 iOS의 길
+        val wifiArrived = prefs.photosHeldForWifi() && runner.value.mayUploadPhotos(prefs.photosOnCellular)
+        val now = clock.now()
+        val behind = prefs.lastSuccessAt.passed(BACKUP_EVERY, now) || prefs.failingSince != null
+        return wifiArrived || (behind && prefs.lastAttemptAt.passed(RECHECK_AFTER, now))
     }
 
     override suspend fun setAuto(enabled: Boolean) {
@@ -138,6 +151,7 @@ abstract class AutomaticBackupController internal constructor(
             // 끌 때 지운 알림 다시 예약
             // 없으면 자동 백업이 멈춰도 아무도 모름
             failures.stillFine(clock.now())
+            askForWifi()
         } else {
             scheduler.cancelDaily()
             notifier.cancel()
@@ -194,9 +208,11 @@ class BackupController(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override val status: Flow<BackupStatus> =
-        store.prefs.flatMapLatest { prefs ->
-            val waiting = prefs.accountKey?.let { db.value.backupDao().notBackedUp(it) } ?: flowOf(0)
-            combine(waiting, runner.value.progress, finding) { notBackedUp, running, findingBackup ->
+        store.prefsOrThrow.flatMapLatest { prefs ->
+            // 사진만 못 올린 공간 부족에는 실패 시각이 없음. 그 뒤 사진이 바뀌었을 수 있어 지금 남은 사진으로 봄
+            val textFailed = prefs.failingSince != null
+            val notBackedUp = prefs.accountKey?.let { db.value.backupDao().notBackedUp(it) } ?: flowOf(emptyList())
+            combine(notBackedUp.map(prefs::photosLeft), runner.value.progress, finding) { photos, running, findingBackup ->
                 BackupStatus(
                     connection =
                         when {
@@ -205,15 +221,16 @@ class BackupController(
                             else -> BackupConnection.Connected(prefs.accountLabel.orEmpty())
                         },
                     lastSuccessAt = prefs.lastSuccessAt,
-                    photosNotBackedUp = (notBackedUp - prefs.unusablePhotos.size).coerceAtLeast(0),
-                    photosUnusable = prefs.unusablePhotos.size,
+                    photosNotBackedUp = photos.left,
+                    photosUnusable = photos.unusable,
                     running = running,
                     failingSince = prefs.failingSince,
-                    lastFailure = prefs.lastFailure,
+                    lastFailure = if (textFailed) prefs.lastFailure else BackupFailure.NO_SPACE.takeIf { photos.bytesShort > 0 },
                     autoEnabled = prefs.autoEnabled,
                     photosOnCellular = prefs.photosOnCellular,
-                    photosHeldForWifi = prefs.photosHeldForWifi(),
-                    bytesShort = prefs.bytesShort,
+                    photosHeldForWifi = photos.heldForWifi,
+                    photosWithoutRoom = photos.withoutRoom,
+                    bytesShort = if (textFailed) prefs.bytesShort else photos.bytesShort,
                     restoredBackupAt = prefs.restoredBackupAt,
                     findingBackup = findingBackup
                 )
@@ -222,7 +239,7 @@ class BackupController(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override val nudge: Flow<BackupNudge?> =
-        store.prefs.flatMapLatest { prefs ->
+        store.prefsOrThrow.flatMapLatest { prefs ->
             if (!mayNudge(prefs)) {
                 flowOf(null)
             } else {
@@ -297,7 +314,8 @@ class BackupController(
      * 올리지 않고 끝난 일은 상태에 남지 않아 따로 알림
      * 실패는 상태로 알림
      */
-    fun nowFinished(outcome: BackupOutcome) {
+    suspend fun nowFinished(outcome: BackupOutcome) {
+        askForWifi()
         when (outcome) {
             BackupOutcome.Empty -> _skipped.tryEmit(BackupSkip.NO_ENTRIES)
             BackupOutcome.Busy -> _skipped.tryEmit(BackupSkip.BUSY)
@@ -429,13 +447,13 @@ class BackupController(
          * iOS는 권한을 뺀 새 계정이 앞 계정 로그인을 덮어 백업 설정이 연결된 채로 보이면 사실과 다름
          */
         private suspend fun stillConnected() {
-            if (store.current().accountKey == null) return
-            if (authorizer.accessToken() is TokenResult.NeedsUser) failures.record(BackupFailure.AUTH)
+            val connected = store.current().accountKey ?: return
+            if (authorizer.accessToken() is TokenResult.NeedsUser) failures.record(connected, BackupFailure.AUTH)
         }
 
         suspend fun disconnectNow() {
             // 도는 드라이브 찾기를 먼저 멈춤. 끊은 뒤 끝나면 끊은 계정의 권유가 뜸
-            searchStart.withLock { search?.cancelAndJoin() }
+            searchStart.withLock { discovery.stopSearch() }
             // 기록을 먼저 삭제
             // 계정 권한부터 지우고 기록을 적지 못하면 화면은 연결된 채로 보이는데 백업은 실패함
             // 마지막 백업 기록은 끊은 계정의 것
@@ -449,8 +467,10 @@ class BackupController(
                     foundBackupWaiting = false
                 )
             }
-            authorizer.disconnect()
+            // 권한을 지우기 전에 거둠. 그사이 도는 백업이 권한 오류로 끝나면 연결이 끊겼다고 알림
             scheduler.cancelDaily()
+            scheduler.cancelNow()
+            authorizer.disconnect()
             _foundBackup.value = null
             notifier.cancel()
         }
@@ -466,6 +486,7 @@ class BackupController(
             alertAt = null,
             photosNotBackedUp = 0,
             photosWaitingForWifi = false,
+            photoRoom = null,
             bytesShort = 0,
             restoredBackupAt = null
         )
@@ -493,13 +514,14 @@ class BackupController(
         suspend fun searchDrive(userAsked: Boolean = false) {
             val job =
                 searchStart.withLock {
-                    search?.cancelAndJoin()
+                    stopSearch()
                     // 앞 찾기가 다 멈춘 뒤에 켬. 먼저 켜면 앞 찾기가 끝나며 끈 기다림에 새 계정 백업이 먼저 올라감
                     store.update { it.copy(foundBackupWaiting = true) }
                     // 앞 계정에서 찾은 권유가 새 찾기가 실패해도 남지 않게
                     _foundBackup.value = null
                     finding.value = true
                     scope.launch {
+                        val connected = store.current().accountKey
                         try {
                             val found = findBackup()
                             // 없을 때도 비움. 앞 계정에서 찾은 권유가 새 계정 화면에 남지 않게
@@ -520,7 +542,9 @@ class BackupController(
                         } catch (error: DriveException) {
                             // 드라이브를 읽지 못함. 기다림을 둬 고르기 전에 올리지 않음
                             // 아는 까닭만 화면에 둬 [지금 백업]으로 다시 찾게 함
-                            if (error.kind != BackupFailure.UNKNOWN) failures.record(error.kind) else notChecked(userAsked)
+                            if (error.kind != BackupFailure.UNKNOWN) failures.record(connected, error.kind) else notChecked(userAsked)
+                        } catch (_: RestoreRunning) {
+                            notChecked(userAsked, BackupSkip.BUSY)
                         } catch (_: Exception) {
                             notChecked(userAsked)
                         } finally {
@@ -531,13 +555,23 @@ class BackupController(
             job.join()
         }
 
-        /** 까닭을 모르는 찾기 실패는 기록하지 않고, 누른 사람에게만 한 번 알림. 말없이 돌아오면 버튼이 고장 난 것처럼 보임 */
-        private fun notChecked(userAsked: Boolean) {
-            if (userAsked) _skipped.tryEmit(BackupSkip.NOT_CHECKED)
+        /** 도는 찾기를 멈춤. 시작하기 전에 취소된 찾기는 끝을 알리지 못해 여기서 끔. [searchStart]를 쥐고 부름 */
+        suspend fun stopSearch() {
+            search?.cancelAndJoin()
+            finding.value = false
+        }
+
+        /** 복원 중이거나 까닭을 모르는 찾기 실패는 기록하지 않고, 누른 사람에게만 한 번 알림. 말없이 돌아오면 버튼이 고장 난 것처럼 보임 */
+        private fun notChecked(userAsked: Boolean, reason: BackupSkip = BackupSkip.NOT_CHECKED) {
+            if (userAsked) _skipped.tryEmit(reason)
         }
     }
 }
 
+private val BACKUP_EVERY = 24.hours
+
+/** 앱으로 돌아올 때마다 전체 백업을 다시 해 보지 않게, 끝나지 않았거나 바뀐 것이 없던 뒤로 두는 간격 */
+private val RECHECK_AFTER = 1.hours
 private const val NUDGE_ENTRIES = 3
 private const val NUDGE_LIMIT = 3
 private const val NUDGE_HIDE = 14

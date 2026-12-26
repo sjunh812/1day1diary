@@ -23,6 +23,11 @@ class BundleItem(val name: String, val path: Path)
 class BundleWriter(private val fileSystem: FileSystem, private val zip64From: Long = UINT_MAX, private val zip64Count: Int = USHORT_MAX) {
     private class Written(val name: ByteArray, val crc: Int, val size: Long, val offset: Long)
 
+    /** 다 쓴 크기. 압축하지 않아 쓰기 전에 앎. 큰 파일이 쓰는 ZIP64 자리는 넣지 않음 */
+    fun size(items: List<BundleItem>): Long = END_RECORD + items.sumOf { item ->
+        LOCAL_HEADER + CENTRAL_HEADER + 2 * item.name.encodeToByteArray().size + (fileSystem.metadata(item.path).size ?: 0)
+    }
+
     fun write(sink: BufferedSink, items: List<BundleItem>, onItem: (done: Int) -> Unit = {}) {
         val written = ArrayList<Written>(items.size)
         var offset = 0L
@@ -169,6 +174,7 @@ class BundleWriter(private val fileSystem: FileSystem, private val zip64From: Lo
         const val ZIP64_LOCAL_EXTRA = EXTRA_HEADER + 16
         const val LOCAL_HEADER = 30L
         const val CENTRAL_HEADER = 46L
+        const val END_RECORD = 22L
         const val VERSION = 45
         const val UTF8_FLAG = 0x0800
         const val STORED = 0

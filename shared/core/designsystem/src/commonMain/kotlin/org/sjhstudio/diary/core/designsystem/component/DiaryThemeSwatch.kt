@@ -22,8 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -36,7 +36,7 @@ import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
  * 테마 색 견본 칸(`docs/design.md` 테마 화면)
  * 칸 70, 원 44, 고르면 2 띄운 고리 54와 체크. [color]가 null이면 아직 고르지 않은 "직접 고르기"(색상 고리와 +)
  * [plusLabel]이 있으면 원 오른쪽 위에 Plus 칩. 무료 사용자의 직접 고르기 칸에만
- * [label]은 스크린 리더이 읽는 이름(색 이름, Plus 여부)
+ * [label]은 스크린 리더가 읽는 이름(색 이름, Plus 여부)
  */
 @Composable
 fun DiaryThemeSwatch(
@@ -64,7 +64,7 @@ fun DiaryThemeSwatch(
                 indication = null,
                 onClick = onClick
             )
-            .semantics(mergeDescendants = true) { contentDescription = label },
+            .clearAndSetSemantics { contentDescription = label },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(Modifier.size(RING), contentAlignment = Alignment.Center) {
@@ -86,15 +86,13 @@ fun DiaryThemeSwatch(
         }
         Spacer(Modifier.height(DiarySpacing.x1_5))
         // 칸 폭이 정해져 있어 탭 이름처럼 글자 크기는 1.3배까지만. 더 키우면 두 줄에도 이름 끝이 잘림
-        PhraseText(
-            name,
-            style =
-                (if (selected) DiaryTheme.typography.captionStrong else DiaryTheme.typography.caption).limitFontScale().copy(
-                    color = if (selected) colors.textPrimary else colors.textSecondary,
-                    textAlign = TextAlign.Center
-                ),
-            maxLines = 2
-        )
+        // 그래도 한 낱말이 칸보다 길면 "ラベンダ / ー"처럼 끊지 않고 줄임
+        val nameStyle =
+            (if (selected) DiaryTheme.typography.captionStrong else DiaryTheme.typography.caption).limitFontScale().copy(
+                color = if (selected) colors.textPrimary else colors.textSecondary,
+                textAlign = TextAlign.Center
+            )
+        PhraseText(name, style = nameStyle, maxLines = 2, autoSize = shrinkToFit(nameStyle))
     }
 }
 

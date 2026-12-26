@@ -14,6 +14,7 @@ import org.koin.mp.KoinPlatform
 import org.sjhstudio.diary.core.data.ContextTips
 import org.sjhstudio.diary.core.designsystem.component.DiaryTip
 import org.sjhstudio.diary.core.model.ContextTip
+import org.sjhstudio.diary.core.platform.AnalyticsEvents
 import org.sjhstudio.diary.core.ui.resources.Res
 import org.sjhstudio.diary.core.ui.resources.tip_close
 
@@ -28,8 +29,8 @@ import org.sjhstudio.diary.core.ui.resources.tip_close
 @Composable
 fun ContextTipBar(tip: ContextTip, text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
     val tips = remember { KoinPlatform.getKoinOrNull()?.getOrNull<ContextTips>() } ?: return
-    var showing by remember { mutableStateOf(tips.isOpen(tip)) }
-    LaunchedEffect(tips) {
+    var showing by remember(tips, tip) { mutableStateOf(tips.isOpen(tip)) }
+    LaunchedEffect(tips, tip) {
         // 보통은 시작 단계가 읽어둠
         // 아직이면 읽은 뒤 한 번 정함
         if (showing == null) {
@@ -37,21 +38,24 @@ fun ContextTipBar(tip: ContextTip, text: String, modifier: Modifier = Modifier, 
             showing = tips.isOpen(tip) == true
         }
     }
-    val finish = {
-        showing = false
-        tips.done(tip)
-    }
     if (showing == true) {
+        val analytics = rememberGuideAnalytics(AnalyticsEvents.CONTEXT_TIP, tip)
+        fun finish(action: String) {
+            showing = false
+            tips.done(tip)
+            analytics.report(action)
+        }
+
         // 보인 날에는 다른 팁을 띄우지 않음
         LaunchedEffect(tip) { tips.shown(tip) }
         DiaryTip(
             text,
             stringResource(Res.string.tip_close),
-            onClose = { finish() },
-            modifier = modifier,
+            onClose = { finish("dismiss") },
+            modifier = modifier.then(analytics.impression),
             action = action,
             onAction = {
-                finish()
+                finish("click")
                 onAction()
             }
         )

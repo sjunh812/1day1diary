@@ -64,6 +64,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiarySheetAction
 import org.sjhstudio.diary.core.designsystem.component.DiaryStatusBox
 import org.sjhstudio.diary.core.designsystem.component.FirstLineIcon
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -71,6 +72,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.EntryDetail
 import org.sjhstudio.diary.core.model.EntryPhoto
@@ -105,7 +107,7 @@ import org.sjhstudio.diary.feature.home.resources.detail_unfavorite
 /**
  * 일기 상세(Figma "일기 상세 (S3)")
  * 날짜, 기분·시각·날씨·장소 한 줄, 사진, 본문 순. 공유는 서식 없는 글
- * 넓은 화면 오른쪽 칸에서는 [onBack]이 null
+ * [besideList]는 넓은 화면에서 목록 옆 칸에 열렸는지. 목록이 돌아갈 곳이면 [onBack]이 null
  */
 @Composable
 fun EntryDetailRoute(
@@ -116,6 +118,7 @@ fun EntryDetailRoute(
     onMoveToTrash: () -> Unit,
     onOtherVersion: (String) -> Unit,
     modifier: Modifier = Modifier,
+    besideList: Boolean = false,
     onTrashOther: (String) -> Unit = {},
     onExport: (Entry) -> Unit = {}
 ) {
@@ -218,7 +221,7 @@ fun EntryDetailRoute(
                     scroll,
                     lines,
                     // 두 칸 오른쪽은 Figma "S3 · 태블릿"처럼 칸을 채우고 좌우 여백만, 한 화면은 가운데 읽기 칸
-                    if (onBack == null) Dp.Unspecified else DiaryWriteSize.bodyMax,
+                    if (besideList) Dp.Unspecified else DiaryWriteSize.bodyMax,
                     onOtherVersion,
                     viewModel::keepThisVersion,
                     viewModel::dismissKeptBoth,
@@ -281,10 +284,12 @@ internal fun Body(
             modifier = content,
             style = DiaryTheme.typography.caption.copy(color = colors.textSecondary)
         )
+        val dateStyle = DiaryTheme.typography.title1.copy(color = colors.textPrimary)
         BasicText(
             dates.dayWithWeekday(entry.date),
             modifier = content.onPlaced { lines.titleBottom = it.positionInParent().y + it.size.height - topPx },
-            style = DiaryTheme.typography.title1.copy(color = colors.textPrimary)
+            style = dateStyle,
+            autoSize = shrinkToFit(dateStyle)
         )
         // 날짜·줄은 머리 한 묶음이라 8, 줄·사진은 묶음이 바뀌어 24
         Spacer(Modifier.height(DiarySpacing.x1))
@@ -370,7 +375,7 @@ internal class DetailScrollLines {
  * 탭 상단 바와 같은 규칙(`docs/design.md` 탭 상단 바). 반 전에는 화면 읽기에서 뺌
  */
 @Composable
-private fun CollapsedTitle(entry: Entry, collapsed: () -> Float) {
+internal fun CollapsedTitle(entry: Entry, collapsed: () -> Float) {
     val dates = rememberDiaryDateFormat()
     val color = DiaryTheme.colors.textPrimary
     val progress by rememberUpdatedState(collapsed)
@@ -380,20 +385,24 @@ private fun CollapsedTitle(entry: Entry, collapsed: () -> Float) {
             .graphicsLayer { alpha = ((progress() - HALF) / HALF).coerceIn(0f, 1f) }
             .then(if (half) Modifier else Modifier.clearAndSetSemantics {})
     ) {
-        // 접히면 큰 날짜 위의 연도가 가려짐. 좁은 자리라 요일을 빼고 연도를 넣음
+        // 접히면 큰 날짜 위의 연도가 가려짐. 버튼 셋 옆이라 폭 360에서 98만 남아 숫자 날짜로 연도까지 넣음
+        val style = DiaryTheme.typography.headline.copy(color = color).limitFontScale()
         BasicText(
-            dates.fullDate(entry.date),
-            style = DiaryTheme.typography.headline.copy(color = color),
+            dates.numericDate(entry.date),
+            style = style,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            autoSize = shrinkToFit(style)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5), verticalAlignment = Alignment.CenterVertically) {
             entry.mood?.let { MoodFace(it, DiaryIconSize.i16) }
+            val timeStyle = DiaryTheme.typography.caption.copy(color = color).limitFontScale()
             BasicText(
                 dates.time(entry.time),
-                style = DiaryTheme.typography.caption.copy(color = color),
+                style = timeStyle,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                autoSize = shrinkToFit(timeStyle)
             )
         }
     }
@@ -413,25 +422,25 @@ private fun Gallery(photos: List<EntryPhoto>, onPhoto: (Int) -> Unit) {
 }
 
 @Composable
-private fun GalleryCells(photos: List<EntryPhoto>, onPhoto: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun GalleryCells(photos: List<EntryPhoto>, onPhoto: (Int) -> Unit, modifier: Modifier = Modifier) {
     Box(modifier) {
         val gap = DiarySpacing.x0_5
         when (photos.size) {
-            1 -> Cell(photos[0], onClick = { onPhoto(0) }, modifier = Modifier.fillMaxSize())
+            1 -> Cell(photos, 0, onPhoto, Modifier.fillMaxSize())
 
             2 ->
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    Cell(photos[0], onClick = { onPhoto(0) }, modifier = Modifier.weight(1f))
-                    Cell(photos[1], onClick = { onPhoto(1) }, modifier = Modifier.weight(1f))
+                    Cell(photos, 0, onPhoto, Modifier.weight(1f))
+                    Cell(photos, 1, onPhoto, Modifier.weight(1f))
                 }
 
             else ->
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    Cell(photos[0], onClick = { onPhoto(0) }, modifier = Modifier.weight(2f))
+                    Cell(photos, 0, onPhoto, Modifier.weight(2f))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
-                        Cell(photos[1], onClick = { onPhoto(1) }, modifier = Modifier.weight(1f))
+                        Cell(photos, 1, onPhoto, Modifier.weight(1f))
                         Box(Modifier.weight(1f).fillMaxWidth()) {
-                            Cell(photos[2], onClick = { onPhoto(2) }, modifier = Modifier.fillMaxSize())
+                            Cell(photos, 2, onPhoto, Modifier.fillMaxSize())
                             if (photos.size > 3) {
                                 BasicText(
                                     "+${photos.size - 3}",
@@ -453,7 +462,9 @@ private fun GalleryCells(photos: List<EntryPhoto>, onPhoto: (Int) -> Unit, modif
 }
 
 @Composable
-private fun Cell(photo: EntryPhoto, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun Cell(photos: List<EntryPhoto>, index: Int, onPhoto: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val photo = photos[index]
+    val label = photoLabel(photo, index, photos.size)
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
     Box(
@@ -461,13 +472,13 @@ private fun Cell(photo: EntryPhoto, onClick: () -> Unit, modifier: Modifier = Mo
             .fillMaxSize()
             .diaryPress(interaction, colors.textPrimary)
             .background(colors.sunken)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Image, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null, role = Role.Image, onClick = { onPhoto(index) }),
         contentAlignment = Alignment.Center
     ) {
         if (photo.path == null) {
-            DiaryIcon(if (photo.pending) DiaryIcons.Image else DiaryIcons.ImageOff, contentDescription = null, tint = colors.textTertiary)
+            DiaryIcon(if (photo.pending) DiaryIcons.Image else DiaryIcons.ImageOff, label, tint = colors.textTertiary)
         } else {
-            AsyncImage(model = photo.path, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            AsyncImage(model = photo.path, contentDescription = label, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
     }
 }

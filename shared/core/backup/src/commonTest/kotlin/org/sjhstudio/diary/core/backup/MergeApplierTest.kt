@@ -11,6 +11,8 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.DiaryDatabaseConstructor
 import org.sjhstudio.diary.core.database.DraftEntity
@@ -21,7 +23,8 @@ import org.sjhstudio.diary.core.database.configured
 
 class MergeApplierTest {
     private lateinit var db: DiaryDatabase
-    private val files = HashSet<String>()
+    private val fs = FakeFileSystem()
+    private val mediaDir = "/media".toPath()
     private val now = Instant.parse("2026-11-05T00:00:00Z")
     private var ids = 0
 
@@ -33,9 +36,16 @@ class MergeApplierTest {
     @AfterTest
     fun close() = db.close()
 
+    /** 이 기기 사진 폴더에 파일을 둠 */
+    private fun keep(name: String) {
+        fs.createDirectories(mediaDir)
+        fs.write(mediaDir / name) { writeUtf8(name) }
+    }
+
     private fun applier() = MergeApplier(
         db,
-        { it in files },
+        fs,
+        mediaDir,
         object : Clock {
             override fun now() = this@MergeApplierTest.now
         }
@@ -71,7 +81,7 @@ class MergeApplierTest {
 
     @Test
     fun photos_wait_unless_the_file_is_here() = runTest {
-        files += "here.jpg"
+        keep("here.jpg")
 
         merge(
             MergeEntry(entry("a", 2), listOf(media("here", "a"))),
@@ -229,7 +239,7 @@ class MergeApplierTest {
         db.entryDao().insertAll(listOf(entry("a", 8, "기기")))
         db.mediaDao().insertAll(listOf(media("p", "a")))
         db.backupDao().setBase(listOf(SyncBaseEntity("a", 5)))
-        files += "p.jpg"
+        keep("p.jpg")
 
         merge(MergeEntry(entry("a", 9, "백업"), listOf(media("p", "a"))))
 

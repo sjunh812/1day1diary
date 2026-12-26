@@ -64,6 +64,17 @@ class EditorMarksTest {
         assertEquals(listOf(Mark(0, 4, yellow)), text.marks())
     }
 
+    /** 굵은 글이 섞여도 형광펜은 한 구간. 나누어 그리면 맞닿은 자리에 실금이 보임 */
+    @Test
+    fun a_mark_with_bold_text_inside_is_one_range() {
+        val state = highlighted()
+        state.selection = TextRange(3, 6)
+        state.toggleStyle(SpanStyle(fontWeight = FontWeight.Bold))
+        state.selection = TextRange(16)
+
+        assertEquals(listOf(Mark(0, 10, yellow)), state.annotatedString.marks())
+    }
+
     @Test
     fun the_picked_part_of_a_mark_is_left_for_the_selection() {
         val mark = Mark(2, 10, yellow)

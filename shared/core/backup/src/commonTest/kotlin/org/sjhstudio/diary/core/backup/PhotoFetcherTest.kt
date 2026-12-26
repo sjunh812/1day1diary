@@ -97,7 +97,8 @@ class PhotoFetcherTest {
         return photos
     }
 
-    private fun fetcher(drive: DriveApi) = PhotoFetcher(db, drive, fs, dir / "media", dir / "backup", io = EmptyCoroutineContext)
+    private fun fetcher(drive: DriveApi) =
+        PhotoFetcher(db, drive, fs, dir / "media", dir / "backup", thumbnailsBeside(fs, dir / "media"), io = EmptyCoroutineContext)
 
     @Test
     fun photos_come_several_at_a_time_and_all_land() = runTest {

@@ -34,10 +34,11 @@ private val RISE = 3.dp
  * 짧은 기다림을 알리는 점 세 개(`docs/design.md` 칩)
  * 차례로 떠올랐다 가라앉음(1.1초 반복·0.15초 간격)
  * 글로 이미 알렸으니 화면 읽기에는 읽히지 않음
- * 동작 줄이기에서는 [animated]를 끄면 점이 멈춰 있음
+ * 동작 줄이기에서는 점이 멈춰 있음
  */
 @Composable
-fun DiaryLoadingDots(color: Color, modifier: Modifier = Modifier, animated: Boolean = true) {
+fun DiaryLoadingDots(color: Color, modifier: Modifier = Modifier) {
+    val still = LocalReduceMotion.current
     val transition = rememberInfiniteTransition()
     Row(modifier.clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x0_5)) {
         repeat(DOTS) { index ->
@@ -60,9 +61,9 @@ fun DiaryLoadingDots(color: Color, modifier: Modifier = Modifier, animated: Bool
                 Modifier
                     .size(DiarySpacing.x1)
                     .graphicsLayer {
-                        val up = if (animated) lift.value else 1f
+                        val up = if (still) 1f else lift.value
                         alpha = DIM + (1f - DIM) * up
-                        translationY = if (animated) -RISE.toPx() * up else 0f
+                        translationY = if (still) 0f else -RISE.toPx() * up
                     }
                     .background(color, DiaryShapes.full)
             )

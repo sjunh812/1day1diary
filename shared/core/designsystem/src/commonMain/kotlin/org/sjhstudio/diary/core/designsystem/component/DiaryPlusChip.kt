@@ -10,6 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -34,9 +38,19 @@ fun DiaryPlusChip(text: String, modifier: Modifier = Modifier, separator: Color?
         contentAlignment = Alignment.Center
     ) {
         // 높이가 정해진 배지라 글자 크기는 1.3배까지만. 더 키우면 견본·설정 줄 밖으로 넘침
-        BasicText(text, style = DiaryTheme.typography.micro.limitFontScale().copy(color = colors.accentText))
+        BasicText(text, style = chipStyle().copy(color = colors.accentText))
     }
 }
+
+/** 칩이 차지하는 폭. 남은 자리에 이름이 들어가는지 미리 잴 때 씀 */
+@Composable
+fun plusChipWidth(text: String): Dp {
+    val textWidth = rememberTextMeasurer(cacheSize = 1).measure(text, chipStyle(), maxLines = 1).size.width
+    return maxOf(CHIP_WIDTH, with(LocalDensity.current) { textWidth.toDp() } + DiarySpacing.x1 * 2)
+}
+
+@Composable
+private fun chipStyle(): TextStyle = DiaryTheme.typography.micro.limitFontScale()
 
 private val CHIP_WIDTH = 30.dp
 private val CHIP_HEIGHT = 14.dp

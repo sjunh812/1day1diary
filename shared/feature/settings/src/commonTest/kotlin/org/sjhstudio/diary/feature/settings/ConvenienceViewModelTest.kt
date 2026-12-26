@@ -119,7 +119,7 @@ class ConvenienceViewModelTest {
     }
 
     @Test
-    fun permissionAnswerTurnsOnOrExplainsEvenIfCallbackIsLost() = runTest(dispatcher) {
+    fun permissionTurnsOnWhenGrantedAndExplainsOnlyAfterTheAnswer() = runTest(dispatcher) {
         granted = false
         val vm = viewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
@@ -130,13 +130,35 @@ class ConvenienceViewModelTest {
         vm.refreshLocation()
         advanceUntilIdle()
         assertTrue(vm.now.autoFill.place)
-        // 거부하면 꺼진 채로 안내
+        // 창이 닫혀 화면에 먼저 돌아온 때는 아직 답을 모름
         granted = false
         vm.askingLocation(AutoField.WEATHER)
         vm.refreshLocation()
         advanceUntilIdle()
+        assertTrue(vm.now.notice?.second != AutoNotice.DENIED)
+        // 거부하면 꺼진 채로 안내
+        vm.locationAnswered(blocked = false)
+        advanceUntilIdle()
         assertFalse(vm.now.autoFill.weather)
         assertEquals(AutoField.WEATHER to AutoNotice.DENIED, vm.now.notice)
+    }
+
+    /** iOS는 허용한 직후 화면에 먼저 돌아오고 위치 상태는 조금 뒤에 바뀔 수 있음 */
+    @Test
+    fun aGrantThatArrivesAfterReturningStillTurnsOn() = runTest(dispatcher) {
+        granted = false
+        val vm = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        vm.askingLocation(AutoField.WEATHER)
+        vm.refreshLocation()
+        advanceUntilIdle()
+
+        granted = true
+        vm.locationAnswered(blocked = false)
+        advanceUntilIdle()
+
+        assertTrue(vm.now.autoFill.weather)
+        assertNull(vm.now.notice)
     }
 
     @Test

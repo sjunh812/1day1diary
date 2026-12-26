@@ -30,7 +30,7 @@
     <string name="settings_version">App-Version</string>
     <string name="settings_version_update">Aktualisieren</string>
     <string name="settings_version_downloading">Wird geladen %1$d %</string>
-    <string name="settings_version_downloading_unknown">Wird geladen</string>
+    <string name="settings_downloading">Wird geladen</string>
     <string name="settings_version_restart">Neu starten</string>
     <string name="settings_plus_badge">Plus aktiv</string>
     <string name="settings_feedback_subject">Feedback zu 1 Day 1 Diary</string>
@@ -70,6 +70,8 @@
     <string name="reminder_time">Uhrzeit</string>
     <string name="reminder_save">Speichern</string>
     <string name="reminder_permission_title">Mitteilungen sind aus</string>
+    <string name="reminder_permission_title_writing">Tägliche Erinnerung ist aus</string>
+    <string name="reminder_permission_title_streak">Serien-Erinnerung ist aus</string>
     <string name="reminder_permission_body">Erlaube Mitteilungen in den Geräteeinstellungen, um sie zu erhalten.</string>
     <string name="reminder_permission_allow">Erlauben</string>
     <string name="reminder_write">Tägliche Erinnerung</string>
@@ -135,7 +137,7 @@
 
     <!-- Diary text size (G2) -->
     <string name="text_size_small">Klein</string>
-    <string name="text_size_medium">Standard</string>
+    <string name="text_size_medium">Normal</string>
     <string name="text_size_large">Groß</string>
     <string name="text_size_xlarge">Größer</string>
     <string name="text_size_xxlarge">Am größten</string>
@@ -151,6 +153,7 @@
     <string name="migration_deferred_title">Deine früheren Einträge sind noch nicht übertragen</string>
     <string name="migration_deferred_body">Versuch es erneut, um sie hinzuzufügen. Einträge, die du seitdem geschrieben hast, bleiben erhalten.</string>
     <string name="migration_deferred_failed">Auch diesmal hat die Übertragung nicht geklappt. Wir versuchen es nach dem nächsten App-Update erneut.</string>
+    <string name="migration_deferred_no_space">Für die Übertragung brauchst du noch %1$s. Gib auf diesem Gerät Speicher frei und versuch es erneut.</string>
     <string name="migration_deferred_retry">Erneut versuchen</string>
     <string name="migration_deferred_running">Wird übertragen</string>
     <string name="settings_backup">Backup und Wiederherstellung</string>
@@ -243,7 +246,9 @@
     <string name="clay_skin_4">Mittel</string>
     <string name="clay_skin_5">Dunkel mittel</string>
     <string name="clay_skin_6">Dunkel</string>
-    <string name="mood_theme_preview_body">Mit Plus siehst du deine Stimmungen in diesem Thema.</string>
+    <string name="mood_theme_apply">Anwenden</string>
+    <string name="mood_theme_current">Aktiv</string>
+    <string name="mood_theme_preview_body">Dieses Thema ist mit Plus verfügbar.</string>
     <string name="mood_theme_sticker_body">Fügt einen weißen Rand und Schatten hinzu.</string>
     <string name="clay_look_value">%1$s · %2$s</string>
     <string name="settings_convenience">Praktische Funktionen</string>

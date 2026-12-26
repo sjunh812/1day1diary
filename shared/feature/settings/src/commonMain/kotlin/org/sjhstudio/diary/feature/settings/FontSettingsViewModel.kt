@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,11 +49,13 @@ enum class FontNotice { Offline, NoSpace, NotFromStore, Failed }
  * 앱에 있거나 받아 둔 글꼴은 바로 바꾸고, 아니면 받은 뒤 바꿈(`docs/design.md` 일기 본문 글꼴)
  * 받지 못하면 쓰던 글꼴을 그대로 둠
  * 받는 동안 다른 글꼴은 그대로 고를 수 있음
+ * 화면을 닫으면 이 모델도 사라져 다 받은 뒤에도 바꾸지 않음. 회전이나 잠금은 닫은 것이 아님
  */
 class FontSettingsViewModel(
     private val settings: SettingsRepository,
     private val installer: FontInstaller,
     private val telemetry: Telemetry,
+    private val readFont: suspend (path: String) -> Unit,
     io: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
     // 처음엔 확인해 둔 경로로 그리고, 파일 확인은 화면 스레드 밖에서
@@ -62,6 +65,7 @@ class FontSettingsViewModel(
 
     /** 마지막으로 누른 글꼴 */
     private var picked: Pair<String, DiaryFont>? = null
+    private var applying: Job? = null
     val notice: Flow<FontNotice> = notices.receiveAsFlow()
 
     init {
@@ -70,16 +74,15 @@ class FontSettingsViewModel(
                 installed.value = withContext(io) { installedPaths(installer::installedPath) }
             }
         }
+        viewModelScope.launchSafely {
+            // 언어를 바꾸면 그 전에 누른 글꼴은 파일만 받음
+            settings.fontPreferences.language.collect { language -> if (picked?.first != language) picked = null }
+        }
     }
 
     val state: StateFlow<FontUiState> =
         combine(settings.settings, installed, downloading) { app, paths, progress -> FontUiState(app, paths, progress) }
             .stateInSafely(viewModelScope, WhileUiSubscribed, FontUiState(installedPaths = installed.value))
-
-    /** 화면을 떠나면 파일만 받고 자동 적용은 취소 */
-    fun leave(language: String) {
-        if (picked?.first == language) picked = null
-    }
 
     /** 현재 언어에서 마지막으로 누른 글꼴만 적용 */
     fun select(language: String, font: DiaryFont) {
@@ -129,7 +132,13 @@ class FontSettingsViewModel(
     }
 
     private fun apply(language: String, font: DiaryFont) {
-        viewModelScope.launchWrite { settings.fontPreferences.select(language, font) }
+        // 먼저 누른 글꼴이 늦게 읽혀 나중에 누른 글꼴을 덮지 않게
+        applying?.cancel()
+        applying = viewModelScope.launchWrite {
+            // 읽기 전에 바꾸면 앱 글자가 기본 글꼴로 잠깐 보임
+            installed.value[font]?.let { readFont(it) }
+            settings.fontPreferences.select(language, font)
+        }
         // 글꼴 ID만 보냄(contracts/app-shell.md 사용 통계 고정 표)
         telemetry.log(AnalyticsEvents.SETTINGS_CHANGED, mapOf("name" to "font", "value" to font.id))
     }

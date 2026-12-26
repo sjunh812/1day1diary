@@ -24,12 +24,22 @@ Your entries, photos, moods, weather, places, and lock passcode are never sent t
 
 | Purpose | Kept for | What we receive |
 | --- | --- | --- |
-| Improving the app (usage statistics) | Up to 14 months | Screens opened, buttons tapped, item counts (as ranges, not exact values), device model, OS, app version, app install ID |
-| Fixing errors (crash reports) | 90 days | Time and code location of the error, device model, OS, app version, app install ID |
+| Improving the app (usage statistics) | Up to 14 months | Screens opened, tips and notices displayed, buttons tapped, app preferences listed below, results and duration of unlocking, backup, restore, and moving old entries, item counts (as ranges, not exact values), device model, OS, app version, app install ID |
+| Fixing errors (crash reports) | 90 days | Type of error, when and where in the code it occurred, screens opened before it, the stage reached in moving old entries, device model, OS, app version, app install ID |
 | Showing ads (free version) | Per the ad provider's policy | Advertising ID, approximate region estimated from IP address, ad impression and click records |
 | Verifying and restoring purchases | 5 years after the subscription ends | Product purchased, purchase time, subscription status, anonymous buyer ID |
 | Answering inquiries | 3 years after the reply | Email address, inquiry content, app version, OS, device model |
 | Improving the app (feedback survey, optional) | 3 years after the response | Features you'd like, age range, gender, and any comments you leave (we don't ask for your name or email) |
+
+Usage statistics include the app preferences below. When you change one, we receive the new value. Starting with version 2.8.1, we also receive the values currently in use.
+
+- List view, preview length, and whether to show text formatting in the list
+- Font selected for the current app language, entry text size, mood icon theme, display mode, and theme color
+- Whether automatic weather entry, automatic place entry, writing reminders, and streak reminders are on
+- Whether app lock and biometric unlock are on, and how soon the app locks again (only when you change them)
+
+For mood icons, we record only the design theme. If you choose a custom color, we record only that you chose a custom color.
+Usage statistics exclude the moods you log, your custom color value, weather, location, and reminder times.
 
 Payment details such as card numbers are never sent to the developer. Payments are handled by the store you downloaded the app from (Google Play or the App Store).
 
@@ -117,5 +127,5 @@ In Korea, you can also get advice on privacy violations from these organizations
 
 If this policy changes, we'll let you know through the app or this page.
 
-Announced: December 6, 2026  
-Effective: December 6, 2026
+Announced: December 23, 2026  
+Effective: December 23, 2026

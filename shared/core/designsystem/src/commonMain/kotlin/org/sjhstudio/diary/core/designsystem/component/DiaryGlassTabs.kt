@@ -45,14 +45,14 @@ private const val TABS_TINT = 0.7f
 // 순정 탭 바처럼 누르는 동안 알약이 바보다 조금 커짐
 private val PillOutset = 7.dp
 
-// 쉬는 알약은 칸보다 넓음(iOS 알약은 칸의 1.17배). 세로는 칸 높이를 그대로 쓴다
+// 쉬는 알약은 칸보다 넓음(iOS 알약은 칸의 1.17배). 세로는 칸 높이 그대로
 private val PillOverhang = 6.dp
 private val PillShadow = 12.dp
 private const val HELD_BAR_SCALE = 0.02f
 private const val HELD_ICON_SCALE = 0.1f
 private const val PILL_ALPHA = 0.08f
 
-// 낮은 화면에서 칸이 납작해져도 양 끝의 유리와 선택 표시가 같은 중심을 쓰도록 한다.
+// 낮은 화면에서 칸이 납작해져도 양 끝의 유리와 선택 표시가 같은 중심을 쓰게 함
 internal data class RailCorner(val count: Int) : CornerSize {
     override fun toPx(shapeSize: Size, density: Density): Float = with(density) {
         val edge = DiarySpacing.x1.toPx()
@@ -99,7 +99,7 @@ internal fun DiaryGlassTabs(
         // 유리는 모양대로 잘려 알약과 겹쳐 둠
         Box(Modifier.matchParentSize().diaryGlass(shape, colors.surface, TABS_TINT, TabsBlur))
         Pill(slide)
-        // 하단 탭의 글자와 아이콘은 목록을 넘겨도 그대로다. 렌즈가 커질 때는 가장자리가 잘리지 않게 따로 그린다.
+        // 하단 탭의 글자와 아이콘은 목록을 넘겨도 그대로. 렌즈가 커질 때는 가장자리가 잘리지 않게 따로 그림
         Box(Modifier.matchParentSize().glassContentLayer { !vertical && slide.lens <= 0f }.hazeSource(cells)) {
             TabCells(slide, Modifier.clipToPill(slide, ClipOp.Difference).selectableGroup()) {
                 items.forEachIndexed { index, item ->

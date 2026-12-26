@@ -14,7 +14,7 @@
     <string name="onboarding_month_title">Dein Monat im Überblick</string>
     <string name="onboarding_month_body">Im Kalender siehst du für jeden Tag die Stimmung, die du festgehalten hast.</string>
     <string name="onboarding_drive_title">Dein Tagebuch zieht mit um</string>
-    <string name="onboarding_drive_body">Auf einem neuen Handy kannst du Einträge und Fotos aus Google Drive wiederherstellen.</string>
+    <string name="onboarding_drive_body">Auf einem neuen Gerät kannst du Einträge und Fotos aus Google Drive wiederherstellen.</string>
     <string name="onboarding_backup_title">Jetzt auch mit Fotos</string>
     <string name="onboarding_backup_body">Du kannst Einträge und Fotos automatisch in Google Drive sichern.</string>
     <string name="onboarding_updated_album_title">Mehrere Fotos auf einmal</string>

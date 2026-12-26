@@ -3,10 +3,13 @@ package org.sjhstudio.diary.core.platform
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BodyTextSize
+import org.sjhstudio.diary.core.model.ContextTip
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.model.FeatureIntro
+import org.sjhstudio.diary.core.model.ListStyle
 import org.sjhstudio.diary.core.model.MigrationFailureKind
 import org.sjhstudio.diary.core.model.MigrationStep
 import org.sjhstudio.diary.core.model.MoodTheme
@@ -22,6 +25,10 @@ import org.sjhstudio.diary.core.model.ThemeMode
 object AnalyticsEvents {
     const val SCREEN_VIEW = "screen_view"
     const val SETTINGS_CHANGED = "settings_changed"
+    const val LIST_STYLE_CHANGED = "list_style_changed"
+    const val CONTEXT_TIP = "context_tip"
+    const val UPDATE_CARD = "update_card"
+    const val FEEDBACK_CARD = "feedback_card"
     const val LOCK_RESULT = "lock_result"
     const val MIGRATION_STARTED = "migration_started"
     const val MIGRATION_FINISHED = "migration_finished"
@@ -99,6 +106,25 @@ object AnalyticsEvents {
         else -> "10m+"
     }
 
+    /** 열거형과 켜짐 여부만 허용. 저장된 원문과 직접 고른 색상값은 제외 */
+    internal fun preferences(settings: AppSettings, language: String) = mapOf(
+        "pref_list_style" to settings.list.listStyle.id,
+        "pref_preview_length" to settings.list.previewLength.id,
+        "pref_list_formatting" to settings.list.showFormatting.toString(),
+        "pref_font" to settings.fontFor(language).id,
+        "pref_text_size" to settings.bodyTextSize.id,
+        "pref_mood_theme" to settings.moodLook.theme.id,
+        "pref_theme_mode" to settings.themeMode.id,
+        "pref_theme_color" to settings.theme.color.id,
+        "pref_auto_weather" to settings.autoFill.weather.toString(),
+        "pref_auto_place" to settings.autoFill.place.toString(),
+        "pref_reminder" to settings.reminderEnabled.toString(),
+        "pref_streak_reminder" to settings.streakReminderEnabled.toString()
+    )
+
+    internal val GUIDES = setOf(CONTEXT_TIP, UPDATE_CARD, FEEDBACK_CARD, BACKUP_NUDGE)
+
+    private val LIST_STYLES = ListStyle.entries.map { it.id }.toSet()
     private val BOOLEAN = setOf("true", "false")
     private val ATTEMPTS = (1..99).map(Int::toString).toSet()
 
@@ -126,6 +152,10 @@ object AnalyticsEvents {
         mapOf(
             SCREEN_VIEW to mapOf("screen" to SCREENS),
             SETTINGS_CHANGED to mapOf("name" to SETTING_VALUES.keys, "value" to SETTING_VALUES.values.flatten().toSet()),
+            LIST_STYLE_CHANGED to mapOf("from_style" to LIST_STYLES, "to_style" to LIST_STYLES),
+            CONTEXT_TIP to mapOf("tip" to ContextTip.entries.map { it.id }.toSet(), "action" to setOf("shown", "click", "dismiss")),
+            UPDATE_CARD to mapOf("action" to setOf("shown", "update", "restart", "dismiss")),
+            FEEDBACK_CARD to mapOf("action" to setOf("shown", "open", "dismiss")),
             LOCK_RESULT to mapOf("result" to setOf("ok", "wrong", "waiting", "biometric_ok", "biometric_cancel")),
             MIGRATION_STARTED to
                 mapOf("entries_bucket" to COUNT_BUCKETS.toSet(), "photos_bucket" to COUNT_BUCKETS.toSet(), "attempt" to ATTEMPTS),
@@ -179,7 +209,12 @@ object AnalyticsEvents {
                 value !in values -> "$event.$key 에 맞지 않는 값"
                 else -> null
             }
-        } ?: if (event == SETTINGS_CHANGED) settingViolation(params) else null
+        } ?: when {
+            event == SETTINGS_CHANGED -> settingViolation(params)
+            (event == LIST_STYLE_CHANGED || event in GUIDES) && params.keys != allowed.keys -> "$event 에 필요한 키가 맞지 않는다"
+            event == LIST_STYLE_CHANGED && params["from_style"] == params["to_style"] -> "목록 보기가 바뀌지 않았다"
+            else -> null
+        }
     }
 
     private fun settingViolation(params: Map<String, String>): String? {

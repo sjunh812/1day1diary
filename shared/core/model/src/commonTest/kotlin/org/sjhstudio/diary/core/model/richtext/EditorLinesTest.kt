@@ -24,6 +24,30 @@ class EditorLinesTest {
     fun lists_stay_as_blocks() = assertEquals("<p>a</p><ul><li>x</li></ul><p>b</p>", editorToBody("<p>a</p><ul><li>x</li></ul><p>b</p>"))
 
     @Test
+    fun an_empty_list_item_stays_one_item() {
+        val saved = "<ul><li>a</li><li></li><li>b</li></ul>"
+        assertEquals(saved, editorToBody("<ul><li>a</li><li><br></li><li>b</li></ul>"))
+        assertEquals(saved, bodyToEditor(saved))
+        assertEquals("<ul><li>a</li><li></li></ul>", bodyToEditor("<ul><li>a<br></li></ul>"))
+    }
+
+    @Test
+    fun an_empty_parent_does_not_add_a_line_before_its_children() {
+        val nested = "<ul><li><ul><li><b>안쪽</b></li></ul></li><li>다음</li></ul>"
+        val fromEditor = "<ul><li><br><ul><li><b>안쪽</b></li></ul></li><li>다음</li></ul>"
+        assertEquals(nested, editorToBody(fromEditor))
+        assertEquals(nested, editorToBody(bodyToEditor(nested)))
+    }
+
+    @Test
+    fun breaks_with_text_or_another_break_stay() {
+        for (item in listOf("앞<br>", "<br>뒤", "<br><br>")) {
+            val html = "<ul><li>$item<ul><li>안쪽</li></ul></li></ul>"
+            assertEquals(html, editorToBody(html))
+        }
+    }
+
+    @Test
     fun saved_body_opens_as_lines() {
         assertEquals("<p>a</p><p>b</p>", bodyToEditor("<p>a<br>b</p>"))
         assertEquals("<p>a</p><p></p><p>b</p>", bodyToEditor("<p>a</p><p>b</p>"))
@@ -37,9 +61,23 @@ class EditorLinesTest {
     }
 
     @Test
+    fun pasted_bullets_do_not_double_when_lines_become_items() {
+        assertEquals("<ul><li>a</li><li>b</li><li></li></ul>", bodyToEditor("<ul><li>a<br>• b<br>•</li></ul>"))
+        assertEquals("<ul><li><b>a</b></li><li><b>b</b></li></ul>", bodyToEditor("<ul><li><b>a<br>• b</b></li></ul>"))
+        assertEquals("<ul><li>• a</li><li>b • c</li></ul>", bodyToEditor("<ul><li>• a<br>b • c</li></ul>"))
+    }
+
+    @Test
     fun a_nested_list_item_opens_untouched() {
         val list = "<ul><li>a<br>b<ul><li>c</li></ul></li></ul>"
         assertEquals(list, bodyToEditor(list))
+    }
+
+    @Test
+    fun spaces_in_a_list_item_open_like_spaces_in_a_line() {
+        assertEquals("<ul><li>a&#32;&#32;b</li><li>&#32;c</li></ul>", bodyToEditor("<ul><li>a  b</li><li> c</li></ul>"))
+        assertEquals("<ul><li>a&#32;&#32;b<ul><li>&#32;c</li></ul></li></ul>", bodyToEditor("<ul><li>a  b<ul><li> c</li></ul></li></ul>"))
+        assertEquals("<ul> <li>a</li> <li>b</li> </ul>", bodyToEditor("<ul> <li>a</li> <li>b</li> </ul>"))
     }
 
     @Test
@@ -120,10 +158,11 @@ class EditorLinesTest {
     @Test
     fun a_list_mark_alone_is_not_writing() {
         assertFalse(hasWords("• "))
-        assertFalse(hasWords("1. \n2. "))
+        assertFalse(hasWords("• \n• "))
         assertFalse(hasWords("  \n"))
         assertTrue(hasWords("• 가"))
-        assertTrue(hasWords("1.5배 늘었다"))
+        // 번호는 목록 버튼이 아니라 직접 친 글자
+        assertTrue(hasWords("1. "))
         assertTrue(hasWords("☐ "))
     }
 
@@ -133,5 +172,7 @@ class EditorLinesTest {
         assertEquals("<p>&lt;가&gt; &amp;</p>", keepingEditorText("<p></p>", "<가> &"))
         assertEquals("<p>본문</p>", keepingEditorText("<p>본문</p>", "다른 글"))
         assertEquals("", keepingEditorText("", "• "))
+        // 목록 표시만 남고 글이 빠진 결과
+        assertEquals("<p>• 가</p>", keepingEditorText("<ul><li></li></ul>", "• 가"))
     }
 }

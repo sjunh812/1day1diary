@@ -18,7 +18,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
 import org.sjhstudio.diary.core.data.PlanRepository
-import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.testing.FakeDraftRepository
 import org.sjhstudio.diary.core.testing.FakePlanRepository
@@ -44,7 +43,7 @@ class WritePicksTest {
         val viewModel = testWriteViewModel(WriteTarget.New(), FakeDraftRepository(), clock, TimeZone.UTC, plans = plans)
         advanceUntilIdle()
 
-        viewModel.photos.addPhotos(List(10) { i -> PickedImage { byteArrayOf(i.toByte()) } })
+        viewModel.photos.addPhotos(List(10) { i -> pickedPhoto(i) })
         advanceUntilIdle()
         viewModel.picks.requestPhotos(PhotoSource.LIBRARY)
         advanceUntilIdle()
@@ -117,7 +116,7 @@ class WritePicksTest {
     fun photos_wait_for_the_plan_before_the_limit() = runTest(dispatcher) {
         val plans = FakePlanRepository(Plan.FREE, known = false)
         val viewModel = testWriteViewModel(WriteTarget.New(), FakeDraftRepository(), clock, TimeZone.UTC, plans = plans)
-        viewModel.photos.addPhotos(List(10) { i -> PickedImage { byteArrayOf(i.toByte()) } })
+        viewModel.photos.addPhotos(List(10) { i -> pickedPhoto(i) })
         advanceUntilIdle()
 
         viewModel.picks.requestPhotos(PhotoSource.LIBRARY)
@@ -142,7 +141,7 @@ class WritePicksTest {
     fun photos_fall_back_to_the_free_limit_when_the_plan_never_comes() = runTest(dispatcher) {
         val plans = FakePlanRepository(Plan.FREE, known = false)
         val viewModel = testWriteViewModel(WriteTarget.New(), FakeDraftRepository(), clock, TimeZone.UTC, plans = plans)
-        viewModel.photos.addPhotos(List(10) { i -> PickedImage { byteArrayOf(i.toByte()) } })
+        viewModel.photos.addPhotos(List(10) { i -> pickedPhoto(i) })
         advanceUntilIdle()
 
         viewModel.picks.requestPhotos(PhotoSource.LIBRARY)

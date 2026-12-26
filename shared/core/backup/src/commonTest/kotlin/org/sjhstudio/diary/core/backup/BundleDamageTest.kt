@@ -29,6 +29,7 @@ import okio.use
 import org.sjhstudio.diary.core.model.RestoreFailure
 import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.model.RestoreState
+import org.sjhstudio.diary.core.platform.SaveTarget
 import org.sjhstudio.diary.core.testing.FakeDrive
 
 /** 묶음 파일이 잘리거나 깨지거나 남이 만든 것이어도 기기가 그대로인지 확인 */
@@ -456,7 +457,7 @@ class BundleDamageTest {
                 override fun close() = Unit
             }
 
-        assertFailsWith<IOException> { a.exporter().write({ full }) }
+        assertFailsWith<IOException> { a.exporter().write(SaveTarget({ full }, { true }, {})) }
 
         assertEquals(emptyList(), fs.listOrNull(a.work / "bundle").orEmpty())
         assertEquals(setOf("one"), a.ids())

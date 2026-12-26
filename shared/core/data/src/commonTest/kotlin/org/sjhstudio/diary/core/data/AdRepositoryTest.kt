@@ -12,6 +12,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -25,6 +26,7 @@ import org.sjhstudio.diary.core.datastore.AdStore
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AdRepositoryTest {
     private var now = Instant.parse("2026-11-05T01:00:00Z")
     private val clock = object : Clock {

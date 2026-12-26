@@ -1,0 +1,72 @@
+<ko-KR>
+[버전 2.8.1]
+• 곧 받을 수 있는 배지를 알려드려요.
+• 기분 테마를 미리 보고 적용할 수 있어요.
+• 잘라낸 글이 사라지거나 목록에서 글이 섞이던 문제를 수정했어요.
+• 글자를 크게 써도 화면이 잘리지 않게 다듬었어요.
+• 앱 안정성을 개선했어요.
+</ko-KR>
+<en-US>
+[Version 2.8.1]
+• See which badges you’re close to earning.
+• Preview mood themes before you apply them.
+• Fixed issues where cut text could be lost and text in lists could get mixed up.
+• Improved screen layouts for large text sizes.
+• Improved app stability.
+</en-US>
+<ja-JP>
+[バージョン 2.8.1]
+• もうすぐもらえるバッジをお知らせします。
+• 気分テーマをプレビューしてから適用できるようになりました。
+• 切り取った文字が消えたり、リストで文字の順番が入れ替わったりする不具合を修正しました。
+• 文字を大きくしても画面が途中で切れないように調整しました。
+• 動作の安定性を改善しました。
+</ja-JP>
+<zh-TW>
+[版本 2.8.1]
+• 會提醒你即將獲得的徽章。
+• 套用前可以先預覽心情主題。
+• 修正了剪下的文字消失，以及清單中文字順序錯亂的問題。
+• 針對放大文字調整了畫面版面。
+• 提升了 App 的穩定性。
+</zh-TW>
+<zh-CN>
+[版本 2.8.1]
+• 会提醒你即将获得的徽章。
+• 应用前可以先预览心情主题。
+• 修复了剪切的文字消失，以及列表中文字顺序错乱的问题。
+• 针对放大文字调整了页面布局。
+• 提升了应用的稳定性。
+</zh-CN>
+<es-419>
+[Versión 2.8.1]
+• Ahora puedes ver qué insignias estás a punto de conseguir.
+• Mira cómo queda un tema de ánimo antes de aplicarlo.
+• Corregimos errores que hacían perder el texto cortado y mezclaban el texto de las listas.
+• Ajustamos el diseño de las pantallas para texto grande.
+• Mejoramos la estabilidad de la app.
+</es-419>
+<pt-BR>
+[Versão 2.8.1]
+• Agora você vê quais insígnias está perto de conquistar.
+• Veja como fica um tema de humor antes de aplicá-lo.
+• Corrigimos problemas que faziam o texto recortado sumir e misturavam o texto das listas.
+• Ajustamos o layout das telas para textos grandes.
+• Melhoramos a estabilidade do app.
+</pt-BR>
+<de-DE>
+[Version 2.8.1]
+• Du siehst jetzt, welche Abzeichen du bald bekommst.
+• Stimmungsthemen lassen sich vor dem Anwenden ansehen.
+• Fehler behoben, durch die ausgeschnittener Text verloren gehen und Text in Listen durcheinandergeraten konnte.
+• Das Layout wurde für große Schrift angepasst.
+• Die App läuft jetzt stabiler.
+</de-DE>
+<fr-FR>
+[Version 2.8.1]
+• Découvrez les badges que vous êtes sur le point d’obtenir.
+• Prévisualisez un thème d’humeur avant de l’appliquer.
+• Correction de problèmes qui faisaient disparaître le texte coupé et mélangeaient le texte des listes.
+• Mise en page ajustée pour les grandes tailles de texte.
+• L’app est plus stable.
+</fr-FR>

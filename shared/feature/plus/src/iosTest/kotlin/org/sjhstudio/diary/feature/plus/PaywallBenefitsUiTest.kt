@@ -8,12 +8,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,18 +40,22 @@ import org.sjhstudio.diary.feature.plus.resources.plus_new_tag
 import org.sjhstudio.diary.feature.plus.resources.plus_notice_monthly
 import org.sjhstudio.diary.feature.plus.resources.plus_plan_monthly
 import org.sjhstudio.diary.feature.plus.resources.plus_plan_yearly
+import org.sjhstudio.diary.feature.plus.resources.plus_privacy
 import org.sjhstudio.diary.feature.plus.resources.plus_save
 import org.sjhstudio.diary.feature.plus.resources.plus_see_all
 import org.sjhstudio.diary.feature.plus.resources.plus_start_price
 import org.sjhstudio.diary.feature.plus.resources.plus_start_price_monthly
+import org.sjhstudio.diary.feature.plus.resources.plus_terms
 import org.sjhstudio.diary.feature.plus.resources.price_krw
 
 private val PHONE_WIDTH = 360.dp
+private val NARROW_WIDTH = 280.dp
 private val SHORT_PHONE_HEIGHT = 720.dp
 private val TALL_PHONE_HEIGHT = 900.dp
 
 // 꼬리표가 칸 안으로 내려오는 글자 배율. 결제 칸이 고정되는 높이 안
 private const val LARGE_TEXT = 1.3f
+private const val LARGEST_TEXT = 2f
 
 // 결제 화면: 혜택 체크 목록, 누르고 들어온 혜택 한 줄, 1년·1개월 고르기
 @OptIn(ExperimentalTestApi::class)
@@ -163,6 +169,34 @@ class PaywallBenefitsUiTest {
     @Test
     fun the_buy_area_keeps_its_height_with_large_text() =
         buyAreaKeepsHeight(withPerMonth, fontScale = LARGE_TEXT, height = TALL_PHONE_HEIGHT)
+
+    // 독일어 개인정보처리방침이 "D…"로 눌렸음. 한 줄에 안 들어가면 다음 줄로 내려 이름이 한 줄로 다 보임
+    @Test
+    fun the_legal_links_stay_whole_with_the_largest_text() = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, LARGEST_TEXT)) {
+                DiaryTheme(darkTheme = false) {
+                    PaywallScreen(
+                        PlusUiState(products = both, loading = false),
+                        adFreeOwned = false,
+                        onClose = {},
+                        onRestore = {},
+                        onRetry = {},
+                        onSelect = {},
+                        onBuy = {},
+                        // 영어 이름은 짧아 폭을 좁혀 독일어처럼 넘치게 함
+                        modifier = Modifier.requiredSize(NARROW_WIDTH, TALL_PHONE_HEIGHT)
+                    )
+                }
+            }
+        }
+        listOf(Res.string.plus_terms, Res.string.plus_privacy).forEach { link ->
+            val results = mutableListOf<TextLayoutResult>()
+            val node = onNodeWithText(text(link), useUnmergedTree = true).fetchSemanticsNode()
+            check(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) == true)
+            assertEquals(1, results.single().lineCount, text(link))
+        }
+    }
 
     // 가격을 받기 전 자리 칸과 받은 뒤 칸의 높이가 같아야 위쪽 묶음이 덜컥 밀리지 않음
     private fun buyAreaKeepsHeight(products: List<StoreProduct>, fontScale: Float = 1f, height: Dp = SHORT_PHONE_HEIGHT) =

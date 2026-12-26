@@ -52,7 +52,7 @@ class PresentationTest {
             val close = onNodeWithTag(surface.name).captureToImage().toPixelMap()
             assertEquals(page.width, close.width)
             assertEquals(page.height, close.height)
-            // 아이콘과 이웃 버튼의 그림자를 제외하고 위아래 반사광을 비교한다.
+            // 아이콘과 이웃 버튼의 그림자를 빼고 위아래 반사광을 비교
             for (x in page.width / 4 until page.width * 3 / 4) {
                 for (y in 0 until page.height / 4) {
                     val bottom = page.height - 1 - y
@@ -85,7 +85,7 @@ class PresentationTest {
             val pixels = onNodeWithTag("control-$width").captureToImage().toPixelMap()
             val x = pixels.width / 2
             val center = pixels[x, pixels.height / 2].green
-            // 왼쪽 위 원호의 45도 지점에서도 반사가 이어져야 한다.
+            // 왼쪽 위 원호의 45도 지점에서도 반사가 이어져야 함
             val corner = pixels.height * 15 / 100
             assertTrue((corner - 1..corner + 1).any { pixels[it, corner].green > center + 0.03f })
             assertTrue(pixels[x, 0].green > center)
@@ -107,7 +107,7 @@ class PresentationTest {
             }
         }
         val pixels = onNodeWithTag("sheet").captureToImage().toPixelMap()
-        // 반지름 34dp인 모서리에서 윗면을 기준으로 30도와 45도의 밝기를 비교한다.
+        // 반지름 34dp인 모서리에서 윗면을 기준으로 30도와 45도의 밝기를 비교
         val scale = pixels.width / 160f
         val x = (17f * scale).toInt()
         val y = (4.56f * scale).toInt()

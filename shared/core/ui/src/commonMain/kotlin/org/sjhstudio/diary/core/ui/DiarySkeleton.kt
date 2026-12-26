@@ -37,8 +37,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
-import org.sjhstudio.diary.core.designsystem.component.DiaryEntryDateColumn
 import org.sjhstudio.diary.core.designsystem.component.DiaryEntryDateGap
+import org.sjhstudio.diary.core.designsystem.component.diaryEntryDateColumn
 import org.sjhstudio.diary.core.designsystem.theme.DiaryHomeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -125,7 +125,7 @@ fun SkeletonEntryRows(modifier: Modifier = Modifier, count: Int = 6, delayed: Bo
             repeat(count) { index ->
                 Row(horizontalArrangement = Arrangement.spacedBy(DiaryEntryDateGap)) {
                     Column(
-                        Modifier.width(DiaryEntryDateColumn),
+                        Modifier.width(diaryEntryDateColumn()),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
                     ) {

@@ -8,6 +8,7 @@ import org.sjhstudio.diary.core.data.autofill.AutoField
 import org.sjhstudio.diary.core.data.autofill.AutoFillUpdate
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
+import org.sjhstudio.diary.core.model.takeWhole
 
 internal class WriteFields(
     private val state: MutableStateFlow<WriteUiState>,
@@ -16,9 +17,8 @@ internal class WriteFields(
     private val changed: () -> Unit
 ) {
     /** 같은 기분을 다시 누르면 해제 */
-    fun selectMood(mood: Mood?) {
+    fun selectMood(mood: Mood?) = pick {
         state.update { it.copy(mood = if (it.mood == mood) null else mood) }
-        changed()
     }
 
     /**
@@ -29,19 +29,19 @@ internal class WriteFields(
     fun selectWeather(weather: Weather?, fromSheet: Boolean = false) {
         val now = state.value
         if (fromSheet && now.weatherAuto && weather == now.weather) return
-        auto.touched(AutoField.WEATHER)
-        state.update { it.copy(weather = if (it.weather == weather) null else weather, weatherAuto = false) }
-        changed()
+        pick {
+            auto.touched(AutoField.WEATHER)
+            state.update { it.copy(weather = if (it.weather == weather) null else weather, weatherAuto = false) }
+        }
     }
 
-    fun setPlace(name: String) {
+    fun setPlace(name: String) = pick {
         auto.touched(AutoField.PLACE)
-        state.update { it.copy(placeName = clipPlace(name)) }
-        changed()
+        state.update { it.copy(placeName = name.takeWhole(MAX_PLACE)) }
     }
 
     /** 오늘이 아닌 날로 바꾸면 자동으로 채운 날씨만 지우고 받기를 멈춤 */
-    fun setDate(date: LocalDate) {
+    fun setDate(date: LocalDate) = pick {
         val today = today()
         if (date != today) auto.end()
         state.update {
@@ -52,18 +52,23 @@ internal class WriteFields(
                 weatherAuto = it.weatherAuto && !clearWeather
             )
         }
-        changed()
     }
 
-    fun setTime(time: LocalTime) {
+    fun setTime(time: LocalTime) = pick {
         state.update { it.copy(time = time) }
+    }
+
+    /** 저장하거나 닫는 동안에는 바꾸지 않음. 글을 저장한 뒤 바꾼 것은 남지 않음 */
+    private inline fun pick(change: () -> Unit) {
+        if (state.value.leaving) return
+        change()
         changed()
     }
 
     /** 자동 입력이 받은 값을 넣음. 빈 칸인지는 [AutoFillSession]이 이미 봄 */
     fun fillAuto(update: AutoFillUpdate) {
         when (update) {
-            is AutoFillUpdate.PlaceFound -> state.update { it.copy(placeName = clipPlace(update.name)) }
+            is AutoFillUpdate.PlaceFound -> state.update { it.copy(placeName = update.name.takeWhole(MAX_PLACE)) }
 
             is AutoFillUpdate.WeatherFound -> {
                 state.update { it.copy(weather = update.weather, weatherAuto = true) }

@@ -2,6 +2,7 @@ package org.sjhstudio.diary.core.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,9 @@ import org.koin.dsl.module
 import org.sjhstudio.diary.core.data.ContextTips
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.ContextTip
+import org.sjhstudio.diary.core.platform.AnalyticsEvents
+import org.sjhstudio.diary.core.platform.Telemetry
+import org.sjhstudio.diary.core.testing.RecordingTelemetrySink
 import org.sjhstudio.diary.core.ui.resources.Res
 import org.sjhstudio.diary.core.ui.resources.tip_close
 
@@ -56,12 +60,20 @@ class ContextTipBarUiTest {
         }
     }
 
+    private val sink = RecordingTelemetrySink()
     private var tips = FakeTips(ContextTip.entries.toSet())
     private val text = "기분을 누르면 그 기분의 일기를 모아볼 수 있어요."
 
     @BeforeTest
     fun setUp() {
-        startKoin { modules(module { single<ContextTips> { tips } }) }
+        startKoin {
+            modules(
+                module {
+                    single<ContextTips> { tips }
+                    single { Telemetry(sink, strict = true) }
+                }
+            )
+        }
     }
 
     @AfterTest
@@ -98,6 +110,7 @@ class ContextTipBarUiTest {
         waitForIdle()
         drawn = true
         waitForIdle()
+        assertEquals(listOf("shown"), sink.events.map { it.second["action"] })
         assertEquals(1, ys.distinct().size, "위치: $ys")
         assertTrue(ys.first() > 0f, "팁 높이만큼 내려가 있음")
     }
@@ -112,12 +125,48 @@ class ContextTipBarUiTest {
     }
 
     @Test
+    fun offscreen_card_is_counted_only_when_it_enters_the_window() = runComposeUiTest {
+        var visible by mutableStateOf(false)
+        setContent {
+            val analytics = rememberGuideAnalytics(AnalyticsEvents.FEEDBACK_CARD)
+            Box(Modifier.offset(y = if (visible) 0.dp else 10_000.dp).size(24.dp).then(analytics.impression))
+        }
+        waitForIdle()
+        assertTrue(sink.events.isEmpty())
+        visible = true
+        waitForIdle()
+        assertEquals(listOf("feedback_card" to mapOf("action" to "shown")), sink.events)
+    }
+
+    @Test
+    fun list_tip_counts_one_impression_and_the_button_even_after_recomposition() = runComposeUiTest {
+        var message by mutableStateOf("첫 안내")
+        var clicks = 0
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                ContextTipBar(ContextTip.HOME_LIST_STYLE, message, action = "목록 보기") { clicks++ }
+            }
+        }
+        waitForIdle()
+        message = "목록 안내"
+        waitForIdle()
+        onNodeWithText("목록 보기").performClick()
+        waitForIdle()
+        assertEquals(1, clicks)
+        assertEquals(
+            listOf("shown", "click").map { "context_tip" to mapOf("tip" to "home_list_style", "action" to it) },
+            sink.events
+        )
+    }
+
+    @Test
     fun closing_hides_it_at_once_and_records_once() = runComposeUiTest {
         setContent { DiaryTheme(darkTheme = false) { ContextTipBar(ContextTip.INSIGHT_OPEN, text) } }
         val close = runBlocking { getString(Res.string.tip_close) }
         onNodeWithContentDescription(close).performClick()
         onNodeWithText(text).assertDoesNotExist()
         assertEquals(listOf(ContextTip.INSIGHT_OPEN), tips.done)
+        assertEquals(listOf("shown", "dismiss"), sink.events.map { it.second["action"] })
     }
 
     @Test
@@ -128,6 +177,7 @@ class ContextTipBarUiTest {
         // 넘어가는 동안은 그대로
         tips.done(ContextTip.INSIGHT_OPEN)
         waitForIdle()
+        assertEquals(listOf("shown"), sink.events.map { it.second["action"] })
         onNodeWithText(text).assertExists()
 
         drawn = false

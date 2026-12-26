@@ -11,11 +11,13 @@ import org.jetbrains.compose.resources.ResourcesExtension
 import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import org.jetbrains.kotlin.konan.target.HostManager
 import org.sjhstudio.diary.buildlogic.diaryNamespace
 import org.sjhstudio.diary.buildlogic.int
 import org.sjhstudio.diary.buildlogic.jvmTarget
 import org.sjhstudio.diary.buildlogic.library
 import org.sjhstudio.diary.buildlogic.libs
+import org.sjhstudio.diary.buildlogic.useCatalog
 
 // shared 아래 모든 모듈용
 // AGP 9부터 KMP 공유 모듈은 com.android.library 대신 com.android.kotlin.multiplatform.library 사용
@@ -26,7 +28,6 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
         pluginManager.apply("com.android.lint")
 
         val moduleNamespace = diaryNamespace
-        val compileSdkVersion = libs.int("androidCompileSdk")
         val minSdkVersion = libs.int("androidMinSdk")
         val jvmTargetVersion = libs.jvmTarget
 
@@ -35,7 +36,7 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
                 .extensions
                 .configure(KotlinMultiplatformAndroidLibraryExtension::class.java) {
                     namespace = moduleNamespace
-                    compileSdk = compileSdkVersion
+                    compileSdk { useCatalog(libs) }
                     minSdk = minSdkVersion
                     // 이 플러그인은 단위 시험이 opt-in
                     // 켜지 않으면 androidHostTest가 생기지 않음
@@ -50,7 +51,8 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
             // Apple Silicon 맥만 써서 iosX64는 없음
             // 기기(iosArm64)는 실기기 배포와 위젯에 필요
             iosArm64()
-            iosSimulatorArm64()
+            // iOS 시뮬레이터 시험은 macOS에서만 실행할 수 있음
+            if (HostManager.hostIsMac) iosSimulatorArm64()
 
             // 파일 자리, 잠금 키처럼 플랫폼마다 다른 클래스는 expect/actual로
             compilerOptions {
@@ -114,8 +116,8 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
         val source = layout.projectDirectory.dir("src/commonMain/composeResources")
         if (!source.dir("values-b+zh+Hans").asFile.isDirectory) return
 
-        // Compose는 문자 체계가 빠진 zh-CN과 zh-SG에서 지역별 문구를 먼저 찾는다.
-        // zh-Hant-CN처럼 문자 체계를 지정하면 지역보다 그 선택을 우선한다.
+        // Compose는 문자 체계가 빠진 zh-CN과 zh-SG에서 지역별 문구를 먼저 찾음
+        // zh-Hant-CN처럼 문자 체계를 지정하면 지역보다 그 선택을 우선함
         val directory = layout.buildDirectory.dir("generated/diaryResources/commonMain")
         val resources = tasks.register<Sync>("prepareDiaryResources") {
             from(source)

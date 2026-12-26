@@ -1,0 +1,12 @@
+# 작업 순서
+- [x] T001 specs/022-mood-theme-preview/research.md에 선택 근거 정리
+- [x] T002 Figma 프로토타입 · 시안 / 프로토타입 · 기분 테마 미리보기 연결과 확정
+- [x] T003 화면 / 6 설정 / 기분 테마 (G5)와 기분 테마 상태, docs/design.md, docs/DECISIONS.md, specs/013-mood-themes/spec.md 동기화 후 design-review.md 작성
+- [x] T004 [US1] shared/feature/settings/src/commonTest/kotlin/org/sjhstudio/diary/feature/settings/MoodThemeViewModelTest.kt 저장과 실패 시험
+- [x] T005 [US1] shared/feature/settings/src/commonMain/kotlin/org/sjhstudio/diary/feature/settings/MoodThemeViewModel.kt 적용 중복과 실패 처리
+- [x] T006 [US1] shared/feature/settings/src/commonMain/kotlin/org/sjhstudio/diary/feature/settings/MoodThemeSettingsScreen.kt 미리보기와 적용 분리
+- [x] T007 [US2] shared/feature/settings/src/iosTest/kotlin/org/sjhstudio/diary/feature/settings/MoodThemePreviewTest.kt 사용 중과 잠금 및 권한 변경 시험
+- [x] T008 [US2] shared/feature/settings/src/commonMain/kotlin/org/sjhstudio/diary/feature/settings/MoodThemeSettingsScreen.kt 상태별 버튼과 닫기 처리
+- [x] T009 [US2] shared/feature/settings/src/commonMain/kotlin/org/sjhstudio/diary/feature/settings/preview/SettingsPreviews.kt 라이트와 다크 추가
+- [x] T010 shared/feature/settings/src/commonMain/composeResources/values-ko/strings.xml과 나머지 8개 언어 확인
+- [x] T011 quickstart.md에 따라 기기 확인 후 전체 검사와 리뷰, PR

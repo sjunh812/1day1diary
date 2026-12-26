@@ -110,6 +110,16 @@ class DraftRepositoryTest {
     }
 
     @Test
+    fun a_mood_with_only_list_marks_has_no_text() = runTest {
+        repository.save(newDraft("<ul><li></li><li></li></ul>", Mood.GOOD))
+
+        val entry = assertNotNull(db.entryDao().get(repository.commit(DraftKey.New())))
+
+        assertEquals("", entry.bodyHtml)
+        assertEquals("", entry.plainText)
+    }
+
+    @Test
     fun failed_commit_keeps_the_draft_and_writes_nothing() = runTest {
         repository.save(newDraft())
         val draft = assertNotNull(db.draftDao().get(DraftKey.New().value))
@@ -164,8 +174,8 @@ class DraftRepositoryTest {
         val draft = assertNotNull(repository.openEdit("e1")).draft
         assertEquals(1, draft.photos.size)
 
+        db.draftDao().adoptArriving("late", "late.jpg", MediaStatus.PENDING.id)
         db.backupDao().settlePending("late", "late.jpg", MediaStatus.NORMAL.id)
-        db.draftDao().adoptArrived("late")
         repository.save(draft.copy(bodyHtml = "<p>고침</p>"))
         repository.commit(DraftKey.Edit("e1"))
 
@@ -197,7 +207,7 @@ class DraftRepositoryTest {
         assertEquals("남겨 둔 글", assertNotNull(db.entryDao().get(saved)).plainText)
         assertEquals(listOf("p1"), db.mediaDao().forEntry("e1").map { it.id })
         assertEquals(1, db.mediaDao().forEntry(saved).size)
-        assertEquals(setOf("e1", saved), db.backupDao().marks().first().map { it.entryId }.toSet())
+        assertEquals(setOf("e1", saved), db.backupDao().allMarks().map { it.entryId }.toSet())
         assertNull(db.draftDao().get("e1"))
     }
 
@@ -228,8 +238,11 @@ class DraftRepositoryTest {
         val draft = assertNotNull(repository.openEdit("e1")).draft
         repository.save(draft.copy(bodyHtml = "<p>남겨 둔 글</p>"))
         db.backupDao().clearEntries()
+        db.draftDao().markAllEntriesChanged()
 
-        val saved = repository.commit(DraftKey.Edit("e1"))
+        val recovered = assertNotNull(repository.latestNew())
+        assertEquals(DraftKey.Edit("e1"), recovered.key)
+        val saved = repository.commit(recovered.key)
 
         assertEquals("남겨 둔 글", assertNotNull(db.entryDao().get(saved)).plainText)
     }
@@ -239,7 +252,7 @@ class DraftRepositoryTest {
         db.seed(entry("e1"))
         val draft = assertNotNull(repository.openEdit("e1")).draft
         repository.save(draft.copy(bodyHtml = "<p>남겨 둔 글</p>"))
-        db.entryDao().setFavorite("e1", true, T0.toEpochMilliseconds())
+        db.entryDao().toggleFavorite("e1", T0.toEpochMilliseconds())
 
         repository.commit(DraftKey.Edit("e1"))
 
@@ -287,9 +300,21 @@ class DraftRepositoryTest {
     @Test
     fun opening_an_edit_says_whether_a_draft_was_left() = runTest {
         db.seed(entry("e1"))
+        val draft = assertNotNull(repository.openEdit("e1")).also { assertFalse(it.resumed) }.draft
+
+        repository.save(draft.copy(bodyHtml = "<p>고치던 글</p>"))
+
+        assertTrue(assertNotNull(repository.openEdit("e1")).resumed)
+    }
+
+    /** 수정 화면을 열어만 두고 앱이 꺼지면 손대지 않은 저장본이 남음 */
+    @Test
+    fun an_untouched_draft_is_not_a_resumed_edit() = runTest {
+        db.seed(entry("e1"))
+        db.seedPhotos(photo("p1", "e1", 0))
+        repository.openEdit("e1")
 
         assertFalse(assertNotNull(repository.openEdit("e1")).resumed)
-        assertTrue(assertNotNull(repository.openEdit("e1")).resumed)
     }
 
     @Test
@@ -313,6 +338,21 @@ class DraftRepositoryTest {
         repository.commit(second)
 
         assertEquals("<p>쓰던 글</p>", repository.latestNew()?.bodyHtml)
+    }
+
+    /** 글을 다 지운 채 앱이 꺼지거나 목록 버튼만 누르면 내용 없는 저장본이 남을 수 있음 */
+    @Test
+    fun an_empty_draft_does_not_hide_the_one_being_written() = runTest {
+        repository.save(newDraft("<p>쓰던 글</p>"))
+        listOf("<ul><li></li></ul>", "").forEachIndexed { index, body ->
+            clock.advance(1.hours)
+            repository.save(newDraft(body).copy(key = DraftKey.New("new-$index"), updatedAt = clock.now()))
+        }
+
+        assertEquals("<p>쓰던 글</p>", repository.latestNew()?.bodyHtml)
+        repository.discard(DraftKey.New())
+
+        assertNull(repository.latestNew())
     }
 
     @Test
@@ -532,6 +572,78 @@ class DraftRepositoryTest {
         assertEquals(listOf(0, 1, 2), db.draftDao().media(DraftKey.New().value).map { it.sortOrder })
     }
 
+    /** 사진을 넣는 동안 앱이 꺼져도 그사이 쓴 글이 남음 */
+    @Test
+    fun text_is_saved_while_photos_are_being_added() = runTest {
+        repository.save(newDraft("<p>앞</p>"))
+
+        duringSlowAdd {
+            repository.save(newDraft("<p>앞 뒤</p>"))
+            assertEquals("<p>앞 뒤</p>", db.draftDao().get(DraftKey.New().value)?.bodyHtml)
+        }
+
+        val draft = assertNotNull(repository.draft(DraftKey.New()).first())
+        assertEquals("<p>앞 뒤</p>", draft.bodyHtml)
+        assertEquals(1, draft.photos.size)
+    }
+
+    /** 사진을 넣는 동안 앞 사진을 빼도 새 사진이 끝에 붙음 */
+    @Test
+    fun a_photo_can_be_removed_while_others_are_being_added() = runTest {
+        repository.save(newDraft())
+        repository.addPhotos(DraftKey.New(), listOf(image("a"), image("b")))
+        val (_, b) = assertNotNull(repository.draft(DraftKey.New()).first()).photos
+
+        duringSlowAdd { repository.removeAt(DraftKey.New(), 0) }
+
+        val media = db.draftDao().media(DraftKey.New().value)
+        assertEquals(b.fileName, media.first().fileName)
+        assertEquals(2, media.size)
+    }
+
+    /** 넣는 동안 되돌린 사진이 마지막 자리를 채우면 한도 안내로 끝남 */
+    @Test
+    fun undoing_a_removal_while_adding_stays_within_the_limit() = runTest {
+        limit = 1
+        repository.save(newDraft())
+        repository.addPhotos(DraftKey.New(), listOf(image("a")))
+        val removed = assertNotNull(repository.removeAt(DraftKey.New(), 0))
+
+        val result = duringSlowAdd { assertTrue(repository.restorePhoto(DraftKey.New(), removed)) }
+
+        assertEquals(AddPhotosResult.LimitReached(1, canUpgrade = true, added = 0), result)
+        assertEquals(listOf(removed.photo.fileName), db.draftDao().media(DraftKey.New().value).map { it.fileName })
+    }
+
+    /** 넣는 동안 임시 저장본이 지워지면 줄을 남기지 않음 */
+    @Test
+    fun a_draft_discarded_while_adding_gets_no_photo() = runTest {
+        repository.save(newDraft())
+
+        val result = duringSlowAdd { repository.discard(DraftKey.New()) }
+
+        assertEquals(AddPhotosResult.Added(0, failed = 1), result)
+        assertEquals(emptyList(), db.draftDao().media(DraftKey.New().value))
+    }
+
+    /** 사진 한 장을 읽는 사이에 [block]을 함. [block]이 사진을 기다리면 실패 */
+    private suspend fun duringSlowAdd(block: suspend () -> Unit): AddPhotosResult = withContext(Dispatchers.Default) {
+        val reading = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val slow = bytesImage {
+            reading.complete(Unit)
+            release.await()
+            "slow".encodeToByteArray()
+        }
+        val adding = async { repository.addPhotos(DraftKey.New(), listOf(slow)) }
+        reading.await()
+        val done = withTimeoutOrNull(BLOCKED_MILLIS) { block() }
+        release.complete(Unit)
+        val result = adding.await()
+        assertNotNull(done, "사진을 읽는 동안 막힘")
+        result
+    }
+
     /**
      * 사진을 지우는 사이에 만든 순서는 사진 수가 맞지 않음
      * 앱이 죽지 않고 그대로 둠
@@ -647,6 +759,11 @@ class DraftRepositoryTest {
         assertFalse(newDraft("").canSave())
         assertTrue(newDraft("<p>글</p>").canSave())
         assertTrue(newDraft("", Mood.GOOD).canSave())
+        // 목록 버튼만 누른 글
+        assertFalse(newDraft("<ul><li></li></ul>").canSave())
+        assertTrue(newDraft("<ul><li>글</li></ul>").canSave())
+        // 직접 친 번호
+        assertTrue(newDraft("<p>1. </p>").canSave())
     }
 }
 
@@ -663,6 +780,7 @@ private class FullDisk(delegate: FileSystem, private val full: () -> Boolean) : 
 
 private const val ROUNDS = 30
 private const val WAIT_MILLIS = 300L
+private const val BLOCKED_MILLIS = 3_000L
 
 /** 지금 [index]번째 사진을 뺌 */
 internal suspend fun DraftRepository.removeAt(key: DraftKey, index: Int): RemovedPhoto? =

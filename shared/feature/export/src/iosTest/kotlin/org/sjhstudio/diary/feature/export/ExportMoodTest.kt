@@ -32,7 +32,7 @@ class ExportMoodTest {
                 val pixels = runBlocking { layers.faces.getValue(mood).snapshot() }.toPixelMap()
                 val end = pixels.width - 1
                 assertTrue(pixels[end / 2, end / 2].alpha > 0.9f, mood.id)
-                // 과슈 붓 원본은 네 변 모두 투명한 여백이 있다.
+                // 과슈 붓 원본은 네 변 모두 투명한 여백이 있음
                 for (i in 0..end) {
                     assertTrue(pixels[i, 0].alpha < 0.05f && pixels[i, end].alpha < 0.05f, mood.id)
                     assertTrue(pixels[0, i].alpha < 0.05f && pixels[end, i].alpha < 0.05f, mood.id)

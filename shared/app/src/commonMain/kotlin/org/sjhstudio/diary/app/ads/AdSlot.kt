@@ -2,7 +2,6 @@ package org.sjhstudio.diary.app.ads
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,14 +22,13 @@ import org.sjhstudio.diary.app.resources.reward_not_saved
 import org.sjhstudio.diary.app.resources.reward_title
 import org.sjhstudio.diary.app.resources.reward_watch
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
-import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryIconButton
+import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
-import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.feature.plus.AdFreeSheet
 
@@ -93,34 +91,30 @@ internal fun AdRemovalSheets(viewModel: AdRemovalViewModel) {
             DiaryBottomSheet(
                 viewModel::dismiss,
                 title = stringResource(Res.string.reward_title),
-                description = stringResource(Res.string.reward_body)
+                description = stringResource(Res.string.reward_body),
+                actions = {
+                    DiaryButtonPair(
+                        secondary = stringResource(Res.string.reward_close),
+                        onSecondary = viewModel::dismiss,
+                        primary = stringResource(Res.string.reward_watch),
+                        // 영상을 받는 몇 초 동안 시트를 두고 진행 점을 보임. 닫으면 눌린 줄 몰라 다시 누름
+                        onPrimary = viewModel::watch,
+                        size = DiaryButtonSize.XLarge,
+                        primaryLoading = state.watching
+                    )
+                }
             ) {
                 // 영상을 기다리는 동안만 동의 창을 원함. 앱이 뒤에 갔다 오면 다시 물음
                 if (state.watching) AskConsentWhileShown(REWARD_ASKER)
-                DiaryButtonPair(
-                    secondary = stringResource(Res.string.reward_close),
-                    onSecondary = viewModel::dismiss,
-                    primary = stringResource(Res.string.reward_watch),
-                    // 영상을 받는 몇 초 동안 시트를 두고 진행 점을 보임. 닫으면 눌린 줄 몰라 다시 누름
-                    onPrimary = viewModel::watch,
-                    size = DiaryButtonSize.XLarge,
-                    primaryLoading = state.watching
-                )
             }
 
         AdRemovalSheet.RewardFailed ->
             DiaryBottomSheet(
                 viewModel::dismiss,
                 title = stringResource(Res.string.reward_failed_title),
-                description = stringResource(Res.string.reward_failed_body)
-            ) {
-                DiaryButton(
-                    stringResource(Res.string.reward_close),
-                    onClick = viewModel::dismiss,
-                    modifier = Modifier.fillMaxWidth().padding(top = DiarySpacing.x3),
-                    size = DiaryButtonSize.XLarge
-                )
-            }
+                description = stringResource(Res.string.reward_failed_body),
+                actions = { DiarySheetButton(stringResource(Res.string.reward_close), viewModel::dismiss) }
+            )
 
         null -> Unit
     }

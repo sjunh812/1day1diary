@@ -25,6 +25,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryPinDots
 import org.sjhstudio.diary.core.designsystem.component.DiaryPinDotsState
 import org.sjhstudio.diary.core.designsystem.component.DiaryStillPage
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.CenteredLineBreak
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -64,7 +65,7 @@ internal fun PinEntryLayout(
                 top()
                 DiaryHeroBadge(DiaryIcons.Lock)
                 Spacer(Modifier.height(DiarySpacing.x5))
-                PhraseText(
+                PhraseTitle(
                     title,
                     style = DiaryTheme.typography.title2.copy(
                         color = colors.textPrimary,

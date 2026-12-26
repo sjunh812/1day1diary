@@ -22,6 +22,7 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.savedstate.serialization.SavedStateConfiguration
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 
@@ -31,6 +32,7 @@ private val START_TAB: TabScreen = HomeKey
 /** 하단 탭과 레일의 순서 */
 val TABS: List<TabScreen> = listOf(HomeKey, CalendarKey, InsightKey, SettingsKey)
 
+@OptIn(ExperimentalSerializationApi::class)
 private val BackStackConfiguration =
     SavedStateConfiguration {
         serializersModule = SerializersModule { polymorphic(NavKey::class) { subclassesOfSealed<Screen>() } }
@@ -52,6 +54,10 @@ class TabNavigation(selected: MutableState<TabScreen>, val stacks: Map<TabScreen
 
     /** 지금 보이는 화면 */
     val top: NavKey? get() = current.lastOrNull()
+
+    /** 설정 목록 옆에 연 설정. 그 안에서 더 들어가도 그대로고, 위에 일기 상세를 열면 없음 */
+    val openedSetting: NavKey?
+        get() = stacks.getValue(SettingsKey).takeIf { stack -> stack.none { it is EntryDetailKey } }?.getOrNull(1)
 
     /** 다른 탭 첫 화면이라 뒤로 가면 홈으로 감. 홈 첫 화면이면 시스템이 앱을 닫음 */
     val backGoesHome: Boolean get() = tab != START_TAB && current.size <= 1
@@ -199,7 +205,7 @@ fun TabNavigation.decoratedEntries(
 
 /**
  * 탭마다 화면 모델 저장소
- * 잠기면 잠금 관문이 앱 화면을 치우는데, 저장소가 그 안에 있으면 만들던 백업 파일과 복원 사본까지 함께 지워짐
+ * 잠기면 잠금 관문이 앱 화면을 치우는데, 저장소가 그 안에 있으면 받아 둔 복원 사본까지 함께 지워짐
  * 그래서 잠금 관문 바깥에서 만들어 넘김
  */
 @Suppress("CompositionLocalAllowlist") // 잠금 관문 바깥의 저장소를 탭 쌓임까지 건네는 길

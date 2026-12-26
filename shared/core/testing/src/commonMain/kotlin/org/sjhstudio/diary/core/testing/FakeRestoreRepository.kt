@@ -1,18 +1,17 @@
 package org.sjhstudio.diary.core.testing
 
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import okio.Sink
+import okio.Buffer
 import okio.Source
-import okio.buffer
 import org.sjhstudio.diary.core.data.BackupList
 import org.sjhstudio.diary.core.data.BundleFiles
 import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.model.BackupEntry
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BundleEstimate
+import org.sjhstudio.diary.core.model.BundleStep
 import org.sjhstudio.diary.core.model.PhotoProgress
 import org.sjhstudio.diary.core.model.PhotoRun
 import org.sjhstudio.diary.core.model.RestoreFailure
@@ -21,42 +20,78 @@ import org.sjhstudio.diary.core.model.RestoreState
 import org.sjhstudio.diary.core.model.RollbackInfo
 import org.sjhstudio.diary.core.model.RollbackRun
 import org.sjhstudio.diary.core.model.WaitingPhotos
+import org.sjhstudio.diary.core.platform.SaveTarget
 
 class FakeBundleFiles : BundleFiles {
     override suspend fun bundleEstimate() = BundleEstimate(0, 0, 0)
 
+    /** 값을 넣으면 고른 자리를 열기 전에 실패함 */
+    var prepareFailure: Exception? = null
+
     /** 값을 넣으면 파일을 쓰다 실패함 */
     var writeFailure: Exception? = null
 
-    /** 참이면 멈추라고 할 때까지 파일을 쓰는 중에 멈춰 있음 */
+    /** 참이면 [finishWrite]나 멈춤까지 파일을 쓰는 중에 멈춰 있음 */
     var holdWrite = false
+
+    /** 참이면 다 쓴 뒤 남은 일을 하는 중에 멈춰 있음 */
+    var holdAfterSaved = false
     var writing = false
         private set
 
     /** 파일에 쓸 바이트 수 */
     var bundleBytes = 0
 
-    override suspend fun writeBundle(open: () -> Sink, onProgress: (done: Int, total: Int) -> Unit) {
-        val sink = open().buffer()
-        sink.write(ByteArray(bundleBytes))
-        sink.close()
-        writeFailure?.let { throw it }
-        if (holdWrite) {
-            writing = true
-            awaitCancellation()
-        }
-    }
-
-    var stoppedBundle = false
-
-    override suspend fun takeStoppedBundle(): Boolean = stoppedBundle.also { stoppedBundle = false }
-
-    var bundleForgets = 0
+    /** 앱 안에 만들던 파일을 지움 */
+    var stagedRemoved = false
         private set
 
-    override fun forgetStoppedBundle() {
-        bundleForgets++
+    /** 앱 안에 만든 파일을 사용자가 고른 곳에 둠 */
+    var stagedPlaced = false
+        private set
+
+    /** 앱 안에 만들 파일이 쓸 수 있는 크기 */
+    var stagedRoom: Long? = null
+
+    override fun stagedTarget(name: String) = SaveTarget({ Buffer() }, { true }, { stagedRemoved = true }, { stagedRoom }, name)
+
+    override suspend fun placeStaged(pick: suspend () -> String?) = pick()
+
+    override suspend fun stagedPlaced() {
+        stagedPlaced = true
     }
+
+    override suspend fun dropStaged() {
+        stagedRemoved = true
+    }
+
+    override suspend fun writeBundle(target: SaveTarget, onProgress: (done: Int, total: Int) -> Unit) {
+        prepareFailure?.let { throw it }
+        target.requireEmpty()
+        target.requireRoom(bundleBytes.toLong())
+        target.write { sink ->
+            sink.write(ByteArray(bundleBytes))
+            writeFailure?.let { throw it }
+            if (holdWrite) hold()
+        }
+        if (holdAfterSaved) hold()
+    }
+
+    private suspend fun hold() {
+        writing = true
+        released.await()
+    }
+
+    private val released = CompletableDeferred<Unit>()
+
+    /** 멈춰 둔 쓰기를 끝냄 */
+    fun finishWrite() {
+        released.complete(Unit)
+    }
+
+    var stoppedBundle: BundleStep? = null
+
+    override suspend fun takeStoppedBundle(): BundleStep? = stoppedBundle.also { stoppedBundle = null }
 }
 
 @Suppress("TooManyFunctions") // 저장소 약속을 그대로 흉내 내는 시험 대역
@@ -65,6 +100,8 @@ class FakeRestoreRepository(var entries: List<BackupEntry>? = emptyList(), val b
     BundleFiles by bundle {
     override val state = MutableStateFlow<RestoreState>(RestoreState.Idle)
     var preparation: RestorePreparation = RestorePreparation.Failed(RestoreFailure.OTHER)
+    var prepares = 0
+        private set
     var merges = 0
         private set
 
@@ -72,7 +109,7 @@ class FakeRestoreRepository(var entries: List<BackupEntry>? = emptyList(), val b
     var replaces = 0
         private set
 
-    override fun replace() {
+    override fun replace(shown: RestorePreparation.Ready) {
         replaces++
     }
 
@@ -120,9 +157,23 @@ class FakeRestoreRepository(var entries: List<BackupEntry>? = emptyList(), val b
         return entries?.let { BackupList.Loaded(it) } ?: BackupList.Failed(failure)
     }
 
-    override suspend fun prepare(snapshotName: String): RestorePreparation = preparation
+    override suspend fun prepare(snapshotName: String): RestorePreparation = preparation.also {
+        prepares++
+        prepared = it as? RestorePreparation.Ready
+    }
 
-    override fun merge() {
+    override suspend fun look(snapshotName: String): RestorePreparation = preparation
+
+    /** 다른 화면이 백업을 준비하면 바뀜 */
+    override var prepared: RestorePreparation.Ready? = null
+
+    val discarded = mutableListOf<RestorePreparation.Ready>()
+
+    override fun discard(shown: RestorePreparation.Ready) {
+        discarded += shown
+    }
+
+    override fun merge(shown: RestorePreparation.Ready) {
         merges++
     }
 

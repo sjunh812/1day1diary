@@ -37,7 +37,7 @@ internal suspend fun sendingFile(
             contentType = contentType,
             contentLength = length
         )
-    // 파일을 읽지 못해 본문이 짧아지면 전송 오류보다 원래 원인을 먼저 알린다.
+    // 파일을 읽지 못해 본문이 짧아지면 전송 오류보다 원래 원인을 먼저 알림
     val sent = runCatching { send(content) }.onFailure { error ->
         if (error is CancellationException || error !is Exception) throw error
     }

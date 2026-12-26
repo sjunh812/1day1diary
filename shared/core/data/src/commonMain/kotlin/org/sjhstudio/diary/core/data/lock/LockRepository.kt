@@ -15,6 +15,9 @@ import org.sjhstudio.diary.core.model.RelockAfter
 interface LockRepository {
     val settings: Flow<LockSettings>
 
+    /** 시계가 뒤로 갔을 때 기존 대기만 30초 이내로 조정 */
+    suspend fun capWait(expected: Instant, now: Instant): Instant
+
     /**
      * 잠금은 켜졌는데 확인값이나 기기 키가 없어 비밀번호를 대어 볼 수 없는지
      * 그러면 휴대폰 화면 잠금 확인 뒤 새 비밀번호를 정함

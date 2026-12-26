@@ -36,7 +36,6 @@ import org.sjhstudio.diary.core.model.Draft
 import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.model.GeoPoint
 import org.sjhstudio.diary.core.model.Mood
-import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.platform.PlaceFinder
@@ -209,11 +208,12 @@ class WriteViewModelTest {
     fun saving_right_after_typing_keeps_the_last_letter() = runTest(dispatcher) {
         val repository = FakeDraftRepository()
         val vm = vm(repository)
+        advanceUntilIdle()
+        val key = DraftKey.New(vm.state.value.draftKey.orEmpty())
         val body = mutableListOf<String>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            repository.draft(DraftKey.New()).collect { draft -> draft?.let { body += it.bodyHtml } }
+            repository.draft(key).collect { draft -> draft?.let { body += it.bodyHtml } }
         }
-        advanceUntilIdle()
         val editor = FakeEditor(vm)
 
         editor.type("<p>마지막 글자</p>")
@@ -459,6 +459,25 @@ class WriteViewModelTest {
         assertEquals(1, repository.saved.size)
     }
 
+    /** 목록 버튼만 누르고 쓰지 않은 글은 저장도 임시 저장도 하지 않음 */
+    @Test
+    fun an_empty_list_item_is_not_writing() = runTest(dispatcher) {
+        val repository = FakeDraftRepository()
+        val vm = vm(repository)
+        val events = events(vm)
+        advanceUntilIdle()
+
+        FakeEditor(vm).type("<ul><li></li></ul>", hasText = false)
+        advanceUntilIdle()
+        assertFalse(vm.state.value.canSave)
+        assertTrue(repository.saved.isEmpty())
+
+        vm.close()
+        advanceUntilIdle()
+        assertEquals(listOf<WriteEvent>(WriteEvent.Closed(keptDraft = false)), events)
+        assertTrue(repository.saved.isEmpty())
+    }
+
     @Test
     fun going_back_empty_leaves_nothing() = runTest(dispatcher) {
         val repository = FakeDraftRepository()
@@ -619,13 +638,13 @@ class WriteViewModelTest {
         val vm = vm(repository)
         advanceUntilIdle()
 
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
         advanceUntilIdle()
         assertEquals(1, vm.state.value.photos.size)
         assertTrue(vm.state.value.canSave)
 
         repository.nextAddResult = AddPhotosResult.LimitReached(10, canUpgrade = true, added = 0)
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(2) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(2)))
         advanceUntilIdle()
         assertIs<PhotoNotice.Limit>(vm.state.value.photoNotice)
         assertTrue(vm.state.value.canSave)
@@ -666,7 +685,7 @@ class WriteViewModelTest {
         val repository = FakeDraftRepository()
         val vm = vm(repository)
         advanceUntilIdle()
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
         advanceUntilIdle()
 
         val editor = FakeEditor(vm)
@@ -729,6 +748,21 @@ class WriteViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.positioning.placeFound.toList(names) }
         advanceUntilIdle()
         assertEquals(emptyList(), names)
+    }
+
+    /** 최근 장소를 먼저 읽고 빈 글을 열어도, 쓰던 글 대신 새로 써도 장소 시트에 그대로 나옴 */
+    @Test
+    fun recent_places_stay_when_a_blank_diary_starts() = runTest(dispatcher) {
+        for (drafts in listOf(emptyList(), listOf(draft()))) {
+            val repository = FakeDraftRepository(drafts).apply { places = listOf("한강공원") }
+            val viewModel = testWriteViewModel(WriteTarget.New(), repository, clock, TimeZone.UTC)
+            advanceUntilIdle()
+            assertEquals(listOf("한강공원"), viewModel.recentPlaces.value)
+
+            viewModel.opening.startFresh()
+            advanceUntilIdle()
+            assertEquals(listOf("한강공원"), viewModel.recentPlaces.value)
+        }
     }
 
     @Test

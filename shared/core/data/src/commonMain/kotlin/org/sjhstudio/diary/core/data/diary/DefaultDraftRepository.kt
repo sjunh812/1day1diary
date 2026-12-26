@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.sjhstudio.diary.core.data.photo.PhotoStore
+import org.sjhstudio.diary.core.data.photo.StoredPhoto
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.DraftEntity
 import org.sjhstudio.diary.core.database.DraftMediaEntity
@@ -27,13 +28,14 @@ import org.sjhstudio.diary.core.model.PhotoLimit
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.RemovedPhoto
 import org.sjhstudio.diary.core.model.richtext.RichTextSanitizer
+import org.sjhstudio.diary.core.model.richtext.hasWords
 import org.sjhstudio.diary.core.model.richtext.toPlainText
 
 /**
  * 저장 조건: 글, 사진, 기분 가운데 하나는 있어야 함
  * [hasText]는 본문을 아직 HTML로 꺼내지 않았을 때 넘김
  */
-fun Draft.canSave(hasText: Boolean = toPlainText(bodyHtml).isNotBlank()): Boolean = hasText || photos.isNotEmpty() || mood != null
+fun Draft.canSave(hasText: Boolean = hasWords(toPlainText(bodyHtml))): Boolean = hasText || photos.isNotEmpty() || mood != null
 
 class DefaultDraftRepository(
     private val db: DiaryDatabase,
@@ -51,28 +53,21 @@ class DefaultDraftRepository(
     private val edits = DraftEntries(db, clock)
     private val media get() = db.mediaDao()
 
-    /**
-     * 임시 저장본마다 사진 바꾸는 일을 한 줄로 세움
-     * 그림을 읽는 동안 다른 일이 끼어들지 않게
-     */
-    private val locks = mutableMapOf<String, Mutex>()
-    private val locksGuard = Mutex()
+    /** 임시 저장본 바꾸기. 짧게 끝나는 일만 넣어 글 자동 저장이 밀리지 않게 함 */
+    private val changing = KeyedLock()
 
-    private suspend fun <T> inOrder(key: DraftKey, block: suspend () -> T): T {
-        val lock = locksGuard.withLock { locks.getOrPut(key.value) { Mutex() } }
-        return lock.withLock { block() }
-    }
+    /** 사진 더하기끼리의 차례. 요금제를 기다리고 그림을 읽는 긴 일은 여기서 함 */
+    private val adding = KeyedLock()
 
-    override suspend fun matchesEntry(key: DraftKey.Edit): Boolean = inOrder(key) { edits.matchesEntry(key) }
+    override suspend fun matchesEntry(key: DraftKey.Edit): Boolean = changing.inOrder(key) { edits.matchesEntry(key) }
 
     // 저장과 지우기 사이에 끼어 저장한 일기의 임시 저장본이 되살아나지 않게 같은 줄에 세움
-    override suspend fun save(draft: Draft) = inOrder(draft.key) { drafts.upsert(draft.asEntity()) }
+    override suspend fun save(draft: Draft) = changing.inOrder(draft.key) { drafts.upsert(draft.asEntity()) }
 
-    override suspend fun addPhotos(key: DraftKey, picked: List<PickedImage>): AddPhotosResult = inOrder(key) {
-        // 화면이 더하는 사이 저장이나 버리기로 임시 저장본이 지워졌으면 붙일 곳이 없음
-        if (drafts.get(key.value) == null) return@inOrder AddPhotosResult.Added(0, failed = picked.size)
+    override suspend fun addPhotos(key: DraftKey, picked: List<PickedImage>): AddPhotosResult = adding.inOrder(key) {
         val limit = photoLimit()
-        val room = (limit - photoCount(key)).coerceAtLeast(0)
+        // 화면이 더하는 사이 저장이나 버리기로 임시 저장본이 지워졌으면 붙일 곳이 없음
+        val room = changing.inOrder(key) { roomLeft(key, limit) } ?: return@inOrder AddPhotosResult.Added(0, failed = picked.size)
         var added = 0
         var failed = 0
         for (image in picked.take(room)) {
@@ -83,34 +78,49 @@ class DefaultDraftRepository(
                 } catch (_: okio.IOException) {
                     return@inOrder AddPhotosResult.NoSpace(added)
                 }
-            if (stored == null) {
-                failed++
-                continue
+            // 읽는 사이 되돌린 사진이 마지막 자리를 채웠으면 그만 더함
+            when (stored?.let { photo -> changing.inOrder(key) { append(key, photo, limit) } }) {
+                null -> failed++
+                0 -> break
+                else -> added++
             }
-            drafts.appendMedia(DraftMediaEntity(key.value, stored.fileName, stored.sha256, stored.width, stored.height, stored.byteSize, 0))
-            added++
         }
-        if (picked.size > room) {
+        if (added + failed < picked.size) {
             AddPhotosResult.LimitReached(limit, canUpgrade = limit < PhotoLimit.PLUS, added = added)
         } else {
             AddPhotosResult.Added(added, failed)
         }
     }
 
-    override suspend fun removePhoto(key: DraftKey, fileName: String, near: Int): RemovedPhoto? = inOrder(key) {
+    /** 자리가 있으면 끝에 붙임. 돌려주는 것은 붙이기 전에 남아 있던 [roomLeft] */
+    private suspend fun append(key: DraftKey, photo: StoredPhoto, limit: Int): Int? {
+        val room = roomLeft(key, limit)
+        if (room != null && room > 0) {
+            drafts.appendMedia(DraftMediaEntity(key.value, photo.fileName, photo.sha256, photo.width, photo.height, photo.byteSize, 0))
+        }
+        return room
+    }
+
+    /** 더 붙일 수 있는 사진 수. 임시 저장본이 없으면 null */
+    private suspend fun roomLeft(key: DraftKey, limit: Int): Int? =
+        if (drafts.get(key.value) == null) null else (limit - photoCount(key)).coerceAtLeast(0)
+
+    override suspend fun removePhoto(key: DraftKey, fileName: String, near: Int): RemovedPhoto? = changing.inOrder(key) {
         val before = photoCount(key)
         drafts.removeMedia(key.value, fileName, near)?.let {
             RemovedPhoto(DraftPhoto(it.fileName, it.sha256, it.width, it.height, it.byteSize), near, before)
         }
     }
 
-    override suspend fun restorePhoto(key: DraftKey, removed: RemovedPhoto): Boolean = inOrder(key) {
-        if (drafts.get(key.value) == null) return@inOrder false
-        if (photoCount(key) >= maxOf(photoLimit(), removed.countBefore)) return@inOrder false
-        val photo = removed.photo
-        val row = DraftMediaEntity(key.value, photo.fileName, photo.sha256, photo.width, photo.height, photo.byteSize, sortOrder = 0)
-        drafts.insertMediaAt(key.value, row, removed.index)
-        true
+    override suspend fun restorePhoto(key: DraftKey, removed: RemovedPhoto): Boolean {
+        val limit = maxOf(photoLimit(), removed.countBefore)
+        return changing.inOrder(key) {
+            if ((roomLeft(key, limit) ?: 0) == 0) return@inOrder false
+            val photo = removed.photo
+            val row = DraftMediaEntity(key.value, photo.fileName, photo.sha256, photo.width, photo.height, photo.byteSize, sortOrder = 0)
+            drafts.insertMediaAt(key.value, row, removed.index)
+            true
+        }
     }
 
     /** 한도로 세는 사진 수. 수정이면 임시 저장본에 없는 찾을 수 없는 옛 사진까지 */
@@ -119,28 +129,43 @@ class DefaultDraftRepository(
         return drafts.media(key.value).size + fixed
     }
 
-    override suspend fun reorderPhotos(key: DraftKey, order: List<Int>) = inOrder(key) { drafts.reorderMedia(key.value, order) }
+    override suspend fun reorderPhotos(key: DraftKey, order: List<Int>) = changing.inOrder(key) { drafts.reorderMedia(key.value, order) }
 
-    override suspend fun commit(key: DraftKey): String = inOrder(key) { edits.commit(key) }
+    override suspend fun commit(key: DraftKey): String = changing.inOrder(key) { edits.commit(key) }
 
-    override suspend fun discard(key: DraftKey) = inOrder(key) { drafts.delete(key.value) }
+    override suspend fun discard(key: DraftKey) = changing.inOrder(key) { drafts.delete(key.value) }
+}
+
+/** 임시 저장본마다 일을 한 줄로 세움 */
+private class KeyedLock {
+    private val locks = mutableMapOf<String, Mutex>()
+    private val guard = Mutex()
+
+    suspend fun <T> inOrder(key: DraftKey, block: suspend () -> T): T {
+        val lock = guard.withLock { locks.getOrPut(key.value) { Mutex() } }
+        return lock.withLock { block() }
+    }
 }
 
 private class RoomDraftReader(private val db: DiaryDatabase, private val clock: Clock) : DraftReader {
     private val drafts get() = db.draftDao()
     private val entries get() = db.entryDao()
     private val media get() = db.mediaDao()
+    private val edits = DraftEntries(db, clock)
 
     override fun draft(key: DraftKey): Flow<Draft?> =
-        combine(drafts.observe(key.value), drafts.observeMedia(key.value)) { draft, rows -> draft?.asModel(rows) }
+        combine(drafts.observe(key.value), drafts.observeMedia(key.value)) { draft, rows -> draft?.asModel(rows) }.rejoiningAfterFirst()
 
     override suspend fun recentPlaces(): List<String> = db.entryDao().recentPlaces(RECENT_PLACES)
 
-    override suspend fun latestNew(): Draft? = drafts.latestNew()?.let { it.asModel(drafts.media(it.key)) }
+    override suspend fun latestNew(): Draft? =
+        drafts.newDrafts().firstNotNullOfOrNull { row -> row.asModel(drafts.media(row.key)).takeIf { it.canSave() } }
 
     override suspend fun openEdit(entryId: String): OpenedEdit? =
         drafts.openEdit(entryId, clock.now().toEpochMilliseconds(), entries, media)?.let { opened ->
-            OpenedEdit(opened.draft.asModel(opened.media), opened.resumed, opened.draft.entryChanged)
+            // 열어만 두고 앱이 꺼지면 일기와 같은 저장본이 남음. 이어 여는 글로 보지 않음
+            val resumed = opened.resumed && !edits.matchesEntry(DraftKey.Edit(entryId))
+            OpenedEdit(opened.draft.asModel(opened.media), resumed, opened.draft.entryChanged)
         }
 }
 
@@ -204,8 +229,8 @@ private class DraftEntries(private val db: DiaryDatabase, private val clock: Clo
         // 고치지 않은 본문은 그대로 둠
         // 레거시 원문과 서식 없는 글이 바뀌지 않게
         val kept = old != null && bodyHtml == old.bodyHtml
-        // 공백과 빈 줄뿐인 본문은 빈 본문(기분만 남긴 일기)
-        val body = if (kept) bodyHtml else RichTextSanitizer.sanitize(bodyHtml).takeUnless { toPlainText(it).isBlank() }.orEmpty()
+        // 쓴 글이 없는 본문은 빈 본문(기분만 남긴 일기)
+        val body = if (kept) bodyHtml else RichTextSanitizer.sanitize(bodyHtml).takeIf { hasWords(toPlainText(it)) }.orEmpty()
         val plain = if (kept) old.plainText else toPlainText(body)
         val entry =
             EntryEntity(

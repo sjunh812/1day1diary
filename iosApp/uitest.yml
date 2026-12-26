@@ -5,6 +5,7 @@
 #   -only-testing:DiaryUITests/<시험>/<함수> -resultBundlePath <결과.xcresult>
 # 캡처 보기: scripts/ios/device-test-shots.sh <결과.xcresult> <폴더>
 # 기기 언어는 한국어. 처음 한 번 기기 설정 > 개발자에서 UI 자동화를 켠다
+# 앱을 새로 설치했으면 온보딩을 넘기는 FeatureFlow/testFirstRunAndWriting부터 돌린다
 include: [project.yml]
 name: iosAppUITest
 targets:

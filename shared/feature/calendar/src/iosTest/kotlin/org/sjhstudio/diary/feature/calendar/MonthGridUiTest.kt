@@ -15,9 +15,12 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
 import kotlinx.datetime.onDay
+import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.ui.DiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
+import org.sjhstudio.diary.feature.calendar.resources.Res
+import org.sjhstudio.diary.feature.calendar.resources.calendar_today
 
 /** 달력 앞뒤 달 날짜: 넘길 수 있는 달이면 눌러 고르고, 첫 달 앞과 마지막 달 뒤는 누르지 않음 */
 @OptIn(ExperimentalTestApi::class)
@@ -51,10 +54,9 @@ class MonthGridUiTest {
             }
         }
 
-        // 미리 그린 9월 쪽에도 같은 날이 있어 화면 안의 10월 칸을 누름
-        val cells = onAllNodes(hasContentDescription(dates.dayWithWeekday(before)))
-        val visible = cells.fetchSemanticsNodes().indexOfFirst { it.boundsInRoot.width > 0f }
-        cells[visible].performClick()
+        // 미리 그린 9월 쪽의 같은 날은 화면 읽기에서 빠져 하나만 남음
+        waitForIdle()
+        onNode(hasContentDescription(dates.dayWithWeekday(before))).performClick()
         waitForIdle()
         assertEquals(listOf(before), picked)
 
@@ -90,5 +92,37 @@ class MonthGridUiTest {
 
         onNode(hasContentDescription(dates.dayWithWeekday(before)) and !SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
             .assertExists()
+    }
+
+    /** 색으로만 보이던 오늘을 화면 읽기로도 알 수 있음 */
+    @Test
+    fun today_is_read_aloud() = runComposeUiTest {
+        val today = LocalDate(2026, 10, 31)
+        lateinit var dates: DiaryDateFormat
+        var name = ""
+        setContent {
+            name = stringResource(Res.string.calendar_today)
+            DiaryTheme(darkTheme = false) {
+                dates = rememberDiaryDateFormat()
+                CalendarPanel(
+                    shown = october,
+                    pager = rememberPagerState(initialPage = october.pageIndex()) { october.pageIndex() + 1 },
+                    twoPane = false,
+                    today = today,
+                    selected = null,
+                    lastMonth = october,
+                    showToday = false,
+                    dates = dates,
+                    moods = { MutableStateFlow(emptyMap()) },
+                    onSelect = {},
+                    onToday = {},
+                    onPick = {},
+                    onMove = {}
+                )
+            }
+        }
+
+        onNode(hasContentDescription("${dates.dayWithWeekday(today)}, $name")).assertExists()
+        onNode(hasContentDescription(dates.dayWithWeekday(LocalDate(2026, 10, 30)))).assertExists()
     }
 }

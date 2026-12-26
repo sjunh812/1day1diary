@@ -22,6 +22,11 @@ final class FeatureFlow: DeviceTestCase {
         tapIfExists("새로 쓰기", timeout: 2)
     }
 
+    /** 상세에서 목록으로. 두 칸에서는 목록이 옆에 있어 뒤로 단추가 없음 */
+    func leaveDetail() {
+        tapIfExists("뒤로 가기", timeout: 3)
+    }
+
     func typeBody(_ text: String) {
         let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
         if field.waitForExistence(timeout: 5) {
@@ -71,7 +76,7 @@ final class FeatureFlow: DeviceTestCase {
         shot("detail-after-save")
         tapIfExists("즐겨찾기 추가")
         shot("detail-favorited")
-        tap("뒤로 가기")
+        leaveDetail()
         sleep(1)
         shot("home-after-first-save")
 
@@ -102,7 +107,7 @@ final class FeatureFlow: DeviceTestCase {
             tapIfExists("수정한 내용 버리기")
             sleep(1)
             shot("after-discard")
-            tap("뒤로 가기")
+            leaveDetail()
             // 오늘 광고는 이미 봐서 두 번째 저장에도 뜨지 않았어야 함
             sleep(3)
             shot("home-two-entries-no-second-ad")
@@ -121,10 +126,11 @@ final class FeatureFlow: DeviceTestCase {
         app.launch()
         sleep(2)
         tapIfExists("건너뛰기", timeout: 2)
+        closeBadgeIntroIfShown()
         shot("home")
 
         // 검색
-        tap("검색")
+        guard tap("검색") else { return }
         sleep(1)
         shot("search-idle")
         // 검색 칸은 열리면 바로 입력 상태
@@ -168,7 +174,7 @@ final class FeatureFlow: DeviceTestCase {
             tapIfExists("뒤로 가기", timeout: 2)
         } else { XCTFail("첫 일기 없음") }
         tap("설정")
-        tap("휴지통")
+        tapRow("휴지통")
         sleep(1)
         shot("trash")
         let trashed = contains("First entry on a real device")
@@ -190,7 +196,7 @@ final class FeatureFlow: DeviceTestCase {
         sleep(1)
         shot("theme-light")
         tapIfExists("뒤로 가기", timeout: 2)
-        tap("본문 글자 크기")
+        tapRow("본문 글자 크기")
         sleep(1)
         tapIfExists("가장 크게")
         sleep(1)
@@ -207,7 +213,7 @@ final class FeatureFlow: DeviceTestCase {
         shot("home-card-light-largest")
         // 되돌리기
         tap("설정")
-        tap("본문 글자 크기"); tapIfExists("보통"); tapIfExists("뒤로 가기", timeout: 2)
+        tapRow("본문 글자 크기"); tapIfExists("보통"); tapIfExists("뒤로 가기", timeout: 2)
         tapRow("테마,"); tapIfExists("시스템 설정 따르기"); tapIfExists("뒤로 가기", timeout: 2)
         tapRow("목록 보기"); tapIfExists("피드"); tapIfExists("뒤로 가기", timeout: 2)
 
@@ -260,11 +266,11 @@ final class FeatureFlow: DeviceTestCase {
         app.terminate()
         app.launch()
         sleep(3)
+        closeBadgeIntroIfShown()
         shot("after-kill")
-        tapIfExists("일기 쓰기", timeout: 3)
-        sleep(1)
+        guard tap("일기 쓰기") else { return }
+        XCTAssertTrue(contains("Draft that must survive").waitForExistence(timeout: 5), "종료 전 쓰던 글이 안 보임")
         shot("draft-reopen")
-        if contains("Draft that must survive").exists == false { XCTFail("임시 저장이 남지 않음") }
         tapIfExists("닫기", timeout: 2)
         sleep(1)
 
@@ -287,9 +293,10 @@ final class FeatureFlow: DeviceTestCase {
     func testThirdPass() {
         app.launch()
         sleep(2)
+        closeBadgeIntroIfShown()
 
         // 검색
-        tap("검색")
+        guard tap("검색") else { return }
         sleep(1)
         app.typeText("Long")
         sleep(2)
@@ -307,7 +314,8 @@ final class FeatureFlow: DeviceTestCase {
         app.terminate()
         app.launch()
         sleep(3)
-        tap("일기 쓰기")
+        closeBadgeIntroIfShown()
+        guard tap("일기 쓰기") else { return }
         sleep(2)
         shot("draft-a-reopen")
         if !contains("Draft A").waitForExistence(timeout: 3) { XCTFail("3초 뒤 꺼진 임시 저장이 안 보임") }
@@ -329,7 +337,8 @@ final class FeatureFlow: DeviceTestCase {
         app.terminate()
         app.launch()
         sleep(3)
-        tap("일기 쓰기")
+        closeBadgeIntroIfShown()
+        guard tap("일기 쓰기") else { return }
         sleep(2)
         shot("draft-b-reopen")
         if !contains("Draft B").waitForExistence(timeout: 3) { XCTFail("나갔다 꺼진 임시 저장이 안 보임") }
@@ -378,8 +387,7 @@ final class FeatureFlow: DeviceTestCase {
     /** 잠금 켜기·자동 잠금·틀린 비밀번호·풀기·끄기 */
     func testLock() {
         app.launch()
-        // 온보딩 다음 실행에 홈을 가리는 새 기능 안내
-        if element("배지 보러 가기").waitForExistence(timeout: 5) { tap("닫기") }
+        closeBadgeIntroIfShown()
         guard tapContains("설정") else { return }
         sleep(1)
         tapRow("잠금,")
@@ -498,7 +506,7 @@ final class FeatureFlow: DeviceTestCase {
             shot("photo-viewer")
             tapIfExists("닫기", timeout: 3)
         }
-        tap("뒤로 가기")
+        leaveDetail()
         sleep(2)
         shot("home-with-photo")
     }
@@ -559,7 +567,7 @@ final class FeatureFlow: DeviceTestCase {
             tapContains("Tips line one")
             sleep(1)
             shot("tips-open-\(i)")
-            tap("뒤로 가기")
+            leaveDetail()
             sleep(1)
         }
         shot("tips-after-three-opens")
@@ -603,6 +611,7 @@ final class FeatureFlow: DeviceTestCase {
     func testInsightPeriods() {
         app.launch()
         sleep(2)
+        closeBadgeIntroIfShown()
         tapContains("돌아보기")
         tapIfExists("월")
         sleep(1)

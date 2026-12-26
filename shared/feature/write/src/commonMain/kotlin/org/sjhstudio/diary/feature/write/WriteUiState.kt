@@ -70,12 +70,6 @@ sealed interface ChecklistPick {
 /** 장소 이름 길이 */
 internal const val MAX_PLACE = 30
 
-/** 장소 이름을 한도로 자름. 이모지가 반쪽만 남지 않게 */
-internal fun clipPlace(name: String): String {
-    val cut = name.take(MAX_PLACE)
-    return if (cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut
-}
-
 data class WriteUiState(
     val loading: Boolean = true,
     val isEdit: Boolean = false,
@@ -88,7 +82,6 @@ data class WriteUiState(
     val bodyVersion: Int = 0,
     val photos: List<DraftPhoto> = emptyList(),
     val canSave: Boolean = false,
-    val recentPlaces: List<String> = emptyList(),
     val locating: PlaceLocating = PlaceLocating.Idle,
     val resume: ResumeOffer? = null,
     val photoNotice: PhotoNotice? = null,
@@ -110,6 +103,8 @@ data class WriteUiState(
     val draftKey: String? = null,
     /** 저장을 누름. 끝나고 화면이 닫힐 때까지 다시 누를 수 없음 */
     val saving: Boolean = false,
+    /** 저장·닫기·버리기 중에는 마지막으로 읽은 내용이 바뀌지 않게 편집을 멈춤 */
+    val leaving: Boolean = false,
     /** 자동 입력의 날씨 칸 */
     val autoWeather: AutoSlot = AutoSlot.Idle,
     /** 자동 입력의 장소 칸 */

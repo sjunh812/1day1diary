@@ -24,6 +24,7 @@ import org.sjhstudio.diary.core.data.photo.ThumbnailEncoder
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.asEntity
 import org.sjhstudio.diary.core.database.asModel
+import org.sjhstudio.diary.core.database.withDurableTransaction
 import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.Media
 import org.sjhstudio.diary.core.model.MediaStatus
@@ -36,6 +37,7 @@ import org.sjhstudio.diary.core.model.MigrationState
 import org.sjhstudio.diary.core.model.MigrationStep
 import org.sjhstudio.diary.core.model.currentDate
 import org.sjhstudio.diary.core.model.orElseOnFailure
+import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.platform.AnalyticsEvents
 
 /**
@@ -48,7 +50,8 @@ data class MigrationPaths(
     val migrationDir: Path,
     val mediaDir: Path,
     /** 이전이 끝나면 새 DB가 이 이름이 됨(`databases/diary.db`) */
-    val databasePath: Path
+    val databasePath: Path,
+    val backupDir: Path = migrationDir
 ) {
     val newDatabase: Path get() = migrationDir / "diary-new.db"
     val photosJson: Path get() = snapshotDir / "photos.json"
@@ -77,7 +80,12 @@ sealed interface MigrationResult {
     data class AlreadyFinished(val state: MigrationState) : MigrationResult
 
     /** [showResult]가 false면 옮길 일기가 0편이라 결과 화면 없이 지나감 */
-    data class Finished(val report: MigrationReport, val showResult: Boolean) : MigrationResult
+    data class Finished(
+        val report: MigrationReport,
+        val showResult: Boolean,
+        /** 이번에 새로 더한 일기. 앞선 시도가 넣어 이미 보이던 일기는 빠짐 */
+        val added: Int = report.entriesMigrated
+    ) : MigrationResult
 
     data class Failed(
         val step: MigrationStep,
@@ -158,7 +166,7 @@ class MigrationRunner(
     private val transfer = EntryTransfer()
     private val journal = MigrationJournal()
     private val files = MigrationFiles()
-    private val photoRecheck = MissingPhotoRecheck(store, importer, clock, paths.mediaDir, transfer::makeThumbnails)
+    private val photoRecheck = MissingPhotoRecheck(store, importer, photoRecords, clock, paths.mediaDir, transfer::makeThumbnails)
     private val _progress = MutableStateFlow(MigrationProgress(MigrationStep.NOT_STARTED))
     override val progress: StateFlow<MigrationProgress> = _progress.asStateFlow()
 
@@ -180,36 +188,40 @@ class MigrationRunner(
      * `Partial`인 기기에서 앱 업데이트 뒤 처음 한 번만 못 읽은 일기를 다시 읽음
      * 새 DB를 버리지 않고, 아직 `entry`에 없는 레거시 줄만 더함
      * 그 사이 쓴 일기는 그대로
-     * 더한 줄 수를 돌려줌
+     * 사진을 옮길 공간이 모자라면 아무것도 더하지 않고 상태를 그대로 둠(docs/migration.md 원칙 6)
      * 다시 읽을 때가 아니면 null.
      */
-    override suspend fun retryPartial(db: DiaryDatabase): Int? = withContext(io) {
+    override suspend fun retryPartial(db: DiaryDatabase): PartialRetry? = withContext(io) {
         val state = store.readState()
         if (state.step != MigrationStep.PARTIAL || versionCode <= state.retriedVersionCode) return@withContext null
-        val (notes, summary) = files.readSnapshot() ?: return@withContext 0
-        // 이미 옮긴 일기는 사용자가 고쳤을 수 있어 글은 견주지 않음
-        // 옮긴 뒤 완전히 삭제한 일기는 표에 없어도 못 옮긴 일기가 아님
-        val known = moved.read()
-        val missing = transfer.remainingAfterMatching(db, notes, editsAreOurs = true).filterNot { it.id.toInt() in known }
-        val counts = Counts()
-        var leftOut = 0
-        if (missing.isNotEmpty()) {
-            val fragments = missing.flatMap { PhotoPaths.fragments(it.picture) }
-            if (files.spaceShortage(fragments) > 0) return@withContext 0
-            leftOut = transfer.addVerified(db, notes.size, missing, fragments.size, counts)
+        val (notes, summary) = files.readSnapshot() ?: return@withContext PartialRetry.Added(0)
+        // 일부만 옮긴 사본에 일기가 하나도 없으면 정상적으로 읽은 것이 아님
+        if (notes.isEmpty()) return@withContext PartialRetry.Added(0)
+        val (known, missing) = transfer.split(db, notes, movedInPartial(db, notes))
+        val shortage = if (missing.isEmpty()) 0 else files.spaceShortage(missing.photos())
+        if (shortage > 0) {
+            // 이번에 더하지 못해도 번호는 남김. 그사이 삭제한 일기를 되살리지 않음
+            quietly { moved.record(known) }
+            return@withContext PartialRetry.NoSpace(shortage)
         }
-        val added = missing.size - leftOut
+        moved.record(known)
+        val counts = Counts()
+        val leftOut = if (missing.isEmpty()) 0 else transfer.addVerified(db, notes.size, missing, known, counts)
+        val added = missing.size - leftOut - counts.matched
         val unreadable = summary.unreadable + leftOut
         val old = store.readReport() ?: emptyReport(clock.now())
+        // 지난 결과에 더하지 않고 다시 셈. 앞선 시도가 일기를 넣고 결과를 적기 전에 끊겼을 수 있음
+        val arrived = moved.read()
+        val total = countMoved(db, notes.filter { it.id.toInt() in arrived })
         val report =
             old.copy(
                 entriesTotal = notes.size + summary.unreadable,
-                entriesMigrated = old.entriesMigrated + added,
+                entriesMigrated = notes.size - leftOut,
                 entriesUnreadable = unreadable,
-                photosFound = old.photosFound + counts.photosFound,
-                photosMissing = old.photosMissing + counts.photosMissing,
-                dateDiffers = old.dateDiffers + counts.dateDiffers,
-                dateUnparsed = old.dateUnparsed + counts.dateUnparsed,
+                photosFound = total.photosFound,
+                photosMissing = total.photosMissing,
+                dateDiffers = total.dateDiffers,
+                dateUnparsed = total.dateUnparsed,
                 thumbnailsFailed = old.thumbnailsFailed + counts.thumbnailsFailed,
                 finishedAt = clock.now(),
                 outcome = if (unreadable > 0) MigrationOutcome.PARTIAL else MigrationOutcome.DONE
@@ -218,7 +230,7 @@ class MigrationRunner(
         // 끝까지 돈 뒤에 적음. 도중에 꺼지면 다음에 켤 때 다시 읽음
         val step = if (report.outcome == MigrationOutcome.DONE) MigrationStep.DONE else MigrationStep.PARTIAL
         store.writeState(store.readState().copy(step = step, retriedVersionCode = versionCode, updatedAt = clock.now()))
-        added
+        PartialRetry.Added(added)
     }
 
     override suspend fun defer() = withContext(io) {
@@ -232,56 +244,21 @@ class MigrationRunner(
      * 그 사이 쓴 일기가 있어 임시 DB로 바꾸지 않고 없는 줄만 넣음
      * 실패하면 상태를 그대로 둠
      * 앱은 이미 쓰는 중이라 실패 화면으로 돌아가지 않음
+     * 도중에 꺼져도 앱을 열 때마다 되풀이하지 않게 버전을 먼저 적고, 공간이 부족했으면 비운 뒤 다시 하게 거둠
      */
     override suspend fun retryDeferred(db: DiaryDatabase, onlyAfterUpdate: Boolean): MigrationResult = withContext(io) {
         val state = store.readState()
         if (state.step != MigrationStep.DEFERRED || (onlyAfterUpdate && versionCode <= state.retriedVersionCode)) {
             return@withContext MigrationResult.AlreadyFinished(state)
         }
-        store.writeState(state.copy(attempt = state.attempt + 1, retriedVersionCode = versionCode, updatedAt = clock.now()))
-        val startedAt = clock.now()
-        migrationAttempt {
-            if (paths.legacy.exist(fileSystem)) snapshotter.snapshot(paths.legacy, paths.snapshotDir)
-        }.getOrElse {
-            return@withContext MigrationResult.Failed(MigrationStep.SNAPSHOTTING, MigrationFailureKind.SNAPSHOT_IO)
+        val attempted = state.copy(attempt = state.attempt + 1, updatedAt = clock.now())
+        migrationAttempt { store.writeState(attempted.copy(retriedVersionCode = versionCode)) }
+            .getOrElse { return@withContext files.failure(MigrationStep.SNAPSHOTTING, MigrationFailureKind.SNAPSHOT_IO) }
+        val result = DeferredMigration(db, attempted.attempt).run()
+        if (result is MigrationResult.Failed && result.kind == MigrationFailureKind.NO_SPACE) {
+            migrationAttempt { store.writeState(attempted) }
         }
-        val (notes, summary) =
-            files.readSnapshot() ?: return@withContext MigrationResult.Failed(MigrationStep.SNAPSHOTTING, MigrationFailureKind.READ_ERROR)
-        // 미룬 이전은 아직 한 편도 옮기지 않아 같은 시각의 일기는 다른 곳에서 온 것
-        // 글까지 같아야 같은 일기
-        val missing = transfer.remainingAfterMatching(db, notes, editsAreOurs = false)
-        val fragments = missing.flatMap { PhotoPaths.fragments(it.picture) }
-        val shortage = files.spaceShortage(fragments)
-        if (shortage > 0) return@withContext MigrationResult.Failed(MigrationStep.SNAPSHOTTING, MigrationFailureKind.NO_SPACE, shortage)
-        migrationAttempt {
-            val counts = Counts()
-            var leftOut = 0
-            if (missing.isNotEmpty()) {
-                leftOut = transfer.addVerified(db, notes.size, missing, fragments.size, counts)
-                if (leftOut ==
-                    missing.size
-                ) {
-                    return@withContext MigrationResult.Failed(MigrationStep.VERIFYING, MigrationFailureKind.MISMATCH)
-                }
-            }
-            val report = counts.report(missing.size - leftOut, summary.unreadable + leftOut)
-            store.writeReport(report)
-            journal.writeFinal(
-                if (report.outcome ==
-                    MigrationOutcome.PARTIAL
-                ) {
-                    MigrationStep.PARTIAL
-                } else {
-                    MigrationStep.DONE
-                },
-                state.attempt + 1,
-                startedAt
-            )
-            events.finished(report, (clock.now() - startedAt).inWholeMilliseconds)
-            MigrationResult.Finished(report, showResult = false)
-        }.getOrElse {
-            MigrationResult.Failed(MigrationStep.COPYING, MigrationFailureKind.WRITE_ERROR)
-        }
+        result
     }
 
     override suspend fun recheckMissingPhotos(db: DiaryDatabase): Int? = withContext(io) { photoRecheck.run(db) }
@@ -312,12 +289,117 @@ class MigrationRunner(
 
     private fun Counts.report(migrated: Int, unreadable: Int) = toReport(migrated, unreadable, journal.migratedSettings(), clock.now())
 
-    /** 옮긴 옛 번호를 남김. 적지 못해도 이전은 끝낼 수 있음 */
-    private suspend fun rememberMoved(db: DiaryDatabase) {
-        moved.add(db.entryDao().legacyRows().mapNotNull { it.legacyId })
+    /**
+     * [notes] 가운데 이 기기에서 이미 옮겨 [db]에 든 일기 번호
+     * 같은 옛 기록의 백업을 합치면 번호와 작성 시각까지 같은 일기가 들어옴
+     * 원본을 사본으로 뜬([copiedAt]) 뒤 고쳤거나 글과 사진이 모두 있어야 옮긴 일기. 아니면 이 기기에만 있는 글이나 사진이 빠짐
+     */
+    private suspend fun movedHere(db: DiaryDatabase, notes: List<LegacyNote>, copiedAt: Long?): Set<Int> {
+        val rows = db.entryDao().legacyRows().associateBy { it.legacyId to it.legacyCreateDate }
+        val photos = db.mediaDao().legacyPaths().toSet()
+        val since = copiedAt ?: Long.MAX_VALUE
+        return notes.filter { note ->
+            val row = rows[note.id.toInt() to note.createDate] ?: return@filter false
+            row.updatedAt > since || (row.plainText == note.contents.orEmpty() && photos.containsAll(PhotoPaths.fragments(note.picture)))
+        }.mapTo(HashSet()) { it.id.toInt() }
+    }
+
+    /**
+     * 일부만 옮긴 기기에서 이미 옮긴 번호. 적어 둔 번호가 [db]에 없으면 옮긴 뒤 삭제한 일기
+     * 2.8.0까지는 번호를 적지 못했거나, 백업에서 합쳐 온 일기의 번호까지 적었을 수 있어 [movedHere]로 가름
+     */
+    private suspend fun movedInPartial(db: DiaryDatabase, notes: List<LegacyNote>): Set<Int> {
+        if (moved.reliable) return moved.read()
+        val present = db.entryDao().legacyRows().mapNotNullTo(HashSet()) { it.legacyId }
+        return moved.read() - present + movedHere(db, notes, files.copiedAt())
+    }
+
+    /**
+     * 이미 [db]에 들어 있는 [notes]의 사진과 날짜를 다시 셈
+     * 2.8.0까지는 나중에 다시 찾은 사진을 사진 목록에 적지 않아 일기에 보이는 사진도 함께 봄
+     */
+    private suspend fun countMoved(db: DiaryDatabase, notes: List<LegacyNote>): Counts {
+        val copied = photoRecords.readUnlessBroken().filter { it.sha256 != null }.mapTo(HashSet()) { it.path }
+        copied += db.mediaDao().foundLegacyPaths()
+        val (found, missing) = notes.photos().partition { it in copied }
+        val mapper = LegacyEntryMapper(currentDate(clock, timeZone), timeZone) { "" }
+        val mapped = notes.mapNotNull { orElseOnFailure(null) { mapper.map(it) } }
+        return Counts(
+            photosFound = found.size,
+            photosMissing = missing.size,
+            dateDiffers = mapped.count { it.dateDiffers },
+            dateUnparsed = mapped.count { it.dateUnparsed }
+        )
     }
 
     private class MismatchException : Exception()
+
+    /** 이미 옮긴 번호와 아직 옮기지 않은 일기 */
+    private data class SplitNotes(val moved: Set<Int>, val missing: List<LegacyNote>)
+
+    /** 미뤄 둔 이전. 이미 쓰는 [db]에 없는 일기만 더함 */
+    private inner class DeferredMigration(private val db: DiaryDatabase, private val attempt: Int) {
+        private val startedAt = clock.now()
+
+        // 사본이 깨졌으면 다시 뜨면서 시각이 바뀜
+        private val copiedAt = files.copiedAt()
+
+        suspend fun run(): MigrationResult = migrationAttempt {
+            val shortage = files.snapshotShortage()
+            if (shortage > 0) noSpace(maxOf(shortage, knownPhotoShortage())) else copyAndAdd()
+        }.getOrElse { files.failure(MigrationStep.SNAPSHOTTING, MigrationFailureKind.READ_ERROR) }
+
+        /** 앞서 뜬 사본이 있으면 사진까지 셈함. 원본만 셈하면 비운 뒤에 또 모자란다고 알림 */
+        private suspend fun knownPhotoShortage(): Long {
+            val (notes, _) = files.readSnapshot() ?: return 0
+            return files.spaceShortage(transfer.split(db, notes, arrivedNumbers(notes)).missing.photos())
+        }
+
+        /** 앞선 시도가 넣고 끊긴 일기의 번호. 2.8.0까지는 넣지 못한 일기의 번호도 적었을 수 있어 [movedHere]인 것만 믿음 */
+        private suspend fun arrivedNumbers(notes: List<LegacyNote>): Set<Int> =
+            if (moved.reliable) moved.read() else moved.read() intersect movedHere(db, notes, copiedAt)
+
+        private fun noSpace(shortage: Long) = MigrationResult.Failed(MigrationStep.SNAPSHOTTING, MigrationFailureKind.NO_SPACE, shortage)
+
+        private suspend fun copyAndAdd(): MigrationResult {
+            migrationAttempt {
+                if (paths.legacy.exist(fileSystem)) snapshotter.snapshot(paths.legacy, paths.snapshotDir)
+            }.getOrElse { return files.failure(MigrationStep.SNAPSHOTTING, MigrationFailureKind.SNAPSHOT_IO) }
+            return files.readSnapshot()?.let { (notes, summary) -> addMissing(notes, summary.unreadable) }
+                ?: MigrationResult.Failed(MigrationStep.SNAPSHOTTING, MigrationFailureKind.READ_ERROR)
+        }
+
+        private suspend fun addMissing(notes: List<LegacyNote>, unreadable: Int): MigrationResult {
+            val numbers = arrivedNumbers(notes)
+            val arrived = notes.filter { it.id.toInt() in numbers }
+            val (known, missing) = transfer.split(db, notes, numbers)
+            val shortage = files.spaceShortage(missing.photos())
+            if (shortage > 0) {
+                quietly { moved.record(known) }
+                return noSpace(shortage)
+            }
+            return migrationAttempt {
+                moved.record(known)
+                val counts = countMoved(db, arrived)
+                val leftOut = if (missing.isEmpty()) 0 else transfer.addVerified(db, notes.size, missing, known, counts)
+                // 이미 들어 있는 일기가 있으면 남은 일기가 모두 빠져도 일부만 옮긴 이전
+                if (leftOut > 0 && leftOut == notes.size) {
+                    MigrationResult.Failed(MigrationStep.VERIFYING, MigrationFailureKind.MISMATCH)
+                } else {
+                    val added = missing.size - leftOut - counts.matched
+                    finish(counts.report(arrived.size + added, unreadable + leftOut), added)
+                }
+            }.getOrElse { files.failure(MigrationStep.COPYING, MigrationFailureKind.WRITE_ERROR) }
+        }
+
+        private fun finish(report: MigrationReport, added: Int): MigrationResult {
+            store.writeReport(report)
+            val step = if (report.outcome == MigrationOutcome.PARTIAL) MigrationStep.PARTIAL else MigrationStep.DONE
+            journal.writeFinal(step, attempt, startedAt)
+            events.finished(report, (clock.now() - startedAt).inWholeMilliseconds)
+            return MigrationResult.Finished(report, showResult = false, added)
+        }
+    }
 
     private inner class InitialMigration {
         private val startedAt by lazy { clock.now() }
@@ -386,14 +468,14 @@ class MigrationRunner(
 
         private suspend fun prepare(attempt: Int, enter: (MigrationStep) -> Unit): MigrationResult {
             val step = MigrationStep.SNAPSHOTTING
+            moved.forget()
             files.deleteDatabase(paths.newDatabase)
-            // 무엇을 쓰기 전에 공간부터 봄
             // 상태 파일조차 못 쓰는 기기에서도 얼마나 더 필요한지 알림
-            val legacyBytes = listOf(paths.legacy.noteDb, paths.legacy.noteDbWal, paths.legacy.noteDbShm).sumOf(files::sizeOf)
-            val snapshotNeed = legacyBytes + files.sizeOf(paths.legacy.prefXml) + files.sizeOf(paths.legacy.pref2Xml) + MARGIN_BYTES
-            val freeForSnapshot = freeBytes(paths.migrationDir.parent ?: paths.migrationDir)
-            if (freeForSnapshot < snapshotNeed) {
-                return journal.fail(step, MigrationFailureKind.NO_SPACE, attempt, snapshotNeed - freeForSnapshot)
+            // 앞서 뜬 사본이 있으면 사진까지 셈함
+            val shortage = files.snapshotShortage()
+            if (shortage > 0) {
+                val known = files.readSnapshot()?.let { (notes, _) -> copyShortage(notes.photos()) } ?: 0
+                return journal.fail(step, MigrationFailureKind.NO_SPACE, attempt, maxOf(shortage, known))
             }
             enter(step)
             val snapshot = migrationAttempt { snapshotter.snapshot(paths.legacy, paths.snapshotDir) }
@@ -401,7 +483,7 @@ class MigrationRunner(
                 journal.failOrNoSpace(step, MigrationFailureKind.SNAPSHOT_IO, attempt)
             } else {
                 files.readSnapshot()?.let { (notes, summary) ->
-                    checkSpace(notes, summary, legacyBytes, attempt, enter)
+                    checkSpace(notes, summary, attempt, enter)
                 } ?: journal.fail(step, MigrationFailureKind.READ_ERROR, attempt)
             }
         }
@@ -409,7 +491,6 @@ class MigrationRunner(
         private suspend fun checkSpace(
             notes: List<LegacyNote>,
             summary: LegacyReadSummary,
-            legacyBytes: Long,
             attempt: Int,
             enter: (MigrationStep) -> Unit
         ): MigrationResult {
@@ -420,19 +501,18 @@ class MigrationRunner(
                 return MigrationResult.Finished(report, showResult = false)
             }
 
-            val fragments = notes.flatMap { PhotoPaths.fragments(it.picture) }
-            val photoBytes = fragments.distinct().sumOf { f ->
-                PhotoPaths.candidates(f).map { files.sizeOf(it.toPath()) }.firstOrNull { it > 0 }
-                    ?: 0
-            }
-            val copyNeed = legacyBytes + photoBytes + fragments.size * THUMBNAIL_BYTES + MARGIN_BYTES + files.cacheGuard(photoBytes)
-            val freeForCopy = freeBytes(paths.mediaDir.parent ?: paths.mediaDir)
-            return if (freeForCopy < copyNeed) {
-                journal.fail(MigrationStep.SNAPSHOTTING, MigrationFailureKind.NO_SPACE, attempt, copyNeed - freeForCopy)
+            val fragments = notes.photos()
+            val shortage = copyShortage(fragments)
+            return if (shortage > 0) {
+                journal.fail(MigrationStep.SNAPSHOTTING, MigrationFailureKind.NO_SPACE, attempt, shortage)
             } else {
                 commit(notes, summary, fragments.size, attempt, enter)
             }
         }
+
+        /** 새 DB와 사진, 썸네일까지 옮기기에 모자란 바이트 */
+        private fun copyShortage(fragments: List<String>): Long =
+            files.spaceShortage(fragments) + files.legacyDbBytes() + fragments.size * THUMBNAIL_BYTES
 
         private suspend fun commit(
             notes: List<LegacyNote>,
@@ -454,7 +534,7 @@ class MigrationRunner(
                 enter(MigrationStep.VERIFYING)
                 leftOut = Verification(db, counts).verify(notes.size)
                 if (leftOut == notes.size) throw MismatchException()
-                if (leftOut + summary.unreadable > 0) rememberMoved(db)
+                moved.stage(db.entryDao().legacyRows().mapNotNullTo(HashSet()) { it.legacyId })
             } finally {
                 db.close()
             }
@@ -466,6 +546,7 @@ class MigrationRunner(
             files.deleteSidecars(paths.databasePath)
             paths.databasePath.parent?.let(fileSystem::createDirectories)
             fileSystem.atomicMove(paths.newDatabase, paths.databasePath)
+            moved.settle()
             val report = counts.report(notes.size - leftOut, summary.unreadable + leftOut)
             store.writeReport(report)
             val finalStep = if (report.outcome == MigrationOutcome.PARTIAL) MigrationStep.PARTIAL else MigrationStep.DONE
@@ -480,15 +561,14 @@ class MigrationRunner(
             val db = openDatabase(paths.databasePath.toString())
             val report =
                 try {
+                    moved.forgetUnsure()
+                    val numbers = movedHere(db, notes, files.copiedAt())
+                    // 적지 못해도 앱은 쓰게 함. 번호는 다음에 일기 DB에서 되찾음
+                    quietly { moved.record(moved.read() + numbers) }
                     // 앱이 이미 열렸던 길이라 다른 일기는 사용자가 고친 글일 수 있음
                     val leftOut = Verification(db, keep = true).verify(notes.size)
                     if (leftOut == notes.size) throw MismatchException()
-                    if (leftOut + summary.unreadable > 0) rememberMoved(db)
-                    val records = photoRecords.read()
-                    Counts(
-                        photosFound = records.count { it.sha256 != null },
-                        photosMissing = records.count { it.sha256 == null }
-                    ).report(notes.size - leftOut, summary.unreadable + leftOut)
+                    countMoved(db, notes.filter { it.id.toInt() in numbers }).report(notes.size - leftOut, summary.unreadable + leftOut)
                 } finally {
                     db.close()
                 }
@@ -506,7 +586,7 @@ class MigrationRunner(
         suspend fun copy(db: DiaryDatabase, notes: List<LegacyNote>, photosTotal: Int, counts: Counts) {
             val mapper = LegacyEntryMapper(currentDate(clock, timeZone), timeZone, newId)
             // 앞선 시도의 목록을 이음. 원본이 사라진 사진은 이 목록으로 사본을 찾고, 다시 읽기가 앞선 사진을 지우지 않음
-            val records = runCatching { photoRecords.read() }.getOrDefault(emptyList()).associateByTo(LinkedHashMap()) { it.path }
+            val records = photoRecords.readUnlessBroken().associateByTo(LinkedHashMap()) { it.path }
             var done = 0
             var photosDone = 0
             _progress.value = MigrationProgress(MigrationStep.COPYING, 0, notes.size, 0, photosTotal)
@@ -573,27 +653,40 @@ class MigrationRunner(
          * 사용자가 쓰고 고친 일기는 건드리지 않게 방금 옮긴 줄만 검증
          * 빠진 일기 수를 돌려줌
          */
-        suspend fun addVerified(db: DiaryDatabase, expectedRows: Int, missing: List<LegacyNote>, photosTotal: Int, counts: Counts): Int {
+        suspend fun addVerified(db: DiaryDatabase, expectedRows: Int, missing: List<LegacyNote>, known: Set<Int>, counts: Counts): Int {
             files.deleteDatabase(paths.newDatabase)
             fileSystem.createDirectories(paths.migrationDir)
             val staging = openDatabase(paths.newDatabase.toString())
             try {
-                copy(staging, missing, photosTotal, counts)
+                copy(staging, missing, missing.photos().size, counts)
                 val added = counts.added(missing)
                 val leftOut = Verification(staging, counts).verify(expectedRows, only = added)
                 val entries = added.values.mapNotNull { id -> id?.let { staging.entryDao().get(it) } }
-                val media = entries.flatMap { staging.mediaDao().forEntry(it.id) }
+                val media = entries.associate { it.id to staging.mediaDao().forEntry(it.id) }
+                // 다른 기기에서 합친 일기의 옛 번호는 제외
+                moved.stage(known + entries.mapNotNull { it.legacyId })
                 arriving {
-                    db.withWriteTransaction {
+                    // 전원이 갑자기 끊겨 방금 넣은 일기가 되돌아가면, 번호만 남아 다시 옮기지 않음
+                    db.withDurableTransaction {
                         // 옮길 일기의 번호를 쥔 일기는 번호만 비움(`docs/migration.md` "미룬 이전과 합친 일기")
                         // 그사이 합치기가 같은 번호를 넣어도 막히지 않게 같은 트랜잭션에서 비움
-                        entries.mapNotNull { it.legacyId }.chunked(SQL_ARGS).forEach { db.entryDao().clearLegacyIds(it) }
-                        db.entryDao().insertAll(entries)
-                        db.mediaDao().insertAll(media)
+                        val written = LegacyMatches(db.entryDao().legacyRows())
+                        val (matching, incoming) = entries.partition { written.match(it) != null }
+                        written.saveOriginals(db.entryDao())
+                        val merger = LegacyPhotoMerge(db, clock.now().toEpochMilliseconds(), fileSystem, paths.backupDir)
+                        counts.matched = matching.size
+                        for (entry in matching) {
+                            val match = requireNotNull(written.find(entry)).id
+                            val photos = media.getValue(entry.id)
+                            val merged = merger.merge(match, photos)
+                            counts.remove(photos.filterNot { it in merged }.map { it.asModel() })
+                        }
+                        incoming.mapNotNull { it.legacyId }.chunked(SQL_ARGS).forEach { db.entryDao().clearLegacyIds(it) }
+                        db.entryDao().insertAll(incoming)
+                        db.mediaDao().insertAll(incoming.flatMap { media.getValue(it.id) })
                     }
+                    moved.settle()
                 }
-                // 다른 기기에서 합친 일기의 옛 번호는 제외
-                moved.add(entries.mapNotNull { it.legacyId })
                 return leftOut
             } finally {
                 staging.close()
@@ -606,20 +699,17 @@ class MigrationRunner(
          * 옛 번호는 기기 안에서만 유일해서 다른 기기에서 합쳐 온 일기와 겹침
          * 번호만 보면 그 일기를 옮긴 것으로 치고 건너뛰어 이 기기의 옛 일기가 영영 안 옮겨짐
          * 옛 작성 시각은 초 단위까지 기기 안에서 유일하니 이 값과 글로 같은 일기를 찾음
-         * [editsAreOurs]가 참이면 번호와 작성 시각이 같은 일기는 글이 달라도 이미 옮겨 고친 일기로 봄
+         * 옮긴 번호([known])의 일기는 그 뒤에 고치거나 완전히 삭제했어도 다시 고르지 않음
+         * 합쳐 온 같은 일기도 이 기기의 원본 번호로 옮긴 번호에 더함
          */
-        suspend fun remainingAfterMatching(db: DiaryDatabase, notes: List<LegacyNote>, editsAreOurs: Boolean): List<LegacyNote> {
+        suspend fun split(db: DiaryDatabase, notes: List<LegacyNote>, known: Set<Int>): SplitNotes {
             val rows = db.entryDao().legacyRows()
-            val byNumber = rows.filter { it.legacyId != null }.associateBy { it.legacyId }
             val written = rows.filter { it.legacyCreateDate != null }.mapTo(HashSet()) { it.legacyCreateDate to it.plainText }
-            val (matched, remaining) = notes.partition { note ->
-                val text = note.contents.orEmpty()
-                val row = byNumber[note.id.toInt()]?.takeIf { it.legacyCreateDate == note.createDate }
-                (note.createDate to text) in written || (row != null && (editsAreOurs || row.plainText == text))
+            val (matched, remaining) = notes.filterNot { it.id.toInt() in known }.partition { note ->
+                // 같은 글이어도 이 기기에만 있는 사진은 사본에서 검증한 뒤 합침
+                (note.createDate to note.contents.orEmpty()) in written && PhotoPaths.fragments(note.picture).isEmpty()
             }
-            // 합쳐 온 같은 일기도 삭제 후 다시 옮기지 않도록 이 기기의 원본 번호로 기록
-            if (matched.isNotEmpty()) moved.add(matched.map { it.id.toInt() })
-            return remaining
+            return SplitNotes(known + matched.map { it.id.toInt() }, remaining)
         }
     }
 
@@ -652,7 +742,7 @@ class MigrationRunner(
             }
             // 끊겨서 다시 검증할 때 지문이 맞도록 고친 사진을 목록에도 적음
             if (brokenPaths.isNotEmpty()) {
-                photoRecords.write(photoRecords.read().map { if (it.path in brokenPaths) it.copy(sha256 = null, size = null) else it })
+                photoRecords.write(photoRecords.read().map { if (it.path in brokenPaths) it.rejected() else it })
             }
             return leftOut
         }
@@ -746,10 +836,10 @@ class MigrationRunner(
         fun fail(step: MigrationStep, kind: MigrationFailureKind, attempt: Int, neededBytes: Long? = null): MigrationResult.Failed {
             // 임시 DB만 지움
             // 사본(legacy-snapshot)과 옮긴 사진(media)은 남김
-            runCatching { files.deleteDatabase(paths.newDatabase) }
+            quietly { files.deleteDatabase(paths.newDatabase) }
             // 공간이 꽉 차면 실패 기록도 못 씀
             // 기록이 없어도 실패는 화면까지 감
-            runCatching {
+            quietly {
                 store.writeState(
                     MigrationState(
                         step = MigrationStep.FAILED,
@@ -764,23 +854,17 @@ class MigrationRunner(
             return MigrationResult.Failed(step, kind, neededBytes)
         }
 
-        /**
-         * 쓰다가 실패했는데 여유가 바닥났으면 [kind]보다 공간 부족이 까닭
-         * 그래야 사용자가 무엇을 하면 되는지 알 수 있음
-         */
+        /** 까닭이 공간 부족인지 보고 실패로 적음 */
         fun failOrNoSpace(step: MigrationStep, kind: MigrationFailureKind, attempt: Int): MigrationResult.Failed {
-            val free = runCatching { freeBytes(paths.migrationDir.parent ?: paths.migrationDir) }.getOrDefault(Long.MAX_VALUE)
-            return if (free <
-                MARGIN_BYTES
-            ) {
-                fail(step, MigrationFailureKind.NO_SPACE, attempt, MARGIN_BYTES - free)
-            } else {
-                fail(step, kind, attempt)
-            }
+            val failure = files.failure(step, kind)
+            return fail(failure.step, failure.kind, attempt, failure.neededBytes)
         }
     }
 
     private inner class MigrationFiles {
+        /** 원본을 사본으로 뜬 때. 옮긴 일기는 모두 그 뒤에 고침. 다시 시도하거나 업데이트해도 바뀌지 않음 */
+        fun copiedAt(): Long? = snapshotter.readManifest(paths.snapshotDir / LegacySnapshotter.MANIFEST)?.createdAtMillis
+
         /**
          * 사본을 `_id` 순으로 모두 읽음
          * 열지 못하면 null.
@@ -795,6 +879,30 @@ class MigrationRunner(
                     notes to summary
                 }
             }.getOrNull()
+        }
+
+        /** 최소 여유에서 모자란 바이트. 여유가 있거나 잴 수 없으면 0 */
+        fun marginShortage(): Long {
+            val free = runCatching { freeBytes(paths.migrationDir.parent ?: paths.migrationDir) }.getOrDefault(Long.MAX_VALUE)
+            return (MARGIN_BYTES - free).coerceAtLeast(0)
+        }
+
+        /**
+         * 쓰다가 실패했는데 여유가 바닥났으면 [kind]보다 공간 부족이 까닭
+         * 그래야 사용자가 무엇을 하면 되는지 알 수 있음
+         */
+        fun failure(step: MigrationStep, kind: MigrationFailureKind): MigrationResult.Failed {
+            val shortage = marginShortage()
+            if (shortage > 0) return MigrationResult.Failed(step, MigrationFailureKind.NO_SPACE, shortage)
+            return MigrationResult.Failed(step, kind)
+        }
+
+        fun legacyDbBytes(): Long = with(paths.legacy) { listOf(noteDb, noteDbWal, noteDbShm).sumOf(::sizeOf) }
+
+        /** 원본을 복사하기에 모자란 바이트. 무엇을 쓰기 전에 봄 */
+        fun snapshotShortage(): Long {
+            val need = legacyDbBytes() + sizeOf(paths.legacy.prefXml) + sizeOf(paths.legacy.pref2Xml) + MARGIN_BYTES
+            return need - freeBytes(paths.migrationDir.parent ?: paths.migrationDir)
         }
 
         fun spaceShortage(fragments: List<String>): Long {
@@ -864,6 +972,7 @@ private fun emptyReport(finishedAt: Instant) = MigrationReport(
 private class CopiedRow(val mapped: MappedEntry, val photos: List<ImportedPhoto>)
 
 private class Counts(
+    var matched: Int = 0,
     var photosFound: Int = 0,
     var photosMissing: Int = 0,
     var dateDiffers: Int = 0,
@@ -914,6 +1023,8 @@ private class Counts(
 private class LegacyQueries(private val fileSystem: FileSystem, private val paths: MigrationPaths, private val io: CoroutineDispatcher) :
     MigrationQueries {
     private val store = MigrationStateStore(fileSystem, paths.migrationDir)
+    private val photoRecords = PhotoRecordFile(fileSystem, paths)
+
     override suspend fun state(): MigrationState = withContext(io) { store.readState() }
 
     override suspend fun report(): MigrationReport? = withContext(io) { store.readReport() }
@@ -927,12 +1038,21 @@ private class LegacyQueries(private val fileSystem: FileSystem, private val path
             paths.legacy.exist(fileSystem)
     }
 
-    /** 시작했지만 다 끝나지 않은 이전은 옮겨 둔 사진 사본을 다시 씀 */
+    /**
+     * 시작했지만 다 끝나지 않은 이전은 옮겨 둔 사진 사본을 다시 씀
+     * 다 끝났어도 읽지 못해 빠진 사본이 있으면 다시 볼 때까지 남김
+     * 상태나 목록을 읽지 못하면 아직 쓸 사본일 수 있어 남김. 내용이 깨진 목록은 기다릴 사본을 알 수 없어 남기지 않음
+     */
     override suspend fun keepsPhotoCopies(): Boolean = withContext(io) {
-        val step = store.readState().step
-        step != MigrationStep.NOT_STARTED && step != MigrationStep.DONE
+        when (store.readStateOrNull()?.step) {
+            MigrationStep.NOT_STARTED -> false
+            MigrationStep.DONE -> orElseOnFailure(true) { photoRecords.readUnlessBroken().any { it.rejectedSha256 != null } }
+            else -> true
+        }
     }
 }
+
+private fun List<LegacyNote>.photos(): List<String> = flatMap { PhotoPaths.fragments(it.picture) }
 
 private inline fun <T> migrationAttempt(block: () -> T): Result<T> =
     runCatching(block).onFailure { if (it is CancellationException) throw it }

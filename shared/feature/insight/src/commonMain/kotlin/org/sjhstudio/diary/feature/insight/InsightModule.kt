@@ -7,5 +7,5 @@ import org.sjhstudio.diary.core.data.PlanRepository
 val insightFeatureModule =
     module {
         viewModel { InsightViewModel(get(), plans = get<PlanRepository>().forPreview, saved = get(), tips = get(), entries = get()) }
-        viewModel { AdvancedStatsViewModel(get()) }
+        viewModel { AdvancedStatsViewModel(get(), saved = get()) }
     }

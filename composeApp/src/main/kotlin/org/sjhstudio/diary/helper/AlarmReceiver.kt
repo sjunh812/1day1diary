@@ -8,6 +8,7 @@ import org.koin.core.component.get
 import org.sjhstudio.diary.R
 import org.sjhstudio.diary.core.data.reminder.ReminderRepository
 import org.sjhstudio.diary.core.model.ReminderText
+import org.sjhstudio.diary.core.platform.AndroidNotificationPermission
 
 /**
  * 쓰기 알림 수신기
@@ -39,6 +40,6 @@ class AlarmReceiver :
 
     private companion object {
         // 옛 앱과 같은 채널 ID라 사용자가 바꿔 둔 소리·진동 설정이 이어짐
-        val CHANNEL = ReminderChannel("alarm_id", R.string.reminder_channel, notificationId = 1)
+        val CHANNEL = ReminderChannel(AndroidNotificationPermission.WRITING, R.string.reminder_channel, notificationId = 1)
     }
 }

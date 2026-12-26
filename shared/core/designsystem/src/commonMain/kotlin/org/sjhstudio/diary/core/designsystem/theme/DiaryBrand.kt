@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.toArgb
 data class BrandTokens(
     val accent: Color,
     val accentIcon: Color,
+    val onAccentIcon: Color,
     val accentOnGlass: Color,
     val onAccent: Color,
     val accentText: Color,
@@ -84,6 +85,7 @@ data class DiaryBrand(val light: BrandTokens, val dark: BrandTokens) {
                 BrandTokens(
                     accent = color(light.accent),
                     accentIcon = color(light.accent),
+                    onAccentIcon = color(textOn(light.accent)),
                     accentOnGlass = color(light.accent),
                     onAccent = color(light.onAccent),
                     accentText = color(light.accentText),
@@ -102,6 +104,7 @@ data class DiaryBrand(val light: BrandTokens, val dark: BrandTokens) {
                 BrandTokens(
                     accent = color(dark.accent),
                     accentIcon = color(dark.accent),
+                    onAccentIcon = color(textOn(dark.accent)),
                     accentOnGlass = color(dark.accentOnGlass),
                     onAccent = color(dark.onAccent),
                     accentText = color(dark.accentText),
@@ -180,6 +183,7 @@ private fun lightTokens(s: Seed, accent: Int, onAccent: Int): BrandTokens {
     return BrandTokens(
         accent = color(accent),
         accentIcon = color(icon),
+        onAccentIcon = color(textOn(icon)),
         accentOnGlass = color(accent),
         onAccent = color(onAccent),
         accentText = color(accentText),
@@ -217,6 +221,7 @@ private fun darkTokens(s: Seed, accent: Int): BrandTokens {
     return BrandTokens(
         accent = color(darkAccent),
         accentIcon = color(icon),
+        onAccentIcon = color(textOn(icon)),
         accentOnGlass = color(onGlass),
         onAccent = color(textOn(darkAccent)),
         accentText = color(text),
@@ -244,7 +249,7 @@ private fun lightAccent(start: Int, l: Double, s: Seed): Pair<Int, Int> {
 }
 
 /**
- * 버튼 위 흰 글자와 검은 글자 중 APCA로 더 잘 보이는 쪽
+ * 버튼 위 글자와 켜진 스위치 손잡이. 흰색과 검은색 중 APCA로 더 잘 보이는 쪽
  * WCAG 2는 밝은 파랑 위 흰 글자를 실제보다 낮게 잡아 검은 글자를 고름
  */
 private fun textOn(button: Int): Int = if (apca(WHITE, button) >= apca(INK, button)) WHITE else INK

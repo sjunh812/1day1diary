@@ -29,6 +29,7 @@ import org.sjhstudio.diary.feature.badge.BadgeShareUiState
 import org.sjhstudio.diary.feature.badge.BadgeToast
 import org.sjhstudio.diary.feature.badge.BadgeToasts
 import org.sjhstudio.diary.feature.badge.BadgesScreen
+import org.sjhstudio.diary.feature.badge.NearbyBadgeSheet
 
 private val day = LocalDate(2026, 12, 13)
 
@@ -48,7 +49,8 @@ private val book =
                 fresh =
                     badge == Badge.NIGHT
             )
-        }
+        },
+        hasNews = true
     )
 
 private val seen = BadgeBook(book.badges.map { it.copy(fresh = false) })
@@ -69,6 +71,38 @@ private fun CollectionDark() = Themed(true) { BadgesScreen(book, onBack = {}, on
 @Preview(name = "배지 모음 · 태블릿", locale = "ko", widthDp = 1024, heightDp = 720)
 @Composable
 private fun CollectionTablet() = Themed(false) { BadgesScreen(book, onBack = {}, onOpen = {}) }
+
+private val nearbyBook =
+    BadgeBook(
+        book.badges.map { view ->
+            when (view.badge) {
+                Badge.PHOTO_ENTRIES -> BadgeView(BadgeStatus(view.badge, emptyList(), 9, 10), emptyList(), false)
+                Badge.ENTRY_COUNT -> BadgeView(BadgeStatus(view.badge, listOf(day), 49, 50), listOf(day), false)
+                Badge.FAVORITES -> BadgeView(BadgeStatus(view.badge, emptyList(), 8, 10), emptyList(), false)
+                else -> view.copy(fresh = false)
+            }
+        }
+    )
+
+@Preview(name = "다음 배지 · 카드", locale = "ko", widthDp = 390, heightDp = 844)
+@Preview(name = "다음 배지 · 카드 · 큰 글자", locale = "ko", widthDp = 320, heightDp = 720, fontScale = 2f)
+@Composable
+private fun NearbyCardPreview() = Themed(false) { BadgesScreen(nearbyBook, onBack = {}, onOpen = {}) }
+
+@Preview(name = "다음 배지 · 시트", locale = "ko", widthDp = 390, heightDp = 844)
+@Preview(name = "다음 배지 · 시트 · 태블릿", locale = "ko", widthDp = 1024, heightDp = 720)
+@Composable
+private fun NearbySheetPreview() = Themed(false) {
+    BadgesScreen(nearbyBook, onBack = {}, onOpen = {})
+    NearbyBadgeSheet(nearbyBook.nearby, onDismiss = {}, onOpen = {})
+}
+
+@Preview(name = "다음 배지 · 시트 · 다크", locale = "ko", widthDp = 390, heightDp = 844)
+@Composable
+private fun NearbySheetDarkPreview() = Themed(true) {
+    BadgesScreen(nearbyBook, onBack = {}, onOpen = {})
+    NearbyBadgeSheet(nearbyBook.nearby, onDismiss = {}, onOpen = {})
+}
 
 @Composable
 private fun Detail(badge: Badge, dark: Boolean = false) = Themed(dark) {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- 시험하는 앱과 다른 프로세스에서 도는 저장 앱 -->
+        <provider
+            android:name="org.sjhstudio.diary.DyingStorage"
+            android:authorities="org.sjhstudio.diary.test.dying"
+            android:exported="true" />
+    </application>
+</manifest>

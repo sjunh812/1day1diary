@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.feature.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -26,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
@@ -37,8 +37,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
@@ -55,6 +54,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryTabTopBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBarScaffold
 import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diarySelectedFill
 import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
 import org.sjhstudio.diary.core.designsystem.component.glassContentLayer
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryCollapsingHeaderState
@@ -70,6 +70,8 @@ import org.sjhstudio.diary.core.model.ContextTip
 import org.sjhstudio.diary.core.model.ListStyle
 import org.sjhstudio.diary.core.model.MonthCount
 import org.sjhstudio.diary.core.model.PreviewLength
+import org.sjhstudio.diary.core.model.badge.Badge
+import org.sjhstudio.diary.core.model.badge.BadgeView
 import org.sjhstudio.diary.core.model.monthAt
 import org.sjhstudio.diary.core.model.richtext.PreviewText
 import org.sjhstudio.diary.core.ui.ContextTipBar
@@ -123,6 +125,7 @@ fun HomeRoute(
     onSearch: () -> Unit,
     onEdit: (String) -> Unit,
     onMoveToTrash: (String) -> Unit,
+    showText: (String) -> Unit,
     selectedId: String?,
     modifier: Modifier = Modifier,
     backupLine: @Composable () -> Unit = {},
@@ -131,7 +134,11 @@ fun HomeRoute(
     listTop: @Composable (listRead: Boolean) -> Unit = {},
     adSlot: @Composable (Int, Modifier) -> Unit = { _, _ -> },
     onListStyle: (() -> Unit)? = null,
-    onStreakChip: () -> Unit = {}
+    onStreakChip: () -> Unit = {},
+    badgeHint: BadgeView? = null,
+    onShowHint: (BadgeView) -> Unit = {},
+    onDismissHint: () -> Unit = {},
+    onOpenHint: (Badge) -> Unit = {}
 ) {
     val viewModel = koinViewModel<HomeViewModel>()
     val chip by viewModel.chip.collectAsStateWithLifecycle()
@@ -150,27 +157,38 @@ fun HomeRoute(
     val list = rememberLazyListState()
     val grid = rememberLazyGridState()
     val header = rememberDiaryCollapsingHeaderState()
+    // 격자 첫 줄에 두 달이 섞이면 스크롤하기 전까지 고른 달을 표시
+    var pickedGridMonth by rememberSaveable(favoritesOnly) { mutableStateOf<String?>(null) }
+    LaunchedEffect(grid, style, pickedGridMonth) {
+        if (pickedGridMonth != null && style != null) {
+            if (style == ListStyle.PHOTO_GRID) snapshotFlow { grid.isScrollInProgress }.first { it }
+            pickedGridMonth = null
+        }
+    }
     OnTabReselected {
+        pickedGridMonth = null
         // 코드로 올리면 중첩 스크롤을 안 거쳐 머리가 접힌 채 남아 머리도 함께 펼침
         // 멀리서 부드럽게 올리면 수백 줄을 지나며 느리고 번쩍여, 첫 일기 줄로 바로 옮긴 뒤 짧게만 올림(Google 앱 방식)
         // 첫 줄은 늘 맨 위 달이라 올라가는 동안 제목에 다른 달이 끼지 않음
-        coroutineScope {
-            launch { header.expand() }
-            if (style == ListStyle.PHOTO_GRID) {
-                if (grid.firstVisibleItemIndex > RESELECT_JUMP) grid.scrollToItem(RESELECT_JUMP)
-                grid.animateScrollToItem(0)
-            } else {
-                if (list.firstVisibleItemIndex > RESELECT_JUMP) list.scrollToItem(RESELECT_JUMP)
-                list.animateScrollToItem(0)
-            }
+        if (style == ListStyle.PHOTO_GRID) {
+            if (grid.firstVisibleItemIndex > RESELECT_JUMP) grid.scrollToItem(RESELECT_JUMP)
+            grid.animateScrollToItem(0)
+        } else {
+            if (list.firstVisibleItemIndex > RESELECT_JUMP) list.scrollToItem(RESELECT_JUMP)
+            list.animateScrollToItem(0)
         }
+        // 목록이 맨 위에 닿기 전에 펼치면 앞줄과 큰 제목이 겹침
+        header.expand()
     }
     val dates = rememberDiaryDateFormat()
     val today = rememberToday()
     var picking by rememberSaveable { mutableStateOf(false) }
     // 스크롤마다 다시 그리지 않게 맨 위 줄의 달이 바뀔 때만 값이 바뀜
-    val shown by remember(rows, list, grid, monthCounts, today) {
+    val shown by remember(rows, list, grid, style, monthCounts, today, favoritesOnly) {
         derivedStateOf {
+            if (style == ListStyle.PHOTO_GRID) {
+                pickedGridMonth?.let { return@derivedStateOf YearMonth.parse(it) }
+            }
             val first = if (style == ListStyle.PHOTO_GRID) grid.firstVisibleItemIndex else list.firstVisibleItemIndex
             val position = (first - LIST_TOP_ITEMS).coerceAtLeast(0)
             val loaded = if (position < rows.itemCount) rows.peekRow(position)?.date else null
@@ -178,6 +196,32 @@ fun HomeRoute(
             val counts = monthCounts ?: emptyList<MonthCount>().takeIf { rows.loadState.refresh !is LoadState.Loading }
             shownMonth(loaded, counts, position, today)
         }
+    }
+    val tip = rememberFirstOpenTip(
+        if (onListStyle == null || previewLength == null || fullPreviewKept == null) {
+            emptyList()
+        } else {
+            buildList {
+                // 사진 격자는 본문 길이를 따르지 않음
+                if (style != ListStyle.PHOTO_GRID) {
+                    // 팁이 미뤄진 사이 길이를 직접 골랐으면 "예전처럼 전체"가 사실이 아님
+                    if (fullPreviewKept == true) add(ContextTip.HOME_FULL_PREVIEW_KEPT)
+                    if (previewLength != PreviewLength.FULL) add(ContextTip.HOME_FULL_PREVIEW)
+                }
+                // 목록 보기가 설정 안에만 있어 처음 한 번 알림. 일기가 생기고 아직 기본 피드일 때만
+                if (style == ListStyle.FEED && rows.entryCount >= LIST_STYLE_TIP_AFTER) add(ContextTip.HOME_LIST_STYLE)
+            }
+        }
+    )
+    val atTop by remember(list, grid, style) {
+        derivedStateOf { if (style == ListStyle.PHOTO_GRID) grid.firstVisibleItemIndex == 0 else list.firstVisibleItemIndex == 0 }
+    }
+    val preferencesReady = previewLength != null && fullPreviewKept != null
+    val listReady = shown != null && preferencesReady && rows.loadState.refresh !is LoadState.Loading
+    val currentMonth = atTop && !favoritesOnly && !picking && shown == today.yearMonth
+    val hintAllowed = currentMonth && tip == null && onListStyle != null && preferencesReady && rows.entryCount > 0
+    LaunchedEffect(badgeHint, hintAllowed, listReady, onDismissHint) {
+        if (!hintAllowed && listReady) onDismissHint()
     }
     HomeScreen(
         // 맨 위 달을 알기 전에는 자리만 둠. 오늘 달을 먼저 보였다가 바꾸지 않게
@@ -202,7 +246,9 @@ fun HomeRoute(
         backupLine = backupLine,
         backupAlert = backupAlert,
         header = header,
-        streakChip = chip?.let { shown -> { HomeStreakChip(shown, onClick = onStreakChip, onShow = viewModel::chipShown) } },
+        streakChip = chip?.let { streak ->
+            { shown -> HomeStreakChip(streak, shown, onClick = onStreakChip, onShow = viewModel::chipShown) }
+        },
         listTop = {
             val listRead = rows.loadState.refresh !is LoadState.Loading
             listTop(listRead)
@@ -210,33 +256,36 @@ fun HomeRoute(
             // 자리는 늘 두어 카드가 닫히고 팁이 생길 때도 처음 그리기로 보지 않고 같은 움직임을 씀
             // 설정을 읽기 전에는 팁을 고르지 않음. 다른 팁이 먼저 그날의 팁으로 적힘
             HomeTip(
+                currentTip = tip,
                 listRead = listRead,
-                candidates =
-                    if (onListStyle == null || previewLength == null || fullPreviewKept == null) {
-                        emptyList()
-                    } else {
-                        buildList {
-                            // 사진 격자는 본문 길이를 따르지 않음
-                            if (style != ListStyle.PHOTO_GRID) {
-                                // 팁이 미뤄진 사이 길이를 직접 골랐으면 "예전처럼 전체"가 사실이 아님
-                                if (fullPreviewKept == true) add(ContextTip.HOME_FULL_PREVIEW_KEPT)
-                                if (previewLength != PreviewLength.FULL) add(ContextTip.HOME_FULL_PREVIEW)
-                            }
-                            // 목록 보기가 설정 안에만 있어 처음 한 번 알림. 일기가 생기고 아직 기본 피드일 때만
-                            if (style == ListStyle.FEED && rows.entryCount >= LIST_STYLE_TIP_AFTER) add(ContextTip.HOME_LIST_STYLE)
-                        }
-                    },
                 onListStyle = onListStyle ?: {},
                 onLength = viewModel::setPreviewLength
+            )
+            HomeBadgeHintSlot(
+                badgeHint.takeIf { hintAllowed },
+                listRead = listRead,
+                onShow = onShowHint,
+                onOpen = { badge ->
+                    onDismissHint()
+                    onOpenHint(badge)
+                },
+                onDismiss = onDismissHint
             )
         },
         adSlot = adSlot
     )
-    EntryMenuEvents(viewModel.menu, onMoveToTrash)
+    EntryMenuEvents(viewModel.menu, onMoveToTrash, showText)
     LaunchedEffect(viewModel, style) {
-        viewModel.jumps.collect { position ->
+        viewModel.jumps.collect { (month, position) ->
+            // scrollToItem은 중첩 스크롤을 거치지 않아 큰 제목도 함께 접음
+            header.snapToCollapsed()
             val index = position + LIST_TOP_ITEMS
-            if (style == ListStyle.PHOTO_GRID) grid.scrollToItem(index) else list.scrollToItem(index)
+            if (style == ListStyle.PHOTO_GRID) {
+                grid.scrollToItem(index)
+                pickedGridMonth = month.toString()
+            } else {
+                list.scrollToItem(index)
+            }
         }
     }
     // 고를 달이 있어야 제목을 누를 수 있어 열렸으면 맨 위 달도 앎
@@ -290,7 +339,7 @@ internal fun HomeScreen(
     backupLine: @Composable () -> Unit = {},
     backupAlert: @Composable () -> Unit = {},
     header: DiaryCollapsingHeaderState = rememberDiaryCollapsingHeaderState(),
-    streakChip: (@Composable () -> Unit)? = null,
+    streakChip: (@Composable (shown: Boolean) -> Unit)? = null,
     listTop: @Composable () -> Unit = {},
     adSlot: @Composable (Int, Modifier) -> Unit = { _, _ -> }
 ) {
@@ -309,6 +358,7 @@ internal fun HomeScreen(
             DiaryTabTopBar(
                 title = title,
                 collapsed = { titleCollapse((-header.offset).toInt(), titleHeight) },
+                contentMaxWidth = DiaryWriteSize.bodyMax,
                 onTitleClick = pickMonth,
                 accessory = backupAlert,
                 leading = streakChip,
@@ -334,6 +384,11 @@ internal fun HomeScreen(
         val refresh = rows.loadState.refresh
         Box(Modifier.fillMaxSize().nestedScroll(header.connection)) {
             when {
+                // 앞 목록이 남아 있어도 실패를 먼저 알림. 거르기 전 목록이나 방금 쓴 일기가 빠진 목록으로 보이지 않음
+                refresh is LoadState.Error -> Box(Modifier.padding(top = top, bottom = LocalTabBarSpace.current)) {
+                    LoadFailed(rows::retry)
+                }
+
                 rows.entryCount > 0 -> {
                     val dates = rememberDiaryDateFormat()
                     when (style) {
@@ -360,10 +415,6 @@ internal fun HomeScreen(
 
                         null -> Unit
                     }
-                }
-
-                refresh is LoadState.Error -> Box(Modifier.padding(top = top, bottom = LocalTabBarSpace.current)) {
-                    LoadFailed(rows::retry)
                 }
 
                 // 목록 위 카드 아래로 차례로 쌓음. 겹쳐 두면 빈 안내나 뼈대가 카드를 덮음
@@ -401,13 +452,12 @@ private fun TopActions(favoritesOnly: Boolean, onToggle: () -> Unit, onSearch: (
     val colors = DiaryTheme.colors
     DiaryGlassActions {
         Action(DiaryIcons.Search, stringResource(Res.string.home_search), onSearch)
-        // 켜고 끄는 단추라 화면 읽기에서 스위치로 읽게 역할을 Switch로
-        Action(
+        Toggle(
             if (favoritesOnly) DiaryIcons.StarFilled else DiaryIcons.StarOutline,
             stringResource(Res.string.home_favorites_only),
+            favoritesOnly,
             onToggle,
-            tint = if (favoritesOnly) colors.accentIcon else colors.textPrimary,
-            role = Role.Switch
+            tint = if (favoritesOnly) colors.accentIcon else colors.textPrimary
         )
     }
 }
@@ -494,7 +544,7 @@ private fun Feed(
                         modifier =
                             (if (row.previewLines == PreviewText.UNLIMITED) Modifier else previewLayer)
                                 .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-                                .background(if (row.id == selectedId) colors.selected else colors.canvas)
+                                .diarySelectedFill(row.id == selectedId, colors.canvas)
                                 .combinedClickable(
                                     interactionSource = interaction,
                                     indication = null,
@@ -560,10 +610,10 @@ internal class ClippedFlag(var value: Boolean = false)
  * 옛 설정 이음 > 전체 보기 > 목록 보기 순서
  */
 @Composable
-private fun HomeTip(candidates: List<ContextTip>, listRead: Boolean, onListStyle: () -> Unit, onLength: (PreviewLength) -> Unit) {
+private fun HomeTip(currentTip: ContextTip?, listRead: Boolean, onListStyle: () -> Unit, onLength: (PreviewLength) -> Unit) {
     val modifier = Modifier.padding(top = DiarySpacing.x2, bottom = DiarySpacing.x3)
     // 목록을 읽기 전에 고른 팁은 목록과 함께 처음 정해지는 것이라 움직이지 않음
-    DiaryDismissSlot(TipSlot(rememberFirstOpenTip(candidates), listRead), key = { it.tip }, known = { it.listRead }) { slot ->
+    DiaryDismissSlot(TipSlot(currentTip, listRead), key = { it.tip }, known = { it.listRead }) { slot ->
         when (val tip = slot.tip) {
             ContextTip.HOME_FULL_PREVIEW_KEPT ->
                 ContextTipBar(

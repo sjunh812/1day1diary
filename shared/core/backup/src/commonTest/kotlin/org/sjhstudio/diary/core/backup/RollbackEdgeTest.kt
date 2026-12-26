@@ -29,6 +29,7 @@ import okio.ForwardingFileSystem
 import okio.Path
 import okio.SYSTEM
 import org.sjhstudio.diary.core.database.DraftEntity
+import org.sjhstudio.diary.core.database.MergeMarkEntity
 import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.model.RestoreState
@@ -70,11 +71,12 @@ class RollbackEdgeTest {
     @Test
     fun other_backup_settings_do_not_reopen_the_rollback_copy() = runTest {
         replaced("first")
+        val copy = copyFolder() / "diary.db"
         val looks = Channel<Unit>(Channel.UNLIMITED)
         val watched =
             object : ForwardingFileSystem(fs) {
                 override fun metadataOrNull(path: Path): FileMetadata? {
-                    if (path.parent?.parent == rollbackDir) looks.trySend(Unit)
+                    if (path == copy) looks.trySend(Unit)
                     return super.metadataOrNull(path)
                 }
             }
@@ -200,6 +202,7 @@ class RollbackEdgeTest {
         phone.clock.advance(1.days)
         phone.db.entryDao().update(TestPhone.entry("same", updated = after, body = "바꾼 뒤"))
 
+        assertEquals(1, phone.manager().info.first()?.entriesAfter)
         assertTrue(phone.manager().rollBack())
 
         assertEquals(setOf("바꾸기 전", "바꾼 뒤"), phone.entries().map { it.plainText }.toSet())
@@ -241,6 +244,25 @@ class RollbackEdgeTest {
         phone.manager().rollBack()
 
         assertEquals(listOf(first, second), phone.db.mediaDao().forEntry("before").map { it.sha256 })
+    }
+
+    /** 바꾼 뒤에 받은 사진은 되돌린 뒤 바로 보임. 받지 못했거나 내용이 다른 사진은 그대로 */
+    @Test
+    fun a_photo_that_arrived_after_the_replace_is_shown_after_the_rollback() = runTest {
+        phone.write("before")
+        val rows =
+            listOf("pending", "missing", "pending", "pending", "missing").mapIndexed { index, status ->
+                TestPhone.photoRow("before", index, "사진 $index").copy(status = status)
+            }
+        phone.db.mediaDao().insertAll(rows)
+        phone.manager().replace(backup("new"), "drive")
+        listOf("사진 0", "사진 1", "깨진 내용").zip(rows).forEach { (text, row) ->
+            fs.write(phone.media / requireNotNull(row.fileName)) { writeUtf8(text) }
+        }
+
+        phone.manager().rollBack()
+
+        assertEquals(listOf("normal", "normal", "pending", "pending", "missing"), phone.db.mediaDao().forEntry("before").map { it.status })
     }
 
     @Test
@@ -336,6 +358,36 @@ class RollbackEdgeTest {
         assertEquals(setOf("before"), phone.ids())
     }
 
+    /** 설정 사본이 없어도 일기는 되돌림 */
+    @Test
+    fun a_lost_settings_copy_does_not_stop_the_rollback() = runTest {
+        replaced("new")
+        fs.delete(copyFolder() / "settings.json")
+
+        assertTrue(phone.manager().rollBack())
+
+        assertEquals(setOf("before"), phone.ids())
+        assertNull(phone.store.current().rollbackUntil)
+    }
+
+    /** 바꾼 뒤 합치면서 둘 다 남긴 일기는 되돌려도 표시가 남아 확인할 수 있음 */
+    @Test
+    fun a_pair_kept_after_the_replace_is_still_marked_after_the_rollback() = runTest {
+        replaced("before")
+        phone.write("theirs", updated = 21)
+        phone.db.backupDao().mark(
+            listOf(
+                MergeMarkEntity("before", "kept_both", "theirs", "file", 1),
+                MergeMarkEntity("theirs", "kept_both", "before", "file", 1)
+            )
+        )
+
+        assertTrue(phone.manager().rollBack())
+
+        assertEquals(setOf("before", "theirs"), phone.ids())
+        assertEquals(setOf("before", "theirs"), phone.db.backupDao().markedIds().toSet())
+    }
+
     /** 일기를 되돌린 뒤 설정 쓰기가 실패해도 되돌리기는 성공. 복원과 같은 규칙(설정은 곁일) */
     @Test
     fun a_settings_failure_after_the_diaries_is_still_a_rollback() = runTest {
@@ -429,5 +481,57 @@ class RollbackEdgeTest {
 
         assertEquals(setOf("before", "late"), phone.ids())
         assertNull(phone.manager().info.first())
+    }
+
+    @Test
+    fun rollback_keeps_both_versions_without_a_sync_base() = runTest {
+        phone.write("same", updated = 10, body = "바꾸기 전")
+        phone.manager().replace(listOf(MergeEntry(TestPhone.entry("same", updated = 7, body = "백업"), emptyList())), "drive")
+        phone.db.entryDao().update(TestPhone.entry("same", updated = 11, body = "바꾼 뒤"))
+
+        assertTrue(phone.manager().rollBack())
+
+        assertEquals(setOf("바꾸기 전", "바꾼 뒤"), phone.entries().map { it.plainText }.toSet())
+    }
+
+    @Test
+    fun backing_up_after_an_edit_with_the_clock_set_back_keeps_the_edit_on_rollback() = runTest {
+        phone.write("same", updated = 10, body = "바꾸기 전")
+        phone.db.backupDao().setBase(listOf(org.sjhstudio.diary.core.database.SyncBaseEntity("same", 10)))
+        phone.manager().replace(listOf(MergeEntry(TestPhone.entry("same", updated = 7, body = "백업"), emptyList())), "drive")
+        phone.db.entryDao().update(TestPhone.entry("same", updated = 9, body = "바꾼 뒤"))
+        phone.db.backupDao().setBase(listOf(org.sjhstudio.diary.core.database.SyncBaseEntity("same", 9)))
+
+        assertTrue(phone.manager().rollBack())
+
+        assertEquals(setOf("바꾸기 전", "바꾼 뒤"), phone.entries().map { it.plainText }.toSet())
+    }
+
+    @Test
+    fun unchanged_entries_from_a_clock_ahead_do_not_survive_rollback() = runTest {
+        phone.write("before")
+        val ahead = phone.clock.now().toEpochMilliseconds() + 1
+        phone.manager().replace(listOf(MergeEntry(TestPhone.entry("future", updated = ahead), emptyList())), "drive")
+        assertEquals(0, phone.manager().info.first()?.entriesAfter)
+
+        assertTrue(phone.manager().rollBack())
+
+        assertEquals(setOf("before"), phone.ids())
+    }
+
+    @Test
+    fun an_older_copy_with_only_inserted_ids_keeps_all_uncertain_entries() = runTest {
+        replaced("untouched", "edited")
+        fs.delete(copyFolder() / "versions.json")
+        fs.write(copyFolder() / "inserted.json") { writeUtf8("""["untouched","edited"]""") }
+        val later = phone.clock.now().toEpochMilliseconds() + 1
+        phone.db.entryDao().update(TestPhone.entry("edited", updated = later, body = "고침"))
+        phone.db.backupDao().setBase(listOf(org.sjhstudio.diary.core.database.SyncBaseEntity("edited", later)))
+
+        // 모두 남기지만 "바꾼 뒤에 쓴 일기"로는 뒤에 고친 것만 셈
+        assertEquals(1, phone.manager().info.first()?.entriesAfter)
+        assertTrue(phone.manager().rollBack())
+
+        assertEquals(setOf("before", "untouched", "edited"), phone.ids())
     }
 }

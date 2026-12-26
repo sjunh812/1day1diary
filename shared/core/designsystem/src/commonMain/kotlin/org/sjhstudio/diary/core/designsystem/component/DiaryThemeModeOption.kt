@@ -32,8 +32,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
@@ -64,7 +64,7 @@ fun DiaryThemeModeOption(
     Column(
         modifier
             .selectable(selected, role = Role.RadioButton, interactionSource = interaction, indication = null, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = name },
+            .clearAndSetSemantics { contentDescription = name },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         MiniHome(

@@ -9,6 +9,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
+import androidx.work.ListenableWorker
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
@@ -20,6 +21,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -38,10 +40,10 @@ import org.sjhstudio.diary.core.platform.BackupAlertPoster
 import org.sjhstudio.diary.core.platform.BackupNotifier
 import org.sjhstudio.diary.core.platform.BackupProgressNotifications
 import org.sjhstudio.diary.core.platform.BackupScheduler
-import org.sjhstudio.diary.core.platform.NetworkState
 import org.sjhstudio.diary.core.platform.appIsVisible
 import org.sjhstudio.diary.feature.backup.backupChannelName
 import org.sjhstudio.diary.feature.backup.backupDoneText
+import org.sjhstudio.diary.feature.backup.backupProgressChannelName
 import org.sjhstudio.diary.feature.backup.backupProgressText
 import org.sjhstudio.diary.feature.backup.backupProgressTitle
 import org.sjhstudio.diary.feature.backup.backupStoppedText
@@ -51,29 +53,18 @@ import org.sjhstudio.diary.feature.backup.restoreProgressTitle
 
 /**
  * 시스템이 때를 골라 돌리는 백업
- * 네트워크가 있을 때만 돌고, 잠깐 실패면 시스템이 다시 부름
+ * 네트워크가 있을 때만 돌고, 잠깐 실패하거나 다른 일과 겹치면 시스템이 다시 부름
  */
 class BackupWorker(context: Context, params: WorkerParameters) :
     CoroutineWorker(context, params),
     KoinComponent {
-    override suspend fun doWork(): Result = when (val outcome = get<BackupController>().runAutomatic()) {
-        is BackupOutcome.Failed -> if (outcome.kind == BackupFailure.OFFLINE ||
-            outcome.kind == BackupFailure.DRIVE_ERROR
-        ) {
-            Result.retry()
-        } else {
-            Result.success()
-        }
+    override suspend fun doWork(): Result = get<BackupController>().runAutomatic().asWorkResult()
+}
 
-        is BackupOutcome.Done -> {
-            // 글은 올렸고 사진은 요금 없는 연결에서 이어 감
-            // 그 연결에서 남은 것은 공간 때문이라 다시 걸지 않음
-            if (outcome.photosLeft > 0 && !get<NetworkState>().isUnmetered) get<BackupScheduler>().scheduleWifiPhotos()
-            Result.success()
-        }
-
-        else -> Result.success()
-    }
+/** 복원과 겹쳐 돌지 못한 것을 끝났다고 하면 Wi-Fi를 기다리던 예약이 사라짐 */
+internal fun BackupOutcome.asWorkResult(): ListenableWorker.Result {
+    val again = this == BackupOutcome.Busy || (this is BackupOutcome.Failed && kind in RESUMABLE)
+    return if (again) ListenableWorker.Result.retry() else ListenableWorker.Result.success()
 }
 
 /**
@@ -96,37 +87,33 @@ class BackupNowWorker(context: Context, params: WorkerParameters) :
             // 시스템이 포그라운드 전환을 막으면 앱이 살아 있는 동안만 실행
             // 백업은 이어서 할 수 있음
         }
-        return coroutineScope {
-            val updates =
-                launch {
-                    runner.progress.filterNotNull().distinctUntilChangedBy { it.photosDone to it.step }.collect {
-                        notifications.update(backupProgressTitle(), backupProgressText(it), it.photosDone, it.photosTotal)
-                    }
-                }
-            val cellular = inputData.getBoolean(KEY_CELLULAR, false)
-            var outcome = runner.run(cellular)
-            // 연결 직후처럼 자동 백업이 먼저 돌면 끝날 때까지 알림으로 지키고, 남은 것이 있으면 이어 감
-            if (outcome == BackupOutcome.Busy) {
-                // 앞선 작업이 막 시작해 아직 진행이 없을 수 있음
-                // 잠깐 기다려 보고, 복원 중이라 진행이 없으면 그냥 끝냄
-                val started = withTimeoutOrNull(START_WAIT_MILLIS) { runner.progress.first { it != null } }
-                if (started != null) {
-                    runner.progress.first { it == null }
-                    outcome = runner.run(cellular)
-                }
-            }
-            updates.cancel()
-            notifications.clear()
-            // 올린 사진은 남아 있으니 네트워크가 돌아오면 시스템이 이어서 돌림
-            val again = outcome as? BackupOutcome.Failed
-            if (again != null && again.kind in RESUMABLE && runAttemptCount < MAX_RESUMES) {
-                Result.retry()
-            } else {
-                get<BackupController>().nowFinished(outcome)
-                tellIfAway(outcome)
-                Result.success()
-            }
-        }
+        val outcome =
+            notifications.during(
+                runner.progress.filterNotNull().distinctUntilChangedBy { it.photosDone to it.step },
+                { update(backupProgressTitle(), backupProgressText(it), it.photosDone, it.photosTotal) }
+            ) { runner.runAfterOther(inputData.getBoolean(KEY_CELLULAR, false)) }
+        // 올린 사진은 남아 있으니 네트워크가 돌아오면 시스템이 이어서 돌림
+        val again = outcome as? BackupOutcome.Failed
+        if (again != null && again.kind in RESUMABLE && runAttemptCount < MAX_RESUMES) return Result.retry()
+        get<BackupController>().nowFinished(outcome)
+        tellIfAway(outcome)
+        return Result.success()
+    }
+
+    /** 연결 직후처럼 자동 백업이 먼저 돌면 끝날 때까지 알림으로 지키고, 남은 것이 있으면 이어 감 */
+    private suspend fun BackupRunner.runAfterOther(cellular: Boolean): BackupOutcome {
+        val outcome = run(cellular)
+        return if (outcome == BackupOutcome.Busy && waitForOther()) run(cellular) else outcome
+    }
+
+    /**
+     * 먼저 돌던 백업이 끝날 때까지 기다림
+     * 막 시작해 아직 진행이 없을 수 있어 잠깐 기다려 보고, 복원 중이라 진행이 없으면 false
+     */
+    private suspend fun BackupRunner.waitForOther(): Boolean {
+        withTimeoutOrNull(START_WAIT_MILLIS) { progress.first { it != null } } ?: return false
+        progress.first { it == null }
+        return true
     }
 
     /**
@@ -140,7 +127,13 @@ class BackupNowWorker(context: Context, params: WorkerParameters) :
                 // 짐작하지 않고 이번 백업이 기록한 부족 공간과 Wi-Fi 기다림으로 까닭 구분
                 is BackupOutcome.Done -> {
                     val prefs = get<BackupStore>().current()
-                    backupDoneText(outcome.photosLeft, driveFull = prefs.bytesShort > 0, waitingForWifi = prefs.photosWaitingForWifi)
+                    backupDoneText(
+                        outcome.photosLeft,
+                        prefs.bytesShort > 0,
+                        prefs.photosWaitingForWifi,
+                        prefs.autoEnabled,
+                        outcome.photosWithoutRoom
+                    )
                 }
 
                 is BackupOutcome.Failed -> backupStoppedText(outcome.kind)
@@ -151,7 +144,7 @@ class BackupNowWorker(context: Context, params: WorkerParameters) :
     }
 
     private suspend fun foreground(progress: BackupProgress?): ForegroundInfo {
-        notifications.createChannel(backupChannelName())
+        notifications.createChannel(backupProgressChannelName())
         val notification = notifications.build(backupProgressTitle(), progress?.let { backupProgressText(it) }, 0, 0)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(BackupProgressNotifications.ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
@@ -183,34 +176,24 @@ class RestorePhotosWorker(context: Context, params: WorkerParameters) :
             // 시스템이 포그라운드 전환을 막으면 앱이 살아 있는 동안만 받음
             // 남은 사진은 다음에 앱을 열 때 이어 받음
         }
-        return coroutineScope {
-            val updates =
-                launch {
-                    restore.photoProgress.filterNotNull().collect {
-                        notifications.update(restoreProgressTitle(), restoreProgressText(it.done, it.total), it.done, it.total)
-                    }
-                }
-            val again = restore.resumePhotos()
-            restore.photoProgress.first { it == null }
-            updates.cancel()
-            notifications.clear()
-            if (waited && again && runAttemptCount < MAX_RESUMES) {
-                // 조건을 건 작업이라 네트워크가 돌아오면 시스템이 다시 부름
-                Result.retry()
-            } else {
-                // 기다리다 깨어난 작업은 이번에 받은 결과만 알림
-                val finished = restore.lastPhotoRun?.takeUnless { waited && it === earlier }
-                if (finished != null && !appIsVisible()) {
-                    val text = restoreDoneText(finished)
-                    BackupAlertPoster(applicationContext, backupChannelName()).show(text.first, text.second)
-                }
-                Result.success()
-            }
+        val again =
+            notifications.during(
+                restore.photoProgress.filterNotNull(),
+                { update(restoreProgressTitle(), restoreProgressText(it.done, it.total), it.done, it.total) }
+            ) { restore.resumePhotos().also { restore.photoProgress.first { it == null } } }
+        // 조건을 건 작업이라 네트워크가 돌아오면 시스템이 다시 부름
+        if (waited && again && runAttemptCount < MAX_RESUMES) return Result.retry()
+        // 기다리다 깨어난 작업은 이번에 받은 결과만 알림
+        val finished = restore.lastPhotoRun?.takeUnless { waited && it === earlier }
+        if (finished != null && !appIsVisible()) {
+            val text = restoreDoneText(finished)
+            BackupAlertPoster(applicationContext, backupChannelName()).show(text.first, text.second)
         }
+        return Result.success()
     }
 
     private suspend fun foreground(): ForegroundInfo {
-        notifications.createChannel(backupChannelName())
+        notifications.createChannel(backupProgressChannelName())
         val notification = notifications.build(restoreProgressTitle(), null, 0, 0)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(BackupProgressNotifications.ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
@@ -218,6 +201,23 @@ class RestorePhotosWorker(context: Context, params: WorkerParameters) :
             ForegroundInfo(BackupProgressNotifications.ID, notification)
         }
     }
+}
+
+/**
+ * [work]가 도는 동안 [progress]를 진행 알림으로 보임
+ * 연결을 끊어 작업을 거둬도 알림이 남지 않게, 늦게 올라온 진행까지 끝난 뒤 지움
+ */
+private suspend fun <P, T> BackupProgressNotifications.during(
+    progress: Flow<P>,
+    show: suspend BackupProgressNotifications.(P) -> Unit,
+    work: suspend () -> T
+): T = try {
+    coroutineScope {
+        val updates = launch { progress.collect { show(it) } }
+        work().also { updates.cancel() }
+    }
+} finally {
+    clear()
 }
 
 /**
@@ -299,6 +299,10 @@ class AndroidBackupScheduler(private val context: Context) : BackupScheduler {
                 .build()
         manager.enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, work)
         return true
+    }
+
+    override fun cancelNow() {
+        manager.cancelUniqueWork(NOW)
     }
 
     override fun scheduleWifiPhotos() {

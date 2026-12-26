@@ -4,6 +4,8 @@ import org.sjhstudio.diary.core.database.EntryDao
 import org.sjhstudio.diary.core.database.EntryTextRow
 import org.sjhstudio.diary.core.model.PreviewLength
 import org.sjhstudio.diary.core.model.richtext.PreviewText
+import org.sjhstudio.diary.core.model.takeWhole
+import org.sjhstudio.diary.core.model.wholeIndex
 
 // 목록 미리보기 글 읽기와 찾기 미리보기
 
@@ -23,9 +25,6 @@ private const val PREVIEW_LEAD = 12
 /** 미리보기를 만들 때 다듬는 앞부분 길이. 3줄·5줄은 목록 쿼리와 같고 전체는 끝까지 */
 internal fun previewInputChars(length: PreviewLength): Int =
     if (length == PreviewLength.FULL) PreviewText.UNLIMITED else EntryDao.LIST_TEXT_CHARS
-
-/** 이모지를 반으로 자르지 않는 앞부분 */
-internal fun String.safePrefix(count: Int): String = if (length <= count) this else safeTake(count)
 
 /** 서식 보기에서 읽는 본문 HTML 길이 */
 internal fun previewHtmlChars(length: PreviewLength): Int = when (length) {
@@ -58,21 +57,11 @@ internal fun preview(source: String, query: String): String {
     val found = if (query.isEmpty()) -1 else source.indexOf(query, ignoreCase = true)
     // 긴 일기 전체를 다듬지 않게 보일 곳 근처만 잘라 냄
     // 1만 편 찾기에서 이 비용이 가장 컸음
-    val from = source.charStart((found - PREVIEW_LEAD - SLICE_MARGIN).coerceAtLeast(0))
-    val slice = source.substring(from, source.charStart((from + EntryDao.LIST_TEXT_CHARS).coerceAtMost(source.length)))
+    val from = source.wholeIndex((found - PREVIEW_LEAD - SLICE_MARGIN).coerceAtLeast(0))
+    val slice = source.substring(from, source.wholeIndex((from + EntryDao.LIST_TEXT_CHARS).coerceAtMost(source.length)))
     // 찾은 글자가 첫 줄 가까이 오게 줄바꿈을 한 칸으로 줄임
     val text = slice.replace(WHITESPACE, " ").trim()
     val at = if (query.isEmpty()) -1 else text.indexOf(query, ignoreCase = true)
-    if (from == 0 && at < PREVIEW_CHARS - query.length - PREVIEW_LEAD && at <= 60) return text.safeTake(PREVIEW_CHARS)
-    return "…" + text.substring(text.charStart((at - PREVIEW_LEAD).coerceAtLeast(0))).safeTake(PREVIEW_CHARS)
+    if (from == 0 && at < PREVIEW_CHARS - query.length - PREVIEW_LEAD && at <= 60) return text.takeWhole(PREVIEW_CHARS)
+    return "…" + text.substring(text.wholeIndex((at - PREVIEW_LEAD).coerceAtLeast(0))).takeWhole(PREVIEW_CHARS)
 }
-
-/** 이모지를 반으로 자르지 않음 */
-private fun String.safeTake(count: Int): String {
-    if (length <= count) return this
-    return take(charStart(count))
-}
-
-/** 이모지 한가운데면 그 글자 앞으로 */
-private fun String.charStart(index: Int): Int =
-    if (index in 1 until length && this[index].isLowSurrogate() && this[index - 1].isHighSurrogate()) index - 1 else index

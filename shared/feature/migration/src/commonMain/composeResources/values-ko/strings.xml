@@ -46,12 +46,13 @@
     <string name="migration_failed_body_mismatch">옮긴 일기를 확인하다가 문제가 생겼어요. 원래 기록은 그대로 있어요.</string>
     <string name="migration_failed_body_snapshot">원래 기록을 복사하지 못해서 옮기기를 멈췄어요. 원래 기록은 그대로 있어요.</string>
     <string name="migration_failed_body_read">예전 앱 파일을 읽지 못해서 옮기기를 멈췄어요. 원래 기록은 그대로 있어요.</string>
-    <string name="migration_failed_body_write">새 앱에 기록을 쓰지 못해서 옮기기를 멈췄어요. 원래 기록은 그대로 있어요.</string>
+    <string name="migration_failed_body_write">새 앱에 일기를 저장하지 못해서 옮기기를 멈췄어요. 원래 기록은 그대로 있어요.</string>
     <string name="migration_failed_body_unknown">옮기는 중에 문제가 생겨서 멈췄어요. 원래 기록은 그대로 있어요.</string>
     <string name="migration_view_legacy">예전 일기 보기</string>
     <string name="migration_retry">다시 시도</string>
     <string name="migration_no_space_title">기기 저장 공간이 부족해요</string>
     <string name="migration_no_space_body">기록을 옮기려면 기기에 %1$s가 더 필요해요. 사진이나 쓰지 않는 앱을 정리한 뒤 다시 확인해 주세요. 원래 기록은 그대로 있어요.</string>
+    <string name="migration_no_space_notice">예전 일기를 옮기려면 기기에 %1$s가 더 필요해요. 공간을 비운 뒤 앱을 다시 열면 이어서 옮겨요.</string>
     <string name="migration_check_again">다시 확인</string>
 
     <!-- 관문을 지난 뒤 한 번 알림 -->
@@ -70,8 +71,11 @@
     <!-- 원본 내보내기, 문의하기 -->
     <string name="migration_export_file_name">1일1일기-원본-%1$s.zip</string>
     <string name="migration_export_done">원본을 저장했어요</string>
+    <string name="migration_export_done_partly">원본을 저장했어요. 읽을 수 없는 파일은 넣지 않았어요.</string>
     <string name="migration_export_failed">원본을 저장하지 못했어요. 저장할 곳을 다시 골라주세요.</string>
     <string name="migration_export_failed_left">원본을 저장하지 못했어요. 저장한 곳에 남은 파일은 삭제해 주세요.</string>
+    <string name="migration_export_no_room">저장할 곳에 공간이 부족해요. 공간을 비우거나 다른 곳에 저장해 주세요.</string>
+    <string name="migration_export_occupied">이미 있는 파일이라 덮어쓰지 않았어요. 다른 이름으로 저장해 주세요.</string>
     <string name="migration_mail_missing">메일 앱을 찾지 못했어요. %1$s 주소로 보내주세요.</string>
     <string name="migration_mail_subject">[1일 1일기] 기록 이전 문의</string>
     <string name="migration_mail_body">아래 내용은 문제를 해결할 때만 써요. 일기 내용은 담지 않았어요.\n\n앱 버전: %1$s\n기기: %2$s\n멈춘 단계: %3$s\n문제 종류: %4$s\n시도 횟수: %5$s\n일기 수: %6$s\n사진 수: %7$s\n읽지 못한 일기 수: %8$s\n\n궁금한 점이나 겪은 일을 적어주세요.\n</string>

@@ -8,11 +8,16 @@ import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.BodyTextSize
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.model.LockSettings
+import org.sjhstudio.diary.core.model.MoodLook
+import org.sjhstudio.diary.core.model.MoodTheme
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.model.RelockAfter
+import org.sjhstudio.diary.core.platform.NotificationChannels
 import org.sjhstudio.diary.core.ui.BodyLook
 import org.sjhstudio.diary.feature.settings.FontSettingsScreen
 import org.sjhstudio.diary.feature.settings.FontUiState
+import org.sjhstudio.diary.feature.settings.MoodThemePreviewSheet
+import org.sjhstudio.diary.feature.settings.ReminderRow
 import org.sjhstudio.diary.feature.settings.ReminderSettingsScreen
 import org.sjhstudio.diary.feature.settings.ReminderUiState
 import org.sjhstudio.diary.feature.settings.SettingsPane
@@ -28,7 +33,8 @@ private val sample =
         settings = AppSettings(font = DiaryFont.NANUM_CHEER, bodyTextSize = BodyTextSize.LARGE, reminderEnabled = true),
         lock = LockSettings(enabled = true, pinMac = "bWFj", pinSalt = "c2FsdA==", relockAfter = RelockAfter.ONE_MINUTE),
         showsMigrationReport = true,
-        plan = Plan.FREE
+        plan = Plan.FREE,
+        reminder = ReminderRow.WRITING
     )
 
 @Composable
@@ -83,15 +89,23 @@ private fun Reminder(dark: Boolean, state: ReminderUiState) = DiaryTheme(darkThe
 
 @Preview(name = "R1 매일 알림 · 라이트", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun ReminderLight() = Reminder(dark = false, ReminderUiState(enabled = true, notificationsAllowed = true, loaded = true))
+private fun ReminderLight() =
+    Reminder(dark = false, ReminderUiState(enabled = true, allowed = NotificationChannels(app = true), loaded = true))
 
 @Preview(name = "R1 매일 알림 · 다크", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun ReminderDark() = Reminder(dark = true, ReminderUiState(enabled = true, notificationsAllowed = true, loaded = true))
+private fun ReminderDark() =
+    Reminder(dark = true, ReminderUiState(enabled = true, allowed = NotificationChannels(app = true), loaded = true))
 
 @Preview(name = "R1 매일 알림 · 허용 필요", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun ReminderNeedsPermission() = Reminder(dark = false, ReminderUiState(enabled = true, notificationsAllowed = false, loaded = true))
+private fun ReminderNeedsPermission() =
+    Reminder(dark = false, ReminderUiState(enabled = true, allowed = NotificationChannels(app = false), loaded = true))
+
+@Preview(name = "R1 매일 알림 · 연속 알림만 막힘", locale = "ko", widthDp = 390, heightDp = 844)
+@Composable
+private fun ReminderStreakBlocked() =
+    Reminder(dark = false, ReminderUiState(enabled = true, allowed = NotificationChannels(app = true, streak = false), loaded = true))
 
 @Preview(name = "R1 매일 알림 · 끔", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
@@ -99,8 +113,10 @@ private fun ReminderOff() = Reminder(dark = false, ReminderUiState(enabled = fal
 
 @Preview(name = "R1 매일 알림 · 연속 알림만 켬", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
-private fun ReminderStreakOnly() =
-    Reminder(dark = false, ReminderUiState(enabled = false, streakEnabled = true, notificationsAllowed = true, loaded = true))
+private fun ReminderStreakOnly() = Reminder(
+    dark = false,
+    ReminderUiState(enabled = false, streakEnabled = true, allowed = NotificationChannels(app = true), loaded = true)
+)
 
 private val fontSample = FontUiState(settings = AppSettings(font = DiaryFont.NANUM_CHEER))
 
@@ -118,3 +134,33 @@ private fun FontDark() = Font(dark = true, fontSample)
 @Preview(name = "G1 글꼴 · 받는 중", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
 private fun FontDownloading() = Font(dark = false, fontSample.copy(downloading = mapOf(DiaryFont.SEJONG_GEULGGOT to 0.42f)))
+
+@Preview(name = "G5 기분 테마 · 넓은 화면", locale = "ko", widthDp = 1024, heightDp = 720)
+@Composable
+private fun MoodWidePreview() = DiaryTheme(darkTheme = false) {
+    MoodThemePreviewSheet(MoodTheme.CLAY, MoodLook(), true, {}, {}, {})
+}
+
+@Preview(name = "G5 기분 테마 · 권한 확인 중", locale = "ko", widthDp = 390, heightDp = 844)
+@Composable
+private fun MoodPendingPreview() = DiaryTheme(darkTheme = false) {
+    MoodThemePreviewSheet(MoodTheme.CLAY, MoodLook(), null, {}, {}, {})
+}
+
+@Preview(locale = "ko")
+@Composable
+private fun MoodApplyPreview() = DiaryTheme(darkTheme = false) {
+    MoodThemePreviewSheet(MoodTheme.SHAPE, MoodLook(), false, {}, {}, {})
+}
+
+@Preview(locale = "ko")
+@Composable
+private fun MoodCurrentPreview() = DiaryTheme(darkTheme = false) {
+    MoodThemePreviewSheet(MoodTheme.BASIC, MoodLook(), false, {}, {}, {})
+}
+
+@Preview(locale = "ko")
+@Composable
+private fun MoodLockedPreview() = DiaryTheme(darkTheme = true) {
+    MoodThemePreviewSheet(MoodTheme.CLAY, MoodLook(), false, {}, {}, {})
+}

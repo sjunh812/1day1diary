@@ -2,6 +2,7 @@ package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,7 +25,7 @@ class DismissBehindKeyboardTest {
         var open by mutableStateOf(false)
         setContent {
             DiaryTheme(darkTheme = false) {
-                BasicTextField(value = "글", onValueChange = {}, modifier = Modifier.testTag("field"))
+                BasicTextField(state = rememberTextFieldState("글"), modifier = Modifier.testTag("field"))
                 if (open) DiaryDialog(title = "제목", confirmLabel = "확인", onConfirm = { open = false }, onDismiss = { open = false })
             }
         }
@@ -45,7 +46,7 @@ class DismissBehindKeyboardTest {
         var open by mutableStateOf(false)
         setContent {
             DiaryTheme(darkTheme = false) {
-                BasicTextField(value = "글", onValueChange = {}, modifier = Modifier.testTag("field"))
+                BasicTextField(state = rememberTextFieldState("글"), modifier = Modifier.testTag("field"))
                 if (open) DiaryBottomSheet(onDismiss = { open = false }) { BasicText("시트") }
             }
         }

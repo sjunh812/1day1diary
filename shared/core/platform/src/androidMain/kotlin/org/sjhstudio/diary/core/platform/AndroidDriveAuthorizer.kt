@@ -31,6 +31,22 @@ fun interface DriveConsentLauncher {
     suspend fun launch(intent: PendingIntent): Intent?
 }
 
+/** 동의 창을 띄울 화면과 그 결과. 화면이 다시 만들어져도 기다리는 쪽을 찾게 앱과 함께 삶 */
+class DriveConsentWindow {
+    internal var launcher: DriveConsentLauncher? = null
+        private set
+    val result = AwaitedResult<Intent>()
+
+    fun attach(launcher: DriveConsentLauncher) {
+        this.launcher = launcher
+    }
+
+    /** 새 화면이 뜬 뒤에 앞 화면이 늦게 닫힐 수 있어 자기가 건 것만 뗌 */
+    fun detach(launcher: DriveConsentLauncher) {
+        if (this.launcher === launcher) this.launcher = null
+    }
+}
+
 /**
  * `AuthorizationClient`로 `drive.file`만 받음
  * 토큰은 기기에 두지 않고 1시간짜리를 그때그때 받음
@@ -44,17 +60,14 @@ class AndroidDriveAuthorizer(context: Context, private val errors: ErrorReporter
     private val prefs by lazy { this.context.getSharedPreferences("drive_auth", Context.MODE_PRIVATE) }
     private val tokens = DriveTokenCache(fetch = ::fetchToken)
 
-    var consent: DriveConsentLauncher? = null
-
-    /** 동의 창의 결과. 화면이 다시 만들어져도 기다리는 쪽을 찾게 여기 둠 */
-    val consentResult = AwaitedResult<Intent>()
+    val consent = DriveConsentWindow()
 
     override suspend fun connect(hint: String?): ConnectResult = try {
         tokens.clear()
         val first = client.authorize(request(hint)).await()
         val result =
             if (first.hasResolution()) {
-                val launcher = consent ?: return ConnectResult.Failed(BackupFailure.UNKNOWN)
+                val launcher = consent.launcher ?: return ConnectResult.Failed(BackupFailure.UNKNOWN)
                 val data = launcher.launch(requireNotNull(first.pendingIntent)) ?: return ConnectResult.Cancelled
                 client.getAuthorizationResultFromIntent(data)
             } else {

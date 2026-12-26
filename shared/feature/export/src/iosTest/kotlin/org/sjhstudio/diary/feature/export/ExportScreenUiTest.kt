@@ -1,27 +1,46 @@
 package org.sjhstudio.diary.feature.export
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
+import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.export.ExportFormat
 import org.sjhstudio.diary.core.export.ExportPlace
 import org.sjhstudio.diary.core.export.ExportProgress
 import org.sjhstudio.diary.core.export.ExportRange
+import org.sjhstudio.diary.core.ui.loadFailedRetryLabel
 import org.sjhstudio.diary.feature.export.resources.Res
 import org.sjhstudio.diary.feature.export.resources.export_action
 import org.sjhstudio.diary.feature.export.resources.export_action_one
@@ -33,6 +52,7 @@ import org.sjhstudio.diary.feature.export.resources.export_font_confirm_make
 import org.sjhstudio.diary.feature.export.resources.export_font_confirm_title
 import org.sjhstudio.diary.feature.export.resources.export_font_left_out
 import org.sjhstudio.diary.feature.export.resources.export_last_month
+import org.sjhstudio.diary.feature.export.resources.export_period
 import org.sjhstudio.diary.feature.export.resources.export_plus
 import org.sjhstudio.diary.feature.export.resources.export_progress_value
 import org.sjhstudio.diary.feature.export.resources.export_save
@@ -50,6 +70,8 @@ class ExportScreenUiTest {
         choice: ExportChoice = ExportChoice(LocalDate(2026, 11, 30)),
         plus: Boolean? = false,
         fontLeftOut: Boolean = false,
+        loadFailed: Boolean = false,
+        onRetry: () -> Unit = {},
         onFormat: (ExportFormat) -> Unit = {},
         onRange: (ExportRange) -> Unit = {},
         onDecorate: (Boolean) -> Unit = {},
@@ -68,6 +90,8 @@ class ExportScreenUiTest {
             cover = ExportCoverActions({}, {}, {}, {}, {}, {}),
             onExport = onExport,
             onBack = {},
+            loadFailed = loadFailed,
+            onRetry = onRetry,
             fontLeftOut = fontLeftOut
         )
     }
@@ -83,6 +107,40 @@ class ExportScreenUiTest {
 
         onNodeWithText(action).assertIsEnabled().performClick()
         assertEquals(1, exported)
+    }
+
+    /** 큰 글자에서 한쪽 설명만 두 줄이 되어도 나란한 두 칸의 높이가 같음 */
+    @Test
+    fun both_format_cards_keep_the_same_height_at_double_text_size() = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                Box(Modifier.size(360.dp, 3000.dp)) { Screen(12) }
+            }
+        }
+
+        val cards = onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+        val pdf = cards[0].getUnclippedBoundsInRoot()
+        val text = cards[1].getUnclippedBoundsInRoot()
+        assertEquals(pdf.top, text.top)
+        assertEquals(pdf.bottom, text.bottom)
+    }
+
+    /** "기간"에서 보이는 칩까지 8. 누르는 곳은 48 그대로 */
+    @Test
+    fun period_chips_sit_close_to_their_name() = runComposeUiTest {
+        var period = ""
+        var lastMonth = ""
+        setContent {
+            period = stringResource(Res.string.export_period)
+            lastMonth = stringResource(Res.string.export_last_month)
+            Box(Modifier.size(400.dp, 1200.dp)) { Screen(12) }
+        }
+
+        val chip = onNode(hasText(lastMonth) and hasClickAction()).getUnclippedBoundsInRoot()
+        val height = chip.bottom - chip.top
+        val gap = chip.top + (height - DiarySpacing.x8) / 2 - onNodeWithText(period).getUnclippedBoundsInRoot().bottom
+        assertTrue(abs((height - DiarySpacing.minTouchTarget).value) < 1f, "누르는 곳 $height")
+        assertTrue(abs((gap - DiarySpacing.x2).value) < 1f, "이름과 칩 사이 $gap")
     }
 
     /** 세기 전에는 0편으로 보이지 않게 편 수 없이 */
@@ -170,6 +228,22 @@ class ExportScreenUiTest {
 
         onNodeWithText(empty).assertExists()
         onNodeWithText(action).assertIsNotEnabled()
+    }
+
+    /** 일기를 읽지 못하면 까닭과 [다시 시도]를 보임 */
+    @Test
+    fun a_failed_read_offers_a_retry() = runComposeUiTest {
+        var retry = ""
+        var retried = 0
+        setContent {
+            retry = loadFailedRetryLabel()
+            Screen(null, loadFailed = true, onRetry = { retried++ })
+        }
+
+        // 떠 있는 아래 버튼에 가리지 않게 끝까지 내림
+        onNode(keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performTouchInput { swipeUp(startY = centerY) }
+        onNodeWithText(retry).performClick()
+        assertEquals(1, retried)
     }
 
     @Test
@@ -276,6 +350,23 @@ class ExportScreenUiTest {
         onNodeWithText(saved).assertIsNotEnabled()
         onNodeWithText(share).performClick()
         assertEquals(1, shares)
+    }
+
+    /** 두 칸 오른쪽에서는 첫 화면의 뒤로 단추를 숨기지만, 완료에서 고르기로 돌아가는 단추는 남김 */
+    @Test
+    fun done_goes_back_to_choosing_beside_the_list() = runComposeUiTest {
+        var backs = 0
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalTopBarBackHidden provides true) {
+                    val done = ExportStage.Done(ExportProgress.Done("/s/a.pdf", "a.pdf", ExportFormat.PDF, 3))
+                    ExportDoneScreen(done, busy = false, onSave = {}, onShare = {}, onBack = { backs++ })
+                }
+            }
+        }
+
+        onNode(keyIsDefined(SemanticsProperties.ContentDescription) and hasClickAction()).performClick()
+        assertEquals(1, backs)
     }
 
     @Test

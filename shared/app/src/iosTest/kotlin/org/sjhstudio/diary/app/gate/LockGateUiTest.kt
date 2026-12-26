@@ -25,6 +25,8 @@ import androidx.datastore.preferences.core.emptyPreferences
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -68,7 +70,7 @@ class LockGateUiTest {
             appCameBack = onForeground
         }
 
-    private fun start(biometric: Boolean = false) {
+    private fun start(biometric: Boolean = false, open: Boolean = true): Startup {
         runBlocking {
             repository.setPin(checkNotNull(Pin.of(PIN)))
             repository.setRelockAfter(RelockAfter.IMMEDIATELY)
@@ -86,7 +88,8 @@ class LockGateUiTest {
                 }
             )
         }
-        startup.start()
+        if (open) startup.open()
+        return startup
     }
 
     @AfterTest
@@ -99,7 +102,7 @@ class LockGateUiTest {
     fun content_is_hidden_while_locked_and_comes_back_as_it_was() = runComposeUiTest {
         start()
         setContent {
-            DiaryTheme(darkTheme = false) { LockGate(authenticator = FakeAuthenticator(BiometricStatus.Unavailable)) { Counter() } }
+            DiaryTheme(darkTheme = false) { LockGate({}, authenticator = FakeAuthenticator(BiometricStatus.Unavailable)) { Counter() } }
         }
 
         // 처음에는 잠겨 있고 안쪽 화면이 없음
@@ -126,6 +129,24 @@ class LockGateUiTest {
         onNodeWithTag(COUNTER).assertTextEquals("3")
     }
 
+    /** 바탕만 그리는 동안은 알리지 않아 Android 시작 화면이 빈 화면을 덮음 */
+    @Test
+    fun the_first_screen_is_reported_when_the_keypad_appears() = runComposeUiTest {
+        val startup = start(open = false)
+        var reported = false
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                LockGate({ reported = true }, authenticator = FakeAuthenticator(BiometricStatus.Unavailable)) { Counter() }
+            }
+        }
+        waitForIdle()
+        assertFalse(reported)
+
+        startup.open()
+        waitUntilKeypad()
+        assertTrue(reported)
+    }
+
     /**
      * 화면이 먼저 사라지고 앱이 뒤로 갔다는 알림이 나중에 와도 다시 잠김
      * Android 11까지는 맨 앞 화면에서 뒤로 가면 이렇게 끝나고, 프로세스는 살아 있음
@@ -136,7 +157,7 @@ class LockGateUiTest {
         var shown by mutableStateOf(true)
         setContent {
             DiaryTheme(darkTheme = false) {
-                if (shown) LockGate(authenticator = FakeAuthenticator(BiometricStatus.Unavailable)) { Counter() }
+                if (shown) LockGate({}, authenticator = FakeAuthenticator(BiometricStatus.Unavailable)) { Counter() }
             }
         }
         waitUntilKeypad()
@@ -157,7 +178,7 @@ class LockGateUiTest {
     fun canceling_biometrics_leaves_the_keypad() = runComposeUiTest {
         start(biometric = true)
         val authenticator = FakeAuthenticator(BiometricStatus.Available, biometricResult = AuthResult.Canceled)
-        setContent { DiaryTheme(darkTheme = false) { LockGate(authenticator = authenticator) { Counter() } } }
+        setContent { DiaryTheme(darkTheme = false) { LockGate({}, authenticator = authenticator) { Counter() } } }
 
         waitUntilKeypad()
         waitUntil(timeoutMillis = TIMEOUT) { authenticator.biometricAsked == 1 }
@@ -174,7 +195,7 @@ class LockGateUiTest {
     fun biometrics_ask_again_when_returning_locked() = runComposeUiTest {
         start(biometric = true)
         val authenticator = FakeAuthenticator(BiometricStatus.Available, biometricResult = AuthResult.Canceled)
-        setContent { DiaryTheme(darkTheme = false) { LockGate(authenticator = authenticator) { Counter() } } }
+        setContent { DiaryTheme(darkTheme = false) { LockGate({}, authenticator = authenticator) { Counter() } } }
         waitUntilKeypad()
         waitUntil(timeoutMillis = TIMEOUT) { authenticator.biometricAsked == 1 }
 
@@ -191,7 +212,7 @@ class LockGateUiTest {
     fun biometrics_open_without_the_pin() = runComposeUiTest {
         start(biometric = true)
         val authenticator = FakeAuthenticator(BiometricStatus.Available, biometricResult = AuthResult.Success)
-        setContent { DiaryTheme(darkTheme = false) { LockGate(authenticator = authenticator) { Counter() } } }
+        setContent { DiaryTheme(darkTheme = false) { LockGate({}, authenticator = authenticator) { Counter() } } }
 
         waitUntilExactlyOneExists(hasTestTag(COUNTER), TIMEOUT)
         assertEquals(1, authenticator.biometricAsked)

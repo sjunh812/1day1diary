@@ -5,6 +5,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -18,7 +19,10 @@ import okio.SYSTEM
 import org.sjhstudio.diary.core.data.photo.DefaultMediaRepository
 import org.sjhstudio.diary.core.database.DraftEntity
 import org.sjhstudio.diary.core.database.DraftMediaEntity
+import org.sjhstudio.diary.core.drive.DriveException
 import org.sjhstudio.diary.core.model.BackupEntryState
+import org.sjhstudio.diary.core.model.BackupFailure
+import org.sjhstudio.diary.core.model.BundleStep
 import org.sjhstudio.diary.core.testing.FakeDrive
 
 /** 앱을 열 때 도는 사진 정리는 파일을 영영 지우는 유일한 길. 복원과 겹쳐도 쓰는 사진은 지우지 않음(헌법 I) */
@@ -49,7 +53,7 @@ class PhotoCleanupWithRestoreTest {
         fs,
         media,
         root / "thumbs",
-        keepEverything = { store.current().rollbackUntil != null }
+        keepEverything = { store.current().keepsEveryPhoto }
     )
 
     /** 파일 시각보다 넉넉히 뒤. 하루 넘은 파일만 지우는 규칙에 걸리게 함 */
@@ -85,7 +89,8 @@ class PhotoCleanupWithRestoreTest {
         assertIs<BackupOutcome.Done>(phone.runner().run())
 
         other.restoreLatest()
-        runCatching { other.fetcher(CutDrive(drive, after = 1)).fetch() }
+        val stopped = assertFailsWith<DriveException> { other.fetcher(CutDrive(drive, after = 1)).fetch() }
+        assertEquals(BackupFailure.OFFLINE, stopped.kind)
         other.cleaner().cleanUnused(later())
         other.fetcher().fetch()
 
@@ -103,6 +108,25 @@ class PhotoCleanupWithRestoreTest {
         assertTrue(phone.has(hash))
 
         phone.db.entryDao().deleteAllTrashed()
+        phone.cleaner().cleanUnused(later())
+        assertFalse(phone.has(hash))
+    }
+
+    /** 백업에 담는 중에 일기를 지워도 담기로 한 사진이 사라지지 않음 */
+    @Test
+    fun photos_stay_while_a_backup_file_is_being_made() = runTest {
+        phone.write("e1")
+        val hash = phone.photo("e1", 0, "사진")
+        phone.db.entryDao().setDeletedAt("e1", 100, 100)
+        phone.db.entryDao().deleteAllTrashed()
+
+        for (step in BundleStep.entries) {
+            phone.store.update { it.copy(bundleStep = step) }
+            phone.cleaner().cleanUnused(later())
+            assertTrue(phone.has(hash), step.name)
+        }
+
+        phone.store.update { it.copy(bundleStep = null) }
         phone.cleaner().cleanUnused(later())
         assertFalse(phone.has(hash))
     }

@@ -21,7 +21,7 @@ class ChosenFontDownload(
     fun start() {
         scope.launch {
             installer.removeExcept(DiaryFont.entries.mapTo(HashSet()) { it.id })
-            // 기존 6종만 자동 복구한다. 신규 파일은 복원 후에도 사용자가 받기를 눌러야 한다.
+            // 기존 6종만 자동 복구. 새 파일은 복원 뒤에도 사용자가 받기를 눌러야 함
             combine(settings.settings, settings.fontPreferences.language) { app, language ->
                 language?.let(app::fontFor)?.takeIf { it in DiaryFont.forLanguage("en") }
             }.distinctUntilChanged().collectLatest { font ->

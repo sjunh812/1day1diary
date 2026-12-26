@@ -42,7 +42,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
@@ -51,7 +50,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -81,6 +79,7 @@ import org.sjhstudio.diary.core.designsystem.component.LocalTabBarSpace
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryCollapsingHeaderState
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.component.titleCollapse
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryCalendarSize
@@ -97,6 +96,7 @@ import org.sjhstudio.diary.core.ui.DiaryEntryLine
 import org.sjhstudio.diary.core.ui.DiaryFirstMonth
 import org.sjhstudio.diary.core.ui.DiaryMonthSheet
 import org.sjhstudio.diary.core.ui.DiaryTitleButton
+import org.sjhstudio.diary.core.ui.DiaryWeekdayRow
 import org.sjhstudio.diary.core.ui.EntryMenuAnchor
 import org.sjhstudio.diary.core.ui.EntryMenuContent
 import org.sjhstudio.diary.core.ui.EntryMenuEvents
@@ -111,6 +111,7 @@ import org.sjhstudio.diary.core.ui.moodColor
 import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberFileFontFamily
+import org.sjhstudio.diary.core.ui.rememberToday
 import org.sjhstudio.diary.feature.calendar.resources.Res
 import org.sjhstudio.diary.feature.calendar.resources.calendar_day_count
 import org.sjhstudio.diary.feature.calendar.resources.calendar_day_summary
@@ -134,6 +135,7 @@ fun CalendarRoute(
     onWriteOn: (LocalDate) -> Unit,
     onEdit: (String) -> Unit,
     onTrash: (String) -> Unit,
+    showText: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val viewModel = koinViewModel<CalendarViewModel>()
@@ -153,7 +155,7 @@ fun CalendarRoute(
     val today by viewModel.todayState.collectAsStateWithLifecycle()
     // 오늘이 아닌 날을 골랐거나 다른 달을 보면 오늘로 돌아가는 버튼
     val awayFromToday = selected != today || shown != today.yearMonth
-    LifecycleResumeEffect(viewModel) {
+    LifecycleResumeEffect(viewModel, rememberToday()) {
         if (viewModel.refreshToday()) {
             scope.launch {
                 val page = viewModel.thisMonth().pageIndex()
@@ -188,16 +190,16 @@ fun CalendarRoute(
             onMove = onMove
         )
     }
+    // 그날 일기를 읽는 동안은 비워 두고 날짜와 목록을 한 번에 바꿈. 움직임 없이
+    // 날짜만 먼저 나왔다가 목록이 붙으면 두 번 바뀌어 보임
+    val shownDay = day.takeIf { it.rows != null || it.failed } ?: PendingDay
     val dayPanel: @Composable () -> Unit = {
-        // 그날 일기를 읽는 동안은 비워 두고 날짜와 목록을 한 번에 바꿈. 움직임 없이
-        // 날짜만 먼저 나왔다가 목록이 붙으면 두 번 바뀌어 보임
-        val ready = day.takeIf { it.rows != null || it.failed } ?: PendingDay
-        ready.date?.let { date ->
+        shownDay.date?.let { date ->
             key(date) {
                 DayPanel(
                     date = date,
-                    rows = ready.rows,
-                    failed = ready.failed,
+                    rows = shownDay.rows,
+                    failed = shownDay.failed,
                     onRetry = viewModel::retry,
                     dates = dates,
                     previewStyle = diaryPreviewTextStyle(look.font, look.size) { family },
@@ -209,7 +211,6 @@ fun CalendarRoute(
             }
         }
     }
-    val canvas = Modifier.fillMaxSize().background(DiaryTheme.colors.canvas).statusBarsPadding()
     val scroll = rememberScrollState()
     val header = rememberDiaryCollapsingHeaderState()
     OnTabReselected {
@@ -220,20 +221,24 @@ fun CalendarRoute(
         }
     }
     if (twoPane) {
-        Row(modifier.then(canvas)) {
+        // 가운데 선은 홈·설정 두 칸처럼 화면 맨 위부터 그어, 상태 바 여백은 칸마다 둠
+        Row(modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {
             // 창이 넓어지면 왼쪽 칸만 늘고 달력은 그 칸 가운데. 왼쪽으로 치우치지 않게
             Column(
-                Modifier.weight(1f).fillMaxHeight().verticalScroll(scroll),
+                Modifier.weight(1f).fillMaxHeight().statusBarsPadding().verticalScroll(scroll),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Column(Modifier.widthIn(max = DiaryCalendarSize.pane).fillMaxWidth()) { calendar() }
             }
             Box(Modifier.width(DiarySpacing.hairline).fillMaxHeight().background(DiaryTheme.colors.line))
+            // 다른 날을 고르면 그날 첫 줄부터 보임
+            val dayScroll = key(shownDay.date) { rememberScrollState() }
             Column(
                 Modifier
                     .width(DiaryWriteSize.sidePanel)
                     .fillMaxHeight()
-                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .verticalScroll(dayScroll)
                     .padding(top = DiarySpacing.x6)
             ) {
                 dayPanel()
@@ -245,9 +250,9 @@ fun CalendarRoute(
             contentMaxWidth = DiaryCalendarSize.pane,
             topBar = {
                 // 큰 달 제목이 바 밑으로 스크롤된 만큼 바에 작은 제목이 나타남(`docs/design.md` 탭 상단 바)
-                // 오늘·달 넘기기 단추는 늘 바 오른쪽. 작은 제목은 남는 폭만 써 단추와 겹치지 않음
+                // 오늘·달 넘기기 단추는 늘 바 오른쪽. 작은 제목은 짧은 달 이름으로 남는 폭에 맞춤
                 DiaryTabTopBar(
-                    title = dates.yearMonth(shown.onDay(1)),
+                    title = dates.yearMonthCompact(shown.onDay(1)),
                     collapsed = { titleCollapse((-header.offset).toInt(), titleHeight) },
                     contentMaxWidth = DiaryCalendarSize.pane,
                     onTitleClick = { picking = true },
@@ -283,7 +288,7 @@ fun CalendarRoute(
             }
         }
     }
-    EntryMenuEvents(viewModel.menu, onTrash)
+    EntryMenuEvents(viewModel.menu, onTrash, showText)
     if (picking) {
         DiaryMonthSheet(
             title = stringResource(Res.string.calendar_month_sheet_title),
@@ -326,7 +331,7 @@ internal fun CalendarPanel(
             Spacer(Modifier.height(DiarySpacing.x4))
         }
         // 폰에서는 큰 제목이 머리에, 오늘·달 넘기기 단추가 위 바에 있음
-        Weekdays(dates)
+        DiaryWeekdayRow()
         Spacer(Modifier.height(DiarySpacing.x1_5))
         // 탭을 열 때는 이번 달만 그리고, 첫 화면이 뜬 뒤 손대기 전에 양옆 달을 미리 그림
         // 세 달을 한꺼번에 그리면 첫 프레임이 무겁고, 미리 그리지 않으면 천천히 끌 때 다음 달이 늦게 채워짐
@@ -343,7 +348,10 @@ internal fun CalendarPanel(
         ) { page ->
             val month = monthOfPage(page)
             val cells = remember(month) { monthCells(month) }
-            MonthGrid(month, cells, gridMoods(month, cells, moods), today, selected, lastMonth, twoPane, dates, onSelect)
+            // 바로 옆 24dp 안의 칸은 보이는 것으로 넘어가 화면 읽기가 지난달부터 읽음
+            Box(if (page == pager.settledPage) Modifier else Modifier.clearAndSetSemantics {}) {
+                MonthGrid(month, cells, gridMoods(month, cells, moods), today, selected, lastMonth, twoPane, dates, onSelect)
+            }
         }
     }
 }
@@ -362,30 +370,15 @@ private fun gridMoods(
 }
 
 @Composable
-private fun MonthNav(hasNext: Boolean, showToday: Boolean, onToday: () -> Unit, onMove: (Int) -> Unit) {
+internal fun MonthNav(hasNext: Boolean, showToday: Boolean, onToday: () -> Unit, onMove: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2), verticalAlignment = Alignment.CenterVertically) {
         if (showToday) {
-            DiaryGlassTextButton(stringResource(Res.string.calendar_today), onToday)
+            // 화살표 폭을 먼저 지키고 글자 단추가 줄어듦
+            DiaryGlassTextButton(stringResource(Res.string.calendar_today), onToday, Modifier.weight(1f, fill = false))
         }
         DiaryGlassActions {
             Action(DiaryIcons.ChevronLeft, stringResource(Res.string.calendar_previous_month), { onMove(-1) })
             Action(DiaryIcons.ChevronRight, stringResource(Res.string.calendar_next_month), { onMove(1) }, enabled = hasNext)
-        }
-    }
-}
-
-@Composable
-private fun Weekdays(dates: DiaryDateFormat) {
-    val colors = DiaryTheme.colors
-    Row(Modifier.fillMaxWidth()) {
-        // 2026년 11월 1일이 일요일. 요일 이름만 언어에 맞게 빌려 옴
-        for (offset in 0 until DAYS_IN_WEEK) {
-            val date = LocalDate(WEEK_YEAR, WEEK_MONTH, 1 + offset)
-            BasicText(
-                dates.weekdayShort(date),
-                modifier = Modifier.weight(1f),
-                style = DiaryTheme.typography.captionStrong.copy(color = dayColor(date, colors.textSecondary), textAlign = TextAlign.Center)
-            )
         }
     }
 }
@@ -457,6 +450,7 @@ private fun DayCell(
     val description =
         listOfNotNull(
             dates.dayWithWeekday(date),
+            if (today) stringResource(Res.string.calendar_today) else null,
             day?.mood?.let { moodName(it) },
             day?.let { pluralStringResource(Res.plurals.calendar_day_count, it.count, it.count) }
         ).joinToString(", ")
@@ -488,13 +482,13 @@ private fun DayCell(
         Box(
             Modifier
                 .defaultMinSize(DiaryCalendarSize.todayWidth, DiaryCalendarSize.todayHeight)
-                .then(if (today) Modifier.background(colors.accent, DiaryShapes.full) else Modifier),
+                // 큰 글자에서 숫자가 오늘 표시 테두리에 닿지 않게 좌우를 띄움
+                .then(if (today) Modifier.background(colors.accent, DiaryShapes.full).padding(horizontal = DiarySpacing.x1) else Modifier),
             contentAlignment = Alignment.Center
         ) {
-            BasicText(
-                date.day.toString(),
-                // 고른 칸은 selected 바탕이라 일요일 색 대비가 부족함(4.2:1)
-                style = DiaryTheme.typography.captionStrong.copy(
+            // 고른 칸은 selected 바탕이라 일요일 색 대비가 부족함(4.2:1)
+            val style =
+                DiaryTheme.typography.captionStrong.copy(
                     color =
                         when {
                             outside -> colors.placeholder
@@ -502,9 +496,13 @@ private fun DayCell(
                             selected -> colors.textPrimary
                             else -> dayColor(date, colors.textPrimary)
                         }
-                ),
+                )
+            BasicText(
+                date.day.toString(),
+                style = style,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                autoSize = shrinkToFit(style)
             )
         }
         if (day == null) {
@@ -628,9 +626,6 @@ internal fun DayPanel(
         }
     }
 }
-
-private const val WEEK_YEAR = 2026
-private const val WEEK_MONTH = 11
 
 /** 그날 일기를 읽는 중. 아무것도 그리지 않음 */
 private val PendingDay = CalendarDay(null, null)

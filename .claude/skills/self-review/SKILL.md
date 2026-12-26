@@ -54,7 +54,7 @@ disable-model-invocation: false
 - 한 번만 일어날 일은 `Channel` + `receiveAsFlow`. 상태에 플래그로 두지 않는다.
 - 증상만 막는 `if`, 플래그, 임시 변수를 덧대지 않는다. 상태 주인과 생명주기에서 원인을 고친다.
 - 색·간격·모서리·글자는 디자인 시스템 토큰과 부품만 쓴다. 맨 Material 부품(`Button(`, `Switch(`, `AlertDialog(`)을 기능 화면에서 바로 쓰지 않는다.
-- 화면 문구는 문자열 리소스에 두고 `values`·`values-ko`·`values-ja`를 함께 채운다. 날짜·시각은 플랫폼 형식을 쓴다. 한국어 문구는 `korean-humanizer`·`korean-spell-check`로 본다.
+- 화면 문구는 문자열 리소스에 두고 아홉 언어 폴더를 함께 채운다. 날짜·시각은 플랫폼 형식을 쓴다. 한국어 문구는 `korean-humanizer`·`korean-spell-check`로 본다.
 - 새 화면·부품은 같은 모듈 `preview/`에 한국어 먼저, 라이트·다크, 상태마다 프리뷰를 둔다.
 - 저장 형식을 바꾸면 이전·백업·복원 시험을 같이 고치고 `!`와 `BREAKING CHANGE`를 쓴다.
 - 이름은 하는 일을 말한다. 줄임말과 `data`, `info`, `manager` 같은 빈 이름을 피한다. 공개 범위는 가장 좁게(`private`, `internal`).

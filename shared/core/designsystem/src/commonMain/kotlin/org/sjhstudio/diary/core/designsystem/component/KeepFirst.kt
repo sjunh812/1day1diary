@@ -12,6 +12,9 @@ fun InputTransformation.Companion.keepFirst(max: Int): InputTransformation = Kee
 
 private class KeepFirst(private val max: Int) : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
-        if (length > max) delete(max, length)
+        if (length <= max) return
+        // 이모지가 반쪽만 남지 않게
+        val end = if (charAt(max - 1).isHighSurrogate()) max - 1 else max
+        delete(end, length)
     }
 }

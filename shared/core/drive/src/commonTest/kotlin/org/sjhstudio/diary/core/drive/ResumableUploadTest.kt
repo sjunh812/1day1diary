@@ -65,6 +65,19 @@ class ResumableUploadTest {
         assertEquals("bytes 0-${UPLOAD_CHUNK - 1}/${UPLOAD_CHUNK + 100}", ranges.single())
     }
 
+    /** 드라이브는 308을 "Resume Incomplete"로 보내고, 엔진에 따라 설명이 비기도 함 */
+    @Test
+    fun a_308_is_progress_whatever_its_description() = runTest {
+        for (description in listOf("Resume Incomplete", "")) {
+            fs.write(path) { write(ByteArray((UPLOAD_CHUNK + 100).toInt())) }
+            val (drive, _) = api { HttpStatusCode(308, description) to mapOf(HttpHeaders.Range to "bytes=0-${UPLOAD_CHUNK - 1}") }
+
+            val result = drive.uploadChunk(UploadSession("https://upload/1", UPLOAD_CHUNK + 100), 0, path)
+
+            assertEquals(ChunkResult.Progress(UPLOAD_CHUNK), result, "설명 \"$description\"")
+        }
+    }
+
     @Test
     fun last_chunk_returns_file() = runTest {
         fs.write(path) { write(ByteArray(10)) }

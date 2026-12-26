@@ -1,20 +1,18 @@
 package org.sjhstudio.diary.feature.lock
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
+import org.sjhstudio.diary.core.designsystem.component.ProvideTopBarBack
 import org.sjhstudio.diary.core.designsystem.component.rememberDiaryPinDotsState
 import org.sjhstudio.diary.feature.lock.resources.Res
 import org.sjhstudio.diary.feature.lock.resources.lock_confirm_title
@@ -26,7 +24,6 @@ import org.sjhstudio.diary.feature.lock.resources.lock_confirm_title
  * 바꾸기: 지금 비밀번호 → 새 비밀번호 두 번
  * 지금 비밀번호를 잊어버렸으면 앱 잠금 화면의 "비밀번호를 잊어버렸어요"로 다시 정함
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun LockSettingsRoute(onBack: () -> Unit) {
     val authenticator = rememberDeviceAuthenticator()
@@ -53,14 +50,18 @@ fun LockSettingsRoute(onBack: () -> Unit) {
     LaunchedEffect(confirm) {
         confirm.events.collect { event ->
             when (event) {
-                LockEvent.Unlocked ->
-                    if (step == SettingsStep.ConfirmToChange) {
+                is LockEvent.Unlocked -> when (event.check) {
+                    // 확인하는 사이 뒤로 갔으면 새 비밀번호로 넘어가지 않음
+                    PinCheck.Verify -> if (step == SettingsStep.ConfirmToChange) {
                         setup.reset()
                         step = SettingsStep.NewPin
-                    } else {
+                    }
+
+                    PinCheck.Disable -> {
                         viewModel.onLockChanged(enabled = false)
                         step = SettingsStep.Main
                     }
+                }
 
                 LockEvent.Wrong -> launch { confirmDots.shake() }
 
@@ -81,9 +82,7 @@ fun LockSettingsRoute(onBack: () -> Unit) {
         }
     }
 
-    // 비밀번호 확인·새 비밀번호 단계는 이 화면 안의 이동이라 두 칸 오른쪽에서도 뒤로 단추를 둠
-    val hideBack = LocalTopBarBackHidden.current && step == SettingsStep.Main
-    CompositionLocalProvider(LocalTopBarBackHidden provides hideBack) {
+    ProvideTopBarBack(moved = step != SettingsStep.Main) {
         when (step) {
             SettingsStep.Main ->
                 LockSettingsScreen(
@@ -110,7 +109,7 @@ fun LockSettingsRoute(onBack: () -> Unit) {
 
             SettingsStep.ConfirmToDisable, SettingsStep.ConfirmToChange -> {
                 val back = { step = SettingsStep.Main }
-                BackHandler(onBack = back)
+                DiaryBackHandler(onBack = back)
                 LockScreen(
                     state = confirmState,
                     showBiometric = false,
@@ -126,7 +125,7 @@ fun LockSettingsRoute(onBack: () -> Unit) {
 
             SettingsStep.NewPin -> {
                 val back = { if (!setup.back()) step = SettingsStep.Main }
-                BackHandler(onBack = back)
+                DiaryBackHandler(onBack = back)
                 PinSetupScreen(
                     setupState,
                     onDigit = setup::onDigit,

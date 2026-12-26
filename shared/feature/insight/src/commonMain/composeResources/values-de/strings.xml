@@ -55,7 +55,7 @@
         <item quantity="other">Erscheint nach %1$s weiteren Einträgen.</item>
     </plurals>
     <string name="insight_adv_change_recent">Im Vergleich zu den 30 Tagen davor</string>
-    <string name="insight_adv_change_year">Im Vergleich zum Vorjahr</string>
+    <string name="insight_adv_change_year">Im Vergleich zum gleichen Zeitraum im Vorjahr</string>
     <string name="insight_adv_change_good">Positive Stimmungen</string>
     <string name="insight_adv_when">Stimmung nach Situation</string>
     <string name="insight_adv_tab_weekday">Tag</string>

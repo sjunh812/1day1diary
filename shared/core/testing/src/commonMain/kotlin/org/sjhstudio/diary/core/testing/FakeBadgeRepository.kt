@@ -7,6 +7,7 @@ import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.badge.BadgeBackup
 import org.sjhstudio.diary.core.model.badge.BadgeBook
 import org.sjhstudio.diary.core.model.badge.BadgeProgress
+import org.sjhstudio.diary.core.model.badge.BadgeView
 import org.sjhstudio.diary.core.model.badge.NewBadge
 
 /** 배지 저장소 대역. 다음 [recount]가 돌려줄 배지와 부른 기록을 둠 */
@@ -21,6 +22,7 @@ class FakeBadgeRepository(book: BadgeBook? = null) : BadgeRepository {
     var backup: BadgeBackup? = BadgeBackup(emptyMap(), BadgeProgress())
     val merged = mutableListOf<BadgeBackup>()
     val seen = mutableListOf<Badge>()
+    var collectionOpens = 0
     var recounts = 0
     var searchOpens = 0
     val themeColors = mutableListOf<String>()
@@ -32,8 +34,22 @@ class FakeBadgeRepository(book: BadgeBook? = null) : BadgeRepository {
         return next.also { next = emptyList() }
     }
 
+    val hintsShown = mutableListOf<BadgeView>()
+
+    override suspend fun eligibleHint(candidates: List<BadgeView>): BadgeView? = candidates.firstOrNull { candidate ->
+        hintsShown.none { it.badge == candidate.badge && it.goal == candidate.goal }
+    }
+
+    override suspend fun hintShown(view: BadgeView) {
+        hintsShown += view
+    }
+
     override suspend fun seen(badge: Badge) {
         seen += badge
+    }
+
+    override suspend fun collectionOpened() {
+        collectionOpens++
     }
 
     override suspend fun openedFromSearch() {

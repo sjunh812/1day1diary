@@ -76,7 +76,7 @@ class CompressedBackupTest {
 
     private fun planner() = RestorePlanner(
         drive,
-        MergeApplier(phoneB, { fs.exists(dir / "b" / "media" / it) }),
+        MergeApplier(phoneB, fs, dir / "b" / "media"),
         FreeSpace { 1_000_000 },
         fs,
         dir / "b" / "backup"
@@ -104,7 +104,7 @@ class CompressedBackupTest {
         backUp()
 
         val prepared = planner().prepare(catalog().list().single())
-        MergeApplier(phoneB, { false }).apply(prepared.plan, "drive")
+        MergeApplier(phoneB, fs, dir / "b" / "media").apply(prepared.plan, "drive")
 
         assertEquals(50, phoneB.backupDao().allEntries().size)
         assertEquals(body, phoneB.backupDao().allEntries().first().plainText)
@@ -136,6 +136,11 @@ class CompressedBackupTest {
         val prepared = planner().prepare(listed)
 
         assertEquals(3, prepared.preview.entriesAdded)
+        val applier = MergeApplier(phoneB, fs, dir / "b" / "media")
+        applier.apply(prepared.plan, "drive")
+        applier.apply(planner().prepare(listed).plan, "drive")
+        assertEquals(3, phoneB.backupDao().allEntries().size)
+        assertTrue(phoneB.backupDao().allEntries().all { it.plainText == body })
     }
 
     /** 확인값까지 맞춰 올린 파일이라도 풀리지 않으면 아무것도 쓰지 않고 받은 파일도 남기지 않음 */

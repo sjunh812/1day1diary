@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
@@ -30,7 +31,6 @@ import org.sjhstudio.diary.core.data.diary.DraftRepository
 import org.sjhstudio.diary.core.model.Draft
 import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.model.Mood
-import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.RemovedPhoto
 import org.sjhstudio.diary.core.testing.FakeDraftRepository
 import org.sjhstudio.diary.core.testing.TestClock
@@ -66,7 +66,7 @@ class WriteDraftSafetyTest {
         val repository = FakeDraftRepository(listOf(draft(key, body = "<p>남겨 둔 글</p>")))
         // 카메라에서 돌아온 결과가 화면 모델이 글을 읽기 전에 들어옴
         val vm = testWriteViewModel(WriteTarget.New(), repository, clock, TimeZone.UTC, restoredKey = key.value)
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
         advanceUntilIdle()
 
         val saved = repository.saved.single()
@@ -74,6 +74,19 @@ class WriteDraftSafetyTest {
         assertEquals(today, saved.date)
         assertEquals(1, saved.photos.size)
         assertEquals(null, vm.state.value.resume)
+    }
+
+    /** 글을 다 지운 채 앱이 꺼지면 빈 저장본이 지난 날짜로 남음 */
+    @Test
+    fun a_blank_page_does_not_take_the_date_of_an_old_empty_draft() = runTest(dispatcher) {
+        val repository = FakeDraftRepository(listOf(draft(body = "").copy(date = LocalDate(2026, 10, 30))))
+        val opened = testWriteViewModel(WriteTarget.New(), repository, clock, TimeZone.UTC)
+        advanceUntilIdle()
+
+        val restored = testWriteViewModel(WriteTarget.New(), repository, clock, TimeZone.UTC, restoredKey = opened.state.value.draftKey)
+        advanceUntilIdle()
+
+        assertEquals(today, restored.state.value.date)
     }
 
     @Test
@@ -86,6 +99,24 @@ class WriteDraftSafetyTest {
 
         assertEquals(null, vm.state.value.resume)
         assertEquals(key.value, vm.state.value.draftKey)
+    }
+
+    /** 고치던 일기가 복원으로 사라졌으면 새 일기를 쓸 때 그 글을 이어 쓸 수 있음 */
+    @Test
+    fun an_edit_whose_entry_is_gone_can_be_continued_as_a_new_entry() = runTest(dispatcher) {
+        val lost = DraftKey.Edit("gone")
+        val repository = FakeDraftRepository(listOf(draft(lost, body = "<p>고치던 글</p>"))).apply { changedByRestore += "gone" }
+        val vm = vm(repository)
+        advanceUntilIdle()
+        assertEquals("고치던 글", vm.state.value.resume?.preview)
+
+        vm.opening.continueDraft()
+        advanceUntilIdle()
+        assertFalse(vm.state.value.isEdit)
+        vm.save()
+        advanceUntilIdle()
+
+        assertEquals(listOf<DraftKey>(lost), repository.committed)
     }
 
     @Test
@@ -163,7 +194,7 @@ class WriteDraftSafetyTest {
         advanceUntilIdle()
         val editor = FakeEditor(vm)
         editor.type("<p>글</p>")
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
         advanceUntilIdle()
         assertTrue(vm.state.value.addingPhotos)
 
@@ -176,6 +207,30 @@ class WriteDraftSafetyTest {
         assertEquals(1, repository.saved.single().photos.size)
         assertEquals(listOf<WriteEvent>(WriteEvent.Closed(keptDraft = true)), events)
         assertFalse(vm.state.value.addingPhotos)
+    }
+
+    /** 사진을 기다리는 사이 앱이 꺼져도 마지막에 쓴 글이 남음 */
+    @Test
+    fun leaving_writes_the_text_before_waiting_for_photos() = runTest(dispatcher) {
+        val leave = mapOf<String, (WriteViewModel) -> Unit>("닫기" to { it.close() }, "저장" to { it.save() })
+        for ((name, tap) in leave) {
+            val gate = CompletableDeferred<Unit>()
+            val repository = FakeDraftRepository().apply { addGate = gate }
+            val vm = vm(repository)
+            advanceUntilIdle()
+            val editor = FakeEditor(vm)
+            editor.type("<p>글</p>")
+            vm.photos.addPhotos(listOf(pickedPhoto(1)))
+            advanceUntilIdle()
+
+            editor.type("<p>글과 뒤에 쓴 글</p>")
+            tap(vm)
+            runCurrent()
+
+            assertEquals("<p>글과 뒤에 쓴 글</p>", repository.saved.single().bodyHtml, name)
+            gate.complete(Unit)
+            advanceUntilIdle()
+        }
     }
 
     /** Room은 사진을 적은 뒤 조금 늦게 알림. 화면이 아직 모른다고 빈 글로 보면 사진을 잃음 */
@@ -191,7 +246,7 @@ class WriteDraftSafetyTest {
         val vm = testWriteViewModel(WriteTarget.New(), slow, clock, TimeZone.UTC)
         val events = events(vm)
         advanceUntilIdle()
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
         advanceUntilIdle()
 
         vm.close()
@@ -208,7 +263,7 @@ class WriteDraftSafetyTest {
         advanceUntilIdle()
         val editor = FakeEditor(vm)
         editor.type("<p>글</p>")
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1), pickedPhoto(2)))
         advanceUntilIdle()
 
         // 화면이 아직 바뀌기 전이라 같은 사진을 두 번 누름
@@ -231,7 +286,7 @@ class WriteDraftSafetyTest {
         advanceUntilIdle()
         val editor = FakeEditor(vm)
         editor.type("<p>글</p>")
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }, PickedImage { byteArrayOf(3) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1), pickedPhoto(2), pickedPhoto(3)))
         advanceUntilIdle()
         val (a, b, c) = vm.state.value.photos
 
@@ -250,7 +305,7 @@ class WriteDraftSafetyTest {
         advanceUntilIdle()
         val editor = FakeEditor(vm)
         editor.type("<p>글</p>")
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }, PickedImage { byteArrayOf(3) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1), pickedPhoto(2), pickedPhoto(3)))
         advanceUntilIdle()
         val before = repository.saved.single().photos
 
@@ -273,7 +328,7 @@ class WriteDraftSafetyTest {
         val vm = vm(repository)
         advanceUntilIdle()
         FakeEditor(vm).type("<p>글</p>")
-        vm.photos.addPhotos(listOf(PickedImage { byteArrayOf(1) }, PickedImage { byteArrayOf(2) }, PickedImage { byteArrayOf(3) }))
+        vm.photos.addPhotos(listOf(pickedPhoto(1), pickedPhoto(2), pickedPhoto(3)))
         advanceUntilIdle()
         val before = repository.saved.single().photos
         val removals = mutableListOf<RemovedPhoto>()

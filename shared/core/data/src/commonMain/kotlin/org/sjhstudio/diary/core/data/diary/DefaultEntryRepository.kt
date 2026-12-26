@@ -181,8 +181,9 @@ class DefaultEntryRepository(
         rows.map { it.toRow(photos[it.id].orEmpty(), mediaDir).copy(keptBoth = it.id in ids) }
     }.flowOn(compute).rejoiningAfterFirst()
 
+    // 달력 칸에는 실패 안내가 없어 처음부터 다시 붙음. 빈 달로 보인 채 멈추지 않음
     override fun month(month: YearMonth): Flow<Map<LocalDate, DayMood>> =
-        entries.dayMoods(month.onDay(1).toString(), month.onDay(month.numberOfDays).toString()).rejoiningAfterFirst().map(::toDayMoods)
+        entries.dayMoods(month.onDay(1).toString(), month.onDay(month.numberOfDays).toString()).rejoining().map(::toDayMoods)
 
     override fun search(filter: SearchFilter): Flow<PagingData<EntryRow>> = pages(InvalidatingPagingSourceFactory { searchPages(filter) })
 
@@ -194,7 +195,7 @@ class DefaultEntryRepository(
         val query = filter.query.trim()
         val source =
             entries.search(
-                like = if (query.isEmpty()) "" else "%${escapeLike(query)}%",
+                glob = if (query.isEmpty()) "" else containsGlob(query),
                 anyMood = filter.moods.isEmpty(),
                 moods = filter.moods.map { it.id },
                 anyWeather = filter.weathers.isEmpty(),
@@ -238,12 +239,17 @@ private class RoomEntryMutations(private val db: DiaryDatabase, private val cloc
     private fun nowMillis() = clock.now().toEpochMilliseconds()
 }
 
-/** 사용자가 쓴 `%`, `_`, `\`가 글자 그대로 찾아지게 함 */
-internal fun escapeLike(text: String): String = buildString(text.length) {
+/**
+ * [text]가 든 글을 대소문자를 가리지 않고 찾는 SQLite `GLOB` 조건
+ * 사용자가 쓴 `*`, `?`, `[`는 글자 그대로 찾아지게 함
+ */
+internal fun containsGlob(text: String): String = buildString {
+    append('*')
     for (c in text) {
-        if (c == '\\' || c == '%' || c == '_') append('\\')
-        append(c)
+        val same = setOf(c, c.lowercaseChar(), c.uppercaseChar())
+        if (same.size > 1 || c in "*?[") append(same.joinToString("", "[", "]")) else append(c)
     }
+    append('*')
 }
 
 /**

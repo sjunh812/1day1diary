@@ -1,15 +1,15 @@
 #!/bin/sh
-# 에뮬레이터의 1.7.4에 시험용 일기·사진·설정 넣기(스펙 001 T050)
+# 에뮬레이터의 1.7.4에 시험용 일기·사진·설정 넣기
 # 실기기 사용 금지
 #
 #   ANDROID_SERIAL=emulator-5554 sh scripts/legacy/seed.sh
 #
 # 1.7.4를 한 번 열어 DB와 설정 파일이 생긴 뒤 실행
 # ALARM=0: 매일 알림을 끈 설정
-# COUNT=1000: 일기를 그만큼 추가(T051 큰 견본)
+# COUNT=1000: 일기를 그만큼 추가(큰 견본)
 # PHOTO_EVERY=3: 세 편마다 사진 한 장. 기본은 한 편마다
 # THREE_LINES=0: "일기 3줄 보기"를 끈 설정. 새 앱은 목록 본문 길이를 전체로 이어받음
-# FONT_KEY=2: 옛 글꼴 번호(기본 5). 2·7·11은 새 앱에 없는 글꼴이라 바뀐 글꼴 안내가 뜸
+# FONT_KEY=2: 옛 글꼴 번호(기본 5). 2는 교보손글씨 2019, 7·11은 창원단감둥근체로 옮김
 # PHOTO_SOURCE=폴더: 그 폴더의 JPEG를 차례로 사용(성능 시험용 큰 사진). 없으면 fixtures의 작은 사진
 # 넣은 수는 계측 시험이 읽도록 files/debug/seed.json에 기록
 # 1.7.4는 알림이 켜져 있으면 Android 14 이상에서 정확한 알람 권한이 없어 종료
@@ -45,6 +45,7 @@ INSERT INTO Note(weather, address, contents, mood, picture, create_date, modify_
 SQL
 COUNT=${COUNT:-0}
 PHOTO_EVERY=${PHOTO_EVERY:-1}
+[ "$COUNT" -ge 0 ] && [ "$PHOTO_EVERY" -gt 0 ] || exit 1
 if [ "$COUNT" -gt 0 ]; then
   # 오래 쓴 사용자처럼 날짜는 12시간 간격, 글 길이는 제각각
   # 사진은 PHOTO_EVERY편마다 한 장
@@ -109,8 +110,8 @@ adb shell am force-stop $PKG
 adb shell mkdir -p /data/local/tmp/diary-seed
 for f in note.db 1699000000001.jpg 1699000000002.png pref.xml pref2.xml; do adb push -q "$WORK/$f" /data/local/tmp/diary-seed/$f; done
 adb push -q "$WORK/seed.json" /data/local/tmp/diary-seed/seed.json
-if [ "$COUNT" -gt 0 ]; then adb push -q "$WORK/big" /data/local/tmp/diary-seed/; fi
+if [ "$COUNT" -ge "$PHOTO_EVERY" ]; then adb push -q "$WORK/big" /data/local/tmp/diary-seed/; fi
 adb shell run-as $PKG sh -c "'mkdir -p databases cache shared_prefs && rm -f databases/note.db-wal databases/note.db-shm databases/note.db-journal && cp /data/local/tmp/diary-seed/note.db databases/note.db && cp /data/local/tmp/diary-seed/1699000000001.jpg /data/local/tmp/diary-seed/1699000000002.png cache/ && cp /data/local/tmp/diary-seed/pref.xml /data/local/tmp/diary-seed/pref2.xml shared_prefs/ && mkdir -p files/debug && cp /data/local/tmp/diary-seed/seed.json files/debug/seed.json'"
-if [ "$COUNT" -gt 0 ]; then adb shell run-as $PKG sh -c "'cp /data/local/tmp/diary-seed/big/* cache/'"; fi
+if [ "$COUNT" -ge "$PHOTO_EVERY" ]; then adb shell run-as $PKG sh -c "'cp /data/local/tmp/diary-seed/big/* cache/'"; fi
 adb shell rm -rf /data/local/tmp/diary-seed
 echo "넣었어요: 일기 $((4 + COUNT))편, 사진 경로 $((4 + COUNT / PHOTO_EVERY))개(그중 1개는 없는 파일), 설정 두 파일"

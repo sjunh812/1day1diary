@@ -12,6 +12,7 @@ import org.sjhstudio.diary.core.data.photo.PhotoStore
 import org.sjhstudio.diary.core.data.photo.ThumbnailEncoder
 import org.sjhstudio.diary.core.model.Media
 import org.sjhstudio.diary.core.model.MediaStatus
+import org.sjhstudio.diary.core.platform.isIntact
 import org.sjhstudio.diary.core.platform.sha256Hex
 
 /**
@@ -27,7 +28,18 @@ fun interface ImageSizeReader {
  * 사진 자체는 `media/`에 있음
  */
 @Serializable
-data class PhotoRecord(val path: String, val sha256: String?, val size: Long?)
+data class PhotoRecord(
+    val path: String,
+    val sha256: String?,
+    val size: Long?,
+    /** 읽지 못해 빠진 사본의 해시. 사본은 멀쩡할 수 있어 다시 찾을 때 씀 */
+    val rejectedSha256: String? = null
+) {
+    /** 이미 옮겨 둔 사본이 있다면 그 해시 */
+    val copySha256: String? get() = sha256 ?: rejectedSha256
+
+    fun rejected() = copy(sha256 = null, size = null, rejectedSha256 = copySha256)
+}
 
 /** 사진 조각 하나를 옮긴 결과 */
 data class ImportedPhoto(val media: Media, val record: PhotoRecord) {
@@ -52,9 +64,9 @@ class MediaImporter(
     /** 큰 사진을 줄이는 인코더. 없으면 모두 그대로 복사 */
     private val shrink: ThumbnailEncoder? = null
 ) {
-    /** [known]은 앞선 시도가 적어 둔 목록. 원본이 사라졌으면 여기 적힌 사본을 씀 */
+    /** [known]은 앞선 시도가 적어 둔 목록. 캐시가 바뀌어도 검증한 사본을 먼저 씀 */
     fun import(entryId: String, fragments: List<String>, known: Map<String, PhotoRecord> = emptyMap()): List<ImportedPhoto> =
-        fragments.mapIndexed { order, fragment -> importOne(entryId, order, fragment, known[fragment]?.sha256) }
+        fragments.mapIndexed { order, fragment -> importOne(entryId, order, fragment, known[fragment]?.copySha256) }
 
     /**
      * 조각 하나
@@ -62,9 +74,12 @@ class MediaImporter(
      */
     fun importOne(entryId: String, sortOrder: Int, fragment: String, knownSha256: String? = null): ImportedPhoto {
         val now = clock.now()
-        val copied =
-            PhotoPaths.candidates(fragment).firstNotNullOfOrNull { candidate -> runCatching { copy(candidate.toPath()) }.getOrNull() }
-                ?: knownSha256?.let { sha256 -> runCatching { earlierCopy(sha256, fragment) }.getOrNull() }
+        val earlier = knownSha256?.let { runCatching { earlierCopy(it, fragment) } }
+        val saved = earlier?.getOrNull()
+        val copied = saved?.takeIf { it.size != null }
+            ?: PhotoPaths.candidates(fragment).firstNotNullOfOrNull { runCatching { copy(it.toPath()) }.getOrNull() }
+                ?.takeIf { saved == null || it.size != null }
+            ?: saved
         val media =
             Media(
                 id = newId(),
@@ -79,29 +94,34 @@ class MediaImporter(
                 legacyPath = fragment,
                 createdAt = now
             )
-        return ImportedPhoto(media, PhotoRecord(path = fragment, sha256 = copied?.sha256, size = copied?.bytes))
+        // 이번에도 읽지 못한 사본은 잊지 않고 다음에 다시 봄
+        val unread = knownSha256.takeIf { copied == null && earlier?.isFailure == true }
+        return ImportedPhoto(media, PhotoRecord(fragment, copied?.sha256, copied?.bytes, unread))
     }
 
     /** 다시 잰 해시가 파일 이름과 같은지(검증 단계) */
     fun verify(fileName: String): Boolean {
         val path = mediaDir / fileName
-        return fileSystem.exists(path) && sha256(path) == fileName.substringBefore('.')
+        return fileSystem.isIntact(path, fileName.substringBefore('.')) && hasContent(path)
     }
+
+    private fun hasContent(path: Path): Boolean = (fileSystem.metadataOrNull(path)?.size ?: 0L) > 0L
 
     private class Copied(val fileName: String, val sha256: String, val bytes: Long, val size: Pair<Int, Int>?)
 
     /**
      * 앞선 시도가 옮겨 둔 사본. 캐시의 원본은 그사이 OS가 지울 수 있음(헌법 I)
-     * 이름에 든 해시와 내용이 맞을 때만 씀
+     * 없거나 이름에 든 해시와 내용이 다르면 null, 읽지 못하면 던짐
      */
     private fun earlierCopy(sha256: String, fragment: String): Copied? {
-        val name = PhotoPaths.extensions(fragment).map { PhotoPaths.fileName(sha256, it) }.firstOrNull(::verify) ?: return null
+        val names = PhotoPaths.extensions(fragment).map { PhotoPaths.fileName(sha256, it) }
+        val name = names.firstOrNull { hasContent(mediaDir / it) && fileSystem.sha256Hex(mediaDir / it) == sha256 } ?: return null
         val target = mediaDir / name
         return Copied(name, sha256, fileSystem.metadata(target).size ?: 0, imageSize.read(target.toString()))
     }
 
     private fun copy(source: Path): Copied? {
-        val meta = fileSystem.metadataOrNull(source)?.takeIf { it.isRegularFile } ?: return null
+        val meta = fileSystem.metadataOrNull(source)?.takeIf { it.isRegularFile && it.size != 0L } ?: return null
         fileSystem.createDirectories(mediaDir)
         // 줄이다 예외가 나도 사진을 잃지 않게 원본 복사로 넘어감
         return runCatching { shrunk(source) }.getOrNull() ?: copyOriginal(source, meta.size)
@@ -112,7 +132,8 @@ class MediaImporter(
         val temp = mediaDir / ".import-${newId()}.tmp"
         val hashing = HashingSink.sha256(fileSystem.sink(temp))
         try {
-            hashing.buffer().use { sink -> fileSystem.source(source).use { sink.writeAll(it) } }
+            val bytes = hashing.buffer().use { sink -> fileSystem.source(source).use { sink.writeAll(it) } }
+            check(bytes > 0 && (size == null || bytes == size)) { "사진을 끝까지 읽지 못함" }
             val sha = hashing.hash.hex()
             val name = PhotoPaths.fileName(sha, PhotoPaths.extension(source.toString(), head))
             val target = mediaDir / name

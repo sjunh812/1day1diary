@@ -38,9 +38,9 @@ import org.sjhstudio.diary.core.model.parseRichText
 @Composable
 fun DiaryRichText(html: String, style: TextStyle, modifier: Modifier = Modifier, onCheck: ((Int) -> Unit)? = null) {
     val colors = DiaryTheme.colors
-    val indent = rememberChecklistIndent(style)
+    val indent = rememberMarkIndent(style)
     val text = remember(html, colors) { richAnnotated(html, colors) }
-    val shown = remember(text, indent) { text.withChecklistIndent(indent) }
+    val shown = remember(text, indent) { text.withMarkIndent(indent) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val touch = with(LocalDensity.current) { DiarySpacing.minTouchTarget.toPx() }
     val check by rememberUpdatedState(onCheck)

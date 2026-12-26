@@ -181,7 +181,13 @@ class LegacyBackupImportTest {
         val rows = (1L..2000L).map { Triple(it, "2026-10-01 08:00:00", "글 $it") }.toTypedArray()
         val whole = drive.bytes(upload(*rows).id)
 
-        runCatching { importer().prepare(uploadBytes(whole.copyOf(whole.size / 2))) }
+        val file = uploadBytes(whole.copyOf(whole.size / 2))
+        try {
+            val partial = importer().prepare(file)
+            assertTrue(partial.items.size < rows.size)
+        } catch (_: RestoreMismatch) {
+            // 일부라도 읽을 수 없는 파일은 복원 전에 거절
+        }
 
         assertEquals(setOf("here"), db.backupDao().allEntries().map { it.id }.toSet())
     }
@@ -216,6 +222,19 @@ class LegacyBackupImportTest {
         val plan = importer().prepare(file)
 
         assertEquals(2, plan.preview.entriesAdded)
+    }
+
+    @Test
+    fun different_seconds_in_separate_files_survive_preview_and_commit() = runTest {
+        val first = upload(Triple(1, "2026-10-01 08:00:05", "같은 글"), picture = "one.jpg")
+        val second = upload(Triple(2, "2026-10-01 08:00:40", "같은 글"), picture = "two.jpg")
+        val plan = importer().prepare(second)
+        importer().apply(importer().prepare(first))
+
+        assertEquals(1, importer().prepare(second).preview.entriesAdded)
+        assertEquals(1, importer().apply(plan).entriesAdded)
+        assertEquals(0, importer().prepare(second).preview.entriesAdded)
+        assertEquals(setOf("one.jpg", "two.jpg"), db.backupDao().allMedia().map { it.legacyPath }.toSet())
     }
 
     @Test
@@ -314,5 +333,97 @@ class LegacyBackupImportTest {
         val preview = importer().prepare(upload(Triple(1, "2026-10-01 08:00:00", "글"))).preview
 
         assertEquals(0, preview.entriesUnreadable)
+    }
+
+    @Test
+    fun identical_text_and_timestamp_merge_photos_by_content_in_order() = runTest {
+        val note = Triple(1L, "2026-10-01 08:00:05", "같은 글")
+        val first = upload(note, picture = "a.jpg,b.jpg")
+        val second = upload(note, picture = "copy.jpg,c.jpg")
+        val copier = LegacyPhotoCopier { id, order, name ->
+            val content = if (name == "copy.jpg") "a.jpg" else name
+            TestPhone.photoRow(id, order, content).copy(legacyPath = name)
+        }
+        val reader = LegacyBackupImporter(db, drive, copier, fs, dir / "work")
+
+        reader.apply(reader.prepare(first))
+        val result = reader.apply(reader.prepare(second))
+        val again = reader.apply(reader.prepare(second))
+
+        assertEquals(0, result.entriesAdded)
+        assertEquals(1, result.entriesUpdated)
+        assertEquals(1, result.photosRestored)
+        assertEquals(0, again.photosRestored)
+        val id = db.backupDao().allEntries().single().id
+        assertEquals(listOf("a.jpg", "b.jpg", "c.jpg"), db.mediaDao().forEntry(id).map { it.legacyPath })
+    }
+
+    @Test
+    fun a_row_without_its_time_does_not_hide_two_distinct_seconds_in_the_same_file() = runTest {
+        val path = dir / "mixed.db"
+        val connection = BundledSQLiteDriver().open(path.toString())
+        connection.execSQL(CREATE)
+        connection.execSQL(
+            "INSERT INTO Note(_id, contents, create_date, modify_date, picture) VALUES " +
+                "(1, '글', NULL, '2026-10-01 00:00:00', 'a.jpg'), " +
+                "(2, '글', '2026-10-01 00:00:05', '2026-10-01 00:00:05', 'b.jpg'), " +
+                "(3, '글', '2026-10-01 00:00:35', '2026-10-01 00:00:35', 'c.jpg')"
+        )
+        connection.close()
+        val file = drive.uploadSmall(NewFile("note.db", null, "application/x-sqlite3"), path)
+
+        repeat(2) { importer().apply(importer().prepare(file)) }
+
+        assertEquals(setOf("2026-10-01 00:00:05", "2026-10-01 00:00:35"), db.backupDao().allEntries().map { it.legacyCreateDate }.toSet())
+        assertEquals(3, db.mediaDao().count())
+    }
+
+    @Test
+    fun a_verified_alias_stays_known_after_the_source_disappears_only_while_the_photo_is_here() = runTest {
+        val note = Triple(1L, "2026-10-01 08:00:05", "같은 글")
+        val first = upload(note, picture = "original.jpg")
+        val second = upload(note, picture = "alias.jpg")
+        val copier = LegacyPhotoCopier { id, order, name -> TestPhone.photoRow(id, order, "same").copy(legacyPath = name) }
+        val reader = LegacyBackupImporter(db, drive, copier, fs, dir / "work")
+
+        reader.apply(reader.prepare(first))
+        reader.apply(reader.prepare(second))
+        assertEquals(0, importer().apply(importer().prepare(second)).photosMissing)
+        assertEquals(1, db.mediaDao().count())
+
+        val id = db.backupDao().allEntries().single().id
+        db.mediaDao().deleteForEntry(id)
+        assertEquals(1, importer().apply(importer().prepare(second)).photosMissing)
+        assertEquals("alias.jpg", db.mediaDao().forEntry(id).single().legacyPath)
+    }
+
+    @Test
+    fun a_local_minute_can_match_only_one_original_second_across_restores() = runTest {
+        db.entryDao().insertAll(listOf(local("here", "글")))
+        val early = Triple(1L, "2026-10-31 21:40:05", "글")
+        val late = Triple(2L, "2026-10-31 21:40:35", "글")
+        val both = upload(early, late)
+        assertEquals(1, importer().prepare(both).preview.entriesAdded)
+        importer().apply(importer().prepare(upload(early)))
+        importer().apply(importer().prepare(upload(late)))
+        importer().apply(importer().prepare(both))
+
+        assertEquals(2, db.entryDao().countAll())
+        assertEquals(setOf(early.second, late.second), db.backupDao().allEntries().map { it.legacyCreateDate }.toSet())
+    }
+
+    @Test
+    fun identifying_a_missing_alias_removes_only_the_placeholder() = runTest {
+        val note = Triple(1L, "2026-10-01 08:00:05", "같은 글")
+        val first = upload(note, picture = "original.jpg")
+        val second = upload(note, picture = "alias.jpg")
+        val copier = LegacyPhotoCopier { id, order, name -> TestPhone.photoRow(id, order, "same").copy(legacyPath = name) }
+        val reader = LegacyBackupImporter(db, drive, copier, fs, dir / "work")
+
+        reader.apply(reader.prepare(first))
+        assertEquals(1, importer().apply(importer().prepare(second)).photosMissing)
+        reader.apply(reader.prepare(second))
+        assertEquals("original.jpg", db.backupDao().allMedia().single().legacyPath)
+        assertEquals(0, importer().apply(importer().prepare(second)).photosMissing)
     }
 }

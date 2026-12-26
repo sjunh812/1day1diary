@@ -59,9 +59,11 @@ class IosPlaceFinder(private val state: LocationState) : PlaceFinder {
                 continuation.resume(location)
             }
         continuation.invokeOnCancellation {
-            // 관리자는 대리자를 약하게 잡아 끝날 때까지 여기서 들고 있음
-            listener.hashCode()
-            manager.stopUpdatingLocation()
+            // 관리자가 약하게 참조하는 대리자를 요청이 끝날 때까지 유지
+            if (manager.delegate === listener) {
+                manager.delegate = null
+                manager.stopUpdatingLocation()
+            }
         }
         manager.delegate = listener
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters

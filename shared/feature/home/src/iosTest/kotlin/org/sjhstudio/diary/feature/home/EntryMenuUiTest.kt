@@ -77,7 +77,7 @@ class EntryMenuUiTest {
         setContent {
             CompositionLocalProvider(LocalUIViewController provides UIViewController(null, null)) {
                 DiaryTheme(darkTheme = false) {
-                    Box(Modifier.size(400.dp, 800.dp)) { HomeRoute({}, {}, {}, {}, {}, selectedId = null) }
+                    Box(Modifier.size(400.dp, 800.dp)) { HomeRoute({}, {}, {}, {}, {}, {}, selectedId = null) }
                 }
             }
         }

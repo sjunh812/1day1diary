@@ -37,6 +37,10 @@ import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 /** 이 폭부터 하단 탭 대신 레일(`docs/design.md` 넓은 화면, M3 medium 600dp) */
 val DiaryRailMinWidth: Dp = 600.dp
 
+/** 창이 레일을 쓰는 넓은 화면인지 */
+@Composable
+fun isRailWindow(): Boolean = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= DiaryRailMinWidth
+
 private val NavDot = 6.dp
 
 // 칸 모서리에 두면 아이콘 그림에 붙어 보여 밖으로 조금
@@ -47,7 +51,9 @@ internal val RailCell = 72.dp
 
 // 긴 이름이 칸 끝에 붙지 않게
 private val LabelInset = 2.dp
-private const val LABEL_MIN_SCALE = 0.6f
+
+// 글자 크기를 키운 넓은 시스템 글꼴에서도 가장 긴 이름("Configurações")이 레일 칸에 들어감
+private const val LABEL_MIN_SCALE = 0.5f
 
 /** 레일이 차지하는 폭. 알약 양옆을 같게 비워 그림자와 누를 때 커진 알약이 잘리지 않음 */
 val DiaryRailWidth: Dp = RailBarWidth + RailEdge * 2
@@ -69,8 +75,7 @@ expect val DiaryNavigationBarFloatsAbove: Boolean
  */
 @Composable
 fun ProvideScreenGutter(content: @Composable () -> Unit) {
-    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    val gutter = if (width >= DiaryRailMinWidth) DiarySpacing.screenWide else DiarySpacing.screenCompact
+    val gutter = if (isRailWindow()) DiarySpacing.screenWide else DiarySpacing.screenCompact
     CompositionLocalProvider(LocalScreenGutter provides gutter, content = content)
 }
 
@@ -101,7 +106,7 @@ fun DiaryNavigationRail(
     modifier: Modifier = Modifier,
     header: (@Composable () -> Unit)? = null
 ) {
-    // Android에서 옆 목록을 넘길 때 고정된 레일의 유리와 그림자를 매 프레임 다시 그리지 않는다.
+    // Android에서 옆 목록을 넘길 때 고정된 레일의 유리와 그림자를 매 프레임 다시 그리지 않음
     DiaryStillPage(modifier.width(DiaryRailWidth).glassContentLayer { true }) {
         Column(
             Modifier

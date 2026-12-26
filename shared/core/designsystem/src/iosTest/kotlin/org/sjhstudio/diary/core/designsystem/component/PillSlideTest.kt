@@ -152,7 +152,7 @@ class PillSlideTest {
         assertEquals(0f, slide.grow)
         assertEquals(0, selected)
         bar.performTouchInput { up() }
-        // 새 탭 화면이 아직 준비되지 않은 동안에는 출발하지 않는다.
+        // 새 탭 화면이 아직 준비되지 않은 동안에는 출발하지 않음
         mainClock.advanceTimeBy(160)
         assertEquals(listOf(3), picks)
         assertTrue(centerX() < 0.2f)
@@ -212,7 +212,7 @@ class PillSlideTest {
         mainClock.advanceTimeBy(350)
         assertTrue(slide.grow > 0.9f)
         bar.performTouchInput { moveTo(at(3)) }
-        // 화면 전환으로 터치 영역이 사라지면 제스처도 함께 취소된다.
+        // 화면 전환으로 터치 영역이 사라지면 제스처도 함께 취소
         visible = false
         mainClock.advanceTimeBy(650)
         mainClock.autoAdvance = true

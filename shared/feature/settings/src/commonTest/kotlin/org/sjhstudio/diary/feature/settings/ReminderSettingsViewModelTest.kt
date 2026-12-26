@@ -10,17 +10,21 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.data.reminder.NotificationAllowance
 import org.sjhstudio.diary.core.data.reminder.ReminderRepository
 import org.sjhstudio.diary.core.data.streak.StreakReminderRepository
 import org.sjhstudio.diary.core.model.ReminderText
+import org.sjhstudio.diary.core.platform.NotificationChannels
 import org.sjhstudio.diary.core.platform.NotificationPermission
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 import org.sjhstudio.diary.core.testing.FakeStreakReminderPreferences
@@ -39,8 +43,11 @@ class ReminderSettingsViewModelTest {
     private val streaks = FakeStreakRepository(hour = 21)
     private val streakPreferences = FakeStreakReminderPreferences()
     private var granted = false
+    private var channels: NotificationChannels? = null
     private val permission = object : NotificationPermission {
         override suspend fun isGranted() = granted
+
+        override suspend fun channels() = channels ?: NotificationChannels(granted)
     }
 
     @BeforeTest
@@ -49,7 +56,7 @@ class ReminderSettingsViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = ReminderSettingsViewModel(
+    private fun viewModel(settings: SettingsRepository = this.settings) = ReminderSettingsViewModel(
         settings,
         ReminderRepository(settings, scheduler),
         StreakReminderRepository(streakPreferences, streaks, streakScheduler, permission, text = { ReminderText("", "") }),
@@ -96,6 +103,26 @@ class ReminderSettingsViewModelTest {
         assertTrue(vm.state.value.loaded)
     }
 
+    /** 읽지 못한 설정을 기본값으로 그리면 켜 둔 알림이 꺼진 것으로 보임. 다시 읽히면 그때 그림 */
+    @Test
+    fun unreadable_settings_are_read_again_before_showing_the_switches() = runTest(dispatcher) {
+        var readable = false
+        val saved = settings.savedSettings
+        val vm = viewModel(
+            object : SettingsRepository by settings {
+                override val savedSettings = saved.onStart { if (!readable) error("읽기 실패") }
+            }
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        runCurrent()
+        assertFalse(vm.state.value.loaded)
+
+        readable = true
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.loaded)
+    }
+
     /** 연속 알림은 기본 켬이고 끄면 예약을 지움 */
     @Test
     fun streak_reminder_is_on_by_default_and_turns_off() = runTest(dispatcher) {
@@ -120,11 +147,11 @@ class ReminderSettingsViewModelTest {
         vm.refreshPermission()
         advanceUntilIdle()
         assertFalse(vm.state.value.enabled)
-        assertTrue(vm.state.value.showsPermissionNotice)
+        assertEquals(BlockedReminder.ALL, vm.state.value.blocked)
 
         vm.setStreakEnabled(false)
         advanceUntilIdle()
-        assertFalse(vm.state.value.showsPermissionNotice)
+        assertNull(vm.state.value.blocked)
     }
 
     /** 허용 여부를 읽기 전에는 안내를 보이지 않고, 켜 두었는데 허용되지 않았을 때만 보임 */
@@ -134,16 +161,45 @@ class ReminderSettingsViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         vm.setEnabled(true)
         advanceUntilIdle()
-        assertNull(vm.state.value.notificationsAllowed)
-        assertFalse(vm.state.value.showsPermissionNotice)
+        assertNull(vm.state.value.allowed)
+        assertNull(vm.state.value.blocked)
 
         vm.refreshPermission()
         advanceUntilIdle()
-        assertTrue(vm.state.value.showsPermissionNotice)
+        assertEquals(BlockedReminder.ALL, vm.state.value.blocked)
 
         granted = true
         vm.refreshPermission()
         advanceUntilIdle()
-        assertFalse(vm.state.value.showsPermissionNotice)
+        assertNull(vm.state.value.blocked)
+    }
+
+    @Test
+    fun only_blocked_channels_used_by_the_reminder_show_a_notice() = runTest(dispatcher) {
+        val vm = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        channels = NotificationChannels(app = true, writing = false, backup = false)
+        vm.refreshPermission()
+        advanceUntilIdle()
+        assertNull(vm.state.value.blocked)
+
+        vm.setEnabled(true)
+        advanceUntilIdle()
+        assertEquals(BlockedReminder.WRITING, vm.state.value.blocked)
+
+        channels = NotificationChannels(app = true, streak = false)
+        vm.refreshPermission()
+        advanceUntilIdle()
+        assertEquals(BlockedReminder.STREAK, vm.state.value.blocked)
+
+        channels = NotificationChannels(app = true, writing = false, streak = false)
+        vm.refreshPermission()
+        advanceUntilIdle()
+        assertEquals(BlockedReminder.ALL, vm.state.value.blocked)
+
+        vm.setStreakEnabled(false)
+        vm.setEnabled(false)
+        advanceUntilIdle()
+        assertNull(vm.state.value.blocked)
     }
 }

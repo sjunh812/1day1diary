@@ -1,22 +1,22 @@
 [versions]
 # 버전은 specs/001-foundation-migration/research.md R2 표 그대로다. 앱에 들어가는 것은 알파·베타를 쓰지 않는다.
-agp = "9.3.3"
+agp = "9.5.3"
 firebaseBom = "35.1.0"
 revenuecat = "11.2.0"
 # iOS 구매. Android는 위 Android SDK를 그대로 쓴다
 revenuecatKmp = "4.1.0"
 firebaseCrashlyticsPlugin = "3.0.8"
 googleServices = "4.5.0"
-kotlin = "2.4.21"
-ksp = "2.3.12"
-composeMultiplatform = "1.12.2"
-# CMP 1.12부터 material3가 따로 버전을 갖는다.
-composeMaterial3 = "1.9.0"
+kotlin = "2.5.0"
+ksp = "2.3.16"
+composeMultiplatform = "1.13.0"
+# CMP 1.12부터 material3가 따로 버전을 갖는다. richEditor가 1.12.0-alpha03을 요구해 그보다 높은 정식판을 쓴다.
+composeMaterial3 = "1.13.0"
 jvmTarget = "17"
 
-# 최신 androidx와 CMP 1.12가 컴파일 SDK 37을 요구한다.
+# CMP 1.13과 haze 2.3이 컴파일 SDK 37.1을 요구한다.
 # 타깃은 Play 요구(2026-08-31부터 36)에 맞춰 36으로 둔다. 37 동작 변경은 따로 확인한 뒤 올린다.
-androidCompileSdk = "37"
+androidCompileSdk = "37.1"
 androidTargetSdk = "36"
 # 출시 AAB에 네이티브 기호 표를 넣을 때 쓰는 NDK. 고정하지 않으면 AGP 기본 판을 찾다 없으면 조용히 건너뜀. CI 출시 빌드가 이 판을 설치함
 androidNdk = "28.1.13356709"
@@ -31,7 +31,7 @@ androidxBiometric = "1.1.0"
 androidxLifecycle = "2.11.0"
 # MainActivity가 생체 인증 창을 띄우려면 FragmentActivity여야 한다.
 androidxFragment = "1.8.9"
-# 고를 때 받는 일기 글꼴 다섯 종(fonts/*)을 Play에서 받는다(research R17).
+# 고를 때 받는 일기 글꼴(fonts/*)을 Play에서 받는다(research R17).
 playFeatureDelivery = "2.1.0"
 # 저장해 작성 화면이 닫힐 때 한 번 띄우는 스토어 리뷰 창(스펙 007)
 playReview = "2.0.2"
@@ -53,15 +53,15 @@ androidxTestExtJunit = "1.3.0"
 androidxTestRunner = "1.7.0"
 desugarJdkLibs = "2.1.5"
 androidxUiautomator = "2.4.0"
-coil = "3.6.3"
-haze = "2.2.0"
-compottie = "2.3.3"
+coil = "3.7.0"
+haze = "2.3.0"
+compottie = "2.4.0"
 playServicesAds = "25.5.0"
 # 광고 동의 창(EEA·영국·스위스). 무료
 userMessagingPlatform = "4.0.0"
 filekit = "0.17.0"
 # 서식 편집기. Apache-2.0, 무료.
-richEditor = "1.2.1"
+richEditor = "1.3.0"
 jbLifecycle = "2.11.0"
 jbNavigation3 = "1.2.0"
 koin = "4.2.2"
@@ -81,7 +81,7 @@ okio = "3.18.2"
 kotlinx-io = "0.9.1"
 # 안드로이드 구글 권한 받기와 자동 백업(스펙 003 research R2, R14).
 playServicesAuth = "22.0.0"
-playServicesLocation = "21.3.0"
+playServicesLocation = "21.4.0"
 spotless = "8.10.4"
 turbine = "1.2.1"
 work = "2.12.0"
@@ -95,7 +95,7 @@ compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.r
 compose-ui-toolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }
 compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "composeMultiplatform" }
 # 시스템 뒤로 가기(Android 뒤로, iOS 가장자리 밀기)를 공통 코드에서 받는다.
-compose-ui-backhandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "composeMultiplatform" }
+androidx-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version = "1.1.1" }
 compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMaterial3" }
 
@@ -150,18 +150,21 @@ compottie = { module = "io.github.alexzhirkevich:compottie", version.ref = "comp
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
+firebase-common = { module = "com.google.firebase:firebase-common" }
 firebase-config = { module = "com.google.firebase:firebase-config" }
 revenuecat-purchases = { module = "com.revenuecat.purchases:purchases", version.ref = "revenuecat" }
 revenuecat-kmp-core = { module = "com.revenuecat.purchases:purchases-kmp-core", version.ref = "revenuecatKmp" }
 play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "playServicesAds" }
 user-messaging-platform = { module = "com.google.android.ump:user-messaging-platform", version.ref = "userMessagingPlatform" }
 rich-editor = { module = "com.mohamedrejeb.richeditor:richeditor-compose", version.ref = "richEditor" }
+filekit-core = { module = "io.github.vinceglb:filekit-core", version.ref = "filekit" }
 filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose", version.ref = "filekit" }
 
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
 okio-fakefilesystem = { module = "com.squareup.okio:okio-fakefilesystem", version.ref = "okio" }
+slf4j-nop = { module = "org.slf4j:slf4j-nop", version = "2.0.19" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }

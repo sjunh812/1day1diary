@@ -2,6 +2,7 @@ package org.sjhstudio.diary
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.LocaleList
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
@@ -12,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
@@ -20,13 +22,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
 import org.sjhstudio.diary.app.DiaryApp
 import org.sjhstudio.diary.app.Startup
-import org.sjhstudio.diary.app.StartupState
 import org.sjhstudio.diary.app.navigation.AppLaunch
 import org.sjhstudio.diary.core.data.lock.LockRepository
 import org.sjhstudio.diary.core.platform.AndroidDriveAuthorizer
@@ -42,12 +42,17 @@ class MainActivity : FragmentActivity() {
     // 실패도 취소 코드로 오고 까닭은 결과에 담겨 와 코드와 관계없이 넘김
     private val consent =
         registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-            get<AndroidDriveAuthorizer>().consentResult.finish(result.data)
+            get<AndroidDriveAuthorizer>().consent.result.finish(result.data)
+        }
+    private val driveConsent =
+        DriveConsentLauncher { intent ->
+            get<AndroidDriveAuthorizer>().consent.result.await { consent.launch(IntentSenderRequest.Builder(intent).build()) }
         }
 
     @Volatile private var insetsKnown = false
 
-    @Volatile private var firstScreenWaited = false
+    // 화면마다 따로 둠. 뒤로 가기로 나갔다 다시 켜도 새 화면은 관문부터 그림
+    private var firstScreenShown = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // 시작 화면은 설정과 잠금을 읽고 첫 화면(앱 틀, 잠금, 이전, 편지)이 그려질 때까지 둠(contracts/app-shell.md 시작 순서 2)
@@ -57,34 +62,31 @@ class MainActivity : FragmentActivity() {
         // 결제·글꼴 받기·광고 준비는 화면이 열릴 때만. 알림·부팅으로 깬 프로세스는 하지 않음
         startup.open()
         installSplashScreen().setKeepOnScreenCondition {
-            !startup.ready || !insetsKnown || !(startup.screenShown || firstScreenWaited)
+            !startup.ready || !insetsKnown || !firstScreenShown
         }
         lifecycleScope.launch {
             // 막대가 없는 창에서도 시작 화면에 갇히지 않게 짧게만 기다림
             delay(INSETS_WAIT_MILLIS)
             insetsKnown = true
         }
-        lifecycleScope.launch {
-            // 첫 화면을 알리지 않는 길(알림으로 바로 쓰기 등)에서 시작 화면에 갇히지 않게
-            startup.state.first { it is StartupState.Ready }
-            delay(FIRST_SCREEN_WAIT_MILLIS)
-            firstScreenWaited = true
-        }
         super.onCreate(savedInstanceState)
+        // 공유 문구는 프로세스 언어를 읽음
+        // 화면이 닫힌 사이 앱 언어를 바꾸면 프로세스에는 옛 언어가 남아 화면 언어로 맞춤
+        LocaleList.setDefault(resources.configuration.locales)
         enableEdgeToEdge()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
                 get<LockRepository>().settings.map { it.enabled }.distinctUntilChanged().collect(recents::setEnabled)
             }
         }
-        val authorizer = get<AndroidDriveAuthorizer>()
-        authorizer.consent =
-            DriveConsentLauncher { intent ->
-                authorizer.consentResult.await { consent.launch(IntentSenderRequest.Builder(intent).build()) }
+        get<AndroidDriveAuthorizer>().consent.attach(driveConsent)
+        lifecycleScope.launch {
+            // 첫 화면이 요금제와 글꼴을 먼저 꺼내 디스크를 읽지 않게 함
+            startup.awaitScreenReady()
+            setContent {
+                InterceptPlatformTextInput(KeysInOrder) { DiaryApp(onFirstScreen = { firstScreenShown = true }) }
+                InsetsProbe { insetsKnown = true }
             }
-        setContent {
-            DiaryApp()
-            InsetsProbe { insetsKnown = true }
         }
         // 화면을 돌려 다시 만들어질 때는 쌓인 화면이 이미 복원됨
         if (savedInstanceState == null) handleIntent(intent)
@@ -109,7 +111,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
-        get<AndroidDriveAuthorizer>().consent = null
+        get<AndroidDriveAuthorizer>().consent.detach(driveConsent)
         super.onDestroy()
     }
 
@@ -140,4 +142,3 @@ private fun InsetsProbe(onKnow: () -> Unit) {
 }
 
 private const val INSETS_WAIT_MILLIS = 300L
-private const val FIRST_SCREEN_WAIT_MILLIS = 500L

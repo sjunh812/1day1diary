@@ -75,21 +75,22 @@ internal fun RewardSheet(watching: Boolean, onCancel: () -> Unit, onWatch: () ->
     DiaryBottomSheet(
         onCancel,
         title = stringResource(Res.string.share_reward_title),
-        description = stringResource(Res.string.share_reward_body)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
-            DiaryButtonPair(
-                secondary = stringResource(Res.string.share_reward_cancel),
-                onSecondary = onCancel,
-                primary = stringResource(Res.string.share_reward_watch),
-                onPrimary = onWatch,
-                size = DiaryButtonSize.XLarge,
-                primaryLoading = watching
-            )
-            DiarySheetTextButton(
-                stringResource(Res.string.share_remove_ads),
-                onRemoveAds
-            )
+        description = stringResource(Res.string.share_reward_body),
+        actions = {
+            Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
+                DiaryButtonPair(
+                    secondary = stringResource(Res.string.share_reward_cancel),
+                    onSecondary = onCancel,
+                    primary = stringResource(Res.string.share_reward_watch),
+                    onPrimary = onWatch,
+                    size = DiaryButtonSize.XLarge,
+                    primaryLoading = watching
+                )
+                DiarySheetTextButton(
+                    stringResource(Res.string.share_remove_ads),
+                    onRemoveAds
+                )
+            }
         }
-    }
+    )
 }

@@ -4,6 +4,8 @@ import androidx.room3.useWriterConnection
 import androidx.room3.withWriteTransaction
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import okio.FileSystem
 import okio.Path
 import org.sjhstudio.diary.core.database.DiaryDatabase
@@ -13,6 +15,20 @@ import org.sjhstudio.diary.core.database.PENDING_FILES
 import org.sjhstudio.diary.core.database.SyncBaseEntity
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.Mood
+import org.sjhstudio.diary.core.platform.isIntact
+
+/** 같은 사진의 파일이 여럿이면 내용이 맞는 이름을 우선하고, 모두 손상돼도 목록에는 한 장만 남김 */
+internal suspend fun List<LocalPhotoRow>.onePerPhoto(fileSystem: FileSystem, mediaDir: Path): List<LocalPhotoRow> =
+    groupBy { it.sha256 }.values.map { copies ->
+        if (copies.size == 1) {
+            copies.first()
+        } else {
+            copies.firstOrNull { row ->
+                currentCoroutineContext().ensureActive()
+                row.fileName?.let { fileSystem.isIntact(mediaDir / it, row.sha256) } == true
+            } ?: copies.firstOrNull { it.fileName != null } ?: copies.first()
+        }
+    }
 
 /**
  * 뜬 스냅샷
@@ -104,7 +120,8 @@ class SnapshotWriter(private val db: DiaryDatabase, private val fileSystem: File
 /**
  * [snapshot]에 담은 일기마다 "이 값까지 밖에 내보냈다"고 적음
  * 다음 합치기가 양쪽에서 고쳤는지, 한쪽만 고쳤는지를 이 값으로 구분
- * 스냅샷을 뜬 뒤에 영구 삭제한 일기는 적을 곳이 없어 뺌
+ * 스냅샷을 뜬 뒤에 영구 삭제했거나, 복원이 더 앞선 글로 바꾸거나 새 글을 들인 일기는 뺌
+ * 기준값이 지금 글과 어긋나면 다음 합치기가 백업의 글을 이미 본 것으로 여겨 버림
  */
 internal suspend fun DiaryDatabase.rememberBases(snapshot: Path) {
     val connection = BundledSQLiteDriver().open(snapshot.toString())
@@ -120,7 +137,15 @@ internal suspend fun DiaryDatabase.rememberBases(snapshot: Path) {
         }
     withWriteTransaction {
         val dao = backupDao()
-        val here = dao.entryIds().toHashSet()
-        dao.setBase(bases.filter { it.entryId in here })
+        val here = dao.entryTimes().associate { it.id to it.updatedAt }
+        val known = dao.bases().associate { it.entryId to it.baseUpdatedAt }
+        dao.setBase(
+            bases.filter {
+                val now = here[it.entryId] ?: return@filter false
+                // 시계가 뒤로 간 기기는 앞선 기준값이 지금 글보다 늦을 수 있음
+                val before = known[it.entryId]?.takeIf { base -> base <= now } ?: Long.MIN_VALUE
+                it.baseUpdatedAt in before..now
+            }
+        )
     }
 }

@@ -19,6 +19,7 @@ import org.sjhstudio.diary.core.data.diary.EntryRepository
 import org.sjhstudio.diary.core.designsystem.component.DiaryActionDivider
 import org.sjhstudio.diary.core.designsystem.component.DiaryActionMenu
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetAction
+import org.sjhstudio.diary.core.designsystem.component.diaryListItemFocus
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.Entry
@@ -29,14 +30,15 @@ import org.sjhstudio.diary.core.ui.resources.entry_menu_favorite
 import org.sjhstudio.diary.core.ui.resources.entry_menu_share
 import org.sjhstudio.diary.core.ui.resources.entry_menu_trash
 import org.sjhstudio.diary.core.ui.resources.entry_menu_unfavorite
+import org.sjhstudio.diary.core.ui.resources.load_failed_title
 
 typealias EntryMenuContent = @Composable (EntryRow, () -> Unit) -> Unit
 
-/** 메뉴를 연 일기가 목록에서 빠지면 메뉴도 함께 사라진다. */
+/** 메뉴를 연 일기가 목록에서 빠지면 메뉴도 함께 사라짐 */
 @Composable
 fun EntryMenuAnchor(row: EntryRow?, menu: EntryMenuContent, modifier: Modifier = Modifier, content: @Composable (() -> Unit) -> Unit) {
     var expanded by remember(row?.id) { mutableStateOf(false) }
-    Box(modifier) {
+    Box(modifier.diaryListItemFocus()) {
         content { expanded = true }
         if (expanded && row != null) menu(row) { expanded = false }
     }
@@ -76,6 +78,8 @@ sealed interface EntryMenuEvent {
     data class Trashed(val id: String) : EntryMenuEvent
 
     data class Share(val entry: Entry) : EntryMenuEvent
+
+    data object ShareFailed : EntryMenuEvent
 }
 
 /**
@@ -100,11 +104,11 @@ class EntryMenuWork(private val scope: CoroutineScope, private val entries: Entr
     }
 
     /**
-     * 공유할 일기를 읽어 [EntryMenuEvent.Share]로 넘김
+     * 공유할 일기를 읽어 [EntryMenuEvent.Share]로 넘김. 읽지 못하면 [EntryMenuEvent.ShareFailed]
      * 메뉴는 누르자마자 닫혀 화면에서 빠지므로 화면 모델의 범위에서 읽음
      */
     fun share(id: String) {
-        scope.launchSafely {
+        scope.launchSafely(onFailure = { _events.trySend(EntryMenuEvent.ShareFailed) }) {
             entries.entry(id).first()?.entry?.let { _events.send(EntryMenuEvent.Share(it)) }
         }
     }
@@ -112,17 +116,21 @@ class EntryMenuWork(private val scope: CoroutineScope, private val entries: Entr
 
 /**
  * [EntryMenuWork.events]를 받아 공유 창을 띄우고, 휴지통에 넣었으면 [onTrash]를 부름
+ * 공유할 일기를 읽지 못하면 [showText]로 알림
  * 메뉴가 닫힌 뒤에 끝나는 일이라 메뉴가 아닌 화면에 둠
  */
 @Composable
-fun EntryMenuEvents(work: EntryMenuWork, onTrash: (String) -> Unit) {
+fun EntryMenuEvents(work: EntryMenuWork, onTrash: (String) -> Unit, showText: (String) -> Unit) {
     val trashed by rememberUpdatedState(onTrash)
+    val show by rememberUpdatedState(showText)
+    val shareFailed by rememberUpdatedState(stringResource(Res.string.load_failed_title))
     var sharing by remember { mutableStateOf<Entry?>(null) }
     LaunchedEffect(work) {
         work.events.collect { event ->
             when (event) {
                 is EntryMenuEvent.Trashed -> trashed(event.id)
                 is EntryMenuEvent.Share -> sharing = event.entry
+                EntryMenuEvent.ShareFailed -> show(shareFailed)
             }
         }
     }

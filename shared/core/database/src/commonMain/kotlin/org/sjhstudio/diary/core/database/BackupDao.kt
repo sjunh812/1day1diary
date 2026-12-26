@@ -19,9 +19,9 @@ interface BackupDao :
     @Query("SELECT * FROM entry")
     suspend fun allEntries(): List<EntryEntity>
 
-    /** 본문을 읽지 않고 일기 ID만 읽음 */
-    @Query("SELECT id FROM entry")
-    suspend fun entryIds(): List<String>
+    /** 본문을 읽지 않고 고친 시각만 읽음 */
+    @Query("SELECT id, updated_at AS updatedAt FROM entry")
+    suspend fun entryTimes(): List<EntryTime>
 
     @Query("SELECT * FROM media")
     suspend fun allMedia(): List<MediaEntity>
@@ -47,21 +47,22 @@ interface BackupPhotoQueries {
     suspend fun forget(accountKey: String, hashes: List<String>)
 
     /**
-     * 아직 올리지 못한 사진 파일 수
-     * 기기에 파일이 있는 것만 집계
+     * 아직 올리지 못한 사진
+     * 기기에 파일이 있는 것만, 사진마다 하나씩 올릴 차례대로([localPhotoFiles])
      */
     @Query(
-        "SELECT COUNT(DISTINCT m.sha256) FROM media m WHERE m.status = 'normal' AND m.sha256 IS NOT NULL " +
-            "AND m.sha256 NOT IN (SELECT sha256 FROM backup_media WHERE account_key = :accountKey)"
+        "SELECT m.sha256 AS sha256, MIN(m.file_name) AS fileName, MAX(m.byte_size) AS byteSize " + FROM_LOCAL_PHOTOS +
+            "AND m.sha256 NOT IN (SELECT sha256 FROM backup_media WHERE account_key = :accountKey) " +
+            "GROUP BY m.sha256 " + LATEST_ENTRY_FIRST
     )
-    fun notBackedUp(accountKey: String): Flow<Int>
+    fun notBackedUp(accountKey: String): Flow<List<LocalPhotoRow>>
 
     /**
-     * 올릴 사진
+     * 같은 사진도 이름별로 조회해 정상 사본을 고름
      * 공간이 부족하면 앞에서부터 들어가는 만큼 올리도록 최근 일기의 사진이 먼저
      */
     @Query(LOCAL_PHOTOS)
-    suspend fun localPhotos(): List<LocalPhotoRow>
+    suspend fun localPhotoFiles(): List<LocalPhotoRow>
 }
 
 interface RestorePhotoQueries {
@@ -93,9 +94,6 @@ interface RestorePhotoQueries {
     )
     suspend fun missingFiles(): List<LocalPhotoRow>
 
-    @Query("UPDATE media SET status = 'pending' WHERE sha256 = :sha256 AND file_name = :fileName AND status = 'normal'")
-    suspend fun queueLostPhoto(sha256: String, fileName: String)
-
     /** 찾을 수 없던 사진을 다시 쓸 수 있게 됐거나 다시 받을 때 상태를 고침 */
     @Query("UPDATE media SET status = :status WHERE sha256 = :sha256 AND file_name = :fileName AND status = 'missing'")
     suspend fun reviveMissing(sha256: String, fileName: String, status: String)
@@ -112,7 +110,7 @@ interface SyncQueries {
     suspend fun mark(marks: List<MergeMarkEntity>)
 
     @Query("SELECT * FROM merge_mark")
-    fun marks(): Flow<List<MergeMarkEntity>>
+    suspend fun allMarks(): List<MergeMarkEntity>
 
     /** 짝이 휴지통에 있거나 없으면 null. 짝을 되돌리면 표시도 돌아옴 */
     @Query(
@@ -158,8 +156,12 @@ interface BackupCounts {
     @Query("SELECT COUNT(*) FROM entry")
     suspend fun entryRows(): Int
 
-    @Query("SELECT COUNT(*) FROM media")
-    suspend fun mediaRows(): Int
+    /** 이전 뒤 사진을 다시 찾아도 일기 수정 시각과 사진 줄 수는 그대로 */
+    @Query(
+        "SELECT COUNT(*) || ':' || COUNT(CASE WHEN status = 'normal' THEN 1 END) || ':' || " +
+            "COUNT(CASE WHEN status = 'pending' THEN 1 END) FROM media"
+    )
+    suspend fun mediaFingerprint(): String
 
     @Query("SELECT COUNT(*) FROM entry WHERE deleted_at IS NULL")
     fun visibleEntries(): Flow<Int>
@@ -167,12 +169,9 @@ interface BackupCounts {
     @Query("SELECT COUNT(*) FROM entry WHERE deleted_at IS NULL")
     suspend fun visibleEntryCount(): Int
 
-    /**
-     * 바꾸기 뒤에 쓰거나 고친 일기 수
-     * 되돌리기 안내에 씀
-     */
-    @Query("SELECT COUNT(*) FROM entry WHERE deleted_at IS NULL AND updated_at > :after")
-    suspend fun visibleEntriesUpdatedAfter(after: Long): Int
+    /** 되돌릴 때 남길 일기 수를 세는 데 쓰는 값 */
+    @Query("SELECT id, updated_at AS updatedAt FROM entry WHERE deleted_at IS NULL")
+    suspend fun visibleVersions(): List<EntryVersion>
 
     /**
      * 본문을 읽지 않고 일기 수와 본문 글자 수 계산
@@ -195,22 +194,30 @@ interface BackupCounts {
     fun visiblePhotos(): Flow<Int>
 }
 
+data class EntryTime(val id: String, val updatedAt: Long)
+
 /**
  * 기기에 파일이 있는 사진
  * 같은 해시는 한 번만 올림
  */
 data class LocalPhotoRow(val sha256: String, val fileName: String?, val byteSize: Long?)
 
-/** [BackupDao.localPhotos]. 백업이 스냅샷 파일에도 같은 쿼리를 씀 */
+private const val FROM_LOCAL_PHOTOS =
+    "FROM media m JOIN entry e ON e.id = m.entry_id WHERE m.status = 'normal' AND m.sha256 IS NOT NULL "
+
+private const val LATEST_ENTRY_FIRST = "ORDER BY MAX(e.date || e.time) DESC"
+
+/** [BackupDao.localPhotoFiles]. 백업이 스냅샷 파일에도 같은 쿼리를 씀 */
 const val LOCAL_PHOTOS =
-    "SELECT m.sha256 AS sha256, MIN(m.file_name) AS fileName, MAX(m.byte_size) AS byteSize FROM media m " +
-        "JOIN entry e ON e.id = m.entry_id WHERE m.status = 'normal' AND m.sha256 IS NOT NULL " +
-        "GROUP BY m.sha256 ORDER BY MAX(e.date || e.time) DESC"
+    "SELECT m.sha256 AS sha256, m.file_name AS fileName, MAX(m.byte_size) AS byteSize " + FROM_LOCAL_PHOTOS +
+        "GROUP BY m.sha256, m.file_name " + LATEST_ENTRY_FIRST + ", m.file_name"
 
 /** [BackupDao.pendingFiles]. 백업이 스냅샷 파일에도 같은 쿼리를 씀 */
 const val PENDING_FILES =
     "SELECT sha256, file_name AS fileName, MAX(byte_size) AS byteSize FROM media " +
         "WHERE status = 'pending' AND sha256 IS NOT NULL GROUP BY sha256, file_name"
+
+data class EntryVersion(val id: String, val updatedAt: Long)
 
 /**
  * 일기 표의 크기

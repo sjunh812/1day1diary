@@ -5,6 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.sjhstudio.diary.core.model.richtext.bodyToEditor
+import org.sjhstudio.diary.core.model.richtext.editorToBody
 
 class ChecklistTest {
     private val open = Checklist.OPEN
@@ -85,17 +87,19 @@ class ChecklistTest {
 
         val add = Checklist.toggleLines(text, start, end)
         val added = text.apply(add)
-        assertEquals("유\n$open 달걀", added.substring(ChecklistEdit.shifted(start, add), ChecklistEdit.shifted(end, add)))
+        assertEquals("유\n$open 달걀", added.substring(add.shifted(start), add.shifted(end)))
 
         val remove = Checklist.toggleLines(added, added.indexOf("우유"), added.length)
         val removed = added.apply(remove)
         assertEquals(
             "우유\n달걀",
-            removed.substring(ChecklistEdit.shifted(added.indexOf("우유"), remove), ChecklistEdit.shifted(added.length, remove))
+            removed.substring(remove.shifted(added.indexOf("우유")), remove.shifted(added.length))
         )
         // 표시 안에 있던 자리는 줄 맨 앞으로
-        assertEquals(removed.indexOf("우유"), ChecklistEdit.shifted(added.indexOf("우유") - 1, remove))
+        assertEquals(removed.indexOf("우유"), remove.shifted(added.indexOf("우유") - 1))
     }
+
+    private fun List<ChecklistEdit>.shifted(index: Int) = fold(index) { at, edit -> edit.shifted(at) }
 
     /** 첫 줄만 항목이면 켜짐이 아님. 누르면 표시가 생겨 Plus 확인을 거쳐야 함 */
     @Test
@@ -131,32 +135,20 @@ class ChecklistTest {
     }
 
     @Test
-    fun enter_continues_the_list() {
-        val before = "$done 우유"
-        val after = "$before\n"
-
-        assertEquals(ChecklistEdit(after.length, after.length, "$open "), Checklist.afterEdit(before, after, after.length))
+    fun a_format_change_before_the_space_does_not_shift_the_item_index() {
+        val html = "<p><b>☐</b> 우유<br>☐<i> 달걀</i></p>"
+        assertEquals("<p><b>☑</b> 우유<br>☐<i> 달걀</i></p>", Checklist.toggleInHtml(html, 0))
+        assertEquals("<p><b>☐</b> 우유<br>☑<i> 달걀</i></p>", Checklist.toggleInHtml(html, 1))
+        assertNull(Checklist.toggleInHtml("<p>☐<br> 우유</p>", 0))
     }
 
     @Test
-    fun enter_on_an_empty_item_ends_the_list() {
-        val before = "$open 우유\n$open "
-        val after = "$before\n"
-
-        assertEquals("$open 우유\n", after.apply(listOfNotNull(Checklist.afterEdit(before, after, after.length))))
-    }
-
-    @Test
-    fun deleting_the_space_takes_the_mark_away() {
-        val before = "우유\n$open "
-        val after = "우유\n$open"
-
-        assertEquals("우유\n", after.apply(listOfNotNull(Checklist.afterEdit(before, after, after.length))))
-    }
-
-    @Test
-    fun plain_typing_leaves_the_text_alone() {
-        assertNull(Checklist.afterEdit("우유", "우유\n", 3))
-        assertNull(Checklist.afterEdit("$open 우", "$open 우유", 4))
+    fun html_toggle_keeps_the_index_when_the_editor_escapes_a_space() {
+        val html = editorToBody(bodyToEditor("<p><b>☐</b> 우유<br>☐ 달걀</p>"))
+        assertTrue("&#32;" in html)
+        assertEquals(html.replaceFirst("☐", "☑"), Checklist.toggleInHtml(html, 0))
+        assertEquals(html.replace("☐ 달걀", "☑ 달걀"), Checklist.toggleInHtml(html, 1))
+        assertEquals("<p>☑&#x20;우유</p>", Checklist.toggleInHtml("<p>☐&#x20;우유</p>", 0))
+        assertNull(Checklist.toggleInHtml("<p>☐&#9;우유</p>", 0))
     }
 }

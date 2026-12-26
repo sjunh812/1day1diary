@@ -71,7 +71,8 @@ class ConvenienceViewModel(
     private val location = MutableStateFlow<LocationNow?>(null)
     private val blocked = MutableStateFlow<Pair<AutoField, AutoNotice>?>(null)
 
-    // 권한 창을 띄운 칸. 창의 결과가 회전 등으로 오지 않아도 화면에 돌아올 때 위치 상태로 마무리
+    // 권한 창을 띄운 칸. 켜기는 허용을 확인한 때, 거부는 창의 답이 온 때만 마무리
+    // iOS는 허용한 직후 화면에 먼저 돌아오고 위치 상태는 조금 뒤에 바뀔 수 있음
     private var awaiting: AutoField? = null
 
     /** 읽기 전에는 null. 켜 둔 스위치가 꺼졌다 켜지는 것처럼 보이지 않게 */
@@ -80,15 +81,19 @@ class ConvenienceViewModel(
             .stateInSafely(viewModelScope, WhileUiSubscribed, null)
 
     fun refreshLocation() {
-        viewModelScope.launchSafely {
-            val now = LocationNow(locationState.granted(), locationState.servicesOn())
-            location.value = now
+        viewModelScope.launchSafely { readLocation() }
+    }
+
+    private suspend fun readLocation(): LocationNow {
+        val now = LocationNow(locationState.granted(), locationState.servicesOn())
+        location.value = now
+        if (now.granted) {
             // 시스템 설정에서 허용하고 돌아오면 막힘 안내는 할 일이 끝남
-            if (now.granted) blocked.value = null
-            val field = awaiting ?: return@launchSafely
+            blocked.value = null
+            awaiting?.let { setEnabled(it, true) }
             awaiting = null
-            if (now.granted) setEnabled(field, true) else blocked.value = field to AutoNotice.DENIED
         }
+        return now
     }
 
     /** 위치 권한 창을 띄우기 전에 부름. 창이 닫히면 [locationAnswered]가 결과에 따라 켜거나 안내함 */
@@ -98,11 +103,12 @@ class ConvenienceViewModel(
 
     /** 권한 창의 답. [blocked]면 창을 띄우지 못해 설정에서만 풀 수 있음 */
     fun locationAnswered(blocked: Boolean) {
-        if (blocked) {
-            awaiting?.let { this.blocked.value = it to AutoNotice.CANNOT_ASK }
+        viewModelScope.launchSafely {
+            if (readLocation().granted) return@launchSafely
+            val field = awaiting ?: return@launchSafely
             awaiting = null
+            this@ConvenienceViewModel.blocked.value = field to if (blocked) AutoNotice.CANNOT_ASK else AutoNotice.DENIED
         }
-        refreshLocation()
     }
 
     fun setEnabled(field: AutoField, enabled: Boolean) {

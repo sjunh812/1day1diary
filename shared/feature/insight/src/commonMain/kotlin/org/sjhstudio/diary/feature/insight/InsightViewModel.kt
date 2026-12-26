@@ -76,18 +76,20 @@ class InsightViewModel(
      */
     suspend fun advancedAllowed(): Boolean = advancedOpen.value || plans.awaitConfirmed().advancedStats
 
-    // 시스템이 앱을 끄고 다시 띄워도 보던 기간 유지
+    // 시스템이 앱을 끄고 다시 띄워도 보던 기간과 그때의 오늘 유지. 날이 바뀌었으면 화면이 보일 때 [refreshToday]가 옮김
     private val _period = MutableStateFlow(saved.get<String>(PERIOD_KEY)?.let(::decodePeriod) ?: StatsPeriod.Month(today().yearMonth))
     val period: StateFlow<StatsPeriod> = _period.asStateFlow()
 
-    init {
-        viewModelScope.launchSafely { _period.collect { saved[PERIOD_KEY] = encodePeriod(it) } }
-    }
-
-    private val _todayState = MutableStateFlow(today())
+    private val _todayState =
+        MutableStateFlow(saved.get<String>(TODAY_KEY)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: today())
 
     /** 화면이 보는 오늘. 앱이 돌아올 때 [refreshToday]가 바꿈 */
     val todayState: StateFlow<LocalDate> = _todayState.asStateFlow()
+
+    init {
+        viewModelScope.launchSafely { _period.collect { saved[PERIOD_KEY] = encodePeriod(it) } }
+        viewModelScope.launchSafely { _todayState.collect { saved[TODAY_KEY] = it.toString() } }
+    }
 
     /** 읽어 둔 기간. 탭마다 비웠다 그리면 번쩍여, 있는 값을 바로 보이고 새 값으로 바꿈 */
     private val cache = mutableMapOf<StatsPeriod, InsightData>()
@@ -127,7 +129,13 @@ class InsightViewModel(
         // 다른 탭도 미리 읽어 처음 눌러도 바로 보이게
         viewModelScope.launchSafely {
             InsightKind.entries.map { it.periodOf(today()) }.filter { it != _period.value }.forEach { period ->
-                quietly { cache.getOrPut(period) { read(period).first() } }
+                if (period !in cache) {
+                    quietly {
+                        val loaded = read(period).first()
+                        // 읽는 동안 탭을 열어 더 최신 값을 받았으면 그대로 둠
+                        if (period !in cache) cache[period] = loaded
+                    }
+                }
             }
         }
     }
@@ -138,20 +146,11 @@ class InsightViewModel(
      * 넘기고 고를 수 있는 첫날. 첫 일기가 든 달의 1일, 일기가 없으면 이번 달 1일
      * 화살표와 기간 고르기가 함께 씀. 주도 달 단위라 가벼운 달 목록만 읽음
      * [previous]가 값을 바로 읽어 화면이 없어도 따라감
-     * 달 목록을 읽기 전과 읽지 못했을 때는 null. 이번 달 1일로 두면 ‹ 화살표가 앞 기록이 없다는 꺼짐으로 보임
-     * 읽기 실패는 [retry]에서 다시 읽음
+     * 달 목록을 읽기 전에는 null. 이번 달 1일로 두면 ‹ 화살표가 앞 기록이 없다는 꺼짐으로 보임
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
     val first: StateFlow<LocalDate?> =
-        attempt
-            .flatMapLatest {
-                entries.months()
-                    .map<Set<YearMonth>, Set<YearMonth>?> { it }
-                    .catch { if (it is Exception) emit(null) else throw it }
-            }
-            .combine(_todayState) { months, today ->
-                months?.let { minOf(it.minOrNull() ?: today.yearMonth, today.yearMonth).onDay(1) }
-            }
+        entries.months()
+            .combine(_todayState) { months, today -> minOf(months.minOrNull() ?: today.yearMonth, today.yearMonth).onDay(1) }
             .stateInSafely(viewModelScope, SharingStarted.Eagerly, null)
 
     fun retry() {
@@ -291,6 +290,7 @@ private const val MONTHS = 12
 private const val LAST_DAY_OF_DECEMBER = 31
 
 private const val PERIOD_KEY = "insight_period"
+private const val TODAY_KEY = "insight_today"
 
 internal fun encodePeriod(period: StatsPeriod): String = when (period) {
     is StatsPeriod.Week -> "w:${period.start}"

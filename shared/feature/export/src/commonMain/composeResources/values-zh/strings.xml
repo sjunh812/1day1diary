@@ -23,6 +23,9 @@
     <string name="export_no_space">儲存空間不足。請釋放一些空間後再試一次。</string>
     <string name="export_failed">無法製作檔案，請稍後再試。</string>
     <string name="export_save_failed">無法儲存檔案，請稍後再試。</string>
+    <string name="export_save_failed_left">無法儲存檔案，請到儲存位置刪除未完成的檔案。</string>
+    <string name="export_save_no_room">儲存位置的空間不足。請釋放一些空間，或儲存到其他位置。</string>
+    <string name="export_share_failed">無法分享檔案，請稍後再試。</string>
     <string name="export_file_prefix">1日1日記</string>
     <string name="export_sample_place">河濱公園</string>
     <string name="export_sample_body1">晚餐後散步到河邊。風有點涼，反而很舒服。\n夕陽太美了，在長椅上坐了好久。</string>
@@ -34,11 +37,12 @@
     <plurals name="export_caption"><item quantity="other">%1$s · %2$s篇</item></plurals>
     <plurals name="export_count"><item quantity="other">%1$s篇日記</item></plurals>
     <plurals name="export_skipped_photos"><item quantity="other">無法讀取的照片%1$s張</item></plurals>
-    <string name="export_skipped_photos_body">未放入PDF。</string>
+    <string name="export_skipped_photos_body">未放入 PDF。</string>
     <plurals name="export_progress_value"><item quantity="other">%1$s / %2$s篇</item></plurals>
     <string name="export_action_one">匯出</string>
     <string name="export_done_pdf">已建立 PDF</string>
     <string name="export_done_text">已建立文字檔</string>
+    <string name="export_see">查看</string>
     <string name="export_save">儲存到裝置</string>
     <string name="export_saved">已儲存</string>
     <string name="export_share">分享</string>

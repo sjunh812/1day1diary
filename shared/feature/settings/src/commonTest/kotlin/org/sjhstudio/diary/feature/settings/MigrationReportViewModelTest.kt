@@ -8,16 +8,21 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import org.sjhstudio.diary.core.migration.DeferredRetries
 import org.sjhstudio.diary.core.migration.LegacyMigration
 import org.sjhstudio.diary.core.migration.MigrationResult
 import org.sjhstudio.diary.core.migration.NoLegacyMigration
@@ -51,11 +56,38 @@ class MigrationReportViewModelTest {
         override suspend fun report(): MigrationReport? = result
     }
 
+    /** 다시 시도 하나로 미룬 이전이 끝나는 기기 */
+    private inner class DeferredPhone {
+        var step = MigrationStep.DEFERRED
+        val retries = MutableStateFlow(DeferredRetries())
+        var presses = 0
+        val migration =
+            object : LegacyMigration by NoLegacyMigration {
+                override suspend fun state(): MigrationState = MigrationState(step = step)
+
+                override suspend fun report(): MigrationReport? = report.takeIf { step != MigrationStep.DEFERRED }
+            }
+
+        fun screen() = MigrationReportViewModel(migration, TimeZone.UTC, dispatcher, { presses++ }, retries)
+
+        fun start() = retries.update { it.copy(running = true) }
+
+        fun end(failure: MigrationResult.Failed? = null) {
+            if (failure == null) step = MigrationStep.PARTIAL
+            retries.update { DeferredRetries(finished = it.finished + 1, failure = failure) }
+        }
+    }
+
+    private fun TestScope.show(vm: MigrationReportViewModel) {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        advanceUntilIdle()
+    }
+
     /** 옮긴 날은 기기 시간대의 날짜 */
     @Test
     fun report_and_local_day_are_shown() = runTest(dispatcher) {
         val vm = MigrationReportViewModel(migration(MigrationStep.PARTIAL, report), TimeZone.of("Asia/Seoul"), dispatcher)
-        advanceUntilIdle()
+        show(vm)
         assertEquals(report, vm.state.value.report)
         assertEquals(LocalDate(2026, 11, 1), vm.state.value.migratedOn)
     }
@@ -63,7 +95,7 @@ class MigrationReportViewModelTest {
     @Test
     fun missing_report_leaves_the_screen_empty() = runTest(dispatcher) {
         val vm = MigrationReportViewModel(migration(MigrationStep.PARTIAL, null), TimeZone.UTC, dispatcher)
-        advanceUntilIdle()
+        show(vm)
         assertNull(vm.state.value.report)
     }
 
@@ -73,79 +105,58 @@ class MigrationReportViewModelTest {
      */
     @Test
     fun deferred_retry_shows_failure_then_result() = runTest(dispatcher) {
-        var step = MigrationStep.DEFERRED
-        var result: MigrationResult = MigrationResult.Failed(MigrationStep.COPYING, MigrationFailureKind.WRITE_ERROR)
-        val migration =
-            object : LegacyMigration by NoLegacyMigration {
-                override suspend fun state(): MigrationState = MigrationState(step = step)
-
-                override suspend fun report(): MigrationReport? = report.takeIf { step != MigrationStep.DEFERRED }
-            }
-        val vm = MigrationReportViewModel(migration, TimeZone.UTC, dispatcher, retryDeferred = { result })
-        advanceUntilIdle()
+        val phone = DeferredPhone()
+        val vm = phone.screen()
+        show(vm)
         assertTrue(vm.state.value.deferred)
+        assertEquals(MigrationRetry.Idle, vm.state.value.retry)
 
         vm.retry()
+        phone.start()
+        advanceUntilIdle()
+        assertEquals(1, phone.presses)
+        assertEquals(MigrationRetry.Running, vm.state.value.retry)
+
+        phone.end(MigrationResult.Failed(MigrationStep.COPYING, MigrationFailureKind.WRITE_ERROR))
         advanceUntilIdle()
         assertEquals(MigrationRetry.Failed, vm.state.value.retry)
 
-        result = MigrationResult.Finished(report, showResult = false)
-        step = MigrationStep.PARTIAL
-        vm.retry()
+        phone.end()
         advanceUntilIdle()
-        assertFalse(vm.state.value.deferred)
-        assertEquals(report, vm.state.value.report)
-    }
-
-    /** 앱을 열 때의 후속 작업이 먼저 끝냈으면 실패가 아니라 끝난 결과를 보임 */
-    @Test
-    fun retry_finished_elsewhere_shows_the_result() = runTest(dispatcher) {
-        var step = MigrationStep.DEFERRED
-        val migration =
-            object : LegacyMigration by NoLegacyMigration {
-                override suspend fun state(): MigrationState = MigrationState(step = step)
-
-                override suspend fun report(): MigrationReport? = report.takeIf { step != MigrationStep.DEFERRED }
-            }
-        val vm =
-            MigrationReportViewModel(migration, TimeZone.UTC, dispatcher, retryDeferred = {
-                step = MigrationStep.PARTIAL
-                MigrationResult.AlreadyFinished(MigrationState(step = step))
-            })
-        advanceUntilIdle()
-
-        vm.retry()
-        advanceUntilIdle()
-
         assertEquals(MigrationRetry.Idle, vm.state.value.retry)
         assertFalse(vm.state.value.deferred)
         assertEquals(report, vm.state.value.report)
     }
 
-    /** 떠난 뒤에도 도는 다시 시도는 화면을 다시 열면 진행 중으로 보이고 결과까지 이어 기다림 */
+    /** 공간이 부족하면 업데이트를 기다리라고 하지 않고 얼마를 비울지 알림 */
     @Test
-    fun reopening_during_a_retry_shows_it_running() = runTest(dispatcher) {
-        var step = MigrationStep.DEFERRED
-        val release = CompletableDeferred<Unit>()
-        val migration =
-            object : LegacyMigration by NoLegacyMigration {
-                override suspend fun state(): MigrationState = MigrationState(step = step)
+    fun a_retry_without_space_tells_how_much_to_free() = runTest(dispatcher) {
+        val phone = DeferredPhone()
+        val vm = phone.screen()
+        show(vm)
 
-                override suspend fun report(): MigrationReport? = report.takeIf { step != MigrationStep.DEFERRED }
-            }
-        val vm =
-            MigrationReportViewModel(migration, TimeZone.UTC, dispatcher, retryDeferred = {
-                release.await()
-                step = MigrationStep.PARTIAL
-                MigrationResult.Finished(report, showResult = false)
-            }, retryingDeferred = { true })
+        phone.end(MigrationResult.Failed(MigrationStep.SNAPSHOTTING, MigrationFailureKind.NO_SPACE, neededBytes = 1_200))
         advanceUntilIdle()
+
+        assertEquals(MigrationRetry.NoSpace(1_200), vm.state.value.retry)
+    }
+
+    /** 화면을 다시 열거나 앱으로 돌아와 시작된 다시 시도는 보여 주기만 함. 화면이 또 시작하면 누르지 않은 이전이 되풀이됨 */
+    @Test
+    fun a_retry_started_elsewhere_is_shown_without_starting_another() = runTest(dispatcher) {
+        val phone = DeferredPhone()
+        phone.start()
+        val vm = phone.screen()
+        show(vm)
         assertEquals(MigrationRetry.Running, vm.state.value.retry)
 
-        release.complete(Unit)
+        phone.end(MigrationResult.Failed(MigrationStep.SNAPSHOTTING, MigrationFailureKind.NO_SPACE, neededBytes = 1_200))
+        phone.start()
+        phone.end(MigrationResult.Failed(MigrationStep.SNAPSHOTTING, MigrationFailureKind.NO_SPACE, neededBytes = 900))
         advanceUntilIdle()
-        assertEquals(MigrationRetry.Idle, vm.state.value.retry)
-        assertEquals(report, vm.state.value.report)
+
+        assertEquals(MigrationRetry.NoSpace(900), vm.state.value.retry)
+        assertEquals(0, phone.presses)
     }
 
     /** 설정 줄은 일부만 옮겨졌거나 미룬 기기에서만 둠 */

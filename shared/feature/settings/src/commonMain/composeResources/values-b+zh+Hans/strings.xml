@@ -25,7 +25,7 @@
     <string name="settings_version">App 版本</string>
     <string name="settings_version_update">更新</string>
     <string name="settings_version_downloading">正在下载%1$d%</string>
-    <string name="settings_version_downloading_unknown">正在下载</string>
+    <string name="settings_downloading">正在下载</string>
     <string name="settings_version_restart">重新启动</string>
     <string name="settings_plus_badge">Plus 使用中</string>
     <string name="settings_feedback_subject">1日1日记意见反馈</string>
@@ -64,6 +64,8 @@
     <string name="reminder_time">提醒时间</string>
     <string name="reminder_save">保存</string>
     <string name="reminder_permission_title">通知已关闭</string>
+    <string name="reminder_permission_title_writing">每日提醒已关闭</string>
+    <string name="reminder_permission_title_streak">连续记录提醒已关闭</string>
     <string name="reminder_permission_body">请在设备设置中允许通知，才能收到提醒。</string>
     <string name="reminder_permission_allow">允许</string>
     <string name="reminder_write">每日提醒</string>
@@ -142,6 +144,7 @@
     <string name="migration_deferred_title">之前的日记还没有迁移</string>
     <string name="migration_deferred_body">再试一次就能加入。之后写的日记会保留。</string>
     <string name="migration_deferred_failed">这次还是无法迁移。我们会在下次 App 更新后再试一次。</string>
+    <string name="migration_deferred_no_space">迁移还需要%1$s的空间，请释放这台设备的空间后再试一次。</string>
     <string name="migration_deferred_retry">再试一次</string>
     <string name="migration_deferred_running">正在迁移</string>
     <string name="settings_backup">备份与恢复</string>
@@ -233,7 +236,9 @@
     <string name="clay_skin_4">中等</string>
     <string name="clay_skin_5">偏深</string>
     <string name="clay_skin_6">深</string>
-    <string name="mood_theme_preview_body">Plus 可用这个主题显示心情。</string>
+    <string name="mood_theme_apply">应用</string>
+    <string name="mood_theme_current">使用中</string>
+    <string name="mood_theme_preview_body">Plus 会员可以使用此主题。</string>
     <string name="mood_theme_sticker_body">加上白色描边和阴影。</string>
     <string name="clay_look_value">%1$s · %2$s</string>
     <string name="settings_convenience">便利功能</string>

@@ -84,7 +84,7 @@ private val FocusWidth = 3.dp
 private val PressSpring = spring<Float>(stiffness = 1200f)
 private val ReleaseSpring = spring<Float>(stiffness = 800f)
 
-// 움직이는 동안 그림 한 장에 담을 바깥 여유(그림자, 모서리에 걸친 점)
+// 움직이는 동안 그림 한 장에 담을 바깥 여유(그림자)
 private val PictureMargin = 24.dp
 
 /**
@@ -95,20 +95,15 @@ private val PictureMargin = 24.dp
  *
  * 칠한 면까지 같이 줄도록 `clip`·`background`보다 앞에 달고, 누르기는 같은 [interactionSource]의
  * `clickable(indication = null)`이 받음
- *
- * [onTop]은 함께 줄지만 눌린 면에 덮이지 않는 그림(모서리에 걸친 점)
  */
-fun Modifier.diaryPress(
-    interactionSource: InteractionSource,
-    color: Color,
-    shape: Shape = DiaryShapes.r12,
-    onTop: DrawScope.() -> Unit = {}
-): Modifier = this then DiaryPressElement(interactionSource, color, shape, PressLook.Solid, onTop)
+fun Modifier.diaryPress(interactionSource: InteractionSource, color: Color, shape: Shape = DiaryShapes.r12): Modifier =
+    this then DiaryPressElement(interactionSource, color, shape, PressLook.Solid) {}
 
 /**
  * 떠 있는 유리의 누름 효과(`docs/design.md` 상태)
  * 누르면 커지면서 면이 밝아지고(누른 위치가 더 밝음) 떼면 되돌아옴. 어두운 면은 깔지 않음
  * '동작 줄이기'면 커지지 않고 밝아지기만 함([LocalReduceMotion])
+ * [onTop]은 함께 커지지만 밝아진 면에 덮이지 않는 그림(글쓰기 버튼 아이콘)
  */
 internal fun Modifier.diaryGlassPress(interactionSource: InteractionSource, shape: Shape, onTop: DrawScope.() -> Unit = {}): Modifier =
     this then DiaryPressElement(interactionSource, Color.White, shape, PressLook.Glass, onTop)
@@ -127,11 +122,16 @@ private enum class PressLook { Solid, Glass, FocusOnly }
  * 작은 부품의 터치 영역을 48로 넓혀도 옆 내용과의 간격은 규격 그대로
  * 이 수식어 뒤에 `clickable`을 달고, 그 안쪽에 같은 값만큼 패딩을 줘 보이는 면을 제자리에 둠
  */
-fun Modifier.diaryTouchOutset(horizontal: Dp = Dp.Hairline, vertical: Dp = Dp.Hairline): Modifier = layout { measurable, constraints ->
+fun Modifier.diaryTouchOutset(horizontal: Dp = Dp.Hairline, vertical: Dp = Dp.Hairline): Modifier =
+    diaryTouchOutset(horizontal, top = vertical, bottom = vertical)
+
+/** 위아래를 다르게 넓힘. 바로 위에 누르는 것이 있으면 아래로 더 넓혀 48을 채움 */
+fun Modifier.diaryTouchOutset(horizontal: Dp, top: Dp, bottom: Dp): Modifier = layout { measurable, constraints ->
     val sides = horizontal.roundToPx()
-    val ends = vertical.roundToPx()
-    val placeable = measurable.measure(constraints.offset(sides * 2, ends * 2))
-    layout(placeable.width - sides * 2, placeable.height - ends * 2) { placeable.placeRelative(-sides, -ends) }
+    val above = top.roundToPx()
+    val ends = above + bottom.roundToPx()
+    val placeable = measurable.measure(constraints.offset(sides * 2, ends))
+    layout(placeable.width - sides * 2, placeable.height - ends) { placeable.placeRelative(-sides, -above) }
 }
 
 /** 누르는 칸 전체가 터치를 받고, 누른 칸에만 효과를 만든다. */
@@ -264,7 +264,7 @@ private class DiaryPressNode(
 ) : DelegatingNode(),
     DrawModifierNode,
     CompositionLocalConsumerModifierNode {
-    // 달력의 42칸처럼 한꺼번에 뜨는 버튼은 실제로 누른 칸만 애니메이션을 만든다.
+    // 달력의 42칸처럼 한꺼번에 뜨는 버튼은 실제로 누른 칸만 애니메이션을 만듦
     private var motion: PressMotion? = null
     private var hovered = false
     private var focused = false

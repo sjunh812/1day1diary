@@ -48,15 +48,15 @@ private val BadgeBook.chipView: BadgeView get() = latest ?: this[Badge.FIRST_ENT
 private fun rememberBadgeChipPainter(view: BadgeView): Painter =
     rememberBadgePainter(view.badge, view.tier, number = view.artNumber(rememberToday()), size = DiaryBadgeSize.chipArt)
 
-/** 가장 최근에 받은 배지 그림과 모은 수. 새 배지가 있으면 점 */
+/** 가장 최근에 받은 배지 그림과 모은 수. 새 배지를 받고 모음을 열기 전이면 칩 오른쪽 위 모서리에 N */
 @Composable
 internal fun BadgeChip(book: BadgeBook, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val label = stringResource(Res.string.badges_chip_label)
     val count = stringResource(Res.string.badges_chip_count, book.badges.size, book.earnedCount)
-    val fresh = if (book.hasFresh) ", ${freshBadgeLabel()}" else ""
+    val news = if (book.hasNews) ", ${freshBadgeLabel()}" else ""
     val view = book.chipView
     val artMargin = DiaryBadgeSize.chipArt * badgeArtMargin(view.badge, view.tier, view.artNumber(rememberToday()))
-    DiaryStatusChip("$label$fresh, $count", onOpen, modifier, dot = book.hasFresh, artMargin = artMargin) {
+    DiaryStatusChip("$label$news, $count", onOpen, modifier, artMargin = artMargin, hasNews = book.hasNews) {
         BadgeChipArt(view)
         DiaryStatusChipText(stringResource(Res.string.badges_chip_earned, book.earnedCount))
     }
@@ -64,16 +64,16 @@ internal fun BadgeChip(book: BadgeBook, onOpen: () -> Unit, modifier: Modifier =
 
 /** 못 받은 배지는 흐리게. 그림이 뜨기 전에도 자리를 잡아 칩 폭이 그대로 */
 @Composable
-private fun BadgeChipArt(view: BadgeView) {
+private fun BadgeChipArt(view: BadgeView, modifier: Modifier = Modifier) {
     Image(
         rememberBadgeChipPainter(view),
         contentDescription = null,
-        modifier = Modifier.size(DiaryBadgeSize.chipArt),
+        modifier = modifier.size(DiaryBadgeSize.chipArt),
         alpha = if (view.earned) 1f else LOCKED_BADGE_ALPHA,
         colorFilter = if (view.earned) null else LockedBadgeFilter
     )
 }
 
-/** 새 배지 점을 화면 읽기가 읽는 말. 탭 점과 칩 점이 같이 씀 */
+/** 새 배지 표시를 화면 읽기가 읽는 말. 탭 점과 칩의 N이 같이 씀 */
 @Composable
 fun freshBadgeLabel(): String = stringResource(Res.string.badges_fresh_badge)

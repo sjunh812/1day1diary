@@ -7,7 +7,7 @@ import org.sjhstudio.diary.core.model.RecentDay
 import org.sjhstudio.diary.core.model.Streak
 import org.sjhstudio.diary.core.model.StreakArt
 
-/** 연속 기록(스펙 016). 홈 칩·기록 시트, 기념일 카드, 알림 시각과 쉬어 간 날 */
+/** 연속 기록(스펙 016). 홈 칩·기록 시트, 기념일 카드, 알림 시각과 쉬어간 날 */
 interface StreakRepository {
     /**
      * 홈 칩과 기록 시트. 읽지 못하는 동안은 null이고 잠시 뒤 다시 읽음

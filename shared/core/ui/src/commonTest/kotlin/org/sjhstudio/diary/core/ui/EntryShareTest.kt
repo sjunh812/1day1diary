@@ -15,10 +15,12 @@ class EntryShareTest {
         object : DiaryDateFormat {
             override fun month(date: LocalDate) = ""
             override fun yearMonth(date: LocalDate) = ""
+            override fun yearMonthCompact(date: LocalDate) = ""
             override fun monthShort(date: LocalDate) = ""
             override fun year(date: LocalDate) = ""
             override fun monthDay(date: LocalDate) = ""
             override fun fullDate(date: LocalDate) = "2026년 11월 4일"
+            override fun fullDateCompact(date: LocalDate) = error("쓰지 않음")
 
             override fun numericDate(date: LocalDate) = "2026. 11. 4."
             override fun dateRange(start: LocalDate, end: LocalDate, withYear: Boolean) = ""

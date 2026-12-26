@@ -8,6 +8,7 @@ import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.data.autofill.AutoFill
 import org.sjhstudio.diary.core.data.autofill.AutoFillPreferences
 import org.sjhstudio.diary.core.data.diary.DraftRepository
+import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.platform.LocationState
 import org.sjhstudio.diary.core.platform.NoLocationState
@@ -49,3 +50,8 @@ internal fun testWriteViewModel(
     restoredKey = restoredKey,
     tips = tips
 )
+
+internal fun pickedPhoto(index: Int): PickedImage = PickedImage { write ->
+    val bytes = byteArrayOf(index.toByte())
+    write(bytes, bytes.size)
+}

@@ -49,7 +49,7 @@ fun DiaryResultHeader(
     ) {
         DiaryHeroBadge(icon, tone = tone)
         Spacer(Modifier.height(DiarySpacing.x1))
-        PhraseText(
+        PhraseTitle(
             title,
             style = DiaryTheme.typography.title2.copy(
                 color = colors.textPrimary,

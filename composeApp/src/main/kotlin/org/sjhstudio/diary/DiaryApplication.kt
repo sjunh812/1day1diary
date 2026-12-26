@@ -23,10 +23,14 @@ open class DiaryApplication :
     override fun onCreate() {
         super.onCreate()
         initKoin(isDebug = BuildConfig.DEBUG) { androidContext(this@DiaryApplication) }
+        configureBuild()
         // 첫 화면 전에 설정과 잠금을 읽음(contracts/app-shell.md 시작 순서 1)
         // 화면 없이 깨도(부팅, 알림, 자동 백업) 지나는 자리라 화면 일은 MainActivity가 시작
         get<Startup>().start()
     }
+
+    /** 이전과 요금제 등 시작할 때 쓰는 의존성을 먼저 등록 */
+    protected open fun configureBuild() = Unit
 
     /**
      * 공간이 차 작업 관리자가 제 기록을 못 열면 앱을 끄지 않고 이번 실행은 예약 작업만 쉼

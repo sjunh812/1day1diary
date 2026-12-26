@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
@@ -33,6 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialogFrame
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -135,7 +137,7 @@ fun AnniversaryCardContent(
                         .clip(DiaryShapes.r20)
                         .background(colors.celebrationArt)
                         // 줄여도 넘치면 그림 칸만 스크롤. 아래가 더 있으면 끝을 흐림
-                        .diaryScrollFade(scroll, colors.celebrationArt)
+                        .diaryScrollFade(scroll, colors.celebrationArt.compositeOver(colors.surface))
                         .verticalScroll(scroll)
                         .padding(box)
                 ) {
@@ -160,7 +162,7 @@ private fun AnniversaryWords(anniversary: Anniversary, hasArt: Boolean, hardDay:
     val colors = DiaryTheme.colors
     val type = DiaryTheme.typography
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        PhraseText(
+        PhraseTitle(
             anniversaryTitle(anniversary),
             modifier = Modifier.then(if (hasArt) Modifier.padding(top = DiarySpacing.x6) else Modifier).semantics { heading() },
             style = type.title1.copy(color = colors.textPrimary, textAlign = TextAlign.Center)

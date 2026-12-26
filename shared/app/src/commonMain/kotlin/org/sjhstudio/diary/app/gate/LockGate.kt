@@ -3,10 +3,10 @@ package org.sjhstudio.diary.app.gate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -23,6 +23,7 @@ import org.sjhstudio.diary.app.lock.LockState
 import org.sjhstudio.diary.core.data.lock.LockRepository
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
 import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
+import org.sjhstudio.diary.core.designsystem.component.diaryToastBottom
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.LockSettings
 import org.sjhstudio.diary.core.platform.DeviceAuthenticator
@@ -42,6 +43,7 @@ private const val APP_CONTENT = "app"
  */
 @Composable
 fun LockGate(
+    onFirstScreen: () -> Unit,
     modifier: Modifier = Modifier,
     authenticator: DeviceAuthenticator = rememberDeviceAuthenticator(),
     content: @Composable () -> Unit
@@ -56,18 +58,18 @@ fun LockGate(
     val scope = rememberCoroutineScope()
     val holder = rememberSaveableStateHolder()
 
-    LaunchedEffect(startupState) { (startupState as? StartupState.Ready)?.let { controller.onColdStart(it.lock) } }
+    LaunchedEffect(startup) { controller.onColdStart(startup.awaitScreen().lock) }
     LaunchedEffect(controller) { controller.watchForeground() }
 
     Box(modifier.fillMaxSize().background(DiaryTheme.colors.canvas)) {
         when (state) {
-            // 시작 단계가 잠금을 읽기 전에는 아무것도 그리지 않음(스플래시가 덮고 있음)
+            // 화면 준비가 끝나기 전에는 아무것도 그리지 않음
             LockState.Starting -> Unit
 
             LockState.Unlocked -> holder.SaveableStateProvider(APP_CONTENT) { content() }
 
             LockState.Locked, LockState.NeedsNewPin, is LockState.Resetting -> {
-                FirstScreenShown()
+                SideEffect(onFirstScreen)
                 LockFlow(
                     needsNewPin = state.keyMissing,
                     resetting = state is LockState.Resetting,
@@ -90,7 +92,7 @@ fun LockGate(
         // 잠금을 끈 알림은 잠금이 풀린 뒤 앱 틀 위에 뜸
         DiaryToastHost(
             toast,
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = toastBottomOverApp()),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = diaryToastBottom(tabBarOverApp())),
             reduceMotion = rememberReduceMotion()
         )
     }

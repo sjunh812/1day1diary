@@ -1,7 +1,6 @@
 package org.sjhstudio.diary.core.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import kotlinx.datetime.onDay
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -62,10 +64,14 @@ fun DiaryMonthSheet(
             val previous = years.lastOrNull { it < year }
             val next = years.firstOrNull { it > year }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val style = DiaryTheme.typography.title2.copy(color = DiaryTheme.colors.textPrimary)
                 BasicText(
                     dates.year(LocalDate(year, 1, 1)),
                     modifier = Modifier.weight(1f),
-                    style = DiaryTheme.typography.title2.copy(color = DiaryTheme.colors.textPrimary)
+                    style = style,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = shrinkToFit(style)
                 )
                 PeriodArrow(DiaryIcons.ChevronLeft, stringResource(Res.string.ui_previous_year), previous != null) {
                     previous?.let { year = it }
@@ -121,6 +127,9 @@ fun DiaryYearSheet(
 
 private const val CELLS_IN_ROW = 4
 
+/** 폭 320에서도 몇 년인지 잘리지 않음. 가장 큰 글자를 반으로 줄이면 기본 크기 */
+private const val CELL_MIN_SCALE = 0.5f
+
 @Composable
 private fun MonthCell(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
@@ -130,7 +139,15 @@ private fun MonthCell(label: String, selected: Boolean, enabled: Boolean, onClic
             .height(DiarySpacing.minTouchTarget)
             .diaryPress(interaction, colors.textPrimary, DiaryShapes.full)
             .then(if (selected) Modifier.background(colors.accent, DiaryShapes.full) else Modifier)
-            .clickable(enabled = enabled, interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .padding(horizontal = DiarySpacing.x1),
         contentAlignment = Alignment.Center
     ) {
         val color =
@@ -139,6 +156,7 @@ private fun MonthCell(label: String, selected: Boolean, enabled: Boolean, onClic
                 enabled -> colors.textPrimary
                 else -> colors.placeholder
             }
-        BasicText(label, style = DiaryTheme.typography.label.copy(color = color), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val style = DiaryTheme.typography.label.copy(color = color)
+        BasicText(label, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = shrinkToFit(style, CELL_MIN_SCALE))
     }
 }

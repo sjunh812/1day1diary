@@ -8,6 +8,7 @@ import org.koin.core.component.get
 import org.sjhstudio.diary.R
 import org.sjhstudio.diary.core.data.streak.StreakReminderRepository
 import org.sjhstudio.diary.core.model.ReminderText
+import org.sjhstudio.diary.core.platform.AndroidNotificationPermission
 
 /**
  * 연속 알림 수신기. 쓰기 알림과 채널·예약을 나눔
@@ -28,6 +29,6 @@ class StreakReminderReceiver :
     internal fun show(app: Context, text: ReminderText) = postReminder(app, CHANNEL) { text }
 
     private companion object {
-        val CHANNEL = ReminderChannel("streak_reminder", R.string.streak_reminder_channel, notificationId = 3)
+        val CHANNEL = ReminderChannel(AndroidNotificationPermission.STREAK, R.string.streak_reminder_channel, notificationId = 3)
     }
 }

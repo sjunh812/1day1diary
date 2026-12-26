@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.visible
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -37,13 +38,22 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Velocity
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
@@ -51,6 +61,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 
 /**
  * 탭 화면 맨 위 줄(`docs/design.md` 탭 상단 바)
@@ -63,7 +74,7 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
  * 스크롤마다 바뀌는 값이라 그리기 단계에서만 읽고, 반을 넘었는지가 바뀔 때만 다시 구성
  * [onTitleClick]이 있으면 작은 제목도 큰 제목처럼 눌러 고를 수 있음(홈의 달 고르기)
  * [accessory]는 접혔을 때만 작은 제목 옆에 붙음(홈의 백업 경고)
- * [leading]은 큰 제목이 보일 때 왼쪽 자리에 두고, 반쯤 접힐 때까지 흐려져 사라짐(홈의 연속 기록 칩)
+ * [leading]은 큰 제목이 보일 때 왼쪽 자리에 두고, 반쯤 접힐 때까지 흐려져 사라짐(홈의 연속 기록 칩). 사라져도 구성에는 남아, 움직임은 shown일 때만 시작함
  * [contentMaxWidth]는 넓은 화면에서 글과 단추를 아래 내용 칸에 맞추는 폭
  */
 @Composable
@@ -74,7 +85,7 @@ fun DiaryTabTopBar(
     contentMaxWidth: Dp = Dp.Unspecified,
     onTitleClick: (() -> Unit)? = null,
     accessory: @Composable () -> Unit = {},
-    leading: (@Composable () -> Unit)? = null,
+    leading: (@Composable (shown: Boolean) -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val colors = DiaryTheme.colors
@@ -100,18 +111,20 @@ fun DiaryTabTopBar(
                 .padding(start = LocalScreenGutter.current, end = LocalScreenGutter.current),
             start = {
                 SmallTitleRow(title, onTitleClick, half, progress, accessory)
-                if (leading != null && !half) {
-                    // 작은 제목과 반대로 반까지 흐려지고, 반을 넘으면 빠져 화면 읽기와 누르기에서도 사라짐
+                if (leading != null) {
+                    // 작은 제목과 반대로 반까지 흐려지고, 반을 넘으면 놓지 않아 화면 읽기와 누르기에서도 사라짐
+                    // 폭은 그대로 남겨, 칩이 사라질 때 오른쪽 단추 폭이 바뀌지 않음
                     Box(
                         // 반투명은 이 크기의 판에 그려 합쳐서, 칩 그림자까지 담기게 판을 넓힘
                         Modifier
+                            .visible(!half)
                             .diaryTouchOutset(horizontal = LeadingShadow, vertical = LeadingShadow)
                             .graphicsLayer { alpha = (1f - progress() / HALF).coerceIn(0f, 1f) }
                             .fillMaxHeight()
                             .padding(LeadingShadow),
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        leading()
+                        leading(!half)
                     }
                 }
             },
@@ -120,7 +133,7 @@ fun DiaryTabTopBar(
     }
 }
 
-/** 왼쪽 칸과 오른쪽 단추 줄. 긴 언어·큰 글자에서 단추가 왼쪽 칸의 가장 좁은 폭까지 밀고 들어오지 않음 */
+/** 왼쪽 칸과 오른쪽 단추 줄. 왼쪽 칸의 가장 좁은 폭(칩 전체, 줄인 제목)을 남기고 단추를 먼저 잼 */
 @Composable
 private fun TopBarRow(start: @Composable BoxScope.() -> Unit, actions: @Composable RowScope.() -> Unit, modifier: Modifier = Modifier) {
     Layout(
@@ -130,9 +143,12 @@ private fun TopBarRow(start: @Composable BoxScope.() -> Unit, actions: @Composab
         },
         modifier = modifier
     ) { (left, right), constraints ->
-        val reserved = left.minIntrinsicWidth(constraints.maxHeight) + DiarySpacing.x2.roundToPx()
+        val gap = DiarySpacing.x2.roundToPx()
+        val reserved = left.minIntrinsicWidth(constraints.maxHeight) + gap
         val actionsRow = right.measure(constraints.copy(minWidth = 0, maxWidth = (constraints.maxWidth - reserved).coerceAtLeast(0)))
-        val startBox = left.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth - actionsRow.width))
+        val startBox = left.measure(
+            constraints.copy(minWidth = 0, maxWidth = (constraints.maxWidth - actionsRow.width - gap).coerceAtLeast(0))
+        )
         layout(constraints.maxWidth, constraints.maxHeight) {
             startBox.placeRelative(0, (constraints.maxHeight - startBox.height) / 2)
             actionsRow.placeRelative(constraints.maxWidth - actionsRow.width, (constraints.maxHeight - actionsRow.height) / 2)
@@ -161,19 +177,36 @@ private fun SmallTitleRow(
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
     ) {
         // 반쯤 들어가기 전에는 큰 제목이 읽히고 있어 화면 읽기와 누르기에서 뺌
-        if (half) SmallTitle(title, onTitleClick) else SmallTitle(title, null, Modifier.clearAndSetSemantics {})
+        // 옆의 단추를 먼저 재고 제목이 남는 폭에 맞춰 줄어듦
+        val room = Modifier.weight(1f, fill = false)
+        SmallTitle(title, onTitleClick, active = half, room.then(if (half) Modifier else Modifier.clearAndSetSemantics {}))
         if (half) accessory()
     }
 }
 
+/**
+ * 줄어드는 글자의 가장 좁은 폭을 다 줄인 크기로 알림
+ * 날짜 제목은 줄이 바뀌지 않아 그대로 두면 글 전체 폭을 차지하고, 오른쪽 화살표가 찌그러짐
+ */
+private data class ShrunkMinWidth(private val full: TextUnit) : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int =
+        // Android는 큰 글자를 비선형으로 키워 sp 비율과 px 비율이 다름
+        ceil(measurable.minIntrinsicWidth(height) * (full * TITLE_MIN_SCALE).toPx() / full.toPx()).toInt()
+}
+
 @Composable
-private fun SmallTitle(title: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+private fun SmallTitle(title: String, onClick: (() -> Unit)?, active: Boolean, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier
             .then(
-                if (onClick == null) {
+                if (onClick == null || !active) {
                     Modifier
                 } else {
                     // 누르는 면만 글자 양옆 8까지 넓히고 글자는 큰 제목과 같은 왼쪽 선에 둠
@@ -188,13 +221,16 @@ private fun SmallTitle(title: String, onClick: (() -> Unit)?, modifier: Modifier
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1)
     ) {
+        val style = DiaryTheme.typography.headline.copy(color = colors.textPrimary).limitFontScale()
         BasicText(
             title,
-            modifier = Modifier.weight(1f, fill = false),
-            style = DiaryTheme.typography.headline.copy(color = colors.textPrimary).fixedLabelStyle(),
+            modifier = Modifier.weight(1f, fill = false).then(ShrunkMinWidth(style.fontSize)),
+            style = style,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            autoSize = shrinkToFit(style, TITLE_MIN_SCALE)
         )
+        // 누를 수 없는 동안에도 자리를 남겨, 접히는 순간 오른쪽 단추 폭이 바뀌지 않음
         if (onClick != null) {
             DiaryIcon(DiaryIcons.ChevronDown, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i16)
         }
@@ -226,6 +262,11 @@ class DiaryCollapsingHeaderState(initialFraction: Float = 0f) {
         val keep = fraction
         height = full
         offset = -keep * full
+    }
+
+    fun snapToCollapsed() {
+        pendingFraction = 1f
+        offset = -height
     }
 
     /** 탭을 다시 눌러 맨 위로 갈 때처럼 스크롤 없이 목록을 올릴 때 머리도 펼침 */
@@ -335,5 +376,8 @@ fun SnapTitleOnRest(scroll: ScrollState, titleHeight: Int) {
 
 private const val HALF = 0.5f
 
-// 유리 그림자(흐림 12, 아래로 2)가 다 들어가는 폭
+// 유리 그림자가 잘리지 않는 폭
 private val LeadingShadow = DiarySpacing.x4
+
+/** 작은 제목(17sp, 큰 글자에서 22sp)을 줄이는 끝 */
+private const val TITLE_MIN_SCALE = 0.6f

@@ -88,7 +88,7 @@
     <string name="write_auto_permission_needed">位置情報の許可が必要です</string>
     <string name="write_auto_allow">許可する</string>
     <string name="tip_location_needed">位置情報の許可が必要です。</string>
-    <string name="write_auto_retry">再試行</string>
+    <string name="write_auto_retry">もう一度試す</string>
     <string name="write_auto_finding">取得中</string>
     <string name="tip_auto_fill">天気と場所を自動で入力できます。</string>
     <string name="tip_auto_fill_on">オンにする</string>

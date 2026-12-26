@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import okio.FileSystem
@@ -68,12 +68,15 @@ class RollbackManager(
     private suspend fun info(until: Instant): RollbackInfo? {
         val copy = layout.copyIn(layout.slot(until))
         if (!fileSystem.exists(copy)) return null
-        val replacedAt = (until - KEEP_FOR).toEpochMilliseconds()
         return try {
+            val versions = insertedVersions(layout.slot(until))
+            val replacedAt = (until - KEEP_FOR).toEpochMilliseconds()
             RollbackInfo(
                 until = until,
                 entriesBefore = RollbackReader.countIn(copy, "SELECT COUNT(*) FROM entry WHERE deleted_at IS NULL"),
-                entriesAfter = db.backupDao().visibleEntriesUpdatedAfter(replacedAt)
+                entriesAfter = db.backupDao().visibleVersions().count {
+                    if (versions == null) it.updatedAt > replacedAt else versions[it.id] != it.updatedAt
+                }
             )
         } catch (error: CancellationException) {
             throw error
@@ -95,7 +98,7 @@ class RollbackManager(
         val until = clock.now() + KEEP_FOR
         val slot = layout.slot(until)
         val copy = layout.copyIn(slot)
-        val before = store.current().rollbackUntil
+        val before = store.readOrThrow().rollbackUntil
         var replaced = false
         try {
             fileSystem.createDirectories(slot)
@@ -103,7 +106,8 @@ class RollbackManager(
             check(RollbackReader.integrityOk(copy)) { "rollback copy is damaged" }
             val copied = RollbackReader.textIn(copy, ENTRIES_FINGERPRINT)
             fileSystem.write(layout.settingsIn(slot)) { writeUtf8(json.encodeToString(ManifestSettings.serializer(), currentSettings())) }
-            fileSystem.write(layout.insertedIn(slot)) { writeUtf8(json.encodeToString(IDS, backup.map { it.entry.id })) }
+            val versions = backup.associate { it.entry.id to it.entry.updatedAt }
+            fileSystem.write(layout.versionsIn(slot)) { writeUtf8(json.encodeToString(VERSIONS, versions)) }
             db.withWriteTransaction {
                 // 사본을 뜬 뒤에 저장한 일기는 사본에 없음. 비우기 직전에 다시 견줘 다르면 멈춤
                 check(db.backupDao().entriesFingerprint() == copied) { "rollback copy does not match" }
@@ -138,49 +142,78 @@ class RollbackManager(
 
     /**
      * 바꾸기 전으로 되돌림
-     * 바꾼 뒤에 쓰거나 고친 일기는 합치기 규칙으로 함께 남김
+     * 바꾼 뒤에 쓰거나 고친 일기도 함께 남김
      */
     suspend fun rollBack(): Boolean = copies.withLock {
-        val until = store.current().rollbackUntil ?: return false
+        val until = store.readOrThrow().rollbackUntil ?: return false
         val copy = layout.copyIn(layout.slot(until))
         if (!fileSystem.exists(copy)) return false
         check(RollbackReader.integrityOk(copy)) { "rollback copy is damaged" }
         val before = SnapshotReader.read(copy)
         val bases = RollbackReader.readBases(copy)
         val marks = RollbackReader.readMarks(copy)
-        val saved = fileSystem.read(layout.settingsIn(layout.slot(until))) { readUtf8() }
-        val replacedAt = (until - KEEP_FOR).toEpochMilliseconds()
+        // 파일 내용을 견주는 일이라 쓰기 전에 마침
+        val photos = before.flatMap { it.media }.map(applier::received)
         val dao = db.backupDao()
         val used = before.mapNotNullTo(HashSet()) { it.entry.legacyId }
         // 바꾼 뒤에 합쳐 온 일기는 시각도 기준값도 바꾸기가 넣은 일기와 같아 보임. 적어 둔 ID로 구분
-        val inserted = insertedIds(layout.slot(until))
+        val versions = insertedVersions(layout.slot(until)).orEmpty()
         arriving {
             // 남길 일기 고르기부터 같은 쓰기 안에서(사이에 들어온 일기 유실 방지)
             db.withWriteTransaction {
                 val media = dao.allMedia().groupBy { it.entryId }
-                // 바꾸기가 넣은 일기는 기준값이 `updated_at`과 같음
-                // 시계가 뒤로 간 뒤에 쓰거나 고친 일기는 시각으로는 가를 수 없어 기준값으로도 봄
-                val synced = dao.bases().associate { it.entryId to it.baseUpdatedAt }
+                // 자동 백업이 기준값을 갱신해도 바꿀 때 적은 수정 시각은 그대로
                 val newer =
                     dao.allEntries().filter {
-                        it.id !in inserted || it.updatedAt > replacedAt || synced[it.id] != it.updatedAt
+                        versions[it.id] != it.updatedAt
                     }.map { entry ->
                         val legacyId = entry.legacyId?.takeUnless { it in used }
                         MergeEntry(entry.copy(legacyId = legacyId), media[entry.id].orEmpty())
                     }
+                val currentMarks = dao.allMarks()
                 clearAll()
                 db.entryDao().insertAll(before.map { it.entry })
-                db.mediaDao().insertAll(before.flatMap { it.media })
+                db.mediaDao().insertAll(photos)
                 dao.setBase(bases)
                 dao.mark(marks)
-                applier.apply(applier.plan(newer), SOURCE_ROLLBACK)
+                // 되돌리기에서는 어느 쪽 시계가 앞서든 바꾸기 전 글과 뒤에 고친 글을 모두 보존
+                val originals = before.associateBy { it.entry.id }
+                val actions = newer.map { item ->
+                    val original = originals[item.entry.id]
+                    item to when {
+                        original == null -> MergeAction.ADD
+                        MergeRules.sameContent(original, item) -> MergeAction.KEEP
+                        else -> MergeAction.KEEP_BOTH
+                    }
+                }
+                applier.apply(MergePlan(actions, originals), SOURCE_ROLLBACK)
+                dao.mark(marksToKeep(currentMarks, actions, originals.keys))
                 db.draftDao().markAllEntriesChanged()
             }
             // 일기는 이미 돌아옴. 설정 쓰기와 사본 정리는 곁일이라 실패해도 되돌리기는 성공
-            quietly { applySettings(json.decodeFromString(ManifestSettings.serializer(), saved)) }
+            quietly {
+                val saved = fileSystem.read(layout.settingsIn(layout.slot(until))) { readUtf8() }
+                applySettings(json.decodeFromString(ManifestSettings.serializer(), saved))
+            }
         }
         quietly { finish() }
         return true
+    }
+
+    /**
+     * 바꾼 뒤에 합치며 생긴 "둘 다 남김" 표시. 그 일기와 함께 남김
+     * 되돌리면서 둘로 나눈 일기는 방금 붙인 새 표시를 둠
+     */
+    private fun marksToKeep(
+        marks: List<MergeMarkEntity>,
+        actions: List<Pair<MergeEntry, MergeAction>>,
+        before: Set<String>
+    ): List<MergeMarkEntity> {
+        val newer = actions.mapTo(HashSet()) { (item, _) -> item.entry.id }
+        val split = actions.filter { (_, action) -> action == MergeAction.KEEP_BOTH }.mapTo(HashSet()) { (item, _) -> item.entry.id }
+        return marks.filter {
+            it.entryId !in split && (it.entryId in newer || (it.pairEntryId in newer && it.entryId in before))
+        }
     }
 
     /**
@@ -188,7 +221,7 @@ class RollbackManager(
      * 7일이 지났으면 사본 삭제. 되돌리기가 끝났는데 지우지 못한 사본도 이때 지움
      */
     suspend fun expire() = copies.withLock {
-        val until = store.current().rollbackUntil
+        val until = store.readOrThrow().rollbackUntil
         if (until == null) {
             quietly { fileSystem.deleteRecursively(dir) }
         } else if (clock.now() >= until) {
@@ -222,17 +255,17 @@ class RollbackManager(
         pages * size
     }
 
-    /** 적어 둔 목록이 없으면 모두 남길 일기로 봄 */
-    private fun insertedIds(slot: Path): Set<String> {
-        val file = layout.insertedIn(slot)
-        if (!fileSystem.exists(file)) return emptySet()
-        return json.decodeFromString(IDS, fileSystem.read(file) { readUtf8() }).toSet()
+    /** 수정 시각을 남기지 않은 이전 사본은 수정 여부를 가릴 수 없어 모두 보존 */
+    private fun insertedVersions(slot: Path): Map<String, Long>? {
+        val versions = layout.versionsIn(slot)
+        if (!fileSystem.exists(versions)) return null
+        return json.decodeFromString(VERSIONS, fileSystem.read(versions) { readUtf8() })
     }
 
     private companion object {
         val KEEP_FOR = 7.days
         const val SOURCE_ROLLBACK = "rollback"
-        val IDS = ListSerializer(String.serializer())
+        val VERSIONS = MapSerializer(String.serializer(), Long.serializer())
     }
 }
 
@@ -247,8 +280,7 @@ private class RollbackLayout(private val dir: Path) {
 
     fun settingsIn(slot: Path) = slot / "settings.json"
 
-    /** 바꾸기가 넣은 일기 ID. 되돌릴 때 이 밖의 일기는 모두 남김 */
-    fun insertedIn(slot: Path) = slot / "inserted.json"
+    fun versionsIn(slot: Path) = slot / "versions.json"
 }
 
 private object RollbackReader {

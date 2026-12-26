@@ -84,7 +84,9 @@ android {
             "revenueCatKey" to localProperty("revenuecat.android", ""),
             // 개발 빌드는 보내지 않음
             // 확인할 때만 local.properties의 firebase.debug=true로 켬
-            "firebaseCollection" to "true"
+            "firebaseConfigured" to firebaseConfigured.toString(),
+            "analyticsDeactivated" to (!firebaseConfigured).toString(),
+            "firebaseCollection" to firebaseConfigured.toString()
         )
     }
 
@@ -126,7 +128,8 @@ android {
         // 개발 빌드는 Google 시험 광고만 받음
         // 실제 광고를 누르면 무효 트래픽이 됨
         debug {
-            manifestPlaceholders += testAds + mapOf("firebaseCollection" to localProperty("firebase.debug", "false"))
+            val collect = firebaseConfigured && localProperty("firebase.debug", "false").toBoolean()
+            manifestPlaceholders += testAds + mapOf("firebaseCollection" to collect.toString())
         }
 
         release {
@@ -174,8 +177,14 @@ dependencies {
     // 작업 관리자 설정(공간이 차도 앱이 꺼지지 않게). 판은 자동 백업 쪽과 같음
     implementation(libs.androidx.work.runtime)
 
+    // 앱 매니페스트에서 FirebaseInitProvider의 사용 여부를 직접 정함
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.common)
+
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
+    // 네트워크 로그에 일기나 위치 정보를 남기지 않음
+    runtimeOnly(libs.slf4j.nop)
 
     debugImplementation(libs.compose.ui.tooling)
     // 개발 빌드의 화면 모음(ScreenCatalogActivity)이 아직 길이 없는 화면을 직접 띄움
@@ -191,7 +200,7 @@ dependencies {
     debugImplementation(projects.shared.feature.settings)
     debugImplementation(projects.shared.feature.welcome)
     debugImplementation(libs.kotlinx.datetime)
-    // 개발자 모드 "일기 1만 편 넣기"가 일기 DB에 바로 넣음
+    // 개발자 모드 "일기 1만 편 추가"가 일기 DB에 바로 넣음
     debugImplementation(projects.shared.core.database)
 
     // 1.7.4에서 올린 기기를 기기 안에서 확인하는 계측 시험(scripts/legacy/upgrade-test.sh)

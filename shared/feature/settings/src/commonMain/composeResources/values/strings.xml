@@ -32,7 +32,7 @@
     <string name="settings_version">App version</string>
     <string name="settings_version_update">Update</string>
     <string name="settings_version_downloading">Downloading %1$d%</string>
-    <string name="settings_version_downloading_unknown">Downloading</string>
+    <string name="settings_downloading">Downloading</string>
     <string name="settings_version_restart">Restart</string>
     <string name="settings_plus_badge">Plus active</string>
     <string name="settings_feedback_subject">1 Day 1 Diary feedback</string>
@@ -75,12 +75,14 @@
     <string name="reminder_time">Reminder time</string>
     <string name="reminder_save">Save</string>
     <string name="reminder_permission_title">Notifications are off</string>
+    <string name="reminder_permission_title_writing">Daily reminder is off</string>
+    <string name="reminder_permission_title_streak">Streak reminder is off</string>
     <string name="reminder_permission_body">To get reminders, allow notifications for 1 Day 1 Diary in your device settings.</string>
     <string name="reminder_permission_allow">Allow</string>
     <string name="reminder_write">Daily reminder</string>
     <string name="reminder_streak">Streak reminder</string>
     <string name="reminder_streak_body">We'll let you know before your streak ends.</string>
-    <string name="reminder_streak_time">If you haven't written today, it arrives around %1$s.</string>
+    <string name="reminder_streak_time">It arrives around %1$s if you haven't written today.</string>
 
     <!-- Font (G1). Font names are proper nouns and stay in Latin letters. %1$s in font_download is a size such as 7.2MB, in font_downloading a percent such as 42%. -->
     <string name="settings_font">Font</string>
@@ -156,6 +158,7 @@
     <string name="migration_deferred_title">Your earlier entries haven't been transferred yet</string>
     <string name="migration_deferred_body">Try again to add them. Entries you've written since are kept.</string>
     <string name="migration_deferred_failed">Couldn't transfer them this time either. We'll try again after the next app update.</string>
+    <string name="migration_deferred_no_space">You need %1$s more space to transfer them. Free up space on this device and try again.</string>
     <string name="migration_deferred_retry">Try again</string>
     <string name="migration_deferred_running">Transferring</string>
     <string name="settings_backup">Backup and restore</string>
@@ -179,7 +182,7 @@
     <string name="list_formatting">Keep formatting</string>
     <string name="list_formatting_body">Bold, underline, text color, and highlights show in the list too.</string>
     <string name="list_formatting_plus_title">Keeping formatting is a Plus feature</string>
-    <string name="list_formatting_plus_body">Formatting still shows as is when you open a diary.</string>
+    <string name="list_formatting_plus_body">Formatting still shows as is when you open an entry.</string>
     <string name="list_plus_later">Not now</string>
     <string name="list_plus_action">See Plus</string>
     <string name="list_value">%1$s · %2$s</string>
@@ -187,7 +190,7 @@
     <string name="list_sample_place">Home</string>
     <string name="settings_letter">A letter from the developer</string>
     <string name="settings_plus_title">Easier, no ads</string>
-    <string name="settings_plus_title_ad_free">Make it easier with Plus</string>
+    <string name="settings_plus_title_ad_free">Easier with Plus</string>
     <string name="settings_dev_mode">Developer mode</string>
     <string name="settings_plus_body">30 photos per entry, advanced stats, and custom theme colors.</string>
     <string name="settings_plus_action">See Plus</string>
@@ -248,7 +251,9 @@
     <string name="clay_skin_4">Medium</string>
     <string name="clay_skin_5">Medium dark</string>
     <string name="clay_skin_6">Dark</string>
-    <string name="mood_theme_preview_body">With Plus, your moods show in this theme.</string>
+    <string name="mood_theme_apply">Apply</string>
+    <string name="mood_theme_current">In use</string>
+    <string name="mood_theme_preview_body">This theme is available with Plus.</string>
     <string name="mood_theme_sticker_body">Adds a white border and shadow.</string>
     <string name="clay_look_value">%1$s · %2$s</string>
     <string name="settings_convenience">Handy features</string>

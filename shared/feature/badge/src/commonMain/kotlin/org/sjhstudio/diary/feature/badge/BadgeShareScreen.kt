@@ -1,14 +1,15 @@
 package org.sjhstudio.diary.feature.badge
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,19 +19,22 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.ceil
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
+import org.sjhstudio.diary.core.designsystem.component.DiarySegmentedTabs
 import org.sjhstudio.diary.core.designsystem.component.DiaryStillPage
-import org.sjhstudio.diary.core.designsystem.component.DiaryTextTabs
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -91,19 +95,25 @@ internal fun BadgeShareScreen(
     val art = view?.let { rememberBadgeArt(it.badge, it.tier, BadgeFace.LARGE, it.artNumber(rememberToday())) }
     DiaryStillPage {
         Column(
-            Modifier.fillMaxSize().systemBarsPadding(),
+            // 아래쪽은 버튼 자리가 비움
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             DiaryTopBar(title = stringResource(Res.string.badge_share_title), onBack = onBack)
-            DiaryTextTabs(
+            DiarySegmentedTabs(
                 labels = listOf(stringResource(Res.string.badge_share_card), stringResource(Res.string.badge_share_sticker)),
                 selected = state.style.ordinal,
                 onSelect = { onStyle(BadgeShareStyle.entries[it]) },
-                modifier = Modifier.padding(top = DiarySpacing.x2).padding(horizontal = gutter)
+                modifier =
+                    Modifier
+                        .widthIn(max = DiaryWriteSize.settingsMax)
+                        .padding(start = gutter, end = gutter, top = DiarySpacing.x2)
             )
-            Box(
+            Column(
                 Modifier.weight(1f).fillMaxWidth().padding(horizontal = gutter).padding(top = DiarySpacing.x6),
-                contentAlignment = Alignment.TopCenter
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (view != null && art != null) {
                     val badge = view.badge
@@ -118,31 +128,30 @@ internal fun BadgeShareScreen(
                         layer = layer,
                         modifier =
                             Modifier
+                                .weight(1f, fill = false)
                                 .widthIn(max = DiaryBadgeSize.shareFrame)
                                 .then(if (sticker) Modifier.checkerboard(colors.canvas, colors.line) else Modifier)
                     )
                 }
+                if (state.style == BadgeShareStyle.Sticker) {
+                    BasicText(
+                        stringResource(Res.string.badge_share_sticker_note),
+                        Modifier.padding(top = DiarySpacing.x4),
+                        style = DiaryTheme.typography.body.copy(color = colors.textSecondary, textAlign = TextAlign.Center)
+                    )
+                }
             }
-            if (state.style == BadgeShareStyle.Sticker) {
-                BasicText(
-                    stringResource(Res.string.badge_share_sticker_note),
-                    Modifier.padding(horizontal = gutter).padding(top = DiarySpacing.x4),
-                    style = DiaryTheme.typography.body.copy(color = colors.textSecondary, textAlign = TextAlign.Center)
+            DiaryActionBar(Modifier.widthIn(max = DiaryWriteSize.settingsMax).padding(top = DiarySpacing.x5)) {
+                DiaryButton(
+                    stringResource(Res.string.badge_share),
+                    onShare,
+                    Modifier.fillMaxWidth(),
+                    size = DiaryButtonSize.XLarge,
+                    // 공유 그림은 보이는 미리보기를 그대로 담음. 배지 그림이 뜨기 전에는 담지 않음
+                    enabled = art?.ready == true,
+                    loading = busy
                 )
             }
-            Spacer(Modifier.height(DiarySpacing.x2))
-            DiaryButton(
-                stringResource(Res.string.badge_share),
-                onShare,
-                Modifier
-                    .widthIn(max = DiaryWriteSize.settingsMax)
-                    .fillMaxWidth()
-                    .padding(start = gutter, end = gutter, top = DiarySpacing.x6, bottom = DiarySpacing.x6),
-                size = DiaryButtonSize.XLarge,
-                // 공유 그림은 보이는 미리보기를 그대로 담음. 배지 그림이 뜨기 전에는 담지 않음
-                enabled = art?.ready == true,
-                loading = busy
-            )
         }
     }
 }
@@ -151,10 +160,12 @@ internal fun BadgeShareScreen(
 private fun Modifier.checkerboard(light: Color, dark: Color): Modifier = drawWithCache {
     // 칸 경로는 크기가 바뀔 때만 만듦
     val cell = DiarySpacing.x2.toPx()
+    val bounds = size.toRect()
     val cells = Path()
-    for (row in 0..(size.height / cell).toInt()) {
-        for (column in 0..(size.width / cell).toInt()) {
-            if ((row + column) % 2 == 1) cells.addRect(Rect(Offset(column * cell, row * cell), Size(cell, cell)))
+    for (row in 0 until ceil(size.height / cell).toInt()) {
+        for (column in 0 until ceil(size.width / cell).toInt()) {
+            // 크기가 칸의 배수가 아니면 끝 칸이 미리보기 밖으로 나감
+            if ((row + column) % 2 == 1) cells.addRect(Rect(Offset(column * cell, row * cell), Size(cell, cell)).intersect(bounds))
         }
     }
     onDrawBehind {

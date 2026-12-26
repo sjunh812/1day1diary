@@ -55,6 +55,8 @@ fun startApp(
 interface FirebaseReporting {
     fun log(event: String, params: Map<String, String>)
 
+    fun setUserProperty(name: String, value: String)
+
     fun setCustomKey(key: String, value: String)
 
     /**
@@ -101,6 +103,8 @@ private fun FirebaseReporting.asSink(): TelemetrySink {
     val firebase = this
     return object : TelemetrySink {
         override fun log(event: String, params: Map<String, String>) = firebase.log(event, params)
+
+        override fun setUserProperty(name: String, value: String) = firebase.setUserProperty(name, value)
 
         override fun setCustomKey(key: String, value: String) = firebase.setCustomKey(key, value)
 

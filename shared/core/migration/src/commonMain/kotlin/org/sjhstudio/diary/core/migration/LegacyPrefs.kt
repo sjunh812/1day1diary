@@ -28,11 +28,40 @@ object LegacyPrefs {
         return out
     }
 
-    /**
-     * 사본에 쓸 글
-     * `password` 줄만 빼고 나머지는 한 글자도 바꾸지 않음
-     */
-    fun withoutPassword(xml: String): String = PASSWORD_LINE.replace(xml, "")
+    /** 도중에 잘린 설정은 잠금 여부를 알 수 없어 복구 절차로 보냄 */
+    internal fun lockPreferences(xml: String): Map<String, Any>? = if (complete(xml)) parse(xml) else null
+
+    private fun complete(xml: String): Boolean {
+        val map = xml.substringAfter("?>", xml).trim()
+        return EMPTY_MAP.matches(map) ||
+            (map.startsWith("<map>") && map.endsWith("</map>") && validEntries(map.removePrefix("<map>").removeSuffix("</map>")))
+    }
+
+    private fun validEntries(body: String): Boolean {
+        var seenLock = false
+        var index = 0
+        while (index < body.length) {
+            if (body[index].isWhitespace()) {
+                index++
+            } else {
+                val entry = ENTRY.matchAt(body, index) ?: break
+                val key = unescape(entry.value.substringAfter("name=\"").substringBefore('"'))
+                if (key == "use_pw") {
+                    if (seenLock || !LOCK_FLAG.matches(entry.value)) return false
+                    seenLock = true
+                }
+                index = entry.range.last + 1
+            }
+        }
+        return index == body.length
+    }
+
+    /** 잘린 설정은 비밀번호의 끝을 알 수 없어 사본에 값을 남기지 않음 */
+    fun withoutPassword(xml: String): String {
+        if (!complete(xml)) return "<map />"
+        val clean = PASSWORD_LINE.replace(xml, "")
+        return if ("password" in parse(clean)) "<map />" else clean
+    }
 
     private fun unescape(text: String): String = ENTITY.replace(text) { m ->
         when (val name = m.groupValues[1]) {
@@ -58,6 +87,15 @@ object LegacyPrefs {
     private const val HEX_RADIX = 16
 
     // 값 안 줄바꿈까지 넘는 `[\s\S]`. DOT_MATCHES_ALL은 공통 코드에 없음
+    private val LOCK_FLAG = Regex("""<boolean\s+name="[^"]*"\s+value="(?:true|false)"\s*/>""")
+    private val EMPTY_MAP = Regex("""<map\s*/>""")
+
+    // 옛 SharedPreferences가 쓰는 항목만 허용. 손상된 값이 다음 항목의 닫는 태그와 짝지어지지 않게 함
+    private val ENTRY = Regex(
+        """<string\s+name="[^"]*"\s*(?:/>|>[^<]*</string>)|""" +
+            """<(?:boolean|int|long|float)\s+name="[^"]*"\s+value="[^"]*"\s*/>|""" +
+            """<set\s+name="[^"]*"\s*(?:/>|>\s*(?:<string(?:\s*/>|>[^<]*</string>)\s*)*</set>)"""
+    )
     private val STRING = Regex("""<string\s+name="([^"]*)"\s*>([\s\S]*?)</string>""")
     private val EMPTY_STRING = Regex("""<string\s+name="([^"]*)"\s*/>""")
     private val SCALAR = Regex("""<(boolean|int|long|float)\s+name="([^"]*)"\s+value="([^"]*)"\s*/>""")

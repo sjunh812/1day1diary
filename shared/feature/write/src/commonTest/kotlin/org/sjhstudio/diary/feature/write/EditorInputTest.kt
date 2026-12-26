@@ -1,31 +1,30 @@
-@file:Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
-
 package org.sjhstudio.diary.feature.write
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * iOS 한글 키보드가 실제로 보내는 순서를 시뮬레이터에서 찍어 그대로 옮김
  * 공백 뒤의 `ㄴ`을 `나`로 바꿀 때: 공백과 글자 고르기, 지우기, 공백 넣기, 글자 넣기
  */
 class EditorInputTest {
-    private class Keyboard(val state: RichTextState, iosFix: Boolean = true) {
-        private val input = EditorInput(state, iosFix)
+    private class Keyboard(val state: RichTextState) {
+        private val input = EditorInput(state, fixKeyboard = true) {}
 
-        /** 수정 전 경로: 키보드가 고른 범위를 그대로 받음 */
         fun type(text: String) {
-            val value = state.textFieldValue
+            val value = input.draw(state)
             val caret = value.selection.max
             val start = value.selection.min
             input.apply(TextFieldValue(value.text.substring(0, start) + text + value.text.substring(caret), TextRange(start + text.length)))
         }
 
         private fun backspace() {
-            val value = state.textFieldValue
+            val value = input.draw(state)
             val start = if (value.selection.collapsed) value.selection.min - 1 else value.selection.min
             input.apply(TextFieldValue(value.text.removeRange(start, value.selection.max), TextRange(start)))
         }
@@ -33,7 +32,7 @@ class EditorInputTest {
         /** 시뮬레이터 로그와 같은 순서로 글자를 바꿈 */
         fun compose(jamo: String, syllable: String) {
             type(jamo)
-            val value = state.textFieldValue
+            val value = input.draw(state)
             val caret = value.selection.min
             val spaceBefore = caret >= 2 && value.text[caret - 2] == ' '
             input.apply(value.copy(selection = TextRange(caret - if (spaceBefore) 2 else 1, caret)))
@@ -43,15 +42,6 @@ class EditorInputTest {
         }
 
         fun lines() = state.toText().split("\n")
-    }
-
-    @Test
-    fun theOldOrderJoinsTheLines() {
-        val keyboard = Keyboard(RichTextState(), iosFix = false)
-        keyboard.compose("ㄱ", "가")
-        keyboard.type("\n")
-        keyboard.compose("ㄴ", "나")
-        assertEquals(listOf("가 나"), keyboard.lines())
     }
 
     @Test
@@ -111,18 +101,56 @@ class EditorInputTest {
         val state = RichTextState()
         val keyboard = Keyboard(state)
         keyboard.type("ab c")
-        val value = state.textFieldValue
-        EditorInput(state).apply(value.copy(selection = TextRange(2, 4)))
+        val value = state.keyboardValue
+        EditorInput(state) {}.apply(value.copy(selection = TextRange(2, 4)))
         assertEquals(TextRange(2, 4), state.selection)
     }
 
     @Test
-    fun androidPassesEverythingThrough() {
+    fun androidPassesPicksThrough() {
         val state = RichTextState()
-        val input = EditorInput(state, fixKeyboard = false)
+        val input = EditorInput(state, fixKeyboard = false) {}
         input.apply(TextFieldValue("가 나", TextRange(3)))
-        input.apply(state.textFieldValue.copy(selection = TextRange(1, 3)))
+        input.apply(input.draw(state).copy(selection = TextRange(1, 3)))
         assertEquals(TextRange(1, 3), state.selection)
+    }
+
+    @Test
+    fun theCutTextIsWhatWasRemoved() {
+        val state = RichTextState()
+        state.setHtml("<p><b>가나</b> 다라</p>")
+        val input = EditorInput(state) {}
+        state.selection = TextRange(0, 2)
+        input.apply(TextFieldValue(" 다라", TextRange(0)))
+        val cut = input.clipboard.copy("가나")
+        assertEquals("가나", cut?.plain)
+        assertEquals("<b>가나</b>", cut?.html)
+    }
+
+    @Test
+    fun theClipboardTextIsWhatWasPicked() {
+        val state = RichTextState()
+        state.setText("가나 다라")
+        val input = EditorInput(state) {}
+        state.selection = TextRange(3, 5)
+        assertEquals("다라", input.clipboard.copy("다라")?.plain)
+        input.apply(input.draw(state).copy(selection = TextRange(5)))
+        assertEquals("다라", input.clipboard.copy("다라")?.plain)
+    }
+
+    // Shift+↓로 줄을 고르면 줄바꿈까지 고름. 줄 끝에서 손가락으로 끌 때만 라이브러리가 줄바꿈을 뺌
+    @Test
+    fun keysPickTheLineBreakButAFingerDoesNot() {
+        fun picked(finger: Offset?): TextRange {
+            val state = RichTextState().apply { setHtml("<p>one</p><p>two</p>") }
+            val input = EditorInput(state, fixKeyboard = false) {}
+            input.fingerY = finger?.y
+            state.selection = TextRange(0)
+            input.apply(input.draw(state).copy(selection = TextRange(0, 4)))
+            return state.selection
+        }
+        assertEquals(TextRange(0, 4), picked(finger = null))
+        assertEquals(TextRange(0, 3), picked(finger = Offset.Zero))
     }
 
     // 선택 핸들을 끄는 중에는 손가락이 가리킨 범위를 그대로 씀
@@ -131,9 +159,9 @@ class EditorInputTest {
     fun handleDragKeepsTheExactRange() {
         val state = RichTextState()
         state.setText("alpha beta gamma delta epsilon zeta eta")
-        val input = EditorInput(state, fixKeyboard = false)
+        val input = EditorInput(state, fixKeyboard = false) {}
         state.selection = TextRange(17, 22)
-        input.apply(state.textFieldValue.copy(selection = TextRange(17, 35)))
+        input.apply(input.draw(state).copy(selection = TextRange(17, 35)))
         assertEquals(TextRange(17, 35), state.selection)
     }
 
@@ -141,7 +169,7 @@ class EditorInputTest {
     @Test
     fun typedNumberStaysText() {
         val state = RichTextState()
-        val input = EditorInput(state, fixKeyboard = false)
+        val input = EditorInput(state, fixKeyboard = false) {}
         for (typed in listOf("1", "1.", "1. ", "1. a", "1. a\n")) input.apply(TextFieldValue(typed, TextRange(typed.length)))
 
         assertEquals(false, state.isOrderedList)
@@ -153,7 +181,7 @@ class EditorInputTest {
     fun typedNumberInTheMiddleStaysText() {
         val state = RichTextState()
         state.setText("첫 줄\n")
-        val input = EditorInput(state, fixKeyboard = false)
+        val input = EditorInput(state, fixKeyboard = false) {}
         for (typed in listOf("첫 줄\n3", "첫 줄\n3.", "첫 줄\n3. ")) input.apply(TextFieldValue(typed, TextRange(typed.length)))
 
         assertEquals(false, state.isOrderedList)
@@ -161,19 +189,13 @@ class EditorInputTest {
         assertEquals(TextRange(7), state.selection)
     }
 
-    // 라이브러리 기록은 풀기 전 번호 목록을 남겨, 다시 하기(키보드 Ctrl+Shift+Z)가 되살림
-    // 그래서 키 입력 뒤에도 풂([EditorInput.key])
     @Test
-    fun redoWouldBringTheListBackSoKeysFlattenToo() {
+    fun redo_keeps_numbered_text_literal() {
         val state = RichTextState()
-        val input = EditorInput(state, fixKeyboard = false)
+        val input = EditorInput(state, fixKeyboard = false) {}
         for (typed in listOf("1", "1.", "1. ")) input.apply(TextFieldValue(typed, TextRange(typed.length)))
-        state.history.undo()
-        state.history.redo()
-        assertEquals(true, state.isOrderedList)
-
-        input.afterKey()
-
+        assertTrue(state.history.undo())
+        assertTrue(state.history.redo())
         assertEquals(false, state.isOrderedList)
         assertEquals("1. ", state.toText())
     }

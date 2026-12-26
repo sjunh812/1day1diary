@@ -43,6 +43,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.sjhstudio.diary.core.designsystem.component.DiaryActionBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
@@ -51,7 +52,10 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryProgressBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryValueLine
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
+import org.sjhstudio.diary.core.designsystem.component.isRailWindow
 import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -70,6 +74,7 @@ import org.sjhstudio.diary.core.ui.badge.SpinningBadge
 import org.sjhstudio.diary.core.ui.badge.UnknownBadgeTint
 import org.sjhstudio.diary.core.ui.badge.badgeCondition
 import org.sjhstudio.diary.core.ui.badge.badgeGlow
+import org.sjhstudio.diary.core.ui.badge.badgeGlowSides
 import org.sjhstudio.diary.core.ui.badge.badgeHint
 import org.sjhstudio.diary.core.ui.badge.badgeName
 import org.sjhstudio.diary.core.ui.badge.rememberBadgeBitmap
@@ -126,30 +131,36 @@ internal fun BadgeDetailScreen(
     val unknown = view != null && view.badge.hidden && !view.earned
     DiaryPageScaffold(bar = { DiaryTopBar(title = "", onBack = onBack) }, modifier = modifier) { top ->
         if (view != null) {
-            Box(Modifier.fillMaxWidth().height(DiaryBadgeSize.heroGlow).badgeGlow(if (unknown) UnknownBadgeTint else view.badge.tint))
+            val sides = if (isRailWindow()) Modifier.badgeGlowSides(DiaryTheme.colors.canvas) else Modifier
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(DiaryBadgeSize.heroGlow)
+                    .badgeGlow(if (unknown) UnknownBadgeTint else view.badge.tint)
+                    .then(sides)
+            )
         }
         Column(Modifier.fillMaxSize()) {
             if (state != null && view != null) {
                 val scroll = rememberScrollState()
                 DiaryPageEdge(scroll)
+                // 아래 공유 버튼이 있을 때만 끝을 흐림. 없으면 내용이 화면 끝까지 이어짐
+                val edge = if (view.earned) Modifier.diaryScrollFade(scroll, DiaryTheme.colors.canvas) else Modifier
                 Column(
-                    Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(top = top),
+                    Modifier.weight(1f).fillMaxWidth().then(edge).verticalScroll(scroll).padding(top = top),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     DetailBody(state, view, unknown, onOpen, onOpenEntry)
                 }
                 if (view.earned) {
-                    DiaryButton(
-                        text = stringResource(Res.string.badge_share),
-                        onClick = { onShare(view.badge) },
-                        size = DiaryButtonSize.XLarge,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .navigationBarsPadding()
-                                .padding(horizontal = LocalScreenGutter.current)
-                                .padding(top = DiarySpacing.x3, bottom = DiarySpacing.x3)
-                    )
+                    DiaryActionBar(Modifier.align(Alignment.CenterHorizontally).widthIn(max = DiaryWriteSize.bodyMax)) {
+                        DiaryButton(
+                            stringResource(Res.string.badge_share),
+                            { onShare(view.badge) },
+                            Modifier.fillMaxWidth(),
+                            size = DiaryButtonSize.XLarge
+                        )
+                    }
                 }
             }
         }
@@ -169,14 +180,12 @@ private fun DetailBody(state: BadgeDetailState, view: BadgeView, unknown: Boolea
         Modifier.widthIn(max = DiaryWriteSize.bodyMax).fillMaxWidth().padding(horizontal = gutter),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // 상단 바 아래부터 재면 배지 위가 100이 됨
-        Spacer(Modifier.height(DiaryBadgeSize.heroTop - DiarySpacing.x14 - DiarySpacing.x1))
         Hero(view, unknown, name, today)
         Spacer(Modifier.height(DiarySpacing.x3_5))
         Tag(stringResource(badge.group.title))
         Spacer(Modifier.height(DiarySpacing.x3_5))
         // 상단 바에 제목이 없어 배지 이름이 화면 제목
-        PhraseText(
+        PhraseTitle(
             name,
             style = typography.title1.copy(color = colors.textPrimary, textAlign = TextAlign.Center),
             semantics = { heading() }
@@ -200,7 +209,8 @@ private fun DetailBody(state: BadgeDetailState, view: BadgeView, unknown: Boolea
             Spacer(Modifier.height(DiarySpacing.x2))
             Related(state.book.badges.filter { it.badge.group == badge.group && it.badge != badge }, today, onOpen)
         }
-        Spacer(Modifier.height(DiarySpacing.x6))
+        // 받은 배지는 아래 공유 버튼이 시스템 바 자리를 비움
+        Spacer((if (view.earned) Modifier else Modifier.navigationBarsPadding()).height(DiarySpacing.x6))
     }
 }
 
@@ -269,7 +279,7 @@ private fun Tag(text: String) {
             .padding(horizontal = DiarySpacing.x2_5, vertical = DiarySpacing.x1),
         contentAlignment = Alignment.Center
     ) {
-        BasicText(text, style = DiaryTheme.typography.micro.copy(color = DiaryTheme.colors.textTertiary))
+        BasicText(text, style = DiaryTheme.typography.micro.copy(color = DiaryTheme.colors.textSecondary))
     }
 }
 
@@ -308,7 +318,7 @@ private fun ValueBox(view: BadgeView, unknown: Boolean) {
         }
         if (view.badge.tiered) {
             Steps(view)
-            PhraseText(tierLeft(view), style = typography.caption.copy(color = colors.textTertiary))
+            PhraseText(tierLeft(view), style = typography.caption.copy(color = colors.textSecondary))
         }
     }
 }
@@ -335,7 +345,7 @@ private fun Steps(view: BadgeView) {
                     colorFilter = if (reached) null else LockedBadgeFilter
                 )
                 val labelStyle = DiaryTheme.typography.micro.copy(
-                    color = if (reached) colors.textSecondary else colors.textTertiary,
+                    color = colors.textSecondary,
                     textAlign = TextAlign.Center,
                     lineBreak = LineBreak.Heading
                 )

@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
@@ -28,7 +29,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 
 /**
- * 맥락 팁 한 줄(Apple TipKit의 줄 안 팁)
+ * 맥락 팁(Apple TipKit의 줄 안 팁)
  * 화면을 막지 않고, 닫으면 다시 뜨지 않음
  * 옅은 바탕이라 화면에서 가장 센 요소가 되지 않음
  */
@@ -43,13 +44,13 @@ fun DiaryTip(
 ) {
     val colors = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
-    Row(
-        modifier
+    TipLayout(
+        hasAction = action != null,
+        modifier = modifier
             .widthIn(max = DiaryWriteSize.bodyMax)
             .fillMaxWidth()
             .clip(DiaryShapes.r12)
-            .background(colors.sunken),
-        verticalAlignment = Alignment.CenterVertically
+            .background(colors.sunken)
     ) {
         // 글 앞의 안내 아이콘으로 실패 안내와 생김새 구분(Apple TipKit 팁처럼)
         DiaryIcon(
@@ -66,7 +67,6 @@ fun DiaryTip(
             style = DiaryTheme.typography.caption.copy(color = colors.textPrimary),
             modifier =
                 Modifier
-                    .weight(1f)
                     .padding(top = DiarySpacing.x3, bottom = DiarySpacing.x3)
                     .clearAndSetSemantics { this.text = AnnotatedString(text) }
         )
@@ -103,6 +103,28 @@ fun DiaryTip(
             ) {
                 DiaryIcon(DiaryIcons.Close, closeLabel, colors.textSecondary, size = DiaryIconSize.i16)
             }
+        }
+    }
+}
+
+/** 긴 버튼 때문에 안내가 여러 줄로 쪼개지면 버튼을 아래로 내림 */
+@Composable
+private fun TipLayout(hasAction: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = modifier) { (icon, message, actions), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val info = icon.measure(loose)
+        val buttons = actions.measure(loose)
+        val width = constraints.maxWidth
+        val inline = (width - info.width - buttons.width).coerceAtLeast(0)
+        val expanded = (width - info.width - DiarySpacing.x4.roundToPx()).coerceAtLeast(0)
+        val below = hasAction && (inline == 0 || message.minIntrinsicHeight(inline) > message.minIntrinsicHeight(expanded) + buttons.height)
+        val body = message.measure(loose.copy(maxWidth = if (below) expanded else inline))
+        val rowHeight = if (below) maxOf(info.height, body.height) else maxOf(info.height, body.height, buttons.height)
+        val height = rowHeight + if (below) buttons.height else 0
+        layout(width, height) {
+            info.placeRelative(0, (rowHeight - info.height) / 2)
+            body.placeRelative(info.width, (rowHeight - body.height) / 2)
+            buttons.placeRelative(width - buttons.width, if (below) rowHeight else (rowHeight - buttons.height) / 2)
         }
     }
 }

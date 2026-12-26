@@ -26,27 +26,36 @@ internal val MANIFEST_FILES = DriveQuery(props = mapOf(DriveLayout.KEY_KIND to D
  * 받은 목록 파일을 기기(`workDir/manifests`)에 둠
  * 목록 파일은 한 번 올리면 바뀌지 않아 한 번 받은 것은 다시 받지 않음
  */
-internal class ManifestCache(private val drive: DriveApi, private val fileSystem: FileSystem, private val workDir: Path) {
+internal class ManifestCache(
+    private val drive: DriveApi,
+    private val fileSystem: FileSystem,
+    workDir: Path,
+    /** 받는 중인 파일을 두는 곳. 동시에 도는 백업과 복원 목록이 서로의 파일을 건드리지 않게 가름 */
+    private val receiving: Path = workDir
+) {
     /** 받은 목록 파일. 파일 번호가 같으면 내용도 같음 */
     private val seen = mutableMapOf<String, Manifest>()
     private val seenLock = Mutex()
     private val dir = workDir / "manifests"
 
+    /** 백업 찾기와 복원 목록이 겹치면 뒤의 것은 앞에서 받은 파일을 씀 */
+    private val reading = Mutex()
+
     /**
      * [files]를 모두 읽음. 읽지 못한 파일은 null
      * [files]에 없는 파일은 드라이브에서 정리된 백업이라 기기에서도 지움
      */
-    suspend fun readAll(files: List<DriveFile>): List<Pair<DriveFile, Manifest?>> {
+    suspend fun readAll(files: List<DriveFile>): List<Pair<DriveFile, Manifest?>> = reading.withLock {
         fileSystem.createDirectories(dir)
         val slots = Semaphore(MAX_DOWNLOADS)
         val read = coroutineScope { files.map { file -> async { file to slots.withPermit { manifestOf(file) } } }.awaitAll() }
         forgetExcept(files)
-        return read
+        read
     }
 
     /** 방금 올린 목록 파일은 받지 않고 기기 사본을 둠 */
     fun keep(file: DriveFile, manifest: Path) {
-        val temp = workDir / "manifest-${file.id}.keep.tmp"
+        val temp = receiving / "manifest-${file.id}.keep.tmp"
         fileSystem.createDirectories(dir)
         fileSystem.copy(manifest, temp)
         fileSystem.atomicMove(temp, dir / "${file.id}.json")
@@ -67,7 +76,7 @@ internal class ManifestCache(private val drive: DriveApi, private val fileSystem
     }
 
     private suspend fun downloaded(file: DriveFile, kept: Path): Manifest? {
-        val temp = workDir / "manifest-${file.id}.tmp"
+        val temp = receiving / "manifest-${file.id}.tmp"
         try {
             drive.download(file.id, temp)
         } catch (_: DriveNotFound) {

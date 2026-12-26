@@ -22,10 +22,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -35,6 +32,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.data.AppUpdateRepository
 import org.sjhstudio.diary.core.designsystem.component.DiaryActionBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryActionScroll
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.component.DiaryBadgeTone
 import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonKind
@@ -47,7 +45,6 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryStatusBox
 import org.sjhstudio.diary.core.designsystem.component.DiaryValueRow
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
-import org.sjhstudio.diary.core.designsystem.theme.CenteredLineBreak
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
@@ -71,6 +68,8 @@ import org.sjhstudio.diary.feature.backup.resources.restore_done_trash
 import org.sjhstudio.diary.feature.backup.resources.restore_done_updated
 import org.sjhstudio.diary.feature.backup.resources.restore_failed_busy_body
 import org.sjhstudio.diary.feature.backup.resources.restore_failed_busy_title
+import org.sjhstudio.diary.feature.backup.resources.restore_failed_gone_body
+import org.sjhstudio.diary.feature.backup.resources.restore_failed_gone_title
 import org.sjhstudio.diary.feature.backup.resources.restore_failed_mismatch_body
 import org.sjhstudio.diary.feature.backup.resources.restore_failed_mismatch_title
 import org.sjhstudio.diary.feature.backup.resources.restore_failed_other_body
@@ -99,6 +98,8 @@ import org.sjhstudio.diary.feature.backup.resources.restore_note_pending
 import org.sjhstudio.diary.feature.backup.resources.restore_note_pending_body
 import org.sjhstudio.diary.feature.backup.resources.restore_note_pending_file_body
 import org.sjhstudio.diary.feature.backup.resources.restore_note_pending_space_body
+import org.sjhstudio.diary.feature.backup.resources.restore_note_unrepaired
+import org.sjhstudio.diary.feature.backup.resources.restore_note_unrepaired_body
 import org.sjhstudio.diary.feature.backup.resources.restore_photo_progress
 import org.sjhstudio.diary.feature.backup.resources.restore_pick_other
 import org.sjhstudio.diary.feature.backup.resources.restore_replaced_body
@@ -125,7 +126,6 @@ import org.sjhstudio.diary.feature.backup.resources.restore_waiting_body
  * 뒤로 가면 멈추지 않고 홈으로 감
  * 나간 뒤에 나온 결과는 앱 틀의 토스트로 다시 알림([RestoreResultNotice])
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun RestoreProgressRoute(onHome: () -> Unit, onLock: () -> Unit, onPickOther: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel = koinViewModel<RestoreProgressViewModel>()
@@ -147,7 +147,7 @@ fun RestoreProgressRoute(onHome: () -> Unit, onLock: () -> Unit, onPickOther: ()
     val home by rememberUpdatedState(onHome)
     // 할 일 없이 열렸을 때만 바로 나감. 결과를 닫아 비었을 때는 이미 나가는 중
     LaunchedEffect(state) { if (state == RestoreState.Idle && !leaving) home() }
-    BackHandler(onBack = if (state is RestoreState.Done) finish else onHome)
+    DiaryBackHandler(onBack = if (state is RestoreState.Done) finish else onHome)
     val updates = koinInject<AppUpdateRepository>()
     RestoreProgressScreen(shown, onHome, finish, onLock, viewModel::retry, onPickOther, modifier, onUpdate = updates::openStorePage)
 }
@@ -184,26 +184,10 @@ fun RestoreProgressScreen(
 
 @Composable
 internal fun ColumnScope.Running(photos: RestoreState.FetchingPhotos?, onSeeEntries: () -> Unit, body: StringResource) {
-    val colors = DiaryTheme.colors
     // 화면이 꺼지면 iOS에서는 받기가 멈춤
     KeepScreenOn()
     DiaryActionScroll(
         bottom = {
-            PhraseText(
-                stringResource(
-                    when {
-                        !workContinuesInBackground -> Res.string.restore_running_note_open
-                        notificationsAllowed() -> Res.string.restore_running_note
-                        else -> Res.string.restore_running_note_quiet
-                    }
-                ),
-                style = DiaryTheme.typography.caption.copy(
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center,
-                    lineBreak = CenteredLineBreak
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
             if (photos != null) {
                 DiaryButton(
                     stringResource(Res.string.restore_see_entries),
@@ -213,7 +197,14 @@ internal fun ColumnScope.Running(photos: RestoreState.FetchingPhotos?, onSeeEntr
                     kind = DiaryButtonKind.Secondary
                 )
             }
-        }
+        },
+        note = stringResource(
+            when {
+                !workContinuesInBackground -> Res.string.restore_running_note_open
+                notificationsAllowed() -> Res.string.restore_running_note
+                else -> Res.string.restore_running_note_quiet
+            }
+        )
     ) {
         Spacer(Modifier.height(DiarySpacing.x10))
         Hero(
@@ -303,8 +294,7 @@ internal fun resultTitle(result: RestoreResult): String = when {
 @Composable
 internal fun resultBody(result: RestoreResult): String {
     val kept = stringResource(if (result.replaced) Res.string.restore_replaced_body else Res.string.restore_done_body)
-    val allPhotos = result.photosRestored > 0 && result.photosPending == 0 && result.photosMissing == 0 && result.photosOnOriginal == 0
-    if (!allPhotos) return kept
+    if (!result.receivedAllPhotos) return kept
     return "${pluralStringResource(Res.plurals.restore_done_photos, result.photosRestored, result.photosRestored.grouped())} $kept"
 }
 
@@ -371,6 +361,15 @@ internal fun backupNotes(result: RestoreResult): List<DiaryNote> = buildList {
             )
         )
     }
+    if (result.photosUnrepaired > 0) {
+        add(
+            DiaryNote(
+                DiaryIcons.ImageOff,
+                pluralStringResource(Res.plurals.restore_note_unrepaired, result.photosUnrepaired, result.photosUnrepaired.grouped()),
+                stringResource(Res.string.restore_note_unrepaired_body)
+            )
+        )
+    }
 }
 
 /** 남은 사진마다 까닭과 할 일이 달라 나눠 말함 */
@@ -384,6 +383,7 @@ internal fun pendingBody(result: RestoreResult): StringResource = when {
  * Figma "B6 · 백업을 확인하지 못했어요"
  * 어떤 실패든 기기의 기록은 그대로
  * 새 버전이 필요하면 다시 시도 대신 스토어의 이 앱 화면을 엶. 받기 진행은 두지 않음
+ * 확인한 백업이 남아 있지 않으면 다시 시도해도 같아 백업을 다시 고르게 함
  */
 @Composable
 internal fun ColumnScope.Failure(reason: RestoreFailure, onRetry: () -> Unit, onPickOther: () -> Unit, onUpdate: () -> Unit) {
@@ -393,20 +393,18 @@ internal fun ColumnScope.Failure(reason: RestoreFailure, onRetry: () -> Unit, on
             RestoreFailure.NO_SPACE -> Res.string.restore_failed_space_title to Res.string.restore_failed_space_body
             RestoreFailure.NEEDS_UPDATE -> Res.string.restore_needs_update to Res.string.restore_needs_update_body
             RestoreFailure.BUSY -> Res.string.restore_failed_busy_title to Res.string.restore_failed_busy_body
+            RestoreFailure.GONE -> Res.string.restore_failed_gone_title to Res.string.restore_failed_gone_body
             RestoreFailure.UNREADABLE, RestoreFailure.OTHER -> Res.string.restore_failed_other_title to Res.string.restore_failed_other_body
         }
     DiaryActionScroll(
         bottom = {
-            if (reason == RestoreFailure.NEEDS_UPDATE) {
-                DiaryButton(
-                    stringResource(Res.string.restore_update_in_store),
-                    onUpdate,
-                    Modifier.fillMaxWidth(),
-                    size = DiaryButtonSize.XLarge
-                )
-            } else {
-                DiaryButton(stringResource(Res.string.restore_retry), onRetry, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
-            }
+            val (label, onClick) =
+                when (reason) {
+                    RestoreFailure.NEEDS_UPDATE -> Res.string.restore_update_in_store to onUpdate
+                    RestoreFailure.GONE -> Res.string.restore_pick_other to onPickOther
+                    else -> Res.string.restore_retry to onRetry
+                }
+            DiaryButton(stringResource(label), onClick, Modifier.fillMaxWidth(), size = DiaryButtonSize.XLarge)
         }
     ) {
         Spacer(Modifier.height(DiarySpacing.x10))
@@ -417,7 +415,9 @@ internal fun ColumnScope.Failure(reason: RestoreFailure, onRetry: () -> Unit, on
             tone = DiaryBadgeTone.Danger,
             fill = false
         )
-        DiarySettingsRow(stringResource(Res.string.restore_pick_other), onClick = onPickOther, leadingIcon = DiaryIcons.History)
+        if (reason != RestoreFailure.GONE) {
+            DiarySettingsRow(stringResource(Res.string.restore_pick_other), onClick = onPickOther, leadingIcon = DiaryIcons.History)
+        }
         val openLink = rememberOpenLink()
         var noMail by rememberSaveable { mutableStateOf(false) }
         DiarySettingsRow(stringResource(Res.string.restore_contact), onClick = {

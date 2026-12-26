@@ -1,12 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="home_badge_photos">写真付きの日記が%1$s件になりました</string>
+    <string name="home_badge_photos_one">あと1件でバッジがもらえます</string>
+    <string name="home_badge_photos_two">あと2件でバッジがもらえます</string>
+    <string name="home_badge_favorites">お気に入りの日記が%1$s件になりました</string>
+    <string name="home_badge_favorites_one">あと1件でバッジがもらえます</string>
+    <string name="home_badge_favorites_two">あと2件でバッジがもらえます</string>
+    <string name="home_badge_places">%1$sか所の異なる場所を記録しました</string>
+    <string name="home_badge_places_one">あと1か所でバッジがもらえます</string>
+    <string name="home_badge_places_two">あと2か所でバッジがもらえます</string>
+    <string name="home_badge_entries">日記を%1$s件書きました</string>
+    <string name="home_badge_entries_one">あと1件で%1$s件のバッジがもらえます</string>
+    <string name="home_badge_entries_two">あと2件で%1$s件のバッジがもらえます</string>
     <string name="home_favorites_only">お気に入りのみ</string>
     <string name="home_favorites_empty">お気に入りの日記はありません</string>
     <string name="home_favorites_show_all">すべての日記を見る</string>
     <string name="home_empty_title">まだ日記がありません</string>
     <string name="home_empty_body">最初の日記は一行だけでも大丈夫です。</string>
     <string name="home_empty_action">日記を書く</string>
-    <string name="home_month_sheet_title">日付へ移動</string>
+    <string name="home_month_sheet_title">月を選択</string>
     <string name="detail_back">戻る</string>
     <string name="detail_favorite">お気に入り</string>
     <string name="detail_unfavorite">お気に入りを解除</string>
@@ -16,6 +28,7 @@
     <string name="detail_trash">ゴミ箱に移動</string>
     <string name="detail_photo_close">閉じる</string>
     <string name="detail_photo_page">%1$d / %2$d</string>
+    <string name="detail_photo_label">写真%2$d枚中%1$d枚目</string>
     <string name="detail_missing_photo">写真が見つかりません</string>
     <string name="home_search">検索</string>
     <string name="detail_kept_both_title">2つのバージョンを残しました</string>
@@ -45,7 +58,7 @@
     <string name="update_card_update">アップデート</string>
     <string name="update_card_later">あとで</string>
     <string name="update_card_downloading_title">新しいバージョンをダウンロード中です</string>
-    <string name="update_card_downloading_body">%1$d% · ダウンロード中もアプリはそのまま使えます。</string>
+    <string name="update_card_downloading_body">%1$d%・ダウンロード中もアプリはそのまま使えます。</string>
     <string name="update_card_downloading_body_unknown">ダウンロード中もアプリはそのまま使えます。</string>
     <string name="update_card_downloaded_title">新しいバージョンの準備ができました</string>
     <string name="update_card_downloaded_body">再起動すると新しいバージョンに切り替わります。</string>
@@ -70,7 +83,7 @@
         <item quantity="other">%1$s日</item>
     </plurals>
     <!-- 연속 기록 공유 화면(스펙 016) -->
-    <string name="streak_share_title">共有する</string>
+    <string name="streak_share_title">共有</string>
     <string name="streak_share_background">背景</string>
     <string name="streak_share_ratio">比率</string>
     <string name="streak_share_lavender">ラベンダー</string>
@@ -82,6 +95,6 @@
     <string name="streak_share_night">夜</string>
     <string name="streak_share_story">9:16</string>
     <string name="streak_share_square">1:1</string>
-    <string name="streak_share_button">共有する</string>
+    <string name="streak_share_button">共有</string>
     <string name="detail_export">ファイルとしてエクスポート</string>
 </resources>

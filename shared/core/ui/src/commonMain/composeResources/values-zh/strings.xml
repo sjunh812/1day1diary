@@ -23,6 +23,7 @@
     <string name="weather_sleet">雨夾雪</string>
     <string name="weather_snow">下雪</string>
     <string name="entry_kept_both">兩個版本</string>
+    <string name="entry_favorite">收藏</string>
     <string name="tip_close">關閉</string>
     <string name="checklist_check">勾選「%1$s」</string>
     <string name="checklist_uncheck">取消勾選「%1$s」</string>

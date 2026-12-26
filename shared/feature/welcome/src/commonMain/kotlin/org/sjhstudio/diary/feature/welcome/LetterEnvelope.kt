@@ -53,6 +53,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.CenteredLineBreak
 import org.sjhstudio.diary.core.designsystem.theme.DiaryArtSize
@@ -205,7 +206,7 @@ internal fun LetterStage(progress: () -> Float, onOpen: () -> Unit, modifier: Mo
                 Modifier.graphicsLayer { alpha = 1f - progress().between(0f, HEAD_FADE_END) },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                PhraseText(
+                PhraseTitle(
                     stringResource(Res.string.letter_arrived),
                     style = typography.title1.copy(color = colors.textPrimary, textAlign = TextAlign.Center, lineBreak = CenteredLineBreak),
                     semantics = { heading() }

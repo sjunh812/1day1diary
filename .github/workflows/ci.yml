@@ -25,7 +25,7 @@ permissions:
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   # PR은 새 커밋이 오면 앞선 실행을 끊는다.
-  # 긴 브랜치까지 끊으면 커밋이 잦은 날 끝나는 실행이 없어서(2026-11-06 서른 번 중 스물일곱 번 취소) 앞선 실행을 끝까지 돌린다.
+  # 긴 브랜치까지 끊으면 커밋이 잦은 날 끝나는 실행이 없어 앞선 실행을 끝까지 돌린다.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -69,6 +69,7 @@ jobs:
               - ".editorconfig"
               - ".githooks/**"
               - "scripts/test-commit-msg.sh"
+              - "scripts/qa/test-nearby-copy.py"
             ios:
               - *common
               - "iosApp/**"
@@ -82,7 +83,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # GitHub 다운로드 서버가 잠깐 504를 내면 자바 받기가 실패해 CI 전체가 빨개졌다(2026-11-08).
+      # GitHub 다운로드 서버가 잠깐 504를 내면 자바 받기가 실패해 CI 전체가 빨개졌다.
       # 실패하면 30초 쉬고 한 번 더 받는다.
       - id: java
         uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
@@ -102,12 +103,15 @@ jobs:
           cache-read-only: ${{ env.GRADLE_CACHE_READ_ONLY }}
       - name: 커밋 형식 검사 시험
         run: sh scripts/test-commit-msg.sh
+      - name: 배지 안내 문구 시험
+        run: python3 scripts/qa/test-nearby-copy.py
       - name: 빌드 규칙 시험(디자인 토큰 검사)
         run: ./gradlew -p build-logic :convention:test
       # --continue: 앞 검사가 실패해도 뒤 검사 결과까지 한 번에 본다.
       - name: 검사·린트·시험·빌드
         # 글꼴 모듈은 코드 없는 자산이라 빌드하지 않는다. 출시 묶음(bundleRelease)에서 함께 만든다.
-        run: ./gradlew spotlessCheck designTokenCheck coroutineSafetyCheck stringResourceCheck unusedImportCheck detekt :composeApp:lint allTests :composeApp:assembleDebug --continue
+        # Linux에서는 Android 호스트 시험을 돌리고 iOS 시험은 아래 macOS 작업에서 실행한다.
+        run: ./gradlew spotlessCheck designTokenCheck coroutineSafetyCheck stringResourceCheck unusedImportCheck detekt :composeApp:lint testAndroidHostTest :composeApp:assembleDebug --continue
       - name: 시험 결과와 린트 보고서 보관
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -148,7 +152,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # macOS 러너에는 JDK 17이 미리 깔려 있어 받지 않고 쓴다.
-      # 받으려 하면 다운로드 서버 504가 1분 넘게 이어져 다시 받기로도 실패했다(2026-11-08).
+      # 받으려 하면 다운로드 서버 504가 1분 넘게 이어져 다시 받기로도 실패했다.
       # 미리 깔린 것이 없을 때만 받는다.
       - id: preinstalled
         name: 미리 깔린 JDK 17 쓰기
@@ -172,7 +176,9 @@ jobs:
       - name: Gradle 힙을 러너에 맞추기
         run: |
           mkdir -p ~/.gradle
-          echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" >> ~/.gradle/gradle.properties
+          echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -Dfile.encoding=UTF-8" >> ~/.gradle/gradle.properties
+          # Kotlin/Native의 기본 스레드 4개가 러너의 코어 수를 넘지 않게 한다.
+          echo "kotlin.native.parallelThreads=$(sysctl -n hw.logicalcpu)" >> ~/.gradle/gradle.properties
       # Kotlin/Native 컴파일러와 플랫폼 라이브러리. setup-gradle이 맡지 않고 받는 데 분 단위로 걸린다.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -236,7 +242,7 @@ jobs:
         api: [24, 29, 35, 36]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # GitHub 다운로드 서버가 잠깐 504를 내면 자바 받기가 실패해 CI 전체가 빨개졌다(2026-11-08).
+      # GitHub 다운로드 서버가 잠깐 504를 내면 자바 받기가 실패해 CI 전체가 빨개졌다.
       # 실패하면 30초 쉬고 한 번 더 받는다.
       - id: java
         uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
@@ -264,7 +270,7 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
-          script: ./gradlew :composeApp:connectedDebugAndroidTest
+          script: sh scripts/android/device-test.sh
       - name: 시험 결과 보관
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

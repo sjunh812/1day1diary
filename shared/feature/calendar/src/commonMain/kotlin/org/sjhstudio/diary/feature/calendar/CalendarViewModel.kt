@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -12,11 +11,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.number
@@ -57,16 +54,22 @@ class CalendarViewModel(
     private val today: () -> LocalDate = { currentDate() },
     private val saved: SavedStateHandle
 ) : ViewModel() {
-    // 시스템이 앱을 끄고 다시 띄워도 고른 날 유지
-    private val _selected =
-        MutableStateFlow<LocalDate?>(saved.get<String>(SELECTED_KEY)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: today())
+    // 시스템이 앱을 끄고 다시 띄워도 고른 날과 그때의 오늘 유지. 날이 바뀌었으면 화면이 보일 때 [refreshToday]가 옮김
+    private val _selected = MutableStateFlow<LocalDate?>(savedDate(SELECTED_KEY) ?: today())
+    private val _todayState = MutableStateFlow(savedDate(TODAY_KEY) ?: today())
+
+    /** 화면이 보는 오늘. 앱이 돌아올 때 [refreshToday]가 바꿈 */
+    val todayState: StateFlow<LocalDate> = _todayState.asStateFlow()
 
     /** 일기 줄 길게 누르기 메뉴(홈과 같음) */
     val menu = EntryMenuWork(viewModelScope, entries)
 
     init {
         viewModelScope.launchSafely { _selected.collect { date -> date?.let { saved[SELECTED_KEY] = it.toString() } } }
+        viewModelScope.launchSafely { _todayState.collect { saved[TODAY_KEY] = it.toString() } }
     }
+
+    private fun savedDate(key: String): LocalDate? = saved.get<String>(key)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
     val selected: StateFlow<LocalDate?> = _selected.asStateFlow()
 
@@ -74,10 +77,7 @@ class CalendarViewModel(
         attempt.value++
     }
 
-    private val _todayState = MutableStateFlow(today())
-
-    /** 화면이 보는 오늘. 앱이 돌아올 때 [refreshToday]가 바꿈 */
-    val todayState: StateFlow<LocalDate> = _todayState.asStateFlow()
+    private val cache = CalendarCache(entries, viewModelScope, selected, ::firstPick)
 
     /** 다시 시도마다 올라 고른 날을 새로 읽음 */
     private val attempt = MutableStateFlow(0)
@@ -90,7 +90,7 @@ class CalendarViewModel(
             } else {
                 entries.day(date)
                     .map { rows ->
-                        dayRows[date] = rows
+                        cache.keep(date, rows)
                         CalendarDay(date, rows)
                     }
                     // 읽지 못하면 읽는 중으로 남기지 않고 다시 시도를 보임
@@ -103,35 +103,8 @@ class CalendarViewModel(
      * 날을 바꾸면 미리 읽은 일기를 바로 보이고 다시 읽은 값으로 바꿈. 미리 읽은 게 없을 때만 잠깐 읽는 중
      */
     val day: StateFlow<CalendarDay> =
-        combine(_selected, readDay) { date, read -> read.takeIf { it.date == date } ?: CalendarDay(date, date?.let(::knownRows)) }
+        combine(_selected, readDay) { date, read -> read.takeIf { it.date == date } ?: CalendarDay(date, date?.let(cache::rows)) }
             .stateInSafely(viewModelScope, WhileUiSubscribed, CalendarDay(_selected.value, null))
-
-    private val monthMoods = HashMap<YearMonth, StateFlow<Map<LocalDate, DayMood>>>()
-
-    /**
-     * 날마다 읽어 둔 일기
-     * 없으면 날을 누를 때마다 목록이 비었다 채워지며 깜빡임
-     */
-    private val dayRows = HashMap<LocalDate, List<EntryRow>>()
-
-    /** 다 읽은 달. 이 달에서 기분 지도에 없는 날은 일기 없음 */
-    private val readMonths = HashSet<YearMonth>()
-
-    /** 미리 아는 그날 일기. 모르면 null */
-    private fun knownRows(date: LocalDate): List<EntryRow>? =
-        dayRows[date] ?: if (date.yearMonth in readMonths && date !in monthMoods[date.yearMonth]?.value.orEmpty()) emptyList() else null
-
-    /** 달마다 미리 읽는 일. 달 일기가 바뀌면 앞의 것을 멈춤 */
-    private val prefetches = HashMap<YearMonth, Job>()
-
-    /** 일기가 있는 날을 미리 읽어 둠. 한 달 일기는 많지 않음 */
-    private fun prefetch(month: YearMonth, days: Collection<LocalDate>) {
-        prefetches.remove(month)?.cancel()
-        prefetches[month] =
-            viewModelScope.launchSafely {
-                for (date in days) if (date !in dayRows) dayRows[date] = entries.day(date).first()
-            }
-    }
 
     /** 넘길 수 있는 마지막 달. 작성·검색 날짜 고르기와 같은 끝 */
     val lastMonth: StateFlow<YearMonth> =
@@ -145,31 +118,19 @@ class CalendarViewModel(
 
     fun thisMonth(): YearMonth = today().yearMonth
 
-    /** 달의 기분. 읽은 달은 값을 들고 있어 달·탭을 옮겼다 와도 얼굴이 사라졌다 나타나지 않음 */
-    fun moods(month: YearMonth): StateFlow<Map<LocalDate, DayMood>> = monthMoods.getOrPut(month) {
-        entries
-            .month(month)
-            .onEach { map ->
-                readMonths += month
-                // 이 달 일기가 바뀌어 미리 읽은 것을 버리고 다시 읽음
-                dayRows.keys.removeAll { it.yearMonth == month }
-                prefetch(month, map.keys)
-            }
-            .stateInSafely(viewModelScope, WhileUiSubscribed, emptyMap())
-    }
+    fun moods(month: YearMonth): StateFlow<Map<LocalDate, DayMood>> = cache.moods(month)
 
     fun select(date: LocalDate) {
         _selected.value = date
     }
 
-    /**
-     * 달을 넘겼을 때. 그 달 날을 이미 골랐으면 그대로
-     * 아니면 이번 달은 오늘, 다른 달은 1일(Apple 캘린더와 같음)
-     */
+    /** 달을 넘겼을 때. 그 달 날을 이미 골랐으면 그대로 */
     fun showMonth(month: YearMonth) {
-        if (_selected.value?.yearMonth == month) return
-        _selected.value = if (month == thisMonth()) today() else month.onDay(1)
+        if (_selected.value?.yearMonth != month) _selected.value = firstPick(month)
     }
+
+    /** 달을 넘기면 골라지는 날. 이번 달은 오늘, 다른 달은 1일(Apple 캘린더와 같음) */
+    private fun firstPick(month: YearMonth): LocalDate = if (month == thisMonth()) today() else month.onDay(1)
 
     /**
      * 앱이 돌아올 때 오늘을 다시 읽음
@@ -193,3 +154,4 @@ internal fun monthOfPage(page: Int): YearMonth = YearMonth(DiaryFirstMonth.year 
 private const val MONTHS = 12
 
 private const val SELECTED_KEY = "calendar_selected"
+private const val TODAY_KEY = "calendar_today"

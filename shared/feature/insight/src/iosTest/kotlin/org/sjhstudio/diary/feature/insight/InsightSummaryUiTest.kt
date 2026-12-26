@@ -1,5 +1,8 @@
 package org.sjhstudio.diary.feature.insight
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -10,15 +13,22 @@ import kotlin.test.assertEquals
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import org.jetbrains.compose.resources.stringResource
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+import org.sjhstudio.diary.core.data.ContextTips
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.model.ContextTip
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.MoodCounts
 import org.sjhstudio.diary.core.model.StatsPeriod
+import org.sjhstudio.diary.core.testing.FakeContextTips
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.feature.insight.resources.Res
 import org.sjhstudio.diary.feature.insight.resources.insight_section_days
 import org.sjhstudio.diary.feature.insight.resources.insight_section_moods
 import org.sjhstudio.diary.feature.insight.resources.insight_year_map
+import org.sjhstudio.diary.feature.insight.resources.tip_insight_open
 
 // 요약 문장 글줄 안의 기분 얼굴. 얼굴 자리 하나라도 잘못 만들면 돌아보기를 여는 순간 앱이 꺼짐
 @OptIn(ExperimentalTestApi::class)
@@ -87,5 +97,37 @@ class InsightSummaryUiTest {
         val moodsGap = onNode(hasText(moods)).getUnclippedBoundsInRoot().top - grid.bottom
         assertEquals(32f, daysGap.value, 1f)
         assertEquals(32f, moodsGap.value, 1f)
+    }
+
+    /** 누를 기분이 없는 기간에는 "기분을 누르면"이라고 안내하지 않음 */
+    @Test
+    fun the_mood_tip_waits_until_there_is_a_mood_to_press() {
+        startKoin { modules(module { single<ContextTips> { FakeContextTips(open = setOf(ContextTip.INSIGHT_OPEN)) } }) }
+        try {
+            runComposeUiTest {
+                var tip = ""
+                var counts by mutableStateOf(MoodCounts(emptyMap(), noMood = 3))
+                setContent {
+                    tip = stringResource(Res.string.tip_insight_open)
+                    DiaryTheme(darkTheme = false) {
+                        InsightScreen(
+                            period = StatsPeriod.Month(YearMonth(2026, 11)),
+                            data = InsightData(counts, emptyList(), emptyMap()),
+                            today = LocalDate(2026, 11, 8),
+                            onKind = {},
+                            onPrevious = {},
+                            onNext = {},
+                            onMood = {},
+                            first = LocalDate(2026, 1, 1)
+                        )
+                    }
+                }
+                onNode(hasText(tip)).assertDoesNotExist()
+                counts = MoodCounts(mapOf(Mood.GOOD to 1), noMood = 2)
+                onNode(hasText(tip)).assertExists()
+            }
+        } finally {
+            stopKoin()
+        }
     }
 }

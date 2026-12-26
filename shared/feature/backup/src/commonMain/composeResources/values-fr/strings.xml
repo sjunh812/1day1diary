@@ -52,6 +52,7 @@
     <string name="backup_line_at">Sauvegardé %1$s · %2$s</string>
     <string name="backup_line_all">photos comprises</string>
     <string name="backup_line_waiting">photos en attente : %1$s</string>
+    <string name="backup_line_unusable">photos non incluses : %1$s</string>
     <string name="backup_line_days">Dernière sauvegarde il y a %1$d jours</string>
     <string name="backup_line_today">aujourd’hui à %1$s</string>
     <string name="backup_line_yesterday">hier à %1$s</string>
@@ -62,6 +63,7 @@
     </plurals>
     <plurals name="backup_photos_waiting"><item quantity="one">%1$s photo sera envoyée en Wi-Fi.</item><item quantity="other">%1$s photos seront envoyées en Wi-Fi.</item></plurals>
     <plurals name="backup_photos_next"><item quantity="one">%1$s photo sera envoyée à la prochaine sauvegarde.</item><item quantity="other">%1$s photos seront envoyées à la prochaine sauvegarde.</item></plurals>
+    <plurals name="backup_photos_on_wifi"><item quantity="one">%1$s photo sera envoyée à la prochaine sauvegarde en Wi-Fi.</item><item quantity="other">%1$s photos seront envoyées à la prochaine sauvegarde en Wi-Fi.</item></plurals>
     <string name="restore_row">Restaurer depuis Google Drive</string>
     <string name="restore_row_body">Fusionnez une sauvegarde d’un autre appareil ou de l’ancienne version.</string>
     <string name="restore_keep_note">Les entrées de cet appareil sont conservées.</string>
@@ -78,7 +80,7 @@
     <string name="restore_list_failed">Impossible de lire vos sauvegardes</string>
     <string name="restore_list_failed_auth">Votre compte Google a été déconnecté. Reconnectez-le depuis l’écran Sauvegarde.</string>
     <string name="restore_go_backup">Aller à Sauvegarde</string>
-    <string name="restore_list_failed_body">Vérifiez votre connexion et réessayez.</string>
+    <string name="restore_list_failed_body">Vérifiez votre connexion Internet et réessayez.</string>
     <string name="restore_retry">Réessayer</string>
     <string name="restore_update_in_store">Mettre à jour</string>
     <string name="restore_preview_top">Restaurer</string>
@@ -89,7 +91,7 @@
     <string name="restore_value_updated">Entrées mises à jour vers la version récente</string>
     <string name="restore_value_both">Entrées gardées en deux versions</string>
     <string name="restore_value_photos">Photos à télécharger</string>
-    <string name="restore_settings_note">Votre police, la taille du texte, l’apparence, la couleur du thème, le thème d’humeur, l’affichage de la liste et le rappel prennent aussi les réglages de la sauvegarde.</string>
+    <string name="restore_settings_note">Votre police, la taille du texte, l’apparence, la couleur du thème, le thème d’humeur, l’affichage de la liste et le rappel quotidien prennent aussi les réglages de la sauvegarde.</string>
     <string name="restore_no_space">Il vous faut %1$s de plus pour les photos. Libérez de l’espace sur cet appareil et réessayez.</string>
     <string name="restore_merge">Fusionner</string>
     <string name="restore_running_title">Restauration du journal</string>
@@ -121,6 +123,7 @@
     <string name="restore_wait_now">Télécharger</string>
     <string name="restore_wait_pick">Choisir</string>
     <string name="restore_note_missing_body">Les fichiers téléchargés ne correspondaient pas, ils sont donc signalés comme introuvables.</string>
+    <string name="restore_note_unrepaired_body">Les fichiers sur cet appareil sont manquants ou endommagés et n’ont pas pu être récupérés depuis la sauvegarde. Restaurez la même sauvegarde pour réessayer.</string>
     <string name="restore_lock_title">Réactivez le verrouillage</string>
     <string name="restore_lock_body">Le verrouillage était activé lors de cette sauvegarde. Les codes ne sont pas sauvegardés.</string>
     <string name="restore_lock_action">Configurer</string>
@@ -129,6 +132,8 @@
     <string name="restore_failed_busy_body">Une restauration est en cours. Vous pourrez choisir une autre sauvegarde ensuite.</string>
     <string name="restore_failed_mismatch_title">Impossible de vérifier la sauvegarde</string>
     <string name="restore_failed_mismatch_body">Le fichier téléchargé ne correspond pas à la sauvegarde, nous avons donc arrêté. Rien n’a changé sur cet appareil.</string>
+    <string name="restore_failed_gone_title">Choisissez à nouveau la sauvegarde</string>
+    <string name="restore_failed_gone_body">C’est nécessaire quand l’app a été fermée ou qu’une autre sauvegarde a été ouverte. Rien n’a changé sur cet appareil.</string>
     <string name="restore_failed_other_title">Restauration impossible</string>
     <string name="restore_failed_other_body">Réessayez dans un moment. Rien n’a changé sur cet appareil.</string>
     <string name="restore_needs_update_body">Mettez l’app à jour depuis le store, puis réessayez. Rien n’a changé sur cet appareil.</string>
@@ -150,6 +155,7 @@
     <plurals name="restore_note_original"><item quantity="one">%1$s photo sur l’appareil d’origine</item><item quantity="other">%1$s photos sur l’appareil d’origine</item></plurals>
     <plurals name="restore_note_pending"><item quantity="one">%1$s photo encore à télécharger</item><item quantity="other">%1$s photos encore à télécharger</item></plurals>
     <plurals name="restore_note_missing"><item quantity="one">%1$s photo non vérifiée</item><item quantity="other">%1$s photos non vérifiées</item></plurals>
+    <plurals name="restore_note_unrepaired"><item quantity="one">%1$s photo n’a pas pu être réparée</item><item quantity="other">%1$s photos n’ont pas pu être réparées</item></plurals>
     <plurals name="restore_not_in_backup"><item quantity="one">%1$s photo n’est pas dans cette sauvegarde. Elle est sur l’appareil d’origine.</item><item quantity="other">%1$s photos ne sont pas dans cette sauvegarde. Elles sont sur l’appareil d’origine.</item></plurals>
     <string name="restore_group_legacy">Sauvegardes de l’ancienne version</string>
     <string name="restore_legacy_row">De l’ancienne version · Sans photos</string>
@@ -173,6 +179,7 @@
     <string name="backup_alert_offline">Vous êtes hors ligne. La sauvegarde reprendra une fois connecté.</string>
     <string name="backup_alert_other">Ouvrez l’app pour vérifier votre sauvegarde.</string>
     <string name="backup_channel">Sauvegarde</string>
+    <string name="backup_progress_channel">Progression de la sauvegarde et de la restauration</string>
     <string name="backup_nudge_entries_photos">%1$s et %2$s ne sont que sur cet appareil</string>
     <plurals name="backup_nudge_entries"><item quantity="one">%1$s entrée n’est que sur cet appareil</item><item quantity="other">%1$s entrées ne sont que sur cet appareil</item></plurals>
     <string name="backup_nudge_body">Sauvegardez sur Google Drive pour les garder quand vous changez d’appareil.</string>
@@ -204,9 +211,11 @@
     <string name="file_row_body">Gardez tout dans un seul fichier, sans Drive.</string>
     <string name="file_title">Enregistrer votre journal dans un fichier</string>
     <string name="file_body">Gardez %1$s et %2$s dans un fichier, sans Drive. Taille estimée : %3$s.</string>
-    <string name="file_body_empty">Vous n’avez encore aucune entrée à enregistrer. Vous pouvez restaurer un fichier de sauvegarde ci-dessous.</string>
+    <string name="file_body_entries">Gardez %1$s dans un fichier, sans Drive. Taille estimée : %2$s.</string>
+    <string name="file_body_empty">Vous n’avez encore aucune entrée à enregistrer.</string>
     <string name="file_place_title">Enregistrez-le où vous voulez</string>
     <string name="file_place_body">Choisissez le stockage de l’appareil ou une autre app cloud.</string>
+    <string name="file_place_action">Choisir l’emplacement</string>
     <string name="file_move_title">Transférez-le vous-même sur le nouvel appareil</string>
     <string name="file_move_body">Copiez-le via un ordinateur ou une app cloud. Avec beaucoup de photos, il peut être trop lourd pour les messageries.</string>
     <string name="file_trust_title">Gardez-le en lieu sûr</string>
@@ -215,13 +224,22 @@
     <string name="file_restore_body">Choisissez un fichier de sauvegarde et fusionnez-le avec votre journal.</string>
     <string name="file_action">Créer le fichier</string>
     <string name="file_writing">Création du fichier</string>
-    <string name="file_write_failed">Impossible de terminer le fichier. Supprimez-le de l’endroit où vous l’avez enregistré et créez-en un nouveau. Rien n’a changé sur cet appareil.</string>
+    <string name="file_made">Le fichier de sauvegarde n’est pas encore enregistré</string>
+    <string name="file_create_failed">Impossible de créer le fichier. Vos entrées restent intactes sur cet appareil.</string>
+    <string name="file_create_no_space">Espace de stockage insuffisant. Libérez de l’espace et réessayez.</string>
+    <string name="file_create_no_room">Espace insuffisant à l’emplacement choisi. Libérez de l’espace ou choisissez un autre emplacement.</string>
+    <string name="file_create_occupied">Ce fichier existe déjà et n’a pas été remplacé. Enregistrez la sauvegarde sous un autre nom.</string>
+    <string name="file_write_failed">Impossible de terminer le fichier. Supprimez-le de l’endroit où vous l’avez enregistré et créez-en un nouveau. Vos entrées restent intactes sur cet appareil.</string>
     <string name="file_reading">Vérification du fichier</string>
-    <string name="file_write_failed_removed">Impossible de terminer le fichier, nous l’avons donc supprimé. Rien n’a changé sur cet appareil.</string>
+    <string name="file_write_failed_removed">Impossible de terminer le fichier, nous l’avons donc supprimé. Vos entrées restent intactes sur cet appareil.</string>
     <string name="file_stop_title">Arrêter la création du fichier ?</string>
-    <string name="file_stop_body">Si vous quittez maintenant, le fichier inachevé sera supprimé. Rien ne change sur cet appareil.</string>
+    <string name="file_stop_body">Si vous arrêtez maintenant, le fichier inachevé sera supprimé. Vos entrées restent intactes sur cet appareil.</string>
     <string name="file_stop_action">Arrêter</string>
-    <string name="file_stopped_notice">Le fichier de sauvegarde n’a pas été terminé, il est donc inutilisable.</string>
+    <string name="file_stopped_notice">Le fichier de sauvegarde n’a pas été enregistré. Veuillez le recréer.</string>
+    <string name="file_stopped_left_notice">Le fichier de sauvegarde n’a pas été terminé. Supprimez-le de l’endroit où vous l’avez enregistré et créez-en un nouveau.</string>
+    <string name="file_stopped_placing_notice">Impossible de vérifier si le fichier de sauvegarde a été enregistré. Si vous ne le trouvez pas, veuillez le recréer.</string>
+    <string name="file_saved_notice">Fichier de sauvegarde enregistré</string>
+    <string name="file_failed_notice">Impossible de créer le fichier de sauvegarde</string>
     <string name="file_read_failed">Ce n’est pas un fichier de sauvegarde, ou une partie est endommagée. Rien n’a changé sur cet appareil.</string>
     <string name="file_read_unreadable">Impossible de lire tout le fichier. Choisissez-le à nouveau. Rien n’a changé sur cet appareil.</string>
     <string name="file_read_no_space">Espace insuffisant pour ouvrir ce fichier. Libérez %1$s et réessayez.</string>
@@ -241,7 +259,7 @@
     <string name="backup_space_trash">Vider la corbeille de Drive</string>
     <string name="backup_space_note">Les photos non sauvegardées sont toujours sur cet appareil.</string>
     <string name="backup_space_retry">Sauvegarder à nouveau</string>
-    <plurals name="backup_space_photos"><item quantity="one">Vos entrées sont sauvegardées. Il vous faut %2$s de plus sur Drive pour la photo restante.</item><item quantity="other">Vos entrées sont sauvegardées. Il vous faut %2$s de plus sur Drive pour les %1$s photos restantes.</item></plurals>
+    <plurals name="backup_space_photos"><item quantity="one">Il vous faut %2$s de plus sur Drive pour la photo restante.</item><item quantity="other">Il vous faut %2$s de plus sur Drive pour les %1$s photos restantes.</item></plurals>
     <string name="restore_contact">Nous contacter</string>
     <string name="backup_interrupted_body">Les photos envoyées ne risquent rien. Touchez « Sauvegarder » pour continuer.</string>
     <string name="backup_restored_title">Restauré depuis la sauvegarde du %1$s</string>
@@ -249,7 +267,7 @@
     <string name="backup_done_title">Sauvegarde terminée</string>
     <string name="backup_done_body">Vos entrées et vos photos sont toutes sur Drive.</string>
     <string name="backup_done_left">Les photos restantes seront envoyées en Wi-Fi (%1$s).</string>
-    <plurals name="backup_done_left_space"><item quantity="one">%1$s photo n’a pas été envoyée, car Drive est plein.</item><item quantity="other">%1$s photos n’ont pas été envoyées, car Drive est plein.</item></plurals>
+    <plurals name="backup_done_left_space"><item quantity="one">%1$s photo n’a pas été envoyée, car l’espace sur Drive est insuffisant.</item><item quantity="other">%1$s photos n’ont pas été envoyées, car l’espace sur Drive est insuffisant.</item></plurals>
     <string name="backup_stopped_title">Sauvegarde inachevée</string>
     <string name="restore_stopped_title">Impossible de terminer la restauration</string>
     <string name="restore_see_result">Voir</string>

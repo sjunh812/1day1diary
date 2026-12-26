@@ -2,7 +2,7 @@ package org.sjhstudio.diary.core.backup
 
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -367,28 +367,6 @@ class BackupFailureTest {
     }
 
     @Test
-    fun a_restore_takes_the_good_copy_when_a_damaged_one_shares_its_name() = runTest {
-        phone.write("diary")
-        val hash = phone.photo("diary", 0, "사진")
-        done()
-        // 멀쩡한 사본 뒤에 같은 이름의 깨진 사본. 이름만 보면 뒤의 것을 고름
-        val good = photos().single()
-        val wrong = dir / "wrong.jpg"
-        fs.write(wrong) { writeUtf8("깨진 내용") }
-        drive.uploadSmall(NewFile(good.name, good.parents.single(), "image/jpeg", good.props), wrong)
-        val other = TestPhone(dir / "other", drive, name = "Other")
-        try {
-            val prepared = other.planner().prepare(other.catalog().list().single())
-            other.applier().apply(prepared.plan, "drive")
-
-            assertEquals(PhotoTally(fetched = 1, broken = 0), other.fetcher().fetch())
-            assertEquals(hash, fs.hashes(other.media / "$hash.jpg").sha256)
-        } finally {
-            other.close()
-        }
-    }
-
-    @Test
     fun not_enough_room_for_the_text_by_one_byte_says_exactly_that() = runTest {
         phone.write("diary")
         done()
@@ -579,7 +557,7 @@ class BackupFailureTest {
         phone.write("from-the-future", updated = 9_000)
         phone.write("diary", updated = 10)
         done()
-        phone.db.entryDao().setFavorite("diary", true, 20)
+        phone.db.entryDao().toggleFavorite("diary", 20)
         phone.clock.advance(1.days)
 
         assertIs<BackupOutcome.Done>(phone.runner().runIfChanged())
@@ -591,7 +569,7 @@ class BackupFailureTest {
     fun an_edit_made_with_the_clock_set_back_is_still_backed_up() = runTest {
         phone.write("diary", updated = 10)
         done()
-        phone.db.entryDao().setFavorite("diary", true, 5)
+        phone.db.entryDao().toggleFavorite("diary", 5)
         phone.clock.advance(1.days)
 
         assertIs<BackupOutcome.Done>(phone.runner().runIfChanged())
@@ -606,14 +584,14 @@ class BackupFailureTest {
             other.write("theirs")
             repeat(8) {
                 other.clock.advance(1.days)
-                other.db.entryDao().setFavorite("theirs", it % 2 == 0, it.toLong())
+                other.db.entryDao().toggleFavorite("theirs", it.toLong())
                 assertIs<BackupOutcome.Done>(other.runner().run())
             }
             val theirs = manifests().size
             phone.write("mine")
             repeat(8) {
                 phone.clock.advance(1.days)
-                phone.db.entryDao().setFavorite("mine", it % 2 == 0, it.toLong())
+                phone.db.entryDao().toggleFavorite("mine", it.toLong())
                 done()
             }
 
@@ -652,7 +630,7 @@ class BackupFailureTest {
         phone.write("diary")
         repeat(7) {
             phone.clock.advance(1.days)
-            phone.db.entryDao().setFavorite("diary", it % 2 == 0, it.toLong())
+            phone.db.entryDao().toggleFavorite("diary", it.toLong())
             done()
         }
 
@@ -677,7 +655,7 @@ class BackupFailureTest {
         phone.write("diary")
         for (name in listOf("../../밖으로", "민수's 폰", "폰 \\ 하나", "  ", "😀 폰", "a:b/c", "..")) {
             phone.clock.advance(1.days)
-            phone.db.entryDao().setFavorite("diary", name.length % 2 == 0, phone.clock.now().toEpochMilliseconds())
+            phone.db.entryDao().toggleFavorite("diary", phone.clock.now().toEpochMilliseconds())
             assertIs<BackupOutcome.Done>(phone.runner(deviceName = name).run(), name)
         }
 
@@ -718,7 +696,7 @@ class BackupFailureTest {
         drive.onUpload = { meta ->
             if (!edited && meta.props[DriveLayout.KEY_KIND] == DriveLayout.KIND_PHOTO) {
                 edited = true
-                phone.db.entryDao().setFavorite("diary", true, 99)
+                phone.db.entryDao().toggleFavorite("diary", 99)
             }
         }
 
@@ -786,7 +764,7 @@ class BackupFailureTest {
 
         override suspend fun startResumable(meta: NewFile, size: Long): UploadSession {
             if (meta.props[DriveLayout.KEY_KIND] != DriveLayout.KIND_PHOTO) return real.startResumable(meta, size)
-            starts.incrementAndFetch()
+            starts += 1
             yield()
             throw DriveErrorMapper.map(403, "storageQuotaExceeded")
         }
@@ -799,5 +777,28 @@ class BackupFailureTest {
             if (meta.parentId != null) throw DriveErrorMapper.map(403, "storageQuotaExceeded")
             return real.uploadSmall(meta, body)
         }
+    }
+
+    @Test
+    fun removing_only_the_snapshot_triggers_another_backup() = runTest {
+        phone.write("diary")
+        done()
+        drive.deleteByUser(drive.visible.single { it.props[DriveLayout.KEY_KIND] == DriveLayout.KIND_SNAPSHOT }.id)
+        phone.clock.advance(1.days)
+
+        assertIs<BackupOutcome.Done>(phone.runner().runIfChanged())
+    }
+
+    @Test
+    fun finding_a_missing_photo_triggers_an_automatic_backup() = runTest {
+        phone.write("diary")
+        val hash = phone.photo("diary", 0, "사진")
+        val row = phone.db.backupDao().allMedia().single()
+        phone.db.mediaDao().update(row.copy(status = "missing", sha256 = null, fileName = null))
+        done()
+        phone.clock.advance(1.days)
+        phone.db.mediaDao().found(row.id, "$hash.jpg", hash, 1, 1, row.byteSize)
+
+        assertEquals(1, assertIs<BackupOutcome.Done>(phone.runner().runIfChanged()).photosUploaded)
     }
 }

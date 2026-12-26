@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
@@ -24,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
@@ -32,13 +36,16 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetTextButton
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryTouchOutset
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryStreakSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 import org.sjhstudio.diary.core.model.RecentDay
 import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.grouped
+import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.streak.NoMoodCheck
 import org.sjhstudio.diary.feature.home.resources.Res
@@ -74,16 +81,23 @@ fun StreakSheet(
         onDismiss = onDismiss,
         modifier = modifier,
         header = { StreakHeader(streak.current) },
-        topPadding = DiarySpacing.x5
+        topPadding = DiarySpacing.x5,
+        // 다른 시트 끝 버튼처럼 폭을 채워 가운데. 누르는 곳도 줄 전체
+        actions = if (state.shareable) {
+            { DiarySheetTextButton(stringResource(Res.string.detail_share), onShare, Modifier.fillMaxWidth()) }
+        } else {
+            null
+        }
     ) {
         streak.start?.let { start -> StartedLine(start, today) }
         RecentDays(state.recent, onOpen, onWrite)
-        Row(Modifier.fillMaxWidth().padding(top = DiarySpacing.x1), horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
-            Stat(stringResource(Res.string.streak_longest), streak.longest, Modifier.weight(1f))
-            Stat(stringResource(Res.string.streak_days_written), streak.daysWritten, Modifier.weight(1f))
+        Row(
+            Modifier.fillMaxWidth().padding(top = DiarySpacing.x1).height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
+        ) {
+            Stat(stringResource(Res.string.streak_longest), streak.longest, Modifier.weight(1f).fillMaxHeight())
+            Stat(stringResource(Res.string.streak_days_written), streak.daysWritten, Modifier.weight(1f).fillMaxHeight())
         }
-        // 다른 시트 끝 버튼처럼 폭을 채워 가운데. 누르는 곳도 줄 전체
-        if (state.shareable) DiarySheetTextButton(stringResource(Res.string.detail_share), onShare, Modifier.fillMaxWidth())
     }
 }
 
@@ -139,14 +153,17 @@ private fun RecentDays(days: List<RecentDay>, onOpen: (entryId: String) -> Unit,
     val todayLabel = stringResource(Res.string.streak_today)
     val openLabel = stringResource(Res.string.streak_day_open)
     val writeLabel = stringResource(Res.string.home_empty_action)
+    val weekday = DiaryTheme.typography.micro.limitFontScale()
     Row(Modifier.fillMaxWidth().padding(vertical = DiarySpacing.x1), horizontalArrangement = Arrangement.SpaceBetween) {
         days.forEachIndexed { index, day ->
             val isToday = index == days.lastIndex
             val entry = day.entry
             val interaction = remember { MutableInteractionSource() }
-            val date = dates.fullDate(day.date)
+            val label = listOfNotNull(dates.fullDate(day.date), day.mood?.let { moodName(it) }).joinToString(", ")
             Column(
                 Modifier
+                    // 긴 요일이 이웃 칸을 밀어내지 않게 7분의 1까지만
+                    .weight(1f, fill = false)
                     .diaryTouchOutset(horizontal = DiarySpacing.x2, vertical = DiarySpacing.x2)
                     .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
                     .clickable(
@@ -156,14 +173,17 @@ private fun RecentDays(days: List<RecentDay>, onOpen: (entryId: String) -> Unit,
                         onClickLabel = if (entry != null) openLabel else writeLabel
                     ) { if (entry != null) onOpen(entry.id) else onWrite(day.date) }
                     .padding(DiarySpacing.x2)
-                    .clearAndSetSemantics { contentDescription = date },
+                    .clearAndSetSemantics { contentDescription = label },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)
             ) {
+                val style = weekday.copy(color = if (isToday) colors.textPrimary else colors.textSecondary)
                 BasicText(
                     if (isToday) todayLabel else dates.weekdayShort(day.date),
-                    style = DiaryTheme.typography.micro.copy(color = if (isToday) colors.textPrimary else colors.textTertiary),
-                    maxLines = 1
+                    style = style,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = shrinkToFit(style)
                 )
                 val mood = day.mood
                 when {

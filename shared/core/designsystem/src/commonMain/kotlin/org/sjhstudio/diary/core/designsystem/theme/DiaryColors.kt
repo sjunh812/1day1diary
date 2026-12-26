@@ -43,6 +43,8 @@ data class DiaryColors(
     val accent: Color,
     /** 바탕 위 브랜드색 아이콘과 선(즐겨찾기 별, 고름 고리·테두리, 켜진 스위치, 입력 커서). 바탕과 3:1 */
     val accentIcon: Color,
+    /** 켜진 스위치 손잡이([accentIcon] 위). 흑백 테마 다크처럼 트랙이 밝으면 어두운 색 */
+    val onAccentIcon: Color,
     /** 유리 위 브랜드색 아이콘과 글자(고른 탭, 고급 통계, Plus), 새 소식 점. 다크에서는 4.5:1까지 밝힘 */
     val accentOnGlass: Color,
     /** 링크, 고른 글자, 체크 */
@@ -55,6 +57,10 @@ data class DiaryColors(
     val textSecondary: Color,
     /** 아이콘과 짝인 덧붙임, 비활성 탭만(라이트 3.4:1) */
     val textTertiary: Color,
+    /** 꺼진 스위치 트랙. 다크는 켜진 트랙보다 어둡게 */
+    val switchOff: Color,
+    /** 꺼진 스위치 손잡이. 트랙이 어두워도 모양을 알아보게 흰색 */
+    val onSwitchOff: Color = Color.White,
     /** 입력 안내. 꼭 필요한 정보를 싣지 않음 */
     val placeholder: Color,
     /**
@@ -104,7 +110,9 @@ data class DiaryColors(
     val mark: DiaryMarkColors,
     /** 시트 안의 카드와 입력칸 */
     val sheetPanel: Color = sunken,
-    /** 배지와 기념일 그림 뒤에 깔리는 색 */
+    /** 새 기능 안내와 책처럼 꾸미기 시트의 그림 바탕 */
+    val sheetArt: Color = sunken,
+    /** 기념일의 얼굴, 점, 연도별 기록 뒤에 깔리는 색 */
     val celebrationArt: Color = surfaceCard
 )
 
@@ -143,9 +151,13 @@ data class DiaryMarkColors(val yellow: Color, val green: Color, val blue: Color,
 
 // iOS 기본 시트와 확인창을 같은 흰 배경 위에서 비교해 정한 라이트 모드 색.
 internal val LightSheetPanel = Color(0xFFE9EBEE)
+internal val LightSheetArt = Color(0xFFEEEFF1)
+internal val DarkSheetArt = Color(0xFF33363D)
 internal val LightSheetTint = Color(0xFFF5F5F5).copy(alpha = 0.98f)
 internal val LightDialogTint = Color(0xFFF7F7F7).copy(alpha = 0.97f)
 internal val DarkModalTint = Color(0xFF242426).copy(alpha = 0.90f)
+internal val LightCelebrationArt = Color.Black.copy(alpha = 0.026f)
+internal val DarkCelebrationArt = Color.White.copy(alpha = 0.065f)
 internal val LightDialogButton = Color(0xFFEFEFEF)
 
 private val LightInk = Color(0xFF1A1C20)
@@ -169,6 +181,7 @@ internal val LightDiaryColors =
         lilac = Color(0xFFCAA6FE),
         accent = Color(0xFF6E56CF),
         accentIcon = Color(0xFF6E56CF),
+        onAccentIcon = Color(0xFFFFFFFF),
         accentOnGlass = Color(0xFF6E56CF),
         accentText = Color(0xFF6550B9),
         toneGood = Color(0xFF6550B9),
@@ -179,6 +192,7 @@ internal val LightDiaryColors =
         modalLine = LightInk.copy(alpha = 0.08f),
         textSecondary = Color(0xFF555D6D),
         textTertiary = Color(0xFF868B94),
+        switchOff = Color(0xFF868B94),
         placeholder = Color(0xFFB0B3BA),
         danger = Color(0xFFCE2C31),
         onDanger = Color(0xFFFFFFFF),
@@ -245,6 +259,7 @@ internal val DarkDiaryColors =
         lilac = Color(0xFFCAA6FE),
         accent = Color(0xFF6E56CF),
         accentIcon = Color(0xFF6E56CF),
+        onAccentIcon = Color(0xFFFFFFFF),
         accentOnGlass = Color(0xFF9987FF),
         accentText = Color(0xFFBAA7FF),
         toneGood = Color(0xFFBAA7FF),
@@ -255,6 +270,7 @@ internal val DarkDiaryColors =
         modalLine = DarkInk.copy(alpha = 0.12f),
         textSecondary = Color(0xFFDCDEE3),
         textTertiary = Color(0xFFB0B3BA),
+        switchOff = Color(0xFF5B606A),
         placeholder = Color(0xFF868B94),
         danger = Color(0xFFFF9592),
         onDanger = Color(0xFF16171B),
@@ -308,6 +324,7 @@ internal val DarkDiaryColors =
 internal fun DiaryColors.withBrand(brand: BrandTokens): DiaryColors = copy(
     accent = brand.accent,
     accentIcon = brand.accentIcon,
+    onAccentIcon = brand.onAccentIcon,
     accentOnGlass = brand.accentOnGlass,
     onAccent = brand.onAccent,
     accentText = brand.accentText,

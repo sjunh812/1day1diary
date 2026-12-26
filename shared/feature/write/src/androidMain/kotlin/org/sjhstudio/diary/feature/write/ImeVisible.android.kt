@@ -2,6 +2,7 @@ package org.sjhstudio.diary.feature.write
 
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.Composable
 
@@ -9,3 +10,7 @@ import androidx.compose.runtime.Composable
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal actual fun imeVisible(): Boolean = WindowInsets.isImeVisible
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal actual fun imeTarget(): WindowInsets = WindowInsets.imeAnimationTarget

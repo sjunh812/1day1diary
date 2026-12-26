@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 移行結果(M5) -->
+    <!-- 옮기기 결과(M5) -->
     <string name="migration_report_title">移行結果</string>
     <string name="migration_report_when">%1$sに以前のアプリから移行しました。</string>
     <string name="migration_report_entries">移行した日記</string>
@@ -17,7 +17,7 @@
     <plurals name="migration_report_notice">
         <item quantity="other">以前のアプリのファイルの一部が壊れていて、日記%1$s件を読み込めませんでした。アプリをアップデートすると、もう一度読み込みます。元の日記はデバイスにそのまま残っています。</item>
     </plurals>
-    <string name="migration_report_export">元のファイルを書き出す</string>
+    <string name="migration_report_export">元のファイルをエクスポート</string>
     <string name="migration_report_contact">お問い合わせ</string>
 
     <!-- 設定(S6) -->
@@ -27,11 +27,11 @@
     <string name="settings_version">アプリのバージョン</string>
     <string name="settings_version_update">アップデート</string>
     <string name="settings_version_downloading">ダウンロード中 %1$d%</string>
-    <string name="settings_version_downloading_unknown">ダウンロード中</string>
+    <string name="settings_downloading">ダウンロード中</string>
     <string name="settings_version_restart">再起動する</string>
     <string name="settings_plus_badge">Plus 利用中</string>
     <string name="settings_feedback_subject">1日1日記へのフィードバック</string>
-    <string name="settings_feedback_body">アプリのバージョン: %1$s\nOS: %2$s\n機種: %3$s\n\n皆さまの貴重なご意見をお待ちしております ☺️\n</string>
+    <string name="settings_feedback_body">アプリのバージョン：%1$s\nOS：%2$s\nデバイス：%3$s\n\n皆さまの貴重なご意見をお待ちしております ☺️\n</string>
     <string name="settings_feedback_no_mail">メールアプリが見つかりません。%1$s までお送りください。</string>
     <string name="settings_title">設定</string>
     <string name="settings_group_style">表示</string>
@@ -70,6 +70,8 @@
     <string name="reminder_time">リマインダーの時刻</string>
     <string name="reminder_save">保存</string>
     <string name="reminder_permission_title">通知がオフになっています</string>
+    <string name="reminder_permission_title_writing">毎日のリマインダーがオフになっています</string>
+    <string name="reminder_permission_title_streak">連続記録のリマインダーがオフになっています</string>
     <string name="reminder_permission_body">通知を受け取るには、デバイスの設定で許可してください。</string>
     <string name="reminder_permission_allow">許可する</string>
     <string name="reminder_write">毎日のリマインダー</string>
@@ -127,7 +129,7 @@
     <string name="font_download">入手・%1$s</string>
     <string name="font_downloading">ダウンロード中 %1$s</string>
     <string name="font_offline">インターネットに接続すると入手できます</string>
-    <string name="font_failed">フォントを入手できませんでした。少し時間をおいて、もう一度お試しください。</string>
+    <string name="font_failed">フォントを入手できませんでした。しばらくしてからもう一度お試しください。</string>
     <string name="font_no_space">空き容量が足りず、フォントを入手できませんでした</string>
     <string name="font_not_from_store">Google Playからインストールするとフォントを入手できます</string>
     <string name="font_replaced_notice">以前のフォントの代わりに%1$sで表示しています</string>
@@ -151,6 +153,7 @@
     <string name="migration_deferred_title">以前の日記をまだ移行できていません</string>
     <string name="migration_deferred_body">もう一度試すと、今の日記はそのままで以前の日記を追加します。</string>
     <string name="migration_deferred_failed">今回も移行できませんでした。アプリをアップデートすると、もう一度試します。</string>
+    <string name="migration_deferred_no_space">移行に必要な空き容量があと%1$s足りません。空き容量を増やしてもう一度お試しください。</string>
     <string name="migration_deferred_retry">もう一度試す</string>
     <string name="migration_deferred_running">移行しています</string>
     <string name="settings_backup">バックアップと復元</string>
@@ -176,12 +179,12 @@
     <string name="list_formatting_plus_body">日記を開くと書式がそのまま表示されます。</string>
     <string name="list_plus_later">今はしない</string>
     <string name="list_plus_action">Plusを見る</string>
-    <string name="list_value">%1$s · %2$s</string>
+    <string name="list_value">%1$s・%2$s</string>
     <string name="list_sample_body">今日のやること\n09:00 病院の予約\n11:00 銀行に寄る\n14:00 チーム会議\n\n夜は久しぶりに友だちに会った。\n川沿いを歩きながら、いろいろな話をした。</string>
     <string name="list_sample_place">自宅</string>
     <string name="settings_letter">開発者からの手紙</string>
     <string name="settings_plus_title">広告なしで、もっと快適に使えます</string>
-    <string name="settings_plus_title_ad_free">Plusでもっと便利に</string>
+    <string name="settings_plus_title_ad_free">Plusでもっと快適に</string>
     <string name="settings_dev_mode">開発者モード</string>
     <string name="settings_plus_body">1件に写真30枚、詳しい統計、好きなテーマカラーが使えます。</string>
     <string name="settings_plus_action">Plusを見る</string>
@@ -200,7 +203,7 @@
     <string name="theme_color_black">モノクロ</string>
     <string name="theme_custom">カスタム</string>
     <string name="theme_custom_value">カスタムカラー</string>
-    <string name="theme_row_value">%1$s · %2$s</string>
+    <string name="theme_row_value">%1$s・%2$s</string>
     <string name="theme_custom_apply">この色にする</string>
     <string name="theme_custom_cancel">キャンセル</string>
     <string name="theme_custom_pad">彩度と明るさ</string>
@@ -242,9 +245,11 @@
     <string name="clay_skin_4">中間</string>
     <string name="clay_skin_5">やや濃い</string>
     <string name="clay_skin_6">濃い</string>
-    <string name="mood_theme_preview_body">Plusならこのテーマで気分を表示できます。</string>
+    <string name="mood_theme_apply">適用する</string>
+    <string name="mood_theme_current">使用中</string>
+    <string name="mood_theme_preview_body">Plusで使えるテーマです。</string>
     <string name="mood_theme_sticker_body">白いふちと影を付けます。</string>
-    <string name="clay_look_value">%1$s · %2$s</string>
+    <string name="clay_look_value">%1$s・%2$s</string>
     <string name="settings_convenience">便利な機能</string>
     <string name="auto_weather">天気を自動で入力</string>
     <string name="auto_weather_body">新しい日記に今の天気を入れます。</string>

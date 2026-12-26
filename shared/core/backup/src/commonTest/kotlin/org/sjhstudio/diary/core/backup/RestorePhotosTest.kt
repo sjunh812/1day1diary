@@ -16,25 +16,21 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
-import okio.Buffer
 import okio.FileSystem
 import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 import okio.SYSTEM
-import okio.Sink
-import okio.Timeout
-import okio.blackholeSink
 import okio.buffer
 import okio.openZip
 import okio.use
+import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.drive.DriveUnauthorized
 import org.sjhstudio.diary.core.model.BackupFailure
@@ -48,6 +44,7 @@ import org.sjhstudio.diary.core.model.RestoreState
 import org.sjhstudio.diary.core.model.RollbackRun
 import org.sjhstudio.diary.core.model.WaitingPhotos
 import org.sjhstudio.diary.core.testing.FakeDrive
+import org.sjhstudio.diary.core.testing.UnreadableDataStore
 
 /**
  * 사진을 받다가 일이 꼬였을 때 남은 사진이 돌아오는지 확인
@@ -109,6 +106,7 @@ class RestorePhotosTest {
 
         assertEquals(RestoreFailure.BUSY, assertIs<RestorePreparation.Failed>(second).reason)
         assertEquals(RestoreFailure.BUSY, assertIs<RestorePreparation.Failed>(controller.prepare("snapshot")).reason)
+        assertEquals(RestoreFailure.BUSY, assertIs<RestorePreparation.Failed>(controller.look("snapshot")).reason)
         b.gate.leave()
         val result = assertIs<RestoreState.Done>(controller.finished()).result
         assertEquals(2, result.photosRestored)
@@ -270,6 +268,57 @@ class RestorePhotosTest {
         assertTrue(controller.lastPhotoRun!!.complete)
     }
 
+    private suspend fun notBackedUp() = b.db.backupDao().notBackedUp("sub-1").first().size
+
+    /** 드라이브에서 받은 사진은 이미 드라이브에 있어 "대기"가 아님 */
+    @Test
+    fun photos_received_from_the_drive_are_not_counted_as_waiting_for_a_backup() = runTest {
+        backedUp()
+        b.store.update { it.copy(accountKey = "sub-1") }
+
+        b.controller(backgroundScope).restoreLatest()
+
+        assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
+        assertEquals(0, notBackedUp())
+    }
+
+    /** 드라이브가 확인값을 주지 않은 사본은 다음 백업이 기기 파일과 대조한 뒤에 셈 */
+    @Test
+    fun photos_without_a_drive_checksum_still_wait_for_a_backup() = runTest {
+        drive.omitSha256 = true
+        backedUp()
+        b.store.update { it.copy(accountKey = "sub-1") }
+
+        b.controller(backgroundScope).restoreLatest()
+
+        assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
+        assertEquals(2, notBackedUp())
+    }
+
+    @Test
+    fun photos_received_after_a_cut_are_not_counted_as_waiting_for_a_backup() = runTest {
+        cutDriveRestore(backgroundScope)
+
+        b.controller(backgroundScope).resumePhotos()
+
+        assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
+        assertEquals(0, notBackedUp())
+    }
+
+    /** 파일에서 꺼낸 사진은 드라이브에 없을 수 있음 */
+    @Test
+    fun photos_from_a_file_still_wait_for_a_backup() = runTest {
+        val zip = export()
+        b.store.update { it.copy(accountKey = "sub-1") }
+        val controller = b.controller(backgroundScope)
+        assertIs<RestorePreparation.Ready>(controller.pick(zip))
+
+        controller.merge()
+
+        assertEquals(2, assertIs<RestoreState.Done>(controller.finished()).result.photosRestored)
+        assertEquals(2, notBackedUp())
+    }
+
     @Test
     fun a_photo_gone_from_the_drive_is_not_called_finished_and_is_not_waited_for() = runTest {
         backedUp()
@@ -312,6 +361,14 @@ class RestorePhotosTest {
     }
 
     private suspend fun RestoreController.waiting() = waitingPhotos.first()
+
+    /** 드라이브에서 받던 사진인데 파일에서 고르라고 안내하지 않음 */
+    @Test
+    fun an_unreadable_record_does_not_ask_for_a_file() = runTest {
+        cutDriveRestore(backgroundScope)
+
+        assertFailsWith<IOException> { b.controller(backgroundScope, record = BackupStore(UnreadableDataStore)).waiting() }
+    }
 
     @Test
     fun a_cut_download_waits_for_the_network_by_itself() = runTest {
@@ -586,75 +643,6 @@ class RestorePhotosTest {
         assertEquals(RestoreState.Idle, controller.state.value)
     }
 
-    // 파일로 백업하기
-
-    private fun nowhere(): () -> Sink = { blackholeSink() }
-
-    @Test
-    fun a_finished_file_leaves_no_mark() = runTest {
-        a.write("one")
-        val controller = a.controller(backgroundScope)
-
-        controller.writeBundle(nowhere()) { _, _ -> }
-
-        assertFalse(controller.takeStoppedBundle())
-    }
-
-    @Test
-    fun a_file_cut_by_the_app_closing_is_told_once_next_time() = runTest {
-        a.write("one")
-        a.store.update { it.copy(bundleWriting = true) }
-        val next = a.controller(backgroundScope)
-
-        assertTrue(next.takeStoppedBundle())
-        assertFalse(next.takeStoppedBundle())
-    }
-
-    @Test
-    fun a_file_being_written_right_now_is_not_called_stopped() = runTest {
-        a.write("one")
-        a.photo("one", 0, "첫째 사진")
-        val controller = a.controller(backgroundScope)
-        var told = false
-
-        controller.writeBundle(nowhere()) { _, _ -> told = controller.bundleBeingWritten }
-
-        assertTrue(told)
-        assertFalse(controller.takeStoppedBundle())
-    }
-
-    @Test
-    fun a_file_that_fails_while_writing_leaves_no_mark_because_the_screen_says_it() = runTest {
-        a.write("one")
-        val controller = a.controller(backgroundScope)
-        val failing: () -> Sink = { FailingSink() }
-
-        assertFailsWith<IOException> { controller.writeBundle(failing) { _, _ -> } }
-
-        assertFalse(controller.takeStoppedBundle())
-    }
-
-    @Test
-    fun stopping_a_file_stops_at_the_next_item_and_keeps_the_mark() = runTest {
-        a.write("one")
-        repeat(3) { a.photo("one", it, "사진 $it") }
-        val controller = a.controller(backgroundScope)
-        var items = 0
-
-        val job =
-            launch(Dispatchers.Default) {
-                controller.writeBundle(nowhere()) { _, _ ->
-                    items++
-                    if (items == 1) this.cancel()
-                }
-            }
-        job.join()
-
-        assertTrue(items < 6, "멈추라는데 끝까지 썼다")
-        assertTrue(a.store.current().bundleWriting)
-        assertEquals(emptyList(), fs.listOrNull(a.work / "bundle").orEmpty())
-    }
-
     // 찾을 수 없는 사진 다시 받기
 
     @Test
@@ -729,15 +717,4 @@ class RestorePhotosTest {
 /** 로그인이 풀린 드라이브 */
 private class DeniedDrive(private val real: DriveApi) : DriveApi by real {
     override suspend fun download(fileId: String, to: Path): Long = throw DriveUnauthorized()
-}
-
-/** 첫 글자부터 쓰지 못하는 저장 위치 */
-private class FailingSink : Sink {
-    override fun write(source: Buffer, byteCount: Long) = throw IOException("저장 공간이 없다")
-
-    override fun flush() = Unit
-
-    override fun timeout() = Timeout.NONE
-
-    override fun close() = Unit
 }

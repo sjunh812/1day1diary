@@ -30,6 +30,7 @@ import org.sjhstudio.diary.core.model.withCustom
 import org.sjhstudio.diary.core.model.withPreset
 import org.sjhstudio.diary.core.platform.AnalyticsEvents
 import org.sjhstudio.diary.core.platform.FontInstaller
+import org.sjhstudio.diary.core.platform.NotificationChannels
 import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.ui.BodyLook
 import org.sjhstudio.diary.core.ui.WhileUiSubscribed
@@ -49,11 +50,8 @@ data class SettingsUiState(
     val plan: Plan? = null,
     /** 백업 연결과 마지막 성공 시각. 아직 읽지 못했으면 null */
     val backup: SettingsBackup? = null,
-    /**
-     * 쓰기 알림은 켰지만 기기 설정에서 알림을 막아 오지 않음
-     * 알림을 켰는데 허용을 아직 읽지 않았으면 null. 시각을 먼저 그리면 곧 꺼짐으로 바뀜
-     */
-    val reminderBlocked: Boolean? = false,
+    /** 알림을 켰는데 허용을 아직 읽지 않았으면 null. 시각을 먼저 그리면 곧 꺼짐으로 바뀜 */
+    val reminder: ReminderRow? = null,
     /**
      * 목록에서 서식 그대로 보기를 켤 수 있음
      * 요금제를 아직 모르면 null. 끝내 모르면 잠시 뒤 지금 값으로 정함(사진 한도와 같음)
@@ -71,6 +69,17 @@ data class SettingsUiState(
      */
     val loaded: Boolean = false
 )
+
+/** 설정 [알림] 줄이 보는 값. 켜 두고 기기 설정에서도 막지 않은 알림을 따름 */
+enum class ReminderRow { WRITING, STREAK_ONLY, BLOCKED, OFF }
+
+private fun AppSettings.reminderRow(allowed: NotificationChannels?): ReminderRow? = when {
+    !anyReminderOn -> ReminderRow.OFF
+    allowed == null -> null
+    reminderEnabled && allowed.writing -> ReminderRow.WRITING
+    streakReminderEnabled && allowed.streak -> ReminderRow.STREAK_ONLY
+    else -> ReminderRow.BLOCKED
+}
 
 /** 설정 [백업과 복원] 줄이 보는 값. 연결하지 않았으면 꺼짐 */
 data class SettingsBackup(val connected: Boolean, val lastSuccessAt: Instant?)
@@ -126,9 +135,7 @@ class SettingsViewModel(
         }
             // 백업 상태를 읽지 못해도 설정은 그대로 그림
             .combine(backup.onEmpty { emit(null) }) { state, backedUp -> state.copy(backup = backedUp) }
-            .combine(notifications.allowed) { state, allowed ->
-                state.copy(reminderBlocked = if (state.settings.anyReminderOn) allowed?.not() else false)
-            }
+            .combine(notifications.allowed) { state, allowed -> state.copy(reminder = state.settings.reminderRow(allowed)) }
             .combine(settledPlan) { state, plan ->
                 state.copy(canFormat = plan?.listFormatting, canCustomTheme = plan?.customTheme, canMoodTheme = plan?.moodThemes)
             }
@@ -155,7 +162,12 @@ class SettingsViewModel(
     }
 
     fun setListStyle(style: ListStyle) {
-        viewModelScope.launchWrite { settings.setListStyle(style) }
+        viewModelScope.launchWrite {
+            val previous = settings.setListStyle(style)
+            if (previous != style) {
+                telemetry.log(AnalyticsEvents.LIST_STYLE_CHANGED, mapOf("from_style" to previous.id, "to_style" to style.id))
+            }
+        }
     }
 
     fun setThemeMode(mode: ThemeMode) {

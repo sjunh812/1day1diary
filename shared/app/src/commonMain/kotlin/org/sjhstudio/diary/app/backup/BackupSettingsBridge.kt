@@ -21,6 +21,7 @@ import org.sjhstudio.diary.core.model.ThemeHex
 import org.sjhstudio.diary.core.model.ThemeMode
 import org.sjhstudio.diary.core.model.badge.BadgeBackup
 import org.sjhstudio.diary.core.model.badge.BadgeProgress
+import org.sjhstudio.diary.core.model.orElseOnFailure
 
 /**
  * 백업에 담는 설정과 복원할 때 적용하는 설정
@@ -33,8 +34,10 @@ class BackupSettingsBridge(
     private val badges: BadgeRepository
 ) {
     suspend fun current(): ManifestSettings {
-        val now = settings.settings.first()
-        return ManifestSettings(
+        val known = ManifestSettings(lockEnabled = lockEnabled(), badges = badges.backup()?.toManifest())
+        // 설정을 읽지 못하면 비워 둠. 기본값을 적으면 복원할 때 고른 설정이 기본값으로 바뀜
+        val now = orElseOnFailure(null) { settings.savedSettings.first() } ?: return known
+        return known.copy(
             font = now.font.id,
             fontsByLanguage = now.fontsByLanguage.mapValues { it.value.id },
             bodyTextSize = now.bodyTextSize.id,
@@ -46,7 +49,6 @@ class BackupSettingsBridge(
             previewLength = now.list.previewLength.id,
             showListFormatting = now.list.showFormatting,
             askLocationAgain = now.askLocationAgain,
-            lockEnabled = lockEnabled(),
             // 한 번도 고르지 않았어도 라벤더를 적음. 다른 기기에 복원하면 라벤더로 돌아오게
             themeColor = now.theme.colorId ?: ThemeColor.DEFAULT.id,
             customThemeColor = now.theme.customHex,
@@ -55,8 +57,7 @@ class BackupSettingsBridge(
             clayHair = now.moodLook.clayHair,
             claySkin = now.moodLook.claySkin,
             clayGlasses = now.moodLook.clayGlasses,
-            shapeSticker = now.moodLook.shapeSticker,
-            badges = badges.backup()?.toManifest()
+            shapeSticker = now.moodLook.shapeSticker
         )
     }
 
@@ -90,15 +91,23 @@ class BackupSettingsBridge(
 
     private suspend fun restoreFonts(backup: ManifestSettings, rollback: Boolean) {
         val legacy = DiaryFont.fromId(backup.font)
-        if (backup.fontsByLanguage == null && !rollback) {
-            legacy?.let { settings.setFont(it) }
-            return
+        val saved = backup.fontsByLanguage
+        when {
+            saved != null -> restoreFonts(saved, legacy, rollback)
+
+            // 글꼴이 아예 없으면 설정을 읽지 못한 채 담은 것이라 그대로 둠
+            rollback && backup.font != null -> settings.fontPreferences.restore(legacy, emptyMap(), replace = true)
+
+            else -> legacy?.let { settings.setFont(it) }
         }
-        val choices = backup.fontsByLanguage.orEmpty().mapNotNull { (language, id) ->
+    }
+
+    private suspend fun restoreFonts(saved: Map<String, String>, legacy: DiaryFont?, rollback: Boolean) {
+        val choices = saved.mapNotNull { (language, id) ->
             if (language !in DiaryFont.languages) return@mapNotNull null
             DiaryFont.fromId(id)?.takeIf { it in DiaryFont.forLanguage(language) }?.let { language to it }
         }.toMap()
-        if (!rollback && choices.isEmpty() && !backup.fontsByLanguage.isNullOrEmpty()) return
+        if (!rollback && choices.isEmpty() && saved.isNotEmpty()) return
         settings.fontPreferences.restore(legacy, choices, replace = rollback)
     }
 

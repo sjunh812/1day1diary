@@ -1,9 +1,14 @@
 package org.sjhstudio.diary.core.datastore
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -12,11 +17,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
+import okio.IOException
 import okio.Path
 import okio.SYSTEM
+import org.sjhstudio.diary.core.model.BundleStep
 
 /**
  * 백업 설정은 기기에만 두는 폴더에서 엶(iOS는 iCloud 백업에서 뺀 폴더)
@@ -99,14 +108,54 @@ class BackupStoreDeviceTest {
         assertTrue(FileSystem.SYSTEM.exists(legacyFile))
     }
 
-    private fun open(deviceDirectory: Path): BackupStore {
+    @Test
+    fun an_unfinished_file_is_known_after_the_app_restarts() = runTest {
+        for (step in listOf(BundleStep.PREPARING, BundleStep.WRITING, null)) {
+            open(deviceDirectory = device).update { it.copy(bundleStep = step) }
+            close()
+
+            assertEquals(step, open(deviceDirectory = device).current().bundleStep)
+            close()
+        }
+    }
+
+    /** 2.8.0은 고른 자리에 쓰기 전부터 적음. 옛 백업이 그대로일 수 있어 지우라고 하지 않음 */
+    @Test
+    fun a_file_started_in_an_older_version_is_not_told_to_be_deleted() = runTest {
+        preferences(device).edit { it[booleanPreferencesKey("bundle_writing")] = true }
+        close()
+
+        val store = open(deviceDirectory = device)
+        assertEquals(BundleStep.PREPARING, store.current().bundleStep)
+
+        store.update { it.copy(bundleStep = null) }
+        assertEquals(null, store.current().bundleStep)
+    }
+
+    private fun open(deviceDirectory: Path) = BackupStore(preferences(deviceDirectory))
+
+    private fun preferences(deviceDirectory: Path): DataStore<Preferences> {
         val scope = CoroutineScope(Dispatchers.Default + SupervisorJob()).also { scopes += it }
-        return BackupStore(DataStoreFactory(shared.toString(), scope, deviceDirectory = deviceDirectory.toString()).backup())
+        return DataStoreFactory(shared.toString(), scope, deviceDirectory = deviceDirectory.toString()).backup()
     }
 
     // 한 파일에 DataStore가 둘 열리지 않게 앞 것을 닫음
     private suspend fun close() {
         scopes.forEach { it.coroutineContext.job.cancelAndJoin() }
         scopes.clear()
+    }
+
+    @Test
+    fun a_read_error_is_not_permission_to_delete_restore_files() = runTest {
+        val unreadable =
+            object : DataStore<Preferences> {
+                override val data = flow<Preferences> { throw IOException("읽기 실패") }
+
+                override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences = error("쓰기")
+            }
+        val store = BackupStore(unreadable)
+
+        assertEquals(BackupPrefs(), store.prefs.first())
+        assertFailsWith<IOException> { store.readOrThrow() }
     }
 }

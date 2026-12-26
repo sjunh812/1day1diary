@@ -23,21 +23,22 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
  * 스위치 모양(`docs/design.md` 스위치, SEED switchmark 32)
  * 트랙 52×32, 안쪽 3, 손잡이 26.
  * 누르는 곳은 줄 전체라 이 모양은 누르기를 받지 않음([DiarySettingsSwitchRow])
- * 꺼진 트랙은 비텍스트 대비 3:1을 넘는 textTertiary.
+ * 다크의 꺼진 트랙은 켜진 트랙보다 어둡고, 모양은 흰 손잡이로 알아봄
  */
 @Composable
 fun DiarySwitchMark(checked: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val colors = DiaryTheme.colors
     val knobOffset by animateDpAsState(if (checked) 20.dp else 0.dp, tween(DiaryMotion.QUICK_MILLIS, easing = DiaryMotion.decelerate))
+    val knob = if (checked) colors.onAccentIcon else colors.onSwitchOff
     Box(
         modifier =
             modifier
                 .size(width = 52.dp, height = 32.dp)
                 .alpha(if (enabled) 1f else DiaryStateAlpha.DISABLED_CONTENT)
                 .clip(DiaryShapes.full)
-                .background(if (checked) colors.accentIcon else colors.textTertiary)
+                .background(if (checked) colors.accentIcon else colors.switchOff)
                 .padding(3.dp)
     ) {
-        Box(Modifier.offset { IntOffset(knobOffset.roundToPx(), 0) }.size(26.dp).clip(DiaryShapes.full).background(colors.surface))
+        Box(Modifier.offset { IntOffset(knobOffset.roundToPx(), 0) }.size(26.dp).clip(DiaryShapes.full).background(knob))
     }
 }

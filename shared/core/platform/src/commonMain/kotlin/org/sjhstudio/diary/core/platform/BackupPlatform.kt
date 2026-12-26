@@ -45,6 +45,9 @@ interface BackupScheduler {
      */
     fun startNow(cellularOnce: Boolean): Boolean
 
+    /** 돌거나 재시도를 기다리는 지금 백업을 거둠. 연결을 끊은 뒤 돌면 끊긴 계정의 실패를 알림 */
+    fun cancelNow()
+
     /** 모바일 데이터라 못 올린 사진을 요금 없는 연결이 되면 이어 올림 */
     fun scheduleWifiPhotos()
 
@@ -62,6 +65,8 @@ object NoBackupScheduler : BackupScheduler {
     override fun cancelDaily() = Unit
 
     override fun startNow(cellularOnce: Boolean) = false
+
+    override fun cancelNow() = Unit
 
     override fun scheduleWifiPhotos() = Unit
 }

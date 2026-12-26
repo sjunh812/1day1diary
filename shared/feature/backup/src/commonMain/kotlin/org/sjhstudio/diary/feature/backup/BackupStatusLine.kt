@@ -63,6 +63,7 @@ import org.sjhstudio.diary.feature.backup.resources.backup_line_reconnect
 import org.sjhstudio.diary.feature.backup.resources.backup_line_running
 import org.sjhstudio.diary.feature.backup.resources.backup_line_running_plain
 import org.sjhstudio.diary.feature.backup.resources.backup_line_today
+import org.sjhstudio.diary.feature.backup.resources.backup_line_unusable
 import org.sjhstudio.diary.feature.backup.resources.backup_line_waiting
 import org.sjhstudio.diary.feature.backup.resources.backup_line_yesterday
 import org.sjhstudio.diary.feature.backup.resources.backup_status_failed
@@ -115,17 +116,18 @@ private fun StatusLineRow(line: Line, onClick: () -> Unit, modifier: Modifier = 
     val interaction = remember { MutableInteractionSource() }
     val caption = DiaryTheme.typography.caption
     // 글줄 모양은 그대로 두고 누르는 곳만 48로 넓힘
-    // 누름 면은 글자에서 위아래 6, 옆 8까지만 나와 위 큰 제목에 닿지 않음
+    // 위는 누름 면(글자에서 6)까지만. 더 올리면 큰 제목 아래쪽을 눌러도 백업이 열림
     val lineHeight = with(LocalDensity.current) { caption.lineHeight.toDp() }
-    val touch = ((DiarySpacing.minTouchTarget - lineHeight) / 2).coerceAtLeast(DiarySpacing.x1_5)
+    val above = DiarySpacing.x1_5
+    val below = (DiarySpacing.minTouchTarget - lineHeight - above).coerceAtLeast(above)
     Row(
         modifier
             .padding(horizontal = LocalScreenGutter.current)
-            .diaryTouchOutset(horizontal = DiarySpacing.x2, vertical = touch)
+            .diaryTouchOutset(horizontal = DiarySpacing.x2, top = above, bottom = below)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .padding(vertical = touch - DiarySpacing.x1_5)
+            .padding(bottom = below - above)
             .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-            .padding(horizontal = DiarySpacing.x2, vertical = DiarySpacing.x1_5),
+            .padding(horizontal = DiarySpacing.x2, vertical = above),
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),
         verticalAlignment = Alignment.Top
     ) {
@@ -242,13 +244,13 @@ private fun lineFor(status: BackupStatus, photos: PhotoProgress?): Line {
 
         else -> {
             val detail =
-                if (status.photosNotBackedUp > 0) {
-                    stringResource(Res.string.backup_line_waiting, status.photosNotBackedUp.grouped())
-                } else {
-                    stringResource(Res.string.backup_line_all)
+                when {
+                    status.photosNotBackedUp > 0 -> stringResource(Res.string.backup_line_waiting, status.photosNotBackedUp.grouped())
+                    status.photosUnusable > 0 -> stringResource(Res.string.backup_line_unusable, status.photosUnusable.grouped())
+                    else -> stringResource(Res.string.backup_line_all)
                 }
-            // 방패는 사진까지 다 올라가 지킬 것이 없을 때만 씀
-            val icon = if (status.photosNotBackedUp > 0) DiaryIcons.Cloud else DiaryIcons.ShieldCheck
+            val allBackedUp = status.photosNotBackedUp == 0 && status.photosUnusable == 0
+            val icon = if (allBackedUp) DiaryIcons.ShieldCheck else DiaryIcons.Cloud
             Line(icon, stringResource(Res.string.backup_line_at, backupWhen(last), detail))
         }
     }
@@ -271,11 +273,7 @@ internal fun backupWhen(at: Instant, withTime: Boolean = false): String {
         today.minus(DatePeriod(days = 1)) -> stringResource(Res.string.backup_line_yesterday, time)
 
         else -> if (withTime) {
-            stringResource(
-                Res.string.backup_when_day_time,
-                dates.dayWithWeekday(local.date),
-                time
-            )
+            stringResource(Res.string.backup_when_day_time, dates.dayWithWeekday(local.date), time)
         } else {
             dates.dayWithWeekday(local.date)
         }

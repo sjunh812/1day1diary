@@ -20,7 +20,7 @@ internal fun notificationsAllowed(): Boolean {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val allowed by produceState(false, permission, lifecycle) {
         lifecycle.currentStateFlow.collect { state ->
-            if (state == Lifecycle.State.RESUMED) value = orElseOnFailure(false) { permission.isGranted() }
+            if (state == Lifecycle.State.RESUMED) value = orElseOnFailure(false) { permission.channels().backup }
         }
     }
     return allowed

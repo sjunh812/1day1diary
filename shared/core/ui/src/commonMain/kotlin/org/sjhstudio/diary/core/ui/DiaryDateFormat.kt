@@ -24,6 +24,9 @@ interface DiaryDateFormat {
     /** 2026년 11월, November 2026, 2026年11月 */
     fun yearMonth(date: LocalDate): String
 
+    /** 2026년 11월, Nov 2026, 2026年11月. 버튼 옆 작은 제목에. 낱말이 긴 언어만 줄임 */
+    fun yearMonthCompact(date: LocalDate): String
+
     /** 11월, Nov, 11月 */
     fun monthShort(date: LocalDate): String
 
@@ -35,6 +38,9 @@ interface DiaryDateFormat {
 
     /** 2026년 11월 1일, November 1, 2026, 2026年11月1日 */
     fun fullDate(date: LocalDate): String
+
+    /** 2026년 11월 1일, Nov 1, 2026, 2026年11月1日. 버튼 옆 제목에. 낱말이 긴 언어만 줄임 */
+    fun fullDateCompact(date: LocalDate): String
 
     /** 2026. 11. 1., 11/1/2026, 2026/11/01. 좁은 칸에 */
     fun numericDate(date: LocalDate): String
@@ -91,7 +97,9 @@ internal object DateSkeleton {
     const val YEAR = "y"
     const val MONTH_DAY = "MMMMd"
     const val YEAR_MONTH = "yMMMM"
+    private const val YEAR_MONTH_SHORT = "yMMM"
     const val FULL_DATE = "yMMMMd"
+    private const val FULL_DATE_SHORT = "yMMMd"
     const val NUMERIC_DATE = "yMd"
     const val DAY_WITH_WEEKDAY = "MMMMEEEEd"
     private const val DAY_WITH_WEEKDAY_SHORT = "MMMEEEd"
@@ -101,7 +109,13 @@ internal object DateSkeleton {
     const val TIME_24 = "Hm"
 
     /** 한·중·일은 다 적어도 짧고, 줄이면 요일이 괄호에 들어감 */
-    fun compactDay(language: String): String = if (language in setOf("ko", "ja", "zh")) DAY_WITH_WEEKDAY else DAY_WITH_WEEKDAY_SHORT
+    private val shortNames = setOf("ko", "ja", "zh")
+
+    fun compactDay(language: String): String = if (language in shortNames) DAY_WITH_WEEKDAY else DAY_WITH_WEEKDAY_SHORT
+
+    fun compactFullDate(language: String): String = if (language in shortNames) FULL_DATE else FULL_DATE_SHORT
+
+    fun compactYearMonth(language: String): String = if (language in shortNames) YEAR_MONTH else YEAR_MONTH_SHORT
 }
 
 /**
@@ -138,6 +152,18 @@ private const val REGION_DIGITS = 3
  * 문장에 넣으면 "11월 / 12일"처럼 끊겼음
  */
 internal fun String.keepTogether(): String = replace(' ', ' ')
+
+/**
+ * 요일이 든 날짜는 요일과 날짜 사이에서만 줄을 바꿈
+ * 통째로 묶으면 큰 글자의 긴 언어에서 칸을 넘어 "24. Dezemb / er"처럼 낱말 중간에서 끊김
+ */
+internal fun String.keepDayTogether(weekday: String): String {
+    val glued = keepTogether()
+    val at = glued.indexOf(weekday)
+    if (at < 0) return glued
+    val edges = setOf(at - 1, glued.indexOf('\u00a0', at + weekday.length))
+    return glued.mapIndexed { index, char -> if (index in edges && char == '\u00a0') ' ' else char }.joinToString("")
+}
 
 /**
  * 기간 줄바꿈. 뒤 날짜는 한 덩어리라 이음표 뒤에서 먼저 바꿈

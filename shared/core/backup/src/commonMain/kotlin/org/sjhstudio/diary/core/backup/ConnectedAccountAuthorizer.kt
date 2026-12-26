@@ -1,6 +1,8 @@
 package org.sjhstudio.diary.core.backup
 
+import okio.IOException
 import org.sjhstudio.diary.core.datastore.BackupStore
+import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.platform.DriveAuthorizer
 import org.sjhstudio.diary.core.platform.TokenResult
 
@@ -13,7 +15,11 @@ class ConnectedAccountAuthorizer(private val real: DriveAuthorizer, private val 
     override suspend fun accessToken(): TokenResult {
         val token = real.accessToken()
         if (token !is TokenResult.Token) return token
-        val connected = store.current().accountKey
-        return if (connected == null || connected == token.account.key) token else TokenResult.NeedsUser
+        return try {
+            val connected = store.readOrThrow().accountKey
+            if (connected == null || connected == token.account.key) token else TokenResult.NeedsUser
+        } catch (_: IOException) {
+            TokenResult.Failed(BackupFailure.LOCAL_IO)
+        }
     }
 }

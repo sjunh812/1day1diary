@@ -7,7 +7,7 @@ import androidx.navigation3.runtime.NavKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import kotlin.test.assertIs
 
 // 알림을 눌러 들어온 길
 // 앱 틀은 잠금과 이전 관문을 지난 뒤에만 그려져 요청은 그때까지 기다림
@@ -27,7 +27,7 @@ class AppLaunchUiTest {
         setContent { OpenRequestedScreens(launch, nav) }
         waitForIdle()
 
-        assertTrue((nav.top as? WriteKey)?.sameTarget(WriteKey()) == true)
+        assertWriting(nav, entryId = null)
         assertFalse(launch.writeRequested.value)
     }
 
@@ -41,7 +41,7 @@ class AppLaunchUiTest {
         launch.requestWrite()
         waitForIdle()
 
-        assertTrue((nav.top as? WriteKey)?.sameTarget(WriteKey()) == true)
+        assertWriting(nav, entryId = null)
     }
 
     /** 잠금을 풀고 앱 틀이 다시 그려져도 쓰기가 또 열리지 않음 */
@@ -69,7 +69,13 @@ class AppLaunchUiTest {
         setContent { OpenRequestedScreens(launch, nav) }
         waitForIdle()
 
-        assertTrue((nav.top as? WriteKey)?.sameTarget(WriteKey(entryId = "a")) == true)
+        assertWriting(nav, entryId = "a")
         assertFalse(launch.writeRequested.value)
+    }
+
+    /** 열린 쓰기가 [entryId] 일기(새 일기면 null)를 가리키는지 */
+    private fun assertWriting(nav: TabNavigation, entryId: String?) {
+        val key = assertIs<WriteKey>(nav.top)
+        assertEquals(null to entryId, key.date to key.entryId)
     }
 }

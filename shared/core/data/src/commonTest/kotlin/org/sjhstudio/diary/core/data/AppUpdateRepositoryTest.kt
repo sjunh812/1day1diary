@@ -592,6 +592,21 @@ class AppUpdateRepositoryTest {
         assertEquals(UpdateNotice.None, repo.notice.value)
     }
 
+    /** 앞당겼던 기기 시각을 되돌려도 그날까지 새 버전을 모르고 지내지 않음 */
+    @Test
+    fun ios_asks_again_after_the_clock_is_set_back() = runTest {
+        val store = FakeStoreUpdates(installed = "2.0.1", checkEvery = 1.days).apply { answer = StoreCheck.None }
+        val repo = repo(store)
+        val today = clock.now()
+        clock.setWallClock(today + 300.days)
+        repo.refresh()
+        clock.setWallClock(today)
+
+        repo.refresh()
+
+        assertEquals(2, store.checks)
+    }
+
     @Test
     fun ios_offline_uses_the_last_known_version_after_a_day() = runTest {
         val store = FakeStoreUpdates(installed = "2.0.1", checkEvery = 1.days).apply { answer = StoreCheck.Available("2.0.2") }

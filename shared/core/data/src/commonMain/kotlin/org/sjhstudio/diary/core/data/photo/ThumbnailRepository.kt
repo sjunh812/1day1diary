@@ -54,6 +54,14 @@ class ThumbnailRepository(
      */
     suspend fun ensure(media: Path): Boolean = thumbnail(media) != null
 
+    /**
+     * 원본 파일을 바꿔 쓴 뒤 부름
+     * 남은 썸네일은 예전 파일에서 만든 것이라 지우고 다음에 찾을 때 새로 만듦
+     */
+    fun discard(media: Path) {
+        fileSystem.delete(pathFor(media), mustExist = false)
+    }
+
     private fun create(media: Path, target: Path): Boolean {
         if (!fileSystem.exists(media)) return false
         fileSystem.createDirectories(thumbnailDir)

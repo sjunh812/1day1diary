@@ -5,11 +5,12 @@ import kotlinx.coroutines.flow.StateFlow
 import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.badge.BadgeBackup
 import org.sjhstudio.diary.core.model.badge.BadgeBook
+import org.sjhstudio.diary.core.model.badge.BadgeView
 import org.sjhstudio.diary.core.model.badge.NewBadge
 
 /**
  * 배지 판정과 기록
- * 받은 배지는 지우지 않고, 새로 받으면 새 점을 둠
+ * 받은 배지는 지우지 않고, 새로 받으면 새 배지로 표시
  */
 @Suppress("TooManyFunctions") // 배지를 세는 곳(저장·설정·검색·공유)마다 입구 하나
 interface BadgeRepository {
@@ -25,7 +26,17 @@ interface BadgeRepository {
      */
     suspend fun recount(): List<NewBadge>
 
+    /** 진행이 늘어난 후보 중 이 기기에서 아직 안내할 수 있는 첫 배지 */
+    suspend fun eligibleHint(candidates: List<BadgeView>): BadgeView?
+
+    /** 홈에서 실제로 보인 단계만 기록 */
+    suspend fun hintShown(view: BadgeView)
+
+    /** 배지 상세를 엶. 그 배지의 새 표시를 지움 */
     suspend fun seen(badge: Badge)
+
+    /** 배지 모음을 엶. 칩과 탭의 새 배지 표시를 지움 */
+    suspend fun collectionOpened()
 
     /** 검색 결과에서 일기를 엶. 받은 배지는 [earnedOutsideSave] */
     suspend fun openedFromSearch()

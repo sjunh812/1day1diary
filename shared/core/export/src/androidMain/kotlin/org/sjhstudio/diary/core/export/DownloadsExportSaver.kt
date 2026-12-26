@@ -9,12 +9,15 @@ import android.os.Environment
 import android.provider.MediaStore
 import java.io.File
 import okio.IOException
+import org.sjhstudio.diary.core.model.quietly
+import org.sjhstudio.diary.core.platform.FreeSpace
+import org.sjhstudio.diary.core.platform.openToSave
 
 /**
  * 다운로드/[folder]에 MediaStore로 둠(Android 10 이상은 권한 없음)
  * 같은 이름이 있으면 MediaStore가 이름 뒤에 번호를 붙임
  */
-class DownloadsExportSaver(private val context: Context) : ExportSaver {
+class DownloadsExportSaver(private val context: Context, private val freeSpace: FreeSpace) : ExportSaver {
     override suspend fun save(source: String, name: String, mimeType: String, folder: String): ExportPlace? {
         // 9 이하는 저장 권한이 있어야 해서 저장 창으로 고름
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
@@ -28,15 +31,16 @@ class DownloadsExportSaver(private val context: Context) : ExportSaver {
             }
         // 다 쓰기 전에는 다른 앱에 보이지 않고, 어느 단계든 실패하면 만든 줄을 지움
         var uri: Uri? = null
-        @Suppress("TooGenericExceptionCaught")
+        @Suppress("SwallowedException", "TooGenericExceptionCaught")
         try {
             val created = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IOException("MediaStore insert")
             uri = created
             resolver.write(created, source)
             resolver.publish(created)
         } catch (e: Exception) {
-            uri?.let { resolver.delete(it, null, null) }
-            throw e as? IOException ?: IOException(e.javaClass.simpleName)
+            val reason = freeSpace.writeFailure()
+            quietly { uri?.let { resolver.delete(it, null, null) } }
+            throw ExportSaveException(reason)
         }
         return ExportPlace.Downloads
     }
@@ -47,8 +51,6 @@ class DownloadsExportSaver(private val context: Context) : ExportSaver {
         if (published == 0) throw IOException("MediaStore publish")
     }
 
-    private fun ContentResolver.write(uri: Uri, source: String) {
-        val out = openOutputStream(uri) ?: throw IOException("MediaStore open")
-        out.use { File(source).inputStream().use { input -> input.copyTo(it) } }
-    }
+    private fun ContentResolver.write(uri: Uri, source: String) =
+        openToSave(uri).use { out -> File(source).inputStream().use { it.copyTo(out) } }
 }

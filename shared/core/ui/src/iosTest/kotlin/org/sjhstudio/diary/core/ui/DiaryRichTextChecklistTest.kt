@@ -31,6 +31,25 @@ class DiaryRichTextChecklistTest {
         assertEquals(1, checked)
     }
 
+    /** 안드로이드는 동작이 32개면 화면 읽기가 읽을 때 앱이 꺼짐 */
+    @Test
+    fun a_long_list_offers_unfinished_items_first() = runComposeUiTest {
+        var checked = -1
+        val lines = List(40) { "${if (it < 5) Checklist.DONE else Checklist.OPEN} 항목 $it" }
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                DiaryRichText("<p>${lines.joinToString("<br>")}</p>", TextStyle.Default, onCheck = { checked = it })
+            }
+        }
+
+        val actions = onNode(hasActions).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
+        assertEquals(31, actions.size)
+        assertTrue(actions.first().action())
+        assertEquals(5, checked)
+        assertTrue(actions.last().action())
+        assertEquals(35, checked)
+    }
+
     @Test
     fun plain_reading_has_no_actions() = runComposeUiTest {
         setContent { DiaryTheme(darkTheme = false) { DiaryRichText("<p>우유</p>", TextStyle.Default) } }

@@ -119,8 +119,8 @@ class MigrationRunnerTest {
             assertEquals(before, originals.map(env::sha))
             assertEquals(MigrationStep.DONE, env.runner().state().step)
             assertFalse(dir.fs.exists(env.paths.newDatabase))
-            // 임시 DB 자리에는 상태·결과 파일만 남음(잠금·저널 파일까지 정리)
-            assertEquals(setOf("state.json", "report.json"), dir.fs.list(env.paths.migrationDir).map { it.name }.toSet())
+            // 임시 DB 자리에는 상태·결과·옮긴 번호만 남음(잠금·저널 파일까지 정리)
+            assertEquals(setOf("state.json", "report.json", "moved-entries.txt"), env.migrationFiles())
             assertTrue(dir.fs.exists(env.paths.snapshotDir / "snapshot.json"))
             assertEquals(4, dir.fs.read(env.paths.photosJson) { readUtf8() }.split("\"path\"").size - 1)
             // 같은 파일은 하나만 둠
@@ -291,7 +291,7 @@ class MigrationRunnerTest {
                 dir.fs.copy(healthy, env.paths.snapshotDir / "note.db")
                 val added = env.runner(versionCode = 38).retryPartial(db)
 
-                assertEquals(first.report.entriesUnreadable, added)
+                assertEquals(PartialRetry.Added(first.report.entriesUnreadable), added)
                 assertEquals(2_001, db.entryDao().countAll())
                 assertTrue(db.entryDao().get("mine") != null)
                 assertEquals(MigrationStep.DONE, env.runner().state().step)
@@ -331,7 +331,7 @@ class MigrationRunnerTest {
             try {
                 assertEquals(1, db.entryDao().countAll())
                 // 다음 버전은 뺀 일기를 다시 읽어 옮김
-                assertEquals(1, env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(PartialRetry.Added(1), env.runner(versionCode = 38).retryPartial(db))
                 assertEquals(2, db.entryDao().countAll())
             } finally {
                 db.close()
@@ -662,7 +662,7 @@ class MigrationRunnerTest {
 
             val db = env.open(env.paths.databasePath.toString())
             try {
-                assertEquals(1, env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(PartialRetry.Added(1), env.runner(versionCode = 38).retryPartial(db))
             } finally {
                 db.close()
             }

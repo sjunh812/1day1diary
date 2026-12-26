@@ -8,6 +8,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -27,6 +28,7 @@ import org.sjhstudio.diary.core.testing.FakeStoreUpdates
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
 
 // 홈 맨 위 칸은 앞 순위 카드를 다 읽은 뒤에 한 장으로 정함
+@OptIn(ExperimentalCoroutinesApi::class)
 class HomeTopStateTest {
     private val start = Instant.parse("2026-11-10T01:00:00Z")
     private var now = start

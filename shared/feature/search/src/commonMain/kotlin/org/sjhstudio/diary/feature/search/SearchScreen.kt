@@ -9,7 +9,6 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +34,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -77,6 +75,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiarySearchField
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.diarySelectedFill
 import org.sjhstudio.diary.core.designsystem.component.glassContentLayer
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
@@ -90,6 +89,7 @@ import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.SearchFilter
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.ui.DiaryEntryLine
+import org.sjhstudio.diary.core.ui.DiaryRangeDone
 import org.sjhstudio.diary.core.ui.DiaryRangePicker
 import org.sjhstudio.diary.core.ui.LoadFailed
 import org.sjhstudio.diary.core.ui.SkeletonEntryRows
@@ -100,6 +100,7 @@ import org.sjhstudio.diary.core.ui.loadMoreFailed
 import org.sjhstudio.diary.core.ui.monthHeader
 import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
+import org.sjhstudio.diary.core.ui.rememberDiaryRangeDraft
 import org.sjhstudio.diary.core.ui.rememberFileFontFamily
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.core.ui.rememberToday
@@ -141,13 +142,11 @@ fun SearchRoute(initial: SearchFilter, selectedId: String?, onBack: () -> Unit, 
     val family = rememberFileFontFamily(look.fontPath)
     var sheet by rememberSaveable(stateSaver = SheetSaver) { mutableStateOf<SheetRequest?>(null) }
     val list = rememberLazyListState()
-    // 상세에 다녀오면 이 화면을 다시 그려, 조건이 그대로면 보던 자리에 두려고 마지막 조건을 저장
-    // hashCode는 기분·날씨(enum) 값이 앱을 다시 띄우면 바뀌어 화면 모델이 저장하는 꼴로 비교
-    var listedFilter by rememberSaveable { mutableStateOf(encodeFilter(filter)) }
+    // 상세에서 돌아올 때는 현재 조건과 보던 자리를 그대로 사용
+    var listedFilter by remember { mutableStateOf(filter) }
     LaunchedEffect(filter) {
-        val encoded = encodeFilter(filter)
-        if (encoded == listedFilter) return@LaunchedEffect
-        listedFilter = encoded
+        if (filter == listedFilter) return@LaunchedEffect
+        listedFilter = filter
         // 찾기는 잠깐 멈춘 뒤 돌아 결과가 늦게 옴
         // 목록이 보던 줄을 따라가려 해 새 결과가 와도 맨 위로 되돌림
         withTimeoutOrNull(RESULTS_SETTLE_MILLIS) {
@@ -155,8 +154,8 @@ fun SearchRoute(initial: SearchFilter, selectedId: String?, onBack: () -> Unit, 
                 .collect { list.scrollToItem(0) }
         }
     }
-    // 입력칸 글은 이 상태가 들고 화면 모델에는 바뀐 값만 넘김
-    val query = rememberTextFieldState(filter.query)
+    // 긴 검색어와 편집 기록이 화면 저장 상태에 중복되지 않도록 화면 모델에서만 복원
+    val query = remember { TextFieldState(filter.query) }
     LaunchedEffect(query) { snapshotFlow { query.text.toString() }.collect(viewModel::setQuery) }
     val focus = remember { FocusRequester() }
     var focused by rememberSaveable { mutableStateOf(false) }
@@ -216,31 +215,40 @@ private fun PeriodSheet(
     onDismiss: () -> Unit
 ) {
     var custom by rememberSaveable { mutableStateOf(false) }
-    // 유리 바탕은 한 번만 배치하고 달력만 부드럽게 나타낸다.
+    // 유리 바탕은 한 번만 배치하고 달력만 부드럽게 나타냄
     val reveal = animateFloatAsState(
         targetValue = if (custom) 1f else 0f,
         animationSpec = tween(DiaryMotion.QUICK_MILLIS, easing = DiaryMotion.decelerate)
     )
+    val appear = if (rememberReduceMotion()) Modifier else Modifier.graphicsLayer { alpha = reveal.value }
+    val today = rememberToday()
+    val draft = rememberDiaryRangeDraft(range, today)
     val title = if (custom) Res.string.search_period_custom else Res.string.search_chip_period
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(title),
-        listContent = !custom
+        listContent = !custom,
+        actions = if (custom) {
+            {
+                DiaryRangeDone(
+                    draft,
+                    onDone = {
+                        onDone(it)
+                        close()
+                    },
+                    modifier = appear
+                )
+            }
+        } else {
+            null
+        }
     ) {
         if (custom) {
-            DiaryRangePicker(
-                initial = range,
-                today = rememberToday(),
-                onDone = {
-                    onDone(it)
-                    close()
-                },
-                modifier = if (rememberReduceMotion()) Modifier else Modifier.graphicsLayer { alpha = reveal.value }
-            )
+            DiaryRangePicker(draft, today, appear)
         } else {
             PeriodChoices(
                 selected = selected,
-                customRange = range?.takeIf { selected == SearchPeriod.Custom }?.let { rangeLabel(it, rememberToday()) },
+                customRange = range?.takeIf { selected == SearchPeriod.Custom }?.let { rangeLabel(it, today) },
                 onPick = {
                     onPick(it)
                     close()
@@ -270,8 +278,9 @@ internal fun SearchScreen(
     modifier: Modifier = Modifier,
     sheetOpen: () -> Boolean = { false }
 ) {
-    // 안내 문구와 로딩 화면은 검색창 아래에 고정된다. 결과 목록만 바 뒤로 스크롤된다.
-    val hasResults by remember(results) { derivedStateOf { results.itemCount > 0 } }
+    // 안내 문구와 로딩 화면은 검색창 아래에 고정. 결과 목록만 바 뒤로 스크롤
+    // 새 조건으로 읽다 실패하면 앞 결과가 남아 있어도 결과로 보지 않음
+    val hasResults by remember(results) { derivedStateOf { results.itemCount > 0 && results.loadState.refresh !is LoadState.Error } }
     DiaryPageScaffold(
         contentBehindBar = !filter.isEmpty && hasResults,
         bar = {
@@ -456,6 +465,7 @@ private fun Results(
                 style = DiaryTheme.typography.captionStrong.copy(color = colors.textSecondary)
             )
         }
+        loadMoreFailed(rows.loadState.prepend is LoadState.Error, rows::retry, "prepend_failed")
         items(count = rows.itemCount, key = rows.itemKey { it.row.id }, contentType = { "entry" }) { index ->
             // 아직 읽지 않은 줄은 자리만 잡음. 앞 줄은 읽기를 부르지 않게 엿보기만
             val hit = rows[index]
@@ -479,7 +489,7 @@ private fun Results(
                     modifier =
                         Modifier
                             .diaryPress(interaction, colors.textPrimary, DiaryShapes.r12)
-                            .background(if (row.id == selectedId) colors.selected else colors.canvas)
+                            .diarySelectedFill(row.id == selectedId, colors.canvas)
                             .clickable(interactionSource = interaction, indication = null, role = Role.Button) { onOpen(row.id) }
                 )
             }

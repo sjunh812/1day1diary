@@ -15,7 +15,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
@@ -32,10 +32,12 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.model.BackupSkip
+import org.sjhstudio.diary.core.model.BundleStep
 import org.sjhstudio.diary.core.model.PhotoStop
 import org.sjhstudio.diary.core.model.RestoreState
 import org.sjhstudio.diary.core.model.RollbackRun
 import org.sjhstudio.diary.core.model.WaitingPhotos
+import org.sjhstudio.diary.core.ui.ResultNotice
 import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.workContinuesInBackground
 import org.sjhstudio.diary.feature.backup.resources.Res
@@ -45,7 +47,12 @@ import org.sjhstudio.diary.feature.backup.resources.backup_folder_title
 import org.sjhstudio.diary.feature.backup.resources.backup_skip_busy
 import org.sjhstudio.diary.feature.backup.resources.backup_skip_empty
 import org.sjhstudio.diary.feature.backup.resources.backup_skip_not_checked
+import org.sjhstudio.diary.feature.backup.resources.file_failed_notice
+import org.sjhstudio.diary.feature.backup.resources.file_made
+import org.sjhstudio.diary.feature.backup.resources.file_saved_notice
+import org.sjhstudio.diary.feature.backup.resources.file_stopped_left_notice
 import org.sjhstudio.diary.feature.backup.resources.file_stopped_notice
+import org.sjhstudio.diary.feature.backup.resources.file_stopped_placing_notice
 import org.sjhstudio.diary.feature.backup.resources.restore_note_pending
 import org.sjhstudio.diary.feature.backup.resources.restore_note_pending_body
 import org.sjhstudio.diary.feature.backup.resources.restore_note_pending_space_body
@@ -94,7 +101,34 @@ fun RestoreResultNotice(toast: DiaryToastState, onResultScreen: Boolean, quiet: 
 }
 
 /**
- * 파일을 만들다 앱이 꺼졌으면 다음에 앱을 열 때 한 번 알림
+ * 파일을 만드는 동안 화면을 떠났으면 끝난 결과를 앱 틀에서 알림
+ * 보기를 누르면 파일로 백업하기에서 결과를 보여 줌
+ * 일기를 쓰는 동안은 기다림([quiet])
+ */
+@Composable
+fun FileBackupNotice(toast: DiaryToastState, onResultScreen: Boolean, quiet: Boolean, onOpen: () -> Unit) {
+    val writer = koinInject<FileBackupWriter>()
+    val madeTitle = stringResource(Res.string.file_made)
+    val savedTitle = stringResource(Res.string.file_saved_notice)
+    val failedTitle = stringResource(Res.string.file_failed_notice)
+    val action = stringResource(Res.string.restore_see_result)
+    // 화면을 옮겨도 떠 있는 토스트가 사라지지 않게 여기서 띄움
+    val scope = rememberCoroutineScope()
+    val open by rememberUpdatedState(onOpen)
+    ResultNotice(writer.news, onResultScreen, quiet) { result ->
+        val message =
+            when (result) {
+                is FileBackupUi.Made -> madeTitle
+                is FileBackupUi.Saved -> savedTitle
+                else -> failedTitle
+            }
+        scope.launch { if (toast.show(message, action) == DiaryToastResult.ActionPerformed) open() }
+    }
+}
+
+/**
+ * 파일을 저장하기 전에 앱이 꺼졌으면 다음에 앱을 열 때 한 번 알림
+ * 쓰다 만 파일이 남았으면 지우라고 함
  * 보기를 누르면 파일로 백업하기로 감
  * 일기를 쓰는 동안은 기다림([quiet])
  */
@@ -106,11 +140,16 @@ fun BundleStoppedNotice(toast: DiaryToastState, quiet: Boolean, onOpen: () -> Un
     val scope = rememberCoroutineScope()
     LaunchedEffect(viewModel, quiet) {
         if (quiet) return@LaunchedEffect
-        viewModel.pending.filter { it }.collect {
+        viewModel.pending.filterNotNull().collect { step ->
             viewModel.shown()
-            val message = getString(Res.string.file_stopped_notice)
+            val message =
+                when (step) {
+                    BundleStep.PREPARING -> Res.string.file_stopped_notice
+                    BundleStep.WRITING -> Res.string.file_stopped_left_notice
+                    BundleStep.PLACING -> Res.string.file_stopped_placing_notice
+                }
             val action = getString(Res.string.restore_see_result)
-            scope.launch { if (toast.show(message, action) == DiaryToastResult.ActionPerformed) open() }
+            scope.launch { if (toast.show(getString(message), action) == DiaryToastResult.ActionPerformed) open() }
         }
     }
 }

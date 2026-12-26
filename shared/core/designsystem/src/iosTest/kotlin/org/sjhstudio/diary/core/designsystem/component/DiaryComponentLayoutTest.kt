@@ -2,18 +2,26 @@ package org.sjhstudio.diary.core.designsystem.component
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -29,9 +37,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -148,6 +160,101 @@ class DiaryComponentLayoutTest {
         assertTrue(value.right <= 340.dp)
     }
 
+    // 큰 글자에서 값이 아랫줄로 내려가도 제 이름에 더 가까워야 짝이 헷갈리지 않음
+    @Test
+    fun a_value_under_its_name_stays_closer_to_it_than_to_the_next_name() = runComposeUiTest {
+        val rows = listOf("Übertragene Einträge" to "1.284 Einträge", "Nicht gefundene Fotos" to "33 Fotos")
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                DiaryTheme(darkTheme = false) {
+                    Column(Modifier.width(360.dp)) { rows.forEach { (name, value) -> DiaryValueRow(name, value) } }
+                }
+            }
+        }
+        val name = onNodeWithText(rows[0].first, useUnmergedTree = true).getBoundsInRoot()
+        val value = onNodeWithText(rows[0].second, useUnmergedTree = true).getBoundsInRoot()
+        val next = onNodeWithText(rows[1].first, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue(value.top >= name.bottom)
+        assertTrue(next.top - value.bottom > (value.top - name.bottom) * 2)
+    }
+
+    // "Stimmungst / hemen"처럼 쪼개지지 않고 글자를 줄여 한 줄
+    @Test
+    fun a_title_shrinks_when_one_word_is_wider_than_the_line() = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                DiaryTheme(darkTheme = false) {
+                    Column(Modifier.width(320.dp)) {
+                        DiaryResultHeader(DiaryIcons.CircleCheck, "Stimmungsthemen")
+                        DiaryResultHeader(DiaryIcons.CircleCheck, "Backup")
+                    }
+                }
+            }
+        }
+        val long = onNodeWithText("Stimmungsthemen").getBoundsInRoot()
+        val short = onNodeWithText("Backup").getBoundsInRoot()
+        assertEquals(short.bottom - short.top, long.bottom - long.top)
+    }
+
+    // "ラベンダ / ー"처럼 쪼개지지 않고 글자를 줄여 한 줄
+    @Test
+    fun a_color_name_shrinks_when_it_is_wider_than_the_swatch() = runComposeUiTest {
+        val names = listOf("プラム", "ラベンダー", "フォレスト")
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.3f)) {
+                DiaryTheme(darkTheme = false) {
+                    Row { names.forEach { DiaryThemeSwatch(it, it, Color.Magenta, Color.White, selected = false, onClick = {}) } }
+                }
+            }
+        }
+        val heights = names.map { name ->
+            onNodeWithContentDescription(name).getBoundsInRoot().let { it.bottom - it.top }
+        }
+        assertTrue(heights.all { it <= heights.first() }, "$heights")
+    }
+
+    @Test
+    fun a_short_note_stays_above_the_button() = actionScroll(note = "앱을 켜두세요", fontScale = 1f) { note, button, _ ->
+        assertEquals(DiarySpacing.x3, button.top - note.bottom)
+    }
+
+    // 큰 글자의 긴 안내 글이 버튼과 함께 고정되면 진행 상황을 다 덮음
+    @Test
+    fun a_long_note_scrolls_after_the_content() =
+        actionScroll(note = "앱을 나가도 계속 받고, 끝나면 알림으로 알려드려요. ".repeat(3).trim(), fontScale = 2f) { note, _, content ->
+            assertTrue(note.top >= content.bottom)
+        }
+
+    private fun actionScroll(note: String, fontScale: Float, check: (note: DpRect, button: DpRect, content: DpRect) -> Unit) =
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                    DiaryTheme(darkTheme = false) {
+                        Column(Modifier.requiredSize(360.dp, 600.dp)) {
+                            DiaryActionScroll(bottom = { DiaryButton("일기 먼저 보기", {}, Modifier.testTag("button")) }, note = note) {
+                                Box(Modifier.fillMaxWidth().height(400.dp).testTag("content"))
+                            }
+                        }
+                    }
+                }
+            }
+            check(
+                onNodeWithText(note).getBoundsInRoot(),
+                onNodeWithTag("button").getBoundsInRoot(),
+                onNodeWithTag("content").getBoundsInRoot()
+            )
+        }
+
+    @Test
+    fun a_single_line_value_row_keeps_its_height() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                Box(Modifier.width(360.dp)) { DiaryValueRow("옮긴 일기", "1,284편", Modifier.testTag("row")) }
+            }
+        }
+        onNodeWithTag("row").assertHeightIsEqualTo(48.dp)
+    }
+
     @Test
     fun chip_keeps_its_text_in_a_lazy_row() = runComposeUiTest {
         setContent {
@@ -229,16 +336,50 @@ class DiaryComponentLayoutTest {
     }
 
     @Test
-    fun sheet_stops_at_90_percent_and_scrolls_to_the_buttons() = runComposeUiTest {
+    fun text_size_step_labels_never_break_inside_a_word() {
+        listOf(
+            listOf("Small", "Default", "Large", "Larger", "Largest"),
+            listOf("Pequeño", "Normal", "Grande", "Más grande", "Muy grande"),
+            listOf("Pequeno", "Padrão", "Grande", "Maior", "O maior"),
+            listOf("Klein", "Normal", "Groß", "Größer", "Am größten"),
+            listOf("Petit", "Par défaut", "Grand", "Plus grand", "Très grand")
+        ).forEach { labels ->
+            listOf(1f, 2f).forEach { scale -> assertStepLabelsWhole(labels, scale) }
+        }
+    }
+
+    private fun assertStepLabelsWhole(labels: List<String>, scale: Float) = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
+                DiaryTheme(darkTheme = false) {
+                    DiaryStepSlider(labels, selected = 1, onSelect = {}, preview = {}, modifier = Modifier.width(320.dp)) { _, _ -> }
+                }
+            }
+        }
+        labels.forEach { label ->
+            val results = mutableListOf<TextLayoutResult>()
+            val node = onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
+            check(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) == true)
+            assertFalse(results.single().splitsWord(), "$label $scale")
+        }
+    }
+
+    @Test
+    fun sheet_stops_at_90_percent_and_keeps_the_buttons_in_view() = runComposeUiTest {
         var dismissed = 0
         lateinit var label: String
         setContent {
             DiaryTheme(darkTheme = false) {
                 label = stringResource(Res.string.ds_close)
                 Box(Modifier.fillMaxSize().testTag("window")) {
-                    DiaryBottomSheet(onDismiss = { dismissed++ }, title = "제목", description = "설명") {
+                    DiaryBottomSheet(
+                        onDismiss = { dismissed++ },
+                        title = "제목",
+                        description = "설명",
+                        actions = { DiaryButtonPair("초기화", {}, "완료", {}) }
+                    ) {
                         Box(Modifier.fillMaxWidth().height(3000.dp))
-                        DiaryButtonPair("초기화", {}, "완료", {})
+                        BasicText("마지막 줄")
                     }
                 }
             }
@@ -253,7 +394,11 @@ class DiaryComponentLayoutTest {
         assertTrue(title.right <= before.left)
         assertEquals(title.left, description.left)
         assertEquals(before.bottom, description.top)
-        onNodeWithText("완료").performScrollTo().assertIsDisplayed()
+        // 스크롤 전에도 버튼이 보이고, 끝까지 내려도 닫기와 버튼은 제자리
+        val done = onNodeWithText("완료").assertIsDisplayed().getBoundsInRoot()
+        val last = onNodeWithText("마지막 줄").performScrollTo().assertIsDisplayed().getBoundsInRoot()
+        assertEquals(done, onNodeWithText("완료").getBoundsInRoot())
+        assertTrue(last.bottom <= done.top)
         assertEquals(before, close.getBoundsInRoot())
         close.performClick()
         runOnIdle { assertEquals(1, dismissed) }
@@ -295,6 +440,29 @@ class DiaryComponentLayoutTest {
         onNodeWithText("이번 달").assertIsNotSelected()
     }
 
+    /** 제목이 길거나 글자가 커져도 닫기 버튼은 첫 줄 옆 */
+    @Test
+    fun the_close_button_stays_beside_the_first_title_line() = runComposeUiTest {
+        lateinit var close: String
+        var scale by mutableFloatStateOf(1f)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
+                DiaryTheme(darkTheme = false) {
+                    close = stringResource(Res.string.ds_close)
+                    DiaryBottomSheet(onDismiss = {}, title = "첫 줄\n둘째 줄\n셋째 줄") {}
+                }
+            }
+        }
+        for (next in listOf(1f, 2f)) {
+            scale = next
+            waitForIdle()
+            val title = onNodeWithText("첫 줄", substring = true).getBoundsInRoot()
+            val button = onNodeWithContentDescription(close).getBoundsInRoot()
+            val firstLine = title.top + (title.bottom - title.top) / 6
+            assertEquals(firstLine.value, (button.top + button.bottom).value / 2, 1f, "글자 $next")
+        }
+    }
+
     @Test
     fun sheet_puts_24_above_the_buttons_and_12_between_contents() = runComposeUiTest {
         lateinit var close: String
@@ -302,10 +470,9 @@ class DiaryComponentLayoutTest {
             DiaryTheme(darkTheme = false) {
                 Box(Modifier.fillMaxSize()) {
                     close = stringResource(Res.string.ds_close)
-                    DiaryBottomSheet(onDismiss = {}, title = "직접 선택") {
+                    DiaryBottomSheet(onDismiss = {}, title = "직접 선택", actions = { DiaryButtonPair("닫기", {}, "완료", {}) }) {
                         BasicText("하나", Modifier.testTag("one"))
                         BasicText("둘", Modifier.testTag("two"))
-                        DiaryButtonPair("닫기", {}, "완료", {})
                     }
                 }
             }

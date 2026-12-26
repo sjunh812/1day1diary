@@ -1,10 +1,12 @@
 package org.sjhstudio.diary.core.backup
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room3.Room
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +24,7 @@ import okio.IOException
 import okio.Path
 import okio.SYSTEM
 import okio.Sink
+import org.sjhstudio.diary.core.data.photo.ThumbnailRepository
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.EntryEntity
 import org.sjhstudio.diary.core.database.MediaEntity
@@ -60,9 +63,19 @@ internal class TestPhone(
 ) {
     val fs: FileSystem = FileSystem.SYSTEM
     val media = root / "media"
+    val thumbs = root / "thumbs"
     val work = root / "backup"
     val clock = TestClock(start)
-    val store = if (connected) connectedBackupStore() else BackupStore(InMemoryDataStore(emptyPreferences()))
+
+    /** 참이면 백업 상태를 적을 공간이 없음 */
+    var storeFull = false
+    private val preferences = object : DataStore<Preferences> {
+        private val saved = InMemoryDataStore(emptyPreferences())
+        override val data = saved.data
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) =
+            if (storeFull) throw IOException("ENOSPC") else saved.updateData(transform)
+    }
+    val store = if (connected) connectedBackupStore() else BackupStore(preferences)
     val auth = FakeDriveAuthorizer()
     val network = FakeNetworkState()
     val gate = BackupGate()
@@ -88,16 +101,21 @@ internal class TestPhone(
 
     fun close() = db.close()
 
-    fun runner(api: DriveApi = drive, deviceName: String = name, alerts: BackupAlerts? = null, authorizer: DriveAuthorizer = auth) =
-        BackupRunner(
-            db, api, authorizer, store, network, DeviceName { deviceName }, fs, media, work,
-            BackupAppInfo("2.0.0", 37, "android"), { "README" }, { ManifestSettings(font = "pretendard") }, clock, { zone }, alerts, gate,
-            io = EmptyCoroutineContext
-        )
+    fun runner(
+        api: DriveApi = drive,
+        deviceName: String = name,
+        alerts: BackupAlerts? = null,
+        authorizer: DriveAuthorizer = auth,
+        files: FileSystem = fs
+    ) = BackupRunner(
+        db, api, authorizer, store, network, DeviceName { deviceName }, files, media, work,
+        BackupAppInfo("2.0.0", 37, "android"), { "README" }, { ManifestSettings(font = "pretendard") }, clock, { zone }, alerts, gate,
+        io = EmptyCoroutineContext
+    )
 
-    fun applier() = MergeApplier(db, { fs.exists(media / it) }, clock)
+    fun applier(files: FileSystem = fs) = MergeApplier(db, files, media, clock)
 
-    fun planner(api: DriveApi = drive, files: FileSystem = fs) = RestorePlanner(api, applier(), FreeSpace { freeBytes }, files, work)
+    fun planner(api: DriveApi = drive, files: FileSystem = fs) = RestorePlanner(api, applier(files), FreeSpace { freeBytes }, files, work)
 
     fun catalog(api: DriveApi = drive) = RestoreCatalog(api, fs, work)
 
@@ -107,6 +125,7 @@ internal class TestPhone(
         files,
         media,
         work,
+        thumbnailsBeside(files, media),
         FreeSpace {
             freeBytes
         },
@@ -120,12 +139,16 @@ internal class TestPhone(
         }, clock
     )
 
-    fun exporter() = BundleExporter(
+    fun exporter(files: FileSystem = fs) = BundleExporter(
         db, store,
         DeviceName {
             name
         },
-        fs, media, work, BackupAppInfo("2.0.0", 37, "android"), { "README" }, { ManifestSettings() }, clock, { zone }
+        files, media, work, BackupAppInfo("2.0.0", 37, "android"),
+        FreeSpace {
+            freeBytes
+        },
+        { "README" }, { ManifestSettings() }, clock, { zone }
     )
 
     fun controller(
@@ -134,16 +157,17 @@ internal class TestPhone(
         files: FileSystem = fs,
         api: DriveApi = drive,
         rollback: RollbackManager = manager(files),
-        errors: ErrorReporter = ErrorReporter.None
+        errors: ErrorReporter = ErrorReporter.None,
+        record: BackupStore = store
     ): RestoreController {
-        val applier = lazy { applier() }
+        val applier = lazy { applier(files) }
         return RestoreController(
             lazy { catalog(api) }, lazy { planner(api, files) }, applier, lazy { fetcher(photos, files) },
             lazy { LegacyBackupImporter(db, api, { _, _, _ -> null }, fs, work, clock, { zone }) },
             lazy { rollback },
-            lazy { exporter() },
+            lazy { exporter(files) },
             lazy { db },
-            store, network, files, work,
+            record, network, files, work,
             { settings ->
                 settingsFailure?.let { throw it }
                 appliedSettings += settings
@@ -198,7 +222,7 @@ internal class TestPhone(
 
     fun driveFiles(kind: String) = drive.visible.filter { it.props[DriveLayout.KEY_KIND] == kind }
 
-    suspend fun exportTo(zip: Path) = exporter().write({ fs.sink(zip) })
+    suspend fun exportTo(zip: Path) = exporter().write(fs.target(zip))
 
     companion object {
         fun entry(
@@ -220,12 +244,28 @@ internal class TestPhone(
     }
 }
 
+/**
+ * 그리지 않는 썸네일 저장소. 사진 폴더 옆 `thumbs/`
+ * 받은 사진의 남은 썸네일을 지우는지만 봄
+ */
+internal fun thumbnailsBeside(fs: FileSystem, media: Path) =
+    ThumbnailRepository(fs, media, requireNotNull(media.parent) / "thumbs", { _, _, _, _ -> false })
+
 /** 복원이 끝나거나 실패할 때까지 기다림 */
 internal suspend fun RestoreController.finished(): RestoreState = withContext(Dispatchers.Default) {
     withTimeout(10_000) { state.first { it is RestoreState.Done || it is RestoreState.Failed } }
 }
 
-/** 닫기의 사본 정리는 뒤에서 돎. 같은 폴더를 쓰는 다음 컨트롤러와 엇갈리지 않게 끝날 때까지 기다림 */
+/** 확인 화면에서 [합치기]를 누름 */
+internal fun RestoreController.merge() = merge(requireNotNull(prepared))
+
+/** 확인 화면에서 [바꾸기]를 누름 */
+internal fun RestoreController.replace() = replace(requireNotNull(prepared))
+
+/** 복원하지 않고 확인 화면을 닫음 */
+internal fun RestoreController.discard() = discard(requireNotNull(prepared))
+
+/** 결과 화면을 닫음. 사본 정리는 뒤에서 돌아, 같은 폴더를 쓰는 다음 컨트롤러와 엇갈리지 않게 끝날 때까지 기다림 */
 internal suspend fun TestPhone.dismiss(controller: RestoreController) {
     controller.dismiss()
     until { !fs.exists(work / "incoming") }
@@ -255,17 +295,17 @@ internal class CountingDrive(private val real: DriveApi) : DriveApi by real {
         get() = lists + downloads
 
     override suspend fun list(query: DriveQuery, pageToken: String?): DrivePage {
-        listCalls.incrementAndFetch()
+        listCalls += 1
         return real.list(query, pageToken)
     }
 
     override suspend fun get(fileId: String): DriveFile {
-        listCalls.incrementAndFetch()
+        listCalls += 1
         return real.get(fileId)
     }
 
     override suspend fun download(fileId: String, to: Path): Long {
-        downloadCalls.incrementAndFetch()
+        downloadCalls += 1
         return real.download(fileId, to)
     }
 }
@@ -295,3 +335,7 @@ internal class JammedFiles(base: FileSystem, var jam: (Path) -> Boolean = { fals
         return super.sink(file, mustCreate)
     }
 }
+
+/** 드라이브에서 찾은 대기 사진을 모두 받음 */
+internal suspend fun PhotoFetcher.fetch(onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }) =
+    fetch(look(), PhotoTally(), emptyList(), onProgress)

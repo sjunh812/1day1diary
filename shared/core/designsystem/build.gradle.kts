@@ -12,6 +12,7 @@ kotlin {
             api(libs.compose.runtime)
             api(libs.compose.foundation)
             api(libs.compose.ui)
+            implementation(libs.androidx.navigationevent.compose)
             api(libs.compose.resources)
             api(libs.compose.ui.toolingPreview)
             // 시트·대화상자 같은 Material 컴포넌트를 우리 토큰으로 감싸는 용도로만

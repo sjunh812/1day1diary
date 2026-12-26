@@ -36,6 +36,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryStateAlpha
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 
 /**
  * 떠 있는 둥근 유리 버튼(뒤로, 닫기)
@@ -89,7 +90,7 @@ fun DiaryGlassActions(modifier: Modifier = Modifier, content: @Composable DiaryG
 }
 
 @Stable
-class DiaryGlassActionsScope internal constructor(private val press: MutableInteractionSource, row: RowScope) : RowScope by row {
+class DiaryGlassActionsScope internal constructor(private val group: MutableInteractionSource, row: RowScope) : RowScope by row {
     @Composable
     fun Action(
         icon: ImageVector,
@@ -97,18 +98,52 @@ class DiaryGlassActionsScope internal constructor(private val press: MutableInte
         onClick: () -> Unit,
         modifier: Modifier = Modifier,
         tint: Color = DiaryTheme.colors.textPrimary,
-        enabled: Boolean = true,
-        role: Role = Role.Button
+        enabled: Boolean = true
+    ) = Part(
+        icon,
+        contentDescription,
+        tint,
+        enabled,
+        press = { clickable(interactionSource = it, indication = null, enabled = enabled, role = Role.Button, onClick = onClick) },
+        modifier = modifier
+    )
+
+    /** 켜고 끄는 버튼. 화면 읽기가 켜짐과 꺼짐을 함께 읽음 */
+    @Composable
+    fun Toggle(
+        icon: ImageVector,
+        contentDescription: String,
+        checked: Boolean,
+        onToggle: () -> Unit,
+        modifier: Modifier = Modifier,
+        tint: Color = DiaryTheme.colors.textPrimary
+    ) = Part(
+        icon,
+        contentDescription,
+        tint,
+        enabled = true,
+        press = { toggleable(checked, interactionSource = it, indication = null, role = Role.Switch) { onToggle() } },
+        modifier = modifier
+    )
+
+    @Composable
+    private fun Part(
+        icon: ImageVector,
+        contentDescription: String,
+        tint: Color,
+        enabled: Boolean,
+        press: Modifier.(MutableInteractionSource) -> Modifier,
+        modifier: Modifier = Modifier
     ) {
         val interaction = remember { MutableInteractionSource() }
         LaunchedEffect(interaction) {
-            interaction.interactions.collect { if (it is PressInteraction) press.emit(it) }
+            interaction.interactions.collect { if (it is PressInteraction) group.emit(it) }
         }
         Box(
             modifier
                 .size(GlassActionWidth, GlassHeight)
                 .diaryGlassPartFocus(interaction, DiaryTheme.colors.textPrimary, CircleShape)
-                .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = role, onClick = onClick),
+                .press(interaction),
             contentAlignment = Alignment.Center
         ) {
             DiaryIcon(
@@ -177,7 +212,7 @@ fun DiaryGlassTextButton(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) DiaryIcon(icon, contentDescription = null, tint = tint, size = DiaryIconSize.i16)
-            val style = (if (emphasized) typography.bodyStrong else typography.label).copy(color = tint).fixedLabelStyle()
+            val style = (if (emphasized) typography.bodyStrong else typography.label).copy(color = tint).limitFontScale()
             BasicText(
                 label,
                 Modifier.weight(1f, fill = false),
@@ -263,7 +298,7 @@ private fun GlassChipFrame(
 private val GlassChipHeight = 36.dp
 private const val FILTER_SELECTION_WEIGHT = 0.7f
 
-// 고른 칩도 옆 칩과 같은 만큼 비치도록 유리의 바탕색만 바꾼다.
+// 고른 칩도 옆 칩과 같은 만큼 비치게 유리의 바탕색만 바꿈
 internal fun DiaryColors.selectedFilterGlass(): Color = lerp(surfaceCard, selected, FILTER_SELECTION_WEIGHT)
 
 /** 묶음 안 버튼 하나의 폭. 아이콘 사이가 한 칸만큼 벌어짐(iOS 툴바 묶음과 같음) */

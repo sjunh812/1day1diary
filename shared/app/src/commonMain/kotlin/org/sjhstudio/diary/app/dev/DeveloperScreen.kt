@@ -25,9 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -52,6 +50,7 @@ import org.sjhstudio.diary.app.resources.dev_send_note
 import org.sjhstudio.diary.app.resources.dev_sent
 import org.sjhstudio.diary.app.resources.dev_theme_note
 import org.sjhstudio.diary.app.resources.dev_title
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialog
 import org.sjhstudio.diary.core.designsystem.component.DiarySearchField
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsHeader
@@ -67,7 +66,6 @@ import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.feature.welcome.OnboardingScreen
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun DeveloperScreen(tools: DeveloperTools, close: () -> Unit, modifier: Modifier = Modifier) {
     val rows = devRows(tools.android)
@@ -115,7 +113,7 @@ fun DeveloperScreen(tools: DeveloperTools, close: () -> Unit, modifier: Modifier
                 else -> close()
             }
         }
-        BackHandler(onBack = back)
+        DiaryBackHandler(onBack = back)
         when {
             start != null -> OnboardingScreen(updated, leave, initialPage = start, includeTablet = mode.tablet)
 

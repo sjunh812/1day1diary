@@ -20,12 +20,33 @@ class DiaryDateFormatIosTest {
 
     private fun String.plain() = replace(' ', ' ').replace(' ', ' ')
 
+    @Test
+    fun the_day_with_weekday_can_break_beside_the_weekday() {
+        assertEquals("11월\u00a01일 일요일", format("ko-KR").dayWithWeekday(date))
+        assertEquals("Sunday, November\u00a01", format("en-US").dayWithWeekday(date))
+        assertEquals("Sonntag, 1.\u00a0November", format("de-DE").dayWithWeekday(date))
+        assertEquals("dimanche 1\u00a0novembre", format("fr-FR").dayWithWeekday(date))
+        assertEquals("domingo, 1\u00a0de\u00a0noviembre", format("es-ES").dayWithWeekday(date))
+        assertEquals("domingo, 1\u00a0de\u00a0novembro", format("pt-BR").dayWithWeekday(date))
+        assertEquals("11月1日 日曜日", format("ja-JP").dayWithWeekday(date))
+    }
+
     // 작성 화면 날짜 단추. 긴 언어에서 달 이름이 잘리지 않게
     @Test
     fun the_compact_day_shortens_only_long_languages() {
         assertEquals("11월 1일 일요일", format("ko-KR").dayWithWeekdayCompact(date).plain())
         assertEquals("Sun, Nov 1", format("en-US").dayWithWeekdayCompact(date).plain())
         assertTrue(format("de-DE").dayWithWeekdayCompact(date).startsWith("So"))
+    }
+
+    // 상단 바 제목. 버튼에 밀려 연도나 날이 잘리지 않게
+    @Test
+    fun compact_titles_shorten_only_long_languages() {
+        val titles = { tag: String -> format(tag).let { it.yearMonthCompact(date).plain() to it.fullDateCompact(date).plain() } }
+        assertEquals("2026년 11월" to "2026년 11월 1일", titles("ko-KR"))
+        assertEquals("2026年11月" to "2026年11月1日", titles("ja-JP"))
+        assertEquals("Nov 2026" to "Nov 1, 2026", titles("en-US"))
+        assertEquals("nov. 2026" to "1 nov. 2026", titles("fr-FR"))
     }
 
     @Test

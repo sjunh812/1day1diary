@@ -15,10 +15,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.offset
 import kotlin.math.max
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -27,7 +29,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
 /**
  * 누르면 달을 고르는 큰 제목(홈, 달력)
- * `display` 제목 + 펼침 화살표 20, 사이 4. 긴 제목은 말줄임하고 화살표는 남김
+ * `display` 제목 + 펼침 화살표 20, 사이 4. 긴 제목은 먼저 줄이고, 그래도 넘치면 말줄임. 화살표는 남김
  * 차지하는 자리는 글 높이 그대로
  * 그래야 다른 탭 제목과 높이가 같고 제목 아래 간격도 그대로
  * [onClick]이 없으면 고를 달이 없다는 뜻이라 화살표 없이 글자만 둠
@@ -61,15 +63,22 @@ fun DiaryTitleButton(text: String, onClick: (() -> Unit)?, modifier: Modifier = 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1)
     ) {
+        // 줄 높이도 글자와 함께 줄임. Android는 작은 글자를 더 크게 늘려, sp로 두면 줄인 글의 줄이 제목 자리를 넘쳐 아래로 쏠림
+        val token = DiaryTheme.typography.display
+        val style = token.copy(color = colors.textPrimary, lineHeight = (token.lineHeight.value / token.fontSize.value).em)
         BasicText(
             text,
             modifier = Modifier.weight(1f, fill = false),
-            style = DiaryTheme.typography.display.copy(color = colors.textPrimary),
+            style = style,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            autoSize = shrinkToFit(style, MIN_SCALE)
         )
         if (onClick != null) {
             DiaryIcon(DiaryIcons.ChevronDown, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i20)
         }
     }
 }
+
+/** 28sp 큰 제목은 글자 200%에서 반으로 줄어도 기본 크기. 긴 달 이름에서 해가 잘리지 않음 */
+private const val MIN_SCALE = 0.5f

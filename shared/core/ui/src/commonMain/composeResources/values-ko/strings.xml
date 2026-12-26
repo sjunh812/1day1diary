@@ -23,6 +23,7 @@
     <string name="weather_sleet">비/눈</string>
     <string name="weather_snow">눈</string>
     <string name="entry_kept_both">두 버전</string>
+    <string name="entry_favorite">즐겨찾기</string>
     <string name="tip_close">닫기</string>
     <string name="checklist_check">%1$s 체크하기</string>
     <string name="checklist_uncheck">%1$s 체크 해제</string>
@@ -57,7 +58,7 @@
     <plurals name="anniversary_written_title">
         <item quantity="other">지금까지 일기를 %1$s일 썼어요</item>
     </plurals>
-    <string name="anniversary_written_line">쉬어 간 날이 있어도 여기까지 왔어요.</string>
+    <string name="anniversary_written_line">쉬어간 날이 있어도 여기까지 왔어요.</string>
     <string name="anniversary_share">공유하기</string>
     <string name="anniversary_confirm">확인</string>
     <plurals name="streak_art_days">

@@ -61,6 +61,8 @@ class BackupAlertPoster(context: Context, private val channelName: String) {
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(body)
+                // 한 줄에 다 들어가지 않는 까닭과 할 일을 펼쳐 볼 수 있게
+                .setStyle(android.app.Notification.BigTextStyle().bigText(body))
                 .setAutoCancel(true)
                 .setContentIntent(open)
                 .build()
@@ -70,7 +72,7 @@ class BackupAlertPoster(context: Context, private val channelName: String) {
     fun clear() = manager.cancel(NOTIFICATION_ID)
 
     private companion object {
-        const val CHANNEL = "backup"
+        const val CHANNEL = AndroidNotificationPermission.BACKUP
         const val NOTIFICATION_ID = 2001
     }
 }

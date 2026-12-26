@@ -56,6 +56,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.FirstLineIcon
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryScrollFade
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.CenteredLineBreak
@@ -325,7 +326,7 @@ private fun LetterCard(
             verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
         ) {
             PhraseText(stringResource(Res.string.letter_to), style = typography.label.copy(color = colors.accentText))
-            PhraseText(stringResource(Res.string.letter_hello), style = typography.title2.copy(color = colors.textPrimary))
+            PhraseTitle(stringResource(Res.string.letter_hello), style = typography.title2.copy(color = colors.textPrimary))
             content()
             BasicText(
                 stringResource(Res.string.letter_sign),

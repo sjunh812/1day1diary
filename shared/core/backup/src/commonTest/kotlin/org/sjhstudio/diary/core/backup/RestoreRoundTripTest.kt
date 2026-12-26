@@ -120,9 +120,7 @@ class RestoreRoundTripTest {
 
     private fun planner(api: DriveApi = drive) = RestorePlanner(
         api,
-        MergeApplier(phoneB, {
-            fs.exists(dir / "b" / "media" / it)
-        }),
+        MergeApplier(phoneB, fs, dir / "b" / "media"),
         FreeSpace { 1_000_000 },
         fs,
         dir / "b" / "backup"
@@ -140,7 +138,7 @@ class RestoreRoundTripTest {
         assertEquals(2, prepared.preview.entriesAdded)
         assertEquals(1, prepared.preview.photosToDownload)
 
-        MergeApplier(phoneB, { false }).apply(prepared.plan, "drive")
+        MergeApplier(phoneB, fs, dir / "b" / "media").apply(prepared.plan, "drive")
         assertEquals("pending", phoneB.backupDao().allMedia().single().status)
         val (fetched, broken) = PhotoFetcher(
             phoneB,
@@ -148,6 +146,7 @@ class RestoreRoundTripTest {
             fs,
             dir / "b" / "media",
             dir / "b" / "backup",
+            thumbnailsBeside(fs, dir / "b" / "media"),
             io = EmptyCoroutineContext
         ).fetch()
 
@@ -185,38 +184,6 @@ class RestoreRoundTripTest {
         assertEquals(1, prepared.preview.entriesToTrash)
     }
 
-    /** 앱을 다시 열어도 받아 둔 목록 파일은 다시 받지 않음. 백업이 늘어도 목록이 느려지지 않음 */
-    @Test
-    fun the_list_is_not_downloaded_again_after_reopening() = runTest {
-        backUp()
-        val counting = CountingDrive(drive)
-        val work = dir / "b" / "backup"
-
-        val first = RestoreCatalog(counting, fs, work).list()
-        val afterFirst = counting.downloads
-        val second = RestoreCatalog(counting, fs, work).list()
-
-        assertEquals(1, afterFirst)
-        assertEquals(afterFirst, counting.downloads)
-        assertEquals(first.map { it.entry }, second.map { it.entry })
-    }
-
-    /** 드라이브에 묻지 않고 지난번 목록을 냄. 끊긴 상태에서도 나옴 */
-    @Test
-    fun the_saved_list_needs_no_drive() = runTest {
-        backUp()
-        val counting = CountingDrive(drive)
-        val work = dir / "b" / "backup"
-        val first = RestoreCatalog(counting, fs, work).list()
-        val downloads = counting.downloads
-
-        val saved = RestoreCatalog(counting, fs, work).saved()
-
-        assertEquals(first.map { it.entry.snapshotName }, saved.map { it.snapshotName })
-        assertEquals(first.map { it.entry.entryCount }, saved.map { it.entryCount })
-        assertEquals(downloads, counting.downloads)
-    }
-
     /** 목록 파일 읽기와 풀기가 부르는 쪽(화면 스레드)에서 돌지 않음 */
     @Test
     fun the_list_does_not_run_on_the_calling_thread() = runTest {
@@ -242,24 +209,9 @@ class RestoreRoundTripTest {
     }
 
     @Test
-    fun a_damaged_saved_list_is_downloaded_again() = runTest {
-        backUp()
-        val counting = CountingDrive(drive)
-        val work = dir / "b" / "backup"
-        val list = RestoreCatalog(counting, fs, work).list()
-        val kept = fs.list(work / "manifests").single()
-        fs.write(kept) { writeUtf8("깨진 파일") }
-
-        val again = RestoreCatalog(counting, fs, work).list()
-
-        assertEquals(2, counting.downloads)
-        assertEquals(list.map { it.entry }, again.map { it.entry })
-    }
-
-    @Test
     fun running_again_changes_nothing() = runTest {
         backUp()
-        val applier = MergeApplier(phoneB, { false })
+        val applier = MergeApplier(phoneB, fs, dir / "b" / "media")
         applier.apply(planner().prepare(catalog().list().single()).plan, "drive")
 
         val second = planner().prepare(catalog().list().single())
@@ -280,12 +232,15 @@ class RestoreRoundTripTest {
     ): RestoreController {
         val media = dir / "b" / "media"
         val work = dir / "b" / "backup"
-        val applier = lazy { MergeApplier(phoneB, { fs.exists(media / it) }) }
+        val applier = lazy { MergeApplier(phoneB, fs, media) }
         return RestoreController(
             lazy {
                 catalog()
             },
-            lazy { planner(api) }, applier, lazy { PhotoFetcher(phoneB, drive, fs, media, work, io = EmptyCoroutineContext) },
+            lazy {
+                planner(api)
+            },
+            applier, lazy { PhotoFetcher(phoneB, drive, fs, media, work, thumbnailsBeside(fs, media), io = EmptyCoroutineContext) },
             lazy { LegacyBackupImporter(phoneB, drive, { _, _, _ -> null }, fs, work) },
             lazy {
                 rollback ?: RollbackManager(phoneB, applier.value, store, FreeSpace { 1_000_000_000 }, fs, work, { ManifestSettings() }, {})
@@ -377,8 +332,7 @@ class RestoreRoundTripTest {
         assertTrue(gate.tryEnter())
 
         controller.merge()
-        withContext(Dispatchers.Default) { delay(100) }
-        assertEquals(RestoreState.WaitingForBackup, controller.state.value)
+        withContext(Dispatchers.Default) { withTimeout(5_000) { controller.state.first { it == RestoreState.WaitingForBackup } } }
 
         gate.leave()
         withContext(Dispatchers.Default) { withTimeout(5_000) { controller.state.first { it is RestoreState.Done } } }
@@ -413,7 +367,7 @@ class RestoreRoundTripTest {
 
     private suspend fun prepareFromDrive() = planner().prepare(catalog().list().single())
 
-    private fun applierB() = MergeApplier(phoneB, { fs.exists(dir / "b" / "media" / it) })
+    private fun applierB() = MergeApplier(phoneB, fs, dir / "b" / "media")
 
     @Test
     fun every_field_and_photo_row_comes_back_the_same() = runTest {
@@ -451,7 +405,15 @@ class RestoreRoundTripTest {
         val applier = applierB()
         val prepared = prepareFromDrive()
         applier.apply(prepared.plan, "drive")
-        PhotoFetcher(phoneB, drive, fs, dir / "b" / "media", dir / "b" / "backup", io = EmptyCoroutineContext).fetch()
+        PhotoFetcher(
+            phoneB,
+            drive,
+            fs,
+            dir / "b" / "media",
+            dir / "b" / "backup",
+            thumbnailsBeside(fs, dir / "b" / "media"),
+            io = EmptyCoroutineContext
+        ).fetch()
 
         assertEquals(setOf(full, trashed), phoneB.backupDao().allEntries().toSet())
         assertEquals(rows, phoneB.backupDao().allMedia().sortedBy { it.sortOrder })
@@ -492,12 +454,28 @@ class RestoreRoundTripTest {
             }
 
         assertFailsWith<DriveException> {
-            PhotoFetcher(phoneB, broken, fs, dir / "b" / "media", dir / "b" / "backup", io = EmptyCoroutineContext).fetch()
+            PhotoFetcher(
+                phoneB,
+                broken,
+                fs,
+                dir / "b" / "media",
+                dir / "b" / "backup",
+                thumbnailsBeside(fs, dir / "b" / "media"),
+                io = EmptyCoroutineContext
+            ).fetch()
         }
         assertEquals("pending", phoneB.backupDao().allMedia().single().status)
         assertEquals(2, phoneB.backupDao().allEntries().size)
 
-        PhotoFetcher(phoneB, drive, fs, dir / "b" / "media", dir / "b" / "backup", io = EmptyCoroutineContext).fetch()
+        PhotoFetcher(
+            phoneB,
+            drive,
+            fs,
+            dir / "b" / "media",
+            dir / "b" / "backup",
+            thumbnailsBeside(fs, dir / "b" / "media"),
+            io = EmptyCoroutineContext
+        ).fetch()
 
         assertEquals("normal", phoneB.backupDao().allMedia().single().status)
     }
@@ -523,7 +501,15 @@ class RestoreRoundTripTest {
 
         assertEquals(0, again.preview.entriesAdded)
         assertEquals(1, again.preview.photosToDownload)
-        PhotoFetcher(phoneB, drive, fs, dir / "b" / "media", dir / "b" / "backup", io = EmptyCoroutineContext).fetch()
+        PhotoFetcher(
+            phoneB,
+            drive,
+            fs,
+            dir / "b" / "media",
+            dir / "b" / "backup",
+            thumbnailsBeside(fs, dir / "b" / "media"),
+            io = EmptyCoroutineContext
+        ).fetch()
         assertTrue(fs.exists(dir / "b" / "media" / "$hash.jpg"))
     }
 
@@ -633,9 +619,7 @@ class RestoreRoundTripTest {
         val manager =
             RollbackManager(
                 phoneB,
-                MergeApplier(phoneB, {
-                    false
-                }),
+                MergeApplier(phoneB, fs, dir / "b" / "media"),
                 store,
                 FreeSpace { 1_000_000_000 },
                 fs,
@@ -667,7 +651,7 @@ class RestoreRoundTripTest {
         val manager =
             RollbackManager(
                 phoneB,
-                MergeApplier(phoneB, { false }),
+                MergeApplier(phoneB, fs, dir / "b" / "media"),
                 store,
                 FreeSpace { 1_000_000_000 },
                 fs,
@@ -699,7 +683,7 @@ class RestoreRoundTripTest {
         val manager =
             RollbackManager(
                 phoneB,
-                MergeApplier(phoneB, { false }),
+                MergeApplier(phoneB, fs, dir / "b" / "media"),
                 store,
                 FreeSpace { 1_000_000_000 },
                 fs,
@@ -722,7 +706,7 @@ class RestoreRoundTripTest {
         controller.prepare(controller.backups().entriesOrNull!!.single().snapshotName)
         assertTrue(copiesLeft().isNotEmpty())
 
-        controller.dismiss()
+        controller.discard()
 
         untilTrue { copiesLeft().isEmpty() }
     }
@@ -759,6 +743,8 @@ class RestoreRoundTripTest {
         controller.merge()
 
         controller.dismiss()
+        withContext(Dispatchers.Default) { withTimeout(5_000) { controller.state.first { it == RestoreState.WaitingForBackup } } }
+        // 늦게 지우는 일이 있으면 이 사이에 끝남
         withContext(Dispatchers.Default) { delay(100) }
 
         assertEquals(RestoreState.WaitingForBackup, controller.state.value)

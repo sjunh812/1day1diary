@@ -120,7 +120,7 @@ fun anniversaryToShow(streak: Streak, shown: ShownMilestones): Anniversary? {
     // 끊긴 적 없어도 넘은 쓴 날은 연속 카드와 함께 적음. 나중에 끊겼을 때 지난 카드가 뜨지 않게
     val writtenDays = MilestoneLadder.DAYS_WRITTEN.crossed(shown.daysWritten, streak.daysWritten)
     val start = streak.start
-    // 빈 날을 채웠을 때도 지금 연속 일수와 맞는 카드만 띄운다.
+    // 빈 날을 채웠을 때도 지금 연속 일수와 맞는 카드만 띄움
     if (start != null && MilestoneLadder.STREAK.isMilestone(streak.current)) {
         if (!sameRun(start, shown) || streak.current > shown.streak) {
             return Anniversary.StreakDays(streak.current, start, writtenDays)

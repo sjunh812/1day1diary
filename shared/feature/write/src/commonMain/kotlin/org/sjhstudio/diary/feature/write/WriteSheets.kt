@@ -13,7 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
@@ -36,20 +37,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.data.autofill.AutoFillFailure
@@ -63,8 +67,13 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryChip
 import org.sjhstudio.diary.core.designsystem.component.DiaryChipLabel
 import org.sjhstudio.diary.core.designsystem.component.DiaryLoadingDots
 import org.sjhstudio.diary.core.designsystem.component.DiaryNoteLine
+import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetTextButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryTimeWheel
+import org.sjhstudio.diary.core.designsystem.component.PasteMenu
+import org.sjhstudio.diary.core.designsystem.component.SteadyMenu
+import org.sjhstudio.diary.core.designsystem.component.fieldName
+import org.sjhstudio.diary.core.designsystem.component.fitsWords
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
@@ -75,6 +84,7 @@ import org.sjhstudio.diary.core.model.Checklist
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.model.currentDate
+import org.sjhstudio.diary.core.model.takeWhole
 import org.sjhstudio.diary.core.platform.PlaceLookup
 import org.sjhstudio.diary.core.ui.DaySaver
 import org.sjhstudio.diary.core.ui.DiaryMonthBody
@@ -87,6 +97,7 @@ import org.sjhstudio.diary.core.ui.diaryLastMonth
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberDiaryMonthPicker
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
+import org.sjhstudio.diary.core.ui.withPlainBoxes
 import org.sjhstudio.diary.feature.write.resources.Res
 import org.sjhstudio.diary.feature.write.resources.write_auto_offline
 import org.sjhstudio.diary.feature.write.resources.write_discard
@@ -145,7 +156,17 @@ internal fun MoodSheet(mood: Mood?, onMood: (Mood) -> Unit, onClear: () -> Unit,
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(Res.string.write_mood_title),
-        description = stringResource(Res.string.write_mood_body)
+        description = stringResource(Res.string.write_mood_body),
+        actions = if (clearable) {
+            {
+                ClearButton {
+                    onClear()
+                    close()
+                }
+            }
+        } else {
+            null
+        }
     ) {
         MoodGrid(mood, { picked ->
             if (!closing) {
@@ -158,12 +179,6 @@ internal fun MoodSheet(mood: Mood?, onMood: (Mood) -> Unit, onClear: () -> Unit,
                 }
             }
         })
-        if (clearable) {
-            ClearButton {
-                onClear()
-                close()
-            }
-        }
     }
 }
 
@@ -181,19 +196,23 @@ internal fun WeatherSheet(
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(Res.string.write_weather_title),
-        description = stringResource(Res.string.write_weather_body)
+        description = stringResource(Res.string.write_weather_body),
+        actions = if (clearable) {
+            {
+                ClearButton {
+                    onClear()
+                    close()
+                }
+            }
+        } else {
+            null
+        }
     ) {
         WeatherGrid(weather, { picked ->
             onWeather(picked)
             close()
         })
         autoLine()
-        if (clearable) {
-            ClearButton {
-                onClear()
-                close()
-            }
-        }
     }
 }
 
@@ -229,21 +248,25 @@ internal fun PlaceSheet(
         }
     // 찾은 이름은 입력 칸에 넣어 고칠 수 있게 둠
     // 완료를 눌러야 일기에 들어감
-    LaunchedEffect(found) { found.collect { text.setTextAndPlaceCursorAtEnd(it.take(MAX_PLACE)) } }
+    LaunchedEffect(found) { found.collect { text.setTextAndPlaceCursorAtEnd(it.takeWhole(MAX_PLACE)) } }
     // 시트를 연 채로 자동 입력이 장소를 넣으면 손대지 않은 입력 칸에도 보임
     LaunchedEffect(autoName) {
         if (!typed && text.text.isEmpty() && autoName.isNotEmpty()) text.setTextAndPlaceCursorAtEnd(autoName)
     }
     val autoFinding = auto == AutoSlot.Finding && locating == PlaceLocating.Idle
+    val finish: (String) -> Unit = {
+        onDone(it)
+        onDismiss()
+    }
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(Res.string.write_place),
-        description = stringResource(Res.string.write_place_body)
-    ) {
-        val finish: (String) -> Unit = {
-            onDone(it)
-            close()
+        description = stringResource(Res.string.write_place_body),
+        actions = {
+            DiarySheetButton(stringResource(Res.string.write_done), { finish(text.text.toString()) })
+            if (initial.isNotEmpty()) ClearButton { finish("") }
         }
+    ) {
         Column {
             PlaceField(
                 text,
@@ -272,13 +295,6 @@ internal fun PlaceSheet(
             },
             finish
         )
-        DiaryButton(
-            stringResource(Res.string.write_done),
-            { finish(text.text.toString()) },
-            Modifier.fillMaxWidth().padding(top = DiarySpacing.x3),
-            size = DiaryButtonSize.XLarge
-        )
-        if (initial.isNotEmpty()) ClearButton { finish("") }
     }
 }
 
@@ -290,49 +306,75 @@ internal fun PlaceSheet(
 @Composable
 private fun PlaceField(text: TextFieldState, finding: Boolean, findingText: String, input: InputTransformation, onLocate: () -> Unit) {
     val colors = DiaryTheme.colors
-    Row(
+    val style = DiaryTheme.typography.body
+    val hint = stringResource(Res.string.write_place_hint)
+    val name = stringResource(Res.string.write_place)
+    PlaceFieldLayout(
+        hint,
+        style,
         Modifier
             .fillMaxWidth()
             .heightIn(min = DiarySpacing.minTouchTarget)
             .clip(DiaryShapes.r12)
             .background(colors.sheetPanel)
-            .padding(start = DiarySpacing.x4, end = DiarySpacing.x2),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)
+            .padding(start = DiarySpacing.x4, end = DiarySpacing.x2)
     ) {
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (text.text.isEmpty()) {
-                BasicText(
-                    if (finding) findingText else stringResource(Res.string.write_place_hint),
-                    style = DiaryTheme.typography.body.copy(color = colors.placeholder)
+        Box(contentAlignment = Alignment.CenterStart) {
+            if (text.text.isEmpty()) BasicText(if (finding) findingText else hint, style = style.copy(color = colors.placeholder))
+            PasteMenu { menu ->
+                BasicTextField(
+                    state = text,
+                    modifier = Modifier.fillMaxWidth().fieldName(name) { text.text.isEmpty() }.then(menu),
+                    inputTransformation = input,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    textStyle = style.copy(color = colors.textPrimary),
+                    cursorBrush = SolidColor(colors.accentIcon),
+                    decorator = { SteadyMenu(it) }
                 )
             }
-            BasicTextField(
-                state = text,
-                modifier = Modifier.fillMaxWidth(),
-                inputTransformation = input,
-                lineLimits = TextFieldLineLimits.SingleLine,
-                textStyle = DiaryTheme.typography.body.copy(color = colors.textPrimary),
-                cursorBrush = SolidColor(colors.accentIcon)
-            )
         }
+        val description = stringResource(Res.string.write_place_current)
+        DiaryButton(
+            stringResource(Res.string.write_place_current_short),
+            onLocate,
+            Modifier.semantics { contentDescription = description },
+            size = DiaryButtonSize.Small,
+            kind = DiaryButtonKind.Weak,
+            leadingIcon = DiaryIcons.Locate
+        )
         if (finding) {
             Box(
                 Modifier.padding(horizontal = DiarySpacing.x3).semantics { contentDescription = findingText },
                 contentAlignment = Alignment.Center
             ) {
-                DiaryLoadingDots(colors.textSecondary, animated = !rememberReduceMotion())
+                DiaryLoadingDots(colors.textSecondary)
             }
-        } else {
-            val description = stringResource(Res.string.write_place_current)
-            DiaryButton(
-                stringResource(Res.string.write_place_current_short),
-                onLocate,
-                Modifier.semantics { contentDescription = description },
-                size = DiaryButtonSize.Small,
-                kind = DiaryButtonKind.Weak,
-                leadingIcon = DiaryIcons.Locate
-            )
+        }
+    }
+}
+
+/**
+ * [content]는 적는 곳, 버튼, 찾는 동안의 점 순서. 점이 있으면 버튼 자리에 점을 놓음
+ * [hint]가 버튼 옆 한 줄에 안 들어가면 버튼을 아랫줄로 내려 적을 자리를 남김
+ * 찾는 동안에도 버튼 폭으로 재어 칸 높이가 바뀌지 않음
+ */
+@Composable
+private fun PlaceFieldLayout(hint: String, style: TextStyle, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val measurer = rememberTextMeasurer()
+    Layout(content, modifier) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val width = constraints.maxWidth
+        val gap = DiarySpacing.x2.roundToPx()
+        val button = measurables[1].measure(loose)
+        val end = measurables.getOrNull(2)?.measure(loose) ?: button
+        val below = !measurer.fitsWords(hint, style, width - button.width - gap, maxLines = 1, layoutDirection)
+        val field = measurables[0].measure(Constraints.fixedWidth((width - gap - if (below) 0 else end.width).coerceAtLeast(0)))
+        val top = if (below) DiarySpacing.x3.roundToPx() else 0
+        val row = if (below) top + field.height + gap else 0
+        val height = maxOf(constraints.minHeight, if (below) row + button.height + gap else maxOf(field.height, end.height))
+        layout(width, height) {
+            field.placeRelative(0, if (below) top else (height - field.height) / 2)
+            end.placeRelative(width - end.width, if (below) row + (button.height - end.height) / 2 else (height - end.height) / 2)
         }
     }
 }
@@ -385,9 +427,12 @@ private fun PlaceChips(title: String, places: List<String>, onPick: (String) -> 
     if (places.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
         BasicText(title, style = DiaryTheme.typography.label.copy(color = DiaryTheme.colors.textSecondary))
-        // 칩 줄 높이가 누르는 곳 48이라 줄 사이를 더 띄우지 않음. 보이는 틈은 16
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
-            for (place in places) DiaryChip(place, selected = false, onClick = { onPick(place) })
+        // 줄 사이 16이면 누르는 곳 48끼리 겹치지 않음
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2),
+            verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
+        ) {
+            for (place in places) DiaryChip(place, selected = false, onClick = { onPick(place) }, fitVisible = true)
         }
     }
 }
@@ -407,22 +452,24 @@ internal fun ResumeSheet(offer: ResumeOffer, onContinue: () -> Unit, onFresh: ()
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(Res.string.write_resume_title),
-        description = stringResource(Res.string.write_resume_body, dates.fullDate(offer.date), dates.time(offer.time))
+        description = stringResource(Res.string.write_resume_body, dates.fullDate(offer.date), dates.time(offer.time)),
+        actions = {
+            SheetButtons(stringResource(Res.string.write_new_entry), onFresh, stringResource(Res.string.write_resume_continue), onContinue)
+            DiarySheetTextButton(stringResource(Res.string.write_discard), onDiscard, Modifier.fillMaxWidth(), DiaryButtonKind.DangerText)
+        }
     ) {
         val colors = DiaryTheme.colors
         // 기분이나 사진만 남긴 글은 미리 보여 줄 글자가 없음
         if (offer.preview.isNotBlank()) {
             BasicText(
                 // 목록 앞뒤에 생기는 빈 줄은 미리보기에서 줄여 세 줄 안에 글이 더 보이게 함
-                Checklist.forPreview(offer.preview),
+                Checklist.forPreview(offer.preview).withPlainBoxes(),
                 modifier = Modifier.fillMaxWidth().clip(DiaryShapes.r12).background(colors.sheetPanel).padding(DiarySpacing.x4),
                 style = DiaryTheme.typography.body.copy(color = colors.textPrimary),
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        SheetButtons(stringResource(Res.string.write_new_entry), onFresh, stringResource(Res.string.write_resume_continue), onContinue)
-        DiarySheetTextButton(stringResource(Res.string.write_discard), onDiscard, Modifier.fillMaxWidth(), DiaryButtonKind.DangerText)
     }
 }
 
@@ -446,6 +493,15 @@ internal fun DateTimeSheet(date: LocalDate, time: LocalTime, onDone: (LocalDate,
                 showTime = false
                 calendar.choosingMonth = !calendar.choosingMonth
             }
+        },
+        actions = {
+            DiarySheetButton(
+                stringResource(Res.string.write_done),
+                onClick = {
+                    onDone(picked, pickedTime)
+                    close()
+                }
+            )
         }
     ) {
         DiaryMonthBody(calendar) { shown ->
@@ -461,15 +517,6 @@ internal fun DateTimeSheet(date: LocalDate, time: LocalTime, onDone: (LocalDate,
         ) {
             DiaryTimeWheel(minuteOfDay = minute, onChange = { minute = it }, is24Hour = dates.is24Hour, rows = CALENDAR_TIME_ROWS)
         }
-        DiaryButton(
-            stringResource(Res.string.write_done),
-            onClick = {
-                onDone(picked, pickedTime)
-                close()
-            },
-            modifier = Modifier.fillMaxWidth().padding(top = DiarySpacing.x3),
-            size = DiaryButtonSize.XLarge
-        )
     }
 }
 
@@ -479,7 +526,16 @@ private fun TimePickerRow(label: String, expanded: Boolean, onToggle: () -> Unit
     val type = DiaryTheme.typography
     val interaction = remember { MutableInteractionSource() }
     val motion = if (rememberReduceMotion()) Modifier else Modifier.animateContentSize(tween(DiaryMotion.QUICK_MILLIS))
-    Column(Modifier.fillMaxWidth().then(motion)) {
+    val scope = rememberCoroutineScope()
+    val reveal = remember { BringIntoViewRequester() }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(reveal)
+            // 작은 폰에서 펼친 휠이 아래 버튼에 가리지 않게 늘어나는 만큼 따라 올림
+            .onSizeChanged { if (expanded) scope.launch { reveal.bringIntoView() } }
+            .then(motion)
+    ) {
         DiaryActionDivider()
         Row(
             Modifier.fillMaxWidth().heightIn(min = DiarySpacing.minTouchTarget)

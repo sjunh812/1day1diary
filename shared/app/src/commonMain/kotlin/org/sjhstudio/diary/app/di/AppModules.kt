@@ -26,6 +26,7 @@ import org.sjhstudio.diary.app.font.ChosenFontDownload
 import org.sjhstudio.diary.app.lock.LockController
 import org.sjhstudio.diary.app.maintenance.DiaryCleanup
 import org.sjhstudio.diary.app.navigation.AppLaunch
+import org.sjhstudio.diary.app.scaffold.BadgeHintEvents
 import org.sjhstudio.diary.app.scaffold.HomeTopState
 import org.sjhstudio.diary.app.scaffold.appLocked
 import org.sjhstudio.diary.app.scaffold.appShellModule
@@ -80,7 +81,9 @@ import org.sjhstudio.diary.core.data.diary.TrashRepository
 import org.sjhstudio.diary.core.data.lock.DefaultLockRepository
 import org.sjhstudio.diary.core.data.lock.LockRepository
 import org.sjhstudio.diary.core.data.photo.DefaultMediaRepository
+import org.sjhstudio.diary.core.data.photo.DefaultTemporaryFiles
 import org.sjhstudio.diary.core.data.photo.PhotoStore
+import org.sjhstudio.diary.core.data.photo.TemporaryFiles
 import org.sjhstudio.diary.core.data.photo.ThumbnailEncoder
 import org.sjhstudio.diary.core.data.photo.ThumbnailRepository
 import org.sjhstudio.diary.core.data.reminder.NotificationAllowance
@@ -124,12 +127,15 @@ import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.ImageDecoder
 import org.sjhstudio.diary.core.platform.LongWork
 import org.sjhstudio.diary.core.platform.Telemetry
+import org.sjhstudio.diary.core.platform.clearNetworkCache
 import org.sjhstudio.diary.core.platform.devicePinKeyStore
 import org.sjhstudio.diary.core.ui.FontWarmup
 import org.sjhstudio.diary.core.ui.SafetyNet
+import org.sjhstudio.diary.core.ui.cachedFontFamily
 import org.sjhstudio.diary.core.ui.export.ResourcePdfAssets
 import org.sjhstudio.diary.core.weather.WeatherSource
 import org.sjhstudio.diary.core.weather.createWeatherSource
+import org.sjhstudio.diary.feature.backup.FileBackupWriter
 import org.sjhstudio.diary.feature.backup.backupAlertText
 import org.sjhstudio.diary.feature.backup.backupFeatureModule
 import org.sjhstudio.diary.feature.backup.backupFolderText
@@ -137,6 +143,7 @@ import org.sjhstudio.diary.feature.backup.backupReadme
 import org.sjhstudio.diary.feature.backup.fileBackupReadme
 import org.sjhstudio.diary.feature.badge.badgeFeatureModule
 import org.sjhstudio.diary.feature.calendar.calendarFeatureModule
+import org.sjhstudio.diary.feature.export.ExportWork
 import org.sjhstudio.diary.feature.export.exportFeatureModule
 import org.sjhstudio.diary.feature.home.HomeMonths
 import org.sjhstudio.diary.feature.home.homeFeatureModule
@@ -157,6 +164,12 @@ import org.sjhstudio.diary.feature.write.writeFeatureModule
  * DataStore와 시작 작업이 씀
  */
 internal val APP_SCOPE = named("appScope")
+
+/**
+ * 화면을 떠나도 이어지는 일의 범위. 화면 모델처럼 화면 스레드에서 돎
+ * 공유 창을 열고 화면이 그려 둔 표지를 찍음. 파일을 쓰는 일은 저장소가 옮김
+ */
+internal val APP_UI_SCOPE = named("appUiScope")
 
 /**
  * 앱 범위의 일 하나가 실패해도 앱이 꺼지지 않음
@@ -187,6 +200,7 @@ internal fun appModules(isDebug: Boolean): List<Module> = listOf(
     welcomeFeatureModule,
     plusFeatureModule,
     appShellModule,
+    scopeModule,
     coreModule(isDebug),
     diaryDataModule,
     exportModule,
@@ -203,9 +217,13 @@ private val autoFillModule = module {
     single<AutoFillPreferences> { DefaultAutoFillPreferences(get()) }
 }
 
+private val scopeModule = module {
+    single(APP_SCOPE) { appCoroutineScope(Dispatchers.IO, get<Telemetry>()::caught) }
+    single(APP_UI_SCOPE) { appCoroutineScope(Dispatchers.Main.immediate, get<Telemetry>()::caught) }
+}
+
 /** 시작, 설정, 잠금, 알림, 통계, 광고 */
 private fun coreModule(isDebug: Boolean) = module {
-    single(APP_SCOPE) { appCoroutineScope(Dispatchers.IO, get<Telemetry>()::caught) }
     single { get<AppFiles>().let { DataStoreFactory(it.dataStoreDirectory, get(APP_SCOPE), it.deviceDataStoreDirectory) } }
     single { SettingsStore(get<DataStoreFactory>().settings()) }
     single { LockStore(get<DataStoreFactory>().lock()) }
@@ -215,7 +233,7 @@ private fun coreModule(isDebug: Boolean) = module {
     single { LockController(get(), get(APP_SCOPE)) }
     // 쓰기 알림
     // 앱을 열 때와 알림 수신기가 다시 예약
-    // 쉬어 간 날을 셀 일기 DB는 이전을 마친 뒤에만 엶
+    // 쉬어간 날을 셀 일기 DB는 이전을 마친 뒤에만 엶
     single { ReminderRepository(get(), get(), lastWritten = { readyLastWritten() }) }
     single { NotificationAllowance(get()) }
     single { ChosenFontDownload(get(), get(), get(APP_SCOPE)) }
@@ -237,7 +255,9 @@ private fun coreModule(isDebug: Boolean) = module {
             bootstrapLegacyPreview = { legacyPreview?.run() },
             afterReady = listOf({ get<ReminderRepository>().reschedule() }),
             platformWork = { getOrNull<StartupWork>()?.run() },
-            knowFont = { getOrNull<FontInstaller>()?.installedPath(it.fontFor(getString(Res.string.ds_language)).id) },
+            readFont = { app ->
+                getOrNull<FontInstaller>()?.installedPath(app.fontFor(getString(Res.string.ds_language)).id)?.let { cachedFontFamily(it) }
+            },
             warmFont = { getOrNull<FontWarmup>()?.warm(it.fontFor(getString(Res.string.ds_language))) },
             afterOpen =
                 listOf(
@@ -303,7 +323,7 @@ private val streakModule =
 /** 배지. 받은 배지는 기기 파일, 판정은 일기 DB로 */
 private val badgeModule =
     module {
-        single { BadgeStore(get<DataStoreFactory>().badges()) }
+        single { get<DataStoreFactory>().let { BadgeStore(it.badges(), it.badgeHints()) } }
         single<BadgeRepository> {
             DefaultBadgeRepository(
                 db = lazy { get<DiaryDatabase>() },
@@ -345,7 +365,11 @@ private val diaryDataModule =
         // 개발 빌드가 요금제를 바꿔 끼울 수 있게 부를 때마다 찾음
         single<DraftRepository> {
             val koin = getKoin()
-            DefaultDraftRepository(get(), get(), photoLimit = { koin.get<PlanRepository>().awaitConfirmed().photoLimit })
+            get<BadgeHintEvents>().drafts(
+                DefaultDraftRepository(get(), get(), photoLimit = {
+                    koin.get<PlanRepository>().awaitConfirmed().photoLimit
+                })
+            )
         }
         single<StatsRepository> { DefaultStatsRepository(get()) }
         single<TrashRepository> { DefaultTrashRepository(get(), get<AppFiles>().mediaDirectory.toPath()) }
@@ -356,12 +380,14 @@ private val diaryDataModule =
                 FileSystem.SYSTEM,
                 files.mediaDirectory.toPath(),
                 files.thumbnailDirectory.toPath(),
-                // 되돌릴 수 있는 동안에는 바꾸기 전 일기가 가리키던 사진을 지우지 않음
-                keepEverything = { get<BackupStore>().current().rollbackUntil != null }
+                keepEverything = { get<BackupStore>().readOrThrow().keepsEveryPhoto }
             )
         }
-        single { DiaryCleanup(get(), get(), keepPhotos = { get<LegacyMigration>().keepsPhotoCopies() }) }
-        single<EntryRepository> { DefaultEntryRepository(get(), get<AppFiles>().mediaDirectory.toPath()) }
+        single<TemporaryFiles> {
+            DefaultTemporaryFiles(FileSystem.SYSTEM, get<AppFiles>().pickedCopyDirectories.map { it.toPath() }, ::clearNetworkCache)
+        }
+        single { DiaryCleanup(get(), get(), get(), keepPhotos = { get<LegacyMigration>().keepsPhotoCopies() }) }
+        single<EntryRepository> { get<BadgeHintEvents>().entries(DefaultEntryRepository(get(), get<AppFiles>().mediaDirectory.toPath())) }
         single { WriteMediaPath { name -> (get<AppFiles>().mediaDirectory.toPath() / name).toString() } }
         // 이전이 끝난 기기의 후속 작업
         // 일기 DB는 이전이 끝난 뒤에만 꺼냄
@@ -371,6 +397,7 @@ private val diaryDataModule =
 // 일기 내보내기. 기기 안에서만 파일을 만들어 공유 창에 넘김(스펙 017)
 private val exportModule =
     module {
+        single { ExportWork(get(), get(), get(APP_UI_SCOPE)) }
         single<ExportRepository> {
             val files = get<AppFiles>()
             val database = get<DiaryDatabase>()
@@ -431,6 +458,7 @@ private val backupModule =
                 dataReady = { !get<LegacyMigration>().needsMigration() }
             )
         }
+        single { FileBackupWriter(get(), get(), get(APP_UI_SCOPE)) }
         single { BackupAlerts(AutoBackupNotifier(get(), get()), { backupFolderText() }) { backupAlertText(it) } }
         single<BackupRepository> { get<BackupController>() }
         single {
@@ -458,6 +486,7 @@ private val backupModule =
             // 나머지는 여기서 꺼내 빠진 부품이 앱을 켤 때 바로 드러나게 함
             val drive = get<DriveApi>()
             val copier = get<LegacyPhotoCopier>()
+            val thumbnails = get<ThumbnailRepository>()
             val freeSpace = get<FreeSpace>()
             val settings = get<SettingsRepository>()
             val store = get<BackupStore>()
@@ -477,7 +506,7 @@ private val backupModule =
                     },
                 planner = lazy { RestorePlanner(drive, applier.value, freeSpace, system, work, store::deviceId) },
                 applier = applier,
-                fetcher = lazy { PhotoFetcher(database.value, drive, system, media, work, freeSpace) },
+                fetcher = lazy { PhotoFetcher(database.value, drive, system, media, work, thumbnails, freeSpace) },
                 legacy = legacy,
                 exporter =
                     lazy {
@@ -489,6 +518,7 @@ private val backupModule =
                             mediaDir = media,
                             workDir = work,
                             app = appInfo,
+                            freeSpace = freeSpace,
                             readme = { fileBackupReadme() },
                             settings = { bridge.current() }
                         )

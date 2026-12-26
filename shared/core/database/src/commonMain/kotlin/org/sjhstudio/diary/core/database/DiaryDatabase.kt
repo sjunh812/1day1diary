@@ -6,7 +6,12 @@ import androidx.room3.DaoReturnTypeConverters
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
+import androidx.room3.executeSQL
 import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
+import androidx.room3.useWriterConnection
+import androidx.room3.withWriteTransaction
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /**
  * 일기 DB `diary.db`
@@ -40,6 +45,25 @@ abstract class DiaryDatabase : RoomDatabase() {
     abstract fun draftDao(): DraftDao
 
     abstract fun backupDao(): BackupDao
+}
+
+/**
+ * 끝나면 전원이 갑자기 끊겨도 되돌아가지 않는 쓰기 트랜잭션
+ * WAL의 보통 커밋은 디스크까지 내리지 않음
+ * 커밋한 뒤 따로 내리면 그 단계만 실패할 수 있어 커밋할 때 함께 내림
+ */
+suspend fun <R> DiaryDatabase.withDurableTransaction(block: suspend () -> R): R = useWriterConnection { connection ->
+    val usual =
+        connection.usePrepared("PRAGMA synchronous") {
+            it.step()
+            it.getLong(0)
+        }
+    connection.executeSQL("PRAGMA synchronous = FULL")
+    try {
+        withWriteTransaction { block() }
+    } finally {
+        withContext(NonCancellable) { connection.executeSQL("PRAGMA synchronous = $usual") }
+    }
 }
 
 // Room 컴파일러가 플랫폼마다 actual을 만듦

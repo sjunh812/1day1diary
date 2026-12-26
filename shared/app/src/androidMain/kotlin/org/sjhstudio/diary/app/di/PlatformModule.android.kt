@@ -52,6 +52,7 @@ import org.sjhstudio.diary.core.migration.LegacyArchive
 import org.sjhstudio.diary.core.migration.LegacyListPreview
 import org.sjhstudio.diary.core.migration.LegacyLockBootstrap
 import org.sjhstudio.diary.core.migration.LegacyMigration
+import org.sjhstudio.diary.core.migration.LegacyPhotoFinder
 import org.sjhstudio.diary.core.migration.LegacySettingsBootstrap
 import org.sjhstudio.diary.core.migration.MediaImporter
 import org.sjhstudio.diary.core.migration.MigrationEvents
@@ -96,6 +97,7 @@ import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.platform.TelemetrySink
 import org.sjhstudio.diary.core.ui.AndroidFontWarmup
 import org.sjhstudio.diary.core.ui.FontWarmup
+import org.sjhstudio.diary.feature.migration.OriginalExportWriter
 
 @OptIn(ExperimentalUuidApi::class)
 internal actual val platformModule: Module =
@@ -104,8 +106,8 @@ internal actual val platformModule: Module =
         // 앱이 켜질 때 만들어야 지금 화면을 놓치지 않음
         single(createdAtStart = true) { CurrentActivity(androidContext().applicationContext as Application) }
         // 광고 SDK는 처음 부를 때 켜짐
-        single { AdConsent(androidApplication(), get()) } bind AdPrivacy::class
-        single<AdPlayer> { AdMobPlayer(androidContext(), AdUnits(androidContext()), get(), get()) }
+        single { AdConsent(androidApplication(), get(), get(APP_SCOPE)) } bind AdPrivacy::class
+        single<AdPlayer> { AdMobPlayer(androidContext(), AdUnits(androidContext()), get(), get(), get(APP_SCOPE)) }
         single { FirebaseRemote(androidContext()) }
         single<AdSwitch> { get<FirebaseRemote>().adSwitch }
         single<RemoteValues> { get<FirebaseRemote>().values }
@@ -133,7 +135,7 @@ internal actual val platformModule: Module =
         single<BackupScheduler> { AndroidBackupScheduler(androidContext()) }
         single<BackupNotifier> { AndroidBackupNotifier(androidContext()) }
         single<PdfRenderer> { AndroidPdfRenderer() }
-        single<ExportSaver> { DownloadsExportSaver(androidContext()) }
+        single<ExportSaver> { DownloadsExportSaver(androidContext(), get()) }
         single<FreeSpace> { AndroidFreeSpace(androidContext()) }
         single {
             val importer =
@@ -146,9 +148,8 @@ internal actual val platformModule: Module =
                     shrink = ThumbnailEncoder(ImageDecoder::writeThumbnail)
                 )
             // 찾지 못한 사진은 합치는 쪽이 찾을 수 없는 사진 줄로 남김
-            LegacyPhotoCopier { entryId, order, fragment ->
-                importer.importOne(entryId, order, fragment).takeIf { it.found }?.media?.asEntity()
-            }
+            val finder = LegacyPhotoFinder(FileSystem.SYSTEM, get(), importer)
+            LegacyPhotoCopier { entryId, order, fragment -> finder.find(entryId, order, fragment)?.asEntity() }
         }
         single {
             val info = androidContext().packageManager.getPackageInfo(androidContext().packageName, 0)
@@ -161,12 +162,14 @@ internal actual val platformModule: Module =
                 snapshotDir = requireNotNull(files.legacySnapshotDirectory).toPath(),
                 migrationDir = requireNotNull(files.migrationDirectory).toPath(),
                 mediaDir = files.mediaDirectory.toPath(),
-                databasePath = files.databasePath.toPath()
+                databasePath = files.databasePath.toPath(),
+                backupDir = files.backupDirectory.toPath()
             )
         }
         // 보기 화면마다 새로. 한 번 읽은 사진 목록이 다음 보기까지 남지 않음
         factory<LegacyArchive> { SnapshotLegacyArchive(FileSystem.SYSTEM, get(), Clock.System, TimeZone.currentSystemDefault()) }
         single { OriginalExporter(FileSystem.SYSTEM, get()) }
+        single { OriginalExportWriter(get(), get(), get(APP_UI_SCOPE)) }
         // 복구 문의 묶음
         // 삭제 시점은 SupportFiles가 정함
         single {

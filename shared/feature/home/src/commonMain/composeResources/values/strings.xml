@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="home_badge_photos">%1$s entries with photos</string>
+    <string name="home_badge_photos_one">One more for the badge</string>
+    <string name="home_badge_photos_two">Two more for the badge</string>
+    <string name="home_badge_favorites">%1$s favorite entries</string>
+    <string name="home_badge_favorites_one">One more favorite for the badge</string>
+    <string name="home_badge_favorites_two">Two more favorites for the badge</string>
+    <string name="home_badge_places">%1$s different places recorded</string>
+    <string name="home_badge_places_one">One more place for the badge</string>
+    <string name="home_badge_places_two">Two more places for the badge</string>
+    <string name="home_badge_entries">%1$s entries written</string>
+    <string name="home_badge_entries_one">One more for the %1$s-entry badge</string>
+    <string name="home_badge_entries_two">Two more for the %1$s-entry badge</string>
     <string name="home_favorites_only">Favorites only</string>
     <string name="home_favorites_empty">No favorite entries</string>
     <string name="home_favorites_show_all">Show all entries</string>
@@ -16,6 +28,7 @@
     <string name="detail_trash">Move to Trash</string>
     <string name="detail_photo_close">Close</string>
     <string name="detail_photo_page">%1$d / %2$d</string>
+    <string name="detail_photo_label">Photo %1$d of %2$d</string>
     <string name="detail_missing_photo">Photo not found</string>
     <string name="home_search">Search</string>
     <string name="detail_kept_both_title">Kept as two versions</string>
@@ -28,9 +41,9 @@
     <string name="detail_missing_body">It may have been deleted or moved to Trash.</string>
     <string name="tip_home_list_style">View your diary list as cards or a photo grid.</string>
     <string name="tip_home_list_style_action">Change</string>
-    <string name="tip_home_full_preview">You can see whole diaries in the list too.</string>
+    <string name="tip_home_full_preview">You can see whole entries in the list too.</string>
     <string name="tip_home_full_preview_action">Show full</string>
-    <string name="tip_home_full_preview_kept">The list shows whole diaries, just like before.</string>
+    <string name="tip_home_full_preview_kept">The list shows whole entries, just like before.</string>
     <string name="tip_home_full_preview_kept_action">Show 3 lines</string>
     <string name="feedback_card_title">How are you finding 1 Day 1 Diary? 😊</string>
     <string name="feedback_card_body">We're running a survey to make the app better. Tell us what bothered you and what features you'd like.</string>

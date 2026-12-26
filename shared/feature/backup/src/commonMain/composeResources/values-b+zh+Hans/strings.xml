@@ -52,6 +52,7 @@
     <string name="backup_line_at">%1$s已备份 · %2$s</string>
     <string name="backup_line_all">含所有照片</string>
     <string name="backup_line_waiting">%1$s张照片等待中</string>
+    <string name="backup_line_unusable">%1$s张照片未包含</string>
     <string name="backup_line_days">上次备份是%1$d天前</string>
     <string name="backup_line_today">今天 %1$s</string>
     <string name="backup_line_yesterday">昨天 %1$s</string>
@@ -61,6 +62,7 @@
     </plurals>
     <plurals name="backup_photos_waiting"><item quantity="other">%1$s张照片会在连接 Wi-Fi 时上传。</item></plurals>
     <plurals name="backup_photos_next"><item quantity="other">%1$s张照片会在下次备份时上传。</item></plurals>
+    <plurals name="backup_photos_on_wifi"><item quantity="other">%1$s张照片会在使用 Wi-Fi 备份时上传。</item></plurals>
     <string name="restore_row">从 Google 云端硬盘恢复</string>
     <string name="restore_row_body">合并其他设备或旧版 App 的备份。</string>
     <string name="restore_keep_note">这台设备上的日记会保留。</string>
@@ -88,7 +90,7 @@
     <string name="restore_value_updated">更新为较新版本的日记</string>
     <string name="restore_value_both">保留两个版本的日记</string>
     <string name="restore_value_photos">要下载的照片</string>
-    <string name="restore_settings_note">字体、日记文字大小、外观、主题颜色、心情主题、列表显示和提醒设置，也会改成备份中的设置。</string>
+    <string name="restore_settings_note">字体、日记文字大小、外观、主题颜色、心情主题、列表显示和每日提醒，也会改成备份中的设置。</string>
     <string name="restore_no_space">照片还需要%1$s的空间，请释放这台设备的空间后再试一次。</string>
     <string name="restore_merge">合并</string>
     <string name="restore_running_title">正在恢复日记</string>
@@ -120,6 +122,7 @@
     <string name="restore_wait_now">立即下载</string>
     <string name="restore_wait_pick">选择文件</string>
     <string name="restore_note_missing_body">下载的文件不一致，因此标记为找不到。</string>
+    <string name="restore_note_unrepaired_body">这台设备上的照片文件丢失或损坏，且无法从备份中取回。再次恢复同一份备份就会重试。</string>
     <string name="restore_lock_title">重新设置锁定</string>
     <string name="restore_lock_body">备份时锁定为开启，但密码不会备份。</string>
     <string name="restore_lock_action">设置</string>
@@ -128,6 +131,8 @@
     <string name="restore_failed_busy_body">正在恢复中，完成后就能选择其他备份。</string>
     <string name="restore_failed_mismatch_title">无法验证备份</string>
     <string name="restore_failed_mismatch_body">下载的文件和备份不一致，因此已停止。这台设备上的内容都没有更改。</string>
+    <string name="restore_failed_gone_title">请重新选择备份</string>
+    <string name="restore_failed_gone_body">App 关闭或打开其他备份后，需要重新选择。这台设备上的内容都没有更改。</string>
     <string name="restore_failed_other_title">无法恢复</string>
     <string name="restore_failed_other_body">请稍后再试一次。这台设备上的内容都没有更改。</string>
     <string name="restore_needs_update_body">请到商店更新 App 后再试一次。这台设备上的内容都没有更改。</string>
@@ -149,6 +154,7 @@
     <plurals name="restore_note_original"><item quantity="other">%1$s张照片在原本的设备上</item></plurals>
     <plurals name="restore_note_pending"><item quantity="other">还有%1$s张照片要下载</item></plurals>
     <plurals name="restore_note_missing"><item quantity="other">%1$s张照片无法验证</item></plurals>
+    <plurals name="restore_note_unrepaired"><item quantity="other">%1$s张照片无法修复</item></plurals>
     <plurals name="restore_not_in_backup"><item quantity="other">这份备份中没有%1$s张照片，它们在原本的设备上。</item></plurals>
     <string name="restore_group_legacy">旧版 App 的备份</string>
     <string name="restore_legacy_row">来自旧版 App · 不含照片</string>
@@ -172,6 +178,7 @@
     <string name="backup_alert_offline">当前没有网络连接，连接后会继续备份。</string>
     <string name="backup_alert_other">请打开 App 查看备份状态。</string>
     <string name="backup_channel">备份</string>
+    <string name="backup_progress_channel">备份与恢复进度</string>
     <string name="backup_nudge_entries_photos">%1$s和%2$s只存在这台设备上</string>
     <plurals name="backup_nudge_entries"><item quantity="other">%1$s篇日记只存在这台设备上</item></plurals>
     <string name="backup_nudge_body">备份到 Google 云端硬盘，换设备也不怕遗失。</string>
@@ -203,9 +210,11 @@
     <string name="file_row_body">不用云端硬盘，把全部内容存成一个文件。</string>
     <string name="file_title">将日记存成一个文件</string>
     <string name="file_body">不用云端硬盘，也能把%1$s和%2$s存成文件。预估大小：%3$s。</string>
-    <string name="file_body_empty">还没有可保存的日记。你可以在下方从备份文件恢复。</string>
+    <string name="file_body_entries">不用云端硬盘，也能把%1$s存成文件。预估大小：%2$s。</string>
+    <string name="file_body_empty">还没有可保存的日记。</string>
     <string name="file_place_title">存在你想要的地方</string>
     <string name="file_place_body">可选择设备存储空间或其他云存储 App。</string>
+    <string name="file_place_action">选择保存位置</string>
     <string name="file_move_title">自行移到新设备</string>
     <string name="file_move_body">可通过电脑或云存储 App 复制。照片很多时，文件可能太大，无法用聊天 App 发送。</string>
     <string name="file_trust_title">存放在可信任的地方</string>
@@ -214,13 +223,22 @@
     <string name="file_restore_body">选择备份文件，与日记合并。</string>
     <string name="file_action">创建文件</string>
     <string name="file_writing">正在创建文件</string>
-    <string name="file_write_failed">无法完成文件。请到保存位置删除文件后重新创建。这台设备上的内容都没有更改。</string>
+    <string name="file_made">备份文件尚未保存</string>
+    <string name="file_create_failed">无法创建文件。这台设备上的日记没有更改。</string>
+    <string name="file_create_no_space">存储空间不足。请释放一些空间后再试一次。</string>
+    <string name="file_create_no_room">保存位置的空间不足。请释放一些空间，或保存到其他位置。</string>
+    <string name="file_create_occupied">这个文件已存在，因此没有覆盖。请用其他名称保存。</string>
+    <string name="file_write_failed">无法完成文件。请到保存位置删除文件后重新创建。这台设备上的日记没有更改。</string>
     <string name="file_reading">正在检查文件</string>
-    <string name="file_write_failed_removed">无法完成文件，因此已将它删除。这台设备上的内容都没有更改。</string>
+    <string name="file_write_failed_removed">无法完成文件，因此已将它删除。这台设备上的日记没有更改。</string>
     <string name="file_stop_title">要停止创建文件吗？</string>
-    <string name="file_stop_body">现在离开的话，未完成的文件会被删除。这台设备上的内容不会更改。</string>
+    <string name="file_stop_body">现在停止的话，未完成的文件会被删除。这台设备上的日记不会更改。</string>
     <string name="file_stop_action">停止</string>
-    <string name="file_stopped_notice">备份文件没有完成，因此无法使用。</string>
+    <string name="file_stopped_notice">备份文件未能保存。请重新创建。</string>
+    <string name="file_stopped_left_notice">备份文件没有完成。请到保存位置删除文件后重新创建。</string>
+    <string name="file_stopped_placing_notice">无法确认备份文件是否已保存。如果保存位置没有文件，请重新创建。</string>
+    <string name="file_saved_notice">已保存备份文件</string>
+    <string name="file_failed_notice">无法创建备份文件</string>
     <string name="file_read_failed">这不是备份文件，或有部分已损坏。这台设备上的内容都没有更改。</string>
     <string name="file_read_unreadable">无法读取完整的文件，请重新选择。这台设备上的内容都没有更改。</string>
     <string name="file_read_no_space">空间不足，无法打开这个文件。请释放%1$s空间后再试一次。</string>
@@ -240,7 +258,7 @@
     <string name="backup_space_trash">清空云端硬盘的回收站</string>
     <string name="backup_space_note">没有备份的照片仍在这台设备上。</string>
     <string name="backup_space_retry">重新备份</string>
-    <plurals name="backup_space_photos"><item quantity="other">日记已备份。剩下的%1$s张照片还需要云端硬盘%2$s的空间。</item></plurals>
+    <plurals name="backup_space_photos"><item quantity="other">剩下的%1$s张照片还需要云端硬盘%2$s的空间。</item></plurals>
     <string name="restore_contact">联系我们</string>
     <string name="backup_interrupted_body">已上传的照片都已安全保存。点“立即备份”即可继续。</string>
     <string name="backup_restored_title">已从%1$s的备份恢复</string>

@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.data.AppUpdateRepository
 import org.sjhstudio.diary.core.model.UpdateNotice
+import org.sjhstudio.diary.core.platform.AnalyticsEvents
 import org.sjhstudio.diary.core.ui.launchSafely
+import org.sjhstudio.diary.core.ui.rememberGuideAnalytics
 import org.sjhstudio.diary.feature.home.UpdateCard
 
 /**
@@ -38,5 +40,21 @@ class UpdateCardViewModel(private val updates: AppUpdateRepository) : ViewModel(
 @Composable
 internal fun HomeUpdateCard(notice: UpdateNotice) {
     val viewModel = koinViewModel<UpdateCardViewModel>()
-    UpdateCard(notice, onUpdate = { viewModel.act(notice) }, onLater = { viewModel.later(notice) }, onRestart = { viewModel.act(notice) })
+    val analytics = rememberGuideAnalytics(AnalyticsEvents.UPDATE_CARD)
+    UpdateCard(
+        notice,
+        onUpdate = {
+            analytics.report("update")
+            viewModel.act(notice)
+        },
+        onLater = {
+            analytics.report("dismiss")
+            viewModel.later(notice)
+        },
+        onRestart = {
+            analytics.report("restart")
+            viewModel.act(notice)
+        },
+        modifier = analytics.impression
+    )
 }

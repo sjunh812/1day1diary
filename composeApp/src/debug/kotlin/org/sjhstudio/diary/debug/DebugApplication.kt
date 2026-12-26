@@ -11,6 +11,7 @@ import org.koin.core.context.loadKoinModules
 import org.koin.dsl.module
 import org.sjhstudio.diary.BuildConfig
 import org.sjhstudio.diary.DiaryApplication
+import org.sjhstudio.diary.app.StartupWork
 import org.sjhstudio.diary.app.ads.FirebaseRemote
 import org.sjhstudio.diary.app.update.PlayStoreUpdates
 import org.sjhstudio.diary.core.data.PlanRepository
@@ -33,6 +34,9 @@ class DebugApplication : DiaryApplication() {
             StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().detectLeakedSqlLiteObjects().penaltyLog().build()
         )
         super.onCreate()
+    }
+
+    override fun configureBuild() {
         // 출시 빌드와 같은 알림(사용 통계)을 감싸서 덮어씀
         val released = get<MigrationEvents>()
         loadKoinModules(
@@ -43,10 +47,16 @@ class DebugApplication : DiaryApplication() {
                 single<PlanRepository> { get<DevPlanRepository>() }
                 single<PurchaseRepository> { FakePurchases(get()) }
                 // 개발자 모드의 새 버전 흉내
-                // 처음 쓸 때 만들어 앱 시작을 늦추지 않음
                 single {
                     val play = PlayStoreUpdates(this@DebugApplication, get(), BuildConfig.VERSION_CODE.toString())
                     DevStoreUpdates(this@DebugApplication, play, CoroutineScope(SupervisorJob() + Dispatchers.Main))
+                }
+                // 실제 결제 준비 대신 개발용 요금제와 업데이트 설정을 시작 화면 뒤에서 읽음
+                single<StartupWork> {
+                    StartupWork {
+                        get<DevPlanRepository>()
+                        get<DevStoreUpdates>()
+                    }
                 }
                 single<StoreUpdates> { get<DevStoreUpdates>() }
                 single<RemoteValues> { get<DevStoreUpdates>().remote(get<FirebaseRemote>().values) }

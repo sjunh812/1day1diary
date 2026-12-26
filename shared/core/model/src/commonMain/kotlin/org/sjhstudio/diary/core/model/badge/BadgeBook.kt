@@ -14,18 +14,29 @@ data class BadgeView(
     val earned: Boolean get() = achieved.isNotEmpty()
     val tier: Int get() = achieved.size
 
+    internal val reachedTier: Int get() = maxOf(tier, status.achieved.size)
+
     /** 다음 목표. 일기를 지워 다시 센 단계가 내려가도 받은 단계 다음 */
     val goal: Int
-        get() = if (badge.tiered) badge.tiers.getOrElse(maxOf(tier, status.achieved.size)) { badge.tiers.last() } else status.goal
+        get() = if (badge.tiered) badge.tiers.getOrElse(reachedTier) { badge.tiers.last() } else status.goal
+
+    val remaining: Int get() = (goal - status.progress).coerceAtLeast(0)
 
     fun artNumber(today: LocalDate): Int = badge.artNumber(tier, achieved.firstOrNull(), today)
 }
 
-/** 모음 화면 전체 */
-data class BadgeBook(val badges: List<BadgeView>) {
+/** 모음 화면 전체. [hasNews]는 새 배지를 받고 아직 모음을 열지 않음 */
+data class BadgeBook(val badges: List<BadgeView>, val hasNews: Boolean = false) {
     val earnedCount: Int get() = badges.count { it.earned }
     val freshCount: Int get() = badges.count { it.fresh }
-    val hasFresh: Boolean get() = badges.any { it.fresh }
+
+    /** 같은 수만큼 남았으면 방금 한 일과 가까운 조건부터. 카드 그림은 앞 세 개, 홈은 늘어난 후보만 사용 */
+    val nearby: List<BadgeView>
+        get() = hintOrder.mapNotNull { badge ->
+            badges.firstOrNull { it.badge == badge }
+        }.filter { view ->
+            view.reachedTier < view.badge.tiers.size && view.remaining in 1..2
+        }.sortedBy { it.remaining }
 
     /** 가장 최근에 받은 배지. 같은 날이면 아직 안 본 것 먼저 */
     val latest: BadgeView?
@@ -33,6 +44,8 @@ data class BadgeBook(val badges: List<BadgeView>) {
 
     operator fun get(badge: Badge): BadgeView = badges.first { it.badge == badge }
 }
+
+private val hintOrder = listOf(Badge.PHOTO_ENTRIES, Badge.FAVORITES, Badge.PLACES, Badge.ENTRY_COUNT)
 
 /** 이번에 새로 받은 배지(단계가 오른 것 포함) */
 data class NewBadge(val badge: Badge, val tier: Int, val day: LocalDate, val flipped: Boolean = false) {

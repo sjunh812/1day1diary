@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -28,6 +29,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryDialogFrame
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
+import org.sjhstudio.diary.core.designsystem.component.PhraseTitle
 import org.sjhstudio.diary.core.designsystem.theme.DiaryBadgeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -49,7 +51,7 @@ import org.sjhstudio.diary.feature.badge.resources.badge_receive_one_go
 
 /**
  * 저장 뒤 배지 받는 카드(`docs/design.md` 배지 받는 카드)
- * 그림과 배지 보기 버튼은 같은 화면을 연다. 공유는 배지 상세에서 한다.
+ * 그림과 배지 보기 버튼은 같은 화면으로 이동. 공유는 배지 상세에서
  */
 @Composable
 fun BadgeReceiveCard(badges: List<NewBadge>, onOpen: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
@@ -71,9 +73,9 @@ internal fun BadgeReceiveContent(badges: List<NewBadge>, onOpen: () -> Unit, onC
         val title =
             single?.let { stringResource(Res.string.badge_receive_one, badgeName(it.badge)) }
                 ?: stringResource(Res.string.badge_receive_many, badges.size)
-        PhraseText(
+        PhraseTitle(
             title,
-            modifier = Modifier.padding(top = DiarySpacing.x6).semantics { heading() },
+            modifier = Modifier.padding(top = DiarySpacing.x3).semantics { heading() },
             style = type.title1.copy(color = colors.textPrimary, textAlign = TextAlign.Center)
         )
         PhraseText(
@@ -91,7 +93,10 @@ internal fun BadgeReceiveContent(badges: List<NewBadge>, onOpen: () -> Unit, onC
     }
 }
 
-/** 하나는 128, 둘·셋은 96을 72 간격으로 겹침. 넷부터 셋과 "+N" */
+/**
+ * 하나는 128, 둘·셋은 96을 72 간격으로 겹침. 넷부터 셋과 "+N"
+ * 이름과 가는 곳이 아래 제목과 버튼에 있어 화면 읽기에서는 뺌
+ */
 @Composable
 private fun Art(badges: List<NewBadge>, onOpen: () -> Unit) {
     val shown = badges.take(SHOWN)
@@ -100,16 +105,16 @@ private fun Art(badges: List<NewBadge>, onOpen: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .height(DiaryBadgeSize.receiveWindow)
-            .background(DiaryTheme.colors.celebrationArt, DiaryShapes.r20)
-            .clickable(interactionSource = interaction, indication = null, onClick = onOpen),
+            .height(DiaryBadgeSize.receiveOne)
+            .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
+            .semantics { hideFromAccessibility() },
         contentAlignment = Alignment.Center
     ) {
         Box {
             shown.forEachIndexed { index, new ->
                 Image(
                     rememberBadgePainter(new.badge, new.tier, BadgeFace.LARGE, new.artNumber, size),
-                    contentDescription = badgeName(new.badge),
+                    contentDescription = null,
                     modifier =
                         Modifier
                             .padding(start = DiaryBadgeSize.receiveManyStep * index)

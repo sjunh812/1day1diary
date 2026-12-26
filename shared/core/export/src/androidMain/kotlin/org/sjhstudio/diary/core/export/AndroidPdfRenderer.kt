@@ -48,7 +48,7 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
 
     private val titlePaint = paint(bold, M.TITLE_SIZE, M.INK)
     private val headingBounds = Rect()
-    private val headingPaint = paint(semiBold, M.HEADING_SIZE, decorated?.accent ?: M.INK).apply { isFakeBoldText = chosen != null }
+    private val headingPaint = paint(semiBold, M.HEADING_SIZE, decorated?.dateColor ?: M.INK).apply { isFakeBoldText = chosen != null }
     private val headerPaint = paint(regular, M.HEADER_SIZE, M.INK_SECONDARY)
     private val detailsPaint = paint(regular, M.DETAILS_SIZE, M.INK_SECONDARY)
     private val bodyPaint = paint(regular, M.BODY_SIZE, M.INK)
@@ -104,7 +104,7 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
 
     private fun drawFace(face: Bitmap, heading: StaticLayout, date: String) {
         val target = canvas
-        // 글꼴마다 기준선 위아래 여백이 달라 첫 줄의 글자가 차지하는 높이로 맞춘다.
+        // 글꼴마다 기준선 위아래 여백이 달라 첫 줄의 글자가 차지하는 높이로 맞춤
         headingPaint.getTextBounds(date, 0, heading.getLineEnd(0), headingBounds)
         val center = y + heading.getLineBaseline(0) + headingBounds.exactCenterY()
         val top = center - M.FACE / 2
@@ -201,7 +201,7 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
             val end = layout.getLineBottom(last).toFloat()
             canvas.save()
             canvas.translate(left, y - top)
-            // 쪽이 갈리는 곳만 잘라야 줄 아래로 내려오는 손글씨 획이 남는다.
+            // 쪽이 갈리는 곳만 잘라야 줄 아래로 내려오는 손글씨 획이 남음
             if (line > 0 || last < layout.lineCount - 1) {
                 val clipTop = if (line == 0) -y else top
                 val clipEnd = if (last == layout.lineCount - 1) top + height - y else end

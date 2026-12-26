@@ -20,32 +20,41 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTypeface
+import org.sjhstudio.diary.core.designsystem.theme.centeredTo
 import org.sjhstudio.diary.core.designsystem.theme.pretendardFamily
 
 /**
@@ -102,7 +111,6 @@ fun DiaryPageSheet(modifier: Modifier = Modifier, paper: Color = Color.White, co
             .size(PAGE_WIDTH, PAGE_HEIGHT)
             .shadow(SHADOW, PAGE_SHAPE, ambientColor = SHADOW_COLOR, spotColor = SHADOW_COLOR)
             .background(paper, PAGE_SHAPE)
-            // 실제 일기는 길어 종이 밖으로 넘칠 수 있음
             .clip(PAGE_SHAPE)
     ) {
         CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1f)) { content() }
@@ -119,50 +127,71 @@ fun DiaryBookStack(cover: @Composable () -> Unit, page: @Composable () -> Unit, 
     Box(modifier.size(BOOK_WIDTH, PAGE_HEIGHT + STACK_Y).clearAndSetSemantics {}) {
         // 겹친 쪽 몫의 높이가 아래에만 남지 않게 세로 가운데
         // 표지 그림이 종이를 덮어 흰 바탕을 깔면 기울인 가장자리에 흰 테가 비침
-        DiaryPageSheet(Modifier.align(Alignment.CenterStart).tilted(COVER_TILT), paper = Color.Transparent, content = cover)
-        DiaryPageSheet(Modifier.align(Alignment.CenterEnd).tilted(PAGE_TILT), content = page)
+        TiltedSheet(COVER_TILT, Modifier.align(Alignment.CenterStart), paper = Color.Transparent, content = cover)
+        TiltedSheet(PAGE_TILT, Modifier.align(Alignment.CenterEnd), content = page)
     }
 }
 
 /**
  * 종이를 똑바로 그린 그림을 통째로 기울임
  * 기울인 채 자르면 가장자리가 계단마다 물결쳐, 그림자까지 담을 투명 여백을 두고 그림째 돌림
- * 차지하는 자리는 종이 크기 그대로
+ * 작은 글자와 얼굴이 번지지 않게 [TILT_DETAIL]배로 그린 뒤 줄이며 돌림
  */
-private fun Modifier.tilted(degrees: Float): Modifier = this
-    .layout { measurable, constraints ->
-        val margin = TILT_MARGIN.roundToPx()
-        val placeable = measurable.measure(constraints.offset(margin * 2, margin * 2))
-        layout(placeable.width - margin * 2, placeable.height - margin * 2) { placeable.place(-margin, -margin) }
+@Composable
+private fun TiltedSheet(degrees: Float, modifier: Modifier = Modifier, paper: Color = Color.White, content: @Composable () -> Unit) {
+    val screen = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(screen.density * TILT_DETAIL, screen.fontScale)) {
+        DiaryPageSheet(modifier.tilted(degrees), paper, content)
     }
-    .graphicsLayer {
-        rotationZ = degrees
-        compositingStrategy = CompositingStrategy.Offscreen
+}
+
+/** 차지하는 자리는 화면에 보이는 종이 크기 */
+private fun Modifier.tilted(degrees: Float): Modifier = this
+    .layout { measurable, _ ->
+        val sheet = measurable.measure(Constraints())
+        val margin = TILT_MARGIN.roundToPx()
+        val width = (sheet.width - margin * 2) / TILT_DETAIL
+        val height = (sheet.height - margin * 2) / TILT_DETAIL
+        layout(width, height) {
+            sheet.placeWithLayer((width - sheet.width) / 2, (height - sheet.height) / 2) {
+                rotationZ = degrees
+                scaleX = 1f / TILT_DETAIL
+                scaleY = 1f / TILT_DETAIL
+                compositingStrategy = CompositingStrategy.Offscreen
+            }
+        }
     }
     .padding(TILT_MARGIN)
 
+/** 꾸민 쪽의 날짜 색. 종이라 다크에서도 라이트 값이고, 옅은 테마 색도 글자로 읽히는 톤. PDF 파일도 같은 색 */
+@Composable
+fun diaryPageDateColor(): Color = DiaryTheme.brand.light.accentText
+
 /**
- * 꾸민 PDF 첫 쪽. 머리말, 기분 얼굴과 테마 색 날짜, 쓴 서식, 쪽 번호
+ * 꾸민 PDF 첫 쪽. 머리말, 기분 얼굴과 테마 색 날짜([diaryPageDateColor]), 쓴 서식, 쪽 번호
  * [face]는 [DiaryPageSample.entries] 차례의 기분 얼굴
  */
 @Composable
 fun DiaryDecoratedPage(
     sample: DiaryPageSample,
     header: String,
-    accent: Color,
-    family: FontFamily,
+    typeface: DiaryTypeface,
     modifier: Modifier = Modifier,
     face: @Composable (index: Int, size: Dp) -> Unit
 ) {
+    val family = typeface.family
+    // 글자가 얼굴 가운데에 오게
+    val heading = style(family, DECORATED_HEADING_SIZE, DECORATED_HEADING_LINE, FontWeight.SemiBold, diaryPageDateColor())
+        .centeredTo(typeface.metrics)
     Box(modifier.size(PAGE_WIDTH, PAGE_HEIGHT)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = SIDE).padding(top = HEADER_TOP)) {
+        Column(Modifier.padding(horizontal = SIDE).padding(top = HEADER_TOP, bottom = BODY_BOTTOM)) {
             BasicText(header, style = style(family, DETAILS_SIZE, DETAILS_LINE, FontWeight.Normal, INK_SECONDARY), maxLines = 1)
-            Spacer(Modifier.height(GAP_4))
+            Spacer(Modifier.height(AFTER_HEADER))
             Box(Modifier.fillMaxWidth().height(RULE).background(INK_RULE))
             Spacer(Modifier.height(AFTER_RULE))
             sample.entries.forEachIndexed { index, entry ->
                 if (index > 0) Spacer(Modifier.height(ENTRY_GAP))
-                Entry(entry, family, accent) { face(index, FACE) }
+                Entry(entry, family, heading) { PageFace { face(index, FACE_DRAWN) } }
             }
         }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -173,6 +202,13 @@ fun DiaryDecoratedPage(
             )
         }
     }
+}
+
+/** 얼굴 선은 작은 얼굴일수록 상대적으로 두꺼움. 눈과 입이 붙지 않게 [FACE_DRAWN]으로 그려 통째로 줄임 */
+@Composable
+private fun PageFace(face: @Composable () -> Unit) {
+    val page = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(page.density * (FACE / FACE_DRAWN), page.fontScale), content = face)
 }
 
 /** 기본 PDF 첫 쪽 */
@@ -187,7 +223,7 @@ fun DiaryBasicPage(sample: DiaryPageSample, footer: String, icon: Painter?, modi
 
 @Composable
 private fun BasicPageBody(sample: DiaryPageSample, family: FontFamily) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = SIDE).padding(top = SIDE)) {
+    Column(Modifier.padding(horizontal = SIDE).padding(top = SIDE, bottom = BODY_BOTTOM)) {
         BasicText(sample.title, style = style(family, TITLE_SIZE, TITLE_LINE, FontWeight.Bold, INK), maxLines = 1)
         Spacer(Modifier.height(GAP_1))
         BasicText(sample.subtitle, style = style(family, DETAILS_SIZE, DETAILS_LINE, FontWeight.Normal, INK_SECONDARY), maxLines = 1)
@@ -196,7 +232,7 @@ private fun BasicPageBody(sample: DiaryPageSample, family: FontFamily) {
         Spacer(Modifier.height(AFTER_RULE))
         sample.entries.forEachIndexed { index, entry ->
             if (index > 0) Spacer(Modifier.height(ENTRY_GAP))
-            Entry(entry, family)
+            Entry(entry, family, style(family, HEADING_SIZE, HEADING_LINE, FontWeight.SemiBold, INK))
         }
     }
 }
@@ -204,36 +240,44 @@ private fun BasicPageBody(sample: DiaryPageSample, family: FontFamily) {
 /** 텍스트 파일 첫 쪽. .txt에는 굵기·크기·색이 없어 한 가지 글자 */
 @Composable
 fun DiaryTextPage(text: String, modifier: Modifier = Modifier) {
-    BasicText(
-        text,
-        modifier.padding(SIDE),
-        style = style(pretendardFamily(), PLAIN_SIZE, PLAIN_LINE, FontWeight.Normal, INK_BODY),
-        overflow = TextOverflow.Clip
+    WholeLinesText(
+        AnnotatedString(text),
+        style(pretendardFamily(), PLAIN_SIZE, PLAIN_LINE, FontWeight.Normal, INK_BODY),
+        modifier.padding(SIDE)
     )
 }
 
+/** 날짜와 본문 첫 두 줄이 함께 들어가지 않으면 통째로 다음 쪽. 실제 파일과 같음(`PdfMetrics.KEEP_WITH_HEADING`) */
 @Composable
-private fun Entry(entry: DiaryPageSampleEntry, family: FontFamily, accent: Color = INK, face: (@Composable () -> Unit)? = null) = Column {
-    entry.heading?.let {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FACE_GAP)) {
-            face?.invoke()
-            BasicText(it, style = style(family, HEADING_SIZE, HEADING_LINE, FontWeight.SemiBold, accent), maxLines = 1)
-        }
-        Spacer(Modifier.height(GAP_1))
-    }
-    entry.details?.let {
-        BasicText(it, style = style(family, DETAILS_SIZE, DETAILS_LINE, FontWeight.Normal, INK_SECONDARY), maxLines = 1)
-        Spacer(Modifier.height(AFTER_DETAILS))
-    }
+private fun Entry(entry: DiaryPageSampleEntry, family: FontFamily, heading: TextStyle, face: (@Composable () -> Unit)? = null) = Column {
     val body = style(family, BODY_SIZE, BODY_LINE, FontWeight.Normal, INK_BODY)
+    val measurer = rememberTextMeasurer()
+    val opening = entry.blocks.firstOrNull()?.opening()
+    val openingHeight = { width: Int ->
+        opening?.let { measurer.measure(it, body, maxLines = KEEP_WITH_HEADING, constraints = Constraints(maxWidth = width)) }?.size?.height
+            ?: 0
+    }
+    Column(Modifier.wholeOrNextPage(openingHeight)) {
+        entry.heading?.let {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FACE_GAP)) {
+                face?.invoke()
+                BasicText(it, style = heading, maxLines = 1)
+            }
+            Spacer(Modifier.height(GAP_1))
+        }
+        entry.details?.let {
+            BasicText(it, style = style(family, DETAILS_SIZE, DETAILS_LINE, FontWeight.Normal, INK_SECONDARY), maxLines = 1)
+            Spacer(Modifier.height(AFTER_DETAILS))
+        }
+    }
     entry.blocks.forEachIndexed { index, block ->
         if (index > 0) Spacer(Modifier.height(if (entry.blocks[index - 1] is DiaryPageBlock.Lines) AFTER_LIST else BLOCK_GAP))
         when (block) {
-            is DiaryPageBlock.Paragraph -> BasicText(block.text, style = body)
+            is DiaryPageBlock.Paragraph -> WholeLinesText(block.text, body)
 
-            is DiaryPageBlock.Lines -> block.lines.forEach { BasicText(it, style = body, maxLines = 1) }
+            is DiaryPageBlock.Lines -> block.lines.forEach { BasicText(it, Modifier.wholeOrNextPage(), style = body, maxLines = 1) }
 
-            is DiaryPageBlock.Photos -> Row(horizontalArrangement = Arrangement.spacedBy(PHOTO_GAP)) {
+            is DiaryPageBlock.Photos -> Row(Modifier.wholeOrNextPage(), horizontalArrangement = Arrangement.spacedBy(PHOTO_GAP)) {
                 if (block.photos.isEmpty()) {
                     repeat(2) { SamplePhoto(block.tall) }
                 } else {
@@ -242,6 +286,42 @@ private fun Entry(entry: DiaryPageSampleEntry, family: FontFamily, accent: Color
             }
         }
     }
+}
+
+/** 날짜와 함께 둘 첫 글. 사진부터 시작하면 없음 */
+private fun DiaryPageBlock.opening(): AnnotatedString? = when (this) {
+    is DiaryPageBlock.Paragraph -> text
+    is DiaryPageBlock.Lines -> AnnotatedString(lines.joinToString("\n"))
+    is DiaryPageBlock.Photos -> null
+}
+
+/**
+ * 쪽 끝에 걸린 줄은 반만 보이지 않게 뺌
+ * 다 들어가면 자르지 않음. 마지막 줄 아래로 내려오는 손글씨 획이 남음
+ */
+@Composable
+private fun WholeLinesText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) {
+    var lines by remember { mutableStateOf<TextLayoutResult?>(null) }
+    BasicText(
+        text,
+        modifier.drawWithContent {
+            val end = lines?.run { (0 until lineCount).firstOrNull { getLineBottom(it) > size.height }?.let(::getLineTop) }
+            if (end == null) drawContent() else clipRect(bottom = end) { this@drawWithContent.drawContent() }
+        },
+        style = style,
+        onTextLayout = { lines = it }
+    )
+}
+
+/**
+ * [next]까지 남은 자리에 들어가지 않으면 그리지 않음. 실제 파일은 다음 쪽으로 넘김
+ * 뒤에 오는 작은 것이 앞질러 들어가지 않게 남은 자리를 모두 차지함
+ * [next]는 떨어지면 안 되는 뒤 내용의 높이. 놓을 폭을 받음
+ */
+private fun Modifier.wholeOrNextPage(next: (width: Int) -> Int = { 0 }): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(maxHeight = Constraints.Infinity))
+    val fits = placeable.height + next(constraints.maxWidth) <= constraints.maxHeight
+    layout(placeable.width, if (fits) placeable.height else constraints.maxHeight) { if (fits) placeable.place(0, 0) }
 }
 
 @Composable
@@ -290,13 +370,20 @@ private val PAGE_SHAPE = RoundedCornerShape(2.dp)
 private val BOOK_WIDTH = 228.dp
 private const val COVER_TILT = -2f
 private const val PAGE_TILT = 3f
-private val HEADER_TOP = 9.dp
-private val FACE = 6.dp
-private val FACE_GAP = 2.dp
+private val HEADER_TOP = 12.dp
+private val AFTER_HEADER = 3.dp
+private val FACE = 8.dp
+
+/** 앱에서 쓰는 가장 작은 얼굴. 이 크기까지는 표정이 구별됨 */
+private val FACE_DRAWN = 18.dp
+private val FACE_GAP = 3.dp
 private val SHADOW = 4.dp
 
 // 그림자 번짐까지 담는 투명 여백
 private val TILT_MARGIN = SHADOW * 2
+
+/** 기울일 그림을 화면보다 크게 그리는 배수. 더 키우면 줄일 때 가는 획이 빠짐 */
+private const val TILT_DETAIL = 2
 private val SHADOW_COLOR = Color(0x1A1A1A26)
 private val STACK_X = 12.dp
 private val STACK_Y = 6.dp
@@ -315,14 +402,22 @@ private val PHOTO_TALL = 33.dp
 private val PHOTO_GAP = 3.dp
 private val PHOTO_SHAPE = RoundedCornerShape(2.dp)
 private val FOOTER_BOTTOM = 10.5.dp
+
+/** 본문이 끝나는 자리. 꼬리 글자 위로 조금 띄움 */
+private val BODY_BOTTOM = 19.dp
 private val FOOTER_ICON = 3.6.dp
 private val FOOTER_ICON_GAP = 1.2.dp
 private val ICON_SHAPE = RoundedCornerShape(0.8.dp)
+
+/** 날짜와 함께 둘 본문 줄 수 */
+private const val KEEP_WITH_HEADING = 2
 
 private const val TITLE_SIZE = 6f
 private const val TITLE_LINE = 8f
 private const val HEADING_SIZE = 4.2f
 private const val HEADING_LINE = 6f
+private const val DECORATED_HEADING_SIZE = 5f
+private const val DECORATED_HEADING_LINE = 8f
 private const val DETAILS_SIZE = 3.2f
 private const val DETAILS_LINE = 4.5f
 private const val BODY_SIZE = 3.6f

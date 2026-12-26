@@ -72,7 +72,7 @@ fun TextSizeSettingsScreen(
                 preview = { index ->
                     PreviewBox(dates.dayWithWeekday(sampleDate), Modifier.padding(top = DiarySpacing.x4)) {
                         Box {
-                            // 가장 큰 글자가 들어갈 자리를 미리 잡아 드래그 중에도 막대가 제자리에 머문다.
+                            // 가장 큰 글자가 들어갈 자리를 미리 잡아 드래그 중에도 막대가 제자리에 있게
                             PhraseText(
                                 sample,
                                 modifier = Modifier.clearAndSetSemantics {}.alpha(0f),

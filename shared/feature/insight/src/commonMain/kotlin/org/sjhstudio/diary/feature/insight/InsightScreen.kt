@@ -94,7 +94,6 @@ import org.sjhstudio.diary.core.designsystem.component.diaryLargeTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diaryTabTitle
 import org.sjhstudio.diary.core.designsystem.component.diaryTouchOutset
-import org.sjhstudio.diary.core.designsystem.component.fixedLabelStyle
 import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.component.titleCollapse
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
@@ -107,6 +106,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+import org.sjhstudio.diary.core.designsystem.theme.limitFontScale
 import org.sjhstudio.diary.core.model.ContextTip
 import org.sjhstudio.diary.core.model.DateRange
 import org.sjhstudio.diary.core.model.DayMood
@@ -124,6 +124,7 @@ import org.sjhstudio.diary.core.ui.moodColor
 import org.sjhstudio.diary.core.ui.moodName
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
+import org.sjhstudio.diary.core.ui.rememberToday
 import org.sjhstudio.diary.feature.insight.resources.Res
 import org.sjhstudio.diary.feature.insight.resources.insight_adv_share
 import org.sjhstudio.diary.feature.insight.resources.insight_adv_title
@@ -178,7 +179,7 @@ fun InsightRoute(
     val advancedOpen by viewModel.advancedOpen.collectAsStateWithLifecycle()
     val today by viewModel.todayState.collectAsStateWithLifecycle()
     val first by viewModel.first.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(viewModel) {
+    LifecycleResumeEffect(viewModel, rememberToday()) {
         viewModel.refreshToday()
         onPauseOrDispose {}
     }
@@ -256,7 +257,7 @@ internal fun InsightScreen(
                 title = stringResource(Res.string.insight_title),
                 collapsed = { titleCollapse(scroll.value, titleHeight) },
                 contentMaxWidth = DiaryWriteSize.bodyMax,
-                leading = badgeChip,
+                leading = badgeChip?.let { chip -> { chip() } },
                 actions = {
                     DiaryGlassTextButton(
                         stringResource(Res.string.insight_adv_title),
@@ -501,14 +502,14 @@ private fun Content(
 ) {
     Column(modifier) {
         val colors = DiaryTheme.colors
+        // 아래 기분 막대와 같은 순서
+        val top = Mood.ordered.filter { it in counts.top }
         Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
             // 가장 많았던 기분 이름 앞에 글자 크기만 한 얼굴을 붙여 문장 안에서 먼저 읽히게
             // 굵기나 색으로 나누면 굵기가 하나뿐인 글꼴에서 강조가 사라지거나 문장이 흐려짐
             val title = DiaryTheme.typography.title2
             // 두 줄이면 줄 길이를 고르게(Android)
             // iOS는 이 설정이 없고 일본어는 아무 글자에서나 끊겨 마지막 줄에 "す"만 남아, 일본어 문구에 끊을 자리를 넣음
-            // 아래 기분 막대와 같은 순서
-            val top = Mood.ordered.filter { it in counts.top }
             BasicText(
                 summary(period, top, today),
                 style = title.copy(color = colors.textPrimary, lineBreak = CenteredLineBreak),
@@ -517,10 +518,16 @@ private fun Content(
             BasicText(countLine(counts), style = DiaryTheme.typography.caption.copy(color = colors.textSecondary))
         }
         Spacer(Modifier.height(InsightSectionGap))
-        // 기분을 누를 수 있다는 걸 처음 한 번 알림
+        // 기분을 누를 수 있다는 걸 처음 한 번 알림. 누를 기분이 없는 기간에는 띄우지 않음
         // 주별 기분 칸과 자주 고른 기분 줄이 모두 눌려, 처음 만나는 주별 기분 위에 두고 두 곳에 맞는 문구로
         // 안내가 닫히면 자리가 남지 않게 아래 여백은 안내에 붙임
-        ContextTipBar(ContextTip.INSIGHT_OPEN, stringResource(Res.string.tip_insight_open), Modifier.padding(bottom = InsightSectionGap))
+        if (top.isNotEmpty()) {
+            ContextTipBar(
+                ContextTip.INSIGHT_OPEN,
+                stringResource(Res.string.tip_insight_open),
+                Modifier.padding(bottom = InsightSectionGap)
+            )
+        }
         MoodFlow(period, days, rememberDiaryDateFormat(), onPeriod)
         Spacer(Modifier.height(InsightSectionGap - FlowCellPadding))
         if (period is StatsPeriod.Year) {
@@ -675,7 +682,7 @@ private fun MoodFlow(period: StatsPeriod, days: List<DayMood>, dates: DiaryDateF
         Spacer(Modifier.height(DiarySpacing.x3))
         // 줄 사이를 얼굴·이름 사이보다 넓혀 이름이 어느 얼굴 것인지 헷갈리지 않게
         Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)) {
-            val labelStyle = DiaryTheme.typography.micro.copy(color = colors.textSecondary).fixedLabelStyle()
+            val labelStyle = DiaryTheme.typography.micro.copy(color = colors.textSecondary).limitFontScale()
             val buckets = remember(period, days) { moodBuckets(period, days) }
             val columns = if (period is StatsPeriod.Year || period == StatsPeriod.All) WIDE_COLUMNS else buckets.size
             for (row in buckets.chunked(columns)) {
@@ -766,7 +773,8 @@ private fun YearMap(year: Int, pixels: Map<LocalDate, Mood?>, today: LocalDate) 
                     val month = YearMonth(year, number)
                     Canvas(Modifier.weight(1f).height(cell)) {
                         val gap = DiaryInsightSize.mapGap.toPx()
-                        val side = size.height
+                        // 줄 높이는 화소로 반올림돼 31칸을 더하면 오른쪽 여백을 넘음. 폭에서 나눔
+                        val side = (size.width - gap * (DAYS_MAX - 1)) / DAYS_MAX
                         val radius = CornerRadius(DiaryInsightSize.mapRadius.toPx())
                         for (day in 1..month.numberOfDays) {
                             val date = month.onDay(day)

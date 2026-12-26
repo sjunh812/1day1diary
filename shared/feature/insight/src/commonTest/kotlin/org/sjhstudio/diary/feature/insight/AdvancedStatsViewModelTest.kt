@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.feature.insight
 
+import androidx.lifecycle.SavedStateHandle
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -68,7 +69,7 @@ class AdvancedStatsViewModelTest {
     @Test
     fun starts_with_everything_because_gaps_need_many_entries() = runTest {
         val stats = Stats()
-        val viewModel = AdvancedStatsViewModel(stats) { today }
+        val viewModel = AdvancedStatsViewModel(stats, SavedStateHandle()) { today }
         backgroundScope.launch { viewModel.state.collect {} }
 
         viewModel.state.first { it?.data != null }
@@ -86,7 +87,7 @@ class AdvancedStatsViewModelTest {
                 override fun advanced(period: AdvancedPeriod, today: LocalDate): Flow<AdvancedStats> =
                     if (period == AdvancedPeriod.ALL) flowOf(advancedStats(emptyList())) else slow
             }
-        val viewModel = AdvancedStatsViewModel(stats) { today }
+        val viewModel = AdvancedStatsViewModel(stats, SavedStateHandle()) { today }
         backgroundScope.launch { viewModel.state.collect {} }
         testScheduler.advanceUntilIdle()
         assertNotNull(viewModel.shown().data)
@@ -106,7 +107,7 @@ class AdvancedStatsViewModelTest {
                 override fun advanced(period: AdvancedPeriod, today: LocalDate): Flow<AdvancedStats> =
                     if (fail) flow { throw IllegalStateException("읽지 못함") } else flowOf(advancedStats(emptyList()))
             }
-        val viewModel = AdvancedStatsViewModel(stats) { today }
+        val viewModel = AdvancedStatsViewModel(stats, SavedStateHandle()) { today }
         backgroundScope.launch { viewModel.state.collect {} }
         testScheduler.advanceUntilIdle()
         assertTrue(viewModel.shown().failed)
@@ -120,7 +121,7 @@ class AdvancedStatsViewModelTest {
 
     @Test
     fun tapping_the_same_period_keeps_the_numbers() = runTest {
-        val viewModel = AdvancedStatsViewModel(Stats()) { today }
+        val viewModel = AdvancedStatsViewModel(Stats(), SavedStateHandle()) { today }
         backgroundScope.launch { viewModel.state.collect {} }
         testScheduler.advanceUntilIdle()
         val first = assertNotNull(viewModel.shown().data)
@@ -143,7 +144,7 @@ class AdvancedStatsViewModelTest {
                     return flowOf(advancedStats(emptyList()))
                 }
             }
-        val viewModel = AdvancedStatsViewModel(stats) { date }
+        val viewModel = AdvancedStatsViewModel(stats, SavedStateHandle()) { date }
         backgroundScope.launch { viewModel.state.collect {} }
         testScheduler.advanceUntilIdle()
 
@@ -155,9 +156,19 @@ class AdvancedStatsViewModelTest {
     }
 
     @Test
+    fun the_picked_period_survives_the_app_being_killed() = runTest {
+        val saved = SavedStateHandle()
+        AdvancedStatsViewModel(Stats(), saved) { today }.select(AdvancedPeriod.THIS_YEAR)
+
+        val again = AdvancedStatsViewModel(Stats(), saved) { today }
+
+        assertEquals(AdvancedPeriod.THIS_YEAR.range(today), again.range())
+    }
+
+    @Test
     fun picking_a_period_recalculates_and_narrows_the_mood_list() = runTest {
         val stats = Stats()
-        val viewModel = AdvancedStatsViewModel(stats) { today }
+        val viewModel = AdvancedStatsViewModel(stats, SavedStateHandle()) { today }
         backgroundScope.launch { viewModel.state.collect {} }
 
         viewModel.select(AdvancedPeriod.THIS_YEAR)
@@ -175,7 +186,7 @@ class AdvancedStatsViewModelTest {
             object : StatsRepository by Stats() {
                 override fun recentMood(today: LocalDate): Flow<RecentMood?> = flowOf(recent)
             }
-        val viewModel = AdvancedStatsViewModel(stats) { today }
+        val viewModel = AdvancedStatsViewModel(stats, SavedStateHandle()) { today }
         backgroundScope.launch { viewModel.state.collect {} }
         testScheduler.advanceUntilIdle()
         assertEquals(recent, viewModel.shown().recent)
@@ -196,7 +207,7 @@ class AdvancedStatsViewModelTest {
             object : StatsRepository by Stats() {
                 override fun recentMood(today: LocalDate): Flow<RecentMood?> = slow
             }
-        val viewModel = AdvancedStatsViewModel(stats) { today }
+        val viewModel = AdvancedStatsViewModel(stats, SavedStateHandle()) { today }
         backgroundScope.launch { viewModel.state.collect {} }
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.state.value)
@@ -215,7 +226,7 @@ class AdvancedStatsViewModelTest {
                 override fun recentMood(today: LocalDate): Flow<RecentMood?> =
                     if (fail) flow { throw IllegalStateException("읽지 못함") } else flowOf(null)
             }
-        val viewModel = AdvancedStatsViewModel(stats) { today }
+        val viewModel = AdvancedStatsViewModel(stats, SavedStateHandle()) { today }
         backgroundScope.launch { viewModel.state.collect {} }
         testScheduler.advanceUntilIdle()
         assertTrue(viewModel.shown().failed)

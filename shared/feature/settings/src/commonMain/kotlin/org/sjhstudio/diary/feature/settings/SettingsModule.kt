@@ -9,8 +9,10 @@ import org.sjhstudio.diary.core.data.AdPrivacy
 import org.sjhstudio.diary.core.data.BackupRepository
 import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.data.diary.TrashRepository
+import org.sjhstudio.diary.core.data.statusOrNull
 import org.sjhstudio.diary.core.migration.MigrationFollowUp
 import org.sjhstudio.diary.core.model.BackupConnection
+import org.sjhstudio.diary.core.ui.cachedFontFamily
 
 val settingsFeatureModule =
     module {
@@ -20,8 +22,8 @@ val settingsFeatureModule =
             MigrationReportViewModel(
                 get(),
                 TimeZone.currentSystemDefault(),
-                retryDeferred = followUp::retryDeferredNow,
-                retryingDeferred = { followUp.retryingDeferred }
+                retryDeferred = { followUp.retryDeferredNow() },
+                retries = followUp.retries
             )
         }
         viewModel {
@@ -33,8 +35,8 @@ val settingsFeatureModule =
                 showsMigrationReport = { showsMigrationReport(get()) },
                 fonts = get(),
                 notifications = get(),
-                backup = get<BackupRepository>().status
-                    .map { SettingsBackup(it.connection != BackupConnection.NotConnected, it.lastSuccessAt) }
+                backup = get<BackupRepository>().statusOrNull
+                    .map { status -> status?.let { SettingsBackup(it.connection != BackupConnection.NotConnected, it.lastSuccessAt) } }
                     .distinctUntilChanged(),
                 adPrivacyRequired = get<AdPrivacy>().choicesRequired,
                 telemetry = get(),
@@ -44,7 +46,7 @@ val settingsFeatureModule =
         viewModel { MoodThemeViewModel(get(), get(), telemetry = get()) }
         viewModel { ReminderSettingsViewModel(get(), get(), get(), get(), get(), get()) }
         viewModel { ConvenienceViewModel(get(), get(), get()) }
-        viewModel { FontSettingsViewModel(get(), get(), get()) }
+        viewModel { FontSettingsViewModel(get(), get(), get(), readFont = { cachedFontFamily(it) }) }
         viewModel { LicensesViewModel() }
         viewModel { FontReplacedNoticeViewModel(get()) }
     }

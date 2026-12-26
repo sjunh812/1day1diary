@@ -17,6 +17,12 @@ class PhotosHeldForWifiTest {
         assertFalse(BackupPrefs(photosNotBackedUp = 3, photosWaitingForWifi = true, photosOnCellular = true).photosHeldForWifi())
     }
 
+    /** 깨진 사진만 남아 기다린다고 적었던 기기 */
+    @Test
+    fun nothing_left_to_send_does_not_wait_for_wifi() {
+        assertFalse(BackupPrefs(photosNotBackedUp = 0, photosWaitingForWifi = true).photosHeldForWifi())
+    }
+
     /** 공간 부족이나 아직 받지 않은 복원 사진으로 남은 것은 Wi-Fi 기다림이 아님 */
     @Test
     fun photos_left_for_other_reasons_do_not_wait_for_wifi() {

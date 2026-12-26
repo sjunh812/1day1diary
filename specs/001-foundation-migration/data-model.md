@@ -7,7 +7,7 @@
 
 ## 파일 자리
 
-모두 앱 전용 저장소다. 캐시 폴더에는 아무것도 두지 않는다(헌법 I).
+모두 앱 전용 저장소다. 캐시 폴더에는 공유할 파일과, 찍거나 고른 사진의 사본만 잠깐 둔다(헌법 I). 사본은 하루가 지나면 앱을 열 때 지운다.
 
 | 이름 | Android | iOS | 백업(스펙 003) |
 | --- | --- | --- | --- |
@@ -18,6 +18,7 @@
 | 설정 | `files/datastore/settings.preferences_pb` | `Application Support/datastore/` | 목록 파일의 `settings`로 올림(스펙 003 `contracts/backup-format.md`) |
 | 잠금 | `files/datastore/lock.preferences_pb` | 같음 | 안 올림. Android 자동 백업에서도 뺀다 |
 | 이전 상태·결과·작업 DB | `files/migration/state.json`, `report.json`, `diary-new.db` | 없음 | 안 올림 |
+| 옮긴 일기 번호 | `files/migration/moved-entries.txt`(쓰는 동안 `moved-entries.tmp`, 2.8.0까지 `moved-numbers.txt`) | 없음 | 안 올림 |
 | 원본 사본 | `files/legacy-snapshot/` | 없음 | 안 올림 |
 
 ## DB: `diary.db` (Room 3, 버전 2)
@@ -166,7 +167,7 @@ R1 출시 때 버전 1이다. 002는 `draft`, `draft_media`를, 003은 백업 �
 | `note.db`, `note.db-wal`, `note.db-shm` | 원본의 바이트 사본(있는 것만) |
 | `pref.xml` | 원본에서 `password` 줄만 뺀 사본 |
 | `pref2.xml` | 원본 사본 |
-| `photos.json` | `[{ "path", "sha256" 또는 null, "size" }]` 레거시 경로 → 해시. 사진 자체는 `media/`에 있다 |
+| `photos.json` | `[{ "path", "sha256" 또는 null, "size", "rejectedSha256" }]` 레거시 경로 → 해시. `rejectedSha256`은 읽지 못해 빠진 사본의 해시다. 다시 찾을 때까지 그 사본을 지우지 않는다. 사진 자체는 `media/`에 있다 |
 | `snapshot.json` | 만든 시각, 원본 파일마다 크기와 SHA-256(원본이 이전 전후로 같은지 시험이 견준다) |
 
 이 폴더와 `media/`의 이전 사본은 이 스펙에서 지우지 않는다(`docs/migration.md` 원칙 1).

@@ -116,7 +116,7 @@ class IosPdfRendererTest {
 
     /** 첫 쪽(본문)을 그려 빨간 점 수를 셈 */
     private fun redPixels(path: String): Int {
-        val url = CFBridgingRetain(NSURL.fileURLWithPath(path)) as CFURLRef?
+        val url: CFURLRef? = CFBridgingRetain(NSURL.fileURLWithPath(path))?.reinterpret()
         val document = CGPDFDocumentCreateWithURL(url)
         CFBridgingRelease(url)
         val space = CGColorSpaceCreateDeviceRGB()

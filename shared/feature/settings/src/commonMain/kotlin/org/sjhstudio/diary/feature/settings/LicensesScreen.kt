@@ -37,6 +37,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.DiaryFont
+import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.ui.loadFailedRetryLabel
 import org.sjhstudio.diary.feature.settings.resources.Res
 import org.sjhstudio.diary.feature.settings.resources.licenses_group_data
@@ -65,7 +66,6 @@ fun LicensesScreen(
     failed: Boolean = false,
     onRetry: () -> Unit = {}
 ) {
-    val colors = DiaryTheme.colors
     DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.settings_licenses), onBack = onBack)
     }, modifier = modifier) { top ->
@@ -82,12 +82,12 @@ fun LicensesScreen(
                 DiarySettingsHeader(stringResource(Res.string.licenses_group_data))
                 DiarySettingsRow(
                     stringResource(Res.string.licenses_weather_source),
-                    onClick = { runCatching { uri.openUri(MET_LICENSE_URL) } },
+                    onClick = { quietly { uri.openUri(MET_LICENSE_URL) } },
                     description = stringResource(Res.string.licenses_weather_license)
                 )
             }
             item(key = "fonts") { DiarySettingsHeader(stringResource(Res.string.licenses_group_fonts), gapAbove = true) }
-            items(FONT_NOTICES, key = { "font-${it.font.id}" }) { notice ->
+            items(FONT_NOTICES, key = { "font-${it.font.id}" }, contentType = { "row" }) { notice ->
                 DiarySettingsRow(
                     stringResource(notice.font.label()),
                     onClick = { onFont(notice.font) },
@@ -105,7 +105,7 @@ fun LicensesScreen(
                 }
             } else if (!libraries.isNullOrEmpty()) {
                 item(key = "libraries") { DiarySettingsHeader(stringResource(Res.string.licenses_group_libraries), gapAbove = true) }
-                items(libraries, key = { "lib-${it.id}" }) { library ->
+                items(libraries, key = { "lib-${it.id}" }, contentType = { "row" }) { library ->
                     DiarySettingsRow(
                         library.name,
                         onClick = { onLibrary(library.id) },

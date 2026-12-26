@@ -36,9 +36,11 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import com.mohamedrejeb.richeditor.annotation.ExperimentalRichTextApi
 import com.mohamedrejeb.richeditor.model.RichTextState
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.sjhstudio.diary.core.designsystem.component.DiaryBackHandler
 import org.sjhstudio.diary.core.designsystem.component.DiaryGlassBar
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
@@ -84,10 +86,12 @@ internal enum class PaletteKind { Ink, Mark }
  * 글자색·형광펜을 누르면 줄이 그 팔레트로 바뀜
  */
 internal class WriteTools(
-    val rich: RichTextState,
+    val input: EditorInput,
     val colors: () -> EditorColors,
     val requestChecklist: (text: String, start: Int, end: Int) -> Unit
 ) {
+    val rich get() = input.state
+
     /**
      * 서식 없는 본문. 글이 바뀔 때만 다시 만듦
      * 도구 줄과 본문 칸이 함께 씀. 각자 만들면 한 글자마다 문단 트리를 여러 번 순회
@@ -138,8 +142,8 @@ internal class WriteTools(
         }
         val bold = style.fontWeight == FontWeight.Bold
         ToolButton(DiaryIcons.Bold, stringResource(Res.string.write_format_bold), tint(bold), modifier = slot, active = bold, onClick = {
-            rich.commitComposition()
-            rich.toggleSpanStyle(SpanStyle(fontWeight = FontWeight.Bold))
+            input.commitComposition()
+            rich.toggleStyle(SpanStyle(fontWeight = FontWeight.Bold))
         })
         val underline = style.textDecoration?.contains(TextDecoration.Underline) == true
         ToolButton(
@@ -149,8 +153,8 @@ internal class WriteTools(
             modifier = slot,
             active = underline,
             onClick = {
-                rich.commitComposition()
-                rich.toggleSpanStyle(SpanStyle(textDecoration = TextDecoration.Underline))
+                input.commitComposition()
+                rich.toggleStyle(SpanStyle(textDecoration = TextDecoration.Underline))
             }
         )
         // 글자색 도구는 지금 고른 색을 그대로 보임
@@ -181,7 +185,7 @@ internal class WriteTools(
             modifier = slot,
             active = rich.isUnorderedList,
             onClick = {
-                rich.commitComposition()
+                input.commitComposition()
                 rich.toggleList()
             }
         )
@@ -204,9 +208,8 @@ internal class WriteTools(
     }
 
     private fun toggleChecklist() {
-        rich.commitComposition()
-        if (rich.isUnorderedList) rich.toggleUnorderedList()
-        rich.changeChecklistLines(Checklist::toggleLines)
+        input.commitComposition()
+        rich.toggleChecklist()
     }
 
     /** 화면 모델이 허락한 체크리스트 누름을 누른 순간의 자리에 적용. 그사이 글이 바뀌었으면 넣지 않음 */
@@ -218,30 +221,32 @@ internal class WriteTools(
 
     @Composable
     private fun RowScope.Palette(kind: PaletteKind, close: () -> Unit) {
+        // 뒤로 가기는 쓰기 화면보다 팔레트를 먼저 닫음
+        DiaryBackHandler(onBack = close)
         val theme = DiaryTheme.colors
         val style = rich.currentSpanStyle
         ToolButton(DiaryIcons.ChevronLeft, stringResource(Res.string.write_palette_back), theme.textPrimary, onClick = close)
         // 고른 색이 몇 개든 한 번에 풀어 여러 색이 섞인 글도 기본으로 돌아감
-        // 고르는 동안 조합 중인 글자는 먼저 확정해 고른 색이 되돌아가지 않게 함
-        fun clearInk() {
-            rich.commitComposition()
-            colors().ink.values.forEach { rich.removeSpanStyle(SpanStyle(color = it)) }
+        fun pickInk(color: Color?) {
+            input.commitComposition()
+            rich.restyle(colors().ink.values.map { SpanStyle(color = it) }, color?.let { SpanStyle(color = it) })
         }
-        fun clearMark() {
-            rich.commitComposition()
-            colors().mark.values.forEach { rich.removeSpanStyle(SpanStyle(background = it)) }
+        fun pickMark(color: Color?) {
+            input.commitComposition()
+            rich.restyle(colors().mark.values.map { SpanStyle(background = it) }, color?.let { SpanStyle(background = it) })
         }
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             when (kind) {
                 PaletteKind.Ink -> {
-                    Swatch(stringResource(Res.string.write_ink_default), selected = style.color.isUnspecified, onClick = ::clearInk) {
+                    Swatch(stringResource(Res.string.write_ink_default), selected = style.color.isUnspecified, onClick = {
+                        pickInk(null)
+                    }) {
                         ColorChip(theme.textPrimary, DiaryShapes.full)
                     }
                     for (ink in InkColor.entries) {
                         val color = colors().ink.getValue(ink)
                         Swatch(stringResource(ink.label()), selected = style.color == color, onClick = {
-                            clearInk()
-                            rich.addSpanStyle(SpanStyle(color = color))
+                            pickInk(color)
                         }) { ColorChip(color, DiaryShapes.full) }
                     }
                 }
@@ -251,7 +256,7 @@ internal class WriteTools(
                         stringResource(Res.string.write_mark_none),
                         selected = style.background.isUnspecified,
                         ring = DiaryShapes.r12,
-                        onClick = ::clearMark
+                        onClick = { pickMark(null) }
                     ) {
                         Box(
                             Modifier.size(DiaryWriteSize.swatch).border(DiarySpacing.hairline, theme.lineStrong, DiaryShapes.r8),
@@ -263,8 +268,7 @@ internal class WriteTools(
                     for (mark in MarkColor.entries) {
                         val color = colors().mark.getValue(mark)
                         Swatch(stringResource(mark.label()), selected = style.background == color, ring = DiaryShapes.r12, onClick = {
-                            clearMark()
-                            rich.addSpanStyle(SpanStyle(background = color))
+                            pickMark(color)
                         }) { ColorChip(color, DiaryShapes.r8) }
                     }
                 }
@@ -273,25 +277,31 @@ internal class WriteTools(
     }
 }
 
-/**
- * 고른 줄의 체크리스트 표시를 [change]대로 넣거나 뺌. 바꾼 줄이 있으면 참
- * 편집기는 끼워 넣을 때 고른 범위를 풀어서, 표시를 넣고 뺀 만큼 옮겨 다시 고름
- */
+/** 고른 줄의 체크리스트 표시를 [change]대로 넣거나 뺌. 바꾼 줄이 있으면 참 */
 internal fun RichTextState.changeChecklistLines(change: (text: String, start: Int, end: Int) -> List<ChecklistEdit>): Boolean {
-    val picked = selection
-    val edits = change(toText(), picked.min, picked.max)
-    if (edits.isEmpty()) return false
-    edits.forEach { applyEdit(it) }
-    selection = TextRange(ChecklistEdit.shifted(picked.start, edits), ChecklistEdit.shifted(picked.end, edits))
-    return true
+    val edits = change(toText(), selection.min, selection.max)
+    applyEdits(edits)
+    return edits.isNotEmpty()
+}
+
+/** 체크리스트 도구. 글머리 목록이면 목록을 풀고 표시를 넣음 */
+@OptIn(ExperimentalRichTextApi::class)
+internal fun RichTextState.toggleChecklist() {
+    history.group {
+        if (isUnorderedList) toggleUnorderedList()
+        changeChecklistLines(Checklist::toggleLines)
+    }
 }
 
 /**
  * 글머리 목록 도구. 고른 줄의 체크리스트 표시를 빼고 목록으로 바꾸거나 목록을 풂
  * 체크리스트를 풀었으면 목록으로 바꾸려는 것이라 앞 줄이 이미 목록이어도 풀지 않음
  */
+@OptIn(ExperimentalRichTextApi::class)
 internal fun RichTextState.toggleList() {
-    if (changeChecklistLines(Checklist::removeLines)) addUnorderedList() else toggleUnorderedList()
+    history.group {
+        if (changeChecklistLines(Checklist::removeLines)) addUnorderedList() else toggleUnorderedList()
+    }
 }
 
 internal fun InkColor.label(): StringResource = when (this) {

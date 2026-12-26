@@ -24,9 +24,9 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 /**
  * 상태 상자(`docs/design.md` 상태 상자, Figma "permission-needed")
  * 안내 상자와 같은 계열
- * 바탕 sunken · 모서리 16 · 안쪽 20 · 머리와 설명 사이 6 · 버튼은 설명과 사이 16(`docs/design.md` 상자 여백)
+ * 바탕 sunken · 모서리 16 · 안쪽 20 · 머리와 설명 사이 8 · 버튼은 설명과 사이 16(`docs/design.md` 상자 여백)
  * 머리 줄은 아이콘 16(`textSecondary`) + 사이 8 + `bodyStrong`, 아래 설명 `body`, 있으면 작은 약한 버튼
- * [note]는 설명과 성격이 다른 안내 한 줄. 목록의 다음 줄로 읽히지 않게 8 띄움
+ * [note]는 설명과 성격이 다른 안내 한 줄. 목록의 다음 줄로 읽히지 않게 머리와 같은 8 띄움
  * [progress]가 있으면 설명 아래 낮은 진행 막대(0~1). 상자 안에서는 글이 주인공
  */
 @Composable
@@ -56,8 +56,8 @@ fun DiaryStatusBox(
                 .padding(DiarySpacing.x5),
         verticalArrangement = Arrangement.spacedBy(DiarySpacing.x4)
     ) {
-        // 머리가 두 줄이 되면 4로는 설명과 붙어 보여 6
-        Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)) {
+        // 머리와 설명, 설명과 안내 줄을 같은 간격으로 둠
+        Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
             Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2), verticalAlignment = Alignment.Top) {
                 FirstLineIcon(icon, typography.bodyStrong, colors.textSecondary)
                 // 한글은 글자마다 줄이 바뀌어 마지막 줄에 "요" 한 글자만 남음
@@ -69,11 +69,9 @@ fun DiaryStatusBox(
                     style = typography.bodyStrong.copy(color = colors.textPrimary, lineBreak = LineBreak.Heading)
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
-                val style = typography.body.copy(color = colors.textSecondary)
-                PhraseText(body, style = style)
-                note?.let { PhraseText(it, style = style) }
-            }
+            val style = typography.body.copy(color = colors.textSecondary)
+            PhraseText(body, style = style)
+            note?.let { PhraseText(it, style = style) }
         }
         progress?.let { DiaryProgressBar(it, onSunken = true, size = DiaryProgressSize.Compact) }
         if (actionLabel != null && onAction != null) {

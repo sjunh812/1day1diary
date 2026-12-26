@@ -11,7 +11,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -105,7 +104,7 @@ class KeyboardLiftTest {
             }
         ) {
             setContent {
-                val keyboard = remember { WindowInsets(bottom = 1.dp) }
+                val keyboard = WindowInsets(bottom = ROOM - room)
                 val rise = if (lift) Modifier.liftAboveKeyboard(scroll, keyboard) else Modifier
                 Column(Modifier.fillMaxWidth().height(room).then(rise).verticalScroll(scroll)) {
                     Spacer(Modifier.height(200.dp))

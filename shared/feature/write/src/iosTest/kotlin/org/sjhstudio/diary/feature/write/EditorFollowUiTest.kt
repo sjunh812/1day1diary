@@ -267,6 +267,18 @@ class EditorFollowUiTest {
         assertEquals(seen, scroll.value)
     }
 
+    // 외장 키보드를 연결하면 얇은 도구 막대가 남은 채로 바가 펴짐
+    @Test
+    fun an_unfolding_bar_over_a_thin_keyboard_does_not_chase_a_caret_out_of_sight() = editing {
+        openAt(LINES - 1)
+        foldBar()
+        runOnIdle { scroll.dispatchRawDelta(layout.getLineTop(1) - scroll.value) }
+        waitForIdle()
+        val seen = scroll.value
+        unfoldWithKeyboard(left = 64)
+        assertEquals(seen, scroll.value)
+    }
+
     // 쓰던 줄이 화면 밖이면 보던 글이 바와 함께 내려옴. 글만 멈추면 맨 윗줄이 바에 가려짐
     @Test
     fun an_unfolding_bar_does_not_chase_a_caret_out_of_sight() = editing {
@@ -296,9 +308,10 @@ class EditorFollowUiTest {
 
     private fun ComposeUiTest.foldBar() = moveBar { TOP * (1 - it) }
 
-    private fun ComposeUiTest.unfoldWithKeyboard() {
+    /** [left]는 바가 펴진 뒤에도 남는 키보드 높이 */
+    private fun ComposeUiTest.unfoldWithKeyboard(left: Int = 0) {
         val raised = keyboard
-        insets = 0
+        insets = left
         covered = TOP
         moveBar {
             keyboard = raised * (1 - it)
@@ -352,6 +365,31 @@ class EditorFollowUiTest {
         raise(200)
         waitForIdle()
         assertNear(layout.getLineBottom(LINES / 2) + margin - visibleHeight(), scroll.value)
+    }
+
+    // 저장 실패 안내가 본문 아래에 붙으면 키보드는 그대로인데 본문 칸만 줄어듦
+    @Test
+    fun a_notice_below_the_text_does_not_pull_back_to_a_caret_out_of_sight() = editing {
+        select(startOf(LINES - 1))
+        raise(150)
+        waitForIdle()
+        runOnIdle { scroll.dispatchRawDelta(layout.getLineTop(1) - scroll.value) }
+        waitForIdle()
+        val seen = scroll.value
+        raise(200, insets = 150)
+        waitForIdle()
+        assertEquals(seen, scroll.value)
+    }
+
+    @Test
+    fun a_notice_below_the_text_does_not_cover_the_line() = editing {
+        raise(150)
+        waitForIdle()
+        val line = lastVisibleLine()
+        select(startOf(line))
+        raise(200, insets = 150)
+        waitForIdle()
+        assertTrue(layout.getLineBottom(line) <= scroll.value + visibleHeight() + 1)
     }
 
     // 창 크기만 바뀌면 줄이 가려지지 않을 만큼만 움직임

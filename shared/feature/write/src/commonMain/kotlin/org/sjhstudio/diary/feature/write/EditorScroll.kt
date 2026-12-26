@@ -88,19 +88,18 @@ internal fun EditorScrollArea(
     viewport: EditorViewport,
     geometry: EditorGeometry,
     modifier: Modifier = Modifier,
-    keyboard: WindowInsets = imeTarget(),
+    keyboard: WindowInsets = WindowInsets.ime,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val inner = LocalBringIntoViewSpec.current
-    val density = LocalDensity.current
     CompositionLocalProvider(LocalBringIntoViewSpec provides viewport) {
         Column(
             modifier
                 .onGloballyPositioned { geometry.viewport = it }
                 // 여백이 모자라 남은 거리는 followCaret이 채움
-                .liftAboveKeyboard(viewport.scroll, keyboard, viewport.bar) {
-                    // 키보드가 내려가며 바가 펴질 때는 보이던 줄만 따라감
-                    val line = geometry.caretLine()?.takeIf { keyboard.getBottom(density) > 0 || viewport.shows(it) }
+                .liftAboveKeyboard(viewport.scroll, keyboard, viewport.bar) { _, rising ->
+                    // 바가 펴지며 글을 밀어 내릴 때는 보이던 줄만 따라감
+                    val line = geometry.caretLine()?.takeIf { rising || viewport.shows(it) }
                     line?.let(viewport::distanceTo) ?: 0f
                 }
                 .verticalScroll(viewport.scroll),
@@ -160,12 +159,15 @@ internal fun Modifier.followCaret(
     }
     // 키보드가 올라와 본문 칸이 줄면 커서를 보여줌. 스크롤 칸은 여백 없이 맞추고, 화면 밖에 있던 커서는 따라가지 않음
     // 키보드 높이는 본문 칸보다 먼저 바뀌어 그때 맞추면 마지막에 줄어든 만큼 가려짐
+    // 저장 실패 안내가 붙어 줄 때는 키보드가 그대로라, 위쪽을 읽던 자리에 둠
     LaunchedEffect(input, geometry, density) {
         var before: Int? = null
+        var keyboardHeight = 0
         snapshotFlow { if (geometry.focused) visible.scroll.viewportSize else null }.collect { height ->
             val shrunk = before.let { it != null && height != null && height < it }
+            val risen = ime.getBottom(density).let { now -> (now > keyboardHeight).also { keyboardHeight = now } }
             before = height
-            if (shrunk && ime.getBottom(density) > 0) launch { reveal.showCaret(input, visible) }
+            if (shrunk && risen) launch { reveal.showCaret(input, visible) }
         }
     }
     return onGloballyPositioned { geometry.placed(it, input) }

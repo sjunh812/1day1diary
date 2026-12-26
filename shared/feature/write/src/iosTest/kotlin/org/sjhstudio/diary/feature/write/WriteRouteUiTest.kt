@@ -12,9 +12,11 @@ import androidx.compose.runtime.retain.ManagedRetainedValuesStore
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -196,6 +198,27 @@ class WriteRouteUiTest {
         waitForIdle()
 
         assertEquals("일기 나", editorText())
+    }
+
+    /** 저장하는 동안 바꾼 체크는 남지 않아 화면 읽기의 체크 동작도 뺌 */
+    @Test
+    fun checks_cannot_change_while_saving() = runComposeUiTest {
+        val key = DraftKey.Edit("e1")
+        val repository = FakeDraftRepository(editable = mapOf("e1" to draft(key, "<p>☐ 우유</p>")))
+        val viewModel = testWriteViewModel(WriteTarget.Edit("e1"), repository, timeZone = TimeZone.UTC)
+        showWrite(viewModel) { true }
+        // 저장하는 동안에는 입력 동작이 없어 글로 찾음
+        val editor = onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText))
+        fun actions() = editor.fetchSemanticsNode().config.getOrElse(SemanticsActions.CustomActions) { emptyList() }
+        assertEquals(1, actions().size)
+        onAllNodes(hasSetTextAction())[0].performTextInput("새 ")
+        waitForIdle()
+
+        viewModel.save()
+        waitForIdle()
+
+        assertTrue(viewModel.state.value.leaving)
+        assertTrue(actions().isEmpty())
     }
 
     /** 열지 못한 일기는 빈 일기처럼 보이지 않게 편집기 없이 실패 안내만 그림 */

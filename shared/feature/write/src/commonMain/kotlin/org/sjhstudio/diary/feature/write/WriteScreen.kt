@@ -871,8 +871,10 @@ private fun Editor(
         val touch = with(LocalDensity.current) { DiarySpacing.minTouchTarget.toPx() }
         // 저장하거나 닫는 동안 바꾼 체크는 남지 않아 체크 동작을 뺌
         val actions =
-            checklistActions(checklistText) { item, _ ->
-                state.applyEdit(Checklist.toggle(state.toText(), item.start))
+            if (readOnly) {
+                emptyList()
+            } else {
+                checklistActions(checklistText) { item, _ -> state.applyEdit(Checklist.toggle(state.toText(), item.start)) }
             }
         DiaryRichEditor(
             input = input,
@@ -1019,8 +1021,6 @@ internal fun Modifier.below(barHeight: () -> Dp) = layout { content, constraints
     layout(placed.width, placed.height + top) { placed.place(0, top) }
 }
 
-/** 떠 있는 도구 줄과 화면 아래 사이 */
-private val ToolbarGap = DiarySpacing.x2
 /**
  * 낮은 화면에서 키보드가 올라와 바와 도구 줄 사이에 쓰는 줄이 들어갈 자리가 없는지
  * 외장 키보드를 쓸 때 나오는 얇은 도구 막대는 자리가 남아 바를 그대로 둠
@@ -1032,6 +1032,8 @@ internal fun foldsBar(height: Dp, top: Dp, keyboard: Dp): Boolean {
     return room < DiaryWriteSize.editorScrollMargin
 }
 
+/** 떠 있는 도구 줄과 화면 아래 사이 */
+private val ToolbarGap = DiarySpacing.x2
 
 /** 본문 아래를 비우는 높이. 도구 줄과 그 위아래 틈 */
 private val ToolbarSpace = DiaryWriteSize.toolbar + ToolbarGap * 2

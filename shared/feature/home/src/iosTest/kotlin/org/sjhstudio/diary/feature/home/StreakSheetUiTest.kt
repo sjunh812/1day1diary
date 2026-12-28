@@ -137,9 +137,9 @@ class StreakSheetUiTest {
         waitForIdle()
         val cells = labels.map { onNodeWithContentDescription(it).getBoundsInRoot() }
         // 누르는 곳은 보이는 칸보다 좌우로 8씩 넓음
-        val narrowest = DiaryStreakSize.face + DiarySpacing.x2 * 2
-        val seventh = (cells.last().right - cells.first().left) / cells.size
-        cells.forEach { assertTrue(it.right - it.left in narrowest..seventh + 1.dp, "cells=$cells") }
+        val outset = DiarySpacing.x2 * 2
+        val seventh = (cells.last().right - cells.first().left - outset) / cells.size
+        cells.forEach { assertTrue(it.right - it.left - outset in DiaryStreakSize.face..seventh + 1.dp, "cells=$cells") }
     }
 
     @Test

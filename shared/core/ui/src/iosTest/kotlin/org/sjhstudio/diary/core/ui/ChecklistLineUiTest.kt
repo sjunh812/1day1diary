@@ -57,7 +57,8 @@ class ChecklistLineUiTest {
     @Test
     fun preview_lines_are_as_tall_as_plain_text() {
         val taller = ArrayList<String>()
-        for (font in BUNDLED_DIARY_FONTS) {
+        // □가 없는 글꼴은 기기 언어마다 다른 글꼴로 대신 그려 줄 높이도 언어를 따름
+        for (font in BUNDLED_DIARY_FONTS - DiaryFont.NANUM_CHEER) {
             // ✓가 없는 글꼴은 대신 그리는 글꼴 탓에 줄이 높아짐. 맞추면 ✓가 글보다 떠 보여 그대로 둠
             val marks = if (font == DiaryFont.DEFAULT) PREVIEW_MARKS + "✓ " else PREVIEW_MARKS
             runComposeUiTest {

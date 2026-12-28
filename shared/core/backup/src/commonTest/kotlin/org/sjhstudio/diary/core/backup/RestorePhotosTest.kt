@@ -12,6 +12,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -149,6 +150,24 @@ class RestorePhotosTest {
 
         assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
         assertFalse(fs.exists(held), "다 꺼낸 파일이 남았다")
+    }
+
+    @Test
+    fun an_app_closed_right_after_the_entries_arrive_still_brings_the_photos_back() = runTest {
+        val zip = export()
+        val app = CoroutineScope(currentCoroutineContext().minusKey(Job) + Job())
+        val cut = b.controller(app)
+        assertIs<RestorePreparation.Ready>(cut.pick(zip))
+        // 일기를 합치고 설정을 적용하는 사이 앱이 꺼짐
+        b.settingsFailure = CancellationException("앱 꺼짐")
+        cut.merge()
+        until { b.ids().size == 2 }
+        gateFree()
+        app.coroutineContext.job.cancelAndJoin()
+
+        b.controller(backgroundScope).resumePhotos()
+
+        assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
     }
 
     @Test

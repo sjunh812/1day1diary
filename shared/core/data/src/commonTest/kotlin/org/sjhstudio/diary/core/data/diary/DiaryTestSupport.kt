@@ -2,6 +2,7 @@ package org.sjhstudio.diary.core.data.diary
 
 import androidx.room3.Room
 import kotlin.time.Instant
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import okio.FileSystem
@@ -29,7 +30,13 @@ internal val MEDIA_DIR: Path = "/files/media".toPath()
 internal val THUMB_DIR: Path = "/files/thumbs".toPath()
 internal val T0: Instant = Instant.parse("2026-11-01T00:00:00Z")
 
-internal fun memoryDatabase(): DiaryDatabase = Room.inMemoryDatabaseBuilder(DiaryDatabaseConstructor::initialize).configured().build()
+internal fun memoryDatabase(): DiaryDatabase = memoryDatabaseBuilder().build()
+
+/** 쿼리도 시험 시계 위에서 돎. 지켜보는 흐름이 첫 값을 읽었는지 advanceUntilIdle로 기다릴 수 있음 */
+internal fun memoryDatabase(dispatcher: TestDispatcher): DiaryDatabase =
+    memoryDatabaseBuilder().setQueryCoroutineContext(dispatcher).build()
+
+private fun memoryDatabaseBuilder() = Room.inMemoryDatabaseBuilder(DiaryDatabaseConstructor::initialize).configured()
 
 internal fun entry(
     id: String,

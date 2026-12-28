@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -524,13 +525,15 @@ internal fun Modifier.writeGlass(): Modifier {
 internal fun liftedPill(color: Color): Color = Color.White.copy(alpha = PILL_LIFT).compositeOver(color)
 
 /**
- * 이동하거나 누르는 동안 떠오른 알약의 투명한 유리. [cells]를 비추며 가장자리에서 휘고 빛이 옅게 갈라짐(iOS 탭 바와 같음)
+ * 떠오른 알약의 투명한 유리. [cells]를 비추며 가장자리에서 휘고 빛이 옅게 갈라짐(iOS 탭 바와 같음)
  * 가운데는 비워 밑의 아이콘과 글자가 바로 보임. 렌즈는 그림으로 떠서 그려 글자까지 덮으면 번짐
- * 떠 있을 때만 그림. 유리를 못 그리는 기기는 밑의 밝은 알약이 그대로 보임
+ * 가라앉는 동안 가운데와 색이 갈리지 않게 쉴 때 색([rest])을 섞음
+ * [rim]은 둘레에 맺히는 빛. 면 색이 바와 비슷한 하단 탭에서 알약을 구분
+ * 떠 있을 때만 그림. 유리를 못 그리는 기기는 밑의 알약이 그대로 보임
  */
 @Composable
-internal fun BoxScope.PillLens(slide: PillSlide, cells: HazeState, color: Color) {
-    val lifted by remember(slide) { derivedStateOf { slide.lens > 0f } }
+internal fun BoxScope.PillLens(slide: PillSlide, cells: HazeState, color: Color, rest: Color, rim: Boolean = false) {
+    val lifted by remember(slide) { derivedStateOf { slide.grow > 0f } }
     if (!lifted || rememberOpaqueGlass()) return
     val style =
         remember(color) {
@@ -562,19 +565,21 @@ internal fun BoxScope.PillLens(slide: PillSlide, cells: HazeState, color: Color)
         Modifier
             .matchParentSize()
             .placeOnPill(slide)
-            .graphicsLayer { alpha = slide.lens }
+            .graphicsLayer { alpha = slide.grow }
             .clip(CircleShape)
-            .clipOutCenter(LensEdge, slide)
+            .clipOutCenter(LensEdge)
+            .drawWithContent {
+                drawContent()
+                drawRect(rest, alpha = 1f - slide.grow)
+            }
             .hazeGlass(HazeInput.Sources(cells), style)
+            .then(if (rim) Modifier.controlReflection(CircleShape, LocalWindowGlass.current?.dark == true) else Modifier)
     )
 }
 
 /** 알약 둘레를 [edge]만큼만 남기고 안쪽을 비움 */
-private fun Modifier.clipOutCenter(edge: Dp, slide: PillSlide): Modifier = drawWithCache {
-    // 짧은 탭은 높이가 그대로라 위아래까지 굴절시키면 아이콘과 글자가 겹쳐 보임
-    val rim = edge.toPx()
-    val inset = rim * slide.grow
-    val inner = size.toRect().deflate(rim).copy(top = inset, bottom = size.height - inset)
+private fun Modifier.clipOutCenter(edge: Dp): Modifier = drawWithCache {
+    val inner = size.toRect().deflate(edge.toPx())
     val path = Path().apply { addRoundRect(RoundRect(inner, CornerRadius(inner.minDimension / 2))) }
     onDrawWithContent { clipPath(path, ClipOp.Difference) { this@onDrawWithContent.drawContent() } }
 }

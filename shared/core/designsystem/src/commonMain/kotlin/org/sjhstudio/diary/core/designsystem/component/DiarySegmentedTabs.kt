@@ -91,7 +91,7 @@ fun DiarySegmentedTabs(labels: List<String>, selected: Int, onSelect: (Int) -> U
                 labels.forEach { SegmentLabel(it, typography.bodyStrong.copy(color = colors.textPrimary), Modifier.weight(1f)) }
             }
         }
-        PillLens(slide, cells, liftedPill(colors.raised))
+        PillLens(slide, cells, liftedPill(colors.raised), rest = colors.raised)
         // 포커스 테두리가 고른 표시 모양에 잘리지 않게 맨 위에 그림
         Row(Modifier.matchParentSize().padding(horizontal = slide.inset, vertical = DiarySpacing.x1)) {
             interactions.forEach { Box(Modifier.weight(1f).fillMaxHeight().diaryGlassPartFocus(it, Color.Transparent, CircleShape)) }

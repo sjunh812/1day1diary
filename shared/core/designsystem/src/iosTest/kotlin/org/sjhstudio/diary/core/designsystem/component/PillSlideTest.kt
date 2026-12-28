@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -135,67 +136,156 @@ class PillSlideTest {
         assertEquals(0, selected)
     }
 
+    /** iOS 탭 바처럼 손을 떼기 전에 출발하고, 새 화면이 늦게 떠도 멈추지 않음 */
     @Test
-    fun quick_tap_lights_the_pill_only_while_travelling() = runComposeUiTest {
+    fun pill_leaves_as_soon_as_a_tab_is_touched() = runComposeUiTest {
         lateinit var slide: PillSlide
         val picks = mutableListOf<Int>()
         setContent {
-            slide = rememberPillSlide(4, selected, 7.dp, { picks.add(it) }, reduceMotion = false)
+            slide = rememberTabSlide { picks.add(it) }
             Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
         }
         mainClock.autoAdvance = false
         val bar = onNodeWithTag(TABS)
         val size = bar.fetchSemanticsNode().size.toSize()
-        fun centerX() = slide.bounds(size, LayoutDirection.Ltr, density).center.x / size.width
+        fun pill() = slide.bounds(size, LayoutDirection.Ltr, density)
+        fun centerX() = pill().center.x / size.width
+        val resting = pill()
         bar.performTouchInput { down(at(3)) }
-        mainClock.advanceTimeBy(64)
-        assertEquals(0f, slide.grow)
-        assertEquals(0, selected)
+        mainClock.advanceTimeBy(80)
+        assertTrue(centerX() > 0.2f)
+        assertTrue(slide.grow > 0.2f)
+        assertTrue(picks.isEmpty())
         bar.performTouchInput { up() }
-        // 새 탭 화면이 아직 준비되지 않은 동안에는 출발하지 않음
-        mainClock.advanceTimeBy(160)
         assertEquals(listOf(3), picks)
-        assertTrue(centerX() < 0.2f)
-        assertEquals(0f, slide.glass)
-        val width = slide.bounds(size, LayoutDirection.Ltr, density).width
-        selected = picks.single()
-        mainClock.advanceTimeBy(128)
-        assertTrue(centerX() in 0.45f..0.75f)
-        assertTrue(slide.glass > 0.8f)
-        assertTrue(slide.bounds(size, LayoutDirection.Ltr, density).width > width)
-        mainClock.advanceTimeBy(128)
-        assertTrue(centerX() > 0.8f)
-        assertTrue(slide.glass in 0.1f..0.95f)
-        assertTrue(slide.lens < slide.glass)
-        assertEquals(0f, slide.grow)
+        mainClock.advanceTimeBy(160)
+        assertTrue(centerX() > 0.75f)
+        assertTrue(slide.grow > 0.9f)
+        assertTrue(pill().width > resting.width)
         mainClock.autoAdvance = true
         waitForIdle()
-        assertEquals(3, selected)
-        assertTrue(centerX() > 0.8f)
-        assertEquals(0f, slide.glass)
-        assertEquals(width, slide.bounds(size, LayoutDirection.Ltr, density).width, 0.01f)
+        assertEquals(size.width - resting.center.x, pill().center.x, 1f)
+        assertEquals(0f, slide.grow)
+        assertEquals(resting.width, pill().width, 0.01f)
+        assertEquals(resting.height, pill().height, 0.01f)
+    }
+
+    /** 한 프레임 안에 눌렀다 떼도 유리로 떠서 건너감 */
+    @Test
+    fun pill_lifts_even_when_the_tap_ends_within_a_frame() = runComposeUiTest {
+        lateinit var slide: PillSlide
+        setContent {
+            slide = rememberTabSlide { selected = it }
+            Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
+        }
+        mainClock.autoAdvance = false
+        onNodeWithTag(TABS).performTouchInput {
+            down(at(1))
+            up()
+        }
+        mainClock.advanceTimeBy(200)
+        assertEquals(1, selected)
+        assertTrue(slide.grow > 0.8f)
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(0f, slide.grow)
     }
 
     @Test
     fun tapping_back_mid_slide_keeps_the_lens_until_the_new_tab_settles() = runComposeUiTest {
         lateinit var slide: PillSlide
         setContent {
-            slide = rememberPillSlide(4, selected, 7.dp, { selected = it }, reduceMotion = false)
+            slide = rememberTabSlide { selected = it }
             Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
         }
         mainClock.autoAdvance = false
         val bar = onNodeWithTag(TABS)
         bar.performTouchInput { click(at(3)) }
-        mainClock.advanceTimeBy(144)
-        assertTrue(slide.glass > 0.8f)
+        mainClock.advanceTimeBy(200)
+        val lifted = slide.grow
+        assertTrue(lifted > 0.8f)
         bar.performTouchInput { click(at(0)) }
-        mainClock.advanceTimeBy(48)
-        assertTrue(slide.glass > 0.8f)
-        assertEquals(0f, slide.grow)
+        mainClock.advanceTimeBy(96)
+        assertTrue(slide.grow >= lifted)
         mainClock.autoAdvance = true
         waitForIdle()
         assertEquals(0, slide.rest)
-        assertEquals(0f, slide.glass)
+        assertEquals(0, selected)
+        assertEquals(0f, slide.grow)
+    }
+
+    /** 화면에서 오른쪽으로 가면 납작해지고 왼쪽으로 가면 둥글어짐. 글을 오른쪽부터 읽는 화면도 같음 */
+    @Test
+    fun pill_stretches_by_the_way_it_moves_on_screen() {
+        for (direction in LayoutDirection.entries) {
+            for (start in listOf(0, 3)) {
+                runComposeUiTest {
+                    selected = start
+                    lateinit var slide: PillSlide
+                    val rtl = direction == LayoutDirection.Rtl
+                    setContent {
+                        slide = rememberTabSlide { selected = it }
+                        Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl))
+                    }
+                    mainClock.autoAdvance = false
+                    val bar = onNodeWithTag(TABS)
+                    val size = bar.fetchSemanticsNode().size.toSize()
+                    val before = slide.bounds(size, direction, density)
+                    val toRight = before.center.x < size.width / 2
+                    bar.performTouchInput { click(at(if (toRight) 3 else 0)) }
+                    mainClock.advanceTimeBy(200)
+                    val moving = slide.bounds(size, direction, density)
+                    val lift = with(density) { 14.dp.toPx() } * slide.grow
+                    assertEquals(toRight, moving.width > before.width + lift, "$direction $start")
+                    assertEquals(toRight, moving.height < before.height + lift, "$direction $start")
+                }
+            }
+        }
+    }
+
+    /** 움직이는 도중에 동작 줄이기가 켜져도 늘어난 채로 남지 않음 */
+    @Test
+    fun pill_keeps_its_shape_when_motion_is_reduced_mid_slide() = runComposeUiTest {
+        lateinit var slide: PillSlide
+        var reduceMotion by mutableStateOf(false)
+        setContent {
+            slide = rememberTabSlide(reduceMotion) { selected = it }
+            Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
+        }
+        mainClock.autoAdvance = false
+        val bar = onNodeWithTag(TABS)
+        val size = bar.fetchSemanticsNode().size.toSize()
+        val resting = slide.bounds(size, LayoutDirection.Ltr, density)
+        bar.performTouchInput { click(at(3)) }
+        mainClock.advanceTimeBy(160)
+        reduceMotion = true
+        mainClock.autoAdvance = true
+        waitForIdle()
+        val pill = slide.bounds(size, LayoutDirection.Ltr, density)
+        assertEquals(size.width - resting.center.x, pill.center.x, 1f)
+        assertEquals(resting.width, pill.width, 0.01f)
+        assertEquals(resting.height, pill.height, 0.01f)
+    }
+
+    /** 레일은 떠서 옮겨 가도 늘어나지 않음 */
+    @Test
+    fun rail_pill_only_grows_while_it_moves() = runComposeUiTest {
+        lateinit var slide: PillSlide
+        setContent {
+            slide = rememberTabSlide(vertical = true) { selected = it }
+            Box(Modifier.width(72.dp).height(264.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
+        }
+        mainClock.autoAdvance = false
+        val bar = onNodeWithTag(TABS)
+        val size = bar.fetchSemanticsNode().size.toSize()
+        val resting = slide.bounds(size, LayoutDirection.Ltr, density)
+        bar.performTouchInput { click(center.copy(y = height * 0.9f)) }
+        mainClock.advanceTimeBy(160)
+        val moving = slide.bounds(size, LayoutDirection.Ltr, density)
+        val lift = with(density) { 14.dp.toPx() } * slide.grow
+        assertTrue(moving.center.y > resting.center.y)
+        assertEquals(resting.width + lift, moving.width, 0.01f)
+        assertEquals(resting.height + lift, moving.height, 0.01f)
     }
 
     @Test
@@ -203,7 +293,7 @@ class PillSlideTest {
         lateinit var slide: PillSlide
         var visible by mutableStateOf(true)
         setContent {
-            slide = rememberPillSlide(4, selected, 7.dp, { selected = it }, reduceMotion = false)
+            slide = rememberTabSlide { selected = it }
             if (visible) Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
         }
         mainClock.autoAdvance = false
@@ -229,7 +319,7 @@ class PillSlideTest {
     fun pill_keeps_up_while_the_finger_keeps_moving() = runComposeUiTest {
         lateinit var slide: PillSlide
         setContent {
-            slide = rememberPillSlide(4, selected, 0.dp, { selected = it }, reduceMotion = false)
+            slide = rememberPillSlide(4, selected, 0.dp, { selected = it }, reduceMotion = false, motion = PillMotion.TabBar)
             Box(Modifier.width(360.dp).height(64.dp).testTag(TABS).pressAndSlide(slide, rtl = false))
         }
         mainClock.autoAdvance = false
@@ -320,7 +410,7 @@ class PillSlideTest {
         onNodeWithTag(TABS).performTouchInput { click(at(1)) }
         mainClock.advanceTimeBy(128)
         assertEquals(1, slide.rest)
-        assertEquals(0f, slide.glass)
+        assertEquals(0f, slide.grow)
         mainClock.autoAdvance = true
         touch { down(at(2)) }
         assertEquals(0f, slide.grow)
@@ -342,6 +432,10 @@ class PillSlideTest {
         }
         onNodeWithTag(PILL).assertHeightIsEqualTo(56.dp)
     }
+
+    @Composable
+    private fun rememberTabSlide(reduceMotion: Boolean = false, vertical: Boolean = false, onSelect: (Int) -> Unit) =
+        rememberPillSlide(4, selected, 7.dp, onSelect, reduceMotion, vertical = vertical, motion = PillMotion.TabBar)
 
     private fun ComposeUiTest.showSegments(direction: LayoutDirection = LayoutDirection.Ltr) = setContent {
         DiaryTheme(darkTheme = false) {

@@ -97,12 +97,21 @@
 
 | 이벤트 | 값 |
 | --- | --- |
-| `backup_connect` | `result`(`ok`·`cancel`·`error`), `from`(`settings`·`nudge`·`onboarding`·`legacy`) |
+| `backup_connect` | `result`(`ok`·`cancel`·`error`), `from`(`settings`·`nudge`) |
 | `backup_run` | `trigger`(`manual`·`auto`·`app_open`), `result`(`ok`·`partial_photos`·`failed`), `failure`(실패의 종류), `photos_uploaded`(구간), `duration_bucket`(스펙 001 시간 구간) |
-| `restore_run` | `source`(`drive`·`file`·`legacy_drive`), `mode`(`merge`·`replace`), `result`(`ok`·`cancel`·`failed`), `failure`, `entries`(구간), `kept_both`(구간), `photos_missing`(구간) |
+| `restore_run` | `source`(`drive`·`file`·`legacy_drive`), `mode`(`merge`·`replace`), `result`(`ok`·`cancel`·`failed`), `failure`(`RestoreFailure`), `entries`(구간), `kept_both`(구간), `photos_missing`(구간) |
 | `backup_rollback` | `result`(`ok`·`failed`·`expired`) |
 | `backup_nudge` | `action`(`shown`·`accept`·`dismiss`) |
-| `backup_export` | `kind`(`export`·`import`), `result`, `photos`(구간) |
+| `backup_export` | `result`(`ok`·`cancel`·`failed`), `photos`(구간) |
+
+보내는 때(2.8.2부터, `BackupTelemetry`·`FileBackupWriter`):
+
+- `backup_run`은 올리기를 시도한 백업이 끝날 때마다 보낸다. 올릴 것이 없거나 일기가 없거나 다른 백업·복원과 겹쳐 시작하지 않은 것은 보내지 않는다. 시스템이 도중에 멈춘 것도 보내지 않는다. 실패한 뒤 시스템이 다시 돌린 백업은 따로 센다. 연결한 뒤의 첫 백업은 `manual`이다. `photos_uploaded`는 성공할 때만, `failure`는 실패할 때만 있다.
+- 사진이 남으면 `partial_photos`다. Wi-Fi를 기다리는 사진도 들어 있어 실패가 아니다.
+- `restore_run`은 사진까지 받은 뒤 보낸다. 받는 도중 앱이 꺼지면 남지 않는다. `photos_missing`은 이어 받을 수 없는 사진만 센다.
+- 백업이나 고른 파일을 확인하다 실패하면 `mode` 없이 `failed`로, 미리보기에서 복원하지 않고 나가면 `cancel`로 보낸다. 파일을 앱이 열지도 못한 것은 세지 않는다.
+- 파일에서 복원한 것은 `restore_run`의 `source`가 `file`이다. `backup_export`는 파일로 내보낸 것만 센다.
+- 다른 구글 계정으로 바꾸거나 끊긴 연결을 다시 잇는 것도 `backup_connect`이고 `from`은 `settings`다.
 
 오류 보고(Crashlytics)에는 `BackupError(kind, step)`로 바꾼 뒤 보낸다. 드라이브 응답 본문, 파일 이름, 경로가 든 예외 메시지는 보내지 않는다.
 

@@ -20,6 +20,7 @@ import org.sjhstudio.diary.core.model.AccountChange
 import org.sjhstudio.diary.core.model.BackupEntry
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BackupStatus
+import org.sjhstudio.diary.core.model.ConnectFrom
 import org.sjhstudio.diary.core.model.RollbackInfo
 import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.ui.WhileUiSubscribed
@@ -91,12 +92,12 @@ class BackupViewModel(private val controller: BackupRepository, private val rest
      * [hint]는 예전 앱이 쓰던 구글 계정
      * Android에서 먼저 보임. 계정 선택 창이 떠 있는 동안 다시 눌러도 한 번만 물음
      */
-    fun connect(hint: String? = null) {
+    fun connect(from: ConnectFrom, hint: String? = null) {
         if (!_connecting.compareAndSet(expect = false, update = true)) return
         viewModelScope.launchSafely {
             try {
                 // 연결 실패 까닭은 [connectFailure]가 말함. 예상하지 못한 예외에도 앱을 끄지 않음
-                quietly { controller.connect(hint) }
+                quietly { controller.connect(hint, from) }
             } finally {
                 _connecting.value = false
             }

@@ -14,6 +14,7 @@ import org.sjhstudio.diary.core.model.MigrationFailureKind
 import org.sjhstudio.diary.core.model.MigrationStep
 import org.sjhstudio.diary.core.model.MoodTheme
 import org.sjhstudio.diary.core.model.RelockAfter
+import org.sjhstudio.diary.core.model.RestoreFailure
 import org.sjhstudio.diary.core.model.ThemeColor
 import org.sjhstudio.diary.core.model.ThemeMode
 
@@ -173,7 +174,7 @@ object AnalyticsEvents {
                     "attempt" to ATTEMPTS
                 ),
             BACKUP_CONNECT to
-                mapOf("result" to setOf("ok", "cancel", "error"), "from" to setOf("settings", "nudge", "onboarding", "legacy")),
+                mapOf("result" to setOf("ok", "cancel", "error"), "from" to setOf("settings", "nudge")),
             BACKUP_RUN to
                 mapOf(
                     "trigger" to setOf("manual", "auto", "app_open"),
@@ -187,7 +188,7 @@ object AnalyticsEvents {
                     "source" to setOf("drive", "file", "legacy_drive"),
                     "mode" to setOf("merge", "replace"),
                     "result" to setOf("ok", "cancel", "failed"),
-                    "failure" to BackupFailure.entries.map { it.name }.toSet() + "MISMATCH",
+                    "failure" to RestoreFailure.entries.map { it.name }.toSet(),
                     "entries" to COUNT_BUCKETS.toSet(),
                     "kept_both" to COUNT_BUCKETS.toSet(),
                     "photos_missing" to COUNT_BUCKETS.toSet()
@@ -195,7 +196,7 @@ object AnalyticsEvents {
             BACKUP_ROLLBACK to mapOf("result" to setOf("ok", "failed", "expired")),
             BACKUP_NUDGE to mapOf("action" to setOf("shown", "accept", "dismiss")),
             BACKUP_EXPORT to
-                mapOf("kind" to setOf("export", "import"), "result" to setOf("ok", "cancel", "failed"), "photos" to COUNT_BUCKETS.toSet()),
+                mapOf("result" to setOf("ok", "cancel", "failed"), "photos" to COUNT_BUCKETS.toSet()),
             FEATURE_INTRO to mapOf("intro" to FeatureIntro.entries.map { it.id }.toSet(), "action" to setOf("shown", "open", "dismiss"))
         )
 

@@ -124,6 +124,7 @@ class BackupRunner(
     private val alerts: BackupAlerts? = null,
     private val gate: BackupGate = BackupGate(),
     private val dataReady: suspend () -> Boolean = { true },
+    private val events: BackupEvents = object : BackupEvents {},
     // 사진 올리기 작업자의 디스패처
     // 시험은 비워 두어 부르는 쪽 가상 시간에서 돎
     private val io: CoroutineContext = Dispatchers.IO
@@ -143,7 +144,8 @@ class BackupRunner(
     val progress: StateFlow<BackupProgress?> = _progress.asStateFlow()
 
     /** [cellularOnce]는 사용자가 이번만 모바일 데이터로 사진을 올리겠다고 고른 경우 */
-    suspend fun run(cellularOnce: Boolean = false): BackupOutcome = running(cellularOnce, automatic = false)
+    suspend fun run(cellularOnce: Boolean = false): BackupOutcome =
+        events.reporting(BackupTrigger.MANUAL) { running(cellularOnce, automatic = false) }
 
     private suspend fun running(cellularOnce: Boolean, automatic: Boolean, stillAllowed: suspend () -> Boolean = { true }): BackupOutcome =
         runCatchingFailure {
@@ -172,19 +174,22 @@ class BackupRunner(
      * 올리지 못한 사진이 남아 있어도 이번에 더 올릴 수 없으면 같음
      * 같은 내용 백업이 쌓이면 최근 5개 시점이 밀려남
      */
-    suspend fun runIfChanged(stillAllowed: suspend () -> Boolean = { true }): BackupOutcome = runCatchingFailure {
-        val prefs = store.readOrThrow()
-        val nothingToUpload = prefs.photosNotBackedUp == 0 || !mayUploadPhotos(prefs.photosOnCellular)
-        if (nothingToUpload && !changes.repaired(prefs.unusablePhotos) && changes.sameAsLastBackup(prefs, changes.fingerprint())) {
-            // 사진이 남은 채 건너뛰는 것은 올릴 수 없는 연결일 때뿐. 드라이브가 차서 남은 것이 아니면 Wi-Fi 기다림으로 적음
-            val waiting = prefs.photosNotBackedUp > 0 && prefs.bytesShort == 0L
-            store.updateIfConnected(prefs.accountKey) { it.copy(lastAttemptAt = clock.now(), photosWaitingForWifi = waiting) }
-            failures.unchanged(prefs.accountKey)
-            BackupOutcome.Unchanged
-        } else {
-            running(cellularOnce = false, automatic = true, stillAllowed)
+    suspend fun runIfChanged(trigger: BackupTrigger = BackupTrigger.AUTO, stillAllowed: suspend () -> Boolean = { true }): BackupOutcome =
+        events.reporting(trigger) {
+            runCatchingFailure {
+                val prefs = store.readOrThrow()
+                val nothingToUpload = prefs.photosNotBackedUp == 0 || !mayUploadPhotos(prefs.photosOnCellular)
+                if (nothingToUpload && !changes.repaired(prefs.unusablePhotos) && changes.sameAsLastBackup(prefs, changes.fingerprint())) {
+                    // 사진이 남은 채 건너뛰는 것은 올릴 수 없는 연결일 때뿐. 드라이브가 차서 남은 것이 아니면 Wi-Fi 기다림으로 적음
+                    val waiting = prefs.photosNotBackedUp > 0 && prefs.bytesShort == 0L
+                    store.updateIfConnected(prefs.accountKey) { it.copy(lastAttemptAt = clock.now(), photosWaitingForWifi = waiting) }
+                    failures.unchanged(prefs.accountKey)
+                    BackupOutcome.Unchanged
+                } else {
+                    running(cellularOnce = false, automatic = true, stillAllowed)
+                }
+            }
         }
-    }
 
     /** 지금 연결로 사진을 올려도 되는지 */
     internal fun mayUploadPhotos(onCellular: Boolean) = network.isUnmetered || onCellular

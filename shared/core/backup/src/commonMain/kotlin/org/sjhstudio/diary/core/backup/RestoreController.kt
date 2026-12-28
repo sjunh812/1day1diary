@@ -130,7 +130,13 @@ abstract class BackupFilesController internal constructor(
 }
 
 /** 시작한 복원. 실패하면 같은 백업으로 같은 일을 다시 함 */
-private class RestoreAttempt(val shown: RestorePreparation.Ready, val work: suspend (PreparedBackup) -> RestoreResult)
+private class RestoreAttempt(
+    val shown: RestorePreparation.Ready,
+    val mode: RestoreMode,
+    val work: suspend (PreparedBackup) -> RestoreResult
+) {
+    val source = RestoreSource.of(shown.entry)
+}
 
 /**
  * [RestoreRepository]의 구현
@@ -159,8 +165,23 @@ class RestoreController(
     errors: ErrorReporter = ErrorReporter.None,
     failures: BackupFailureLog = BackupFailureLog(store, clock),
     /** 일기와 설정을 들이는 동안 감쌈. 배지가 이 사이 세기로 오늘 받은 것처럼 적히지 않게 함 */
-    private val arriving: suspend (suspend () -> Unit) -> Unit = { it() }
-) : RestorePreparationController(catalog, planner, legacy, exporter, store, failures, errors, fileSystem, workDir, freeSpace, scope, gate) {
+    private val arriving: suspend (suspend () -> Unit) -> Unit = { it() },
+    events: BackupEvents = object : BackupEvents {}
+) : RestorePreparationController(
+    catalog,
+    planner,
+    legacy,
+    exporter,
+    store,
+    failures,
+    errors,
+    fileSystem,
+    workDir,
+    freeSpace,
+    scope,
+    gate,
+    events
+) {
     private val entries = EntryRestore()
     private val photos = PhotoRestore()
     private val downloads = DriveDownloads()
@@ -197,6 +218,7 @@ class RestoreController(
             _rollbackRun.value = if (done) RollbackRun.IDLE else RollbackRun.FAILED
             // 바꾸기 결과는 이제 사실이 아님
             if (done && _state.value is RestoreState.Done) _state.value = RestoreState.Idle
+            events.rolledBack(done)
             done
         } finally {
             gate.leave()
@@ -209,19 +231,20 @@ class RestoreController(
     override val restoring: Boolean
         get() = _state.value.let { it == RestoreState.WaitingForBackup || it == RestoreState.Merging || it is RestoreState.FetchingPhotos }
 
-    override fun merge(shown: RestorePreparation.Ready) = entries.run(shown) { ready ->
+    override fun merge(shown: RestorePreparation.Ready) = entries.run(shown, RestoreMode.MERGE) { ready ->
         val backup = ready.backup
         if (backup != null) entries.mergeBackup(backup) else entries.importLegacy(requireNotNull(ready.legacy))
     }
 
-    override fun replace(shown: RestorePreparation.Ready) = entries.run(shown) { entries.replaceWith(requireNotNull(it.backup)) }
+    override fun replace(shown: RestorePreparation.Ready) =
+        entries.run(shown, RestoreMode.REPLACE) { entries.replaceWith(requireNotNull(it.backup)) }
 
     /**
      * 실패한 복원을 사용자가 고른 그대로 다시 함
      * 바꾸기가 실패했는데 합치기로 넘어가지 않음
      */
     override fun retry() {
-        entries.last?.let { entries.run(it.shown, it.work) }
+        entries.last?.let { entries.run(it.shown, it.mode, it.work) }
     }
 
     /**
@@ -231,7 +254,13 @@ class RestoreController(
     override fun dismiss() {
         if (restoring) return
         _state.value = RestoreState.Idle
-        entries.last?.let { discard(it.shown) }
+        // 이미 끝난 복원이라 취소로 세지 않고 사본만 지움
+        entries.last?.let { super.discard(it.shown) }
+    }
+
+    override fun discard(shown: RestorePreparation.Ready) {
+        events.restoreLeft(RestoreSource.of(shown.entry))
+        super.discard(shown)
     }
 
     override suspend fun resumePhotos(): Boolean = downloads.resuming(cellularOnce = false)
@@ -251,13 +280,13 @@ class RestoreController(
         var last: RestoreAttempt? = null
             private set
 
-        fun run(shown: RestorePreparation.Ready, work: suspend (PreparedBackup) -> RestoreResult) {
+        fun run(shown: RestorePreparation.Ready, mode: RestoreMode, work: suspend (PreparedBackup) -> RestoreResult) {
             if (restoring) return
-            last = RestoreAttempt(shown, work)
+            val attempt = RestoreAttempt(shown, mode, work).also { last = it }
             val ready = held?.takeIf { it.shown == shown }
             if (ready == null) {
                 // 그사이 다른 백업을 준비함. 화면에 보인 것과 다른 백업을 들이지 않음
-                _state.value = RestoreState.Failed(RestoreFailure.GONE)
+                failed(attempt, RestoreFailure.GONE)
                 return
             }
             _state.value = RestoreState.Merging
@@ -270,17 +299,24 @@ class RestoreController(
                     _state.value = RestoreState.Merging
                 }
                 try {
-                    _state.value = RestoreState.Done(work(ready))
+                    val result = work(ready)
+                    _state.value = RestoreState.Done(result)
+                    events.restored(attempt.source, mode, result)
                 } catch (error: CancellationException) {
                     throw error
                 } catch (_: NoRoomForRollback) {
-                    _state.value = RestoreState.Failed(RestoreFailure.NO_SPACE)
+                    failed(attempt, RestoreFailure.NO_SPACE)
                 } catch (_: Exception) {
-                    _state.value = RestoreState.Failed(RestoreFailure.OTHER)
+                    failed(attempt, RestoreFailure.OTHER)
                 } finally {
                     gate.leave()
                 }
             }
+        }
+
+        private fun failed(attempt: RestoreAttempt, reason: RestoreFailure) {
+            _state.value = RestoreState.Failed(reason)
+            events.restoreFailed(attempt.source, attempt.mode, reason)
         }
 
         suspend fun importLegacy(plan: LegacyPlan): RestoreResult {
@@ -584,7 +620,7 @@ class RestoreController(
          * 앱으로 돌아올 때 화면 스레드에서 불러 기기 일은 밖에서
          */
         suspend fun resuming(cellularOnce: Boolean): Boolean = withContext(Dispatchers.IO) {
-            quietly { rollbackManager.value.expire() }
+            quietly { if (rollbackManager.value.expire()) events.rollbackExpired() }
             quietly { clearAbandonedCopies() }
             if (!gate.tryEnter()) return@withContext true
             try {

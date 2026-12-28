@@ -58,6 +58,7 @@
 | `list_style_changed` | `from_style`과 `to_style`은 각각 변경 전과 후의 목록 보기다. `feed`·`card`·`photo_grid` 중 서로 다른 값 두 개를 보낸다 |
 | `context_tip` | `tip`은 `home_list_style`·`home_full_preview`·`home_full_preview_kept`·`insight_open`·`auto_fill`·`photo_reorder` 중 하나다. `action`은 `shown`·`click`·`dismiss` |
 | `backup_nudge` | `action`은 `shown`·`accept`·`dismiss` (스펙 003) |
+| `backup_connect`·`backup_run`·`restore_run`·`backup_rollback`·`backup_export` | 스펙 003 `contracts/backup-flow.md` |
 | `update_card` | `action`은 `shown`·`update`·`restart`·`dismiss` |
 | `feedback_card` | `action`은 `shown`·`open`·`dismiss` |
 | `lock_result` | `result`(`ok`·`wrong`·`waiting`·`biometric_ok`·`biometric_cancel`) |
@@ -71,7 +72,7 @@ Crashlytics 사용자 정의 키에는 `migration_step`, `screen`, `recent_scree
 - 이전이 끝나고 저장된 설정과 앱 언어를 모두 읽으면 사용자 속성 12개를 보낸다. 그 뒤에는 바뀐 값만 보낸다. 설정을 읽지 못했을 때 화면에 쓰는 기본값은 제외한다.
 - 목록 보기 변경은 설정 화면에서 다른 보기를 선택하고 저장에 성공했을 때만 센다. 첫 실행, 같은 보기 다시 선택, 복원, 저장 실패는 제외한다.
 - 팁과 홈 카드는 화면 안에 일부라도 들어오면 앱을 실행한 뒤 종류별로 한 번만 `shown`을 보낸다. 화면을 다시 그리거나 탭을 오가도 더 세지 않는다.
-- 버튼을 누를 때마다 반응을 기록한다. 자동으로 사라지면 `dismiss`를 보내지 않는다. 버튼을 누른 뒤 실제 백업 연결, 업데이트, 의견 제출이 성공했는지는 이 값으로 알 수 없다.
+- 버튼을 누를 때마다 반응을 기록한다. 자동으로 사라지면 `dismiss`를 보내지 않는다. 버튼을 누른 뒤 실제 백업 연결, 업데이트, 의견 제출이 성공했는지는 이 값으로 알 수 없다. 백업 연결의 결과는 `backup_connect`로 본다(2.8.2부터).
 - 설정의 버전 확인과 설문 열기는 홈 카드 반응에서 제외한다. 새 기능 안내 시트는 기존 `feature_intro`를 그대로 쓴다.
 
 | GA4 사용자 측정기준 | 사용자 속성 | 값 |

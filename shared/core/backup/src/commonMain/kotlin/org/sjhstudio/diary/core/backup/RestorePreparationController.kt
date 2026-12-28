@@ -81,7 +81,8 @@ abstract class RestorePreparationController internal constructor(
     workDir: Path,
     freeSpace: FreeSpace,
     scope: CoroutineScope,
-    gate: BackupGate
+    gate: BackupGate,
+    protected val events: BackupEvents
 ) : BackupFilesController(catalog, exporter, store, scope, gate) {
     private val checks = RestoreChecks(freeSpace)
     private val received = ReceivedBackups()
@@ -153,14 +154,14 @@ abstract class RestorePreparationController internal constructor(
             val result = checks.run(RestoreFailure.OTHER) { hold(received.fromDrive(candidate(snapshotName))) }
             if (result is RestorePreparation.Failed) clearCopies()
             result
-        }
+        }.also { events.checked(candidates.sourceOf(snapshotName), it) }
     }
 
     override suspend fun prepareFile(source: Source, byteSize: Long?): RestorePreparation = receiving(::clearCopies) {
         val result = checks.run(RestoreFailure.MISMATCH) { received.fromFile(source, byteSize) }
         if (result is RestorePreparation.Failed) clearCopies()
         result
-    }
+    }.also { events.checked(RestoreSource.FILE, it) }
 
     override suspend fun look(snapshotName: String): RestorePreparation = receiving(copies::clearLooked) {
         val result =
@@ -305,6 +306,10 @@ abstract class RestorePreparationController internal constructor(
         val SQLITE_HEAD = "53514c69".decodeHex()
     }
 }
+
+/** 목록을 읽지 못해 어느 백업인지 모르면 드라이브로 봄 */
+private fun List<RestoreCandidate>.sourceOf(snapshotName: String): RestoreSource =
+    firstOrNull { it.entry.snapshotName == snapshotName }?.let { RestoreSource.of(it.entry) } ?: RestoreSource.DRIVE
 
 /** 받는 일의 실패를 화면에 보일 까닭으로 바꾸고, 파일을 옮길 공간을 확인 */
 private class RestoreChecks(private val freeSpace: FreeSpace) {

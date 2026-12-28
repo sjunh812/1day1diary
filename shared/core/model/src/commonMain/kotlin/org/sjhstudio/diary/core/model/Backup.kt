@@ -20,6 +20,15 @@ enum class BackupFailure {
     }
 }
 
+/** 드라이브 연결을 누른 곳 */
+enum class ConnectFrom {
+    /** 백업 화면과 백업 설정 */
+    SETTINGS,
+
+    /** 홈의 권하기 카드 */
+    NUDGE
+}
+
 /** 백업 계정 변경의 결과. 실패 까닭은 연결 실패 안내가 따로 알림 */
 enum class AccountChange {
     /** 다른 계정으로 바뀜 */

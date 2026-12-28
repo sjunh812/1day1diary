@@ -219,14 +219,14 @@ class RollbackManager(
     /**
      * 앱을 열 때 호출
      * 7일이 지났으면 사본 삭제. 되돌리기가 끝났는데 지우지 못한 사본도 이때 지움
+     * 이번에 기한이 지났으면 true
      */
-    suspend fun expire() = copies.withLock {
+    suspend fun expire(): Boolean = copies.withLock {
         val until = store.readOrThrow().rollbackUntil
-        if (until == null) {
-            quietly { fileSystem.deleteRecursively(dir) }
-        } else if (clock.now() >= until) {
-            finish()
-        }
+        val expired = until != null && clock.now() >= until
+        if (expired) finish()
+        if (until == null) quietly { fileSystem.deleteRecursively(dir) }
+        expired
     }
 
     /** 되돌리기 안내부터 거두고, 사본 지우기는 곁일. 남은 사본은 앱을 열 때 [expire]가 지움 */

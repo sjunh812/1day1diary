@@ -34,9 +34,11 @@ import org.sjhstudio.diary.core.backup.AutoBackupNotifier
 import org.sjhstudio.diary.core.backup.BackupAlerts
 import org.sjhstudio.diary.core.backup.BackupAppInfo
 import org.sjhstudio.diary.core.backup.BackupController
+import org.sjhstudio.diary.core.backup.BackupEvents
 import org.sjhstudio.diary.core.backup.BackupFailureLog
 import org.sjhstudio.diary.core.backup.BackupGate
 import org.sjhstudio.diary.core.backup.BackupRunner
+import org.sjhstudio.diary.core.backup.BackupTelemetry
 import org.sjhstudio.diary.core.backup.BundleExporter
 import org.sjhstudio.diary.core.backup.ConnectedAccountAuthorizer
 import org.sjhstudio.diary.core.backup.LegacyBackupImporter
@@ -455,10 +457,12 @@ private val backupModule =
                 settings = { get<BackupSettingsBridge>().current() },
                 alerts = get(),
                 gate = get(),
-                dataReady = { !get<LegacyMigration>().needsMigration() }
+                dataReady = { !get<LegacyMigration>().needsMigration() },
+                events = get()
             )
         }
-        single { FileBackupWriter(get(), get(), get(APP_UI_SCOPE)) }
+        single<BackupEvents> { BackupTelemetry(get()) }
+        single { FileBackupWriter(get(), get(), get(), get(APP_UI_SCOPE)) }
         single { BackupAlerts(AutoBackupNotifier(get(), get()), { backupFolderText() }) { backupAlertText(it) } }
         single<BackupRepository> { get<BackupController>() }
         single {
@@ -474,7 +478,8 @@ private val backupModule =
                 legacyAccount = { get<SettingsRepository>().settings.first().legacyBackup?.account },
                 findBackup = { findBackupToOffer(get(), get<LegacyMigration>().report() != null) },
                 alerts = get(),
-                gate = get()
+                gate = get(),
+                events = get()
             )
         }
         single<RestoreRepository> {
@@ -550,7 +555,8 @@ private val backupModule =
                 arriving = { get<BadgeRepository>().restoring(it) },
                 gate = get(),
                 lockOnHere = { get<LockRepository>().settings.first().enabled },
-                failures = BackupFailureLog(store, alerts = get())
+                failures = BackupFailureLog(store, alerts = get()),
+                events = get()
             )
         }
     }

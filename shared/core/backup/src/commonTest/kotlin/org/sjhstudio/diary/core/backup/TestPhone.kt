@@ -42,11 +42,13 @@ import org.sjhstudio.diary.core.platform.DeviceName
 import org.sjhstudio.diary.core.platform.DriveAuthorizer
 import org.sjhstudio.diary.core.platform.ErrorReporter
 import org.sjhstudio.diary.core.platform.FreeSpace
+import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.testing.FakeBackupScheduler
 import org.sjhstudio.diary.core.testing.FakeDrive
 import org.sjhstudio.diary.core.testing.FakeDriveAuthorizer
 import org.sjhstudio.diary.core.testing.FakeNetworkState
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
+import org.sjhstudio.diary.core.testing.RecordingTelemetrySink
 import org.sjhstudio.diary.core.testing.TestClock
 import org.sjhstudio.diary.core.testing.connectedBackupStore
 
@@ -80,6 +82,10 @@ internal class TestPhone(
     val network = FakeNetworkState()
     val gate = BackupGate()
     val scheduler = FakeBackupScheduler()
+
+    /** 보낸 사용 통계. 고정 표에 없는 값을 보내면 그 시험이 실패함 */
+    val sent = RecordingTelemetrySink()
+    val events = BackupTelemetry(Telemetry(sent, strict = true))
     var zone: TimeZone = TimeZone.UTC
     var freeBytes = 1_000_000_000L
 
@@ -110,6 +116,7 @@ internal class TestPhone(
     ) = BackupRunner(
         db, api, authorizer, store, network, DeviceName { deviceName }, files, media, work,
         BackupAppInfo("2.0.0", 37, "android"), { "README" }, { ManifestSettings(font = "pretendard") }, clock, { zone }, alerts, gate,
+        events = events,
         io = EmptyCoroutineContext
     )
 
@@ -173,7 +180,8 @@ internal class TestPhone(
                 appliedSettings += settings
             },
             scope, gate, scheduler, FreeSpace { freeBytes }, clock,
-            errors = errors
+            errors = errors,
+            events = events
         )
     }
 

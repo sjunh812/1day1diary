@@ -10,6 +10,7 @@ import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BackupNudge
 import org.sjhstudio.diary.core.model.BackupSkip
 import org.sjhstudio.diary.core.model.BackupStatus
+import org.sjhstudio.diary.core.model.ConnectFrom
 import org.sjhstudio.diary.core.platform.ConnectResult
 
 /**
@@ -38,7 +39,7 @@ interface BackupRepository {
      * 끊긴 연결을 다시 이을 때는 사용자가 정해 둔 값을 지킴
      * 드라이브에 백업이 없으면 바로 백업. 있으면 [foundBackup]으로 알리고 사용자가 고를 때까지 올리지 않음
      */
-    suspend fun connect(hint: String? = null): ConnectResult
+    suspend fun connect(hint: String? = null, from: ConnectFrom = ConnectFrom.SETTINGS): ConnectResult
 
     /**
      * 연결된 채 다른 구글 계정을 고름

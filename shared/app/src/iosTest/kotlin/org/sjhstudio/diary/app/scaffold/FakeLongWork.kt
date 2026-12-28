@@ -19,6 +19,7 @@ import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.platform.SaveTarget
 import org.sjhstudio.diary.core.testing.FakeBackupRepository
 import org.sjhstudio.diary.core.testing.FakeRestoreRepository
+import org.sjhstudio.diary.core.testing.TestTelemetry
 import org.sjhstudio.diary.feature.backup.FileBackupWriter
 import org.sjhstudio.diary.feature.export.ExportWork
 import org.sjhstudio.diary.feature.migration.OriginalExportNews
@@ -47,7 +48,7 @@ internal val fakeLongWorkModule =
     module {
         single<BackupRepository> { FakeBackupRepository() }
         single<RestoreRepository> { FakeRestoreRepository() }
-        single { FileBackupWriter(get(), get(), MainScope()) }
+        single { FileBackupWriter(get(), get(), TestTelemetry, MainScope()) }
         single { ExportWork(NoExports, get(), MainScope()) }
         single { OriginalExportNews() }
     }

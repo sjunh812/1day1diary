@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -70,7 +71,7 @@ fun DiaryThemeModeOption(
         MiniHome(
             picture,
             layout,
-            Modifier.drawBehind {
+            Modifier.diaryPress(interaction, colors.textPrimary, RoundedCornerShape(PICTURE_RADIUS)).drawBehind {
                 if (!selected) return@drawBehind
                 val inset = (RING_GAP + RING_WIDTH / 2).toPx()
                 drawRoundRect(

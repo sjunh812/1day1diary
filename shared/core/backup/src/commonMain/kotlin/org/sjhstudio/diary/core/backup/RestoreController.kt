@@ -357,6 +357,8 @@ class RestoreController(
          * 돌려주는 것은 이번 백업에서 다시 받아 고칠 손상 사진
          */
         private suspend fun arrive(ready: PreparedRestore): List<LocalPhotoRow> {
+            // 아래 일은 사진이 많으면 오래 걸림. 그사이 앱이 꺼져도 남은 사진을 이어서 꺼내게 파일부터 옮김
+            ready.bundle?.let { quietly { photos.holdBundle(it) } }
             val inBackup = ready.manifest.media.filter { it.inBackup }.mapTo(HashSet()) { it.sha256 }
             quietly { applier.value.revive(inBackup) }
             quietly { applySettings(ready.manifest.settings) }
@@ -398,7 +400,7 @@ class RestoreController(
             // 남은 사진은 다음에 앱을 열 때 이어 받음
             val stop =
                 receiving(if (ready.bundle == null) PhotoStop.NETWORK else PhotoStop.INTERRUPTED) {
-                    val zip = ready.bundle?.let { holdBundle(it) }
+                    val zip = ready.bundle?.let { heldBundle }
                     watchingPhotos(total + repairs.size, tally, repairs) { watch ->
                         val progress = { done: Int, all: Int ->
                             watch(done, all)
@@ -496,13 +498,12 @@ class RestoreController(
          * 고른 파일을 사진을 다 꺼낼 때까지 둘 자리로 옮김
          * 새로 고른 파일과 자리를 나누고, 앱이 꺼져도 남은 사진을 이어서 꺼낼 수 있게 함
          */
-        private suspend fun holdBundle(zip: Path): Path {
+        suspend fun holdBundle(zip: Path) {
             val held = heldBundle
             held.parent?.let(fileSystem::createDirectories)
             // 기한부터 적음. 옮긴 뒤 앱이 꺼지면 기한 없는 파일로 보고 지움
             store.update { it.copy(unpackUntil = clock.now() + KEEP_BUNDLE) }
             fileSystem.atomicMove(zip, held)
-            return held
         }
 
         private suspend fun dropBundle() {

@@ -46,7 +46,7 @@ class BackupTelemetry(private val telemetry: Telemetry) : BackupEvents {
     override fun restored(source: RestoreSource, mode: RestoreMode, result: RestoreResult) = telemetry.log(
         AnalyticsEvents.RESTORE_RUN,
         mapOf(
-            "source" to source.id,
+            "restore_source" to source.id,
             "mode" to mode.id,
             "result" to "ok",
             "entries" to AnalyticsEvents.countBucket(result.entriesAdded + result.entriesUpdated + result.entriesKeptBoth),
@@ -60,11 +60,14 @@ class BackupTelemetry(private val telemetry: Telemetry) : BackupEvents {
         // 도는 복원이 있어 시작하지 않은 것은 실패가 아님
         if (reason == RestoreFailure.BUSY) return
         val chosen = mode?.let { mapOf("mode" to it.id) }.orEmpty()
-        telemetry.log(AnalyticsEvents.RESTORE_RUN, chosen + mapOf("source" to source.id, "result" to "failed", "failure" to reason.name))
+        telemetry.log(
+            AnalyticsEvents.RESTORE_RUN,
+            chosen + mapOf("restore_source" to source.id, "result" to "failed", "failure" to reason.name)
+        )
     }
 
     override fun restoreLeft(source: RestoreSource) =
-        telemetry.log(AnalyticsEvents.RESTORE_RUN, mapOf("source" to source.id, "result" to "cancel"))
+        telemetry.log(AnalyticsEvents.RESTORE_RUN, mapOf("restore_source" to source.id, "result" to "cancel"))
 
     override fun rolledBack(done: Boolean) = telemetry.log(AnalyticsEvents.BACKUP_ROLLBACK, mapOf("result" to if (done) "ok" else "failed"))
 

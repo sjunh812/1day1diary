@@ -181,7 +181,14 @@ class BackupTelemetryTest {
         until { new.sent.events.isNotEmpty() }
 
         val expected =
-            mapOf("source" to "drive", "mode" to "merge", "result" to "ok", "entries" to "1-9", "kept_both" to "0", "photos_missing" to "0")
+            mapOf(
+                "restore_source" to "drive",
+                "mode" to "merge",
+                "result" to "ok",
+                "entries" to "1-9",
+                "kept_both" to "0",
+                "photos_missing" to "0"
+            )
         assertEquals(listOf("restore_run" to expected), new.sent.events)
     }
 
@@ -195,7 +202,7 @@ class BackupTelemetryTest {
         assertIs<RestoreState.Failed>(controller.finished())
         new.dismiss(controller)
 
-        val expected = mapOf("source" to "drive", "mode" to "replace", "result" to "failed", "failure" to "NO_SPACE")
+        val expected = mapOf("restore_source" to "drive", "mode" to "replace", "result" to "failed", "failure" to "NO_SPACE")
         assertEquals(listOf("restore_run" to expected), new.sent.events)
     }
 
@@ -203,14 +210,14 @@ class BackupTelemetryTest {
     fun leaving_the_preview_is_a_cancel() = runTest {
         previewed().discard()
 
-        assertEquals(listOf("restore_run" to mapOf("source" to "drive", "result" to "cancel")), new.sent.events)
+        assertEquals(listOf("restore_run" to mapOf("restore_source" to "drive", "result" to "cancel")), new.sent.events)
     }
 
     @Test
     fun a_wrong_file_fails_before_a_mode_is_picked() = runTest {
         new.controller(scope).prepareFile(Buffer().writeUtf8("그림 파일"))
 
-        val expected = mapOf("source" to "file", "result" to "failed", "failure" to "MISMATCH")
+        val expected = mapOf("restore_source" to "file", "result" to "failed", "failure" to "MISMATCH")
         assertEquals(listOf("restore_run" to expected), new.sent.events)
     }
 

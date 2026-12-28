@@ -434,7 +434,7 @@ Google Cloud `diary-app`의 iOS OAuth 클라이언트는 번들 ID `org.sjhstudi
 ### 설정과 안내 통계를 포함한 첫 출시 전 확인
 
 - [통계 고정 표](../specs/001-foundation-migration/contracts/app-shell.md)와 GA4 맞춤 정의를 맞춘다. 2026-12-23에 사용자 범위 12개와 이벤트 범위 5개를 등록했다.
-- [ ] 2.8.2부터 보내는 [백업·복원 통계](../specs/003-backup-v2/contracts/backup-flow.md)를 GA4에서 나눠 보려면 이벤트 범위 맞춤 측정기준을 더 등록해야 한다. `result`, `trigger`, `failure`, `source`, `mode`, `from`이 먼저다. 등록하기 전에 쌓인 값은 나중에 나눠 볼 수 없으므로 2.8.2를 내기 전에 한다.
+- [x] 2.8.2부터 보내는 [백업·복원 통계](../specs/003-backup-v2/contracts/backup-flow.md)를 나눠 볼 이벤트 범위 측정기준 6개(`result`, `trigger`, `failure`, `mode`, `from`, `restore_source`)를 등록했다(2026-12-28). 이벤트 범위는 모두 11개다. 새 값의 이름을 정할 때는 GA4가 이미 쓰는 이름(`source`, `medium`, `campaign` 등)을 피한다.
 - 처리방침(한·영)의 공고일과 시행일은 2026년 12월 23일이다. 소개 사이트에는 같은 날 올렸다.
 - [x] 한국어 앱이 여는 Notion 처리방침이 `docs/legal/privacy.md`와 같은 것을 확인했다(2026-12-24).
 - [x] 두 스토어의 사용 데이터 신고 항목을 처리방침과 대조했다. 고칠 항목은 없다(2026-12-24).

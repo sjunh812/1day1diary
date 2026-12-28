@@ -185,7 +185,8 @@ object AnalyticsEvents {
                 ),
             RESTORE_RUN to
                 mapOf(
-                    "source" to setOf("drive", "file", "legacy_drive"),
+                    // GA4가 유입 경로를 source로 적어 이름을 나눔
+                    "restore_source" to setOf("drive", "file", "legacy_drive"),
                     "mode" to setOf("merge", "replace"),
                     "result" to setOf("ok", "cancel", "failed"),
                     "failure" to RestoreFailure.entries.map { it.name }.toSet(),

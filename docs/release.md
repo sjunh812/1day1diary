@@ -27,7 +27,8 @@ Android 값은 `sh scripts/release/set-secrets.sh <업로드 키 .jks> [Play 서
 | `ADMOB_APP_ID`, `ADMOB_NATIVE`, `ADMOB_INTERSTITIAL`, `ADMOB_REWARDED` | 아래 "광고와 결제 키"의 값 | 빌드를 멈춘다. 광고나 구매가 빠진 앱은 내보내지 않는다 |
 | `REVENUECAT_ANDROID` | RevenueCat Google 공개 키(`local.properties`의 `revenuecat.android`) | 빌드를 멈춘다 |
 | `IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD` | Apple Distribution 인증서(.p12)의 base64와 비밀번호 | 아카이브를 건너뛴다 |
-| `IOS_PROVISIONING_PROFILE_BASE64` | App Store 배포 프로필의 base64 | 아카이브를 건너뛴다 |
+| `IOS_PROVISIONING_PROFILE_BASE64` | 앱(`org.sjhstudio.diary`)의 App Store 배포 프로필 base64 | 아카이브를 건너뛴다 |
+| `IOS_WIDGETS_PROVISIONING_PROFILE_BASE64` | 위젯(`org.sjhstudio.diary.widgets`)의 App Store 배포 프로필 base64 | 아카이브를 건너뛴다 |
 | `IOS_TEAM_ID` | Apple 개발자 팀 ID | 아카이브를 건너뛴다 |
 | `GOOGLE_SERVICE_INFO_PLIST_BASE64` | `iosApp/iosApp/GoogleService-Info.plist`의 base64 | iOS 빌드를 멈춘다. 비정상 종료 보고와 전면 광고 원격 스위치가 빠진 앱은 내보내지 않는다 |
 | `IOS_LOCAL_XCCONFIG_BASE64` | `iosApp/iosApp/Local.xcconfig`의 base64. 구글 클라이언트 ID, 광고 ID, RevenueCat Apple 키가 다 들어 있어야 한다 | iOS 빌드를 멈춘다. 값이 하나라도 비어도 멈춘다(`scripts/release/check-ios-config.sh`) |
@@ -374,7 +375,7 @@ D11은 닫혔다. 2026-11-27에 중국 본토와 러시아·벨라루스를 뺀 
 
 - Apple Developer Program 개인 가입(2026-11-15 승인, 연 99달러). 스토어 판매자 이름에 법적 실명이 나온다. 같은 Apple 계정이 회사 팀에도 들어가 있지만 그 팀은 쓰지 않는다.
 - 개인 팀 ID는 `iosApp/project.yml`의 `DEVELOPMENT_TEAM`과 CD 비밀값 `IOS_TEAM_ID`에 있다. 서명된 앱에 그대로 드러나는 값이라 비밀값이 아니다.
-- 앱 ID `org.sjhstudio.diary`는 Xcode 자동 서명이 만들었다. 켤 기능은 인앱 결제뿐이다(푸시, iCloud, App Group은 쓰지 않는다). 인앱 결제는 모든 앱 ID에 기본으로 켜져 끌 수 없다.
+- 앱 ID `org.sjhstudio.diary`는 Xcode 자동 서명이 만들었다. 켤 기능은 인앱 결제와 App Group(`group.org.sjhstudio.diary`)이다(푸시와 iCloud는 쓰지 않는다). 위젯의 앱 ID는 `org.sjhstudio.diary.widgets`이고 같은 App Group을 켠다. 등록은 Xcode 자동 서명에 맡긴다. Xcode에 애플 계정이 로그인되어 있어야 한다. iPhone 16 Plus용 빌드와 설치로 확인했다(2026-12-28). 인앱 결제는 모든 앱 ID에 기본으로 켜져 끌 수 없다.
 - App Store Connect 앱: Apple ID 6835116731, 기본 언어 한국어. 이름·부제·홍보 문구·키워드·설명은 `docs/store/<버전>/apple.json`에 있다. 영국 영어 현지화도 있다. 카테고리는 라이프스타일 하나(2.6.0부터 보조 생산성을 뺌), 연령 등급 4+(광고 있음만 예. 새로 생긴 위치 공유와 데이팅 질문도 "아니요"가 맞는 것을 2026-12-25에 확인), 콘텐츠 권한은 "제3자 콘텐츠 사용", 가격은 무료다.
 - 구독 앱은 설명에 이용약관 링크가 있어야 한다(3.1.2). 설명 끝에 우리 약관과 처리방침 주소를 적고 EULA 칸은 비워 Apple 표준을 쓴다(2026-11-13 사용자 결정).
 - 출시 방식은 자동 출시다. 날짜를 맞춰야 하면 '수동 출시'로 바꾼다.
@@ -412,7 +413,7 @@ D11은 닫혔다. 2026-11-27에 중국 본토와 러시아·벨라루스를 뺀 
 
 ### 남은 일
 
-- [ ] Apple Distribution 인증서와 App Store 배포 프로필을 만들어 CD 비밀값(`IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64`, `GOOGLE_SERVICE_INFO_PLIST_BASE64`, `IOS_LOCAL_XCCONFIG_BASE64`)에 넣는다.
+- [ ] Apple Distribution 인증서와 App Store 배포 프로필을 만들어 CD 비밀값(`IOS_CERTIFICATE_P12_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64`, `IOS_WIDGETS_PROVISIONING_PROFILE_BASE64`, `GOOGLE_SERVICE_INFO_PLIST_BASE64`, `IOS_LOCAL_XCCONFIG_BASE64`)에 넣는다.
 - [ ] App Store 소규모 사업자 프로그램(Small Business Program, 수수료 15%): 2026-11-16 신청했고 Apple 메일로 결과가 온다. 승인되면 RevenueCat App Store 앱 설정의 "Apple Small Business Program"에 승인 메일의 시작일(Start date)을 넣는다. 넣어야 RevenueCat 매출이 15% 수수료로 계산된다. 그 전까지는 비워둔다.
 - [ ] App Store Connect 한국 세금 양식(2026-11-16 대기 중).
 - [ ] TestFlight 실기기: 샌드박스 계정으로 구매, 취소, 승인 대기(구입 요청), 복원, 재설치 뒤 자동 복원, 구독 만료. 함께 첫 실행 Apple 계정 로그인 창, 구글 드라이브 백업·복원, 카메라 촬영, 약관 링크, 잠금 가림 화면, 기기 글자 크기 반영, 추적 허용 창, Face ID 잠금을 본다. 시뮬레이터에서는 보지 못했다. 실기기 화면 시험은 `iosApp/DiaryUITests`(`PurchaseFlow`, `DriveFlow`)에 있다.

@@ -33,6 +33,7 @@ disable-model-invocation: false
 | 1.7.4 기록 이전 | `shared/core/migration` |
 | 날씨 서비스 호출(네트워크, Ktor) | `shared/core/weather` |
 | 일기를 PDF·텍스트 파일로 만들기 | `shared/core/export` |
+| 홈 화면 위젯에 보일 숫자·문구·기분 | `shared/core/widget` |
 | 공통 화면 부품과 토큰 | `shared/core/designsystem` |
 | 여러 기능이 함께 쓰는 화면 조각, 안전한 코루틴 함수 | `shared/core/ui` |
 | 플랫폼 기능(expect/actual) | `shared/core/platform` |

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 휴대폰에서 애니메이션을 끈 사람에게는 움직임 없이 바꿈 -->
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_mood_pager"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:autoStart="false" />

@@ -17,6 +17,8 @@ import org.sjhstudio.diary.core.model.RelockAfter
 import org.sjhstudio.diary.core.model.RestoreFailure
 import org.sjhstudio.diary.core.model.ThemeColor
 import org.sjhstudio.diary.core.model.ThemeMode
+import org.sjhstudio.diary.core.model.WidgetKind
+import org.sjhstudio.diary.core.model.WidgetSize
 
 /**
  * 사용 통계로 보낼 수 있는 이벤트와 값의 고정 표(contracts/app-shell.md, contracts/migration-flow.md)
@@ -41,6 +43,8 @@ object AnalyticsEvents {
     const val BACKUP_NUDGE = "backup_nudge"
     const val BACKUP_EXPORT = "backup_export"
     const val FEATURE_INTRO = "feature_intro"
+    const val WIDGET_PLACED = "widget_placed"
+    const val WIDGET_OPENED = "widget_opened"
 
     /** contracts/app-shell.md 화면 키 이름 */
     val SCREENS =
@@ -58,6 +62,7 @@ object AnalyticsEvents {
             "LockSettingsKey",
             "ReminderSettingsKey",
             "ConvenienceSettingsKey",
+            "WidgetSettingsKey",
             "WriteConvenienceKey",
             "MigrationReportKey",
             "LicensesKey",
@@ -126,6 +131,9 @@ object AnalyticsEvents {
     internal val GUIDES = setOf(CONTEXT_TIP, UPDATE_CARD, FEEDBACK_CARD, BACKUP_NUDGE)
 
     private val LIST_STYLES = ListStyle.entries.map { it.id }.toSet()
+
+    // 종류와 크기만. 누른 기분, 연 일기, 연속 일수는 자리가 없음
+    private val WIDGET = mapOf("widget" to WidgetKind.entries.map { it.id }.toSet(), "size" to WidgetSize.entries.map { it.id }.toSet())
     private val BOOLEAN = setOf("true", "false")
     private val ATTEMPTS = (1..99).map(Int::toString).toSet()
 
@@ -198,7 +206,9 @@ object AnalyticsEvents {
             BACKUP_NUDGE to mapOf("action" to setOf("shown", "accept", "dismiss")),
             BACKUP_EXPORT to
                 mapOf("result" to setOf("ok", "cancel", "failed"), "photos" to COUNT_BUCKETS.toSet()),
-            FEATURE_INTRO to mapOf("intro" to FeatureIntro.entries.map { it.id }.toSet(), "action" to setOf("shown", "open", "dismiss"))
+            FEATURE_INTRO to mapOf("intro" to FeatureIntro.entries.map { it.id }.toSet(), "action" to setOf("shown", "open", "dismiss")),
+            WIDGET_PLACED to WIDGET,
+            WIDGET_OPENED to WIDGET
         )
 
     /** 표에 맞으면 null, 아니면 어긋난 곳. 설명에는 이벤트와 키 이름만 넣고 값은 넣지 않음 */

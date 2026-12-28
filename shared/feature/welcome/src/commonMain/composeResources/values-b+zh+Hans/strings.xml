@@ -57,4 +57,7 @@
     <string name="intro_badges_point_tiers">越难拿的徽章，边框越华丽</string>
     <string name="intro_badges_point_hidden">也有获得后才知道的隐藏徽章</string>
     <string name="intro_badges_open">查看徽章</string>
+    <string name="intro_widgets_title">主屏幕小组件来了，共四种</string>
+    <string name="intro_widgets_body">今天的心情、连续记录、本月心情和以前的日记，都能在主屏幕查看。</string>
+    <string name="intro_widgets_open">查看小组件</string>
 </resources>

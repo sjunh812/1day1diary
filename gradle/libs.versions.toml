@@ -85,6 +85,8 @@ playServicesLocation = "21.4.0"
 spotless = "8.10.4"
 turbine = "1.2.1"
 work = "2.12.0"
+# 안드로이드 홈 화면 위젯. 정식판만
+glance = "1.2.0"
 
 [libraries]
 # CMP 1.12부터 compose.runtime 같은 줄임 접근자가 deprecated라 좌표를 직접 쓴다.
@@ -171,6 +173,7 @@ ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "kto
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
+androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 
 # :benchmarks 모듈만 쓴다. 앱에 들어가지 않는다.

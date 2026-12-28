@@ -54,6 +54,7 @@ import org.sjhstudio.diary.app.navigation.SettingsListPane
 import org.sjhstudio.diary.app.navigation.TextSizeSettingsKey
 import org.sjhstudio.diary.app.navigation.ThemeSettingsKey
 import org.sjhstudio.diary.app.navigation.TrashKey
+import org.sjhstudio.diary.app.navigation.WidgetSettingsKey
 import org.sjhstudio.diary.app.navigation.WriteConvenienceKey
 import org.sjhstudio.diary.app.navigation.fullScreenEntry
 import org.sjhstudio.diary.app.navigation.tabRoot
@@ -111,6 +112,7 @@ import org.sjhstudio.diary.feature.settings.SettingsScreen
 import org.sjhstudio.diary.feature.settings.SettingsViewModel
 import org.sjhstudio.diary.feature.settings.TextSizeSettingsScreen
 import org.sjhstudio.diary.feature.settings.ThemeSettingsScreen
+import org.sjhstudio.diary.feature.settings.WidgetSettingsRoute
 import org.sjhstudio.diary.feature.settings.featureSurveyUrl
 import org.sjhstudio.diary.feature.settings.rememberFeedbackLink
 import org.sjhstudio.diary.feature.settings.storeReviewUrl
@@ -205,6 +207,7 @@ private fun SettingsPage(push: (NavKey) -> Unit, open: (NavKey) -> Unit, opened:
             onMigrationReport = { open(MigrationReportKey) },
             onLicenses = { open(LicensesKey) },
             onListStyle = { open(ListStyleSettingsKey) },
+            onWidgets = { open(WidgetSettingsKey) },
             onTrash = { open(TrashKey) },
             onBackup = { open(BackupSettingsKey) },
             onExport = { open(ExportKey) },
@@ -305,6 +308,7 @@ private fun EntryProviderScope<NavKey>.appearanceEntries(push: (NavKey) -> Unit,
             onBack = pop
         )
     }
+    entry<WidgetSettingsKey>(metadata = SettingsDetailPane) { WidgetSettingsRoute(onBack = pop) }
     entry<TextSizeSettingsKey>(metadata = SettingsDetailPane) {
         val viewModel = koinViewModel<SettingsViewModel>()
         val state by viewModel.state.collectAsStateWithLifecycle()
@@ -425,6 +429,7 @@ private fun settingsPane(key: NavKey): SettingsPane? = when (key) {
     ThemeSettingsKey -> SettingsPane.THEME
     MoodThemeSettingsKey, ClayLookSettingsKey -> SettingsPane.MOOD_THEME
     ListStyleSettingsKey -> SettingsPane.LIST_STYLE
+    WidgetSettingsKey -> SettingsPane.WIDGETS
     ReminderSettingsKey -> SettingsPane.REMINDER
     ConvenienceSettingsKey -> SettingsPane.CONVENIENCE
     LockSettingsKey -> SettingsPane.LOCK

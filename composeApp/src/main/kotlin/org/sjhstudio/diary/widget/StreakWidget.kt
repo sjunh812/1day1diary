@@ -1,0 +1,115 @@
+package org.sjhstudio.diary.widget
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.glance.GlanceModifier
+import androidx.glance.LocalContext
+import androidx.glance.action.clickable
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.size
+import androidx.glance.layout.width
+import org.sjhstudio.diary.core.model.WidgetKind
+import org.sjhstudio.diary.core.model.WidgetSize
+import org.sjhstudio.diary.core.model.WidgetTarget
+import org.sjhstudio.diary.core.widget.WidgetStreak
+
+/** 며칠째 썼는지와 최근 기분 */
+class StreakWidget(start: WidgetSize) : DiaryWidget(WidgetKind.STREAK, start) {
+    @Composable
+    override fun Content(frame: WidgetFrame, size: DpSize) {
+        val streak = frame.day.streak
+        Card(frame.colors.background, streak.speech, GlanceModifier.clickable(open(WidgetTarget.Today()))) {
+            CardColumn { if (size.widgetSize(kind) == WidgetSize.SMALL) Small(frame, streak, size) else Wide(frame, streak, size) }
+        }
+    }
+
+    @Composable
+    private fun Small(frame: WidgetFrame, streak: WidgetStreak, size: DpSize) {
+        val context = LocalContext.current
+        val inner = size.width - WidgetMetrics.Padding * 2
+        val faces = headGap(size.height) + WidgetMetrics.RecentFace
+        val texts =
+            streak.headline?.let {
+                textHeight(context, it, WidgetType.DISPLAY, inner, maxLines = 1) +
+                    textHeight(context, streak.caption, WidgetType.CAPTION, inner, maxLines = 2)
+            } ?: textHeight(context, streak.caption, WidgetType.MICRO, inner)
+        val showsFaces = texts + faces <= size.height - WidgetMetrics.Padding * 2
+        Headline(frame, streak, inner)
+        if (streak.headline == null) {
+            val room = DpSize(inner, size.height - WidgetMetrics.Padding * 2 - if (showsFaces) faces else 0.dp)
+            val types = arrayOf(WidgetType.BODY, WidgetType.CAPTION, WidgetType.MICRO)
+            Phrase(streak.caption, fittingType(context, streak.caption, room, *types), frame.colors.text, maxLines = 5)
+        } else {
+            val shrink = longWordShrink(context, streak.caption, WidgetType.CAPTION, inner)
+            Phrase(streak.caption, WidgetType.CAPTION, frame.colors.secondary, maxLines = if (showsFaces) 2 else 3, shrink = shrink)
+        }
+        if (showsFaces) {
+            Gap(headGap(size.height))
+            // 칸이 넓으면 얼굴을 키우지 않고 사이를 벌림
+            RecentDays(
+                frame,
+                streak.days.takeLast(SMALL_DAYS),
+                Slots(size.width, SMALL_DAYS, WidgetMetrics.RecentFace),
+                showLabels = false
+            )
+        }
+    }
+
+    @Composable
+    private fun Wide(frame: WidgetFrame, streak: WidgetStreak, size: DpSize) {
+        val context = LocalContext.current
+        val inner = size.width - WidgetMetrics.Padding * 2
+        val head =
+            streak.headline?.let { lineHeight(context, it, WidgetType.DISPLAY) }
+                ?: textHeight(context, streak.caption, WidgetType.BODY, inner, maxLines = 2)
+        if (streak.headline == null) {
+            Phrase(streak.caption, WidgetType.BODY, frame.colors.text, maxLines = 2)
+        } else {
+            val caption = textWidth(context, streak.caption, WidgetType.CAPTION)
+            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Headline(frame, streak, inner - caption - CAPTION_GAP)
+                Spacer(GlanceModifier.defaultWeight())
+                Label(streak.caption, WidgetType.CAPTION, frame.colors.secondary)
+            }
+        }
+        headGap(size.height, head + weekRowHeight(context, streak.days))?.let { gap ->
+            Gap(gap)
+            WeekRow(frame, streak.days, size.width)
+        }
+    }
+
+    @Composable
+    private fun Headline(frame: WidgetFrame, streak: WidgetStreak, width: Dp) {
+        val headline = streak.headline ?: return
+        val context = LocalContext.current
+        val besideFlame = width - FLAME_WIDTH - FLAME_GAP
+        // 네 자리 수가 좁은 칸에 안 들어가면 불꽃을 뺌
+        val lit = streak.lit.takeIf { textWidth(context, headline, WidgetType.HEADLINE) <= besideFlame }
+        val room = if (lit == null) width else besideFlame
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (lit != null) {
+                Picture(frame.flame, GlanceModifier.size(FLAME_WIDTH, FLAME_HEIGHT), alpha = if (lit) null else UNLIT)
+                Spacer(GlanceModifier.width(FLAME_GAP))
+            }
+            Label(
+                headline,
+                fittingType(context, headline, room, WidgetType.DISPLAY, WidgetType.TITLE1, WidgetType.HEADLINE),
+                frame.colors.text
+            )
+        }
+    }
+
+    private companion object {
+        const val SMALL_DAYS = 5
+        const val UNLIT = 0.4f
+        val FLAME_WIDTH = 24.dp
+        val FLAME_HEIGHT = 28.dp
+        val FLAME_GAP = 6.dp
+        val CAPTION_GAP = 12.dp
+    }
+}

@@ -1,11 +1,16 @@
 package org.sjhstudio.diary.core.designsystem.icon
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -123,15 +128,26 @@ fun DiaryMoodFace.vector(size: Dp): ImageVector = cache.getOrPut(this to size) {
     builder.build()
 }
 
+/** 화면 없이 그림으로 만들 때. [vector]와 같은 얼굴을 그리는 자리 전체에 [color]로 */
+fun DrawScope.drawMoodFace(face: DiaryMoodFace, color: Color) {
+    val unit = size.width / VIEWPORT
+    val stroke = Stroke(moodFaceLine(size.width.toDp()).toPx() / unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    scale(unit, pivot = Offset.Zero) {
+        for (path in face.solids) drawPath(addPathNodes(path).toPath(), color)
+        for (path in face.lines) drawPath(addPathNodes(path).toPath(), color, style = stroke)
+    }
+}
+
 private const val VIEWPORT = 44f
 
 /** 얼굴 선 굵기를 정하는 값. 44 칸에서 1.6. */
 private const val LINE_BASE = 0.8f
 private const val LINE_PER_SIZE = 55f
+private const val LARGE_LINE_SHARE = 1.6f / VIEWPORT
 
 /**
  * 얼굴 선 굵기
- * 작은 얼굴에서 선이 뭉치지 않게 작을수록 가늘게. 18 칸은 약 1.1, 44 칸은 1.6.
+ * 작은 얼굴에서 선이 뭉치지 않게 작을수록 가늘게. 18 칸은 약 1.1, 44 칸은 1.6. 더 크면 44 칸의 비율대로
  * 얼굴 옆에 놓이는 표시도 이 굵기를 씀
  */
-fun moodFaceLine(size: Dp): Dp = (LINE_BASE + size.value / LINE_PER_SIZE).dp
+fun moodFaceLine(size: Dp): Dp = maxOf(LINE_BASE + size.value / LINE_PER_SIZE, size.value * LARGE_LINE_SHARE).dp

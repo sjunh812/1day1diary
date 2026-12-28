@@ -28,15 +28,15 @@ actual object ImageDecoder {
         false
     }
 
+    /** 파일로 쓰지 않고 바로 그릴 그림. 긴 변이 [maxSide]px 이하이고 똑바로 섬. 읽지 못하거나 메모리가 모자라면 null */
+    fun read(source: String, maxSide: Int): Bitmap? = try {
+        upright(source, maxSide)
+    } catch (_: OutOfMemoryError) {
+        null
+    }
+
     private fun shrink(source: String, target: String, maxSide: Int, quality: Int): Boolean {
-        val decoded =
-            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) decodeScaled(source, maxSide) else decodeSampled(source, maxSide))
-                ?: return false
-        val bitmap = decoded.bitmap
-        // 반올림으로 남은 1px 맞추기와 방향 돌리기를 한 번에
-        val scale = minOf(1f, maxSide.toFloat() / max(bitmap.width, bitmap.height))
-        val matrix = (if (decoded.upright) Matrix() else orientation(source)).apply { postScale(scale, scale) }
-        val result = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        val result = upright(source, maxSide) ?: return false
         // JPEG에는 투명이 없어 그대로 쓰면 투명한 곳이 검게 나와 흰 바탕에 올림
         val opaque = if (result.hasAlpha()) onWhite(result) else result
         return try {
@@ -46,9 +46,21 @@ actual object ImageDecoder {
             }
         } finally {
             if (opaque !== result) opaque.recycle()
-            if (result !== bitmap) result.recycle()
-            bitmap.recycle()
+            result.recycle()
         }
+    }
+
+    private fun upright(source: String, maxSide: Int): Bitmap? {
+        val decoded =
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) decodeScaled(source, maxSide) else decodeSampled(source, maxSide))
+                ?: return null
+        val bitmap = decoded.bitmap
+        // 반올림으로 남은 1px 맞추기와 방향 돌리기를 한 번에
+        val scale = minOf(1f, maxSide.toFloat() / max(bitmap.width, bitmap.height))
+        val matrix = (if (decoded.upright) Matrix() else orientation(source)).apply { postScale(scale, scale) }
+        val result = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        if (result !== bitmap) bitmap.recycle()
+        return result
     }
 
     /** 푼 그림. [upright]면 방향(EXIF)이 이미 반영됨 */

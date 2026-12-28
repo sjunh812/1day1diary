@@ -85,6 +85,9 @@ data object TrashKey : Screen
 @Serializable
 data object ListStyleSettingsKey : Screen
 
+@Serializable
+data object WidgetSettingsKey : Screen
+
 /** 찾기. 돌아보기에서 오면 기분과 기간(`yyyy-MM-dd`)이 채워져 있음 */
 @Serializable
 data class SearchKey(val moods: List<String> = emptyList(), val from: String? = null, val to: String? = null) : Screen {
@@ -121,6 +124,12 @@ data class EntryExportKey(val entryId: String, val date: String) : FullScreen {
 data class WriteKey(
     val date: String? = null,
     val entryId: String? = null,
+    /** 위젯에서 고른 기분 */
+    val mood: String? = null,
+    /** [mood]를 누른 날(`yyyy-MM-dd`) */
+    val moodDay: String? = null,
+    /** 쓰기를 열어 둔 채 위젯에서 기분을 다시 누른 횟수 */
+    val moodPresses: Int = 0,
     /**
      * 쓰기를 열 때마다 새로 만듦
      * 없으면 닫히는 화면이 사라지기 전에 다시 열 때 그 화면 모델을 그대로 받아

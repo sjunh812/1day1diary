@@ -99,7 +99,7 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * 알림이 보낸 요청만 받음
+     * 알림과 홈 화면 위젯이 보낸 요청만 받음
      * 이 화면은 밖에 열려 있지 않아, 이름을 곧바로 가리킨 인텐트는 앱이 만든 것
      * 런처는 옛 이름(.SplashActivity)으로 들어옴
      * 최근 앱에서 다시 열면 시스템이 처음 인텐트를 또 주니 건너뜀
@@ -107,7 +107,10 @@ class MainActivity : FragmentActivity() {
     private fun handleIntent(intent: Intent) {
         val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         val ours = intent.component?.className == MainActivity::class.java.name
-        if (intent.action == ACTION_WRITE && ours && !fromRecents) get<AppLaunch>().requestWrite()
+        if (!ours || fromRecents) return
+        val launch = get<AppLaunch>()
+        if (intent.action == ACTION_WRITE) launch.requestWrite()
+        intent.dataString?.let(launch::requestWidget)
     }
 
     override fun onDestroy() {

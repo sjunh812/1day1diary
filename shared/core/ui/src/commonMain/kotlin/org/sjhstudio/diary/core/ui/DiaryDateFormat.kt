@@ -8,6 +8,9 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
+import org.jetbrains.compose.resources.getString
+import org.sjhstudio.diary.core.designsystem.resources.Res as DesignRes
+import org.sjhstudio.diary.core.designsystem.resources.ds_language
 import org.sjhstudio.diary.core.designsystem.theme.diaryLanguage
 
 /**
@@ -86,6 +89,12 @@ fun rememberDiaryDateFormat(): DiaryDateFormat = rememberPlatformDateFormat(diar
 
 @Composable
 internal expect fun rememberPlatformDateFormat(language: String): DiaryDateFormat
+
+/** 위젯처럼 화면 밖에서 만드는 글. 날짜만 쓰고 시각은 쓰지 않음 */
+suspend fun offScreenDateFormat(): DiaryDateFormat =
+    platformDateFormat(getString(DesignRes.string.ds_language), systemLocaleTag(), is24Hour = true)
+
+internal expect fun platformDateFormat(language: String, device: String, is24Hour: Boolean): DiaryDateFormat
 
 /**
  * 플랫폼 형식에 넘기는 틀(Unicode 날짜 틀 기호)

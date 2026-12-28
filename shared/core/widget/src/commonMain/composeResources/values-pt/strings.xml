@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_more">Mais</string>
+    <string name="widget_today_label">Hoje</string>
+    <string name="widget_today_title">Como foi seu dia?</string>
+    <string name="widget_today_question">Como você se sentiu hoje?</string>
+    <string name="widget_today_written">Você escreveu sobre seu dia</string>
+    <string name="widget_today_good">Hoje me senti bem</string>
+    <string name="widget_today_laugh">Hoje ri muito</string>
+    <string name="widget_today_calm">Hoje me senti sereno</string>
+    <string name="widget_today_tired">Hoje me senti cansado</string>
+    <string name="widget_today_sad">Hoje me senti triste</string>
+    <string name="widget_today_excited">Hoje me senti empolgado</string>
+    <string name="widget_today_proud">Hoje me senti orgulhoso</string>
+    <string name="widget_today_angry">Hoje senti raiva</string>
+    <string name="widget_today_annoyed">Hoje me senti irritado</string>
+    <string name="widget_today_anxious">Hoje me senti ansioso</string>
+    <string name="widget_today_bad">Hoje me senti mal</string>
+    <string name="widget_today_sick">Hoje me senti doente</string>
+    <string name="widget_today_cool">Hoje me senti tranquilo</string>
+    <string name="widget_today_meh">Hoje foi um dia normal</string>
+    <string name="widget_today_bored">Hoje me senti entediado</string>
+    <string name="widget_today_unwritten">Você ainda não escreveu hoje</string>
+    <string name="widget_streak_title">Sequência atual</string>
+    <string name="widget_streak_guide">Escreva 3 dias seguidos para ver sua sequência aqui</string>
+    <string name="widget_streak_month">Entradas deste mês</string>
+    <string name="widget_month_empty">Escreva a primeira entrada do mês</string>
+    <string name="widget_memory_title">Neste dia</string>
+    <string name="widget_memory_hidden">Há uma entrada</string>
+    <string name="widget_memory_none">O que você escreveu neste dia em anos anteriores aparece aqui</string>
+    <string name="widget_sample_text">Primeira trilha sem companhia. O sanduíche no topo foi o melhor de todos. Volto no inverno.</string>
+    <plurals name="widget_entries">
+        <item quantity="one">%1$s entrada</item>
+        <item quantity="other">%1$s entradas</item>
+    </plurals>
+    <plurals name="widget_streak_days">
+        <item quantity="one">Dia %1$s</item>
+        <item quantity="other">Dia %1$s</item>
+    </plurals>
+    <plurals name="widget_streak_next">
+        <item quantity="one">Escrevendo hoje: dia %1$s</item>
+        <item quantity="other">Escrevendo hoje: dia %1$s</item>
+    </plurals>
+    <plurals name="widget_memory_years">
+        <item quantity="one">Há %1$s\u00A0ano, neste dia</item>
+        <item quantity="other">Há %1$s\u00A0anos, neste dia</item>
+    </plurals>
+    <string name="widget_cells">%1$d×%2$d</string>
+    <string name="widget_cells_speech">%1$d colunas por %2$d linhas</string>
+</resources>

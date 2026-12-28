@@ -124,8 +124,9 @@ object DiaryIcons {
         lucide("message-circle-more", "M7.9 20A9 9 0 1 0 4 16.1L2 22Z", "M8 12h.01", "M12 12h.01", "M16 12h.01")
     }
 
+    /** Figma icon/lock. 위젯의 자물쇠도 같은 모양 */
     val Lock: ImageVector by lazy {
-        lucide("lock", "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z", "M7 11V7a5 5 0 0 1 10 0v4")
+        lucide("lock", "M7 10.5h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z", "M8 10.5V8a4 4 0 0 1 8 0v2.5")
     }
     val Fingerprint: ImageVector by lazy {
         lucide(
@@ -295,6 +296,14 @@ object DiaryIcons {
             "M 13 7 L 17 11"
         )
     }
+
+    /** 위젯 동그라미 안의 연필. 굵은 제목과 나란히 놓임 */
+    val PenMark: ImageVector by lazy {
+        lucide("pen-mark", "M 14.5 5.5 L 18.5 9.5 L 9 19 L 5 19 L 5 15 L 14.5 5.5 Z", "M 13 7 L 17 11", strokeWidth = MARK_STROKE)
+    }
+
+    /** 위젯 [더보기]. 20으로 줄여도 연필과 같은 굵기 */
+    val ChevronMark: ImageVector by lazy { lucide("chevron-mark", "m9 18 6-6-6-6", strokeWidth = CHEVRON_MARK_STROKE) }
 
     /**
      * 이미 쓴 일기 수정. 글줄 옆에 연필
@@ -568,6 +577,10 @@ object DiaryIcons {
 
 /** 고른 것을 나타내는 아이콘 선 굵기(고른 탭과 같음) */
 private const val SELECTED_STROKE = 2.25f
+
+/** 위젯의 옅은 동그라미 안 그림 */
+private const val MARK_STROKE = 2f
+private const val CHEVRON_MARK_STROKE = 2.4f
 
 // 14로 줄여 그릴 때 2.25가 되는 굵기(24 기준)
 private const val SMALL_CHECK_STROKE = 3.85f

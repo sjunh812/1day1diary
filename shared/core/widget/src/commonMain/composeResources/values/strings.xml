@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_more">More</string>
+    <string name="widget_today_label">Today</string>
+    <string name="widget_today_title">How was your day?</string>
+    <string name="widget_today_question">How did you feel today?</string>
+    <string name="widget_today_written">You wrote about your day</string>
+    <string name="widget_today_good">Felt good today</string>
+    <string name="widget_today_laugh">Laughed a lot today</string>
+    <string name="widget_today_calm">Felt calm today</string>
+    <string name="widget_today_tired">Felt tired today</string>
+    <string name="widget_today_sad">Felt sad today</string>
+    <string name="widget_today_excited">Felt excited today</string>
+    <string name="widget_today_proud">Felt proud today</string>
+    <string name="widget_today_angry">Felt angry today</string>
+    <string name="widget_today_annoyed">Felt annoyed today</string>
+    <string name="widget_today_anxious">Felt anxious today</string>
+    <string name="widget_today_bad">Felt bad today</string>
+    <string name="widget_today_sick">Felt sick today</string>
+    <string name="widget_today_cool">Felt cool today</string>
+    <string name="widget_today_meh">Felt okay today</string>
+    <string name="widget_today_bored">Felt bored today</string>
+    <string name="widget_today_unwritten">Not written yet today</string>
+    <string name="widget_streak_title">Current streak</string>
+    <string name="widget_streak_guide">Write 3 days in a row to see your streak here</string>
+    <string name="widget_streak_month">Entries this month</string>
+    <string name="widget_month_empty">Write your first entry this month</string>
+    <string name="widget_memory_title">On this day</string>
+    <string name="widget_memory_hidden">You wrote an entry</string>
+    <string name="widget_memory_none">Entries from this day in past years show up here</string>
+    <string name="widget_sample_text">Hiked alone for the first time. The sandwich at the top was the best ever. Back again in winter.</string>
+    <plurals name="widget_entries">
+        <item quantity="one">%1$s entry</item>
+        <item quantity="other">%1$s entries</item>
+    </plurals>
+    <plurals name="widget_streak_days">
+        <item quantity="one">Day %1$s</item>
+        <item quantity="other">Day %1$s</item>
+    </plurals>
+    <plurals name="widget_streak_next">
+        <item quantity="one">Write today for day %1$s</item>
+        <item quantity="other">Write today for day %1$s</item>
+    </plurals>
+    <plurals name="widget_memory_years">
+        <item quantity="one">%1$s\u00A0year ago today</item>
+        <item quantity="other">%1$s\u00A0years ago today</item>
+    </plurals>
+    <string name="widget_cells">%1$d×%2$d</string>
+    <string name="widget_cells_speech">%1$d columns by %2$d rows</string>
+</resources>

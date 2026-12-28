@@ -33,7 +33,7 @@ disable-model-invocation: false
 ## 2. 테스트
 
 - 모든 기능을 사용자 관점에서(권한 거부, 회전, 다크 모드, 프로세스 종료 뒤 복귀 포함)
-- 릴리스 빌드(R8)로도 확인. 서명 안 된 APK를 `zipalign`, 개발용 키로 `apksigner` 서명해 에뮬레이터에 깐다
+- 릴리스 빌드(R8)로도 확인. 서명 안 된 APK를 `zipalign`, 개발용 키로 `apksigner` 서명해 에뮬레이터에 깐다. 홈 화면 위젯은 네 가지를 놓고 앱을 종료했다가 다시 열어 그대로인지 본다
 - 실기기가 연결돼 있으면 실기기로, 못 하는 부분은 에뮬레이터·시뮬레이터로(iOS, Android 공통). 실기기는 덮어 설치만 한다
 - 성능은 숫자로 잰다(`dumpsys gfxinfo`, `framestats`로 단계 나누기)
   - 개발 빌드는 해석 실행이라 화면을 처음 짤 때 크게 느리다. 결론은 출시 빌드에 `cmd package compile -f -m speed-profile`로 프로필을 적용한 뒤 낸다

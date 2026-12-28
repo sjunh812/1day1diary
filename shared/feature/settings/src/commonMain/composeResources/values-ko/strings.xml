@@ -277,4 +277,24 @@
     </plurals>
     <string name="streak_notify_keep">여기서 멈추기엔 아까워요.</string>
     <string name="streak_notify_gentle">어제까지 매일 써왔어요. 오늘 하루도 들려주세요.</string>
+    <string name="settings_widget">위젯</string>
+    <string name="widget_today">오늘</string>
+    <string name="widget_today_body">기분을 눌러 바로 일기를 써요</string>
+    <string name="widget_streak">연속 기록</string>
+    <string name="widget_streak_body">며칠째 쓰고 있는지 한눈에 봐요</string>
+    <string name="widget_month">이번 달</string>
+    <string name="widget_month_body">한 달 기분을 달력으로 모아봐요</string>
+    <string name="widget_memory">지난 오늘</string>
+    <string name="widget_memory_body">몇 년 전 오늘 쓴 일기를 다시 봐요</string>
+    <string name="widget_size">크기</string>
+    <string name="widget_add">홈 화면에 추가</string>
+    <string name="widget_guide">추가하는 방법</string>
+    <string name="widget_guide_title">홈 화면에 추가하는 방법</string>
+    <string name="widget_guide_ios_1">홈 화면의 빈 곳을 길게 눌러요</string>
+    <string name="widget_guide_ios_2">왼쪽 위 편집을 누르고 위젯 추가를 골라요</string>
+    <string name="widget_guide_ios_3">1일 1일기를 검색해 원하는 크기를 추가해요</string>
+    <string name="widget_guide_android_1">홈 화면의 빈 곳을 길게 눌러요</string>
+    <string name="widget_guide_android_2">위젯을 누르고 1일 1일기를 찾아요</string>
+    <string name="widget_guide_android_3">원하는 위젯을 길게 눌러 옮겨요</string>
+    <string name="widget_guide_confirm">확인</string>
 </resources>

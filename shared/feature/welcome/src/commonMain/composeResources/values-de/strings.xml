@@ -57,4 +57,7 @@
     <string name="intro_badges_point_tiers">Je schwerer das Abzeichen, desto prächtiger der Rand</string>
     <string name="intro_badges_point_hidden">Manche versteckten Abzeichen siehst du erst, wenn du sie hast</string>
     <string name="intro_badges_open">Abzeichen ansehen</string>
+    <string name="intro_widgets_title">Vier Widgets für den Startbildschirm sind da</string>
+    <string name="intro_widgets_body">Sieh deine heutige Stimmung, deine Serie, die Stimmungen des Monats und frühere Einträge auf dem Startbildschirm.</string>
+    <string name="intro_widgets_open">Widgets ansehen</string>
 </resources>

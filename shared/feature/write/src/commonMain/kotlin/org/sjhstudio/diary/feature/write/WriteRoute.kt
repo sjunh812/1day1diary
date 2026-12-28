@@ -50,6 +50,7 @@ fun WriteRoute(
     val viewModel =
         injected ?: koinViewModel<WriteViewModel>(key = target.viewModelKey()) { parametersOf(target, RestoredDraftKey(draftKey)) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel, target) { (target as? WriteTarget.New)?.let(viewModel.widgetMood::pressed) }
     LaunchedEffect(state.draftKey) { state.draftKey?.let { draftKey = it } }
     val look by viewModel.look.collectAsStateWithLifecycle()
     val theme = DiaryTheme.colors

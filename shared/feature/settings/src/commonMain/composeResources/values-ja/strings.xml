@@ -277,4 +277,24 @@
     </plurals>
     <string name="streak_notify_keep">ここでやめるのはもったいないです。</string>
     <string name="streak_notify_gentle">昨日まで毎日書いてきました。今日の一日も聞かせてください。</string>
+    <string name="settings_widget">ウィジェット</string>
+    <string name="widget_today">今日</string>
+    <string name="widget_today_body">気分を選んで、すぐに日記を書けます</string>
+    <string name="widget_streak">連続記録</string>
+    <string name="widget_streak_body">連続で書いた日数を確認できます</string>
+    <string name="widget_month">今月</string>
+    <string name="widget_month_body">1か月の気分をカレンダーで確認できます</string>
+    <string name="widget_memory">あの日の日記</string>
+    <string name="widget_memory_body">過去の同じ日に書いた日記を確認できます</string>
+    <string name="widget_size">サイズ</string>
+    <string name="widget_add">ホーム画面に追加</string>
+    <string name="widget_guide">追加する方法</string>
+    <string name="widget_guide_title">ホーム画面に追加する方法</string>
+    <string name="widget_guide_ios_1">ホーム画面の何もない部分を長押しします</string>
+    <string name="widget_guide_ios_2">左上の「編集」から「ウィジェットを追加」を選びます</string>
+    <string name="widget_guide_ios_3">「1日1日記」を検索して、好きなサイズを追加します</string>
+    <string name="widget_guide_android_1">ホーム画面の何もない部分を長押しします</string>
+    <string name="widget_guide_android_2">「ウィジェット」を押して「1日1日記」を探します</string>
+    <string name="widget_guide_android_3">好きなウィジェットを長押しして移動します</string>
+    <string name="widget_guide_confirm">OK</string>
 </resources>

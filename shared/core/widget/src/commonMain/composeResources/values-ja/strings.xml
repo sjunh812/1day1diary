@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_more">その他</string>
+    <string name="widget_today_label">今日</string>
+    <string name="widget_today_title">今日はどんな一\u2060日でしたか？</string>
+    <string name="widget_today_question">今日はどんな気分でしたか？</string>
+    <string name="widget_today_written">今日一日を記録しました</string>
+    <string name="widget_today_good">今日は良い気分でした</string>
+    <string name="widget_today_laugh">今日はたくさん笑いました</string>
+    <string name="widget_today_calm">今日は穏やかでした</string>
+    <string name="widget_today_tired">今日は疲れました</string>
+    <string name="widget_today_sad">今日は悲しかったです</string>
+    <string name="widget_today_excited">今日はワクワクしました</string>
+    <string name="widget_today_proud">今日は誇らしかったです</string>
+    <string name="widget_today_angry">今日は腹が立ちました</string>
+    <string name="widget_today_annoyed">今日はイライラしました</string>
+    <string name="widget_today_anxious">今日は不安でした</string>
+    <string name="widget_today_bad">今日は嫌な気分でした</string>
+    <string name="widget_today_sick">今日は具合が悪かったです</string>
+    <string name="widget_today_cool">今日はクールでした</string>
+    <string name="widget_today_meh">今日はふつうでした</string>
+    <string name="widget_today_bored">今日は退屈でした</string>
+    <string name="widget_today_unwritten">今日はまだ書いていません</string>
+    <string name="widget_streak_title">連続記録</string>
+    <string name="widget_streak_guide">3日続けて書くと、何日目かをここに表示します</string>
+    <string name="widget_streak_month">今月の日記</string>
+    <string name="widget_month_empty">今月最初の日記を書いてみましょう</string>
+    <string name="widget_memory_title">あの日の日記</string>
+    <string name="widget_memory_hidden">日記があります</string>
+    <string name="widget_memory_none">過去の同じ日に書いた日記がここに表示されます</string>
+    <string name="widget_sample_text">初めて一人で山に登った。頂上で食べたおにぎりが最高だった。次は冬に来よう。</string>
+    <plurals name="widget_entries">
+        <item quantity="other">%1$s件</item>
+    </plurals>
+    <plurals name="widget_streak_days">
+        <item quantity="other">%1$s日目</item>
+    </plurals>
+    <plurals name="widget_streak_next">
+        <item quantity="other">今日書けば%1$s日目</item>
+    </plurals>
+    <plurals name="widget_memory_years">
+        <item quantity="other">%1$s年前の今日</item>
+    </plurals>
+    <string name="widget_cells">%1$d×%2$d</string>
+    <string name="widget_cells_speech">横%1$dマス、縦%2$dマス</string>
+</resources>

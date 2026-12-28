@@ -55,6 +55,8 @@ import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.ShownMoodLook
 import org.sjhstudio.diary.core.ui.badge.rememberBadgePainter
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
+import org.sjhstudio.diary.core.widget.WidgetGroupPicture
+import org.sjhstudio.diary.core.widget.rememberWidgetSample
 import org.sjhstudio.diary.feature.welcome.resources.Res
 import org.sjhstudio.diary.feature.welcome.resources.intro_badges_body
 import org.sjhstudio.diary.feature.welcome.resources.intro_badges_open
@@ -75,6 +77,9 @@ import org.sjhstudio.diary.feature.welcome.resources.intro_mood_open
 import org.sjhstudio.diary.feature.welcome.resources.intro_mood_point_moods
 import org.sjhstudio.diary.feature.welcome.resources.intro_mood_point_themes
 import org.sjhstudio.diary.feature.welcome.resources.intro_mood_title
+import org.sjhstudio.diary.feature.welcome.resources.intro_widgets_body
+import org.sjhstudio.diary.feature.welcome.resources.intro_widgets_open
+import org.sjhstudio.diary.feature.welcome.resources.intro_widgets_title
 
 /** 안내 하나의 내용. 새 안내는 [content]에 한 줄 더함 */
 private class IntroContent(
@@ -123,6 +128,15 @@ private fun FeatureIntro.content(earnedBadges: Int): IntroContent = when (this) 
             open = Res.string.intro_badges_open,
             art = { IntroBadges() }
         )
+
+    FeatureIntro.WIDGETS ->
+        IntroContent(
+            title = { stringResource(Res.string.intro_widgets_title) },
+            body = Res.string.intro_widgets_body,
+            points = emptyList(),
+            open = Res.string.intro_widgets_open,
+            art = { IntroWidgets() }
+        )
 }
 
 // 테마 다섯과 좋은 기분 다섯. 색이 겹치지 않게 고름
@@ -167,6 +181,7 @@ fun FeatureIntroSheet(
             )
         }
     ) {
+        if (content.points.isEmpty()) return@DiaryBottomSheet
         val colors = DiaryTheme.colors
         val line = with(LocalDensity.current) { type.body.lineHeight.toDp() }
         // 제목·설명과 점 줄은 다른 묶음이라 사이를 24로 넓히고, 점 줄끼리는 8로 붙임
@@ -242,6 +257,10 @@ private fun IntroFiles() {
         DiaryFileArt(label = stringResource(Res.string.intro_export_file_text), photo = false)
     }
 }
+
+/** 위젯 네 가지를 자르지 않고 한 번에 */
+@Composable
+private fun IntroWidgets() = WidgetGroupPicture(rememberWidgetSample(), DiaryTheme.colors.sheetArt)
 
 /**
  * 고른 배지 10개가 왼쪽으로 흐르는 띠. 양 끝은 바탕색으로 흐림

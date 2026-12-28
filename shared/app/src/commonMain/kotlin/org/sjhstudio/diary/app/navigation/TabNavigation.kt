@@ -22,6 +22,7 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.savedstate.serialization.SavedStateConfiguration
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -44,6 +45,7 @@ private val BackStackConfiguration =
  * 그래서 탭을 옮겼다 와도 스크롤, 고른 날, 기간, 필터가 그대로
  * 앱은 늘 홈을 지나서 닫힘(`contracts/navigation.md` 뒤로 가기)
  */
+@Suppress("TooManyFunctions") // 화면을 여는 길마다 입구 하나. 쌓임을 바꾸는 규칙을 한곳에 둠
 class TabNavigation(selected: MutableState<TabScreen>, val stacks: Map<TabScreen, MutableList<NavKey>>) {
 
     var tab: TabScreen by selected
@@ -86,8 +88,24 @@ class TabNavigation(selected: MutableState<TabScreen>, val stacks: Map<TabScreen
         current.keepFirst()
     }
 
+    /** 위젯이 가리킨 일기가 없을 때 갈 홈 */
+    fun openHome() = openTab(HomeKey)
+
+    /** 캘린더가 오늘로 옮길 때까지 참. 탭은 보던 달을 기억함 */
+    var calendarToToday: Boolean by mutableStateOf(false)
+        private set
+
+    fun openThisMonth() {
+        openTab(CalendarKey)
+        calendarToToday = true
+    }
+
+    fun calendarAtToday() {
+        calendarToToday = false
+    }
+
     /**
-     * 알림에서 [target] 탭의 [key] 화면으로 바로 감
+     * 알림이나 위젯에서 [target] 탭의 [key] 화면으로 바로 감
      * 다른 탭에 쌓인 화면은 그대로 둬 쓰던 일기도 닫히지 않음
      */
     fun openInTab(target: TabScreen, key: NavKey) {
@@ -115,6 +133,17 @@ class TabNavigation(selected: MutableState<TabScreen>, val stacks: Map<TabScreen
         current.add(key)
     }
 
+    /** 열려 있는 쓰기로 돌아감 */
+    fun resumeWriting() {
+        bringBack { it is WriteKey }
+    }
+
+    /** 열린 쓰기가 새 글이면 [day]에 위젯에서 누른 기분을 넘김. 담을지는 쓰기 화면이 정함 */
+    fun giveMood(mood: String, day: LocalDate) {
+        val writing = (current.last() as? WriteKey)?.takeIf { it.entryId == null } ?: return
+        current[current.lastIndex] = writing.copy(mood = mood, moodDay = day.toString(), moodPresses = writing.moodPresses + 1)
+    }
+
     /** [match]에 맞는 화면이 쌓여 있으면 그 탭으로 가서 그 위 화면을 걷음 */
     private fun bringBack(match: (NavKey) -> Boolean): Boolean {
         val (owner, stack) = stacks.entries.firstOrNull { (_, stack) -> stack.any(match) } ?: return false
@@ -135,15 +164,21 @@ class TabNavigation(selected: MutableState<TabScreen>, val stacks: Map<TabScreen
     fun openEntry(entryId: String) {
         if (top is EntryDetailKey) current.removeAt(current.lastIndex)
         // 한 쌓임에 같은 일기는 하나. 아래에 열려 있으면 걷고 위에 열기
-        current.removeAll { it is EntryDetailKey && it.entryId == entryId }
+        current.removeAll { it.isOf(entryId) }
         current.add(EntryDetailKey(entryId))
     }
 
     /** 휴지통으로 옮긴 일기를 모든 탭에서 닫음 */
     fun closeEntry(entryId: String) {
-        stacks.values.forEach { stack ->
-            stack.removeAll { (it is EntryDetailKey && it.entryId == entryId) || (it is PhotoViewerKey && it.entryId == entryId) }
-        }
+        stacks.values.forEach { stack -> stack.removeAll { it.isOf(entryId) } }
+    }
+
+    /** 일기 [entryId]의 상세와 거기서 연 화면 */
+    private fun NavKey.isOf(entryId: String): Boolean = when (this) {
+        is EntryDetailKey -> this.entryId == entryId
+        is PhotoViewerKey -> this.entryId == entryId
+        is EntryExportKey -> this.entryId == entryId
+        else -> false
     }
 
     /**

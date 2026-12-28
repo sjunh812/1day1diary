@@ -43,5 +43,8 @@ enum class FeatureIntro(val id: String) {
     EXPORT("export"),
 
     /** 일기를 쓰며 모으는 배지 */
-    BADGES("badges")
+    BADGES("badges"),
+
+    /** 홈 화면 위젯 네 가지 */
+    WIDGETS("widgets")
 }

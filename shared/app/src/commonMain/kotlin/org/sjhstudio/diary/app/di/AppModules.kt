@@ -30,6 +30,7 @@ import org.sjhstudio.diary.app.scaffold.BadgeHintEvents
 import org.sjhstudio.diary.app.scaffold.HomeTopState
 import org.sjhstudio.diary.app.scaffold.appLocked
 import org.sjhstudio.diary.app.scaffold.appShellModule
+import org.sjhstudio.diary.app.widget.WidgetPlacementLog
 import org.sjhstudio.diary.core.backup.AutoBackupNotifier
 import org.sjhstudio.diary.core.backup.BackupAlerts
 import org.sjhstudio.diary.core.backup.BackupAppInfo
@@ -137,6 +138,11 @@ import org.sjhstudio.diary.core.ui.cachedFontFamily
 import org.sjhstudio.diary.core.ui.export.ResourcePdfAssets
 import org.sjhstudio.diary.core.weather.WeatherSource
 import org.sjhstudio.diary.core.weather.createWeatherSource
+import org.sjhstudio.diary.core.widget.DefaultWidgetEntries
+import org.sjhstudio.diary.core.widget.PlacedWidgets
+import org.sjhstudio.diary.core.widget.WidgetEntries
+import org.sjhstudio.diary.core.widget.WidgetRepository
+import org.sjhstudio.diary.core.widget.WidgetUpdater
 import org.sjhstudio.diary.feature.backup.FileBackupWriter
 import org.sjhstudio.diary.feature.backup.backupAlertText
 import org.sjhstudio.diary.feature.backup.backupFeatureModule
@@ -209,7 +215,8 @@ internal fun appModules(isDebug: Boolean): List<Module> = listOf(
     streakModule,
     badgeModule,
     backupModule,
-    autoFillModule
+    autoFillModule,
+    widgetModule
 )
 
 /** 날씨·장소 자동 입력. 날씨는 기기에서 MET Norway를 바로 부름 */
@@ -217,6 +224,25 @@ private val autoFillModule = module {
     single<WeatherSource> { createWeatherSource() }
     single { AutoFill(get(), get()) }
     single<AutoFillPreferences> { DefaultAutoFillPreferences(get()) }
+}
+
+/** 홈 화면 위젯. 운영체제에 그리는 [WidgetHost]와 놓인 위젯을 읽는 [PlacedWidgets]는 플랫폼 쪽이 등록 */
+private val widgetModule = module {
+    single {
+        WidgetRepository(
+            inject(),
+            get(),
+            get<AppFiles>().mediaDirectory.toPath(),
+            get(),
+            inject(),
+            get(),
+            get(),
+            migrated = { !get<LegacyMigration>().needsMigration() }
+        )
+    }
+    single { get<WidgetRepository>().let { WidgetUpdater(it.setup, it.diaryChanges, get(), get(), get(APP_SCOPE)) } }
+    single<WidgetEntries> { DefaultWidgetEntries(inject(), get()) }
+    single { WidgetPlacementLog(get(), get(), get()) }
 }
 
 private val scopeModule = module {
@@ -239,7 +265,7 @@ private fun coreModule(isDebug: Boolean) = module {
     single { ReminderRepository(get(), get(), lastWritten = { readyLastWritten() }) }
     single { NotificationAllowance(get()) }
     single { ChosenFontDownload(get(), get(), get(APP_SCOPE)) }
-    single { AppLaunch() }
+    single { AppLaunch(get(), get()) }
     // 앱을 열 때 만들어 화면 모델 안전망이 받은 예외를 처음부터 보고함
     single(createdAtStart = true) { Telemetry(get(), strict = isDebug).also { telemetry -> SafetyNet.report = telemetry::caught } }
     single {
@@ -272,7 +298,8 @@ private fun coreModule(isDebug: Boolean) = module {
                     { getOrNull<FontInstaller>()?.let { installer -> DiaryFont.entries.forEach { installer.installedPath(it.id) } } },
                     { get<AdRepository>().warmUp() },
                     // 의견 카드·리뷰 창 기준일
-                    { get<PromptRepository>().start() }
+                    { get<PromptRepository>().start() },
+                    { get<WidgetPlacementLog>().update() }
                 )
         )
     }
@@ -563,5 +590,10 @@ private val backupModule =
 
 private fun Scope.featureIntros(): FeatureIntros {
     val welcome = get<WelcomeRepository>()
-    return FeatureIntros(get(), { welcome.walkedThrough }, get<SettingsRepository>().settings)
+    return FeatureIntros(
+        get(),
+        { welcome.walkedThrough },
+        get<SettingsRepository>().settings,
+        widgetsPlaced = { get<PlacedWidgets>().read().isNotEmpty() }
+    )
 }

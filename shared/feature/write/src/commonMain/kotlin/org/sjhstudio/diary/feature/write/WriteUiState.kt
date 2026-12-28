@@ -11,8 +11,14 @@ import org.sjhstudio.diary.core.platform.PlaceLookup
 
 /** 쓰기를 어디로 여는가 */
 sealed interface WriteTarget {
-    /** [date]가 없으면 오늘, 달력 빈 날에서 오면 그 날 */
-    data class New(val date: LocalDate? = null) : WriteTarget
+    /**
+     * [date]가 없으면 오늘, 달력 빈 날에서 오면 그 날. [mood]는 [moodDay]에 위젯에서 고른 기분
+     * [moodPresses]는 쓰기를 열어 둔 채 위젯에서 기분을 다시 누른 횟수. 같은 기분을 또 눌러도 앎
+     */
+    data class New(val date: LocalDate? = null, val mood: Mood? = null, val moodDay: LocalDate? = null, val moodPresses: Int = 0) :
+        WriteTarget {
+        override fun toString(): String = "New($date)"
+    }
 
     data class Edit(val entryId: String) : WriteTarget
 }

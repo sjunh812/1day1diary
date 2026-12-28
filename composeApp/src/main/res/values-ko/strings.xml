@@ -10,4 +10,14 @@
     <string name="streak_reminder_channel">연속 기록 알림</string>
     <!-- 고를 때 받는 글꼴 모듈 이름. Play가 받는 동안 보임 -->
     <string name="font_module_title">일기 글꼴</string>
+    <!-- 홈 화면 위젯. 위젯을 고르는 화면에 이름과 설명이 보임 -->
+    <string name="widget_today_name">오늘</string>
+    <string name="widget_streak_name">연속 기록</string>
+    <string name="widget_month_name">이번 달</string>
+    <string name="widget_memory_name">지난 오늘</string>
+    <string name="widget_today_about">기분을 눌러 바로 일기를 써요.</string>
+    <string name="widget_streak_about">며칠째 썼는지 최근 기분과 함께 봐요.</string>
+    <string name="widget_month_about">한 달 기분을 달력으로 모아봐요.</string>
+    <string name="widget_memory_about">몇 년 전 오늘 쓴 일기를 다시 봐요.</string>
+    <string name="widget_open_app">앱을 한 번 열어주세요</string>
 </resources>

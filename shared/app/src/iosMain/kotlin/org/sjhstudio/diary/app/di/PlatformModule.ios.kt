@@ -8,12 +8,14 @@ import org.sjhstudio.diary.app.IosDrive
 import org.sjhstudio.diary.app.IosReview
 import org.sjhstudio.diary.app.IosTelemetry
 import org.sjhstudio.diary.app.IosUpdate
+import org.sjhstudio.diary.app.IosWidgets
 import org.sjhstudio.diary.app.StartupWork
 import org.sjhstudio.diary.app.ads.IosAdPlayer
 import org.sjhstudio.diary.app.billing.IosBilling
 import org.sjhstudio.diary.app.billing.iosBilling
 import org.sjhstudio.diary.app.review.IosStoreReview
 import org.sjhstudio.diary.app.update.IosStoreUpdates
+import org.sjhstudio.diary.app.widget.IosPlacedWidgets
 import org.sjhstudio.diary.core.backup.BackupAppInfo
 import org.sjhstudio.diary.core.backup.LegacyPhotoCopier
 import org.sjhstudio.diary.core.data.AdPlayer
@@ -65,6 +67,11 @@ import org.sjhstudio.diary.core.platform.ReminderScheduler
 import org.sjhstudio.diary.core.platform.StreakReminderScheduler
 import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.platform.TelemetrySink
+import org.sjhstudio.diary.core.widget.IosWidgetAdder
+import org.sjhstudio.diary.core.widget.IosWidgetHost
+import org.sjhstudio.diary.core.widget.PlacedWidgets
+import org.sjhstudio.diary.core.widget.WidgetAdder
+import org.sjhstudio.diary.core.widget.WidgetHost
 import platform.Foundation.NSBundle
 
 internal actual val platformModule: Module =
@@ -113,6 +120,9 @@ internal actual val platformModule: Module =
                 "ios"
             )
         }
+        single<WidgetHost> { IosWidgetHost(get(), reload = { IosWidgets.bridge?.reload() }) }
+        single<WidgetAdder> { IosWidgetAdder }
+        single<PlacedWidgets> { IosPlacedWidgets { IosWidgets.bridge } }
         // iOS에는 옮길 옛 앱이 없음(contracts/migration-flow.md)
         single<LegacyMigration> { NoLegacyMigration }
         single<LegacyArchive> { EmptyLegacyArchive }

@@ -29,6 +29,7 @@ import org.sjhstudio.diary.core.model.ListStyle
 import org.sjhstudio.diary.core.model.MonthCount
 import org.sjhstudio.diary.core.model.PreviewLength
 import org.sjhstudio.diary.core.model.PreviewMode
+import org.sjhstudio.diary.core.model.STREAK_SHOWN_FROM
 import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.ui.BodyLook
 import org.sjhstudio.diary.core.ui.EntryMenuWork
@@ -137,7 +138,8 @@ class HomeViewModel(
             streaks.streak.filterNotNull().onEach { now -> seen.update { before -> before?.coerceAtMost(now.current) ?: now.current } },
             seen
         ) { now, before ->
-            StreakChip(now.current, now.writtenToday, previous = before?.takeIf { it < now.current }).takeIf { now.current >= CHIP_FROM }
+            StreakChip(now.current, now.writtenToday, previous = before?.takeIf { it < now.current })
+                .takeIf { now.current >= STREAK_SHOWN_FROM }
         }.distinctUntilChanged()
             .stateInSafely(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -170,6 +172,3 @@ internal data class MonthJump(val month: YearMonth, val position: Int)
 
 /** 홈 칩. [previous]가 있으면 그 숫자에서 [count]로 한 번 움직임 */
 data class StreakChip(val count: Int, val writtenToday: Boolean, val previous: Int? = null)
-
-/** 칩은 3일째부터(스펙 016 FR-002) */
-private const val CHIP_FROM = 3

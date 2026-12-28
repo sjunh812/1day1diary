@@ -268,4 +268,24 @@
     </plurals>
     <string name="streak_notify_keep">在這裡停下太可惜了。</string>
     <string name="streak_notify_gentle">到昨天為止每天都有寫。今天過得怎麼樣，也說給我們聽吧。</string>
+    <string name="settings_widget">小工具</string>
+    <string name="widget_today">今天</string>
+    <string name="widget_today_body">點選心情，馬上寫日記</string>
+    <string name="widget_streak">連續紀錄</string>
+    <string name="widget_streak_body">查看連續寫了幾天</string>
+    <string name="widget_month">本月</string>
+    <string name="widget_month_body">用日曆查看一個月的心情</string>
+    <string name="widget_memory">那年今日</string>
+    <string name="widget_memory_body">查看往年今天寫的日記</string>
+    <string name="widget_size">大小</string>
+    <string name="widget_add">加到主畫面</string>
+    <string name="widget_guide">加入方式</string>
+    <string name="widget_guide_title">加到主畫面的方式</string>
+    <string name="widget_guide_ios_1">長按主畫面的空白處</string>
+    <string name="widget_guide_ios_2">點一下左上角的「編輯」，再選「加入小工具」</string>
+    <string name="widget_guide_ios_3">搜尋「1日1日記」，加入想要的大小</string>
+    <string name="widget_guide_android_1">長按主畫面的空白處</string>
+    <string name="widget_guide_android_2">點選「小工具」，找到「1日1日記」</string>
+    <string name="widget_guide_android_3">長按想要的小工具，拖到主畫面</string>
+    <string name="widget_guide_confirm">確定</string>
 </resources>

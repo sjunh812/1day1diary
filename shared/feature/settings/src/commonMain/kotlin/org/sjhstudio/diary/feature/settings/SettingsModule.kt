@@ -49,4 +49,5 @@ val settingsFeatureModule =
         viewModel { FontSettingsViewModel(get(), get(), get(), readFont = { cachedFontFamily(it) }) }
         viewModel { LicensesViewModel() }
         viewModel { FontReplacedNoticeViewModel(get()) }
+        viewModel { WidgetSettingsViewModel(get()) }
     }

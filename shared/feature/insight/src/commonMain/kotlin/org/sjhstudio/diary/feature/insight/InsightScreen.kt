@@ -487,6 +487,7 @@ private fun PeriodLabel(label: String) {
 }
 
 internal val InsightSectionGap = DiarySpacing.x8
+private val TipGap = DiarySpacing.x6
 private val FlowCellPadding = DiarySpacing.x1
 
 @Composable
@@ -517,17 +518,19 @@ private fun Content(
             )
             BasicText(countLine(counts), style = DiaryTheme.typography.caption.copy(color = colors.textSecondary))
         }
-        Spacer(Modifier.height(InsightSectionGap))
+        val belowTip = InsightSectionGap - TipGap
+        Spacer(Modifier.height(TipGap))
         // 기분을 누를 수 있다는 걸 처음 한 번 알림. 누를 기분이 없는 기간에는 띄우지 않음
         // 주별 기분 칸과 자주 고른 기분 줄이 모두 눌려, 처음 만나는 주별 기분 위에 두고 두 곳에 맞는 문구로
-        // 안내가 닫히면 자리가 남지 않게 아래 여백은 안내에 붙임
+        // 안내가 닫히면 묶음 사이 32만 남게 나머지 여백은 안내에 붙임
         if (top.isNotEmpty()) {
             ContextTipBar(
                 ContextTip.INSIGHT_OPEN,
                 stringResource(Res.string.tip_insight_open),
-                Modifier.padding(bottom = InsightSectionGap)
+                Modifier.padding(bottom = TipGap - belowTip)
             )
         }
+        Spacer(Modifier.height(belowTip))
         MoodFlow(period, days, rememberDiaryDateFormat(), onPeriod)
         Spacer(Modifier.height(InsightSectionGap - FlowCellPadding))
         if (period is StatsPeriod.Year) {

@@ -57,4 +57,7 @@
     <string name="intro_badges_point_tiers">難しいバッジほど、縁が豪華になります</string>
     <string name="intro_badges_point_hidden">獲得して初めてわかる隠れバッジもあります</string>
     <string name="intro_badges_open">バッジを見る</string>
+    <string name="intro_widgets_title">ホーム画面ウィジェットが4種類できました</string>
+    <string name="intro_widgets_body">今日の気分や連続記録、今月の気分、過去の日記をホーム画面で確認できます。</string>
+    <string name="intro_widgets_open">ウィジェットを見る</string>
 </resources>

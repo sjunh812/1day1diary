@@ -257,7 +257,7 @@ internal fun containsGlob(text: String): String = buildString {
  * 그날 얼굴은 기분을 고른 마지막 일기. 기분 있는 일기가 없으면 없음
  * 뒤에 겹칠 기분은 그 밖에 기분을 고른 마지막 일기. 기분이 하나뿐이면 없음
  */
-internal fun toDayMoods(rows: List<DayMoodRow>): Map<LocalDate, DayMood> = rows.groupBy { it.date }.entries.associate { (date, day) ->
+fun toDayMoods(rows: List<DayMoodRow>): Map<LocalDate, DayMood> = rows.groupBy { it.date }.entries.associate { (date, day) ->
     val parsed = LocalDate.parse(date)
     val moods = day.map { Mood.fromId(it.mood) }
     val front = moods.indexOfLast { it != null }
@@ -273,7 +273,7 @@ internal fun toDayMoods(rows: List<DayMoodRow>): Map<LocalDate, DayMood> = rows.
 }
 
 /** 날짜마다 얼굴이 보이는 일기. 기분을 고른 마지막 일기, 없으면 마지막 일기 */
-internal fun toShownEntries(rows: List<DayMoodRow>): Map<LocalDate, DayEntry> = rows.groupBy { it.date }.entries.associate { (date, day) ->
+fun toShownEntries(rows: List<DayMoodRow>): Map<LocalDate, DayEntry> = rows.groupBy { it.date }.entries.associate { (date, day) ->
     val shown = day.lastOrNull { Mood.fromId(it.mood) != null } ?: day.last()
     LocalDate.parse(date) to DayEntry(shown.id, Mood.fromId(shown.mood))
 }

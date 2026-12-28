@@ -57,4 +57,7 @@
     <string name="intro_badges_point_tiers">받기 어려운 배지일수록 테두리가 화려해져요</string>
     <string name="intro_badges_point_hidden">받아야 알 수 있는 숨은 배지도 있어요</string>
     <string name="intro_badges_open">배지 보러 가기</string>
+    <string name="intro_widgets_title">홈 화면 위젯 네 가지가 생겼어요</string>
+    <string name="intro_widgets_body">오늘 기분과 연속 기록부터 이번 달 기분, 지난 일기까지 홈 화면에서 볼 수 있어요.</string>
+    <string name="intro_widgets_open">위젯 보기</string>
 </resources>

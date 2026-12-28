@@ -30,6 +30,8 @@ interface AdRemovalFlow {
     val state: StateFlow<AdRemovalState>
 
     fun open()
+
+    fun dismiss()
 }
 
 /**
@@ -60,7 +62,7 @@ class AdRemoval(
      * 닫으면 받던 영상도 멈춤. 받은 뒤 다른 화면 위에 뜨지 않게
      * 이미 띄운 영상은 끝까지 가서, 보는 중 표시는 영상이 정말 끝날 때 내림
      */
-    fun dismiss() {
+    override fun dismiss() {
         watching?.cancel()
         _state.update { it.copy(sheet = null) }
     }

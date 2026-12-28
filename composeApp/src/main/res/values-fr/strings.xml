@@ -9,4 +9,14 @@
     <string name="reminder_written_body">Nous vous le rappellerons demain à la même heure.</string>
     <string name="streak_reminder_channel">Rappel de série</string>
     <string name="font_module_title">Police du journal</string>
+    <!-- 홈 화면 위젯. 위젯을 고르는 화면에 이름과 설명이 보임 -->
+    <string name="widget_today_name">Aujourd’hui</string>
+    <string name="widget_streak_name">Série</string>
+    <string name="widget_month_name">Ce mois-ci</string>
+    <string name="widget_memory_name">Ce jour-là</string>
+    <string name="widget_today_about">Choisissez une humeur et commencez à écrire.</string>
+    <string name="widget_streak_about">Voyez combien de jours de suite vous avez écrit et vos humeurs récentes.</string>
+    <string name="widget_month_about">Voyez les humeurs du mois sur un calendrier.</string>
+    <string name="widget_memory_about">Voyez ce que vous avez écrit ce jour-là les années passées.</string>
+    <string name="widget_open_app">Ouvrez l’app une fois</string>
 </resources>

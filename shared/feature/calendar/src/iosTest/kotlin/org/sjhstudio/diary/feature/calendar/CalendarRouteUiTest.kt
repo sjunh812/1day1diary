@@ -2,11 +2,16 @@ package org.sjhstudio.diary.feature.calendar
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -16,6 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.module.dsl.viewModel
@@ -26,6 +32,8 @@ import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.testing.FakeEntryRepository
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 import org.sjhstudio.diary.core.testing.fakeEntryRow
+import org.sjhstudio.diary.feature.calendar.resources.Res
+import org.sjhstudio.diary.feature.calendar.resources.calendar_today
 
 private object NoCalendarFonts : FontInstaller {
     override fun installedPath(id: String): String? = null
@@ -33,10 +41,12 @@ private object NoCalendarFonts : FontInstaller {
     override fun install(id: String) = emptyFlow<FontInstallState>()
 }
 
-/** 넓은 화면의 달력. 그날 일기는 옆 칸에서 따로 스크롤 */
+/** 달력 화면. 넓은 화면의 그날 일기는 옆 칸에서 따로 스크롤 */
 @OptIn(ExperimentalTestApi::class)
-class CalendarTwoPaneUiTest {
+class CalendarRouteUiTest {
     private lateinit var model: CalendarViewModel
+    private var today = ""
+    private var opensToday by mutableStateOf(false)
 
     @AfterTest
     fun tearDown() = stopKoin()
@@ -47,9 +57,7 @@ class CalendarTwoPaneUiTest {
         onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
     }
 
-    /** 긴 날을 끝까지 내린 뒤 다른 날을 골라도 첫 줄부터 */
-    @Test
-    fun another_day_starts_from_its_first_line() = runComposeUiTest {
+    private fun ComposeUiTest.showCalendar(twoPane: Boolean, onShownToday: () -> Unit = {}) {
         val rows = listOf(FIRST, SECOND).flatMap { day -> List(ROWS) { fakeEntryRow("${day.day}-$it", day, label(day, it)) } }
         startKoin {
             modules(
@@ -68,10 +76,51 @@ class CalendarTwoPaneUiTest {
         }
         setContent {
             DiaryTheme(darkTheme = false) {
-                Box(Modifier.requiredSize(1000.dp, HEIGHT)) { CalendarRoute(twoPane = true, {}, {}, {}, {}, {}) }
+                today = stringResource(Res.string.calendar_today)
+                Box(Modifier.requiredSize(if (twoPane) 1000.dp else 390.dp, HEIGHT)) {
+                    CalendarRoute(twoPane, {}, {}, {}, {}, {}, toToday = opensToday, onShownToday = onShownToday)
+                }
             }
         }
         waitShown(label(SECOND, 0))
+    }
+
+    @Test
+    fun the_today_button_brings_back_today_on_a_phone() = backToToday(twoPane = false)
+
+    @Test
+    fun the_today_button_brings_back_today_on_a_tablet() = backToToday(twoPane = true)
+
+    private fun backToToday(twoPane: Boolean) = runComposeUiTest {
+        showCalendar(twoPane)
+        model.select(FIRST)
+        waitShown(label(FIRST, 0))
+
+        onNodeWithText(today).performClick()
+
+        waitUntil(timeoutMillis = TIMEOUT) { model.day.value.date == SECOND }
+    }
+
+    /** 다른 날을 보다가 이번 달 위젯을 누름. 옮긴 뒤 한 번만 알림 */
+    @Test
+    fun the_month_widget_brings_back_today() = runComposeUiTest {
+        var told = 0
+        showCalendar(twoPane = false) {
+            told++
+            opensToday = false
+        }
+        model.select(FIRST)
+        waitShown(label(FIRST, 0))
+
+        opensToday = true
+
+        waitUntil(timeoutMillis = TIMEOUT) { model.day.value.date == SECOND && told == 1 }
+    }
+
+    /** 긴 날을 끝까지 내린 뒤 다른 날을 골라도 첫 줄부터 */
+    @Test
+    fun another_day_starts_from_its_first_line() = runComposeUiTest {
+        showCalendar(twoPane = true)
         val start = onNode(hasText(label(SECOND, 0), substring = true)).getUnclippedBoundsInRoot().top
         onNode(hasText(label(SECOND, ROWS - 1), substring = true)).performScrollTo()
         waitForIdle()

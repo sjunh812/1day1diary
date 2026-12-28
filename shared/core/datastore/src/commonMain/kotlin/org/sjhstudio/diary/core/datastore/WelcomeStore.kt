@@ -26,7 +26,11 @@ data class WelcomePrefs(
     /** 3줄에서 잘린 일기를 상세로 연 횟수 */
     val clippedOpens: Int = 0,
     /** 본 새 기능 안내 */
-    val introsSeen: Set<String> = emptySet()
+    val introsSeen: Set<String> = emptySet(),
+    /** 통계에 센 홈 화면 위젯(`종류/크기`) */
+    val widgetsSeen: Set<String> = emptySet(),
+    /** 위젯 고르는 화면에 마지막으로 넘긴 견본의 버전, 언어, 모양(Android) */
+    val widgetPreview: String? = null
 )
 
 /**
@@ -46,7 +50,9 @@ class WelcomeStore(dataStore: DataStore<Preferences>) {
                 lastTipDay = it[LAST_TIP_DAY],
                 lastTip = it[LAST_TIP],
                 clippedOpens = it[CLIPPED_OPENS] ?: 0,
-                introsSeen = it[INTROS_SEEN].orEmpty()
+                introsSeen = it[INTROS_SEEN].orEmpty(),
+                widgetsSeen = it[WIDGETS_SEEN].orEmpty(),
+                widgetPreview = it[WIDGET_PREVIEW]
             )
         }
 
@@ -69,6 +75,10 @@ class WelcomeStore(dataStore: DataStore<Preferences>) {
 
     suspend fun introsSeen(ids: Set<String>) = store.edit { it[INTROS_SEEN] = it[INTROS_SEEN].orEmpty() + ids }
 
+    suspend fun widgetsSeen(ids: Set<String>) = store.edit { it[WIDGETS_SEEN] = it[WIDGETS_SEEN].orEmpty() + ids }
+
+    suspend fun widgetPreview(look: String) = store.edit { it[WIDGET_PREVIEW] = look }
+
     /** 본 안내를 모두 지움. 개발자 모드에서 업데이트 뒤 흐름을 다시 볼 때 씀 */
     suspend fun clearIntrosSeen() = store.edit { it.remove(INTROS_SEEN) }
 
@@ -81,5 +91,7 @@ class WelcomeStore(dataStore: DataStore<Preferences>) {
         val LAST_TIP = stringPreferencesKey("last_tip")
         val CLIPPED_OPENS = intPreferencesKey("clipped_opens")
         val INTROS_SEEN = stringSetPreferencesKey("intros_seen")
+        val WIDGETS_SEEN = stringSetPreferencesKey("widgets_seen")
+        val WIDGET_PREVIEW = stringPreferencesKey("widget_preview")
     }
 }

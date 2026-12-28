@@ -7,6 +7,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(projects.shared.core.platform)
+            // 새 기능 안내의 위젯 그림
+            implementation(projects.shared.core.widget)
         }
     }
 }

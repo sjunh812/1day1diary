@@ -143,12 +143,7 @@ class AppShellViewModel(
         viewModelScope.launchSafely { homeClear.collectLatest { clear -> if (clear) streakTurn.cards() } }
         // 잠기면 저장 뒤 차례를 끝냄. 잠금을 풀자마자 안내나 광고가 뜨지 않게 함
         viewModelScope.launchSafely {
-            locked.filter { it }.collect {
-                badgeHints.clear()
-                turn?.cancel()
-                review?.cancel()
-                _adNotice.value = AdNotice.None
-            }
+            locked.filter { it }.collect { endSaveTurn() }
         }
         // 기록 이전을 지난 뒤에만 만들어지는 화면 모델이라 여기서 일기를 봄
         // 첫 값으로 앱을 열 때, 그 뒤로 저장·삭제·복원마다 알림 문구와 시각을 맞춤
@@ -164,7 +159,24 @@ class AppShellViewModel(
     /** 광고를 볼 사람이 홈에 처음 옴. 앱 추적 허용(iOS)을 아직 묻지 않았으면 물음 */
     fun homeReady() = askTracking()
 
-    /** 저장 뒤 차례(첫 광고 안내, 광고, 소식). 화면을 옮겨도 이어지고 잠기면 거둠 */
+    /**
+     * 위젯이나 알림을 눌러 보던 화면을 떠남. 새로 열린 화면을 시트나 광고가 덮지 않게 함
+     * 닫지 않은 카드는 홈에서 다시 뜸
+     */
+    fun leftFromOutside() {
+        endSaveTurn()
+        removal.dismiss()
+        streakTurn.setAside()
+    }
+
+    private fun endSaveTurn() {
+        badgeHints.clear()
+        turn?.cancel()
+        review?.cancel()
+        _adNotice.value = AdNotice.None
+    }
+
+    /** 저장 뒤 차례(첫 광고 안내, 광고, 소식). 앱 안에서 화면을 옮겨도 이어지고 잠기거나 [leftFromOutside]면 거둠 */
     private var turn: Job? = null
 
     /** 저장 뒤 리뷰 요청. 저장한 일기 상세를 떠나거나 잠기면 거둠 */

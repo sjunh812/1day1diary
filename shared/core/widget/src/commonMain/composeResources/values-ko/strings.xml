@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_more">더보기</string>
+    <string name="widget_today_label">오늘</string>
+    <string name="widget_today_title">오늘 하루는 어땠나요?</string>
+    <string name="widget_today_question">오늘 기분은 어땠나요?</string>
+    <string name="widget_today_written">오늘 하루를 기록했어요</string>
+    <string name="widget_today_good">오늘은 기분이 좋았어요</string>
+    <string name="widget_today_laugh">오늘은 많이 웃었어요</string>
+    <string name="widget_today_calm">오늘은 편안했어요</string>
+    <string name="widget_today_tired">오늘은 피곤했어요</string>
+    <string name="widget_today_sad">오늘은 슬펐어요</string>
+    <string name="widget_today_excited">오늘은 설렜어요</string>
+    <string name="widget_today_proud">오늘은 뿌듯했어요</string>
+    <string name="widget_today_angry">오늘은 화가 났어요</string>
+    <string name="widget_today_annoyed">오늘은 짜증이 났어요</string>
+    <string name="widget_today_anxious">오늘은 불안했어요</string>
+    <string name="widget_today_bad">오늘은 기분이 나빴어요</string>
+    <string name="widget_today_sick">오늘은 몸이 아팠어요</string>
+    <string name="widget_today_cool">오늘은 쿨했어요</string>
+    <string name="widget_today_meh">오늘은 보통이었어요</string>
+    <string name="widget_today_bored">오늘은 심심했어요</string>
+    <string name="widget_today_unwritten">오늘 일기 아직 안 씀</string>
+    <string name="widget_streak_title">연속 기록</string>
+    <string name="widget_streak_guide">3일 연속으로 쓰면 며칠째인지 보여줘요</string>
+    <string name="widget_streak_month">이번 달 일기</string>
+    <string name="widget_month_empty">이번 달 첫 일기를 써보세요</string>
+    <string name="widget_memory_title">지난 오늘</string>
+    <string name="widget_memory_hidden">일기가 있어요</string>
+    <string name="widget_memory_none">몇 년 전 오늘 쓴 일기가 여기에 나와요</string>
+    <string name="widget_sample_text">처음으로 혼자 등산했다. 정상에서 먹은 김밥이 제일 맛있었다. 다음엔 겨울에 와야지.</string>
+    <plurals name="widget_entries">
+        <item quantity="other">%1$s편</item>
+    </plurals>
+    <plurals name="widget_streak_days">
+        <item quantity="other">%1$s일째</item>
+    </plurals>
+    <plurals name="widget_streak_next">
+        <item quantity="other">오늘 쓰면 %1$s일째</item>
+    </plurals>
+    <plurals name="widget_memory_years">
+        <item quantity="other">%1$s년 전 오늘</item>
+    </plurals>
+    <string name="widget_cells">%1$d×%2$d</string>
+    <string name="widget_cells_speech">가로 %1$d칸, 세로 %2$d칸</string>
+</resources>

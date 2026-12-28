@@ -43,6 +43,7 @@ import org.sjhstudio.diary.core.model.ContextTip
 import org.sjhstudio.diary.core.model.Draft
 import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.model.DraftPhoto
+import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.model.RemovedPhoto
@@ -183,11 +184,17 @@ class WriteViewModel(
         onBodyChanged = { revision++ },
         onRead = autosave::refreshCanSave
     )
-    internal val fields: WriteFields = WriteFields(_state, auto, { currentDate(clock, timeZone) }) { autosave.changed() }
+    internal val fields: WriteFields = WriteFields(
+        _state,
+        auto,
+        today = { currentDate(clock, timeZone) },
+        moodTouched = { widgetMood.drop() }
+    ) { autosave.changed() }
     internal val positioning = WriteLocation(auto, placeSearch)
     internal val picks = WritePicks(viewModelScope, _state, plans, checklistOpen) { leaving }
     internal val photos = Photos()
     internal val opening = Opening()
+    internal val widgetMood = WidgetMood()
 
     init {
         // 권유를 기다리거나 띄운 사이 Plus가 되면(다른 기기 구독, 사진 한도 시트에서 구매) 권하지 않고 그대로 넣음
@@ -214,6 +221,67 @@ class WriteViewModel(
     private fun blank(date: LocalDate?): WriteUiState {
         val now = clock.now().toLocalDateTime(timeZone)
         return WriteUiState(date = date ?: now.date, time = LocalTime(now.hour, now.minute))
+    }
+
+    /** 위젯에서 누른 기분. 오늘 기분이라 오늘 글에만 담음 */
+    internal inner class WidgetMood {
+        private var latest = target as? WriteTarget.New
+
+        /** 글에 담아 주고 사용자가 아직 만지지 않은 기분. 이것뿐이면 쓴 것으로 보지 않음 */
+        private var given: Mood? = null
+
+        /** 날짜를 정하지 않고 시작해 저절로 붙은 날 */
+        private var openedOn: LocalDate? = null
+
+        /**
+         * 빈 글을 시작하며 담을 기분. [date]를 정하지 않았으면 null
+         * 어제 누른 채 앱이 종료됐다 다음 날 이어지면 담지 않음
+         */
+        fun begin(date: LocalDate?): Mood? {
+            val today = currentDate(clock, timeZone)
+            openedOn = today.takeIf { date == null }
+            given = latest?.takeIf { it.moodDay == today && (date == null || date == today) }?.mood
+            return given
+        }
+
+        fun drop() {
+            given = null
+        }
+
+        /** 쓰기가 열린 채 다시 누름. 아직 아무것도 쓰지 않은 글에만 담음 */
+        fun pressed(target: WriteTarget.New) {
+            val mood = target.mood
+            // 회전으로 화면을 다시 그려도 불림
+            if (leaving || mood == null || target.moodPresses <= (latest?.moodPresses ?: 0)) return
+            latest = target
+            viewModelScope.launchSafely {
+                // 글을 고르기 전이면 새로 쓸 때 담음
+                if (!ready.isCompleted || !isUntouched()) return@launchSafely
+                when (_state.value.date) {
+                    currentDate(clock, timeZone) -> give(mood)
+
+                    // 어제 열어 두고 아무것도 쓰지 않은 글은 오늘 글로 새로 시작
+                    openedOn -> opening.startBlank(date = null)
+
+                    else -> Unit
+                }
+            }
+        }
+
+        private fun give(mood: Mood) {
+            given = mood
+            _state.update { it.copy(mood = mood) }
+            autosave.refreshCanSave()
+        }
+
+        private suspend fun isUntouched(): Boolean {
+            if (stored) return false
+            editor.takeEditorBody()
+            return !hasContent(written(autosave.currentDraft()))
+        }
+
+        /** 사용자가 쓴 것만. 담아 준 기분은 뺌 */
+        fun written(draft: Draft): Draft = if (given == null) draft else draft.copy(mood = null)
     }
 
     internal inner class Opening {
@@ -250,12 +318,16 @@ class WriteViewModel(
          * 빈 글로 시작. 편집기에 남은 글도 함께 비움
          * 새 키를 써서 남아 있는 다른 임시 저장본을 덮거나 그 날짜를 이어받지 않음
          */
-        private fun startBlank(date: LocalDate?, draftKey: DraftKey = freshKey()) {
+        fun startBlank(date: LocalDate?, draftKey: DraftKey = freshKey()) {
             key = draftKey
             editor.load("")
             stored = false
             savedRevision = revision
-            _state.update { blank(date).copy(loading = false, draftKey = draftKey.value, bodyVersion = it.bodyVersion + 1) }
+            val mood = widgetMood.begin(date)
+            _state.update {
+                blank(date).copy(loading = false, draftKey = draftKey.value, bodyVersion = it.bodyVersion + 1, mood = mood)
+            }
+            autosave.refreshCanSave()
             ready.complete(Unit)
             auto.begin(eligible = target is WriteTarget.New && _state.value.date == currentDate(clock, timeZone))
         }
@@ -306,6 +378,7 @@ class WriteViewModel(
             key = draft.key
             editor.load(draft.bodyHtml)
             stored = true
+            widgetMood.drop()
             isFavorite = draft.isFavorite
             _state.update {
                 it.copy(
@@ -492,7 +565,7 @@ class WriteViewModel(
             photos.finishWork()
             val edit = key as? DraftKey.Edit
             when {
-                !hasContent() -> {
+                !hasContent(widgetMood.written(autosave.currentDraft())) -> {
                     if (stored) drafts.discard(key)
                     closed(keptDraft = false)
                 }
@@ -513,13 +586,10 @@ class WriteViewModel(
     }
 
     /** 사진 추가·삭제가 화면에 늦게 반영돼도 마지막 사진의 유무는 저장소에서 확인 */
-    private suspend fun hasContent(): Boolean {
-        val draft = autosave.currentDraft()
-        return when {
-            !stored -> draft.canSave()
-            draft.copy(photos = emptyList()).canSave() -> true
-            else -> !drafts.draft(key).first()?.photos.isNullOrEmpty()
-        }
+    private suspend fun hasContent(draft: Draft = autosave.currentDraft()): Boolean = when {
+        !stored -> draft.canSave()
+        draft.copy(photos = emptyList()).canSave() -> true
+        else -> !drafts.draft(key).first()?.photos.isNullOrEmpty()
     }
 
     /**
@@ -593,8 +663,8 @@ class WriteViewModel(
         private suspend fun writeDraft(force: Boolean) {
             val writing = revision
             val draft = currentDraft()
-            // 빈 글은 저장본을 만들지 않음. 다음에 "쓰던 일기가 있어요"가 뜨지 않게
-            if (!stored && !draft.canSave() && !force) return
+            // 빈 글과 위젯 기분뿐인 글은 저장본을 만들지 않음. 다음에 "쓰던 일기가 있어요"가 뜨지 않게
+            if (!stored && !widgetMood.written(draft).canSave() && !force) return
             // 한 번 시작한 쓰기는 끝까지
             // 화면을 떠나며 화면 모델이 정리되면 쓰기가 취소돼 마지막 입력을 잃을 수 있음
             withContext(NonCancellable) { drafts.save(draft) }

@@ -57,4 +57,7 @@
     <string name="intro_badges_point_tiers">Cuanto más difícil la insignia, más vistoso el borde</string>
     <string name="intro_badges_point_hidden">Hay insignias ocultas que solo descubres al conseguirlas</string>
     <string name="intro_badges_open">Ver insignias</string>
+    <string name="intro_widgets_title">Ya hay cuatro widgets para la pantalla de inicio</string>
+    <string name="intro_widgets_body">Mira en la pantalla de inicio tu ánimo de hoy, tu racha, los ánimos del mes y entradas pasadas.</string>
+    <string name="intro_widgets_open">Ver widgets</string>
 </resources>

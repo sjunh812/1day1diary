@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_more">Mehr</string>
+    <string name="widget_today_label">Heute</string>
+    <string name="widget_today_title">Wie war dein Tag?</string>
+    <string name="widget_today_question">Wie hast du dich heute gefühlt?</string>
+    <string name="widget_today_written">Dein Tag ist festgehalten</string>
+    <string name="widget_today_good">Heute ging es mir gut</string>
+    <string name="widget_today_laugh">Heute habe ich viel gelacht</string>
+    <string name="widget_today_calm">Heute war ich entspannt</string>
+    <string name="widget_today_tired">Heute war ich müde</string>
+    <string name="widget_today_sad">Heute war ich traurig</string>
+    <string name="widget_today_excited">Heute war ich begeistert</string>
+    <string name="widget_today_proud">Heute war ich stolz</string>
+    <string name="widget_today_angry">Heute war ich wütend</string>
+    <string name="widget_today_annoyed">Heute war ich genervt</string>
+    <string name="widget_today_anxious">Heute war ich unruhig</string>
+    <string name="widget_today_bad">Heute ging es mir schlecht</string>
+    <string name="widget_today_sick">Heute war ich krank</string>
+    <string name="widget_today_cool">Heute war ich lässig</string>
+    <string name="widget_today_meh">Heute ging es mir so lala</string>
+    <string name="widget_today_bored">Heute war mir langweilig</string>
+    <string name="widget_today_unwritten">Heute noch nicht geschrieben</string>
+    <string name="widget_streak_title">Aktuelle Serie</string>
+    <string name="widget_streak_guide">Schreib 3 Tage in Folge, dann siehst du hier deine Serie</string>
+    <string name="widget_streak_month">Einträge diesen Monat</string>
+    <string name="widget_month_empty">Schreib deinen ersten Eintrag im Monat</string>
+    <string name="widget_memory_title">An diesem Tag</string>
+    <string name="widget_memory_hidden">Ein Eintrag ist da</string>
+    <string name="widget_memory_none">Hier siehst du, was du an diesem Tag in früheren Jahren geschrieben hast</string>
+    <string name="widget_sample_text">Zum ersten Mal allein gewandert. Das Brot am Gipfel war das beste. Im Winter komme ich wieder.</string>
+    <plurals name="widget_entries">
+        <item quantity="one">%1$s Eintrag</item>
+        <item quantity="other">%1$s Einträge</item>
+    </plurals>
+    <plurals name="widget_streak_days">
+        <item quantity="one">Tag %1$s</item>
+        <item quantity="other">Tag %1$s</item>
+    </plurals>
+    <plurals name="widget_streak_next">
+        <item quantity="one">Heute schreiben: Tag %1$s</item>
+        <item quantity="other">Heute schreiben: Tag %1$s</item>
+    </plurals>
+    <plurals name="widget_memory_years">
+        <item quantity="one">Heute vor %1$s\u00A0Jahr</item>
+        <item quantity="other">Heute vor %1$s\u00A0Jahren</item>
+    </plurals>
+    <string name="widget_cells">%1$d×%2$d</string>
+    <string name="widget_cells_speech">%1$d Spalten mal %2$d Zeilen</string>
+</resources>

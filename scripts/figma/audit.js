@@ -21,9 +21,10 @@ const types = new Set(['28/38/Bold', '22/30/Bold', '20/28/Bold', '22/28/Medium',
 // 연속 기록 불 이모지는 글자가 아닌 그림 글자라 글자 스타일·색 변수 없음
 const intended = /^(묶음 이름|font-preview|reading|check-box|app-icon|불 이모지)$/;
 // 칩 움직임 장면은 커지는 중간 크기를 그대로 보임
+// 줄여 그린 위젯 미리보기와 휴대폰 배경화면(WG1)은 제외. 실제 크기 위젯은 WG2~WG6에서 검사
 const skip = (n) => {
   for (let p = n; p && p.type !== 'PAGE'; p = p.parent) {
-    if (/설명|로띠|보관|진행 현황|화면 흐름 지도|칩 움직임|^mark\/|^status|^시스템/.test(p.name)) return true;
+    if (/설명|로띠|보관|진행 현황|화면 흐름 지도|칩 움직임|^미리보기 · |^WG1 · |^mark\/|^status|^시스템/.test(p.name)) return true;
   }
   return false;
 };
@@ -43,6 +44,10 @@ const shareType = (n, key) => {
   if (style === 'shareMark' && key === '10/14/Medium') return n.parent.name === '앱 표시';
   return style === 'shareDate' && key === '11/16/Regular' && /^(미리보기|공유 이미지)/.test(n.parent.name);
 };
+// 얼굴을 줄이거나 키우면 선도 함께 변함. 앱 규칙은 `moodFaceLine`
+const faceLine = (size) => Math.max(0.8 + size / 55, (size * 1.6) / 44);
+const wrongFaceLine = (n) => /^mood\/(?!none)/.test(n.name) && n.width >= 15 &&
+  n.findAll((v) => v.type === 'VECTOR' && v.strokes.length > 0).some((v) => Math.abs(v.strokeWeight - faceLine(n.width)) > 0.1);
 const sheet = (n) => /^(sheet|시트|광고 안내 시트|시트\/모든 혜택)$/.test(n.name);
 const calculatedPadding = (n, side, value) => {
   // 시트 제목은 위 12에 높이 48인 줄과 글자 28의 차이 절반을 더한 자리
@@ -103,6 +108,7 @@ for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended
       const height = n.parent.name === 'filters' ? 36 : 32;
       if (n.paddingLeft !== left || n.paddingRight !== right || Math.round(n.height) !== height) report('칩 규격', n, `${n.paddingLeft}/${n.paddingRight} 높이 ${n.height}`);
     }
+    if (wrongFaceLine(n)) report('기분 얼굴 선 굵기', n, n.name);
     if (main && main.name.includes('테마=') && main.name.includes('다크') !== dark(n)) report('테마가 다른 부품', n, main.name);
   }
   if (n.type === 'FRAME' && !n.id.startsWith('I') && /^(chip|button\/|btn|toggle|toast)/i.test(n.name)) report('손으로 찍은 부품', n, n.name);

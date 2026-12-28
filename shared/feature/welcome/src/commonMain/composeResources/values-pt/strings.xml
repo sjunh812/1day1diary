@@ -57,4 +57,7 @@
     <string name="intro_badges_point_tiers">Quanto mais difícil a insígnia, mais vistosa a borda</string>
     <string name="intro_badges_point_hidden">Há insígnias ocultas que só aparecem quando você as conquista</string>
     <string name="intro_badges_open">Ver insígnias</string>
+    <string name="intro_widgets_title">Chegaram quatro widgets para a tela inicial</string>
+    <string name="intro_widgets_body">Veja na tela inicial o humor de hoje, sua sequência, os humores do mês e entradas antigas.</string>
+    <string name="intro_widgets_open">Ver widgets</string>
 </resources>

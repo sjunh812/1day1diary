@@ -57,4 +57,7 @@
     <string name="intro_badges_point_tiers">Plus le badge est difficile, plus son contour est éclatant</string>
     <string name="intro_badges_point_hidden">Certains badges cachés ne se révèlent qu’une fois obtenus</string>
     <string name="intro_badges_open">Voir les badges</string>
+    <string name="intro_widgets_title">Quatre widgets pour l’écran d’accueil</string>
+    <string name="intro_widgets_body">Retrouvez sur l’écran d’accueil l’humeur du jour, votre série, les humeurs du mois et d’anciennes entrées.</string>
+    <string name="intro_widgets_open">Voir les widgets</string>
 </resources>

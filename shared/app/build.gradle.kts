@@ -44,6 +44,7 @@ kotlin {
             implementation(projects.shared.core.backup)
             implementation(projects.shared.core.drive)
             implementation(projects.shared.core.export)
+            implementation(projects.shared.core.widget)
             implementation(libs.okio)
             implementation(libs.kotlinx.datetime)
             implementation(projects.shared.feature.lock)

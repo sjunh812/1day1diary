@@ -101,7 +101,7 @@ fun DiaryStatusBox(
  * 가운뎃점 앞 띄어쓰기도 같게 바꿔 줄이 "· 10월"로 시작하지 않음
  * 긴 파일 이름은 날짜와 시각 앞에서 바꿔 "….zi / p"처럼 끊기지 않음
  */
-internal fun keepWords(text: String): String = keepWords(AnnotatedString(text)).text
+fun keepWords(text: String): String = keepWords(AnnotatedString(text)).text
 
 /** 꾸밈 범위는 붙임 글자만큼 밀어 같은 글자에 남김 */
 internal fun keepWords(text: AnnotatedString, allowBreakBeforeCount: Boolean = false): AnnotatedString {

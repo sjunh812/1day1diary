@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_more">更多</string>
+    <string name="widget_today_label">今天</string>
+    <string name="widget_today_title">今天過得怎\u2060麼\u2060樣？</string>
+    <string name="widget_today_question">今天心情如何？</string>
+    <string name="widget_today_written">今天的日記寫好了</string>
+    <string name="widget_today_good">今天心情很好</string>
+    <string name="widget_today_laugh">今天開懷大笑</string>
+    <string name="widget_today_calm">今天很平靜</string>
+    <string name="widget_today_tired">今天很疲倦</string>
+    <string name="widget_today_sad">今天很難過</string>
+    <string name="widget_today_excited">今天很心動</string>
+    <string name="widget_today_proud">今天很自豪</string>
+    <string name="widget_today_angry">今天很生氣</string>
+    <string name="widget_today_annoyed">今天很煩躁</string>
+    <string name="widget_today_anxious">今天很不安</string>
+    <string name="widget_today_bad">今天心情很糟</string>
+    <string name="widget_today_sick">今天身體不舒服</string>
+    <string name="widget_today_cool">今天很酷</string>
+    <string name="widget_today_meh">今天心情普通</string>
+    <string name="widget_today_bored">今天很無聊</string>
+    <string name="widget_today_unwritten">今天還沒寫</string>
+    <string name="widget_streak_title">連續紀錄</string>
+    <string name="widget_streak_guide">連續寫3天，這裡就會顯示天數</string>
+    <string name="widget_streak_month">本月日記</string>
+    <string name="widget_month_empty">寫下本月第一篇日記吧</string>
+    <string name="widget_memory_title">那年今日</string>
+    <string name="widget_memory_hidden">有一篇日記</string>
+    <string name="widget_memory_none">往年今天寫的日記會顯示在這裡</string>
+    <string name="widget_sample_text">第一次一個人爬山。在山頂吃的飯糰最好吃。下次冬天再來。</string>
+    <plurals name="widget_entries">
+        <item quantity="other">%1$s篇</item>
+    </plurals>
+    <plurals name="widget_streak_days">
+        <item quantity="other">第%1$s天</item>
+    </plurals>
+    <plurals name="widget_streak_next">
+        <item quantity="other">今天寫就是第%1$s天</item>
+    </plurals>
+    <plurals name="widget_memory_years">
+        <item quantity="other">%1$s年前的今天</item>
+    </plurals>
+    <string name="widget_cells">%1$d×%2$d</string>
+    <string name="widget_cells_speech">寬%1$d格、高%2$d格</string>
+</resources>

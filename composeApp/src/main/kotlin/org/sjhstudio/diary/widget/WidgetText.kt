@@ -1,0 +1,62 @@
+package org.sjhstudio.diary.widget
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.GlanceModifier
+import androidx.glance.LocalContext
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.width
+import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
+import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
+import org.sjhstudio.diary.core.designsystem.component.keepWords
+
+/** 앱이 정한 두 줄 넘는 문구. 낱말 가운데에서 줄이 바뀌지 않음 */
+@Composable
+internal fun Phrase(
+    text: String,
+    type: WidgetType,
+    color: ColorProvider,
+    maxLines: Int,
+    align: TextAlign = TextAlign.Start,
+    shrink: Float = 1f
+) = Label(keepWords(text), type, color, GlanceModifier.fillMaxWidth(), maxLines, align, shrink)
+
+/** 카드 제목. 한 단계 줄여도 [width]보다 길면 두 줄로 */
+@Composable
+internal fun Title(text: String, width: Dp, color: ColorProvider) {
+    val context = LocalContext.current
+    val type = titleType(context, text, width)
+    Phrase(text, type, color, maxLines = 2, shrink = longWordShrink(context, text, type, width))
+}
+
+/** 날짜처럼 덜 중요한 한 줄. 넘치면 [short]로, 그래도 길면 한 단계 줄이고 띄어 쓴 곳에서 두 줄로 */
+@Composable
+internal fun Caption(text: String, width: Dp, color: ColorProvider, short: String = text) {
+    val context = LocalContext.current
+    val fitting = if (textWidth(context, text, WidgetType.CAPTION) <= width) text else short
+    val type = fittingType(context, fitting, width, WidgetType.CAPTION, WidgetType.MICRO)
+    // 날짜는 줄바꿈 없는 공백으로 묶여 있어 두 줄이 되면 숫자 가운데서 끊김
+    val shown = if (textWidth(context, fitting, type) > width) fitting.replace(NO_BREAK_SPACE, ' ') else fitting
+    Label(shown, type, color, GlanceModifier.fillMaxWidth(), maxLines = 2)
+}
+
+@Composable
+internal fun Label(
+    text: String,
+    type: WidgetType,
+    color: ColorProvider,
+    modifier: GlanceModifier = GlanceModifier,
+    maxLines: Int = 1,
+    align: TextAlign = TextAlign.Start,
+    shrink: Float = 1f
+) = Text(
+    text = text,
+    modifier = modifier,
+    style = TextStyle(color = color, fontSize = type.sp(LocalContext.current) * shrink, fontWeight = type.weight, textAlign = align),
+    maxLines = maxLines
+)
+
+private const val NO_BREAK_SPACE = '\u00A0'

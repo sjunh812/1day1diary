@@ -307,6 +307,46 @@ class StreakNewsTest {
         assertEquals(listOf(badge), shell.streakNews.badgeCard.value)
     }
 
+    /** 카드와 시트를 연 채 위젯을 누르면 새로 열린 화면을 덮지 않고, 닫지 않은 카드는 홈에서 다시 뜸 */
+    @Test
+    fun cards_left_from_outside_wait_for_home() = runTest(dispatcher) {
+        fixture.streaks.streak.value = streakOf(7)
+        val card = Anniversary.StreakDays(7, LocalDate(2026, 12, 1))
+        val badge = NewBadge(Badge.FIRST_ENTRY, 1, LocalDate(2026, 12, 1))
+        fixture.streaks.nextAnniversary = card
+        fixture.earnable = listOf(badge)
+        val shell = fixture.shell(ads = FakeAds(due = false))
+        shell.saved("e1")
+        advanceUntilIdle()
+        assertEquals(card, shell.streakNews.card.value?.anniversary)
+        shell.streakNews.openSheet()
+
+        shell.leftFromOutside()
+        advanceUntilIdle()
+        assertNull(shell.streakNews.card.value)
+        assertNull(shell.streakNews.badgeCard.value)
+        assertFalse(shell.streakNews.sheet.value)
+
+        shell.homeClear(true)
+        advanceUntilIdle()
+        assertEquals(card, shell.streakNews.card.value?.anniversary)
+        shell.homeClear(false)
+        advanceUntilIdle()
+        shell.streakNews.cardClosed()
+        shell.homeClear(true)
+        advanceUntilIdle()
+        assertEquals(listOf(badge), shell.streakNews.badgeCard.value)
+
+        // 배지 카드도 같음
+        shell.homeClear(false)
+        advanceUntilIdle()
+        shell.leftFromOutside()
+        assertNull(shell.streakNews.badgeCard.value)
+        shell.homeClear(true)
+        advanceUntilIdle()
+        assertEquals(listOf(badge), shell.streakNews.badgeCard.value)
+    }
+
     /** 끊긴 뒤 처음 쓴 날은 다시 1일째 토스트, 처음 쓴 일기는 저장 토스트 */
     @Test
     fun restart_toast_only_after_a_break() = runTest(dispatcher) {

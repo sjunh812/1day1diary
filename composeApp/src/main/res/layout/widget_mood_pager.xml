@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 날이 바뀌지 않는 한 뷰를 다시 쓰므로 쪽 번호만 바뀌면 옆으로 밀림 -->
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_mood_pager"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:autoStart="false"
+    android:inAnimation="@anim/widget_page_in"
+    android:outAnimation="@anim/widget_page_out" />

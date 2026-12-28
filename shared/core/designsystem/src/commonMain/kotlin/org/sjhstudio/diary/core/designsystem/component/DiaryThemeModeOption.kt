@@ -105,7 +105,7 @@ private fun RadioMark(selected: Boolean) {
             DiaryIcon(DiaryIcons.CheckSelected, contentDescription = null, tint = colors.onAccent, size = DiaryIconSize.i16)
         }
     } else {
-        Box(modifier.border(RING_WIDTH, colors.lineStrong, DiaryShapes.full))
+        Box(modifier.background(colors.surface, DiaryShapes.full).border(RING_WIDTH, colors.placeholder, DiaryShapes.full))
     }
 }
 

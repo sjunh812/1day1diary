@@ -63,7 +63,9 @@
 | `feedback_card` | `action`은 `shown`·`open`·`dismiss` |
 | `lock_result` | `result`(`ok`·`wrong`·`waiting`·`biometric_ok`·`biometric_cancel`) |
 | `migration_*` | `contracts/migration-flow.md` |
-| `feature_intro` | `intro`(`mood_themes`·`export`·`badges`), `action`(`shown`·`open`·`dismiss`). 스펙 014 FR-008 |
+| `feature_intro` | `intro`(`mood_themes`·`export`·`badges`·`widgets`), `action`(`shown`·`open`·`dismiss`). 스펙 014 FR-008 |
+| `widget_placed` | `widget`(`today`·`streak`·`month`·`memory`), `size`(`small`·`row`·`medium`·`large`, `row`는 안드로이드 4×1). 지난번에 없던 종류와 크기가 있으면 앱을 열 때 한 번(스펙 024 FR-033) |
+| `widget_opened` | `widget`, `size`. 위젯으로 앱을 열 때마다. 누른 기분, 열린 일기, 날짜는 보내지 않는다 |
 
 Crashlytics 사용자 정의 키에는 `migration_step`, `screen`, `recent_screens`만 둔다. 로그(`Log`, `println`, `NSLog`)에 일기 글, 장소, 경로, 기분을 찍지 않는다.
 

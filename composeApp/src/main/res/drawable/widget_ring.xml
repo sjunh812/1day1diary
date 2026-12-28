@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 선만 있는 shape는 색을 입히면 안쪽까지 채워져 vector로 둠 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,0.48a11.52,11.52 0 1,0 0,23.04a11.52,11.52 0 1,0 0,-23.04z"
+        android:strokeWidth="0.96"
+        android:strokeColor="#FF000000" />
+</vector>

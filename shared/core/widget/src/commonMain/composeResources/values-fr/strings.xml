@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_more">Plus</string>
+    <string name="widget_today_label">Auj.</string>
+    <string name="widget_today_title">Comment s’est passée votre journée ?</string>
+    <string name="widget_today_question">Votre humeur aujourd’hui ?</string>
+    <string name="widget_today_written">Votre journée est notée</string>
+    <string name="widget_today_good">Aujourd’hui, ça allait bien</string>
+    <string name="widget_today_laugh">Aujourd’hui, j’ai bien ri</string>
+    <string name="widget_today_calm">Aujourd’hui, j’étais serein</string>
+    <string name="widget_today_tired">Aujourd’hui, j’étais fatigué</string>
+    <string name="widget_today_sad">Aujourd’hui, j’étais triste</string>
+    <string name="widget_today_excited">Aujourd’hui, j’étais emballé</string>
+    <string name="widget_today_proud">Aujourd’hui, j’étais fier</string>
+    <string name="widget_today_angry">Aujourd’hui, j’étais en colère</string>
+    <string name="widget_today_annoyed">Aujourd’hui, j’étais agacé</string>
+    <string name="widget_today_anxious">Aujourd’hui, j’étais anxieux</string>
+    <string name="widget_today_bad">Aujourd’hui, ça allait mal</string>
+    <string name="widget_today_sick">Aujourd’hui, j’étais malade</string>
+    <string name="widget_today_cool">Aujourd’hui, j’étais cool</string>
+    <string name="widget_today_meh">Aujourd’hui, c’était bof</string>
+    <string name="widget_today_bored">Aujourd’hui, je me suis ennuyé</string>
+    <string name="widget_today_unwritten">Pas encore écrit aujourd’hui</string>
+    <string name="widget_streak_title">Série en cours</string>
+    <string name="widget_streak_guide">Écrivez 3 jours de suite pour voir votre série ici</string>
+    <string name="widget_streak_month">Entrées ce mois-ci</string>
+    <string name="widget_month_empty">Écrivez la première entrée du mois</string>
+    <string name="widget_memory_title">Ce jour-là</string>
+    <string name="widget_memory_hidden">Une entrée existe</string>
+    <string name="widget_memory_none">Vos entrées du même jour des années passées s’affichent ici</string>
+    <string name="widget_sample_text">Première randonnée en solo. Le sandwich au sommet était le meilleur. J’y retourne en hiver.</string>
+    <plurals name="widget_entries">
+        <item quantity="one">%1$s entrée</item>
+        <item quantity="other">%1$s entrées</item>
+    </plurals>
+    <plurals name="widget_streak_days">
+        <item quantity="one">Jour %1$s</item>
+        <item quantity="other">Jour %1$s</item>
+    </plurals>
+    <plurals name="widget_streak_next">
+        <item quantity="one">En écrivant auj. : jour %1$s</item>
+        <item quantity="other">En écrivant auj. : jour %1$s</item>
+    </plurals>
+    <plurals name="widget_memory_years">
+        <item quantity="one">Il y a %1$s\u00A0an aujourd’hui</item>
+        <item quantity="other">Il y a %1$s\u00A0ans aujourd’hui</item>
+    </plurals>
+    <string name="widget_cells">%1$d×%2$d</string>
+    <string name="widget_cells_speech">%1$d colonnes sur %2$d lignes</string>
+</resources>

@@ -280,4 +280,24 @@
     </plurals>
     <string name="streak_notify_keep">Zu schade, um jetzt aufzuhören.</string>
     <string name="streak_notify_gentle">Du hast bis gestern jeden Tag geschrieben. Erzähl auch von heute.</string>
+    <string name="settings_widget">Widgets</string>
+    <string name="widget_today">Heute</string>
+    <string name="widget_today_body">Wähle eine Stimmung und schreib direkt los</string>
+    <string name="widget_streak">Serie</string>
+    <string name="widget_streak_body">Sieh, wie viele Tage in Folge du geschrieben hast</string>
+    <string name="widget_month">Dieser Monat</string>
+    <string name="widget_month_body">Sieh die Stimmungen des Monats im Kalender</string>
+    <string name="widget_memory">An diesem Tag</string>
+    <string name="widget_memory_body">Sieh, was du an diesem Tag in früheren Jahren geschrieben hast</string>
+    <string name="widget_size">Größe</string>
+    <string name="widget_add">Zum Startbildschirm hinzufügen</string>
+    <string name="widget_guide">So fügst du es hinzu</string>
+    <string name="widget_guide_title">So kommt es auf den Startbildschirm</string>
+    <string name="widget_guide_ios_1">Halte einen leeren Bereich des Home-Bildschirms gedrückt</string>
+    <string name="widget_guide_ios_2">Tippe oben links auf „Bearbeiten“ und wähle „Widget hinzufügen“</string>
+    <string name="widget_guide_ios_3">Suche nach 1 Day 1 Diary und füge die gewünschte Größe hinzu</string>
+    <string name="widget_guide_android_1">Halte eine freie Stelle auf dem Startbildschirm gedrückt</string>
+    <string name="widget_guide_android_2">Tippe auf „Widgets“ und such 1 Day 1 Diary</string>
+    <string name="widget_guide_android_3">Halte ein Widget gedrückt und zieh es an seinen Platz</string>
+    <string name="widget_guide_confirm">OK</string>
 </resources>

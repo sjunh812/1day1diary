@@ -27,7 +27,7 @@ internal actual fun rememberPlatformDateFormat(language: String): DiaryDateForma
     // 24시간 표기를 바꿔도 지역 이름은 그대로라 따로 키로 둠(Android와 같음)
     val is24Hour = twentyFourHour(current)
     return remember(language, device, is24Hour) {
-        formats.getOrPut(Triple(language, device, is24Hour)) { platformFormat(language, device, is24Hour) }
+        formats.getOrPut(Triple(language, device, is24Hour)) { platformDateFormat(language, device, is24Hour) }
     }
 }
 
@@ -38,9 +38,9 @@ private fun twentyFourHour(locale: NSLocale): Boolean =
     hourCache?.takeIf { it.first === locale }?.second ?: usesTwentyFourHour(locale).also { hourCache = locale to it }
 
 // 목록 줄마다 형식 열두 개를 새로 만들지 않게 같은 언어·지역·시각 표기면 하나를 같이 씀. 화면 스레드에서만 씀
-private val formats = mutableMapOf<Triple<String, String, Boolean>, IosDateFormat>()
+private val formats = mutableMapOf<Triple<String, String, Boolean>, DiaryDateFormat>()
 
-private fun platformFormat(language: String, device: String, is24Hour: Boolean): IosDateFormat {
+internal actual fun platformDateFormat(language: String, device: String, is24Hour: Boolean): DiaryDateFormat {
     val tag = formatLocaleTag(language, device)
     // 기기 언어와 같으면 기기 지역 설정까지 따름
     // 달력만 그레고리력으로. 기기 달력이 일본 연호·불기면 틀에 연호(G)가 끼어 "西暦", "AD"가 붙음

@@ -274,4 +274,24 @@
     </plurals>
     <string name="streak_notify_keep">Sería una pena parar ahora.</string>
     <string name="streak_notify_gentle">Has escrito todos los días hasta ayer. Cuéntanos también cómo fue hoy.</string>
+    <string name="settings_widget">Widgets</string>
+    <string name="widget_today">Hoy</string>
+    <string name="widget_today_body">Elige un ánimo y empieza a escribir</string>
+    <string name="widget_streak">Racha</string>
+    <string name="widget_streak_body">Mira cuántos días seguidos llevas</string>
+    <string name="widget_month">Este mes</string>
+    <string name="widget_month_body">Mira los ánimos del mes en un calendario</string>
+    <string name="widget_memory">Un día como hoy</string>
+    <string name="widget_memory_body">Mira lo que escribiste este día en años anteriores</string>
+    <string name="widget_size">Tamaño</string>
+    <string name="widget_add">Agregar a la pantalla de inicio</string>
+    <string name="widget_guide">Cómo agregarlo</string>
+    <string name="widget_guide_title">Cómo agregarlo a la pantalla de inicio</string>
+    <string name="widget_guide_ios_1">Mantén presionada una zona vacía de la pantalla de inicio</string>
+    <string name="widget_guide_ios_2">Toca Editar arriba a la izquierda y elige Agregar widget</string>
+    <string name="widget_guide_ios_3">Busca 1 Day 1 Diary y agrega el tamaño que quieras</string>
+    <string name="widget_guide_android_1">Mantén presionado un espacio vacío de la pantalla de inicio</string>
+    <string name="widget_guide_android_2">Toca Widgets y busca 1 Day 1 Diary</string>
+    <string name="widget_guide_android_3">Mantén presionado un widget y arrástralo a su sitio</string>
+    <string name="widget_guide_confirm">OK</string>
 </resources>

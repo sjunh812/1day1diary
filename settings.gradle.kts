@@ -96,6 +96,7 @@ include(":shared:core:data")
 include(":shared:core:migration")
 include(":shared:core:designsystem")
 include(":shared:core:ui")
+include(":shared:core:widget")
 include(":shared:core:platform")
 include(":shared:core:testing")
 

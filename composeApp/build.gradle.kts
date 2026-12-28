@@ -160,6 +160,9 @@ dependencies {
     implementation(projects.shared.core.data)
     // 구글 드라이브 동의 창을 띄움
     implementation(projects.shared.core.platform)
+    implementation(projects.shared.core.widget)
+    implementation(projects.shared.core.designsystem)
+    implementation(projects.shared.core.model)
 
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)
@@ -176,6 +179,8 @@ dependencies {
     implementation(libs.play.feature.delivery)
     // 작업 관리자 설정(공간이 차도 앱이 꺼지지 않게). 판은 자동 백업 쪽과 같음
     implementation(libs.androidx.work.runtime)
+    // 홈 화면 위젯
+    implementation(libs.androidx.glance.appwidget)
 
     // 앱 매니페스트에서 FirebaseInitProvider의 사용 여부를 직접 정함
     implementation(platform(libs.firebase.bom))

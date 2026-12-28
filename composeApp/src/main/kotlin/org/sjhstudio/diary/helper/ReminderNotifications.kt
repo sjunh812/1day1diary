@@ -27,10 +27,10 @@ import org.sjhstudio.diary.core.model.ReminderText
 import org.sjhstudio.diary.core.platform.R as PlatformR
 
 /**
- * 알림 수신기 공통. 옛 설정 잇기가 끝난 뒤에 [block]을 돌림
- * 시스템은 수신기를 오래 기다리지 않아 시간을 넘기면 멈춤
+ * 수신기 공통. 옛 설정 잇기가 끝난 뒤에 [block]을 돌림
+ * 시스템은 수신기를 오래 기다리지 않아 시간을 넘기면 멈추고 [onTimeout]
  */
-internal fun <T> T.afterStartup(block: suspend () -> Unit) where T : BroadcastReceiver, T : KoinComponent {
+internal fun <T> T.afterStartup(onTimeout: () -> Unit = {}, block: suspend () -> Unit) where T : BroadcastReceiver, T : KoinComponent {
     val pending = goAsync()
     CoroutineScope(Dispatchers.Default).launch {
         try {
@@ -40,7 +40,7 @@ internal fun <T> T.afterStartup(block: suspend () -> Unit) where T : BroadcastRe
                 startup.start()
                 startup.state.first { it is StartupState.Ready }
                 block()
-            }
+            } ?: onTimeout()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

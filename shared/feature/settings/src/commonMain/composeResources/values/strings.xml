@@ -285,4 +285,24 @@
     </plurals>
     <string name="streak_notify_keep">Too good a streak to stop now.</string>
     <string name="streak_notify_gentle">You've written every day through yesterday. Tell us about today, too.</string>
+    <string name="settings_widget">Widgets</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_today_body">Tap a mood and start writing</string>
+    <string name="widget_streak">Streak</string>
+    <string name="widget_streak_body">See how many days in a row you have written</string>
+    <string name="widget_month">This month</string>
+    <string name="widget_month_body">See the month's moods on a calendar</string>
+    <string name="widget_memory">On this day</string>
+    <string name="widget_memory_body">See what you wrote on this day in past years</string>
+    <string name="widget_size">Size</string>
+    <string name="widget_add">Add to home screen</string>
+    <string name="widget_guide">How to add</string>
+    <string name="widget_guide_title">How to add a widget</string>
+    <string name="widget_guide_ios_1">Touch and hold an empty area of the Home Screen</string>
+    <string name="widget_guide_ios_2">Tap Edit at the top left, then Add Widget</string>
+    <string name="widget_guide_ios_3">Search for 1 Day 1 Diary and add the size you want</string>
+    <string name="widget_guide_android_1">Touch and hold an empty spot on the home screen</string>
+    <string name="widget_guide_android_2">Tap Widgets and find 1 Day 1 Diary</string>
+    <string name="widget_guide_android_3">Touch and hold a widget, then drag it into place</string>
+    <string name="widget_guide_confirm">OK</string>
 </resources>

@@ -102,7 +102,8 @@ fun WidgetPicture(
     shape: Shape? = null,
     width: Dp = picture.width * (height / picture.height)
 ) {
-    val scale = width / picture.width
+    // 칸이 위젯보다 낮은 비율이어도 내용이 다 들어가게
+    val scale = minOf(width / picture.width, height / picture.height)
     val corners = shape ?: RoundedCornerShape(DiaryRadius.r28 * scale)
     WidgetColors {
         Box(modifier.size(width, height).clip(corners).background(DiaryTheme.colors.surface).clearAndSetSemantics {}) {

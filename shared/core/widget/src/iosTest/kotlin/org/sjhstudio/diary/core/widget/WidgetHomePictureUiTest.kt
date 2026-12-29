@@ -2,17 +2,21 @@ package org.sjhstudio.diary.core.widget
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.test.Test
@@ -124,6 +128,34 @@ class WidgetHomePictureUiTest {
         }
     }
 
+    /** 칸이 위젯 비율보다 낮으면 높이에 맞춰 줄임. 폭에만 맞추면 안드로이드에서 맨 아래 기분 이름이 잘림 */
+    @Test
+    fun a_low_cell_shrinks_everything_to_its_height() = runComposeUiTest {
+        var cell by mutableStateOf(LOW_CELLS.first())
+        var sample: WidgetSample? = null
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                sample = rememberWidgetSample()
+                // 1dp 차이도 보이게 크게 그림
+                CompositionLocalProvider(LocalDensity provides Density(3f)) {
+                    val picture = WidgetPicture.TODAY_MEDIUM
+                    WidgetPicture(picture, sample, cell.height, Modifier.testTag("widget"), width = cell.width)
+                }
+            }
+        }
+        waitUntil { sample != null }
+        for (shown in LOW_CELLS) {
+            cell = shown
+            waitForIdle()
+            val picture = onNodeWithTag("widget").captureToImage().toPixelMap()
+            val card = picture[picture.width / 2, 2]
+            val rows = gaps(picture.height) { y -> (picture.width / 20 until picture.width * 19 / 20).any { picture[it, y] != card } }
+            // 위젯 높이 158에서 얼굴은 36
+            val face = picture.height * 36f / 158f
+            assertTrue(abs(rows.max() - face) <= 1f, "$shown $rows, 기대 $face")
+        }
+    }
+
     /** 크기를 정수 픽셀로 맞추면서 생기는 1픽셀까지만 허용 */
     private fun assertGaps(expected: Float, count: Int, gaps: List<Int>, where: String) {
         assertEquals(count, gaps.size, "$where $gaps")
@@ -153,5 +185,8 @@ class WidgetHomePictureUiTest {
 
         // 작은 폰, 갤럭시, 큰 아이폰, 태블릿 칸
         val WIDTHS = listOf(320.dp, 350.dp, 372.dp, 400.dp, 432.dp)
+
+        // 위에서 앞 세 폭일 때 중 위젯의 칸
+        val LOW_CELLS = listOf(DpSize(272.dp, 124.dp), DpSize(302.dp, 139.dp), DpSize(324.dp, 150.dp))
     }
 }

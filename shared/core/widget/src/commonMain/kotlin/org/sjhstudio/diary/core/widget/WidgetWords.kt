@@ -53,7 +53,7 @@ internal data class WidgetWords(
     val todayTitle: String,
     val todayQuestion: String,
     val todayWritten: String,
-    /** 오늘은 뿌듯했어요 */
+    /** 뿌듯한 하루였어요 */
     val todayMoods: Map<Mood, String>,
     val todayUnwritten: String,
     val streakTitle: String,

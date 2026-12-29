@@ -53,7 +53,7 @@ sealed interface WidgetToday {
         /** 자리가 좁을 때 쓰는 요일 없는 날짜 */
         val shortDate: String,
         val mood: Mood? = null,
-        /** 중의 제목. "오늘은 뿌듯했어요". 기분이 없으면 [title]과 같음 */
+        /** 중의 제목. "뿌듯한 하루였어요". 기분이 없으면 [title]과 같음 */
         val sentence: String,
         val days: List<WidgetCell>,
         override val speech: String

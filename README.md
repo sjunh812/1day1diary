@@ -87,6 +87,7 @@ shared/
     designsystem/ Color, type, and spacing tokens and shared components
     ui/           Screen pieces used by several features
     export/       PDF and text export
+    widget/       What the home screen widgets show
     platform/     Android/iOS differences (expect/actual)
     testing/      Test doubles
   feature/        home, write, calendar, search, insight, trash, lock,

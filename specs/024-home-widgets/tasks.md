@@ -21,7 +21,7 @@
 
 - [x] T010 새 모듈 `shared/core/widget`(`settings.gradle.kts`, `build.gradle.kts`), `WidgetDay`·`WidgetLook` (FR-001, FR-003)
 - [x] T011 지난 오늘 일기의 글 앞부분과 첫 사진 읽기. 있던 조회(`previewTexts`)를 써서 스키마는 그대로
-- [x] T012 `WidgetDayBuilder.kt`: 31일치 만들기. `commonTest`에 plan.md "공유 코드" 경계 모두 (FR-005, FR-021, SC-006)
+- [x] T012 `WidgetDayBuilder.kt`: 하루 전부터 32일치 만들기. `commonTest`에 plan.md "공유 코드" 경계 모두 (FR-005, FR-021, SC-006)
 - [x] T013 `WidgetRepository.kt`: 일기, 기분 테마와 테마 색, 요금제, 앱 잠금, 오늘을 모아 읽기. 이전 전이면 일기 DB를 열지 않기 (FR-020)
 - [x] T014 `WidgetUpdater.kt`와 `WidgetHost`: 바뀌면 0.3초 모아 한 번 만들기, 실패해도 저장과 시작은 그대로. `AppModules.kt` 등록 (FR-020, FR-022)
 - [x] T015 [P] 위젯 문구를 `shared/core/widget`의 9개 언어 폴더에. 재촉하는 말이 없는지 보기 (FR-006, FR-043)

@@ -247,7 +247,7 @@ struct MoodCard: View {
         } else {
             MarkColumn(icon: icon, look: look) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline17).lineLimit(2).foregroundStyle(look.text)
+                    Text(title).font(.headline17).foregroundStyle(look.text)
                     DateLine(date: date, short: shortDate).foregroundStyle(look.secondary)
                 }
             }
@@ -299,8 +299,14 @@ struct MoodBackground: View {
 
 enum WidgetSpace {
     static let padding: CGFloat = 18
-    /// 위젯 크기는 글자를 따라 커지지 않아 1.3배쯤에서 멈춤. 안드로이드와 같음
-    static let largestType = DynamicTypeSize.xxLarge
+    /// 위젯은 글자를 따라 커지지 않아 1.3배쯤에서 멈추고, 낮은 위젯에서는 덜 키움. 안드로이드와 같음
+    static func largestType(height: CGFloat) -> DynamicTypeSize {
+        switch height {
+        case ..<150: .large
+        case ..<165: .xLarge
+        default: .xxLarge
+        }
+    }
 }
 
 /// 제목과 내용 사이는 20, 낮은 위젯에서는 6까지 좁힘
@@ -353,7 +359,7 @@ struct DiaryCard<Content: View>: View {
         if let snapshot = entry.snapshot, let day = entry.day {
             let tinted = mode != .fullColor
             let look = Look(snapshot: snapshot, dark: scheme == .dark, tinted: tinted, filled: showsBackground && !tinted)
-            content(day, look, family).dynamicTypeSize(...WidgetSpace.largestType)
+            content(day, look, family).dynamicTypeSize(...WidgetSpace.largestType(height: entry.height))
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 Text(LocalizedStringKey("widget_" + kind.rawValue + "_name")).font(.headline17)
@@ -361,7 +367,7 @@ struct DiaryCard<Content: View>: View {
             }
             .cardColumn()
             .diaryCard(Color(uiColor: .systemBackground), speech: String(localized: "widget_open_app"), opens: WidgetLink.url(kind, family))
-            .dynamicTypeSize(...WidgetSpace.largestType)
+            .dynamicTypeSize(...WidgetSpace.largestType(height: entry.height))
         }
     }
 }

@@ -35,7 +35,7 @@ private struct TodayView: View {
         case let .before(before):
             if small {
                 MarkColumn(icon: .pen, look: look) {
-                    Text(before.title).font(.headline17).lineSpacing(3).lineLimit(3).foregroundStyle(look.text)
+                    Text(before.title).font(.headline17).lineSpacing(3).foregroundStyle(look.text)
                 }
                 .diaryCard(look.background, speech: before.speech, opens: link)
             } else {

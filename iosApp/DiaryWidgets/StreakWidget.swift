@@ -29,14 +29,18 @@ private struct StreakView: View {
                 Text(streak.caption).font(.body15).lineSpacing(small ? 1 : 3).lineLimit(small ? 4 : 2).minimumScaleFactor(0.8).foregroundStyle(look.text)
             } else if small {
                 VStack(alignment: .leading, spacing: 2) {
-                    headline
+                    ViewThatFits(in: .horizontal) { headlines { $0 } }
                     caption.lineLimit(2)
                 }
             } else {
-                HStack(spacing: 12) {
-                    headline.layoutPriority(1)
-                    Spacer(minLength: 0)
-                    caption.lineLimit(1).minimumScaleFactor(0.8)
+                ViewThatFits(in: .horizontal) {
+                    headlines { headline in
+                        HStack(spacing: 12) {
+                            headline
+                            Spacer(minLength: 0)
+                            caption.lineLimit(1)
+                        }
+                    }
                 }
             }
         } below: {
@@ -51,17 +55,34 @@ private struct StreakView: View {
         }
     }
 
-    private var headline: some View {
-        HStack(spacing: 6) {
-            // 이모지는 색조·투명 모드에서 한 덩어리로 칠해짐
-            if let lit = streak.lit, !look.tinted {
-                Text(verbatim: "🔥").font(.system(size: 22)).fixedSize().frame(width: 24).opacity(lit ? 1 : 0.4)
-            }
-            Text(streak.headline ?? "").font(.display).foregroundStyle(look.text).lineLimit(1).minimumScaleFactor(0.6)
+    /// 큰 것부터. 네 자리 수가 좁은 자리에 안 들어가면 글자를 줄이고, 그래도 모자라면 불꽃을 뺌. 안드로이드와 같음
+    private func headlines(@ViewBuilder _ row: @escaping (Headline) -> some View) -> some View {
+        // 이모지는 색조·투명 모드에서 한 덩어리로 칠해짐
+        let flames = streak.lit == nil || look.tinted ? [nil] : [streak.lit, nil]
+        let choices = flames.flatMap { lit in
+            [Font.display, .title1, .headline17].map { Headline(text: streak.headline ?? "", lit: lit, font: $0, look: look) }
         }
+        return ForEach(choices.indices, id: \.self) { row(choices[$0]) }
     }
 
     private var caption: some View {
-        Text(streak.caption).font(.caption13).foregroundStyle(look.secondary)
+        Text(streak.caption).font(.caption13).minimumScaleFactor(0.8).foregroundStyle(look.secondary)
+    }
+}
+
+private struct Headline: View {
+    let text: String
+    /// 불꽃이 없으면 nil
+    let lit: Bool?
+    let font: Font
+    let look: Look
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let lit {
+                Text(verbatim: "🔥").font(.system(size: 22)).fixedSize().frame(width: 24).opacity(lit ? 1 : 0.4)
+            }
+            Text(text).font(font).foregroundStyle(look.text).lineLimit(1).minimumScaleFactor(0.8)
+        }
     }
 }

@@ -26,9 +26,11 @@ private struct MemoryView: View {
     var body: some View {
         switch memory {
         case let .nothing(nothing):
+            // 좁은 자리에서는 줄 사이를 좁히고, 그래도 모자라면 날짜를 뺌
             ViewThatFits(in: .vertical) {
                 guide(nothing, spacing: 4).fixedSize(horizontal: false, vertical: true)
-                guide(nothing, spacing: 1)
+                guide(nothing, spacing: 1).fixedSize(horizontal: false, vertical: true)
+                guide(nothing, spacing: 1, dated: false)
             }
             .cardColumn()
             .diaryCard(look.background, speech: nothing.speech, opens: link("?open=today"))
@@ -65,16 +67,16 @@ private struct MemoryView: View {
         }
     }
 
-    private func guide(_ nothing: Memory.Nothing, spacing: CGFloat) -> some View {
+    private func guide(_ nothing: Memory.Nothing, spacing: CGFloat, dated: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(nothing.title).font(.headline17).foregroundStyle(look.text)
-                Text(nothing.date).font(.caption13).foregroundStyle(look.secondary)
+                if dated { Text(nothing.date).font(.caption13).foregroundStyle(look.secondary) }
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            Text(nothing.note).font(.body15).lineSpacing(spacing).lineLimit(4).minimumScaleFactor(0.75).foregroundStyle(look.text)
+            Text(nothing.note).font(.body15).lineSpacing(spacing).foregroundStyle(look.text)
         }
+        .minimumScaleFactor(0.75)
     }
 
     private func photoCard(_ entry: Memory.Entry, _ photo: UIImage) -> some View {

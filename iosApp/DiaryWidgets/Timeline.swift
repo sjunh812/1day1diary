@@ -5,6 +5,8 @@ struct DiaryEntry: TimelineEntry {
     let snapshot: Snapshot?
     /// 요약에 그날이 없으면 nil. 한 달 넘게 앱을 열지 않음
     let day: Snapshot.Day?
+    /// 위젯 높이
+    let height: CGFloat
     var page = 0
 }
 
@@ -12,27 +14,27 @@ struct DiaryEntry: TimelineEntry {
 struct DiaryProvider: TimelineProvider {
     private static let days = 7
 
-    func placeholder(in _: Context) -> DiaryEntry {
-        DiaryEntry(date: .now, snapshot: nil, day: nil)
+    func placeholder(in context: Context) -> DiaryEntry {
+        DiaryEntry(date: .now, snapshot: nil, day: nil, height: context.displaySize.height)
     }
 
     /// 위젯을 고르는 화면에는 내 일기 대신 견본
     func getSnapshot(in context: Context, completion: @escaping (DiaryEntry) -> Void) {
-        completion(context.isPreview ? sample : entries(count: 1)[0])
+        completion(context.isPreview ? sample(in: context) : entries(count: 1, in: context)[0])
     }
 
-    func getTimeline(in _: Context, completion: @escaping (Timeline<DiaryEntry>) -> Void) {
-        let entries = entries(count: Self.days)
+    func getTimeline(in context: Context, completion: @escaping (Timeline<DiaryEntry>) -> Void) {
+        let entries = entries(count: Self.days, in: context)
         if case .written = entries.first?.day?.today { MoodPage.reset() }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
 
-    private var sample: DiaryEntry {
+    private func sample(in context: Context) -> DiaryEntry {
         let snapshot = SnapshotStore.read()
-        return DiaryEntry(date: .now, snapshot: snapshot, day: snapshot?.sample)
+        return DiaryEntry(date: .now, snapshot: snapshot, day: snapshot?.sample, height: context.displaySize.height)
     }
 
-    private func entries(count: Int) -> [DiaryEntry] {
+    private func entries(count: Int, in context: Context) -> [DiaryEntry] {
         let snapshot = SnapshotStore.read()
         let calendar = Calendar(identifier: .gregorian)
         let start = calendar.startOfDay(for: .now)
@@ -45,6 +47,7 @@ struct DiaryProvider: TimelineProvider {
                 date: offset == 0 ? .now : midnight,
                 snapshot: snapshot,
                 day: snapshot?.days.first { $0.date == key },
+                height: context.displaySize.height,
                 page: MoodPage.shown(on: key)
             )
         }

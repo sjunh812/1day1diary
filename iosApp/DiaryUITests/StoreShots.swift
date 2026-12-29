@@ -7,9 +7,9 @@ import XCTest
 final class StoreShots: DeviceTestCase {
     lazy var lang = (try? String(contentsOfFile: "/tmp/diary-store-lang.txt", encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "ko"
     let words: [String: [String: String]] = [
-        "ko": ["laugh": "웃음", "lock": "잠금", "lockOn": "잠금 사용", "bubble": "비눗방울", "listStyle": "목록 보기", "photoGrid": "사진 격자", "feed": "피드", "settings": "설정", "moodTheme": "기분 테마", "calendar": "달력", "home": "홈", "insight": "돌아보기", "backup": "백업과 복원", "write": "일기 쓰기", "mood": "기분", "excited": "설렘", "theme": "테마", "rose": "로즈", "lavender": "라벤더", "custom": "꾸미기", "close": "닫기", "back": "뒤로 가기", "skip": "건너뛰기", "later": "나중에", "font": "글꼴", "fontPick": "창원단감둥근체",
+        "ko": ["laugh": "웃음", "lock": "잠금", "lockOn": "잠금 사용", "bubble": "비눗방울", "listStyle": "목록 보기", "photoGrid": "사진 격자", "feed": "피드", "settings": "설정", "moodTheme": "기분 테마", "calendar": "달력", "home": "홈", "insight": "돌아보기", "backup": "백업과 복원", "write": "일기 쓰기", "mood": "기분", "excited": "설렘", "theme": "테마", "rose": "로즈", "lavender": "라벤더", "custom": "꾸미기", "close": "닫기", "back": "뒤로 가기", "skip": "건너뛰기", "later": "나중에", "font": "글꼴", "fontPick": "Pretendard",
                "basic": "기본", "shape": "도형", "clay": "클레이 얼굴", "veggie": "채소·과일", "gouache": "과슈 붓", "doodle": "말랑 낙서 친구", "type": "퇴근길에 본 노을이 예뻤다. 오늘은 일찍 자야지."],
-        "en": ["laugh": "Laughing", "lock": "Lock", "lockOn": "Lock diary", "bubble": "Bubble", "listStyle": "List view", "photoGrid": "Photo grid", "feed": "Feed", "settings": "Settings", "moodTheme": "Mood theme", "calendar": "Calendar", "home": "Home", "insight": "Insights", "backup": "Backup and restore", "write": "New entry", "mood": "Mood", "excited": "Excited", "theme": "Theme", "rose": "Rose", "lavender": "Lavender", "custom": "Customize", "close": "Close", "back": "Back", "skip": "Skip", "later": "Later", "font": "Font", "fontPick": "Changwon Dangam Round",
+        "en": ["laugh": "Laughing", "lock": "Lock", "lockOn": "Lock diary", "bubble": "Bubble", "listStyle": "List view", "photoGrid": "Photo grid", "feed": "Feed", "settings": "Settings", "moodTheme": "Mood theme", "calendar": "Calendar", "home": "Home", "insight": "Insights", "backup": "Backup and restore", "write": "New entry", "mood": "Mood", "excited": "Excited", "theme": "Theme", "rose": "Rose", "lavender": "Lavender", "custom": "Customize", "close": "Close", "back": "Back", "skip": "Skip", "later": "Later", "font": "Font", "fontPick": "Pretendard",
                "basic": "Classic", "shape": "Shapes", "clay": "Clay Faces", "veggie": "Fruit & Veg", "gouache": "Gouache", "doodle": "Doodle Pals", "type": "The sunset on my way home was lovely. Early night tonight."],
         "ja": ["laugh": "笑顔", "lock": "ロック", "lockOn": "日記をロック", "bubble": "シャボン玉", "listStyle": "一覧の表示", "photoGrid": "写真グリッド", "feed": "フィード", "settings": "設定", "moodTheme": "気分テーマ", "calendar": "カレンダー", "home": "ホーム", "insight": "ふりかえり", "backup": "バックアップと復元", "write": "日記を書く", "mood": "気分", "excited": "ワクワク", "theme": "テーマ", "rose": "ローズ", "lavender": "ラベンダー", "custom": "カスタマイズ", "close": "閉じる", "back": "戻る", "skip": "スキップ", "later": "あとで", "font": "フォント", "fontPick": "システムフォント",
                "basic": "ベーシック", "shape": "かたち", "clay": "ねんど", "veggie": "やさい・くだもの", "gouache": "ガッシュ", "doodle": "らくがき", "type": "帰り道の夕焼けがきれいだった。今日は早く寝よう。"],
@@ -27,6 +27,7 @@ final class StoreShots: DeviceTestCase {
                "basic": "Classique", "shape": "Formes", "clay": "Visages en pâte", "veggie": "Fruits et légumes", "gouache": "Gouache", "doodle": "Gribouillis", "type": "Le coucher de soleil en rentrant était magnifique."],
     ]
     func w(_ key: String) -> String { words[lang]![key]! }
+    override var homeTab: String { w("home") }
 
     func at(_ x: CGFloat, _ y: CGFloat) {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: x, dy: y)).tap()
@@ -161,6 +162,25 @@ final class StoreShots: DeviceTestCase {
         shot("theme-free")
     }
 
+    /** 돌아보기, 배지, 백업 세 장만. 글꼴을 고르다 받는 배지가 있어 두 번 이어 돌림(TESTS="StoreShots/testStates StoreShots/testStates") */
+    func testStates() {
+        app.launchArguments = ["-diaryPlan", "PLUS"]
+        app.launch()
+        handleSystemAlert()
+        tapIfExists(w("later"), timeout: 2)
+        tap(w("settings")); sleep(1)
+        tapRow(w("font")); sleep(1)
+        tapIfExists(w("fontPick"), timeout: 3); sleep(2)
+        tapIfExists(w("back"), timeout: 2); sleep(1)
+        tapContains(w("insight")); sleep(2)
+        toSampleMonth(insight: true)
+        shot("insight")
+        captureBadges()
+        tap(w("settings")); sleep(1)
+        tapRow(w("backup")); sleep(2)
+        shot("backup")
+    }
+
     /** 소개 영상 재료 준비: 글꼴, 라벤더 테마 색, 기본 기분 테마로 홈까지 */
     func openPromoHome() {
         app.launchArguments = ["-diaryPlan", "PLUS"]
@@ -254,6 +274,9 @@ final class StoreShots: DeviceTestCase {
         sleep(3)
         tapIfExists(w("later"), timeout: 2)
         tap(w("settings")); sleep(1)
+        tapRow(w("font")); sleep(1)
+        tapIfExists(w("fontPick"), timeout: 3); sleep(2)
+        tapIfExists(w("back"), timeout: 2); sleep(1)
         // 잠금 켜기
         tapRow(w("lock")); sleep(1)
         tap(w("lockOn")); sleep(2)

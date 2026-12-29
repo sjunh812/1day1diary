@@ -8,6 +8,8 @@ class DeviceTestCase: XCTestCase {
     let app = XCUIApplication()
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     var step = 0
+    /** 하단 탭 자리를 재는 홈 탭 이름. 다른 언어로 찍는 시험은 그 언어로 바꿈 */
+    var homeTab: String { "홈" }
 
     override func setUp() {
         continueAfterFailure = true
@@ -103,7 +105,7 @@ class DeviceTestCase: XCTestCase {
         while !target.waitForExistence(timeout: tries == 0 ? 5 : 1), tries < 12 { dragUp(); tries += 1 }
         guard target.exists else { XCTFail("못 찾음: \(prefix)"); shot("missing-\(prefix)"); return }
         // 떠 있는 탭 뒤에 걸친 줄은 눌러도 탭이 선택되므로 먼저 위로 올림
-        let home = element("홈")
+        let home = element(homeTab)
         if home.exists, target.frame.midY >= home.frame.minY { dragUp() }
         while !target.isHittable, tries < 20 { dragUp(); tries += 1 }
         target.tap()

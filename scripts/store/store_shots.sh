@@ -1,6 +1,7 @@
 #!/bin/sh
 # 스토어 스크린샷용 캡처를 찍는다. 견본만 쓰는 시뮬레이터에서만 돌린다(그 기기의 일기와 사진을 모두 지움)
 #   sh scripts/store/store_shots.sh <phone|ipad> <기기 UDID> <ko|en|ja|zh-Hant|zh-Hans|es|pt|de|fr> [land] <결과 폴더>
+# 새 시뮬레이터는 앱을 한 번 켜서 일기장(diary.db)을 만든 뒤 돌린다
 # phone: iPhone 17 Pro Max, ipad: iPad Pro 13"(land를 주면 가로). 개발 빌드를 먼저 깐다(-diaryPlan PLUS로 Plus 테마를 엶)
 # 시험 프로젝트는 cd iosApp && xcodegen generate --spec uitest.yml 로 만든다
 set -eu
@@ -54,7 +55,12 @@ if [ -n "${TESTS:-}" ]; then tests=$TESTS; elif [ "$kind" = ipad ]; then tests="
 action=test
 if [ -n "${PREBUILT:-}" ]; then action=test-without-building; fi
 mkdir -p "$out"
+
+# 새 배지 점과 "새 배지 n개" 줄이 찍히지 않게, 한 번 켜서 배지를 센 뒤 새 표시만 지움
+xcrun simctl launch "$udid" org.sjhstudio.diary -diaryPlan PLUS >/dev/null; sleep 12
 for t in $tests; do
+  xcrun simctl terminate "$udid" org.sjhstudio.diary 2>/dev/null || true
+  python3 -I "$root/scripts/store/seed_prefs.py" badges_seen "$support/datastore/badges.preferences_pb"
   rm -rf "$work/r.xcresult"
   (cd "$root" && xcodebuild "$action" -project iosApp/iosAppUITest.xcodeproj -scheme DiaryUITests -destination "id=$udid" \
     -derivedDataPath "${PREBUILT:-iosApp/build}" -only-testing:"DiaryUITests/$t" -resultBundlePath "$work/r.xcresult" \

@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.sjhstudio.diary.app.Startup
@@ -70,7 +69,7 @@ class WidgetFrame(
 /** 라이트·다크 값을 함께 넘기면 홈 화면이 고름 */
 internal val HOME_PICKS_NIGHT = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-/** 놓인 위젯이 함께 쓰는 한 벌. 일기나 설정이 바뀌면 [refresh]로 새로 만들고 그리던 위젯은 [current]를 따라감 */
+/** 놓인 위젯이 함께 쓰는 한 벌. 일기나 설정이 바뀌면 [forget]으로 버리고 다음에 그릴 때 새로 만듦 */
 class WidgetFrames(
     private val app: Context,
     private val repository: WidgetRepository,
@@ -79,12 +78,11 @@ class WidgetFrames(
     private val compute: CoroutineDispatcher = Dispatchers.Default
 ) {
     private val shared = SharedFrame(::load)
-    val current: StateFlow<WidgetFrame?> = shared.current
 
-    /** 그리기 시작할 때. 오늘 것이 있으면 다시 읽지 않음 */
-    suspend fun ready() = shared.ensure { it.day.date == today.read() && it.night == isNight() }
+    /** 오늘 것이 있으면 다시 읽지 않음 */
+    suspend fun ready(): WidgetFrame? = shared.get { it.day.date == today.read() && it.night == isNight() }
 
-    suspend fun refresh() = shared.refresh()
+    suspend fun forget() = shared.forget()
 
     /** 기록 이전 전이면 null로 두고 안내를 보임 */
     private suspend fun load(): WidgetFrame? {

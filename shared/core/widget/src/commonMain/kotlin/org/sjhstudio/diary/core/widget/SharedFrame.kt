@@ -1,9 +1,5 @@
 package org.sjhstudio.diary.core.widget
 
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -12,27 +8,16 @@ import kotlinx.coroutines.sync.withLock
  * 읽기는 한 번에 하나. 먼저 시작한 읽기가 늦게 끝나 새 내용을 덮지 않음
  */
 class SharedFrame<T : Any>(private val read: suspend () -> T?) {
-    private val frame = MutableStateFlow<T?>(null)
+    private var frame: T? = null
     private val reading = Mutex()
-    val current: StateFlow<T?> = frame.asStateFlow()
 
     /** 지금 것이 [usable]이면 다시 읽지 않음 */
-    suspend fun ensure(usable: (T) -> Boolean) = reading.withLock {
-        if (frame.value?.let(usable) != true) replace()
+    suspend fun get(usable: (T) -> Boolean): T? = reading.withLock {
+        // 읽지 못해도 앞서 만든 것이 남지 않게 먼저 버림
+        frame = frame?.takeIf(usable)
+        frame ?: read().also { frame = it }
     }
 
-    suspend fun refresh() = reading.withLock { replace() }
-
-    /** 읽지 못하면 앞서 만든 것도 버림. 잠금을 막 켰다면 가리지 않은 일기가 남음 */
-    @Suppress("TooGenericExceptionCaught") // 무엇으로 실패하든 버림
-    private suspend fun replace() {
-        try {
-            frame.value = read()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            frame.value = null
-            throw e
-        }
-    }
+    /** 내용이 바뀜. 잠금을 켠 뒤 가리지 않은 일기가 남지 않게 놓인 위젯이 없어도 버림 */
+    suspend fun forget() = reading.withLock { frame = null }
 }

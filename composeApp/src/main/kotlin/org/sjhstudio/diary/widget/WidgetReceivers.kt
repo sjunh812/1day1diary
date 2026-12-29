@@ -18,6 +18,7 @@ import org.koin.core.component.get
 import org.koin.dsl.module
 import org.sjhstudio.diary.core.model.WidgetKind
 import org.sjhstudio.diary.core.model.WidgetSize
+import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.widget.HomeScreenStyle
 import org.sjhstudio.diary.core.widget.PlacedWidget
@@ -119,13 +120,14 @@ class GlanceWidgetHost(
     private val previews: WidgetPreviews
 ) : WidgetHost {
     override suspend fun refresh() {
+        frames.forget()
         val placed = painter.placed()
         if (placed.isNotEmpty()) {
             // 강제 종료로 지워진 예약도 앱을 열면 다시 걺
             scheduleNextDay(context)
             // 읽지 못해도 다시 그림. 보이던 일기가 안내로 바뀜
-            quietly { frames.refresh() }
-            if (frames.current.value?.day?.today is WidgetToday.Written) {
+            val frame = orElseOnFailure(null) { frames.ready() }
+            if (frame?.day?.today is WidgetToday.Written) {
                 quietly { forgetMoodPages(context, placed.filter { it.widget.kind == WidgetKind.TODAY }.map { it.id }) }
             }
             painter.drawAll()

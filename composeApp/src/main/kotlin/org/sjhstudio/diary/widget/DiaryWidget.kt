@@ -29,7 +29,7 @@ import org.sjhstudio.diary.core.model.WidgetKind
 import org.sjhstudio.diary.core.model.WidgetLink
 import org.sjhstudio.diary.core.model.WidgetSize
 import org.sjhstudio.diary.core.model.WidgetTarget
-import org.sjhstudio.diary.core.model.quietly
+import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.ui.ShownMoodLook
 
 /**
@@ -43,10 +43,8 @@ abstract class DiaryWidget(internal val kind: WidgetKind, internal val start: Wi
     final override val sizeMode = SizeMode.Exact
 
     final override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val frames = get<WidgetFrames>()
         // 읽지 못하면 안내를 그림
-        quietly { frames.ready() }
-        val frame = frames.current.value
+        val frame = orElseOnFailure(null) { get<WidgetFrames>().ready() }
         provideContent { Shown(frame) }
     }
 

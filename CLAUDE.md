@@ -39,7 +39,7 @@ Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으�
 
 ## 만드는 순서
 
-기능은 `/diary-flow`(기획 → Figma 프로토타입 → Figma 디자인 → 디자인 점검 → 개발 → 마무리)로 만든다. 마무리는 커밋, 푸시, PR까지다. 출시 뒤로는 개발이 끝나면 묻지 않고 PR을 올리고, 머지는 묻는다(2026-11-15). Spec Kit 스킬(`/speckit-*`)은 이 흐름 안에서 부른다.
+기능은 `/diary-flow`(기획 → Figma 프로토타입 → Figma 디자인 → 디자인 점검 → 개발 → 마무리)로 만든다. Spec Kit 스킬(`/speckit-*`)은 이 흐름 안에서 부른다. 기능 개발은 PR로 마무리하고, 그 밖의 작업은 아래 "커밋 규칙"에 따라 PR 없이 `develop`에 바로 머지한다.
 
 디자인 점검은 화면을 개발로 넘기기 전에 Figma 디자인을 토스 TDS, 당근 SEED, Apple HIG, Material 3와 유명 앱에 대어보는 단계다(UI/UX, 여백,
 글자 크기·굵기 같은 것). 고칠 것이 나오면 `docs/design.md`와 Figma를 먼저 고치고 개발한다. 결과는 `specs/<번호>/design-review.md`에 남긴다
@@ -54,7 +54,7 @@ Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으�
 | `/design-check` | 화면의 여백·강조·조작·문구를 앱 규격과 최신 사례에 비춰 검수하고 큰 변경은 시안으로 확인 |
 | `/figma-audit` | Figma를 수정한 뒤 규격을 재고 메인 컴포넌트부터 수정 |
 | `/backup-roundtrip` | 백업·복원·드라이브·저장 형식을 건드린 뒤 왕복 확인 |
-| `/pr-review` | 출시 이후 PR 올리기, CI, 리뷰봇 지적 처리, 머지 묻기 |
+| `/pr-review` | 기능 개발 또는 사용자 요청으로 PR을 올리고 CI 확인, 리뷰 지적 처리, 머지 승인 요청 |
 | `/release-prep` | 버전 올리기, Baseline Profile, 글꼴 모듈 시험, 태그 |
 | `/cmp-architecture` | 코드를 쓰거나 리뷰할 때 구조·기술 기준(모듈 자리, 주입, 화면 모델, 시험, 성능, iOS) |
 | `/self-review` | PR 전 셀프 코드 리뷰 양식(사용자가 겪을 일, Android·CMP 필수 확인, 코드 관례, 정렬·import, 주석)과 등급 표 |
@@ -137,7 +137,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator 
   날짜·시각은 문자열로 조립하지 않고 플랫폼 형식을 쓴다.
 - 주석은 짧고 깔끔하게, 한 줄에 한 가지. 예: "액티비티 생명주기 문제가 있어 해당 화면 제거". 늘어지는 서술형과 경위·날짜는 문서와 커밋으로 보낸다(사용자 요청 2026-11-10, `~/.claude/CLAUDE.md` "주석").
 - Composable 화면과 컴포넌트를 만들면 같은 모듈 `preview/`에 프리뷰를 함께 둔다. 한국어(`locale = "ko"`)를 먼저, 라이트·다크와 상태마다 하나씩(사용자 요청 2026-11-02).
-- 커밋과 푸시는 사용자가 요청할 때만. 예외로 `/diary-flow` 개발이 끝나면 커밋, 푸시, PR까지 묻지 않고 한다. 형식은 아래 "커밋 규칙".
+- 커밋과 푸시는 사용자가 요청할 때만 한다. `/diary-flow`로 기능을 개발할 때는 아래 "커밋 규칙"을 따른다.
 
 ## 커밋 규칙
 
@@ -164,8 +164,8 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator 
   쓴다. 근거는 `Refs: specs/002-diary-core FR-006`이나 `Refs: #12`. `Co-Authored-By` 같은 공동 작성자 줄은 넣지 않는다(사용자 요청 2026-11-01).
 - 커밋 하나에 논리적 변경 하나, 빌드와 시험이 통과하는 상태로 남긴다. 포맷 정리와 기능 변경을 섞지 않는다.
 - 브랜치(사용자 결정 2026-11-07): `main`은 배포·운영, `develop`은 개발이다. `master`는 옛 소스 보관용이라 건드리지 않고, PR #2도 머지하지 않는다.
-- 기능은 개발할 때만 `develop`에서 `<type>/<영문-슬러그>`(예: `feat/photo-multi-pick`) 브랜치를 만들고, 끝나면 `develop`에 머지한다.
-- 출시 전에는 PR 없이 머지하고 푸시했다. 2.0.0 출시(2026-11-15) 뒤로는 기능 브랜치를 PR로 올리고, 머지는 사용자에게 묻는다(순서는 `/pr-review`).
+- **기능을 개발할 때**는 `develop`에서 `<type>/<영문-슬러그>`(예: `feat/photo-multi-pick`) 브랜치를 만든다. `/diary-flow`를 마치면 별도 승인 없이 커밋과 푸시를 하고 PR을 올린다. `/pr-review`에 따라 CI를 확인하고 리뷰 지적을 처리한 뒤 사용자 승인을 받아 머지한다.
+- **기능 개발 외 작업**(버그 수정, 디자인 검수와 수정, 리팩터링, 빌드 설정, 문서 수정 등)은 사용자가 푸시나 머지를 요청하면 PR 없이 `develop`에 바로 머지한다. 작업 브랜치는 최신 `develop` 위로 rebase한다. 머지 여부를 다시 묻지 않고 `develop`에 푸시한 뒤 CI 결과를 확인한다. 사용자가 PR을 따로 요청한 경우에만 `/pr-review`를 따른다(사용자 결정 2026-12-23).
 - 버전·빌드 번호 올림은 다른 변경과 섞지 않고 그 커밋 하나로 둔다(`chore(release): 2.0.0 (43)`). 특정 빌드를 깃에서 바로 찾게 하려는 것이다(사용자 요청 2026-11-14).
 - 릴리스는 `develop`을 `main`에 머지한 뒤 `main`에서 `chore(release): 2.0.0 (<빌드 번호>)` 커밋과 `v2.0.0` 태그를 만든다. 변경 기록은 `feat`·`fix` 커밋에서 뽑는다(`/release-prep`, `docs/release.md` "CD 비밀값").
 - 스펙 001에서 commit-msg 훅(저장소의 `.githooks/`, `git config core.hooksPath .githooks`)으로 형식을 검사한다.

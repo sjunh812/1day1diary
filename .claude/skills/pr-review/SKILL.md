@@ -1,6 +1,6 @@
 ---
 name: "pr-review"
-description: "1일 1일기 작업 브랜치를 PR로 올리고, CI를 보고, 리뷰봇(CodeRabbit) 지적을 처리한 뒤 사용자에게 머지를 묻는다. 기능이나 수정이 끝나 PR을 올리거나, 올린 PR의 CI 실패와 리뷰 지적을 처리할 때 쓴다."
+description: "1일 1일기의 기능 개발을 마쳤거나 사용자가 PR을 따로 요청했을 때 PR을 올린다. 기존 PR의 CI 실패와 리뷰봇(CodeRabbit) 지적을 처리하고 머지 승인을 받을 때도 쓴다."
 argument-hint: "PR 번호, 또는 비워 두면 지금 브랜치"
 user-invocable: true
 disable-model-invocation: false
@@ -8,8 +8,9 @@ disable-model-invocation: false
 
 # PR 올리기와 리뷰 지적 처리
 
-PR은 `/diary-flow`로 만든 기능에만 올린다. 대화로 받은 수정, 점검 고침, 문서는 최신 `develop` 위로 rebase해 바로 푸시한다(`docs/DECISIONS.md` "PR은 /diary-flow 기능에만 올린다").
-`/diary-flow`에서 개발이 끝나면 묻지 않고 푸시하고 PR을 올린다(사용자 결정 2026-11-15). 그 밖에는 사용자가 요청한 때만 올린다. 머지는 언제나 묻는다.
+기능 개발 외 작업은 사용자가 PR을 따로 요청한 경우에만 아래 절차를 따른다. 푸시나 머지를 요청하면 `CLAUDE.md`의 "커밋 규칙"에 따라 작업 브랜치를 최신 `develop` 위로 rebase하고 PR 없이 `develop`에 바로 머지한다. 머지 여부를 다시 묻지 않고 `develop`에 푸시한 뒤 CI 결과를 확인한다.
+
+`/diary-flow`로 기능 개발을 마치면 묻지 않고 푸시하고 PR을 올린다(사용자 결정 2026-11-15). PR은 사용자 승인을 받아 머지한다.
 
 ## 1. 올리기 전
 

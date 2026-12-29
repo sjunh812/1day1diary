@@ -26,7 +26,8 @@ struct DiaryProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<DiaryEntry>) -> Void) {
         let entries = entries(count: Self.days, in: context)
         if case .written = entries.first?.day?.today { MoodPage.reset() }
-        completion(Timeline(entries: entries, policy: .atEnd))
+        // 앱이 꺼진 동안 시간대가 바뀌어도 하루 안에 새 날짜로 다시 만듦
+        completion(Timeline(entries: entries, policy: .after(entries[1].date)))
     }
 
     private func sample(in context: Context) -> DiaryEntry {

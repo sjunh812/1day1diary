@@ -36,7 +36,7 @@
 ## R5 아이폰
 
 - **결정**: WidgetKit 확장 타깃 `DiaryWidgets`. 배포 대상은 앱과 같은 iOS 17. `Shared` 프레임워크는 붙이지 않고 JSON만 읽는다.
-- **타임라인**: 자정마다 한 칸씩 7일을 만들고, 끝나면 요약 파일을 다시 읽는다. 앱이 앞에 있을 때 다시 그리는 것은 하루 한도에 들지 않는다([Apple](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date)).
+- **타임라인**: 자정마다 한 칸씩 7일을 만들고, 다음 자정에 요약 파일을 다시 읽어 새로 만든다. 미리 만든 자정은 만들 때의 시간대 기준이라, 앱이 꺼진 동안 시간대가 바뀌어도 하루 안에 맞춘다. 앱이 떠 있으면 바로 다시 그린다. 앱이 앞에 있을 때 다시 그리는 것은 하루 한도에 들지 않는다([Apple](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date)).
 - **잠긴 기기**: 기분, 글, 사진에 `privacySensitive()`를 붙인다. 잠긴 기기에서 보일지는 사용자가 정한다([Apple](https://developer.apple.com/documentation/widgetkit/creating-a-widget-extension)).
 - **권하지 않는 자리**: `disfavoredLocations`로 스탠바이, 아이폰 위젯을 보여주는 Mac, 카플레이(iOS 26부터)를 추천에서 뺀다. 사용자가 놓을 수는 있어서 바탕이 빠진 자리에서도 글과 표정이 보이게 그린다([Apple](https://developer.apple.com/documentation/swiftui/widgetconfiguration/disfavoredlocations(_:for:))).
 - **누르기**: 소는 위젯 전체가 한 곳(`widgetURL`), 중과 대는 `Link`. 주소는 앱만 아는 꼴이고 앱에 URL 스킴으로 등록하지 않아 다른 앱이 열 수 없다. 구글 로그인 주소를 받는 `onOpenURL`에서 먼저 가른다.

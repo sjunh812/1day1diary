@@ -44,7 +44,7 @@ import org.sjhstudio.diary.core.widget.resources.widget_today_title
 import org.sjhstudio.diary.core.widget.resources.widget_today_unwritten
 import org.sjhstudio.diary.core.widget.resources.widget_today_written
 
-/** 위젯 글. 앱 언어로 한 번 읽어 31일에 함께 씀 */
+/** 위젯 글. 앱 언어로 한 번 읽어 32일에 함께 씀 */
 internal data class WidgetWords(
     val dates: DiaryDateFormat,
     val moods: Map<Mood, String>,

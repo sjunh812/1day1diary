@@ -131,7 +131,7 @@ class MoodFaceBitmapsUiTest {
         }
     }
 
-    // 그림 둘레의 투명한 여백 때문에 위젯에서 기본 테마보다 작아 보였음. 기본보다 커 보여도 안 됨
+    // 투명한 여백을 빼면 기본 테마와 같은 크기여야 함
     @Test
     fun small_theme_picture_is_a_little_smaller_than_the_basic_face_and_not_cut() = runBlocking {
         val looks =

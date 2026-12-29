@@ -11,7 +11,7 @@ import org.sjhstudio.diary.core.ui.ShownMoodLook
 
 /**
  * 아이폰 위젯 확장이 읽는 요약(specs/024-home-widgets/contracts/widget-snapshot.md)
- * 확장은 일기 DB와 공유 코드를 쓸 수 없어 31일치를 미리 적어 둠
+ * 확장은 일기 DB와 공유 코드를 쓸 수 없어 32일치를 미리 적어 둠
  * 꼴을 바꾸면 [VERSION]을 올리고 `iosApp/DiaryWidgets`의 읽는 쪽도 함께 고침
  */
 @Serializable

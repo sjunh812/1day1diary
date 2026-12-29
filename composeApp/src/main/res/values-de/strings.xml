@@ -8,7 +8,7 @@
     <string name="reminder_written_title">Du hast heute schon geschrieben</string>
     <string name="reminder_written_body">Morgen erinnern wir dich zur gleichen Zeit.</string>
     <string name="streak_reminder_channel">Serien-Erinnerung</string>
-    <!-- 고를 때 받는 글꼴 모듈 이름. Play가 받는 중에 보일 수 있다. -->
+    <!-- 고를 때 받는 글꼴 모듈 이름. 받는 동안 보임 -->
     <string name="font_module_title">Tagebuchschrift</string>
     <!-- 홈 화면 위젯. 위젯을 고르는 화면에 이름과 설명이 보임 -->
     <string name="widget_today_name">Heute</string>

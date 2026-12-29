@@ -199,7 +199,7 @@ class WidgetRepositoryTest {
         assertFalse(repository(settings = broken).setup.first().locked)
     }
 
-    /** 서쪽 나라로 가면 날짜가 하루 되돌아감. */
+    /** 서쪽 나라로 가면 날짜가 하루 되돌아감 */
     @Test
     fun yesterday_is_ready_too() = runTest {
         db.write(diary("a", "2026-12-27", text = "어제"), diary("b", "2025-12-27", text = "작년 어제"))

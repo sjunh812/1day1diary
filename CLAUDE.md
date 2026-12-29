@@ -57,6 +57,7 @@ Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으�
 | `/pr-review` | 기능 개발 또는 사용자 요청으로 PR을 올리고 CI 확인, 리뷰 지적 처리, 머지 승인 요청 |
 | `/release-prep` | 버전 올리기, Baseline Profile, 글꼴 모듈 시험, 태그 |
 | `/cmp-architecture` | 코드를 쓰거나 리뷰할 때 구조·기술 기준(모듈 자리, 주입, 화면 모델, 시험, 성능, iOS) |
+| `/cmp-performance` | Android·iOS 실기기에서 병목을 찾아 고치고 성능과 기존 화면·동작을 전후 비교 |
 | `/self-review` | PR 전 셀프 코드 리뷰 양식(사용자가 겪을 일, Android·CMP 필수 확인, 코드 관례, 정렬·import, 주석)과 등급 표 |
 | `/release-check` | 배포 전 6단계 점검(데이터 보존 → 테스트 → 디자인 → 코드 리뷰 → 문구 → 출시 점검). 지난 출시 뒤 바뀐 것 중심, 고칠 것이 없을 때까지 1번부터 반복 |
 | `/full-check` | 같은 6단계를 앱 전체(모든 코드, Figma 전체, 모든 문서·문구)로. 진행 방식은 `/release-check`를 따름 |

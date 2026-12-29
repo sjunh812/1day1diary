@@ -283,7 +283,7 @@
     <string name="widget_streak">連続記録</string>
     <string name="widget_streak_body">連続で書いた日数を確認できます</string>
     <string name="widget_month">今月</string>
-    <string name="widget_month_body">1か月の気分をカレンダーで確認できます</string>
+    <string name="widget_month_body">今月の気分をカレンダーで確認できます</string>
     <string name="widget_memory">あの日の日記</string>
     <string name="widget_memory_body">過去の同じ日に書いた日記を確認できます</string>
     <string name="widget_size">サイズ</string>

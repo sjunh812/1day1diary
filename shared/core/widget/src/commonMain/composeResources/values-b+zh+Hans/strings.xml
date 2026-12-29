@@ -2,7 +2,7 @@
 <resources>
     <string name="widget_more">更多</string>
     <string name="widget_today_label">今天</string>
-    <string name="widget_today_title">今天过得怎\u2060么\u2060样？</string>
+    <string name="widget_today_title">今天过得如\u2060何\u2060？</string>
     <string name="widget_today_question">今天心情如何？</string>
     <string name="widget_today_written">今天的日记写好了</string>
     <string name="widget_today_good">今天心情很好</string>

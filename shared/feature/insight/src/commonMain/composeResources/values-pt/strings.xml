@@ -104,8 +104,8 @@
     <string name="insight_section_moods">Humores principais</string>
     <string name="insight_adv_no_moods">Poucas entradas com humor</string>
     <plurals name="insight_adv_no_moods_body">
-        <item quantity="one">Escolha um humor em mais %1$s entrada e vamos procurar diferenças.</item>
-        <item quantity="other">Escolha um humor em mais %1$s entradas e vamos procurar diferenças.</item>
+        <item quantity="one">Escolha um humor em mais %1$s entrada para ver isto.</item>
+        <item quantity="other">Escolha um humor em mais %1$s entradas para ver isto.</item>
     </plurals>
     <string name="insight_adv_recent_better">Você tem tido mais dias bons ☀️</string>
     <string name="insight_adv_recent_harder">Os últimos dias não foram fáceis ☁️</string>

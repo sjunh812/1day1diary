@@ -104,8 +104,8 @@
     <string name="insight_section_moods">Top-Stimmungen</string>
     <string name="insight_adv_no_moods">Nicht genug Einträge mit Stimmung</string>
     <plurals name="insight_adv_no_moods_body">
-        <item quantity="one">Wähle bei %1$s weiteren Eintrag eine Stimmung, dann suchen wir nach Unterschieden.</item>
-        <item quantity="other">Wähle bei %1$s weiteren Einträgen eine Stimmung, dann suchen wir nach Unterschieden.</item>
+        <item quantity="one">Wähle bei %1$s weiteren Eintrag eine Stimmung, um das zu sehen.</item>
+        <item quantity="other">Wähle bei %1$s weiteren Einträgen eine Stimmung, um das zu sehen.</item>
     </plurals>
     <string name="insight_adv_recent_better">In letzter Zeit mehr gute Tage ☀️</string>
     <string name="insight_adv_recent_harder">Die letzte Zeit war nicht leicht ☁️</string>

@@ -104,8 +104,8 @@
     <string name="insight_section_moods">Ánimos principales</string>
     <string name="insight_adv_no_moods">No hay suficientes entradas con ánimo</string>
     <plurals name="insight_adv_no_moods_body">
-        <item quantity="one">Elige un ánimo en %1$s entrada más y buscaremos diferencias.</item>
-        <item quantity="other">Elige un ánimo en %1$s entradas más y buscaremos diferencias.</item>
+        <item quantity="one">Elige un ánimo en %1$s entrada más para ver esto.</item>
+        <item quantity="other">Elige un ánimo en %1$s entradas más para ver esto.</item>
     </plurals>
     <string name="insight_adv_recent_better">Últimamente has tenido más días buenos ☀️</string>
     <string name="insight_adv_recent_harder">Últimamente no ha sido fácil ☁️</string>

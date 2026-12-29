@@ -4,7 +4,7 @@
     <string name="widget_today_label">Auj.</string>
     <string name="widget_today_title">Comment s’est passée votre journée ?</string>
     <string name="widget_today_question">Votre humeur aujourd’hui ?</string>
-    <string name="widget_today_written">Votre journée est notée</string>
+    <string name="widget_today_written">Vous avez écrit sur votre journée</string>
     <string name="widget_today_good">Aujourd’hui, ça allait bien</string>
     <string name="widget_today_laugh">Aujourd’hui, j’ai bien ri</string>
     <string name="widget_today_calm">Aujourd’hui, j’étais serein</string>

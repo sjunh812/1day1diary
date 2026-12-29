@@ -274,7 +274,7 @@
     <string name="widget_streak">连续记录</string>
     <string name="widget_streak_body">查看连续写了几天</string>
     <string name="widget_month">本月</string>
-    <string name="widget_month_body">用日历查看一个月的心情</string>
+    <string name="widget_month_body">用日历查看本月的心情</string>
     <string name="widget_memory">那年今日</string>
     <string name="widget_memory_body">查看往年今天写的日记</string>
     <string name="widget_size">大小</string>
@@ -286,6 +286,6 @@
     <string name="widget_guide_ios_3">搜索“1日1日记”，添加想要的尺寸</string>
     <string name="widget_guide_android_1">长按主屏幕的空白处</string>
     <string name="widget_guide_android_2">点按“小部件”，找到“1日1日记”</string>
-    <string name="widget_guide_android_3">长按想要的小组件，拖到主屏幕</string>
+    <string name="widget_guide_android_3">长按想要的小部件，拖到主屏幕</string>
     <string name="widget_guide_confirm">确定</string>
 </resources>

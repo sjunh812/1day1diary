@@ -96,7 +96,7 @@
     <string name="insight_section_moods">最常见的心情</string>
     <string name="insight_adv_no_moods">有心情的日记还不够多</string>
     <plurals name="insight_adv_no_moods_body">
-        <item quantity="other">再为%1$s篇日记选择心情，就能帮你找出差异。</item>
+        <item quantity="other">再为%1$s篇日记选择心情，就能查看。</item>
     </plurals>
     <string name="insight_adv_recent_better">最近好日子变多了 ☀️</string>
     <string name="insight_adv_recent_harder">最近过得不太轻松 ☁️</string>

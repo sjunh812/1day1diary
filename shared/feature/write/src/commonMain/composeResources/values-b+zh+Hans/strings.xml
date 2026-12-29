@@ -50,7 +50,7 @@
     <string name="write_none">无</string>
     <string name="write_done">完成</string>
     <string name="write_time">时间</string>
-    <string name="write_new_entry">写日记</string>
+    <string name="write_new_entry">写新日记</string>
     <string name="write_resume_title">有一篇还没写完的日记</string>
     <string name="write_resume_body">这是你在%1$s %2$s写到一半的内容。</string>
     <string name="write_resume_continue">继续写</string>

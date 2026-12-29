@@ -2,7 +2,7 @@
 <resources>
     <string name="widget_more">Mais</string>
     <string name="widget_today_label">Hoje</string>
-    <string name="widget_today_title">Como foi seu dia?</string>
+    <string name="widget_today_title">Como foi o seu dia?</string>
     <string name="widget_today_question">Como você se sentiu hoje?</string>
     <string name="widget_today_written">Você escreveu sobre seu dia</string>
     <string name="widget_today_good">Hoje me senti bem</string>

@@ -24,10 +24,12 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
+import okio.ForwardingFileSystem
 import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 import okio.SYSTEM
+import okio.Sink
 import okio.buffer
 import okio.openZip
 import okio.use
@@ -168,6 +170,53 @@ class RestorePhotosTest {
         b.controller(backgroundScope).resumePhotos()
 
         assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
+    }
+
+    /** 고른 파일을 사진 꺼낼 자리로 옮기지 못하는 기기 */
+    private val cannotHold =
+        object : ForwardingFileSystem(fs) {
+            override fun atomicMove(source: Path, target: Path) {
+                if (target == held) throw IOException("저장 공간이 없다")
+                super.atomicMove(source, target)
+            }
+
+            override fun sink(file: Path, mustCreate: Boolean): Sink {
+                if (jamPhotos && file.name.endsWith(".part")) throw IOException("저장 공간이 없다")
+                return super.sink(file, mustCreate)
+            }
+        }
+    private var jamPhotos = false
+
+    @Test
+    fun a_file_that_cannot_be_kept_still_gives_its_photos() = runTest {
+        val zip = export()
+        val controller = b.controller(backgroundScope, files = cannotHold)
+        assertIs<RestorePreparation.Ready>(controller.pick(zip))
+        controller.merge()
+
+        val result = assertIs<RestoreState.Done>(controller.finished()).result
+
+        assertEquals(2, result.photosRestored)
+        assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
+        assertTrue(fs.listOrNull(b.work / "incoming").orEmpty().none { it.name.endsWith(".zip") }, "고른 파일이 남았다")
+    }
+
+    /** 이어 꺼낼 파일이 없는데 앱을 다시 열면 이어 받는다고 하지 않음 */
+    @Test
+    fun photos_with_nothing_to_resume_from_ask_for_the_file_again() = runTest {
+        val zip = export()
+        jamPhotos = true
+        val controller = b.controller(backgroundScope, files = cannotHold)
+        assertIs<RestorePreparation.Ready>(controller.pick(zip))
+        controller.merge()
+        assertEquals(2, assertIs<RestoreState.Done>(controller.finished()).result.photosPending)
+        b.dismiss(controller)
+        gateFree()
+
+        val opened = b.controller(backgroundScope)
+        opened.resumePhotos()
+
+        assertEquals(PhotoStop.FILE, opened.waitingPhotos.first()?.stop)
     }
 
     @Test

@@ -5,7 +5,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
 import okio.Path
@@ -77,6 +79,28 @@ class RestoreListFailureTest {
 
         assertEquals(BackupList.Failed(BackupFailure.OFFLINE), controller.backups())
         assertTrue(reported.isEmpty())
+    }
+
+    /** 목록 파일을 받다가 끊김. 드라이브에서 곧 정리될 백업이면 다시 받을 일이 없음 */
+    @Test
+    fun a_list_cut_midway_leaves_no_partial_file() = runTest {
+        TestPhone(dir / "other", drive, name = "B").apply {
+            write("one")
+            clock.advance(1.days)
+            assertIs<BackupOutcome.Done>(runner().run())
+            close()
+        }
+        val cut =
+            object : DriveApi by drive {
+                override suspend fun download(fileId: String, to: Path): Long {
+                    fs.write(to) { writeUtf8("{") }
+                    throw DriveException(BackupFailure.OFFLINE)
+                }
+            }
+
+        assertEquals(BackupList.Failed(BackupFailure.OFFLINE), phone.controller(backgroundScope, api = cut, errors = errors).backups())
+
+        assertTrue(fs.listRecursively(phone.work).none { it.name.endsWith(".tmp") })
     }
 
     @Test

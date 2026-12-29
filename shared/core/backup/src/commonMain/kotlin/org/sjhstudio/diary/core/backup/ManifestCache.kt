@@ -77,16 +77,16 @@ internal class ManifestCache(
 
     private suspend fun downloaded(file: DriveFile, kept: Path): Manifest? {
         val temp = receiving / "manifest-${file.id}.tmp"
-        try {
+        return try {
             drive.download(file.id, temp)
+            // 깨진 파일은 두지 않고 다음에 다시 받아 봄
+            ManifestCodec.decode(fileSystem.read(temp) { readUtf8() })?.also { quietly { fileSystem.atomicMove(temp, kept) } }
         } catch (_: DriveNotFound) {
-            return null
+            null
+        } finally {
+            // 받다가 끊겨도 받던 파일을 남기지 않음
+            quietly { fileSystem.delete(temp, mustExist = false) }
         }
-        val manifest = ManifestCodec.decode(fileSystem.read(temp) { readUtf8() })
-        // 깨진 파일은 남기지 않고 다음에 다시 받아 봄
-        if (manifest != null) quietly { fileSystem.atomicMove(temp, kept) }
-        fileSystem.delete(temp, mustExist = false)
-        return manifest
     }
 
     /** 기기에 둔 목록 파일이 깨졌으면 없는 셈 치고 다시 받음 */

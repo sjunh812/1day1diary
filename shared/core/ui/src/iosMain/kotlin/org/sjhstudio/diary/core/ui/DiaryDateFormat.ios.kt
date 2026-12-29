@@ -64,6 +64,7 @@ internal class IosDateFormat(private val locale: NSLocale, override val is24Hour
     private val monthShortFormat = formatter(DateSkeleton.MONTH_SHORT)
     private val yearFormat = formatter(DateSkeleton.YEAR)
     private val monthDayFormat = formatter(DateSkeleton.MONTH_DAY)
+    private val compactMonthDayFormat = formatter(DateSkeleton.compactMonthDay(locale.languageCode))
     private val yearMonthFormat = formatter(DateSkeleton.YEAR_MONTH)
     private val compactYearMonthFormat = formatter(DateSkeleton.compactYearMonth(locale.languageCode))
     private val fullDateFormat = formatter(DateSkeleton.FULL_DATE)
@@ -90,6 +91,8 @@ internal class IosDateFormat(private val locale: NSLocale, override val is24Hour
     override fun year(date: LocalDate): String = yearFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
 
     override fun monthDay(date: LocalDate): String = monthDayFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
+
+    override fun monthDayCompact(date: LocalDate): String = compactMonthDayFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
 
     override fun fullDate(date: LocalDate): String = fullDateFormat.stringFromDate(nsDate(date.utcMillis())).keepTogether()
 

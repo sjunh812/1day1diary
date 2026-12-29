@@ -80,10 +80,14 @@ fun DiaryEntryCard(
                 // 글자가 커서 한 줄에 안 들어가면 요일을 다음 줄로. 한 줄에 두면 낱말 가운데에서 끊김
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)) {
                     // 달 머리가 화면 밖으로 지나가도 어느 달인지 보이게 달까지 적음
+                    val dateStyle = typography.headline.copy(color = colors.textPrimary)
                     BasicText(
                         dates.monthDay(row.date),
                         modifier = Modifier.alignByBaseline(),
-                        style = typography.headline.copy(color = colors.textPrimary)
+                        style = dateStyle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        autoSize = shrinkToFit(dateStyle)
                     )
                     Row(
                         Modifier.alignByBaseline(),
@@ -176,13 +180,13 @@ fun DiaryGridCellContent(row: EntryRow, today: LocalDate, dates: DiaryDateFormat
                 val dayStyle = DiaryTheme.typography.micro.copy(color = colors.textSecondary)
                 // 글자가 커서 날짜 옆에 자리가 없으면 얼굴을 다음 줄로
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1),
+                    horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5),
                     verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1),
                     itemVerticalAlignment = Alignment.CenterVertically
                 ) {
                     BasicText(
                         // 칸에 달 머리가 없어 올해가 아니면 연도까지. 긴 날짜는 좁은 칸에서 연도가 잘려 숫자로 씀
-                        if (thisYear) dates.monthDay(row.date) else dates.numericDate(row.date),
+                        if (thisYear) dates.monthDayCompact(row.date) else dates.numericDate(row.date),
                         style = dayStyle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

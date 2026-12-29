@@ -39,6 +39,9 @@ interface DiaryDateFormat {
     /** 11월 1일, November 1, 11月1日 */
     fun monthDay(date: LocalDate): String
 
+    /** 11월 1일, Nov 1, 11月1日. 좁은 칸에. 낱말이 긴 언어만 줄임 */
+    fun monthDayCompact(date: LocalDate): String
+
     /** 2026년 11월 1일, November 1, 2026, 2026年11月1日 */
     fun fullDate(date: LocalDate): String
 
@@ -105,6 +108,7 @@ internal object DateSkeleton {
     const val MONTH_SHORT = "MMM"
     const val YEAR = "y"
     const val MONTH_DAY = "MMMMd"
+    private const val MONTH_DAY_SHORT = "MMMd"
     const val YEAR_MONTH = "yMMMM"
     private const val YEAR_MONTH_SHORT = "yMMM"
     const val FULL_DATE = "yMMMMd"
@@ -121,6 +125,8 @@ internal object DateSkeleton {
     private val shortNames = setOf("ko", "ja", "zh")
 
     fun compactDay(language: String): String = if (language in shortNames) DAY_WITH_WEEKDAY else DAY_WITH_WEEKDAY_SHORT
+
+    fun compactMonthDay(language: String): String = if (language in shortNames) MONTH_DAY else MONTH_DAY_SHORT
 
     fun compactFullDate(language: String): String = if (language in shortNames) FULL_DATE else FULL_DATE_SHORT
 

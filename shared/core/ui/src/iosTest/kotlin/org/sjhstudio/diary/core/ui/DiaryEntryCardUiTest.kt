@@ -47,6 +47,28 @@ class DiaryEntryCardUiTest {
         }
     }
 
+    // 긴 달 이름은 기분 얼굴에 밀려 날짜가 낱말 가운데에서 끊기던 곳. 가장 긴 스페인어 9월로 잼
+    @Test
+    fun long_date_stays_on_one_line() = runComposeUiTest {
+        val dates = platformDateFormat("es", "es-ES", is24Hour = true)
+        val september = row.copy(date = LocalDate(2026, 9, 28))
+        val day = dates.monthDay(september.date)
+        var width by mutableStateOf(WIDE)
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                    Box(Modifier.width(width)) { DiaryEntryCard(september, DiaryTheme.typography.body, dates) }
+                }
+            }
+        }
+        val oneLine = onNodeWithText(day, useUnmergedTree = true).getUnclippedBoundsInRoot().height
+        for (narrow in 280..400 step 10) {
+            width = narrow.dp
+            waitForIdle()
+            assertEquals(oneLine, onNodeWithText(day, useUnmergedTree = true).getUnclippedBoundsInRoot().height, "$day $narrow")
+        }
+    }
+
     private companion object {
         val WIDE = 800.dp
         val row = EntryRow(

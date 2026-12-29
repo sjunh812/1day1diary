@@ -46,7 +46,7 @@ class DiaryGridCellUiTest {
             DiaryTheme(darkTheme = false) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
                     val dates = rememberDiaryDateFormat()
-                    day = dates.monthDay(DAY)
+                    day = dates.monthDayCompact(DAY)
                     Box(Modifier.size(118.dp)) { DiaryGridCellContent(row(preview), DAY, dates) }
                 }
             }

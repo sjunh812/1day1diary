@@ -77,6 +77,7 @@ internal object KoreanDates : DiaryDateFormat {
     override fun monthShort(date: LocalDate) = month(date)
 
     override fun monthDay(date: LocalDate) = "${month(date)} ${date.day}일"
+    override fun monthDayCompact(date: LocalDate) = "${month(date)} ${date.day}일"
 
     override fun fullDate(date: LocalDate) = "${date.year}년 ${monthDay(date)}"
 

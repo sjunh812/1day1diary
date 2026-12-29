@@ -1,6 +1,6 @@
 # App Store 피처링 요청: 홈 화면 위젯
 
-상태: 2026-12-28에 제출했다. 아래는 제출한 내용 그대로다. 유형과 관련 앱 말고는 제출한 뒤에도 고칠 수 있다.
+상태: 2026-12-28에 제출했고 2026-12-29에 "도움이 될 내용"의 마지막 문장을 고쳐 다시 냈다. 아래는 제출한 내용 그대로다. 유형과 관련 앱 말고는 제출한 뒤에도 고칠 수 있다.
 
 위젯은 2026-12-29에 개발을 마쳤고 아직 출시 전이다. `docs/widget-plan.md`의 "정한 것"이 바뀌면 제출한 글도 고친다. 특히 아래 넷이 바뀌면 App Store Connect에서 반드시 고친다.
 
@@ -13,7 +13,6 @@
 
 - 배포를 두 번에 나누기로 했다(2026-12-28). 홈 화면 위젯은 2027-01-04, 아이폰 잠금 화면 위젯과 제어 센터는 2027-01-11이다. 게시일 2027-01-11을 두려면 글에 2차 배포 내용을 넣고, 홈 화면 위젯만 말하려면 게시일을 2027-01-04로 바꾼다.
 - "A photo or a few lines from a year ago."도 사실과 조금 다르다. 1년 전만이 아니라 가장 가까운 해의 오늘 쓴 일기를 보여준다(2026-12-28). "from this day in a past year"로 바꾼다.
-- "도움이 될 내용"의 마지막 "send nothing anywhere"는 사실과 다르게 된다. 위젯의 종류와 크기를 통계로 세기로 했다(2026-12-28). "never send your diary anywhere"로 바꾼다.
 
 ## 칸에 넣을 값
 
@@ -69,10 +68,10 @@ All four widgets are free and carry no ads. They are designed for light, dark, t
 
 January is when many people start a diary. Keeping it going is the hard part, so these widgets make day two as easy as day one.
 
-They are built with SwiftUI and WidgetKit, read only a small on-device summary, and send nothing anywhere.
+They are built with SwiftUI and WidgetKit, read only a small on-device summary, and never send your diary anywhere.
 ```
 
-뜻: 1일 1일기는 한국의 개발자 한 명이 만들어요. 처음부터 다시 만들어 2026년에 App Store에 냈어요. 1월은 많은 사람이 일기를 시작하는 때예요. 어려운 것은 계속 쓰는 일이라, 둘째 날도 첫날만큼 쉽게 쓰도록 위젯을 만들었어요. SwiftUI와 WidgetKit으로 만들고, 기기 안의 작은 요약만 읽고, 어디로도 보내지 않아요.
+뜻: 1일 1일기는 한국의 개발자 한 명이 만들어요. 처음부터 다시 만들어 2026년에 App Store에 냈어요. 1월은 많은 사람이 일기를 시작하는 때예요. 어려운 것은 계속 쓰는 일이라, 둘째 날도 첫날만큼 쉽게 쓰도록 위젯을 만들었어요. SwiftUI와 WidgetKit으로 만들고, 기기 안의 작은 요약만 읽고, 일기를 어디로도 보내지 않아요.
 
 ## 왜 이렇게 썼나
 

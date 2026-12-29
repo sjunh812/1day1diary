@@ -24,7 +24,7 @@ Your entries, photos, moods, weather, places, and lock passcode are never sent t
 
 | Purpose | Kept for | What we receive |
 | --- | --- | --- |
-| Improving the app (usage statistics) | Up to 14 months | Screens opened, tips and notices displayed, buttons tapped, app preferences listed below, results and duration of unlocking, backup, restore, and moving old entries, item counts (as ranges, not exact values), device model, OS, app version, app install ID |
+| Improving the app (usage statistics) | Up to 14 months | Screens opened, tips and notices displayed, buttons tapped, type and size of the Home Screen widgets you add or tap to open the app, app preferences listed below, results and duration of unlocking, backup, restore, and moving old entries, item counts (as ranges, not exact values), device model, OS, app version, app install ID |
 | Fixing errors (crash reports) | 90 days | Type of error, when and where in the code it occurred, screens opened before it, the stage reached in moving old entries, device model, OS, app version, app install ID |
 | Showing ads (free version) | Per the ad provider's policy | Advertising ID, approximate region estimated from IP address, ad impression and click records |
 | Verifying and restoring purchases | 5 years after the subscription ends | Product purchased, purchase time, subscription status, anonymous buyer ID |
@@ -127,5 +127,5 @@ In Korea, you can also get advice on privacy violations from these organizations
 
 If this policy changes, we'll let you know through the app or this page.
 
-Announced: December 23, 2026  
-Effective: December 23, 2026
+Announced: December 29, 2026  
+Effective: January 4, 2027

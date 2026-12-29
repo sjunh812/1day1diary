@@ -76,9 +76,6 @@ internal const val SMALL_ART_PX = 120f
 private fun moodDrawable(name: String, small: Boolean): DrawableResource? =
     Res.allDrawableResources.let { all -> (if (small) all["${name}_s"] else null) ?: all[name] }
 
-/** 테마 그림 칸은 기본 얼굴 원보다 큼. Figma 테마 줄에서 기본 얼굴 23, 그림 칸 28 */
-internal const val MOOD_ART_SCALE = 28f / 23f
-
 /**
  * 테마 그림이 얼굴 칸 밖으로 한쪽에 넘치는 폭
  * 얼굴을 늘어놓을 때 사이에 두 배를 더해야 그림끼리 보이는 간격이 맞음

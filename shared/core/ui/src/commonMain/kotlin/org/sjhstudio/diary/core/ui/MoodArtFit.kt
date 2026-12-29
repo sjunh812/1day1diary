@@ -40,5 +40,5 @@ internal fun ImageBitmap.paintedBounds(): IntRect? {
 
 private const val CENTER = 0.5f
 
-/** 앱 화면 배율의 96%. 기본 얼굴보다 커 보이는 그림이 없음 */
+/** 그림 칸 배율의 96%. 기본 얼굴보다 커 보이는 그림이 없음 */
 internal const val FRAMED_ART_SCALE = MOOD_ART_SCALE * 0.96f

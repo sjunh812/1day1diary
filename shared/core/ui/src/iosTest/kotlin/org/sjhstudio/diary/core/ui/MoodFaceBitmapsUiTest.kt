@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -162,6 +163,39 @@ class MoodFaceBitmapsUiTest {
         }
     }
 
+    // 그림을 바꾸고 배율을 다시 재지 않으면 어떤 테마만 커 보임
+    @Test
+    fun theme_picture_in_the_app_never_paints_more_than_the_basic_face() = runBlocking {
+        val basic = PI.toFloat() / 4
+        val looks =
+            (MoodTheme.entries - MoodTheme.BASIC).map { ShownMoodLook(it) } +
+                ShownMoodLook(MoodTheme.SHAPE, sticker = true) +
+                ClayHair.entries.map { ShownMoodLook(MoodTheme.CLAY, hair = it) }
+        for (look in looks) {
+            for (dark in listOf(false, true)) {
+                val shares =
+                    Mood.entries.map { mood ->
+                        val share = paintedShare(look, mood, dark) * look.artScale(mood) * look.artScale(mood) / basic
+                        assertTrue(share < 1f, "$look $mood dark=$dark $share")
+                        share
+                    }
+                // 속이 비치는 비눗방울과 가는 채소도 기본 얼굴 넓이의 절반쯤은 됨
+                assertTrue(shares.average() > MIN_SHARE, "$look dark=$dark ${shares.average()}")
+            }
+        }
+    }
+
+    /** 겹친 그림이 칸에서 칠한 넓이. 칸 넓이가 1 */
+    private suspend fun paintedShare(look: ShownMoodLook, mood: Mood, dark: Boolean): Float {
+        val layers =
+            look.arts(mood, dark, small = true).map { art ->
+                getDrawableResourceBytes(getSystemResourceEnvironment(), art).decodeToImageBitmap().toPixelMap()
+            }
+        val side = layers.first().width
+        val painted = (0 until side * side).count { at -> layers.any { it[at % side, at / side].alpha > PAINTED_ALPHA } }
+        return painted.toFloat() / (side * side)
+    }
+
     private fun ImageBitmap.paintedPixels(): Int {
         val pixels = toPixelMap()
         return (0 until width * height).count { pixels[it % width, it / width].alpha > 0.5f }
@@ -204,5 +238,7 @@ class MoodFaceBitmapsUiTest {
         val SIZE = 44.dp
         const val CHANNELS = 3
         const val TOLERANCE = 0.01f
+        const val PAINTED_ALPHA = 0.2f
+        const val MIN_SHARE = 0.45
     }
 }

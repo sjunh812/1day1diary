@@ -83,7 +83,7 @@ val Mood.faceLine: Color get() = if (this == Mood.BAD) Color.White else MoodFace
  */
 @Composable
 fun MoodFace(mood: Mood, size: Dp, modifier: Modifier = Modifier, contentDescription: String? = null) {
-    MoodFaceContent(mood, size, size * MOOD_ART_SCALE, modifier, contentDescription)
+    MoodFaceContent(mood, size, size * LocalMoodLook.current.artScale(mood), modifier, contentDescription)
 }
 
 /** 밖으로 넘치면 잘리는 곳에서 씀. 붓 자국과 장식까지 칸 안에 담음([fitMoodArt]) */
@@ -171,7 +171,8 @@ fun MoodSilhouette(mood: Mood?, size: Dp, color: Color, modifier: Modifier = Mod
     val dark = isDark(DiaryTheme.colors.canvas)
     val look = LocalMoodLook.current
     // 앞 얼굴과 같은 그림을 써서 한 칸에 두 벌을 읽지 않게. 둘레는 몇 dp라 화질 차이가 없음
-    val small = smallArt(size * MOOD_ART_SCALE)
+    val artSize = if (mood == null) size else size * look.artScale(mood)
+    val small = smallArt(artSize)
     val arts =
         remember(look, mood, dark, small) {
             if (mood == null) emptyList() else look.arts(mood, dark, small)
@@ -188,7 +189,7 @@ fun MoodSilhouette(mood: Mood?, size: Dp, color: Color, modifier: Modifier = Mod
                 Image(
                     painterResource(art),
                     contentDescription = null,
-                    Modifier.requiredSize(size * MOOD_ART_SCALE + grow * 2),
+                    Modifier.requiredSize(artSize + grow * 2),
                     colorFilter = filter
                 )
             }

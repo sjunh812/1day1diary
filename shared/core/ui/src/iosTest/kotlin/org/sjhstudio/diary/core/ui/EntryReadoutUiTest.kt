@@ -63,6 +63,12 @@ class EntryReadoutUiTest {
         Column(Modifier.clickable {}) { DiaryGridCellContent(row.copy(photos = listOf(null)), row.date, dates) }
     }
 
+    // 칸에는 숫자 날짜를 써도 읽을 때는 긴 날짜
+    @Test
+    fun text_cell_of_a_past_year_reads_the_full_date() = readsEverything(day = { it.fullDate(row.date) }) { dates ->
+        Column(Modifier.clickable {}) { DiaryGridCellContent(row, LocalDate(2027, 1, 3), dates) }
+    }
+
     /** iOS는 누르는 줄 하나에서 글과 설명을 다섯 조각까지만 읽음 */
     private fun readsEverything(
         day: (DiaryDateFormat) -> String = { it.dayWithWeekday(row.date) },

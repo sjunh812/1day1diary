@@ -94,8 +94,10 @@ object DiaryIconSize {
 
 /** 홈 목록 보기 크기 */
 object DiaryHomeSize {
-    /** 카드의 기분 얼굴과 날씨 아이콘 */
-    val cardFace: Dp = 28.dp
+    /** 카드와 글 없는 격자 칸의 기분 얼굴 */
+    val cardFace: Dp = 34.dp
+
+    /** 카드의 날씨 아이콘과 즐겨찾기 별 */
     val cardIcon: Dp = 16.dp
 
     /** 사진 격자 칸의 최소 폭. 폰에서 세 칸이 됨 */

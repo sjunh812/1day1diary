@@ -5,8 +5,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
@@ -24,6 +26,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.component.DiaryPreviewText
 import org.sjhstudio.diary.core.designsystem.component.diaryPress
 import org.sjhstudio.diary.core.designsystem.component.diarySelectedFill
+import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryHomeSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
@@ -73,9 +76,10 @@ fun DiaryEntryCard(
     ) {
         // 기분 얼굴은 날짜 줄과 시각 줄을 합친 높이의 가운데. 날짜 줄에만 맞추면 위로 떠 보임
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            Column(Modifier.fillMaxWidth().padding(end = if (row.mood != null) DiaryHomeSize.cardFace + DiarySpacing.x2 else Dp.Hairline)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)) {
-                    // 카드는 달 머리가 없어 달까지 적음. 맨 위 제목만으로는 어느 달인지 헷갈림
+            Column(Modifier.fillMaxWidth().padding(end = if (row.mood != null) DiaryHomeSize.cardFace + DiarySpacing.x3 else Dp.Hairline)) {
+                // 글자가 커서 한 줄에 안 들어가면 요일을 다음 줄로. 한 줄에 두면 낱말 가운데에서 끊김
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)) {
+                    // 달 머리가 화면 밖으로 지나가도 어느 달인지 보이게 달까지 적음
                     BasicText(
                         dates.monthDay(row.date),
                         modifier = Modifier.alignByBaseline(),
@@ -150,32 +154,39 @@ fun DiaryEntryCard(
 }
 
 /**
- * 사진 격자 칸 안. 사진이 있으면 첫 사진, 없으면 날짜와 첫 글
+ * 사진 격자 칸 안. 사진이 있으면 첫 사진, 없으면 날짜와 첫 글, 글도 없으면 날짜와 기분 얼굴
  * 칸 바탕과 누르기는 부르는 쪽이 정함
  */
 @Composable
 fun DiaryGridCellContent(row: EntryRow, today: LocalDate, dates: DiaryDateFormat, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
-    // 칸에 달 머리가 없어 올해가 아니면 연도까지
-    val day = if (row.date.year == today.year) dates.monthDay(row.date) else dates.fullDate(row.date)
-    val cell = modifier.entryReadout(row, dates, day)
+    val thisYear = row.date.year == today.year
+    val cell = modifier.entryReadout(row, dates, if (thisYear) dates.monthDay(row.date) else dates.fullDate(row.date))
     when {
         row.photos.isNotEmpty() -> DiaryPhotoCell(row.photos.take(1), cell)
 
         else ->
-            Column(cell.padding(DiarySpacing.x2), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
+            Column(cell.padding(DiarySpacing.x3), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
+                val dayStyle = DiaryTheme.typography.micro.copy(color = colors.textSecondary)
                 BasicText(
-                    day,
-                    style = DiaryTheme.typography.micro.copy(color = colors.textSecondary),
+                    // 칸에 달 머리가 없어 올해가 아니면 연도까지. 긴 날짜는 좁은 칸에서 연도가 잘려 숫자로 씀
+                    if (thisYear) dates.monthDay(row.date) else dates.numericDate(row.date),
+                    style = dayStyle,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = shrinkToFit(dayStyle)
                 )
-                BasicText(
-                    row.shownPreview,
-                    style = DiaryTheme.typography.caption.copy(color = colors.textPrimary),
-                    maxLines = GRID_LINES,
-                    overflow = TextOverflow.Ellipsis
-                )
+                val mood = row.mood
+                if (row.preview.isEmpty() && mood != null) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { MoodFace(mood, DiaryHomeSize.cardFace) }
+                } else {
+                    BasicText(
+                        row.shownPreview,
+                        style = DiaryTheme.typography.caption.copy(color = colors.textPrimary),
+                        maxLines = GRID_LINES,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -51,6 +52,9 @@ fun diaryEntryDateColumn(): Dp {
 
 /** 날짜 열과 글 사이 */
 val DiaryEntryDateGap = 14.dp
+
+/** 요일 줄과 메타 줄의 최소 높이. 글줄보다 높은 기분 얼굴에 맞춰 요일과 시각이 나란함 */
+private val MetaLineMin = DiaryIconSize.i20
 
 /** 미리보기 기본 줄 수 */
 private const val DEFAULT_PREVIEW_LINES = 3
@@ -125,11 +129,16 @@ fun DiaryEntryRow(
             if (dateColumn) {
                 Column(Modifier.widthIn(min = dateWidth), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (weekday != null) {
-                        BasicText(
-                            weekday,
-                            style = DiaryTheme.typography.captionStrong.copy(color = colors.textSecondary, textAlign = TextAlign.Center),
-                            softWrap = false
-                        )
+                        Box(Modifier.heightIn(min = MetaLineMin), contentAlignment = Alignment.Center) {
+                            BasicText(
+                                weekday,
+                                style = DiaryTheme.typography.captionStrong.copy(
+                                    color = colors.textSecondary,
+                                    textAlign = TextAlign.Center
+                                ),
+                                softWrap = false
+                            )
+                        }
                     }
                     if (day != null) {
                         BasicText(
@@ -142,7 +151,11 @@ fun DiaryEntryRow(
             }
             // 메타 줄과 미리보기 사이 6(Figma 일기 줄)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.heightIn(min = MetaLineMin),
+                    horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     meta()
                     if (favorite) {
                         DiaryIcon(

@@ -33,9 +33,8 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.migration.LegacyEntryView
 import org.sjhstudio.diary.core.model.EntryRow
-import org.sjhstudio.diary.core.ui.DiaryEntryFaceSize
+import org.sjhstudio.diary.core.ui.DiaryEntryFace
 import org.sjhstudio.diary.core.ui.DiaryPhotoCell
-import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.WeatherIcon
 import org.sjhstudio.diary.core.ui.entryReadout
 import org.sjhstudio.diary.core.ui.monthHeader
@@ -115,7 +114,7 @@ fun LegacyReaderScreen(
                         dividerAbove = index > 0 && !newMonth,
                         photo = if (entry.photos.isEmpty()) null else ({ DiaryPhotoCell(entry.photos) }),
                         meta = {
-                            entry.mood?.let { MoodFace(it, DiaryEntryFaceSize, contentDescription = moodName(it)) }
+                            entry.mood?.let { DiaryEntryFace(it, contentDescription = moodName(it)) }
                             BasicText(
                                 dates.time(entry.time),
                                 style = DiaryTheme.typography.captionStrong.copy(color = colors.textSecondary),

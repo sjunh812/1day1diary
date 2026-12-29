@@ -17,9 +17,5 @@ object WidgetFaceSize {
 
     val all: List<Dp> = small + regular
 
-    /** 기분 색을 채운 위젯의 큰 표정. 중에 맞춘 크기이고 소는 [SMALL_PORTRAIT]배 */
-    val portrait: Dp = 156.dp
-    const val SMALL_PORTRAIT: Float = 120f / 156f
-
     fun nearest(size: Dp): Dp = all.minBy { abs((it - size).value) }
 }

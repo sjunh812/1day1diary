@@ -36,8 +36,9 @@ struct Look {
     func onMood(_ id: String) -> Color { filled ? palette.moods[id].map { Color(hex: $0.content) } ?? text : text }
 
     /// 큰 표정이나 테마 그림. 둘레의 빈 곳이 없는 그림이라 그대로 가운데와 끝에 맞춤
-    func portrait(_ mood: String) -> UIImage? {
-        SnapshotStore.image("\(snapshot.faces)/\(filled ? "card-" + folder : "card-line")/\(mood).png", side: 156)
+    func portrait(_ mood: String, wide: Bool) -> UIImage? {
+        let path = "\(snapshot.faces)/\(filled ? "card-" + folder : "card-line")/\(mood)-\(wide ? "medium" : "small").png"
+        return SnapshotStore.image(path, side: wide ? 156 : 120)
     }
 
     /// 선 굵기가 맞게 [side]에 가장 가까운 크기로 그린 얼굴
@@ -230,16 +231,16 @@ struct MoodCard: View {
     var body: some View {
         if let mood, !hidden.contains(.privacy) {
             if wide {
-                // 표정을 안쪽 여백에서 더 들여 위아래 여백과 비슷하게. 글 자리가 모자라면 들이지 않음
+                // 표정과 테마 그림의 가운데를 같은 선에. 글 자리가 모자라면 끝에 붙임
                 ViewThatFits(in: .horizontal) {
-                    beside(mood).padding(.trailing, 32)
+                    beside(mood).padding(.trailing, inset(mood))
                     beside(mood)
                 }
                 .padding(WidgetSpace.padding)
                 .frame(maxHeight: .infinity)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
-                    portrait(mood, share: 120 / 156).padding(.bottom, 12).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    portrait(mood).padding(.bottom, 12).frame(maxWidth: .infinity, maxHeight: .infinity)
                     words(mood).layoutPriority(1)
                 }
                 .padding(WidgetSpace.padding)
@@ -254,10 +255,15 @@ struct MoodCard: View {
         }
     }
 
+    /// 그림의 가운데가 안쪽 여백에서 58 떨어지게
+    private func inset(_ mood: String) -> CGFloat {
+        max(0, 58 - (look.portrait(mood, wide: wide)?.size.width ?? 0) / 3 / 2)
+    }
+
     private func beside(_ mood: String) -> some View {
         HStack(spacing: 12) {
             words(mood).frame(maxWidth: .infinity, alignment: .leading)
-            portrait(mood, share: 1)
+            portrait(mood)
         }
     }
 
@@ -269,16 +275,16 @@ struct MoodCard: View {
         .foregroundStyle(look.onMood(mood))
     }
 
-    /// 자리가 모자라면 줄이고, 원래 크기의 [share]배보다 키우지는 않음
+    /// 자리가 모자라면 줄이고, 원래 크기보다 키우지는 않음
     @ViewBuilder
-    private func portrait(_ mood: String, share: CGFloat) -> some View {
-        if let face = look.portrait(mood) {
+    private func portrait(_ mood: String) -> some View {
+        if let face = look.portrait(mood, wide: wide) {
             Image(uiImage: face)
                 .renderingMode(look.filled ? .original : .template)
                 .resizable()
                 .scaledToFit()
                 .foregroundStyle(look.text)
-                .frame(maxWidth: face.size.width / 3 * share, maxHeight: face.size.height / 3 * share)
+                .frame(maxWidth: face.size.width / 3, maxHeight: face.size.height / 3)
                 .privacySensitive()
         }
     }

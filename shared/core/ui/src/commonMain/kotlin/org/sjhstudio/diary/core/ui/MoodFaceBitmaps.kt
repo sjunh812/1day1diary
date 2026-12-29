@@ -51,11 +51,11 @@ class MoodFaceBitmaps(
 
     /**
      * 기분 색 바탕 위의 큰 표정. 기본 얼굴은 바탕 원 없이 선만, 테마 그림은 통째로
-     * 눈과 입은 원의 가운데에 있지 않아 둘레의 빈 곳을 잘라냄. [size]는 원까지 있을 때의 크기
+     * 눈과 입은 원의 가운데에 있지 않아 둘레의 빈 곳을 잘라냄. [size]는 원까지 있을 때의 크기, [artSize]는 테마 그림의 칸
      */
-    suspend fun portrait(mood: Mood, size: Dp): ImageBitmap {
-        val layers = layers(mood, size * PORTRAIT_ART, dark)
-        val fit = MoodArtFit(PORTRAIT_ART, 0f, 0f)
+    suspend fun portrait(mood: Mood, size: Dp, artSize: Dp): ImageBitmap {
+        val layers = layers(mood, artSize, dark)
+        val fit = MoodArtFit(artSize / size, 0f, 0f)
         return bitmap(size) {
             if (layers.isEmpty()) drawMoodFace(mood.face(), mood.faceLine)
             layers.forEach { drawLayer(it, fit) }
@@ -115,6 +115,3 @@ private fun ImageBitmap.trimmed(): ImageBitmap {
 
 /** 바탕이 어두우면 다크 그림([MoodFace]와 같은 기준) */
 fun isDark(canvas: Color): Boolean = canvas.luminance() < DARK_LUMINANCE
-
-/** 큰 표정 칸에서 테마 그림이 차지하는 비율. 소 90, 중 117 */
-private const val PORTRAIT_ART = 0.75f

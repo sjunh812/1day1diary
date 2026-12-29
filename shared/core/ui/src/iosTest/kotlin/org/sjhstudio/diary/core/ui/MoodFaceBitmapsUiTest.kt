@@ -95,7 +95,7 @@ class MoodFaceBitmapsUiTest {
     fun large_expression_has_no_empty_edge() = runBlocking {
         val art = MoodFaceBitmaps(ShownMoodLook(MoodTheme.BASIC), diaryColors(false).mood, false, Density(3f))
         for (mood in Mood.entries) {
-            for (image in listOf(art.portrait(mood, 140.dp), art.portraitLine(mood, 140.dp))) {
+            for (image in listOf(art.portrait(mood, 140.dp, 100.dp), art.portraitLine(mood, 140.dp))) {
                 val pixels = image.toPixelMap()
                 val columns = listOf(0, image.width - 1).map { x -> (0 until image.height).any { pixels[x, it].alpha > 0f } }
                 val rows = listOf(0, image.height - 1).map { y -> (0 until image.width).any { pixels[it, y].alpha > 0f } }
@@ -109,7 +109,7 @@ class MoodFaceBitmapsUiTest {
     fun large_expression_keeps_the_face_in_the_middle() = runBlocking {
         val art = MoodFaceBitmaps(ShownMoodLook(MoodTheme.BASIC), diaryColors(false).mood, false, Density(3f))
         for (mood in listOf(Mood.GOOD, Mood.SAD, Mood.TIRED)) {
-            for (image in listOf(art.portrait(mood, 140.dp), art.portraitLine(mood, 140.dp))) {
+            for (image in listOf(art.portrait(mood, 140.dp, 100.dp), art.portraitLine(mood, 140.dp))) {
                 val pixels = image.toPixelMap()
                 val mouth = (0 until image.width).filter { pixels[it, image.height - 5].alpha > 0f }
                 assertEquals(image.width / 2f, (mouth.first() + mouth.last() + 1) / 2f, 2f, "$mood")
@@ -122,11 +122,11 @@ class MoodFaceBitmapsUiTest {
     fun large_theme_picture_keeps_its_whole_shape() = runBlocking {
         for (theme in MoodTheme.entries - MoodTheme.BASIC) {
             for (dark in listOf(false, true)) {
-                val art = MoodFaceBitmaps(ShownMoodLook(theme), diaryColors(dark).mood, dark, Density(1f))
+                val art = MoodFaceBitmaps(ShownMoodLook(theme), diaryColors(dark).mood, dark, Density(3f))
                 for (mood in Mood.entries) {
                     val whole = checkNotNull(bounds(ShownMoodLook(theme), mood, dark))
-                    val portrait = art.portrait(mood, 120.dp)
-                    assertEquals(whole.height * 90, portrait.height.toFloat(), 2f, "$theme $mood dark=$dark")
+                    val portrait = art.portrait(mood, 156.dp, 96.dp)
+                    assertEquals(whole.height * 96 * 3, portrait.height.toFloat(), 3f, "$theme $mood dark=$dark")
                 }
             }
         }

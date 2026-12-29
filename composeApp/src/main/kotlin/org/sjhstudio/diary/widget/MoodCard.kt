@@ -21,7 +21,7 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import org.sjhstudio.diary.core.model.Mood
-import org.sjhstudio.diary.core.widget.WidgetFaceSize
+import org.sjhstudio.diary.core.widget.WidgetPortrait
 
 /** 기분 색을 채운 카드. 큰 표정 아래 글 두 줄, [wide]면 글 옆에 표정. 기분이 없으면 [icon] */
 @Composable
@@ -38,7 +38,7 @@ internal fun MoodCard(
     wide: Boolean = false
 ) {
     val context = LocalContext.current
-    val portrait = mood?.let(frame.portraits::get)
+    val portrait = mood?.let { frame.portrait(it, if (wide) WidgetPortrait.MEDIUM else WidgetPortrait.SMALL) }
     if (mood == null || portrait == null) {
         val inner = size.width - WidgetMetrics.Padding * 2
         Card(frame.colors.background, speech, GlanceModifier.clickable(action)) {
@@ -56,14 +56,14 @@ internal fun MoodCard(
         return
     }
     val density = context.resources.displayMetrics.density
-    val shown = density / if (wide) 1f else WidgetFaceSize.SMALL_PORTRAIT
-    val full = DpSize((portrait.day.width / shown).dp, (portrait.day.height / shown).dp)
+    val full = DpSize((portrait.day.width / density).dp, (portrait.day.height / density).dp)
     Card(frame.colors.mood(mood), speech, GlanceModifier.clickable(action)) {
         if (wide) {
             val share = minOf(1f, (size.height - WidgetMetrics.Padding * 2) / full.height)
             val face = DpSize(full.width * share, full.height * share)
             val room = size.width - WidgetMetrics.Padding * 2 - face.width - PORTRAIT_GAP
-            val inset = (room - textsWidth(context, title, caption, room)).coerceIn(0.dp, PORTRAIT_INSET)
+            val spare = (room - textsWidth(context, title, caption, room)).coerceAtLeast(0.dp)
+            val inset = (PORTRAIT_CENTER - face.width / 2).coerceIn(0.dp, spare)
             Row(GlanceModifier.fillMaxSize().padding(WidgetMetrics.Padding), verticalAlignment = Alignment.CenterVertically) {
                 MoodTexts(frame, mood, title, caption, shortCaption, room - inset, GlanceModifier.defaultWeight())
                 Picture(portrait, GlanceModifier.size(face.width, face.height))
@@ -109,8 +109,8 @@ private fun textsWidth(context: Context, title: String, caption: String, width: 
 
 private val MARK_GAP = 17.dp
 
-/** 글 옆 표정을 안쪽 여백에서 더 들여 위아래 여백과 비슷하게. 글 자리가 모자라면 좁힘 */
-private val PORTRAIT_INSET = 32.dp
+/** 글 옆 그림의 가운데에서 안쪽 여백까지. 표정과 테마 그림이 같은 선에 놓임. 글 자리가 모자라면 좁힘 */
+private val PORTRAIT_CENTER = 58.dp
 
 /** 표정과 글 사이에 적어도 남기는 자리 */
 private val PORTRAIT_GAP = 12.dp

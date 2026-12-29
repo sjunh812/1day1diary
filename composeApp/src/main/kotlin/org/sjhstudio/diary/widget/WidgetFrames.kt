@@ -34,8 +34,10 @@ import org.sjhstudio.diary.core.widget.WidgetDay
 import org.sjhstudio.diary.core.widget.WidgetFaceSize
 import org.sjhstudio.diary.core.widget.WidgetMemory
 import org.sjhstudio.diary.core.widget.WidgetMoodName
+import org.sjhstudio.diary.core.widget.WidgetPortrait
 import org.sjhstudio.diary.core.widget.WidgetRepository
 import org.sjhstudio.diary.core.widget.WidgetToday
+import org.sjhstudio.diary.core.widget.portrait
 import org.sjhstudio.diary.core.widget.widgetSamplePhoto
 
 /** 라이트·다크 그림이 다르면 [night]도 둠. 어느 쪽을 보일지는 색처럼 홈 화면이 고름 */
@@ -52,7 +54,7 @@ class WidgetFrame(
     val night: Boolean,
     private val faces: Map<Dp, Map<Mood, WidgetArt>>,
     /** 기분 색 바탕 위의 큰 표정 */
-    val portraits: Map<Mood, WidgetArt>,
+    private val portraits: Map<WidgetPortrait, Map<Mood, WidgetArt>>,
     val memoryPhoto: Bitmap?,
     val flame: Bitmap,
     val isSample: Boolean,
@@ -61,6 +63,8 @@ class WidgetFrame(
 ) {
     /** [size]로 보일 얼굴 */
     fun face(mood: Mood, size: Dp): WidgetArt? = faces.getValue(WidgetFaceSize.nearest(size))[mood]
+
+    fun portrait(mood: Mood, portrait: WidgetPortrait): WidgetArt? = portraits.getValue(portrait)[mood]
 }
 
 /** 라이트·다크 값을 함께 넘기면 홈 화면이 고름 */
@@ -114,7 +118,9 @@ class WidgetFrames(
             night = night,
             faces = faces(WidgetFaceSize.small, shown.cells().mapNotNull(WidgetCell::mood).distinct()) +
                 faces(WidgetFaceSize.regular, Mood.entries),
-            portraits = shown.portraits(memoryPhoto).associateWith { mood -> art { portrait(mood, WidgetFaceSize.portrait) } },
+            portraits = WidgetPortrait.entries.associateWith { portrait ->
+                shown.portraits(memoryPhoto).associateWith { mood -> art { portrait(mood, portrait) } }
+            },
             memoryPhoto = memoryPhoto,
             flame = emoji(FLAME),
             isSample = shown === sample,

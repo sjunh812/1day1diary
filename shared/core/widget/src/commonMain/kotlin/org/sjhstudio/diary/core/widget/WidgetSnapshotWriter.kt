@@ -135,4 +135,4 @@ private fun ShownMoodLook.folderName(): String =
     listOf(theme.name, sticker, hair.name, skin.name, glasses, FACES_VERSION).joinToString("-").lowercase()
 
 /** 그림이나 폴더 꼴을 바꾸면 올림. 그러지 않으면 업데이트해도 옛 그림이 남음 */
-private const val FACES_VERSION = 4
+private const val FACES_VERSION = 5

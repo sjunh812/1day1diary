@@ -39,7 +39,7 @@ App Group 폴더의 `nobackup/widget/` 아래에 둔다. iCloud·기기 백업�
 | 파일 | 내용 |
 | --- | --- |
 | `snapshot.json` | [요약 형식](contracts/widget-snapshot.md) |
-| `faces/<모양 값>/` | `light`, `dark`, `line`에 얼굴 그림 `<기분>-<16·23·36·44>.png`, `card-light`, `card-dark`에 기분 색 카드의 큰 표정이나 테마 그림 `<기분>.png`, `card-line`에 색조·투명 모드용 선 그림. 테마를 바꾸면 새 폴더를 만들고 옛 폴더를 지운다 |
+| `faces/<모양 값>/` | `light`, `dark`, `line`에 얼굴 그림 `<기분>-<16·23·36·44>.png`, `card-light`, `card-dark`에 기분 색 카드의 큰 표정이나 테마 그림 `<기분>-<small·medium>.png`, `card-line`에 색조·투명 모드용 선 그림. 테마를 바꾸면 새 폴더를 만들고 옛 폴더를 지운다 |
 | `photos/<sha256>.jpg` | 요약이 가리키는 사진. 원본을 긴 변 1,280px로 줄인 사본이다. 가리키지 않는 것은 지운다. 미리보기용 견본 `sample.jpg`도 여기 둔다 |
 
 쓰는 차례: 그림과 사진 → 임시 파일에 요약 → 이름 바꾸기 → 남은 것 지우기 → 위젯 다시 그리기. 중간에 멈춰도 옛 요약이 가리키는 그림이 남아 있다.

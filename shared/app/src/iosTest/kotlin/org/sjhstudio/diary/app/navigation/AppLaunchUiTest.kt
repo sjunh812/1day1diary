@@ -141,6 +141,14 @@ class AppLaunchUiTest {
             assertNull(assertIs<WriteKey>(nav.top).mood)
         }
 
+    /** 위젯이 오늘 일기를 찾는 사이 홈에서 수정을 엶. 그 화면을 걷지 않음 */
+    @Test
+    fun writing_opened_while_looking_for_the_entry_stays() {
+        val nav = navigation()
+        val entries = FakeWidgetEntries(today = "a", whileLooking = { nav.push(WriteKey(entryId = "b")) })
+        opened(WidgetTarget.Today(), entries, nav) { assertWriting(it, entryId = "b") }
+    }
+
     /** 떠나는 화면의 시트를 닫을 차례를 알림. 앱만 여는 요청에는 보던 시트를 그대로 둠 */
     @Test
     fun leaving_is_told_before_the_new_screen_opens() = runComposeUiTest {

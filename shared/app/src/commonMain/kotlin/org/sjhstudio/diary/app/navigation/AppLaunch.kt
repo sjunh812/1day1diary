@@ -69,32 +69,36 @@ internal fun OpenRequestedScreens(launch: AppLaunch, entries: WidgetEntries, nav
     }
 }
 
-/** 쓰는 중이면 무엇을 눌렀든 쓰던 화면으로 돌아감. 앱만 열면 되면 null */
+/**
+ * 쓰는 중이면 무엇을 눌렀든 쓰던 화면으로 돌아감. 앱만 열면 되면 null
+ * 일기를 찾는 사이 쓰기를 열 수 있어 쓰는 중인지는 다 찾은 뒤에 봄
+ */
 private suspend fun screenFor(request: LaunchRequest, entries: WidgetEntries, nav: TabNavigation): (() -> Unit)? {
-    if (nav.isWriting) {
-        return {
-            nav.resumeWriting()
-            if (request is LaunchRequest.Widget) (request.target as? WidgetTarget.Today)?.mood?.let { nav.giveMood(it.id, request.day) }
-        }
+    val open = requestedScreen(request, entries, nav)
+    if (!nav.isWriting) return open
+    return {
+        nav.resumeWriting()
+        if (request is LaunchRequest.Widget) (request.target as? WidgetTarget.Today)?.mood?.let { nav.giveMood(it.id, request.day) }
     }
-    return when (request) {
-        LaunchRequest.Write -> { -> nav.push(WriteKey()) }
+}
 
-        is LaunchRequest.Widget ->
-            when (val target = request.target) {
-                is WidgetTarget.Today -> openEntryOr(nav, entries.today()) {
-                    nav.push(WriteKey(mood = target.mood?.id, moodDay = request.day.toString()))
-                }
+private suspend fun requestedScreen(request: LaunchRequest, entries: WidgetEntries, nav: TabNavigation): (() -> Unit)? = when (request) {
+    LaunchRequest.Write -> { -> nav.push(WriteKey()) }
 
-                is WidgetTarget.Entry -> openEntryOr(nav, target.id.takeIf { entries.exists(it) }, nav::openHome)
-
-                WidgetTarget.Memory -> openEntryOr(nav, entries.memory(), nav::openHome)
-
-                WidgetTarget.ThisMonth -> nav::openThisMonth
-
-                WidgetTarget.App -> null
+    is LaunchRequest.Widget ->
+        when (val target = request.target) {
+            is WidgetTarget.Today -> openEntryOr(nav, entries.today()) {
+                nav.push(WriteKey(mood = target.mood?.id, moodDay = request.day.toString()))
             }
-    }
+
+            is WidgetTarget.Entry -> openEntryOr(nav, target.id.takeIf { entries.exists(it) }, nav::openHome)
+
+            WidgetTarget.Memory -> openEntryOr(nav, entries.memory(), nav::openHome)
+
+            WidgetTarget.ThisMonth -> nav::openThisMonth
+
+            WidgetTarget.App -> null
+        }
 }
 
 // 넓은 화면에서 일기가 설정 목록 옆에 붙지 않게 늘 홈 목록 옆에 엶

@@ -4,7 +4,7 @@
 "widget_month_name" = "Dieser Monat";
 "widget_memory_name" = "An diesem Tag";
 "widget_today_about" = "Wähle eine Stimmung und schreib direkt los.";
-"widget_streak_about" = "Sieh, wie viele Tage in Folge du geschrieben hast, und deine letzten Stimmungen.";
+"widget_streak_about" = "Sieh, wie viele Tage in Folge du geschrieben hast.";
 "widget_month_about" = "Sieh die Stimmungen des Monats im Kalender.";
 "widget_memory_about" = "Sieh, was du an diesem Tag in früheren Jahren geschrieben hast.";
 "widget_open_app" = "Öffne die App einmal";

@@ -4,7 +4,7 @@
 "widget_month_name" = "本月";
 "widget_memory_name" = "那年今日";
 "widget_today_about" = "點選心情，馬上寫日記。";
-"widget_streak_about" = "查看連續寫了幾天和最近的心情。";
+"widget_streak_about" = "查看連續寫了幾天。";
 "widget_month_about" = "用日曆查看本月的心情。";
 "widget_memory_about" = "查看往年今天寫的日記。";
 "widget_open_app" = "請先開啟一次 App";

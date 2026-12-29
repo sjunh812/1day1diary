@@ -4,7 +4,7 @@
 "widget_month_name" = "Este mes";
 "widget_memory_name" = "Un día como hoy";
 "widget_today_about" = "Elige un ánimo y empieza a escribir.";
-"widget_streak_about" = "Mira cuántos días seguidos llevas y tus ánimos recientes.";
+"widget_streak_about" = "Mira cuántos días seguidos llevas.";
 "widget_month_about" = "Mira los ánimos del mes en un calendario.";
 "widget_memory_about" = "Mira lo que escribiste este día en años anteriores.";
 "widget_open_app" = "Abre la app una vez";

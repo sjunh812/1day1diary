@@ -45,7 +45,7 @@ Payment details such as card numbers are never sent to the developer. Payments a
 
 ### When you ask us to repair a damaged diary
 
-If an old diary was only partly moved over, we receive your old diary file only when you choose [Attach and contact us] in the app yourself.
+If an old diary was only partly moved over, we receive your old diary file only when you choose [Email with file] in the app yourself.
 
 - **What we receive:** Only the one old diary file. Photos, the lock passcode, and settings are not included. The app shows you what's inside before you send it.
 - **Where we receive it:** Only at our contact email (sjunh812@naver.com).

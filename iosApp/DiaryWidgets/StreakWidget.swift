@@ -41,7 +41,10 @@ private struct StreakView: View {
             }
         } below: {
             if small {
-                RecentDays(cells: streak.days.suffix(5), side: 22, look: look, labels: false)
+                // 작은 아이폰에서도 얼굴끼리 붙지 않게
+                ViewThatFits(in: .horizontal) {
+                    ForEach([22, 20, 18], id: \.self) { RecentDays(cells: streak.days.suffix(5), side: $0, look: look, labels: false) }
+                }
             } else {
                 RecentDays(cells: streak.days, side: 34, look: look)
             }

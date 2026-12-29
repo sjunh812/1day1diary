@@ -287,7 +287,7 @@ private fun MonthLarge(month: WidgetMonth) = Card(gap = 16.dp) {
         Label(month.count.orEmpty(), WidgetText.body, color = colors.textSecondary)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val side = if (month.weeks > 5) 34.dp else 38.dp
+        val side = 34.dp
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             for (weekday in month.weekdays) {
                 Box(Modifier.width(side), contentAlignment = Alignment.Center) {
@@ -295,7 +295,7 @@ private fun MonthLarge(month: WidgetMonth) = Card(gap = 16.dp) {
                 }
             }
         }
-        MonthFaces(month, side, rowGap = if (month.weeks > 5) 4.dp else 8.dp, Modifier.fillMaxWidth(), numbers = true)
+        MonthFaces(month, side, rowGap = 12.dp, Modifier.fillMaxWidth(), numbers = true)
     }
 }
 

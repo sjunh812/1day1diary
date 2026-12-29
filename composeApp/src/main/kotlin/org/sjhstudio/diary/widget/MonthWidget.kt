@@ -38,7 +38,9 @@ class MonthWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MONTH, start) {
         }
 
     @Composable
-    private fun Small(frame: WidgetFrame, month: WidgetMonth, inner: DpSize) = CardColumn {
+    private fun Small(frame: WidgetFrame, month: WidgetMonth, inner: DpSize) = CardColumn(
+        top = WidgetMetrics.Padding - headSpace(LocalContext.current, month.title, WidgetType.TITLE2)
+    ) {
         Head(frame, month, inner.width, WidgetType.CAPTION, WidgetType.TITLE2, WidgetType.HEADLINE)
         val gap = headGap(inner.height) - 4.dp
         Gap(gap)
@@ -84,29 +86,41 @@ class MonthWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MONTH, start) {
     }
 
     @Composable
-    private fun Large(frame: WidgetFrame, month: WidgetMonth, inner: DpSize) = CardColumn {
-        month.note?.let { NoteHead(frame, month, it, inner.width) }
-            ?: Head(frame, month, inner.width, WidgetType.BODY, WidgetType.DISPLAY, WidgetType.TITLE1)
-        Gap(LARGE_GAP)
-        val cell = minOf(LARGE_CELL, (inner.width - 4.dp * 6) / GridSpec.COLUMNS)
-        val pitchX = (inner.width - cell) / (GridSpec.COLUMNS - 1)
-        Row(GlanceModifier.fillMaxWidth()) {
-            month.weekdays.forEachIndexed { index, name ->
-                val last = index == month.weekdays.lastIndex
-                val slot = if (last) GlanceModifier.width(cell) else GlanceModifier.defaultWeight()
-                Box(slot, contentAlignment = Alignment.CenterStart) {
-                    Label(name, WidgetType.MICRO, frame.colors.secondary, GlanceModifier.width(cell), align = TextAlign.Center)
-                }
-            }
-        }
-        Gap(8.dp)
+    private fun Large(frame: WidgetFrame, month: WidgetMonth, inner: DpSize) {
         val context = LocalContext.current
+        val headSpace = headSpace(context, month.title, WidgetType.DISPLAY)
         val name = textHeight(context, month.title, WidgetType.DISPLAY, inner.width, maxLines = 1)
         val weekday = textHeight(context, month.weekdays.first(), WidgetType.MICRO, inner.width, maxLines = 1)
-        val height = inner.height - name - LARGE_GAP - weekday - 8.dp
-        val fitted = minOf(cell, (height - 2.dp * (month.weeks - 1)) / month.weeks)
-        val pitchY = minOf(LARGE_PITCH, (height - fitted) / (month.weeks - 1))
-        MonthGrid(frame, GridSpec(fitted, pitchX, pitchY, month.weeks, numbers = true))
+        val height = inner.height + headSpace - name - LARGE_GAP - weekday - WEEKDAY_GAP
+        val cell =
+            minOf(LARGE_CELL, (inner.width - 4.dp * 6) / GridSpec.COLUMNS, (height - LARGE_ROW_GAP * (month.weeks - 1)) / month.weeks)
+        val pitchX = (inner.width - cell) / (GridSpec.COLUMNS - 1)
+        val pitchY = minOf(LARGE_PITCH, (height - cell) / (month.weeks - 1))
+        CardColumn(top = WidgetMetrics.Padding - headSpace) {
+            LargeHead(frame, month, inner.width)
+            Gap(LARGE_GAP)
+            Weekdays(frame, month, cell)
+            Gap(WEEKDAY_GAP)
+            MonthGrid(frame, GridSpec(cell, pitchX, pitchY, month.weeks, numbers = true))
+        }
+    }
+
+    @Composable
+    private fun LargeHead(frame: WidgetFrame, month: WidgetMonth, width: Dp) {
+        month.note?.let { NoteHead(frame, month, it, width) }
+            ?: Head(frame, month, width, WidgetType.BODY, WidgetType.DISPLAY, WidgetType.TITLE1)
+    }
+
+    /** 요일은 얼굴 가운데에 */
+    @Composable
+    private fun Weekdays(frame: WidgetFrame, month: WidgetMonth, cell: Dp) = Row(GlanceModifier.fillMaxWidth()) {
+        month.weekdays.forEachIndexed { index, name ->
+            val last = index == month.weekdays.lastIndex
+            val slot = if (last) GlanceModifier.width(cell) else GlanceModifier.defaultWeight()
+            Box(slot, contentAlignment = Alignment.CenterStart) {
+                Label(name, WidgetType.MICRO, frame.colors.secondary, GlanceModifier.width(cell), align = TextAlign.Center)
+            }
+        }
     }
 
     /** 달 이름과 오른쪽 편수 */
@@ -153,7 +167,11 @@ class MonthWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MONTH, start) {
         /** 달 이름과 편수 아래에 가장 많은 기분까지 들어가는 달력 높이 */
         val TOP_FROM = 100.dp
         val LARGE_GAP = 16.dp
-        val LARGE_CELL = 40.dp
-        val LARGE_PITCH = 52.dp
+        val LARGE_CELL = 34.dp
+        val LARGE_PITCH = 60.dp
+
+        /** 낮은 칸이나 여섯 주인 달에도 얼굴이 위아래로 붙지 않게 */
+        val LARGE_ROW_GAP = 8.dp
+        val WEEKDAY_GAP = 8.dp
     }
 }

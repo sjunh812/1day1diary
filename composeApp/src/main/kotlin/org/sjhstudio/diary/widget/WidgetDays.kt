@@ -45,7 +45,7 @@ internal fun DayFace(cell: WidgetCell, frame: WidgetFrame, size: Dp) = when (cel
 }
 
 /** 첫 칸과 끝 칸이 여백 선에 붙도록 칸을 똑같이 나눔 */
-internal class Slots(width: Dp, count: Int, want: Dp, minGap: Dp = 2.5.dp) {
+internal class Slots(width: Dp, count: Int, want: Dp, minGap: Dp = 4.dp) {
     private val inner = width - WidgetMetrics.Padding * 2
     val size: Dp = minOf(want, (inner - minGap * (count - 1)) / count)
     val pitch: Dp = (inner - size) / (count - 1)

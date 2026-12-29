@@ -32,7 +32,7 @@ private struct MonthView: View {
         GeometryReader { space in
             Group {
                 switch family {
-                case .systemLarge: large(height: space.size.height)
+                case .systemLarge: large(space.size)
                 case .systemMedium: medium(height: space.size.height)
                 default: small(space.size)
                 }
@@ -81,11 +81,12 @@ private struct MonthView: View {
     }
 
     /// 요일은 첫 주에 붙이고, 남는 높이는 주 사이와 제목 아래에 나눔
-    private func large(height: CGFloat) -> some View {
+    private func large(_ space: CGSize) -> some View {
         let weeks = CGFloat(month.weeks)
-        let free = height - displayLine - weekdayLine - 8
-        let side = min(34, (free - 8 - 2 * (weeks - 1)) / weeks)
-        let gap = max(2, min(15, (free - 16 - side * weeks) / (weeks - 1)))
+        let free = space.height - displayLine - weekdayLine - 8
+        // 작은 위젯이나 여섯 주인 달에도 얼굴이 붙지 않게
+        let side = min(34, (space.width - 8 * 6) / 7, (free - 16 - 8 * (weeks - 1)) / weeks)
+        let gap = min(15, (free - 16 - side * weeks) / (weeks - 1))
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) {
                 title(.display).layoutPriority(1)

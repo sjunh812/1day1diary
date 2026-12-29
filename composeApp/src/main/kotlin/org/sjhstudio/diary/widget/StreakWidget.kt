@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.widget
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -24,7 +25,7 @@ class StreakWidget(start: WidgetSize) : DiaryWidget(WidgetKind.STREAK, start) {
     override fun Content(frame: WidgetFrame, size: DpSize) {
         val streak = frame.day.streak
         Card(frame.colors.background, streak.speech, GlanceModifier.clickable(open(WidgetTarget.Today()))) {
-            CardColumn { if (size.widgetSize(kind) == WidgetSize.SMALL) Small(frame, streak, size) else Wide(frame, streak, size) }
+            if (size.widgetSize(kind) == WidgetSize.SMALL) Small(frame, streak, size) else Wide(frame, streak, size)
         }
     }
 
@@ -39,24 +40,26 @@ class StreakWidget(start: WidgetSize) : DiaryWidget(WidgetKind.STREAK, start) {
                     textHeight(context, streak.caption, WidgetType.CAPTION, inner, maxLines = 2)
             } ?: textHeight(context, streak.caption, WidgetType.MICRO, inner)
         val showsFaces = texts + faces <= size.height - WidgetMetrics.Padding * 2
-        Headline(frame, streak, inner)
-        if (streak.headline == null) {
-            val room = DpSize(inner, size.height - WidgetMetrics.Padding * 2 - if (showsFaces) faces else 0.dp)
-            val types = arrayOf(WidgetType.BODY, WidgetType.CAPTION, WidgetType.MICRO)
-            Phrase(streak.caption, fittingType(context, streak.caption, room, *types), frame.colors.text, maxLines = 5)
-        } else {
-            val shrink = longWordShrink(context, streak.caption, WidgetType.CAPTION, inner)
-            Phrase(streak.caption, WidgetType.CAPTION, frame.colors.secondary, maxLines = if (showsFaces) 2 else 3, shrink = shrink)
-        }
-        if (showsFaces) {
-            Gap(headGap(size.height))
-            // 칸이 넓으면 얼굴을 키우지 않고 사이를 벌림
-            RecentDays(
-                frame,
-                streak.days.takeLast(SMALL_DAYS),
-                Slots(size.width, SMALL_DAYS, WidgetMetrics.RecentFace),
-                showLabels = false
-            )
+        CardColumn(top = top(context, streak, showsFaces)) {
+            Headline(frame, streak, inner)
+            if (streak.headline == null) {
+                val room = DpSize(inner, size.height - WidgetMetrics.Padding * 2 - if (showsFaces) faces else 0.dp)
+                val types = arrayOf(WidgetType.BODY, WidgetType.CAPTION, WidgetType.MICRO)
+                Phrase(streak.caption, fittingType(context, streak.caption, room, *types), frame.colors.text, maxLines = 5)
+            } else {
+                val shrink = longWordShrink(context, streak.caption, WidgetType.CAPTION, inner)
+                Phrase(streak.caption, WidgetType.CAPTION, frame.colors.secondary, maxLines = if (showsFaces) 2 else 3, shrink = shrink)
+            }
+            if (showsFaces) {
+                Gap(headGap(size.height))
+                // 칸이 넓으면 얼굴을 키우지 않고 사이를 벌림
+                RecentDays(
+                    frame,
+                    streak.days.takeLast(SMALL_DAYS),
+                    Slots(size.width, SMALL_DAYS, WidgetMetrics.RecentFace),
+                    showLabels = false
+                )
+            }
         }
     }
 
@@ -67,20 +70,29 @@ class StreakWidget(start: WidgetSize) : DiaryWidget(WidgetKind.STREAK, start) {
         val head =
             streak.headline?.let { lineHeight(context, it, WidgetType.DISPLAY) }
                 ?: textHeight(context, streak.caption, WidgetType.BODY, inner, maxLines = 2)
-        if (streak.headline == null) {
-            Phrase(streak.caption, WidgetType.BODY, frame.colors.text, maxLines = 2)
-        } else {
-            val caption = textWidth(context, streak.caption, WidgetType.CAPTION)
-            Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Headline(frame, streak, inner - caption - CAPTION_GAP)
-                Spacer(GlanceModifier.defaultWeight())
-                Label(streak.caption, WidgetType.CAPTION, frame.colors.secondary)
+        val gap = headGap(size.height, head + weekRowHeight(context, streak.days))
+        CardColumn(top = top(context, streak, showsFaces = gap != null)) {
+            if (streak.headline == null) {
+                Phrase(streak.caption, WidgetType.BODY, frame.colors.text, maxLines = 2)
+            } else {
+                val caption = textWidth(context, streak.caption, WidgetType.CAPTION)
+                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Headline(frame, streak, inner - caption - CAPTION_GAP)
+                    Spacer(GlanceModifier.defaultWeight())
+                    Label(streak.caption, WidgetType.CAPTION, frame.colors.secondary)
+                }
+            }
+            if (gap != null) {
+                Gap(gap)
+                WeekRow(frame, streak.days, size.width)
             }
         }
-        headGap(size.height, head + weekRowHeight(context, streak.days))?.let { gap ->
-            Gap(gap)
-            WeekRow(frame, streak.days, size.width)
-        }
+    }
+
+    /** 숫자로 시작해 얼굴로 끝날 때만 */
+    private fun top(context: Context, streak: WidgetStreak, showsFaces: Boolean): Dp {
+        val headline = streak.headline?.takeIf { showsFaces } ?: return WidgetMetrics.Padding
+        return WidgetMetrics.Padding - headSpace(context, headline, WidgetType.DISPLAY)
     }
 
     @Composable

@@ -201,7 +201,7 @@ struct RecentDays: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(cells.indices, id: \.self) { index in
-                if index > 0 { Spacer(minLength: 0) }
+                if index > 0 { Spacer(minLength: 3) }
                 VStack(spacing: 8) {
                     if labels {
                         Text(cells[index].label).font(.micro).lineLimit(1).fixedSize()

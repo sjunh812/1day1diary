@@ -63,7 +63,7 @@ fun DiaryEntryLine(
             row.mood?.let { DiaryEntryFace(it) }
             BasicText(
                 dates.time(row.time),
-                style = typography.captionStrong.copy(color = colors.textSecondary),
+                style = typography.caption.copy(color = colors.textSecondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

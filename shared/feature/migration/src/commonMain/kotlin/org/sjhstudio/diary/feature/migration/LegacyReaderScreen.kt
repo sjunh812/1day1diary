@@ -117,7 +117,7 @@ fun LegacyReaderScreen(
                             entry.mood?.let { DiaryEntryFace(it, contentDescription = moodName(it)) }
                             BasicText(
                                 dates.time(entry.time),
-                                style = DiaryTheme.typography.captionStrong.copy(color = colors.textSecondary),
+                                style = DiaryTheme.typography.caption.copy(color = colors.textSecondary),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

@@ -62,7 +62,7 @@ class DiaryEntryRowTest {
                 DiaryTheme(darkTheme = false) {
                     DiaryEntryRow("월", "28", preview = "글") {
                         if (face.value) Box(Modifier.size(DiaryIconSize.i20))
-                        BasicText("14:13", style = DiaryTheme.typography.captionStrong)
+                        BasicText("14:13", style = DiaryTheme.typography.caption)
                     }
                 }
             }

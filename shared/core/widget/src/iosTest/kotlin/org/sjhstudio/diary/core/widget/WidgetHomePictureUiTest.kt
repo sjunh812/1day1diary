@@ -96,6 +96,34 @@ class WidgetHomePictureUiTest {
         }
     }
 
+    /** 폭이 좁으면 위젯 칸이 낮아져 마지막 주 얼굴이 눌리던 곳 */
+    @Test
+    fun last_week_faces_are_as_tall_as_the_others() = runComposeUiTest {
+        var width by mutableStateOf(WIDTHS.first())
+        var sample: WidgetSample? = null
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                sample = rememberWidgetSample()
+                Box(Modifier.testTag("home").width(width)) { WidgetHomePicture(WidgetKind.MONTH, sample, size = WidgetSize.MEDIUM) }
+            }
+        }
+        waitUntil { sample != null }
+        for (shown in WIDTHS) {
+            width = shown
+            waitForIdle()
+            val picture = onNodeWithTag("home").captureToImage().toPixelMap()
+            val edge = with(density) { 24.dp.roundToPx() }
+            val widget = picture.width - edge * 2
+            // 위젯 폭 338에서 일요일 얼굴의 가운데
+            val sunday = edge + (widget * SUNDAY / 338f).toInt()
+            val bottom = edge + (widget - edge * 3) / 2 + edge
+            val card = picture[sunday, edge + edge / 4]
+            val faces = gaps(bottom - edge) { picture[sunday, edge + it] != card }
+            assertEquals(4, faces.size, "$shown $faces")
+            assertTrue(faces.max() - faces.min() <= 1, "$shown $faces")
+        }
+    }
+
     /** 크기를 정수 픽셀로 맞추면서 생기는 1픽셀까지만 허용 */
     private fun assertGaps(expected: Float, count: Int, gaps: List<Int>, where: String) {
         assertEquals(count, gaps.size, "$where $gaps")
@@ -106,11 +134,11 @@ class WidgetHomePictureUiTest {
 
     private fun PixelMap.gapsDown(x: Int) = gaps(height) { this[x, it] == this[width / 2, 1] }
 
-    /** 바탕색이 이어진 길이들 */
-    private fun gaps(size: Int, isBackground: (Int) -> Boolean): List<Int> = buildList {
+    /** [counts]인 픽셀이 이어진 길이들 */
+    private fun gaps(size: Int, counts: (Int) -> Boolean): List<Int> = buildList {
         var run = 0
         for (at in 0 until size) {
-            if (isBackground(at)) {
+            if (counts(at)) {
                 run++
             } else {
                 if (run > 0) add(run)
@@ -121,6 +149,8 @@ class WidgetHomePictureUiTest {
     }
 
     private companion object {
+        const val SUNDAY = 162.5f
+
         // 작은 폰, 갤럭시, 큰 아이폰, 태블릿 칸
         val WIDTHS = listOf(320.dp, 350.dp, 372.dp, 400.dp, 432.dp)
     }

@@ -257,7 +257,7 @@ private fun MonthSmall(month: WidgetMonth) = Card(gap = 10.dp) {
         Label(month.title, WidgetText.title, modifier = Modifier.weight(1f))
         Label(month.count.orEmpty(), WidgetText.caption, color = DiaryTheme.colors.textSecondary)
     }
-    MonthFaces(month, side = 15.dp, rowGap = 2.8.dp, Modifier.fillMaxWidth())
+    MonthFaces(month, side = 15.dp, Arrangement.spacedBy(2.8.dp), Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -275,7 +275,8 @@ private fun MonthMedium(month: WidgetMonth) =
                 }
             }
         }
-        MonthFaces(month, side = 21.dp, rowGap = 4.dp, Modifier.width(MONTH_WIDTH))
+        // 홈 화면 칸에 맞추면 폭이 좁은 휴대폰에서 높이가 158보다 낮아 줄 사이를 좁힘
+        MonthFaces(month, side = 21.dp, Arrangement.SpaceBetween, Modifier.width(MONTH_WIDTH).fillMaxHeight())
     }
 
 /** 요일은 첫 주에 붙이고, 안 쓴 날은 날짜 */
@@ -295,13 +296,13 @@ private fun MonthLarge(month: WidgetMonth) = Card(gap = 16.dp) {
                 }
             }
         }
-        MonthFaces(month, side, rowGap = 12.dp, Modifier.fillMaxWidth(), numbers = true)
+        MonthFaces(month, side, Arrangement.spacedBy(12.dp), Modifier.fillMaxWidth(), numbers = true)
     }
 }
 
 @Composable
-private fun MonthFaces(month: WidgetMonth, side: Dp, rowGap: Dp, modifier: Modifier = Modifier, numbers: Boolean = false) =
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(rowGap)) {
+private fun MonthFaces(month: WidgetMonth, side: Dp, weeks: Arrangement.Vertical, modifier: Modifier = Modifier, numbers: Boolean = false) =
+    Column(modifier, verticalArrangement = weeks) {
         for (week in 0 until month.weeks) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 for (weekday in 0 until DAYS_IN_WEEK) {

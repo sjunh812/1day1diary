@@ -31,7 +31,7 @@ import org.sjhstudio.diary.core.testing.FakeEntryRepository
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 import org.sjhstudio.diary.core.ui.loadFailedRetryLabel
 
-private object NoViewerFonts : FontInstaller {
+internal object NoViewerFonts : FontInstaller {
     override fun installedPath(id: String): String? = null
 
     override fun install(id: String) = emptyFlow<FontInstallState>()

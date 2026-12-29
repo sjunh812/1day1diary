@@ -168,10 +168,15 @@ fun CalendarRoute(
         }
         onPauseOrDispose {}
     }
-    // 이번 달 위젯으로 들어옴. 보던 달에서 넘어가는 움직임 없이 바로
+    val scroll = rememberScrollState()
+    val header = rememberDiaryCollapsingHeaderState()
+    // 이번 달 위젯으로 들어옴. 보던 달에서 넘어가는 움직임 없이 바로, 달을 고르던 시트는 닫고 맨 위부터
     val shownToday by rememberUpdatedState(onShownToday)
     LaunchedEffect(toToday) {
         if (!toToday) return@LaunchedEffect
+        picking = false
+        header.snapToExpanded()
+        scroll.scrollTo(0)
         viewModel.refreshToday()
         viewModel.select(viewModel.today())
         val page = viewModel.thisMonth().pageIndex()
@@ -225,8 +230,6 @@ fun CalendarRoute(
             }
         }
     }
-    val scroll = rememberScrollState()
-    val header = rememberDiaryCollapsingHeaderState()
     OnTabReselected {
         // 올리기와 머리 펼치기를 함께. 차례로 하면 올라간 뒤 머리가 펼쳐지며 한 번 멈칫함(홈과 같은 방식)
         coroutineScope {

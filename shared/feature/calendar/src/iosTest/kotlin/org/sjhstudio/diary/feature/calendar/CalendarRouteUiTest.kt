@@ -6,18 +6,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.LocalDate
@@ -32,7 +39,9 @@ import org.sjhstudio.diary.core.platform.FontInstaller
 import org.sjhstudio.diary.core.testing.FakeEntryRepository
 import org.sjhstudio.diary.core.testing.FakeSettingsRepository
 import org.sjhstudio.diary.core.testing.fakeEntryRow
+import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.feature.calendar.resources.Res
+import org.sjhstudio.diary.feature.calendar.resources.calendar_month_sheet_title
 import org.sjhstudio.diary.feature.calendar.resources.calendar_today
 
 private object NoCalendarFonts : FontInstaller {
@@ -46,6 +55,8 @@ private object NoCalendarFonts : FontInstaller {
 class CalendarRouteUiTest {
     private lateinit var model: CalendarViewModel
     private var today = ""
+    private var monthTitle = ""
+    private var monthSheet = ""
     private var opensToday by mutableStateOf(false)
 
     @AfterTest
@@ -77,6 +88,8 @@ class CalendarRouteUiTest {
         setContent {
             DiaryTheme(darkTheme = false) {
                 today = stringResource(Res.string.calendar_today)
+                monthTitle = rememberDiaryDateFormat().yearMonth(SECOND)
+                monthSheet = stringResource(Res.string.calendar_month_sheet_title)
                 Box(Modifier.requiredSize(if (twoPane) 1000.dp else 390.dp, HEIGHT)) {
                     CalendarRoute(twoPane, {}, {}, {}, {}, {}, toToday = opensToday, onShownToday = onShownToday)
                 }
@@ -115,6 +128,36 @@ class CalendarRouteUiTest {
         opensToday = true
 
         waitUntil(timeoutMillis = TIMEOUT) { model.day.value.date == SECOND && told == 1 }
+    }
+
+    /** 아래로 내려 둔 채 나갔다가 이번 달 위젯을 누르면 맨 위부터 */
+    @Test
+    fun the_month_widget_opens_from_the_top() = runComposeUiTest {
+        showCalendar(twoPane = false)
+        val firstLine = { onAllNodes(hasText(label(SECOND, 0), substring = true)).fetchSemanticsNodes().firstOrNull()?.positionInRoot?.y }
+        waitForIdle()
+        val start = firstLine()
+        onRoot().performTouchInput { swipeUp(startY = centerY, endY = centerY / 2) }
+        waitForIdle()
+        assertNotEquals(start, firstLine())
+
+        opensToday = true
+        waitForIdle()
+
+        assertEquals(start, firstLine())
+    }
+
+    /** 달을 고르던 시트를 둔 채 이번 달 위젯을 누름 */
+    @Test
+    fun the_month_widget_closes_the_month_sheet() = runComposeUiTest {
+        showCalendar(twoPane = false)
+        onNodeWithText(monthTitle).performClick()
+        val sheet = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, monthSheet)
+        waitUntil(timeoutMillis = TIMEOUT) { onAllNodes(sheet).fetchSemanticsNodes().isNotEmpty() }
+
+        opensToday = true
+
+        waitUntil(timeoutMillis = TIMEOUT) { onAllNodes(sheet).fetchSemanticsNodes().isEmpty() }
     }
 
     /** 긴 날을 끝까지 내린 뒤 다른 날을 골라도 첫 줄부터 */

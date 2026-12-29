@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
@@ -29,6 +28,7 @@ import org.sjhstudio.diary.core.designsystem.component.diarySelectedFill
 import org.sjhstudio.diary.core.designsystem.component.shrinkToFit
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryHomeSize
+import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -85,11 +85,26 @@ fun DiaryEntryCard(
                         modifier = Modifier.alignByBaseline(),
                         style = typography.headline.copy(color = colors.textPrimary)
                     )
-                    BasicText(
-                        dates.weekday(row.date),
-                        modifier = Modifier.alignByBaseline(),
-                        style = typography.captionStrong.copy(color = colors.textSecondary)
-                    )
+                    Row(
+                        Modifier.alignByBaseline(),
+                        horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BasicText(
+                            dates.weekday(row.date),
+                            modifier = Modifier.weight(1f, fill = false),
+                            style = typography.captionStrong.copy(color = colors.textSecondary)
+                        )
+                        // 장소 길이에 따라 자리가 흔들리지 않게 날짜 줄에 둠
+                        if (row.isFavorite) {
+                            DiaryIcon(
+                                DiaryIcons.StarFilled,
+                                contentDescription = null,
+                                tint = colors.accentIcon,
+                                size = DiaryHomeSize.cardIcon
+                            )
+                        }
+                    }
                 }
                 Row(
                     Modifier.padding(top = DiarySpacing.x1),
@@ -111,15 +126,6 @@ fun DiaryEntryCard(
                             style = typography.caption.copy(color = colors.textSecondary),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    // 피드형과 같은 자리. 모양만 다른 같은 목록
-                    if (row.isFavorite) {
-                        DiaryIcon(
-                            DiaryIcons.StarFilled,
-                            contentDescription = null,
-                            tint = colors.accentIcon,
-                            size = DiaryHomeSize.cardIcon
                         )
                     }
                 }
@@ -154,7 +160,7 @@ fun DiaryEntryCard(
 }
 
 /**
- * 사진 격자 칸 안. 사진이 있으면 첫 사진, 없으면 날짜와 첫 글, 글도 없으면 날짜와 기분 얼굴
+ * 사진 격자 칸 안. 사진이 있으면 첫 사진, 없으면 날짜와 첫 글, 글도 없으면 날짜와 작은 기분 얼굴
  * 칸 바탕과 누르기는 부르는 쪽이 정함
  */
 @Composable
@@ -168,25 +174,29 @@ fun DiaryGridCellContent(row: EntryRow, today: LocalDate, dates: DiaryDateFormat
         else ->
             Column(cell.padding(DiarySpacing.x3), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
                 val dayStyle = DiaryTheme.typography.micro.copy(color = colors.textSecondary)
-                BasicText(
-                    // 칸에 달 머리가 없어 올해가 아니면 연도까지. 긴 날짜는 좁은 칸에서 연도가 잘려 숫자로 씀
-                    if (thisYear) dates.monthDay(row.date) else dates.numericDate(row.date),
-                    style = dayStyle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    autoSize = shrinkToFit(dayStyle)
-                )
-                val mood = row.mood
-                if (row.preview.isEmpty() && mood != null) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { MoodFace(mood, DiaryHomeSize.cardFace) }
-                } else {
+                // 글자가 커서 날짜 옆에 자리가 없으면 얼굴을 다음 줄로
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1),
+                    verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1),
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) {
                     BasicText(
-                        row.shownPreview,
-                        style = DiaryTheme.typography.caption.copy(color = colors.textPrimary),
-                        maxLines = GRID_LINES,
-                        overflow = TextOverflow.Ellipsis
+                        // 칸에 달 머리가 없어 올해가 아니면 연도까지. 긴 날짜는 좁은 칸에서 연도가 잘려 숫자로 씀
+                        if (thisYear) dates.monthDay(row.date) else dates.numericDate(row.date),
+                        style = dayStyle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        autoSize = shrinkToFit(dayStyle)
                     )
+                    // 기분만 고른 날이 빈칸으로 보이지 않게
+                    if (row.preview.isEmpty()) row.mood?.let { MoodFace(it, DiaryIconSize.i16) }
                 }
+                BasicText(
+                    row.shownPreview,
+                    style = DiaryTheme.typography.caption.copy(color = colors.textPrimary),
+                    maxLines = GRID_LINES,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
     }
 }

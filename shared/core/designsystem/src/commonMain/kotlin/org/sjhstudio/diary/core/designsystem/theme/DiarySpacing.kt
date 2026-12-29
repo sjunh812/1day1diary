@@ -94,7 +94,7 @@ object DiaryIconSize {
 
 /** 홈 목록 보기 크기 */
 object DiaryHomeSize {
-    /** 카드와 글 없는 격자 칸의 기분 얼굴 */
+    /** 카드의 기분 얼굴 */
     val cardFace: Dp = 34.dp
 
     /** 카드의 날씨 아이콘과 즐겨찾기 별 */

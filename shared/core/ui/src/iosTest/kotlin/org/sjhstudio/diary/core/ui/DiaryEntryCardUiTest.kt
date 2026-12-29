@@ -57,7 +57,7 @@ class DiaryEntryCardUiTest {
             mood = Mood.GOOD,
             weather = null,
             placeName = null,
-            isFavorite = false,
+            isFavorite = true,
             photos = emptyList()
         )
     }

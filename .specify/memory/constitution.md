@@ -106,4 +106,4 @@
 - 버전은 유의적 버전을 따른다. 원칙을 빼거나 뜻을 바꾸면 MAJOR, 원칙이나 절을 더하면 MINOR, 표현만 다듬으면 PATCH다.
 - 모든 스펙과 계획은 Constitution Check에서 이 원칙을 하나씩 확인한다.
 
-**Version**: 1.0.0 | **Ratified**: 2026-10-31 | **Last Amended**: 2026-12-28
+**Version**: 1.1.0 | **Ratified**: 2026-10-31 | **Last Amended**: 2026-12-29

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlin.math.roundToInt
 import kotlin.test.Test
@@ -138,7 +139,8 @@ class InsightSummaryUiTest {
                         )
                     }
                 }
-                val above = onNode(hasText(entries)).getUnclippedBoundsInRoot().bottom
+                // 중국어는 아래 막대의 편수도 같은 글자라 먼저 나오는 머리말을 고름
+                val above = onAllNodes(hasText(entries)).onFirst().getUnclippedBoundsInRoot().bottom
                 val below = onNode(hasText(flow)).getUnclippedBoundsInRoot().top
                 if (open.isEmpty()) {
                     gaps += (below - above).value

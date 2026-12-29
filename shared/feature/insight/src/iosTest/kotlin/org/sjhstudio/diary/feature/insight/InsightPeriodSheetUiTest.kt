@@ -55,7 +55,8 @@ class InsightPeriodSheetUiTest {
                     StatsPeriod.All -> error("전체에는 기간 선택 시트가 없음")
                 }
                 target = cell(dates)
-                name = label(dates)
+                // 화면은 줄을 나누려고 붙임 공백을 보통 공백으로 그림. 스페인어 날짜에 들어 있음
+                name = label(dates).replace('\u00A0', ' ')
                 DiaryTheme(darkTheme = false) {
                     InsightScreen(
                         period = period,

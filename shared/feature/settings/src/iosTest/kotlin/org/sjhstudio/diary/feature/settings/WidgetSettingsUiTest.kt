@@ -37,6 +37,8 @@ import org.sjhstudio.diary.core.widget.rememberWidgetSample
 import org.sjhstudio.diary.feature.settings.resources.Res
 import org.sjhstudio.diary.feature.settings.resources.widget_add
 import org.sjhstudio.diary.feature.settings.resources.widget_guide
+import org.sjhstudio.diary.feature.settings.resources.widget_guide_ios_17_2
+import org.sjhstudio.diary.feature.settings.resources.widget_guide_ios_2
 import org.sjhstudio.diary.feature.settings.resources.widget_guide_ios_3
 import org.sjhstudio.diary.feature.settings.resources.widget_month
 import org.sjhstudio.diary.feature.settings.resources.widget_month_body
@@ -86,6 +88,21 @@ class WidgetSettingsUiTest {
         onNodeWithText(guide).performClick()
 
         onNodeWithText(lastStep).performScrollTo().assertIsDisplayed()
+    }
+
+    /** iOS 17에는 편집 메뉴가 없어 다른 버튼을 안내 */
+    @Test
+    fun ios_17_is_guided_to_the_button_it_has() = runComposeUiTest {
+        var editMenu = ""
+        var addButton = ""
+        setContent {
+            editMenu = stringResource(Res.string.widget_guide_ios_2)
+            addButton = stringResource(Res.string.widget_guide_ios_17_2)
+            DiaryTheme(darkTheme = false) { WidgetGuideSheet(HomeScreenStyle.IOS_17) {} }
+        }
+
+        onNodeWithText(addButton).assertIsDisplayed()
+        onAllNodesWithText(editMenu).assertCountEquals(0)
     }
 
     /** 추가할 수 있는 홈 화면에서만 크기를 고름. 추가할 수 없으면 크기도 운영체제 화면에서 고름 */

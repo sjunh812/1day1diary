@@ -295,6 +295,7 @@
     <string name="widget_guide_title">So fügst du ein Widget hinzu</string>
     <string name="widget_guide_ios_1">Halte einen leeren Bereich des Home-Bildschirms gedrückt</string>
     <string name="widget_guide_ios_2">Tippe oben links auf „Bearbeiten“ und wähle „Widget hinzufügen“</string>
+    <string name="widget_guide_ios_17_2">Tippe oben auf dem Bildschirm auf die Taste „+“</string>
     <string name="widget_guide_ios_3">Suche nach 1 Day 1 Diary und füge die gewünschte Größe hinzu</string>
     <string name="widget_guide_android_1">Halte eine freie Stelle auf dem Startbildschirm gedrückt</string>
     <string name="widget_guide_android_2">Tippe auf „Widgets“ und such 1 Day 1 Diary</string>

@@ -289,6 +289,7 @@
     <string name="widget_guide_title">Cómo agregarlo a la pantalla de inicio</string>
     <string name="widget_guide_ios_1">Mantén presionada una zona vacía de la pantalla de inicio</string>
     <string name="widget_guide_ios_2">Toca Editar arriba a la izquierda y elige Agregar widget</string>
+    <string name="widget_guide_ios_17_2">Toca el botón + en la parte superior de la pantalla</string>
     <string name="widget_guide_ios_3">Busca 1 Day 1 Diary y agrega el tamaño que quieras</string>
     <string name="widget_guide_android_1">Mantén presionado un espacio vacío de la pantalla de inicio</string>
     <string name="widget_guide_android_2">Toca Widgets y busca 1 Day 1 Diary</string>

@@ -71,6 +71,10 @@ private fun MemoryIos() = WidgetSettingsSample(WidgetKind.MEMORY, style = HomeSc
 @Composable
 private fun GuideIos() = WidgetSettingsSample(style = HomeScreenStyle.IOS, guide = true)
 
+@Preview(name = "위젯 · 추가하는 방법 · iOS 17", locale = "ko", widthDp = 390, heightDp = 844)
+@Composable
+private fun GuideIos17() = WidgetSettingsSample(style = HomeScreenStyle.IOS_17, guide = true)
+
 @Preview(name = "위젯 · 추가하는 방법 · 안드로이드", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
 private fun GuideAndroid() = WidgetSettingsSample(guide = true)

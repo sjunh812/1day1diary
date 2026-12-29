@@ -4,7 +4,13 @@ import org.sjhstudio.diary.core.model.WidgetKind
 import org.sjhstudio.diary.core.model.WidgetSize
 
 /** 위젯을 놓는 홈 화면. 앱 자리 모양과 직접 추가하는 순서가 다름 */
-enum class HomeScreenStyle { ANDROID, IOS }
+enum class HomeScreenStyle {
+    ANDROID,
+    IOS,
+
+    /** 편집 메뉴가 없어 위젯 추가 버튼을 바로 누름 */
+    IOS_17
+}
 
 /** 앱에서 홈 화면에 위젯을 추가함 */
 interface WidgetAdder {

@@ -59,6 +59,7 @@ import org.sjhstudio.diary.feature.settings.resources.widget_guide_android_2
 import org.sjhstudio.diary.feature.settings.resources.widget_guide_android_3
 import org.sjhstudio.diary.feature.settings.resources.widget_guide_confirm
 import org.sjhstudio.diary.feature.settings.resources.widget_guide_ios_1
+import org.sjhstudio.diary.feature.settings.resources.widget_guide_ios_17_2
 import org.sjhstudio.diary.feature.settings.resources.widget_guide_ios_2
 import org.sjhstudio.diary.feature.settings.resources.widget_guide_ios_3
 import org.sjhstudio.diary.feature.settings.resources.widget_guide_title
@@ -214,6 +215,9 @@ private fun HomeScreenStyle.steps(): List<StringResource> = when (this) {
         listOf(Res.string.widget_guide_android_1, Res.string.widget_guide_android_2, Res.string.widget_guide_android_3)
 
     HomeScreenStyle.IOS -> listOf(Res.string.widget_guide_ios_1, Res.string.widget_guide_ios_2, Res.string.widget_guide_ios_3)
+
+    HomeScreenStyle.IOS_17 ->
+        listOf(Res.string.widget_guide_ios_1, Res.string.widget_guide_ios_17_2, Res.string.widget_guide_ios_3)
 }
 
 private fun WidgetKind.label(): StringResource = when (this) {

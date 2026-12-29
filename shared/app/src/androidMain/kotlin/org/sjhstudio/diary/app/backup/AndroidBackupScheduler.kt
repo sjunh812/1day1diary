@@ -36,11 +36,13 @@ import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BackupProgress
+import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.platform.BackupAlertPoster
 import org.sjhstudio.diary.core.platform.BackupNotifier
 import org.sjhstudio.diary.core.platform.BackupProgressNotifications
 import org.sjhstudio.diary.core.platform.BackupScheduler
 import org.sjhstudio.diary.core.platform.appIsVisible
+import org.sjhstudio.diary.core.widget.WidgetHost
 import org.sjhstudio.diary.feature.backup.backupChannelName
 import org.sjhstudio.diary.feature.backup.backupDoneText
 import org.sjhstudio.diary.feature.backup.backupProgressChannelName
@@ -181,6 +183,8 @@ class RestorePhotosWorker(context: Context, params: WorkerParameters) :
                 restore.photoProgress.filterNotNull(),
                 { update(restoreProgressTitle(), restoreProgressText(it.done, it.total), it.done, it.total) }
             ) { restore.resumePhotos().also { restore.photoProgress.first { it == null } } }
+        // 앱 화면 없이 받은 사진도 지난 오늘 위젯에 보이게
+        quietly { get<WidgetHost>().refresh() }
         // 조건을 건 작업이라 네트워크가 돌아오면 시스템이 다시 부름
         if (waited && again && runAttemptCount < MAX_RESUMES) return Result.retry()
         // 기다리다 깨어난 작업은 이번에 받은 결과만 알림

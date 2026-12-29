@@ -16,6 +16,7 @@ import org.sjhstudio.diary.R
 import org.sjhstudio.diary.core.model.WidgetLink
 import org.sjhstudio.diary.core.model.WidgetTarget
 import org.sjhstudio.diary.core.model.orElseOnFailure
+import org.sjhstudio.diary.core.model.quietly
 
 /**
  * 놓인 위젯을 부른 자리에서 바로 그려 보냄
@@ -50,7 +51,8 @@ class WidgetPainter(private val context: Context) {
         setOnClickPendingIntent(android.R.id.background, openOnTap(context, WidgetLink(widget.kind, widget.start, WidgetTarget.App)))
     }
 
-    suspend fun drawAll() = placed().forEach { draw(it.id) }
+    /** 하나를 그리지 못해도 나머지는 그림 */
+    suspend fun drawAll() = placed().forEach { quietly { draw(it.id) } }
 
     /** 홈 화면에 놓인 위젯 */
     fun placed(): List<Placed> {

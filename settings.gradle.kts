@@ -44,6 +44,7 @@ include(":benchmarks")
 
 // 고를 때 받는 일기 글꼴. 글꼴마다 자산만 든 Play 필요할 때 설치 모듈이고 iOS도 같은 파일을 씀
 include(
+    ":fonts:busan_dandi_gothic",
     ":fonts:busan_dandi_myeongjo",
     ":fonts:caveat",
     ":fonts:jason_handwriting_1",
@@ -52,6 +53,7 @@ include(
     ":fonts:hachi_maru_pop",
     ":fonts:hakgyoansim_geurimilgi",
     ":fonts:handlee",
+    ":fonts:heejoy",
     ":fonts:huninn",
     ":fonts:iansui",
     ":fonts:indie_flower",

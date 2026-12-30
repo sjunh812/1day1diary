@@ -21,7 +21,19 @@ class NewFontTest {
         val expected = setOf(DiaryFont.HAKGYOANSIM_GEURIMILGI)
         assertEquals(expected, newFontsIn("2.8.0"))
         assertEquals(expected, newFontsIn("2.8.1"))
-        assertTrue(newFontsIn("2.9.0").isEmpty())
+        assertTrue(DiaryFont.HAKGYOANSIM_GEURIMILGI !in newFontsIn("2.9.0"))
+    }
+
+    @Test
+    fun new_fonts_lead_the_list_until_the_next_feature_release() {
+        val new = setOf(DiaryFont.BUSAN_DANDI_GOTHIC, DiaryFont.HEEJOY)
+        assertEquals(new, newFontsIn("2.9.0"))
+        assertTrue(newFontsIn("2.10.0").isEmpty())
+
+        val byKind = DiaryFont.forLanguage("ko")
+        assertEquals(new.toList() + (byKind - new), fontList("ko", newFontsIn("2.9.1")))
+        assertEquals(byKind, fontList("ko", newFontsIn("2.10.0")))
+        assertEquals(DiaryFont.forLanguage("ja"), fontList("ja", newFontsIn("2.9.0")))
     }
 
     @Test

@@ -62,7 +62,9 @@ data class PdfDecorated(
     /** 쪽 전체를 채우는 표지(PNG) */
     val cover: String?,
     /** 고른 글꼴 파일. 없으면 기본 PDF 글꼴 */
-    val font: String?
+    val font: String?,
+    /** 고른 글꼴의 굵은 파일. 없으면 획을 덧그림 */
+    val boldFont: String? = null
 )
 
 /** 쪽에 쓰는 파일. 준비하지 못한 것은 null이고 글꼴은 시스템 글꼴, 아이콘은 빼고 그림 */
@@ -73,7 +75,9 @@ data class PdfAssets(
     /** 쪽 꼬리 앱 아이콘(PNG) */
     val icon: String? = null,
     /** 꾸민 PDF의 고른 글꼴. 시스템·Pretendard거나 꺼내지 못하면 null */
-    val chosenFont: String? = null
+    val chosenFont: String? = null,
+    /** 고른 글꼴의 굵은 파일. 없는 글꼴이 많음 */
+    val chosenBoldFont: String? = null
 )
 
 /**

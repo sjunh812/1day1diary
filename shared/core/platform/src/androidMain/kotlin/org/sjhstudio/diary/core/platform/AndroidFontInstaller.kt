@@ -35,6 +35,7 @@ import org.sjhstudio.diary.core.model.orElseOnFailure
 
 /**
  * 글꼴마다 하나인 Play 필요할 때 설치 모듈(`fonts/<id>`, 모듈 이름이 글꼴 ID)을 받아 자산 `fonts/<id>.ttf`를 앱 파일로 복사
+ * 굵은 파일이 따로 있으면 같은 모듈의 `fonts/<id>.bold.ttf`도 복사
  * 받은 모듈은 앱을 다시 켜지 않고 [SplitCompat]으로 읽음(`DiaryApplication.attachBaseContext`)
  */
 class AndroidFontInstaller(context: Context, private val files: AppFiles, private val freeSpace: FreeSpace) : FontInstaller {
@@ -147,9 +148,16 @@ class AndroidFontInstaller(context: Context, private val files: AppFiles, privat
 
     /** 쓰다가 실패하면 다음에 앱을 열 때 다시 함 */
     private suspend fun copied(id: String): FontInstallState = withContext(Dispatchers.IO) {
-        val font = orElseOnFailure(null) { openFont(id) } ?: return@withContext FontInstallState.Failed(FontInstallState.Reason.Other)
         try {
-            FontInstallState.Installed(font.use { copy(id, it) })
+            for (name in fontFileNames(id)) {
+                val font = orElseOnFailure(null) { openFont(name) }
+                    ?: return@withContext FontInstallState.Failed(FontInstallState.Reason.Other)
+                font.use { copyFile(it, target(name)) }
+            }
+            val path = target(id).absolutePath
+            known[id] = path
+            _changes.update { it + 1 }
+            FontInstallState.Installed(path)
         } catch (_: IOException) {
             FontInstallState.Failed(if (freeSpace.isShort()) FontInstallState.Reason.NoSpace else FontInstallState.Reason.Other)
         } catch (_: IllegalStateException) {
@@ -170,25 +178,12 @@ class AndroidFontInstaller(context: Context, private val files: AppFiles, privat
 
     private fun hasAsset(id: String): Boolean = runCatching { context.assets.open("fonts/$id.ttf").close() }.isSuccess
 
-    /** 받은 모듈의 자산을 앱 파일 자리로 복사. 반쯤 쓴 파일이 남지 않게 임시 파일에 쓴 뒤 이름을 바꿈 */
-    private fun copy(id: String, font: InputStream): String {
-        val target = target(id)
-        target.parentFile?.mkdirs()
-        val partial = File(target.parentFile, "$id.ttf.part")
-        partial.outputStream().use { font.copyTo(it) }
-        check(partial.renameTo(target)) { "글꼴 파일 이름을 바꾸지 못했다" }
-        return target.absolutePath.also {
-            known[id] = it
-            _changes.update { count -> count + 1 }
-        }
-    }
-
     /**
      * 앱을 켠 채 받은 모듈은 SplitCompat을 다시 입힌 애플리케이션 컨텍스트로만 보임(Play 문서 "다른 모듈에서 리소스 및 애셋 액세스")
      * Play가 나중에 실제로 설치한 뒤에는 새 패키지 컨텍스트로 읽음
      */
-    private fun openFont(id: String): InputStream {
-        val path = "fonts/$id.ttf"
+    private fun openFont(name: String): InputStream {
+        val path = "fonts/$name.ttf"
         SplitCompat.install(context)
         return runCatching {
             context.assets.open(path)
@@ -204,7 +199,15 @@ class AndroidFontInstaller(context: Context, private val files: AppFiles, privat
         }
     }
 
-    private fun target(id: String) = File(files.fontDirectory, "$id.ttf")
+    private fun target(name: String) = File(files.fontDirectory, "$name.ttf")
+}
+
+/** 받은 모듈의 자산을 앱 파일 자리로 복사. 반쯤 쓴 파일이 남지 않게 임시 파일에 쓴 뒤 이름을 바꿈 */
+private fun copyFile(font: InputStream, target: File) {
+    target.parentFile?.mkdirs()
+    val partial = File(target.parentFile, "${target.name}.part")
+    partial.outputStream().use { font.copyTo(it) }
+    check(partial.renameTo(target)) { "글꼴 파일 이름을 바꾸지 못했다" }
 }
 
 private const val CONFIRM_REQUEST = 4_201

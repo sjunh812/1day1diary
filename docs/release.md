@@ -144,7 +144,7 @@ Play의 한국어 외 여덟 언어 그림은 Figma에 없어 `git archive 11037
 ## 글꼴 라이선스
 
 - 설정 > 앱 정보 > "오픈소스 라이선스"에 언어별 글꼴 전체의 저작권 고지를 둔다. 순서와 갈래는 `LicenseNotices.kt`, 받은 원문 그대로의 전문은 `shared/core/designsystem/src/commonMain/composeResources/files/licenses/`에 있다.
-  - OFL 전문은 Pretendard, 학교안심 받아쓰기, 고운바탕과 [언어별 신규 글꼴](../specs/020-language-fonts/spec.md)에 포함한다.
+  - OFL 전문은 Pretendard, 학교안심 받아쓰기, 고운바탕, 히조이체와 [언어별 신규 글꼴](../specs/020-language-fonts/spec.md)에 포함한다.
   - 네이버 글꼴 저작권 안내: 점꼴체(OFL 전문도 함께), 힘내라는 말보단
   - 그 밖의 안내문: 창원단감둥근체, 부산시 전용서체, 수박양체, 온글잎 위씨리스트, 교보손글씨 2019, 세종글꽃체
 - 글꼴을 새로 넣거나 바꾸면 고지도 같은 커밋에서 넣는다(`LicenseNoticesTest`).

@@ -4,8 +4,9 @@ package org.sjhstudio.diary.core.model
  * 언어별 앱 글꼴과 시스템 글꼴. 고른 글꼴은 일기 본문과 앱 전체에 씀(헌법 V)
  * 레거시 `font_key` 대응은 contracts/legacy-mapping.md.
  * [exportable]: 내보낸 파일(꾸민 PDF)에 넣어도 되는 글꼴
+ * [hasBold]: 굵은 파일을 함께 받는 글꼴. 없으면 굵은 글자는 플랫폼이 정함
  */
-enum class DiaryFont(val id: String, val exportable: Boolean = true) {
+enum class DiaryFont(val id: String, val exportable: Boolean = true, val hasBold: Boolean = false) {
     PRETENDARD("pretendard"),
     SYSTEM("system"),
     HAKGYOANSIM_BADASSEUGI("hakgyoansim_badasseugi"),
@@ -49,72 +50,82 @@ enum class DiaryFont(val id: String, val exportable: Boolean = true) {
     KALAM("kalam"),
     INDIE_FLOWER("indie_flower"),
     SHADOWS_INTO_LIGHT("shadows_into_light"),
-    HANDLEE("handlee")
+    HANDLEE("handlee"),
+    HEEJOY("heejoy", hasBold = true),
+    BUSAN_DANDI_GOTHIC("busan_dandi_gothic", hasBold = true)
     ;
 
     companion object {
         val DEFAULT = PRETENDARD
 
-        private val english = listOf(
+        // 목록 순서: 시스템 → 고딕 → 둥근 글꼴 → 바탕 → 차분한 손글씨 → 귀여운 손글씨
+        private val korean = listOf(
             SYSTEM,
             PRETENDARD,
-            HAKGYOANSIM_BADASSEUGI,
+            BUSAN_DANDI_GOTHIC,
             CHANGWON_ROUND,
+            // 바탕
             BUSAN_DANDI_MYEONGJO,
             GOWUN_BATANG,
+            // 차분한 손글씨
+            HEEJOY,
             OWNGLYPH_WISEELIST,
-            KYOBO_2019,
+            HAKGYOANSIM_BADASSEUGI,
+            SEJONG_GEULGGOT,
             NANUM_JEOMGGOL,
+            // 귀여운 손글씨
+            HAKGYOANSIM_GEURIMILGI,
+            KYOBO_2019,
             NANUM_CHEER,
-            RIX_WATERMELON,
-            SEJONG_GEULGGOT
+            RIX_WATERMELON
         )
-        private val korean = english.toMutableList().apply {
-            add(indexOf(GOWUN_BATANG), HAKGYOANSIM_GEURIMILGI)
-        }.toList()
+
+        /** 한국어 화면에만 보이는 글꼴 */
+        private val koreanOnly = setOf(HAKGYOANSIM_GEURIMILGI, HEEJOY, BUSAN_DANDI_GOTHIC)
+        private val english = korean - koreanOnly
         private val japanese = listOf(
             SYSTEM,
             ZEN_MARU_GOTHIC,
-            KLEE_ONE,
             SHIPPORI_MINCHO,
-            YOMOGI,
+            ZEN_OLD_MINCHO,
+            KLEE_ONE,
             ZEN_KURENAIDO,
-            HACHI_MARU_POP,
-            ZEN_OLD_MINCHO
+            YOMOGI,
+            HACHI_MARU_POP
         )
         private val traditional = listOf(
             SYSTEM,
+            NOTO_SANS_TC,
             HUNINN,
-            JASON_HANDWRITING_1,
-            IANSUI,
-            LXGW_WENKAI_TC,
             NOTO_SERIF_TC,
-            NOTO_SANS_TC
+            LXGW_WENKAI_TC,
+            IANSUI,
+            JASON_HANDWRITING_1
         )
         private val simplified = listOf(
             SYSTEM,
-            CHILL_ROUND,
-            LXGW_WENKAI_GB,
-            LXGW_MARKER_GOTHIC,
-            ZCOOL_KUAILE,
-            NOTO_SERIF_SC,
             NOTO_SANS_SC,
+            CHILL_ROUND,
+            NOTO_SERIF_SC,
+            LXGW_WENKAI_GB,
+            YOZAI_LIGHT,
             XIAOLAI,
-            YOZAI_LIGHT
+            LXGW_MARKER_GOTHIC,
+            ZCOOL_KUAILE
         )
         private val european = listOf(
             SYSTEM,
             PRETENDARD,
             NUNITO,
             QUICKSAND,
-            CAVEAT,
-            PATRICK_HAND,
-            KALAM,
-            INDIE_FLOWER,
-            SHADOWS_INTO_LIGHT,
-            HANDLEE,
             BUSAN_DANDI_MYEONGJO,
-            GOWUN_BATANG
+            GOWUN_BATANG,
+            PATRICK_HAND,
+            HANDLEE,
+            KALAM,
+            CAVEAT,
+            SHADOWS_INTO_LIGHT,
+            INDIE_FLOWER
         )
         private val catalogs = mapOf(
             "ko" to korean, "en" to english, "ja" to japanese,

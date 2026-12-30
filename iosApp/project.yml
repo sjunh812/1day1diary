@@ -69,6 +69,12 @@ targets:
         excludes:
           - GoogleService-Info.plist
       # 고를 때 받는 일기 글꼴(research R17). 안드로이드 글꼴 모듈과 같은 파일을 On-Demand Resources 태그(글꼴 ID)로 둔다.
+      - path: ../fonts/busan_dandi_gothic/src/main/assets/fonts/busan_dandi_gothic.ttf
+        buildPhase: resources
+        resourceTags: [busan_dandi_gothic]
+      - path: ../fonts/busan_dandi_gothic/src/main/assets/fonts/busan_dandi_gothic.bold.ttf
+        buildPhase: resources
+        resourceTags: [busan_dandi_gothic]
       - path: ../fonts/busan_dandi_myeongjo/src/main/assets/fonts/busan_dandi_myeongjo.ttf
         buildPhase: resources
         resourceTags: [busan_dandi_myeongjo]
@@ -93,6 +99,12 @@ targets:
       - path: ../fonts/handlee/src/main/assets/fonts/handlee.ttf
         buildPhase: resources
         resourceTags: [handlee]
+      - path: ../fonts/heejoy/src/main/assets/fonts/heejoy.ttf
+        buildPhase: resources
+        resourceTags: [heejoy]
+      - path: ../fonts/heejoy/src/main/assets/fonts/heejoy.bold.ttf
+        buildPhase: resources
+        resourceTags: [heejoy]
       - path: ../fonts/huninn/src/main/assets/fonts/huninn.ttf
         buildPhase: resources
         resourceTags: [huninn]

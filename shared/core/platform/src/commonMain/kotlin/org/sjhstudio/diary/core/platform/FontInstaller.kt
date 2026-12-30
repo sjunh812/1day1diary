@@ -4,12 +4,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.sjhstudio.diary.core.model.DiaryFont
 
 /**
  * 고를 때 받는 일기 글꼴(`docs/design.md` 일기 본문 글꼴)
  * Android는 Play 필요할 때 설치 모듈(`fonts/<id>`), iOS는 On-Demand Resources로 받음
  * 둘 다 스토어가 내려 주어 우리 서버가 없음
  * 받으면 [AppFiles.fontDirectory]에 `<id>.ttf`로 복사해 두고 그 파일로 글꼴을 만듦
+ * 굵은 파일이 따로 있으면 `<id>.bold.ttf`도 함께 받음([boldFontPath])
  */
 interface FontInstaller {
     /** 받아 둔 글꼴 파일. 아직 받지 않았으면 null */
@@ -30,6 +32,21 @@ interface FontInstaller {
     /** [ids] 밖의 받은 글꼴 파일 삭제. 앱에서 뺀 글꼴이 저장 공간을 차지하지 않게 함 */
     fun removeExcept(ids: Set<String>) = Unit
 }
+
+/**
+ * 글꼴 하나를 이루는 파일의 이름(확장자 뺌)
+ * 보통 굵기가 맨 끝. 이 차례로 복사하면 보통 굵기가 있을 때 나머지도 있음
+ */
+internal fun fontFileNames(id: String): List<String> = if (DiaryFont.fromId(id)?.hasBold == true) listOf("$id$BOLD", id) else listOf(id)
+
+/** 받은 글꼴 [path]와 함께 받은 굵은 파일. 굵은 파일이 없는 글꼴은 null */
+fun boldFontPath(path: String): String? {
+    val names = fontFileNames(path.substringAfterLast('/').removeSuffix(FONT_EXTENSION))
+    return if (names.size > 1) path.removeSuffix(FONT_EXTENSION) + BOLD + FONT_EXTENSION else null
+}
+
+private const val BOLD = ".bold"
+private const val FONT_EXTENSION = ".ttf"
 
 private val NO_CHANGES = MutableStateFlow(0).asStateFlow()
 

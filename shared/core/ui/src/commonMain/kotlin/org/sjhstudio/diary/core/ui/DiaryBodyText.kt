@@ -119,6 +119,8 @@ val DiaryFont.metrics: DiaryFontMetrics?
         DiaryFont.INDIE_FLOWER -> DiaryFontMetrics(0.971f, 0.488f, 0.612f, -0.061f)
         DiaryFont.SHADOWS_INTO_LIGHT -> DiaryFontMetrics(1.175f, 0.432f, 0.718f, -0.061f)
         DiaryFont.HANDLEE -> DiaryFontMetrics(0.934f, 0.401f, 0.707f, -0.043f)
+        DiaryFont.HEEJOY -> DiaryFontMetrics(0.880f, 0.220f, 0.830f, -0.026f)
+        DiaryFont.BUSAN_DANDI_GOTHIC -> DiaryFontMetrics(1.130f, 0.385f, 0.763f, -0.177f)
     }
 
 /**

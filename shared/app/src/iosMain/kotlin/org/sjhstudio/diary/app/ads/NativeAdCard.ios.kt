@@ -51,6 +51,7 @@ import org.sjhstudio.diary.core.designsystem.theme.diaryLanguage
 import org.sjhstudio.diary.core.designsystem.theme.usesSystemFont
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.platform.FontInstaller
+import org.sjhstudio.diary.core.platform.boldFontPath
 import org.sjhstudio.diary.core.ui.BUNDLED_FONT_FILES
 import org.sjhstudio.diary.core.ui.LocalChosenFont
 import platform.CoreGraphics.CGBitmapContextCreate
@@ -148,7 +149,7 @@ private fun rememberAdFonts(): AdFonts? {
     return when (font) {
         DiaryFont.SYSTEM -> null
         DiaryFont.PRETENDARD -> PRETENDARD_FILES.takeUnless { systemFont }
-        else -> (BUNDLED_FONT_FILES[font] ?: path)?.let { AdFonts(it, it, it) } ?: PRETENDARD_FILES
+        else -> (BUNDLED_FONT_FILES[font] ?: path)?.let { AdFonts(it, it, boldFontPath(it) ?: it) } ?: PRETENDARD_FILES
     }
 }
 

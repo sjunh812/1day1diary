@@ -17,6 +17,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
+import android.text.style.MetricAffectingSpan
 import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
 import java.io.File
@@ -39,16 +40,19 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
 
     private val decorated = style.decorated
 
-    // 꾸민 PDF는 고른 글꼴 한 벌로 날짜·본문을 그림
+    // 꾸민 PDF는 고른 글꼴로 날짜·본문을 그림
     private val chosen = decorated?.font?.let(::typeface)
+    private val chosenBold = decorated?.boldFont?.let(::typeface)
     private val regular = chosen ?: style.assets.regularFont?.let(::typeface) ?: Typeface.DEFAULT
-    private val semiBold = chosen ?: style.assets.semiBoldFont?.let(::typeface) ?: Typeface.DEFAULT_BOLD
+    private val semiBold = chosenBold ?: chosen ?: style.assets.semiBoldFont?.let(::typeface) ?: Typeface.DEFAULT_BOLD
     private val bold = style.assets.boldFont?.let(::typeface) ?: Typeface.DEFAULT_BOLD
     private val bitmaps = PdfBitmaps(style.assets.icon)
 
     private val titlePaint = paint(bold, M.TITLE_SIZE, M.INK)
     private val headingBounds = Rect()
-    private val headingPaint = paint(semiBold, M.HEADING_SIZE, decorated?.dateColor ?: M.INK).apply { isFakeBoldText = chosen != null }
+    private val headingPaint = paint(semiBold, M.HEADING_SIZE, decorated?.dateColor ?: M.INK).apply {
+        isFakeBoldText = chosen != null && chosenBold == null
+    }
     private val headerPaint = paint(regular, M.HEADER_SIZE, M.INK_SECONDARY)
     private val detailsPaint = paint(regular, M.DETAILS_SIZE, M.INK_SECONDARY)
     private val bodyPaint = paint(regular, M.BODY_SIZE, M.INK)
@@ -86,7 +90,7 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
         val afterHeading = M.afterHeading(face != null)
         val heading = layout(entry.heading, headingPaint, M.HEADING_LINE, contentWidth - indent)
         val details = entry.details.takeIf { it.isNotEmpty() }?.let { layout(it, detailsPaint, M.DETAILS_LINE, contentWidth) }
-        val body = entry.body.text.takeIf { it.isNotEmpty() }?.let { layout(spanned(entry.body), bodyPaint, M.BODY_LINE, contentWidth) }
+        val body = entry.body.takeIf { it.text.isNotEmpty() }?.let { layout(spanned(it, chosenBold), bodyPaint, M.BODY_LINE, contentWidth) }
         if (!firstOnPage) y += M.ENTRY_GAP
         val head = heading.height + afterHeading + (details?.let { it.height + M.AFTER_DETAILS } ?: 0f)
         val kept = body?.let { it.linesHeight(minOf(M.KEEP_WITH_HEADING, it.lineCount)) } ?: 0f
@@ -256,12 +260,12 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
         fun typeface(path: String): Typeface? = runCatching { Typeface.createFromFile(path) }.getOrNull()
 
         /** 쓴 서식을 글자 꾸밈으로. 기본 PDF는 서식이 비어 있어 글 그대로 */
-        fun spanned(body: RichText): CharSequence {
+        fun spanned(body: RichText, bold: Typeface?): CharSequence {
             if (body.spans.isEmpty()) return body.text
             return SpannableString(body.text).apply {
                 body.spans.forEach { span ->
                     val what = when (val style = span.style) {
-                        RichStyle.Bold -> StyleSpan(Typeface.BOLD)
+                        RichStyle.Bold -> bold?.let(::BoldFileSpan) ?: StyleSpan(Typeface.BOLD)
                         RichStyle.Underline -> UnderlineSpan()
                         is RichStyle.Ink -> ForegroundColorSpan(Color.parseColor(style.color.hex))
                         is RichStyle.Mark -> BackgroundColorSpan(Color.parseColor(style.color.hex))
@@ -285,6 +289,15 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
             val cropped = (width / ratio).toInt()
             Rect(0, (height - cropped) / 2, width, (height + cropped) / 2)
         }
+    }
+}
+
+/** 굵은 글자를 고른 글꼴의 굵은 파일로. TypefaceSpan(Typeface)은 API 28부터라 따로 둠 */
+private class BoldFileSpan(private val bold: Typeface) : MetricAffectingSpan() {
+    override fun updateDrawState(paint: TextPaint) = updateMeasureState(paint)
+
+    override fun updateMeasureState(paint: TextPaint) {
+        paint.typeface = bold
     }
 }
 

@@ -81,7 +81,7 @@ class StoredIdsTest {
     @Test
     fun language_catalogs_preserve_english_and_offer_system_first() {
         val counts =
-            mapOf("ko" to 12, "en" to 11, "ja" to 7, "zh-Hant" to 6, "zh-Hans" to 8, "es" to 11, "pt" to 11, "de" to 11, "fr" to 11)
+            mapOf("ko" to 14, "en" to 11, "ja" to 7, "zh-Hant" to 6, "zh-Hans" to 8, "es" to 11, "pt" to 11, "de" to 11, "fr" to 11)
         assertEquals(counts.keys, DiaryFont.languages)
         for ((language, count) in counts) {
             val catalog = DiaryFont.forLanguage(language)
@@ -91,7 +91,8 @@ class StoredIdsTest {
             val default = if (language in setOf("ja", "zh-Hant", "zh-Hans")) DiaryFont.SYSTEM else DiaryFont.PRETENDARD
             assertEquals(default, DiaryFont.defaultFor(language))
         }
-        assertEquals(DiaryFont.forLanguage("en"), DiaryFont.forLanguage("ko") - DiaryFont.HAKGYOANSIM_GEURIMILGI)
+        val koreanOnly = setOf(DiaryFont.HAKGYOANSIM_GEURIMILGI, DiaryFont.HEEJOY, DiaryFont.BUSAN_DANDI_GOTHIC)
+        assertEquals(DiaryFont.forLanguage("en"), DiaryFont.forLanguage("ko") - koreanOnly)
         assertEquals(DiaryFont.forLanguage("en"), DiaryFont.forLanguage("it"))
         assertEquals(DiaryFont.entries.toSet(), counts.keys.flatMap(DiaryFont::forLanguage).toSet())
         assertEquals(listOf(DiaryFont.KYOBO_2019), DiaryFont.entries.filterNot { it.exportable })
@@ -142,7 +143,9 @@ class StoredIdsTest {
                 "kalam",
                 "indie_flower",
                 "shadows_into_light",
-                "handlee"
+                "handlee",
+                "heejoy",
+                "busan_dandi_gothic"
             ),
             DiaryFont.entries.map { it.id }
         )

@@ -17,6 +17,7 @@ LIMIT=generated_preview_api_max_calls_per_interval
 before=$("$ADB" shell cmd locale get-app-locales "$APP" --user 0 | sed 's/.*\[\(.*\)\].*/\1/' | tr -d '\r')
 limit=$("$ADB" shell device_config get systemui "$LIMIT" | tr -d '\r')
 restore() {
+  "$ADB" shell wm density reset
   "$ADB" shell cmd locale set-app-locales "$APP" --user 0 --locales "$before"
   if [ "$limit" = null ]; then "$ADB" shell device_config delete systemui "$LIMIT"; else "$ADB" shell device_config put systemui "$LIMIT" "$limit"; fi
 }
@@ -24,6 +25,9 @@ trap restore EXIT
 
 # 한 시간에 몇 번만 받는 한도
 "$ADB" shell device_config put systemui "$LIMIT" 100
+
+# 그림을 3배로 담으므로 얼굴도 3배로 그리게
+"$ADB" shell wm density 480
 
 copy() { "$ADB" exec-out run-as "$APP" cat "cache/widget_previews/widget_preview_$1.webp" > "$2/widget_preview_$1.webp"; }
 

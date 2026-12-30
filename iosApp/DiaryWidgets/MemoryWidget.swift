@@ -26,11 +26,11 @@ private struct MemoryView: View {
     var body: some View {
         switch memory {
         case let .nothing(nothing):
-            // 좁은 자리에서는 줄 사이를 좁히고, 그래도 모자라면 날짜를 뺌
+            // 좁은 자리에서는 줄 높이를 줄이고, 그래도 모자라면 날짜를 뺌
             ViewThatFits(in: .vertical) {
-                guide(nothing, spacing: 4).fixedSize(horizontal: false, vertical: true)
-                guide(nothing, spacing: 1).fixedSize(horizontal: false, vertical: true)
-                guide(nothing, spacing: 1, dated: false)
+                guide(nothing).fixedSize(horizontal: false, vertical: true)
+                guide(nothing).fixedSize(horizontal: false, vertical: true).environment(\.tightLines, true)
+                guide(nothing, dated: false).environment(\.tightLines, true)
             }
             .cardColumn()
             .diaryCard(look.background, speech: nothing.speech, opens: link("?open=today"))
@@ -47,7 +47,7 @@ private struct MemoryView: View {
                     photoWide(entry, photo).diaryCard(look.background, speech: entry.speech, opens: url)
                 }
             } else if let text = entry.text {
-                VStack(alignment: .leading, spacing: 10) {
+                story(text, lines: small ? 3 : 2) {
                     HStack(alignment: .top) {
                         head(entry.title, entry.date, entry.shortDate)
                         Spacer(minLength: 0)
@@ -55,8 +55,6 @@ private struct MemoryView: View {
                             FaceImage(mood: mood, side: 36, look: look, line: true).frame(width: 36, height: 36).removedWhenLocked()
                         }
                     }
-                    .layoutPriority(1)
-                    body15(text, lines: small ? 3 : 2)
                 }
                 .cardColumn()
                 .diaryCard(look.background, speech: entry.speech, opens: url)
@@ -67,14 +65,14 @@ private struct MemoryView: View {
         }
     }
 
-    private func guide(_ nothing: Memory.Nothing, spacing: CGFloat, dated: Bool = true) -> some View {
+    private func guide(_ nothing: Memory.Nothing, dated: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(nothing.title).font(.headline17).foregroundStyle(look.text)
-                if dated { Text(nothing.date).font(.caption13).foregroundStyle(look.secondary) }
+                Text(nothing.title).type(.headline).foregroundStyle(look.text)
+                if dated { Text(nothing.date).type(.caption).foregroundStyle(look.secondary) }
             }
             .lineLimit(1)
-            Text(nothing.note).font(.body15).lineSpacing(spacing).foregroundStyle(look.text)
+            Text(nothing.note).type(.body).foregroundStyle(look.text)
         }
         .minimumScaleFactor(0.75)
     }
@@ -84,7 +82,7 @@ private struct MemoryView: View {
             .shaded(look.tinted)
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.title).font(.headline17).lineLimit(2)
+                    Text(entry.title).type(.headline).lineLimit(2)
                     DateLine(date: entry.date, short: entry.shortDate)
                 }
                 .foregroundStyle(look.tinted ? look.text : .white)
@@ -96,24 +94,32 @@ private struct MemoryView: View {
         GeometryReader { space in
             HStack(spacing: 0) {
                 PhotoView(photo: photo).frame(width: space.size.width * 0.44)
-                VStack(alignment: .leading, spacing: 10) {
-                    head(entry.title, entry.date, entry.shortDate).layoutPriority(1)
-                    if let text = entry.text { body15(text, lines: 3) }
-                }
-                .cardColumn()
+                story(entry.text, lines: 3) { head(entry.title, entry.date, entry.shortDate) }.cardColumn()
             }
         }
     }
 
     private func head(_ title: String, _ date: String, _ short: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.headline17).lineLimit(2).foregroundStyle(look.text)
+            Text(title).type(.headline).lineLimit(2).foregroundStyle(look.text)
             DateLine(date: date, short: short).foregroundStyle(look.secondary)
         }
     }
 
-    private func body15(_ text: String, lines: Int) -> some View {
-        Text(text).font(.body15).lineSpacing(4).lineLimit(lines).foregroundStyle(look.text).privacySensitive()
+    /// 글이 두 줄도 안 들어가면 줄 높이를 줄임
+    private func story(_ text: String?, lines: Int, @ViewBuilder head: () -> some View) -> some View {
+        let head = head()
+        func column(lines: Int) -> some View {
+            VStack(alignment: .leading, spacing: 10) {
+                head.layoutPriority(1)
+                if let text { Text(text).type(.body).lineLimit(lines).foregroundStyle(look.text).privacySensitive() }
+            }
+        }
+        return ViewThatFits(in: .vertical) {
+            column(lines: lines).fixedSize(horizontal: false, vertical: true)
+            column(lines: 2).fixedSize(horizontal: false, vertical: true)
+            column(lines: 2).environment(\.tightLines, true)
+        }
     }
 }
 

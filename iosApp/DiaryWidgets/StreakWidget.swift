@@ -26,7 +26,7 @@ private struct StreakView: View {
     var body: some View {
         Spaced {
             if streak.headline == nil {
-                Text(streak.caption).font(.body15).lineSpacing(small ? 1 : 3).lineLimit(small ? 4 : 2).minimumScaleFactor(0.8).foregroundStyle(look.text)
+                Text(streak.caption).type(.body).lineLimit(small ? 4 : 2).minimumScaleFactor(0.8).foregroundStyle(look.text)
             } else if small {
                 VStack(alignment: .leading, spacing: 2) {
                     ViewThatFits(in: .horizontal) { headlines { $0 } }
@@ -60,13 +60,13 @@ private struct StreakView: View {
         // 이모지는 색조·투명 모드에서 한 덩어리로 칠해짐
         let flames = streak.lit == nil || look.tinted ? [nil] : [streak.lit, nil]
         let choices = flames.flatMap { lit in
-            [Font.display, .title1, .headline17].map { Headline(text: streak.headline ?? "", lit: lit, font: $0, look: look) }
+            [TypeStep.display, .title1, .headline].map { Headline(text: streak.headline ?? "", lit: lit, step: $0, look: look) }
         }
         return ForEach(choices.indices, id: \.self) { row(choices[$0]) }
     }
 
     private var caption: some View {
-        Text(streak.caption).font(.caption13).minimumScaleFactor(0.8).foregroundStyle(look.secondary)
+        Text(streak.caption).type(.caption).minimumScaleFactor(0.8).foregroundStyle(look.secondary)
     }
 }
 
@@ -74,7 +74,7 @@ private struct Headline: View {
     let text: String
     /// 불꽃이 없으면 nil
     let lit: Bool?
-    let font: Font
+    let step: TypeStep
     let look: Look
 
     var body: some View {
@@ -82,7 +82,7 @@ private struct Headline: View {
             if let lit {
                 Text(verbatim: "🔥").font(.system(size: 22)).fixedSize().frame(width: 24).opacity(lit ? 1 : 0.4)
             }
-            Text(text).font(font).foregroundStyle(look.text).lineLimit(1).minimumScaleFactor(0.8)
+            Text(text).type(step).foregroundStyle(look.text).lineLimit(1).minimumScaleFactor(0.8)
         }
     }
 }

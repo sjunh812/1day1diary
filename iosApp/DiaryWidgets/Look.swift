@@ -3,14 +3,77 @@ import WidgetKit
 
 /// 디자인 시스템 글자 단계(`docs/design.md`). 위젯은 기기 기본 글꼴
 /// 기본 크기에서는 28·22·17·15·13·12이고 기기의 글자 크기를 따라 커짐([DiaryCard]가 상한)
-/// 홈 화면에 놓인 위젯에서는 `Font.system(_:weight:)`의 굵기가 빠져 `weight`를 따로 붙임
-extension Font {
-    static let display = Font.title.weight(.bold)
-    static let title1 = Font.title2.weight(.bold)
-    static let headline17 = Font.headline
-    static let body15 = Font.subheadline
-    static let caption13 = Font.footnote
-    static let micro = Font.caption
+enum TypeStep {
+    case display, title1, headline, body, caption, micro
+
+    /// 홈 화면에 놓인 위젯에서는 `Font.system(_:weight:)`의 굵기가 빠져 `weight`를 따로 붙임
+    var font: Font {
+        switch self {
+        case .display: .title.weight(.bold)
+        case .title1: .title2.weight(.bold)
+        case .headline: .headline
+        case .body: .subheadline
+        case .caption: .footnote
+        case .micro: .caption
+        }
+    }
+
+    private var style: UIFont.TextStyle {
+        switch self {
+        case .display: .title1
+        case .title1: .title2
+        case .headline: .headline
+        case .body: .subheadline
+        case .caption: .footnote
+        case .micro: .caption1
+        }
+    }
+
+    /// 글자 크기에 견준 줄 높이
+    private var ratio: CGFloat {
+        switch self {
+        case .display: 38 / 28
+        case .title1: 30 / 22
+        case .headline: 24 / 17
+        case .body: 22 / 15
+        case .caption: 18 / 13
+        case .micro: 16 / 12
+        }
+    }
+
+    /// 글꼴의 줄 높이가 디자인보다 낮은 만큼
+    func leading(at size: DynamicTypeSize) -> CGFloat {
+        let font = UIFont.preferredFont(forTextStyle: style, compatibleWith: UITraitCollection(preferredContentSizeCategory: .init(size)))
+        return max(0, font.pointSize * ratio - font.lineHeight)
+    }
+}
+
+private struct Typed: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.tightLines) private var tight
+    let step: TypeStep
+
+    func body(content: Content) -> some View {
+        let leading = tight ? 0 : step.leading(at: size)
+        content.font(step.font).lineSpacing(leading).padding(.vertical, leading / 2)
+    }
+}
+
+private struct TightLines: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// 낮은 위젯에서 줄 높이를 글꼴 그대로 좁힘
+    var tightLines: Bool {
+        get { self[TightLines.self] }
+        set { self[TightLines.self] = newValue }
+    }
+}
+
+extension View {
+    /// 글자 단계의 크기, 굵기, 줄 높이
+    func type(_ step: TypeStep) -> some View { modifier(Typed(step: step)) }
 }
 
 /// 화면 모드와 색조·투명 모드에 맞춘 색
@@ -126,7 +189,7 @@ struct Mark: View {
     }
 }
 
-/// 그림 아래 글. 긴 언어에서 글이 잘리면 그림을 줄이고, 그래도 모자라면 글만
+/// 그림 아래 글. 긴 언어에서 글이 잘리면 그림을, 그다음 줄 높이를 줄이고, 그래도 모자라면 글만
 struct MarkColumn<Words: View>: View {
     let icon: MarkIcon
     let look: Look
@@ -136,6 +199,7 @@ struct MarkColumn<Words: View>: View {
         ViewThatFits(in: .vertical) {
             column(side: 48, gap: 16)
             column(side: 40, gap: 10)
+            column(side: 40, gap: 10).environment(\.tightLines, true)
             words.minimumScaleFactor(0.8)
         }
         .cardColumn()
@@ -159,7 +223,7 @@ struct DateLine: View {
             Text(date)
             Text(short)
         }
-        .font(.caption13).lineLimit(1).minimumScaleFactor(0.8)
+        .type(.caption).lineLimit(1).minimumScaleFactor(0.8)
     }
 }
 
@@ -205,7 +269,7 @@ struct RecentDays: View {
                 if index > 0 { Spacer(minLength: 3) }
                 VStack(spacing: 8) {
                     if labels {
-                        Text(cells[index].label).font(.micro).lineLimit(1).fixedSize()
+                        Text(cells[index].label).type(.micro).lineLimit(1).fixedSize()
                             .foregroundStyle(index == cells.count - 1 ? look.text : look.secondary)
                     }
                     DayFace(cell: cells[index], side: side, look: look, line: labels)
@@ -248,7 +312,7 @@ struct MoodCard: View {
         } else {
             MarkColumn(icon: icon, look: look) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline17).foregroundStyle(look.text)
+                    Text(title).type(.headline).foregroundStyle(look.text)
                     DateLine(date: date, short: shortDate).foregroundStyle(look.secondary)
                 }
             }
@@ -269,7 +333,7 @@ struct MoodCard: View {
 
     private func words(_ mood: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.headline17).lineLimit(2)
+            Text(title).type(.headline).lineLimit(2)
             DateLine(date: date, short: shortDate)
         }
         .foregroundStyle(look.onMood(mood))
@@ -315,12 +379,19 @@ enum WidgetSpace {
     }
 }
 
-/// 제목과 내용 사이는 20, 낮은 위젯에서는 6까지 좁힘
+/// 제목과 내용 사이는 20, 낮은 위젯에서는 6까지 좁히고 그래도 모자라면 줄 높이를 줄임
 struct Spaced<Head: View, Content: View>: View {
     @ViewBuilder let head: Head
     @ViewBuilder let below: Content
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            column
+            column.environment(\.tightLines, true)
+        }
+    }
+
+    private var column: some View {
         VStack(alignment: .leading, spacing: 0) {
             head.layoutPriority(1)
             Spacer(minLength: 6).frame(maxHeight: 20)
@@ -367,9 +438,9 @@ struct DiaryCard<Content: View>: View {
             let look = Look(snapshot: snapshot, dark: scheme == .dark, tinted: tinted, filled: showsBackground && !tinted)
             content(day, look, family).dynamicTypeSize(...WidgetSpace.largestType(height: entry.height))
         } else {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(LocalizedStringKey("widget_" + kind.rawValue + "_name")).font(.headline17)
-                Text("widget_open_app").font(.body15)
+            VStack(alignment: .leading, spacing: 14) {
+                Text(LocalizedStringKey("widget_" + kind.rawValue + "_name")).type(.headline)
+                Text("widget_open_app").type(.body)
             }
             .cardColumn()
             .diaryCard(Color(uiColor: .systemBackground), speech: String(localized: "widget_open_app"), opens: WidgetLink.url(kind, family))

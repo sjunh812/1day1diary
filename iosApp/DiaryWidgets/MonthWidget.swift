@@ -20,9 +20,9 @@ struct MonthWidget: Widget {
 
 private struct MonthView: View {
     // 글자 단계마다 한 줄 높이. 달력은 남은 높이를 씀
-    @ScaledMetric(relativeTo: .title) private var displayLine: CGFloat = 34
+    @ScaledMetric(relativeTo: .title) private var displayLine: CGFloat = 38
     @ScaledMetric(relativeTo: .headline) private var headLine: CGFloat = 24
-    @ScaledMetric(relativeTo: .caption) private var weekdayLine: CGFloat = 15
+    @ScaledMetric(relativeTo: .caption) private var weekdayLine: CGFloat = 16
     let month: Snapshot.Month
     let look: Look
     let family: WidgetFamily
@@ -54,7 +54,7 @@ private struct MonthView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: month.note == nil ? 4 : 6) {
                 title(.title1)
-                Text(month.note ?? month.count ?? "").font(month.note == nil ? .caption13 : .body15).lineSpacing(2).foregroundStyle(look.secondary)
+                Text(month.note ?? month.count ?? "").type(month.note == nil ? .caption : .body).foregroundStyle(look.secondary)
                     .lineLimit(4).minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
                 if let top = month.top {
@@ -65,7 +65,7 @@ private struct MonthView: View {
                             Text("\(top.name) \(top.count)")
                             Text(top.count)
                         }
-                        .font(.body15).foregroundStyle(look.text).lineLimit(1)
+                        .type(.body).foregroundStyle(look.text).lineLimit(1)
                     }
                     .removedWhenLocked()
                 }
@@ -80,29 +80,29 @@ private struct MonthView: View {
         (height - gap * CGFloat(month.weeks - 1)) / CGFloat(month.weeks)
     }
 
-    /// 요일은 첫 주에 붙이고, 남는 높이는 주 사이와 제목 아래에 나눔
+    /// 높은 위젯에서는 얼굴 대신 한 주의 높이를 60까지 키움
     private func large(_ space: CGSize) -> some View {
         let weeks = CGFloat(month.weeks)
-        let free = space.height - displayLine - weekdayLine - 8
+        let row = min(60, (space.height - displayLine - weekdayLine - 18) / weeks)
         // 작은 위젯이나 여섯 주인 달에도 얼굴이 붙지 않게
-        let side = min(34, (space.width - 8 * 6) / 7, (free - 16 - 8 * (weeks - 1)) / weeks)
-        let gap = min(15, (free - 16 - side * weeks) / (weeks - 1))
+        let side = min(34, (space.width - 8 * 6) / 7, row - 8)
+        let gap = row - side
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) {
                 title(.display).layoutPriority(1)
                 Spacer(minLength: 16)
                 // 첫 일기 안내도 편수 자리에
-                Text(month.count ?? month.note ?? "").font(month.note == nil ? .body15 : .caption13).foregroundStyle(look.secondary)
+                Text(month.count ?? month.note ?? "").type(month.note == nil ? .body : .caption).foregroundStyle(look.secondary)
                     .lineLimit(2).multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 8).frame(maxHeight: 24)
+            Spacer(minLength: 8).frame(maxHeight: 20)
             HStack(spacing: 0) {
                 ForEach(month.weekdays.indices, id: \.self) { index in
                     if index > 0 { Spacer(minLength: 0) }
-                    Text(month.weekdays[index]).font(.micro).foregroundStyle(look.secondary).lineLimit(1).fixedSize().frame(width: side)
+                    Text(month.weekdays[index]).type(.micro).foregroundStyle(look.secondary).lineLimit(1).fixedSize().frame(width: side)
                 }
             }
-            MonthGrid(month: month, look: look, side: side, gap: gap, spread: true, numbers: true, line: true).padding(.top, 8)
+            MonthGrid(month: month, look: look, side: side, gap: gap, spread: true, numbers: true, line: true).padding(.vertical, gap / 2)
         }
     }
 
@@ -118,20 +118,20 @@ private struct MonthView: View {
 
     private func smallHead(_ name: String, _ count: String?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(name).font(.headline17).foregroundStyle(look.text)
+            Text(name).type(.headline).foregroundStyle(look.text)
             Spacer(minLength: 8)
-            Text(count ?? "").font(.caption13).foregroundStyle(look.secondary)
+            Text(count ?? "").type(.caption).foregroundStyle(look.secondary)
         }
         .lineLimit(1)
     }
 
     /// 긴 달 이름은 줄인 이름으로(September → Sep)
-    private func title(_ font: Font) -> some View {
+    private func title(_ step: TypeStep) -> some View {
         ViewThatFits(in: .horizontal) {
             Text(month.title)
             Text(month.shortTitle)
         }
-        .font(font).foregroundStyle(look.text).lineLimit(1)
+        .type(step).foregroundStyle(look.text).lineLimit(1)
     }
 }
 
@@ -170,7 +170,7 @@ private struct MonthGrid: View {
                     DayFace(cell: shown, side: side, look: look, line: line)
                 }
                 if numbers, shown.state == .empty || shown.state == .today {
-                    Text(shown.label).font(.caption13).foregroundStyle(look.secondary)
+                    Text(shown.label).type(.caption).foregroundStyle(look.secondary)
                 }
             }
         } else {

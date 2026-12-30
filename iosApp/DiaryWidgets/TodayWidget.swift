@@ -35,14 +35,14 @@ private struct TodayView: View {
         case let .before(before):
             if small {
                 MarkColumn(icon: .pen, look: look) {
-                    Text(before.title).font(.headline17).lineSpacing(3).foregroundStyle(look.text)
+                    Text(before.title).type(.headline).foregroundStyle(look.text)
                 }
                 .diaryCard(look.background, speech: before.speech, opens: link)
             } else {
                 Spaced {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(before.date).font(.caption13).foregroundStyle(look.secondary)
-                        Text(before.question).font(.headline17).foregroundStyle(look.text)
+                        Text(before.date).type(.caption).foregroundStyle(look.secondary)
+                        Text(before.question).type(.headline).foregroundStyle(look.text)
                     }
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -61,8 +61,8 @@ private struct TodayView: View {
             } else {
                 Spaced {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(written.date).font(.caption13).foregroundStyle(look.secondary)
-                        Text(shown(written.sentence)).font(.headline17).minimumScaleFactor(0.8).foregroundStyle(look.text)
+                        Text(written.date).type(.caption).foregroundStyle(look.secondary)
+                        Text(shown(written.sentence)).type(.headline).minimumScaleFactor(0.8).foregroundStyle(look.text)
                     }
                     .lineLimit(1)
                 } below: {

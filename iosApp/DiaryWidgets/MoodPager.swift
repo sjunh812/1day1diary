@@ -38,7 +38,7 @@ struct MoreMoodsIntent: AppIntent {
 /// 기분 다섯 개씩 옆으로 넘기는 줄
 struct MoodPager: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// `Font.micro`와 같은 크기
+    /// `TypeStep.micro`와 같은 크기
     @ScaledMetric(relativeTo: .caption) private var nameSize: CGFloat = 12
     let snapshot: Snapshot
     let page: Int
@@ -67,7 +67,7 @@ struct MoodPager: View {
             .frame(maxHeight: .infinity, alignment: names ? .top : .center)
         }
         // 얼굴 36, 사이 6, 이름 한 줄
-        .frame(height: max(58, 36 + 6 + nameFont.lineHeight))
+        .frame(height: max(58, 36 + 6 + nameSize * 4 / 3))
     }
 
     private var nameFont: UIFont { .systemFont(ofSize: nameSize) }
@@ -105,7 +105,7 @@ struct MoodPager: View {
         VStack(spacing: 6) {
             picture().frame(width: face, height: face)
             if names {
-                Text(name).font(.micro).foregroundStyle(look.secondary).lineLimit(1).fixedSize()
+                Text(name).type(.micro).foregroundStyle(look.secondary).lineLimit(1).fixedSize()
             }
         }
         .frame(width: face)

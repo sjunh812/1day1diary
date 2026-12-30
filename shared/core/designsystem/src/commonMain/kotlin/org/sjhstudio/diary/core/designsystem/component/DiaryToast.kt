@@ -87,6 +87,12 @@ class DiaryToastState {
 }
 
 /**
+ * 토스트가 뜰 때 낭독기가 읽게 표시할 곳이 글과 버튼 묶음인지, 글인지
+ * 안드로이드는 묶음에 달아야 버튼까지 읽고, iOS는 글을 가진 곳에 달아야 읽음. 둘 다 달면 두 번 읽음
+ */
+internal expect val ANNOUNCES_GROUP: Boolean
+
+/**
  * 토스트(`docs/design.md` 토스트, TDS Toast, SEED Snackbar)
  * 폭 화면 - 40, 최대 400 · 높이 52 · 한 줄 full, 여러 줄 20 · bodyStrong.
  * 버튼이 있으면 5초, 없으면 3초 보이고(TDS Toast), 누르는 동안은 사라지지 않음
@@ -150,7 +156,8 @@ fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduce
                             waitForUpOrCancellation()
                             pressed = false
                         }
-                    }.semantics { liveRegion = LiveRegionMode.Polite }
+                    }
+                    .semantics { if (ANNOUNCES_GROUP) liveRegion = LiveRegionMode.Polite }
                     // 버튼은 토스트 높이를 다 써 누르는 곳이 48.
                     // 그래서 위아래 여백은 글에만 주고, 오른쪽은 버튼 안쪽 8만큼 줄임
                     // 앞 그림이 있으면 왼쪽 안쪽 14(TDS Toast 앞 그림 자리)
@@ -163,6 +170,7 @@ fun DiaryToastHost(state: DiaryToastState, modifier: Modifier = Modifier, reduce
                 shown.leading?.invoke()
                 PhraseText(
                     text = shown.message,
+                    semantics = { if (!ANNOUNCES_GROUP) liveRegion = LiveRegionMode.Polite },
                     style = DiaryTheme.typography.bodyStrong.copy(color = colors.onToast),
                     onTextLayout = {
                         multiline = it.lineCount > 1

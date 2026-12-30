@@ -4,24 +4,32 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.BundleEstimate
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.file_action
+import org.sjhstudio.diary.feature.backup.resources.file_create_no_space
 import org.sjhstudio.diary.feature.backup.resources.file_made
 import org.sjhstudio.diary.feature.backup.resources.file_place_action
 import org.sjhstudio.diary.feature.backup.resources.restore_count_entries
@@ -92,5 +100,25 @@ class FileBackupScreenUiTest {
     private companion object {
         /** 줄이 낱말 가운데서 끊기지 않게 넣는 글자 */
         const val WORD_JOINER = "\u2060"
+    }
+
+    /** 버튼이 스크롤 위에 겹쳐 있어, 보이게 올린 안내가 버튼 뒤에 남으면 안 됨 */
+    @Test
+    fun a_failed_file_is_told_on_a_low_screen() = runComposeUiTest {
+        var failed = ""
+        var action = ""
+        var state by mutableStateOf<FileBackupUi>(FileBackupUi.Idle)
+        setContent {
+            failed = stringResource(Res.string.file_create_no_space)
+            action = stringResource(Res.string.file_action)
+            CompositionLocalProvider(LocalDensity provides Density(2f)) {
+                DiaryTheme(darkTheme = false) { FileBackupScreen(BundleEstimate(entries = 3, photos = 0, bytes = 1), state, {}, {}, {}) }
+            }
+        }
+        state = FileBackupUi.WriteFailed(UnfinishedFile.NO_SPACE)
+        waitForIdle()
+        val notice = onNodeWithText(failed).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val button = onNodeWithText(action).getUnclippedBoundsInRoot()
+        assertTrue(notice.bottom <= button.top, "안내 ${notice.bottom}, 버튼 ${button.top}")
     }
 }

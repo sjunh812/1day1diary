@@ -120,7 +120,6 @@ import org.sjhstudio.diary.feature.export.resources.export_cancel
 import org.sjhstudio.diary.feature.export.resources.export_caption
 import org.sjhstudio.diary.feature.export.resources.export_count
 import org.sjhstudio.diary.feature.export.resources.export_cover
-import org.sjhstudio.diary.feature.export.resources.export_cover_photo_failed
 import org.sjhstudio.diary.feature.export.resources.export_cover_value
 import org.sjhstudio.diary.feature.export.resources.export_custom
 import org.sjhstudio.diary.feature.export.resources.export_decorate
@@ -214,7 +213,7 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
     val photoPicker =
         rememberFilePickerLauncher(FileKitType.Image, onError = {
             systemDialog.closed()
-            viewModel.photoPickFailed()
+            viewModel.photoFailed()
         }) { file: PlatformFile? ->
             systemDialog.closed()
             file?.let { viewModel.editCover(CoverEdit.Photo(it.picked())) }
@@ -240,8 +239,6 @@ fun ExportRoute(onBack: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Mod
                 ExportEvent.ShareFailed -> launch { toast.show(getString(Res.string.export_share_failed)) }
 
                 ExportEvent.OpenPlus -> openPlus()
-
-                ExportEvent.PhotoFailed -> launch { toast.show(getString(Res.string.export_cover_photo_failed)) }
             }
         }
     }
@@ -471,8 +468,7 @@ fun ExportScreen(
     }
     if (coverDraft != null && decorated) {
         ExportCoverSheet(
-            cover = coverDraft.cover,
-            readingPhoto = coverDraft.readingPhoto,
+            draft = coverDraft,
             period = period,
             accent = accent,
             onTitle = cover.onTitle,

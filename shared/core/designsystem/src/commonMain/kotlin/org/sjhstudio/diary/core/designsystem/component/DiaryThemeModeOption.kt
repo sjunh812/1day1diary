@@ -105,7 +105,7 @@ private fun RadioMark(selected: Boolean) {
             DiaryIcon(DiaryIcons.CheckSelected, contentDescription = null, tint = colors.onAccent, size = DiaryIconSize.i16)
         }
     } else {
-        Box(modifier.background(colors.surface, DiaryShapes.full).border(RING_WIDTH, colors.placeholder, DiaryShapes.full))
+        Box(modifier.background(colors.surface, DiaryShapes.full).border(MARK_LINE, colors.placeholder, DiaryShapes.full))
     }
 }
 
@@ -190,3 +190,4 @@ private val PICTURE_HEIGHT = 192.dp
 private val PICTURE_RADIUS = 16.dp
 private val RING_GAP = 3.dp
 private val RING_WIDTH = 2.dp
+private val MARK_LINE = 1.5.dp

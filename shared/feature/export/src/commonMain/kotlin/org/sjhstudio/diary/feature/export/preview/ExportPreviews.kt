@@ -12,6 +12,7 @@ import org.sjhstudio.diary.core.export.ExportPlace
 import org.sjhstudio.diary.core.export.ExportProgress
 import org.sjhstudio.diary.core.export.ExportRange
 import org.sjhstudio.diary.feature.export.CoverArt
+import org.sjhstudio.diary.feature.export.CoverDraft
 import org.sjhstudio.diary.feature.export.ExportChoice
 import org.sjhstudio.diary.feature.export.ExportCover
 import org.sjhstudio.diary.feature.export.ExportCoverActions
@@ -68,10 +69,9 @@ private fun Decorated(dark: Boolean, fontLeftOut: Boolean = false) = DiaryTheme(
 }
 
 @Composable
-private fun CoverSheet(dark: Boolean) = DiaryTheme(darkTheme = dark) {
+private fun CoverSheet(dark: Boolean, photoFailed: Boolean = false) = DiaryTheme(darkTheme = dark) {
     ExportCoverSheet(
-        cover = ExportCover("바다 보러 간 겨울", CoverArt.Scene(DiaryCoverScene.HILLS)),
-        readingPhoto = false,
+        draft = CoverDraft(ExportCover("바다 보러 간 겨울", CoverArt.Scene(DiaryCoverScene.HILLS)), photoFailed = photoFailed),
         period = "2026년 11월",
         accent = DiaryTheme.brand.light.accent,
         onTitle = {},
@@ -161,6 +161,10 @@ private fun ExportCoverSheetLight() = CoverSheet(false)
 @Preview(locale = "ko")
 @Composable
 private fun ExportCoverSheetDark() = CoverSheet(true)
+
+@Preview(locale = "ko")
+@Composable
+private fun ExportCoverSheetPhotoFailed() = CoverSheet(false, photoFailed = true)
 
 @Preview(locale = "ko")
 @Composable

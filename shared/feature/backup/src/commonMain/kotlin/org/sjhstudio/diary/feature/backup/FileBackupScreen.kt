@@ -43,6 +43,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryResultHeader
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.component.ProvideTopBarBack
+import org.sjhstudio.diary.core.designsystem.component.revealWhenShown
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -201,7 +202,9 @@ private fun ColumnScope.Start(estimate: BundleEstimate?, state: FileBackupUi, to
                     )
                 )
             )
-            if (state is FileBackupUi.WriteFailed) DiaryNotice(stringResource(state.file.message()), failure = true)
+            if (state is FileBackupUi.WriteFailed) {
+                DiaryNotice(stringResource(state.file.message()), Modifier.revealWhenShown(), failure = true)
+            }
         }
     }
 }

@@ -1,5 +1,8 @@
 package org.sjhstudio.diary.feature.export
 
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -99,3 +102,15 @@ internal object FakeText : ExportText {
 }
 
 internal val PDF = ExportProgress.Done("/share/a.pdf", "a.pdf", ExportFormat.PDF, 2)
+
+internal object FakeImage : ImageBitmap {
+    override val width = 1
+    override val height = 1
+    override val colorSpace = ColorSpaces.Srgb
+    override val hasAlpha = false
+    override val config = ImageBitmapConfig.Argb8888
+
+    override fun prepareToDraw() = Unit
+
+    override fun readPixels(buffer: IntArray, startX: Int, startY: Int, width: Int, height: Int, bufferOffset: Int, stride: Int) = Unit
+}

@@ -16,6 +16,7 @@ internal object WidgetMetrics {
     val RecentFace = 22.dp
     val LineFace = 24.dp
     val Mark = 56.dp
+    val SmallMark = 48.dp
     val BodyLine = 22.dp
 }
 
@@ -33,10 +34,18 @@ internal fun headGap(height: Dp, content: Dp): Dp? =
 
 private val LEAST_HEAD_GAP = 6.dp
 
-/** 동그라미 그림과 그 아래 글의 사이. 낮은 칸에서는 10까지 좁히고, 그래도 다 들어가지 않으면 null */
-internal fun markGap(gap: Dp, height: Dp, text: Dp): Dp? = minOf(gap, height - text - WidgetMetrics.Mark).takeIf { it >= LEAST_MARK_GAP }
+internal class MarkFit(val size: Dp, val gap: Dp)
+
+/** 글 위 동그라미의 크기와 사이. 낮은 칸에서는 사이를 10까지 좁힌 다음 동그라미를 줄이고, 그래도 다 들어가지 않으면 null */
+internal fun markFit(gap: Dp, height: Dp, text: Dp): MarkFit? =
+    listOf(WidgetMetrics.Mark, WidgetMetrics.SmallMark).firstNotNullOfOrNull { size ->
+        MarkFit(size, minOf(gap, height - text - size)).takeIf { it.gap >= LEAST_MARK_GAP }
+    }
 
 private val LEAST_MARK_GAP = 10.dp
+
+/** 글 위에 동그라미를 두는 데 적어도 드는 높이 */
+internal val LEAST_MARK = WidgetMetrics.SmallMark + LEAST_MARK_GAP
 
 private const val HEAD_GAP_GROWTH = 0.35f
 

@@ -117,14 +117,30 @@ class WidgetFitTest {
                 save(File(sheets, "$name-$shade-moods.png"), moods.flatMap { cards(it.dressed(), listOf(WidgetKind.TODAY), night) })
             }
         }
+    }
+
+    /** 쓴 날, 기분 없음, 앱 잠금, 기록 없음 등 상태마다 한 장. `cache/widget-cases`의 그림은 눈으로 봄 */
+    @Test
+    fun every_case_is_drawn() = withDiary { db ->
+        val sheets = File(context.cacheDir, "widget-cases").also {
+            it.deleteRecursively()
+            it.mkdirs()
+        }
+        val open = repository(db)
         val locked = repository(db, locked = true)
+        val sample = checkNotNull(open.sample())
+        (sample.days.first().memory as? WidgetMemory.Entry)?.text?.let { stories += it }
         val cases =
-            listOf(LONG_STREAK, AFTER_LONG_STREAK, FEW_ENTRIES, NO_MOOD, NOTHING, EMPTY_MEMORY).map { open.at(it) } + months(open) +
-                listOf(LONG_STREAK, AFTER_LONG_STREAK).map { locked.at(it) }
+            listOf(sample) +
+                listOf(LONG_STREAK, AFTER_LONG_STREAK, FEW_ENTRIES, NO_MOOD, NOTHING, MOOD_MEMORY, EMPTY_MEMORY).map { open.at(it) } +
+                months(open) + listOf(LONG_STREAK, AFTER_LONG_STREAK).map { locked.at(it) }
         for (night in listOf(false, true)) {
+            val shade = if (night) "dark" else "light"
             cases.forEachIndexed { index, content ->
-                save(File(sheets, "case$index-${if (night) "dark" else "light"}.png"), cards(content, WidgetKind.entries, night))
+                val photo = if (content === sample) samplePhoto() else null
+                save(File(sheets, "case$index-$shade.png"), cards(content, WidgetKind.entries, night, photo))
             }
+            save(File(sheets, "moods-$shade.png"), MOOD_DAYS.flatMap { cards(open.at(it), listOf(WidgetKind.TODAY), night) })
         }
     }
 
@@ -241,7 +257,14 @@ class WidgetFitTest {
         val height = (size.height.value * density).roundToInt()
         root.measure(exactly(width), exactly(height))
         root.layout(0, 0, width, height)
+        root.settle()
         return root
+    }
+
+    /** 기분을 넘기는 움직임의 첫 장면은 얼굴이 칸 밖에 있음 */
+    private fun View.settle() {
+        clearAnimation()
+        if (this is ViewGroup) children.forEach { it.settle() }
     }
 
     /** 걸린 위젯을 눈으로 가리게 그림으로 남김 */

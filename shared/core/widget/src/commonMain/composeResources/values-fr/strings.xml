@@ -22,9 +22,9 @@
     <string name="widget_today_bored">Une journée ennuyeuse</string>
     <string name="widget_today_unwritten">Pas encore écrit aujourd’hui</string>
     <string name="widget_streak_title">Série en cours</string>
-    <string name="widget_streak_guide">Écrivez 3 jours de suite pour voir votre série ici</string>
+    <string name="widget_streak_guide">Écrivez 3 jours de suite pour voir votre série\u00A0ici</string>
     <string name="widget_streak_month">Entrées ce mois-ci</string>
-    <string name="widget_month_empty">Écrivez la première entrée du mois</string>
+    <string name="widget_month_empty">Écrivez la première entrée du\u00A0mois</string>
     <string name="widget_memory_title">Ce jour-là</string>
     <string name="widget_memory_hidden">Une entrée existe</string>
     <string name="widget_memory_none">Vos entrées du même jour des années passées s’affichent ici</string>
@@ -38,8 +38,8 @@
         <item quantity="other">Jour %1$s</item>
     </plurals>
     <plurals name="widget_streak_next">
-        <item quantity="one">En écrivant auj. : jour %1$s</item>
-        <item quantity="other">En écrivant auj. : jour %1$s</item>
+        <item quantity="one">En écrivant auj. : jour\u00A0%1$s</item>
+        <item quantity="other">En écrivant auj. : jour\u00A0%1$s</item>
     </plurals>
     <plurals name="widget_memory_years">
         <item quantity="one">Il y a %1$s\u00A0an aujourd’hui</item>

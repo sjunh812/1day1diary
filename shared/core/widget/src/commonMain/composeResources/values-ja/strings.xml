@@ -22,12 +22,12 @@
     <string name="widget_today_bored">退屈な一日でした</string>
     <string name="widget_today_unwritten">今日はまだ書いていません</string>
     <string name="widget_streak_title">連続記録</string>
-    <string name="widget_streak_guide">3日続けて書くと、何日目かをここに表示します</string>
+    <string name="widget_streak_guide">3日続けて書くと、何日目かをここに表\u2060示\u2060し\u2060ま\u2060す</string>
     <string name="widget_streak_month">今月の日記</string>
-    <string name="widget_month_empty">今月最初の日記を書いてみましょう</string>
+    <string name="widget_month_empty">今月最初の日記を書いてみ\u2060ま\u2060し\u2060ょ\u2060う</string>
     <string name="widget_memory_title">あの日の日記</string>
     <string name="widget_memory_hidden">日記があります</string>
-    <string name="widget_memory_none">過去の同じ日に書いた日記がここに表示されます</string>
+    <string name="widget_memory_none">過去の同じ日に書いた日記がここに表\u2060示\u2060さ\u2060れ\u2060ま\u2060す</string>
     <string name="widget_sample_text">初めて一人で山に登った。頂上で食べたおにぎりが最高だった。次は冬に来よう。</string>
     <plurals name="widget_entries">
         <item quantity="other">%1$s件</item>

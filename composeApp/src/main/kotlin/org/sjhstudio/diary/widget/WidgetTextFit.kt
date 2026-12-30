@@ -50,11 +50,12 @@ private fun words(text: String): List<String> = text.split(' ').filter { word ->
 
 private fun Char.isIdeographic(): Boolean = this in '\u3040'..'\u30FF' || this in '\u4E00'..'\u9FFF'
 
-/** 두 줄에 들어가는 가장 큰 단계. 없으면 [room]에 다 들어가는 단계 */
+/** 두 줄에 들어가는 가장 큰 단계. 없으면 그림을 두고 세 줄에, 그래도 없으면 [room]에 다 들어가는 단계 */
 internal fun questionType(context: Context, text: String, room: DpSize): WidgetType {
     val types = arrayOf(WidgetType.TITLE2, WidgetType.HEADLINE, WidgetType.SUBHEAD)
-    return types.firstOrNull { lineCount(context, text, it, room.width) <= 2 && textHeight(context, text, it, room.width) <= room.height }
-        ?: fittingType(context, text, room, *types)
+    fun fitting(lines: Int, height: Dp): WidgetType? =
+        types.firstOrNull { lineCount(context, text, it, room.width) <= lines && textHeight(context, text, it, room.width) <= height }
+    return fitting(lines = 2, room.height) ?: fitting(lines = 3, room.height - LEAST_MARK) ?: fittingType(context, text, room, *types)
 }
 
 /** 한 줄에 들어가는 제목 단계. 두 줄로도 넘치는 좁은 칸은 한 단계 더 줄임 */
@@ -72,8 +73,9 @@ internal fun shownCaption(context: Context, text: String, short: String, width: 
     val type = fittingType(context, fitting, width, WidgetType.CAPTION, WidgetType.MICRO)
     val shrink = shrink(context, fitting, type, width)
     if (shrink >= SLIGHT_SHRINK) return ShownCaption(fitting, type, lines = 1, shrink)
-    // 날짜는 줄바꿈 없는 공백으로 묶여 있어 그대로 두면 숫자 가운데서 끊김
-    return ShownCaption(fitting.replace(NO_BREAK_SPACE, ' '), type, lines = 2, shrink = 1f)
+    // 통째로 묶인 날짜는 풀지 않으면 숫자 가운데서 끊김
+    val bound = words(fitting).any { textWidth(context, it, type) > width }
+    return ShownCaption(if (bound) fitting.replace(NO_BREAK_SPACE, ' ') else fitting, type, lines = 2, shrink = 1f)
 }
 
 /** 카드 제목과 그 아래 [Caption]의 높이 */

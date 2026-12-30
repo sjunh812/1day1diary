@@ -59,9 +59,9 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
                 val type = questionType(context, today.title, inner)
                 val text = textHeight(context, today.title, type, inner.width)
                 // 낮은 칸에서는 글만
-                markGap(PEN_GAP, inner.height, text)?.let {
-                    Mark(R.drawable.widget_pen, frame.colors)
-                    Gap(it)
+                markFit(PEN_GAP, inner.height, text)?.let {
+                    Mark(R.drawable.widget_pen, frame.colors, it.size)
+                    Gap(it.gap)
                 }
                 // 가장 좁은 칸의 긴 언어는 칸 높이에 맞춰 줄임
                 val shrink = (inner.height / text).coerceAtMost(1f)

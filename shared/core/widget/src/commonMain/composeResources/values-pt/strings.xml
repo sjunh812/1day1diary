@@ -22,12 +22,12 @@
     <string name="widget_today_bored">Foi um dia entediante</string>
     <string name="widget_today_unwritten">Você ainda não escreveu hoje</string>
     <string name="widget_streak_title">Sequência atual</string>
-    <string name="widget_streak_guide">Escreva 3 dias seguidos para ver sua sequência aqui</string>
+    <string name="widget_streak_guide">Escreva 3 dias seguidos para ver\u00A0sua sequência\u00A0aqui</string>
     <string name="widget_streak_month">Entradas deste mês</string>
-    <string name="widget_month_empty">Escreva a primeira entrada do mês</string>
+    <string name="widget_month_empty">Escreva a primeira entrada do\u00A0mês</string>
     <string name="widget_memory_title">Neste dia</string>
     <string name="widget_memory_hidden">Há uma entrada</string>
-    <string name="widget_memory_none">O que você escreveu neste dia em anos anteriores aparece aqui</string>
+    <string name="widget_memory_none">O que você escreveu neste dia em anos anteriores aparece\u00A0aqui</string>
     <string name="widget_sample_text">Primeira trilha sem companhia. O sanduíche no topo foi o melhor de todos. Volto no inverno.</string>
     <plurals name="widget_entries">
         <item quantity="one">%1$s entrada</item>
@@ -38,12 +38,12 @@
         <item quantity="other">Dia %1$s</item>
     </plurals>
     <plurals name="widget_streak_next">
-        <item quantity="one">Escrevendo hoje: dia %1$s</item>
-        <item quantity="other">Escrevendo hoje: dia %1$s</item>
+        <item quantity="one">Escrevendo hoje: dia\u00A0%1$s</item>
+        <item quantity="other">Escrevendo hoje: dia\u00A0%1$s</item>
     </plurals>
     <plurals name="widget_memory_years">
-        <item quantity="one">Há %1$s\u00A0ano, neste dia</item>
-        <item quantity="other">Há %1$s\u00A0anos, neste dia</item>
+        <item quantity="one">Há %1$s\u00A0ano, neste\u00A0dia</item>
+        <item quantity="other">Há %1$s\u00A0anos, neste\u00A0dia</item>
     </plurals>
     <string name="widget_cells">%1$d×%2$d</string>
     <plurals name="widget_cells_speech">

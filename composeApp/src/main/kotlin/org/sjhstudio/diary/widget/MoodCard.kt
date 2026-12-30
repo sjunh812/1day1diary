@@ -45,9 +45,9 @@ internal fun MoodCard(
             val margin = verticalPadding(size.height)
             val inner = DpSize(size.width - WidgetMetrics.Padding * 2, size.height - margin * 2)
             CardColumn(top = margin, bottom = margin) {
-                markGap(MARK_GAP, inner.height, textsHeight(context, title, caption, shortCaption, inner.width))?.let {
-                    Mark(icon, frame.colors)
-                    Gap(it)
+                markFit(MARK_GAP, inner.height, textsHeight(context, title, caption, shortCaption, inner.width))?.let {
+                    Mark(icon, frame.colors, it.size)
+                    Gap(it.gap)
                 }
                 Texts(title, caption, shortCaption, inner.width, inner.height, frame.colors.text, frame.colors.secondary)
             }

@@ -64,8 +64,8 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
                     Mark(R.drawable.widget_pen, frame.colors, it.size)
                     Gap(it.gap)
                 }
-                // 가장 좁은 칸의 긴 언어는 칸 높이에 맞춰 줄임
-                val shrink = (inner.height / text).coerceAtMost(1f)
+                // 가장 좁은 칸의 긴 언어는 칸 높이와 가장 긴 낱말에 맞춰 줄임
+                val shrink = minOf(inner.height / text, longWordShrink(context, today.title, type, inner.width))
                 Phrase(today.title, type, frame.colors.text, ASK_LINES, shrink = shrink)
             }
         }

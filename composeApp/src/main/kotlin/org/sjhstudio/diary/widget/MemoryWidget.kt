@@ -79,9 +79,7 @@ class MemoryWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MEMORY, start) {
             // 위젯을 고르는 화면은 칸이 견본보다 길 수 있어 잘라서라도 꽉 채움
             Picture(picture, GlanceModifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Column(GlanceModifier.fillMaxWidth().padding(WidgetMetrics.Padding)) {
-                Title(memory.title, inner, OnPhoto)
-                Gap(TITLE_GAP)
-                Caption(memory.date, inner, OnPhoto, memory.shortDate)
+                Texts(memory.title, memory.date, memory.shortDate, inner, size.height - WidgetMetrics.Padding * 2, OnPhoto)
             }
         }
     }
@@ -103,7 +101,7 @@ class MemoryWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MEMORY, start) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val inner = size.width - area.width - WidgetMetrics.Padding * 2
-                    Head(frame, memory, inner)
+                    Head(frame, memory, size, inner)
                     Body(frame, memory, size, inner)
                 }
             }
@@ -117,7 +115,7 @@ class MemoryWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MEMORY, start) {
                 val face = memory.mood?.takeUnless { small }?.let { frame.face(it, FACE) }
                 val inner = size.width - WidgetMetrics.Padding * 2 - if (face == null) 0.dp else FACE
                 Row(GlanceModifier.fillMaxWidth()) {
-                    Column(GlanceModifier.defaultWeight()) { Head(frame, memory, inner) }
+                    Column(GlanceModifier.defaultWeight()) { Head(frame, memory, size, inner) }
                     if (face != null) Picture(face, GlanceModifier.size(FACE))
                 }
                 Body(frame, memory, size, inner)
@@ -125,11 +123,15 @@ class MemoryWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MEMORY, start) {
         }
 
     @Composable
-    private fun Head(frame: WidgetFrame, memory: WidgetMemory.Entry, width: Dp) {
-        Title(memory.title, width, frame.colors.text)
-        Gap(TITLE_GAP)
-        Caption(memory.date, width, frame.colors.secondary, memory.shortDate)
-    }
+    private fun Head(frame: WidgetFrame, memory: WidgetMemory.Entry, size: DpSize, width: Dp) = Texts(
+        memory.title,
+        memory.date,
+        memory.shortDate,
+        width,
+        size.height - WidgetMetrics.Padding * 2,
+        frame.colors.text,
+        frame.colors.secondary
+    )
 
     @Composable
     private fun Body(frame: WidgetFrame, memory: WidgetMemory.Entry, size: DpSize, width: Dp) {

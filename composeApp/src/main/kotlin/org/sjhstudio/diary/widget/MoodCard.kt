@@ -20,7 +20,6 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
-import androidx.glance.unit.ColorProvider
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.widget.WidgetPortrait
 
@@ -87,24 +86,6 @@ internal fun MoodCard(
             }
         }
     }
-}
-
-/** 제목과 그 아래 날짜. 높이가 모자라면 날짜를 뺌 */
-@Composable
-private fun Texts(
-    title: String,
-    caption: String,
-    shortCaption: String,
-    width: Dp,
-    height: Dp,
-    color: ColorProvider,
-    captionColor: ColorProvider = color
-) {
-    val context = LocalContext.current
-    Title(title, width, color, height)
-    if (textsHeight(context, title, caption, shortCaption, width) > height) return
-    Gap(TITLE_GAP)
-    Caption(caption, width, captionColor, shortCaption)
 }
 
 /** [width]에 맞춘 제목과 [caption] 가운데 긴 쪽 */

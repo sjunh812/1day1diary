@@ -2,11 +2,12 @@ package org.sjhstudio.diary.widget
 
 import android.content.Context
 import android.content.ContextWrapper
-import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.Build
 import android.text.TextPaint
 import android.util.TypedValue
+import android.view.ContextThemeWrapper
+import android.widget.TextView
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -38,6 +39,7 @@ private val BIG_TEXT_STEP = 30.dp
 /** 키운 글자가 잘리지 않게 [size] 칸에 맞는 글자 배율을 함께 넘김 */
 internal class WidgetContext(base: Context, size: DpSize) : ContextWrapper(base) {
     val fontScale: Float = base.resources.configuration.fontScale.coerceAtMost(largest(size))
+    val homePaint: TextPaint = base.homePaint()
 
     private fun largest(size: DpSize): Float {
         val spare = minOf(size.width - BIG_TEXT_FROM.width, size.height - BIG_TEXT_FROM.height) / BIG_TEXT_STEP
@@ -46,6 +48,13 @@ internal class WidgetContext(base: Context, size: DpSize) : ContextWrapper(base)
 }
 
 internal fun Context.widgetFontScale(): Float = (this as? WidgetContext)?.fontScale ?: 1f
+
+/** 홈 화면이 글을 그릴 때와 글꼴도 재는 방식도 같게. 앱의 기본값으로 재면 삼성 휴대폰에서 글이 넘침 */
+internal fun Context.widgetPaint(style: Int): TextPaint = TextPaint((this as? WidgetContext)?.homePaint ?: homePaint()).apply {
+    typeface = Typeface.create(typeface, style)
+}
+
+private fun Context.homePaint(): TextPaint = TextView(ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault)).paint
 
 /** 안드로이드 14부터 큰 글자는 덜 커져 시스템이 거꾸로 셈함. 비례하지 않아 [shrink]는 셈하기 전에 곱함 */
 internal fun WidgetType.sp(context: Context, shrink: Float = 1f): TextUnit {
@@ -64,8 +73,6 @@ internal val Context.density: Float get() = resources.displayMetrics.density
 
 private fun WidgetType.pixels(context: Context): Float = size * context.widgetFontScale() * context.density
 
-/** 홈 화면이 그리는 픽셀 크기로 재야 폭이 맞음. 글자마다 폭을 픽셀에 맞춰, [shrink]로 줄인 폭도 비례하지 않음 */
-internal fun WidgetType.paint(context: Context, shrink: Float = 1f) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-    textSize = pixels(context) * shrink
-    typeface = if (weight == FontWeight.Bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-}
+/** 홈 화면이 그리는 픽셀 크기로 재야 폭이 맞음. 폭은 글자 크기에 꼭 비례하지 않아 [shrink]마다 다시 잼 */
+internal fun WidgetType.paint(context: Context, shrink: Float = 1f): TextPaint =
+    context.widgetPaint(if (weight == FontWeight.Bold) Typeface.BOLD else Typeface.NORMAL).also { it.textSize = pixels(context) * shrink }

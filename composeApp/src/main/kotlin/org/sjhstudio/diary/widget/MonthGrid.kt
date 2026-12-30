@@ -85,9 +85,8 @@ private class GridPainter(
             strokeJoin = Paint.Join.ROUND
         }
     private val number =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        context.widgetPaint(Typeface.NORMAL).apply {
             textAlign = Paint.Align.CENTER
-            typeface = Typeface.DEFAULT
             textSize = WidgetType.CAPTION.size * context.widgetFontScale() * pixels
         }
 

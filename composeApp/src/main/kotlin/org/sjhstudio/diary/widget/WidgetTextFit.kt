@@ -3,7 +3,6 @@ package org.sjhstudio.diary.widget
 import android.content.Context
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 
 /** 이보다 작으면 읽기 어려움 */
 private const val MIN_SHRINK = 0.7f
@@ -22,13 +21,22 @@ internal fun fittingType(context: Context, text: String, width: Dp, vararg types
 
 /** 가장 작은 단계로도 [width]보다 길 때 줄이는 배율 */
 internal fun shrink(context: Context, text: String, type: WidgetType, width: Dp): Float {
+    val room = width.roomPixels(context)
     var shrink = 1f
     while (shrink > LEAST_SHRINK) {
-        val shown = textWidth(context, text, type, shrink)
-        if (shown <= width) break
-        shrink *= width / shown
+        val shown = textPixels(context, text, type, shrink)
+        if (shown <= room) break
+        shrink *= room.toFloat() / shown
     }
     return shrink.coerceAtLeast(LEAST_SHRINK)
+}
+
+/** [room]에 다 들어가는 가장 큰 단계와 배율 */
+internal fun fitRoom(context: Context, text: String, room: DpSize, vararg types: WidgetType): Pair<WidgetType, Float> {
+    val type = fittingType(context, text, room, *types)
+    var shrink = longWordShrink(context, text, type, room.width)
+    while (shrink > LEAST_SHRINK && textHeight(context, text, type, room.width, shrink = shrink) > room.height) shrink -= SHRINK_STEP
+    return type to shrink
 }
 
 /** [lines]줄에 다 들어가는 가장 큰 단계와 배율. [MIN_SHRINK]까지 줄여도 넘치면 말줄임표가 붙음 */
@@ -77,15 +85,6 @@ internal fun shownCaption(context: Context, text: String, short: String, width: 
     val bound = words(fitting).any { textWidth(context, it, type) > width }
     return ShownCaption(if (bound) fitting.replace(NO_BREAK_SPACE, ' ') else fitting, type, lines = 2, shrink = 1f)
 }
-
-/** 카드 제목과 그 아래 [Caption]의 높이 */
-internal fun textsHeight(context: Context, title: String, caption: String, shortCaption: String, width: Dp): Dp {
-    val shown = shownCaption(context, caption, shortCaption, width)
-    return textHeight(context, title, titleType(context, title, width), width, maxLines = 2) + TITLE_GAP +
-        textHeight(context, shown.text, shown.type, width, shown.lines)
-}
-
-internal val TITLE_GAP = 2.dp
 
 private const val NO_BREAK_SPACE = '\u00A0'
 

@@ -12,7 +12,7 @@
 | `time` | LocalTime | 시와 분. 목록·상세 표시용 |
 | `bodyHtml` | String | 제한된 HTML(`contracts/rich-text-html.md`). 빈 글은 `""` |
 | `plainText` | String | `bodyHtml`에서 태그를 뺀 글. 검색·미리보기·공유용. 저장 때마다 다시 만든다 |
-| `mood` | Mood? | 9종 또는 null |
+| `mood` | Mood? | 15종 또는 null |
 | `weather` | Weather? | 7종 또는 null |
 | `placeName` | String? | 앞뒤 공백을 뺀 30자 안팎. 빈 문자열은 null |
 | `isFavorite` | Boolean | |

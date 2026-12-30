@@ -11,14 +11,13 @@
 | `BackupOptionsKey` | backup | 백업 설정. 구글 계정, 사진은 Wi-Fi에서만, 파일로 백업하기, 연결 끊기 |
 | `RestoreListKey` | backup | 드라이브 백업 목록(기기별), "이전 버전 백업" 칸, 묶음 파일 불러오기 |
 | `RestorePreviewKey(source, ref)` | backup | 미리보기 숫자, 합치기(기본)·바꾸기(다른 선택지), 확인 |
-| `RestoreProgressKey(jobId)` | backup | 받기, 확인, 합치기, 사진 n/N. 앱을 닫아도 다음 실행에서 이어 감 |
-| `RestoreResultKey(jobId)` | backup | 결과 숫자, 찾을 수 없는 사진, 잠금 다시 정하기 안내 |
+| `RestoreProgressKey(jobId)` | backup | 받기, 확인, 합치기, 사진 n/N. 끝나면 결과 숫자, 찾을 수 없는 사진, 잠금 다시 정하기 안내. 앱을 닫아도 다음 실행에서 이어 감 |
 | `FileBackupKey` | backup | 파일로 백업하기. [파일 만들기](크기, 저장 위치 고르기. iOS는 다 만든 뒤 고름), 새 휴대폰으로 옮기는 방법. 파일에서 복원하기는 `BackupSettingsKey`의 복원 묶음에 있다 |
 
 - 백업과 복원은 다른 화면, 다른 색, 다른 말이다(FR-027). 설정 > 백업에서 복원은 목록 줄 하나("백업에서 복원하기")로만 들어가고, 지금 백업 버튼과
   나란히 두지 않는다.
 - 백업 화면에는 자주 보는 것(상태, 지금 백업, 자동 백업)만 두고 가끔 바꾸는 것은 "백업 설정"에 모은다(사용자 결정 2026-11-01, 화면이 복잡해 보인다는 의견).
-- 홈의 백업 상태 줄과 권하기 카드는 스펙 002 홈이 `BackupStatusRepository`의 흐름을 받아 그린다. 카드 컴포넌트는 `feature/backup`이 내보낸다.
+- 홈의 백업 상태 줄과 권하기 카드는 스펙 002 홈이 `BackupRepository`의 백업 상태를 받아 그린다. 카드 컴포넌트는 `feature/backup`이 내보낸다.
 
 ## 백업이 도는 때
 
@@ -104,7 +103,7 @@
 | `backup_nudge` | `action`(`shown`·`accept`·`dismiss`) |
 | `backup_export` | `result`(`ok`·`cancel`·`failed`), `photos`(구간) |
 
-보내는 때(2.8.2부터, `BackupTelemetry`·`FileBackupWriter`):
+보내는 때(2.8.1 다음 버전부터, `BackupTelemetry`·`FileBackupWriter`):
 
 - `backup_run`은 올리기를 시도한 백업이 끝날 때마다 보낸다. 올릴 것이 없거나 일기가 없거나 다른 백업·복원과 겹쳐 시작하지 않은 것은 보내지 않는다. 시스템이 도중에 멈춘 것도 보내지 않는다. 실패한 뒤 시스템이 다시 돌린 백업은 따로 센다. 연결한 뒤의 첫 백업은 `manual`이다. `photos_uploaded`는 성공할 때만, `failure`는 실패할 때만 있다.
 - 사진이 남으면 `partial_photos`다. Wi-Fi를 기다리는 사진도 들어 있어 실패가 아니다.

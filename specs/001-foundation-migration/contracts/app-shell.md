@@ -36,12 +36,13 @@
 | `WriteKey(entryId: String?)` | 002 | 없음(쓰기 버튼은 002에서 잇는다) |
 | `SettingsKey` | settings | 설정 틀 |
 | `FontSettingsKey`, `TextSizeSettingsKey`, `ThemeSettingsKey`, `MoodThemeSettingsKey`, `ClayLookSettingsKey` | settings | 있음 |
-| `LockSettingsKey`, `PinSetupKey(mode)` | lock | 있음 |
+| `LockSettingsKey` | lock | 있음 |
+| `WidgetSettingsKey` | settings | 위젯 소개와 추가하는 방법(스펙 024) |
 | `ReminderSettingsKey` | settings | 켜기·시각. 알림 허용이 없으면 "알림이 꺼져 있어요"와 [허용하기](허용 묻기는 004). 기기 설정에서 하나만 껐으면 "쓰기 알림이 꺼져 있어요"나 "연속 기록 알림이 꺼져 있어요" |
 | `ConvenienceSettingsKey` | settings | 편의 기능(스펙 012). 날씨·장소 자동 입력 스위치와 권한 안내 |
 | `WriteConvenienceKey` | 쓰기 위 전체 화면 | 쓰기 팁 [켜기]로 여는 같은 편의 기능. 뒤로 가면 쓰던 글 |
 | `MigrationReportKey` | migration | 일부만 옮겨진 기기에서만 설정에 보인다. 결과, 원본 파일 내보내기, 문의하기 |
-| `LicensesKey` | settings | 오픈소스 라이선스. 글꼴 10종과 앱에 들어간 라이브러리 |
+| `LicensesKey` | settings | 오픈소스 라이선스. 언어별 글꼴 전체와 앱에 들어간 라이브러리 |
 | `FontLicenseKey(fontId)` | settings | 글꼴 하나의 라이선스 전문 |
 | `LibraryLicenseKey(libraryId)` | settings | 라이브러리 하나의 라이선스 전문 |
 
@@ -74,7 +75,7 @@ Crashlytics 사용자 정의 키에는 `migration_step`, `screen`, `recent_scree
 - 이전이 끝나고 저장된 설정과 앱 언어를 모두 읽으면 사용자 속성 12개를 보낸다. 그 뒤에는 바뀐 값만 보낸다. 설정을 읽지 못했을 때 화면에 쓰는 기본값은 제외한다.
 - 목록 보기 변경은 설정 화면에서 다른 보기를 선택하고 저장에 성공했을 때만 센다. 첫 실행, 같은 보기 다시 선택, 복원, 저장 실패는 제외한다.
 - 팁과 홈 카드는 화면 안에 일부라도 들어오면 앱을 실행한 뒤 종류별로 한 번만 `shown`을 보낸다. 화면을 다시 그리거나 탭을 오가도 더 세지 않는다.
-- 버튼을 누를 때마다 반응을 기록한다. 자동으로 사라지면 `dismiss`를 보내지 않는다. 버튼을 누른 뒤 실제 백업 연결, 업데이트, 의견 제출이 성공했는지는 이 값으로 알 수 없다. 백업 연결의 결과는 `backup_connect`로 본다(2.8.2부터).
+- 버튼을 누를 때마다 반응을 기록한다. 자동으로 사라지면 `dismiss`를 보내지 않는다. 버튼을 누른 뒤 실제 백업 연결, 업데이트, 의견 제출이 성공했는지는 이 값으로 알 수 없다. 백업 연결의 결과는 `backup_connect`로 본다(2.8.1 다음 버전부터).
 - 설정의 버전 확인과 설문 열기는 홈 카드 반응에서 제외한다. 새 기능 안내 시트는 기존 `feature_intro`를 그대로 쓴다.
 
 | GA4 사용자 측정기준 | 사용자 속성 | 값 |

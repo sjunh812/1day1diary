@@ -16,6 +16,17 @@
 - [ ] 포르투갈어 설명의 "colecione medalhas"를 "colecione insígnias"로 바꾼다. 앱에서 배지를 부르는 말이 insígnia다. 브라질과 포르투갈 두 곳 모두 바꾼다.
 - [ ] 올린 뒤 App Store Connect에 등록된 순서와 파일을 Figma와 대조한다.
 
+- [ ] 앱 문구가 바뀐 그림을 올리기 전에 맞춘다(아래 "앱 문구가 바뀐 그림").
+
+### 앱 문구가 바뀐 그림
+
+2026년 12월 30일에 번역을 고쳐, 아래 그림에는 옛 문구가 찍혀 있다. Play에 올린 같은 언어의 그림도 함께 본다.
+
+| 그림 | 언어 | 바꿀 것 |
+|---|---|---|
+| iPhone 7, iPad 6 | de | 돌아보기의 "Top-Stimmung", "Top-Stimmungen"을 "Häufigste Stimmung", "Häufigste Stimmungen"으로 |
+| iPhone 6, iPad 5 | zh-Hant, zh-Hans | 배지 이름 "再創最高", "再创最高"를 "追平最佳紀錄", "追平最佳纪录"로 |
+
 ### 바뀐 그림
 
 파일 번호는 화면 순서와 같다. iPhone은 6.9″와 6.3″를 함께 바꾼다. 고칠 것이 없던 그림은 표에 없지만, 순서가 섞이지 않게 한 묶음을 통째로 다시 올리는 편이 안전하다.

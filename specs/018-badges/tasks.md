@@ -45,10 +45,10 @@
 
 ## 백업
 
-- [ ] T070 `Manifest.badges` 선택 필드, 백업 때 넣고 복원 때 합치기, 옛·새 매니페스트 시험, 2.6.0 앱 복원 확인, `/backup-roundtrip`
+- [x] T070 `Manifest.badges` 선택 필드, 백업 때 넣고 복원 때 합치기, 옛·새 매니페스트 시험, 2.6.0 앱 복원 확인, `/backup-roundtrip`
 
 ## 마무리
 
 - [ ] T080 `/emulator-check`(한국어 먼저, 다크, 큰 글자, 태블릿), iOS 시뮬레이터
 - [ ] T081 문구 `korean-humanizer`·`korean-spell-check`, 아홉 언어
-- [ ] T082 `docs/design.md`(배지 부품·점), 셀프 리뷰, PR
+- [x] T082 `docs/design.md`(배지 부품·점), 셀프 리뷰, PR

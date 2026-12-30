@@ -21,7 +21,7 @@
 
 ## 2. 자동 시험 (드라이브 흉내)
 
-`shared/core/backup`의 공통 시험이 `docs/backup.md` "시험" 13묶음을 모두 돈다. 드라이브는 `core/testing`의 `FakeDrive`(메모리, 확인값 계산, 공간 한도,
+`shared/core/backup`의 공통 시험이 `docs/backup.md` "시험"의 모든 묶음을 돈다. 드라이브는 `core/testing`의 `FakeDrive`(메모리, 확인값 계산, 공간 한도,
 끊김·깨짐·토큰 만료·속도 제한 주입)로 흉내 낸다.
 
 | 묶음 | 확인하는 것 |

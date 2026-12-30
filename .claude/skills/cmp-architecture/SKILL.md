@@ -125,7 +125,6 @@ disable-model-invocation: false
 | 후보 | 근거 | 들이는 곳 |
 | --- | --- | --- |
 | 디스패처 주입 | NIA `core/common/.../NiaDispatchers.kt` | `core/data`, `core/backup`, `core/migration`, `DatabaseFactory` |
-| Koin 그래프가 다 풀리는지 보는 시험 | Hilt·Metro는 컴파일 때 검증 | `shared/app` 시험 |
 | iOS 상태 막대로 맨 위, 끌면 키보드 내림 | KC `iosMain/.../ScrollToTopHandler.kt`, `HideKeyboardOnDragHandler.kt` | 홈, 찾기, 달력 |
 | 화면 모델 시험 도우미 | NIA `core/testing/util/MainDispatcherRule.kt` | `shared/core/testing` |
 | CI에 배지 검사, 출시형 린트 | NIA `.github/workflows/Build.yaml` | `.github/workflows/ci.yml` |

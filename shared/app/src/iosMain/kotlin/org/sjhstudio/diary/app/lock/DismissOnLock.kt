@@ -18,7 +18,10 @@ internal fun DismissPresentedOnLock() {
     val lock = koinInject<LockController>()
     LaunchedEffect(controller, lock) {
         lock.state.filter { it.covered }.collect {
-            (controller.presentedViewController as? UIActivityViewController)?.dismissViewControllerAnimated(false, completion = null)
+            // 띄운 쪽에서 닫아야 공유 시트 위에 뜬 저장 창까지 함께 닫힘
+            if (controller.presentedViewController is UIActivityViewController) {
+                controller.dismissViewControllerAnimated(false, completion = null)
+            }
         }
     }
 }

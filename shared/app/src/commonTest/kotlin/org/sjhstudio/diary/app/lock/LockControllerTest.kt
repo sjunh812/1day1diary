@@ -205,6 +205,18 @@ class LockControllerTest {
         assertEquals(1, returns.size)
     }
 
+    /** 생체 인증을 꺼 둔 동안 돌아온 것은 다음 잠금 화면에 남지 않음 */
+    @Test
+    fun a_return_nobody_heard_is_not_kept() = runTest {
+        val controller = started(RelockAfter.IMMEDIATELY)
+        controller.awayFor(1)
+        controller.awayFor(1)
+
+        val returns = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { controller.returnedLocked.toList(returns) }
+        assertEquals(0, returns.size)
+    }
+
     /** 열린 앱에서는 주인 확인이 아무것도 바꾸지 않음 */
     @Test
     fun owner_check_counts_only_while_locked() = runTest {

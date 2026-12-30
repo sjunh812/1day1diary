@@ -10,7 +10,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -45,7 +46,7 @@ fun LockFlow(
     needsNewPin: Boolean,
     resetting: Boolean,
     biometricEnabled: Boolean,
-    returnedLocked: Flow<Unit>,
+    returnedLocked: SharedFlow<Unit>,
     onUnlock: () -> Unit,
     onKeyMissing: () -> Unit,
     onKeepLock: () -> Unit,
@@ -112,8 +113,8 @@ fun LockFlow(
     }
     LaunchedEffect(showBiometric, returnedLocked) {
         if (!showBiometric) return@LaunchedEffect
-        unlockWithBiometric()
-        returnedLocked.collect { unlockWithBiometric() }
+        // 듣기 시작한 뒤에 띄워야 창이 떠 있는 동안 온 신호를 놓치지 않음
+        returnedLocked.onSubscription { emit(Unit) }.collect { unlockWithBiometric() }
     }
     LaunchedEffect(needsNewPin) {
         if (!needsNewPin) return@LaunchedEffect

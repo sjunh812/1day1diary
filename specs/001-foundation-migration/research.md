@@ -167,7 +167,7 @@
 ### R13. 잠금은 앱 전체를 덮는 관문, 다시 잠그기는 단조 시계로
 
 - Decision: `shared/app`의 루트가 `LockGate { MigrationGate { 앱 틀 } }`이다. 잠긴 동안 안쪽 내용은 그리지 않고 잠금 화면만 그리며, 화면 키 목록과
-  저장 상태는 그대로 두어 열면 보던 화면으로 돌아간다. 백그라운드로 갈 때 단조 시계(Android `elapsedRealtime`, iOS `systemUptime`)를 적고, 돌아올 때
+  저장 상태는 그대로 두어 열면 보던 화면으로 돌아간다. 백그라운드로 갈 때 기기가 잠든 시간까지 세는 단조 시계(Android `elapsedRealtime`, iOS `CLOCK_MONOTONIC_RAW`)를 적고, 돌아올 때
   고른 시간(바로·1분·5분)이 지났으면 잠근다. "앱을 새로 열 때만"은 프로세스 시작 때만 잠근다.
 - 최근 앱 가림: Android 13 이상은 잠금이 켜지면 `setRecentsScreenshotEnabled(false)`. Android 7~12는 `onPause`에서 `FLAG_SECURE`를 켜고
   `onResume`에서 끈다(사용자 화면 캡처는 막지 않음, FR-018). 함께 `ON_PAUSE`에서 가림 화면을 그린다. iOS는 `sceneWillResignActive`에서 시작 화면과

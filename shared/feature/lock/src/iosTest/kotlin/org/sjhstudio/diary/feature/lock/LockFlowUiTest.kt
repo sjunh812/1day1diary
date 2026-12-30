@@ -15,8 +15,10 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
@@ -83,7 +85,7 @@ class LockFlowUiTest {
                     needsNewPin = false,
                     resetting = resetting,
                     biometricEnabled = false,
-                    returnedLocked = emptyFlow(),
+                    returnedLocked = MutableSharedFlow(),
                     onUnlock = {},
                     onKeyMissing = {},
                     onKeepLock = {},
@@ -108,6 +110,53 @@ class LockFlowUiTest {
         resetting = false
         waitUntilExactlyOneExists(hasText(forgot), TIMEOUT)
         onNodeWithText(setupTitle).assertDoesNotExist()
+    }
+
+    /** 창이 떠 있는 동안 앱을 나갔다 오면 시스템이 창을 닫음. 그때 온 신호도 놓치지 않고 다시 띄움 */
+    @Test
+    fun returning_while_the_biometric_prompt_is_up_asks_again() = runComposeUiTest {
+        val returned = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+        val biometric = Biometric()
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                LockFlow(
+                    needsNewPin = false,
+                    resetting = false,
+                    biometricEnabled = true,
+                    returnedLocked = returned,
+                    onUnlock = {},
+                    onKeyMissing = {},
+                    onKeepLock = {},
+                    onLockTurnedOff = {},
+                    onVerifyOwner = {},
+                    onCancelReset = {},
+                    withoutRelock = { it() },
+                    authenticator = biometric
+                )
+            }
+        }
+        waitUntil(timeoutMillis = TIMEOUT) { biometric.asked == 1 }
+
+        returned.tryEmit(Unit)
+        biometric.answer.complete(AuthResult.Canceled)
+
+        waitUntil(timeoutMillis = TIMEOUT) { biometric.asked == 2 }
+    }
+
+    private class Biometric : DeviceAuthenticator {
+        val answer = CompletableDeferred<AuthResult>()
+        var asked = 0
+
+        override fun biometricStatus() = BiometricStatus.Available
+
+        override fun isDeviceSecure() = true
+
+        override suspend fun authenticateBiometric(prompt: AuthPrompt): AuthResult {
+            asked++
+            return answer.await()
+        }
+
+        override suspend fun authenticateDeviceOwner(prompt: AuthPrompt) = AuthResult.Canceled
     }
 
     private object OwnerOnly : DeviceAuthenticator {

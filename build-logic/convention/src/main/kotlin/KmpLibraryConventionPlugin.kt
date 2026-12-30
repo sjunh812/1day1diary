@@ -10,6 +10,7 @@ import org.jetbrains.compose.ComposeExtension
 import org.jetbrains.compose.resources.ResourcesExtension
 import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 import org.jetbrains.kotlin.konan.target.HostManager
 import org.sjhstudio.diary.buildlogic.diaryNamespace
@@ -105,6 +106,10 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
                         .using(module("androidx.sqlite:sqlite-bundled-jvm:$sqliteVersion"))
                 }
             }
+
+        // 화면 시험은 문구 길이와 글꼴 목록을 재므로 언어를 고정
+        // 고정하지 않으면 시뮬레이터 언어에 따라 결과가 달라짐
+        tasks.withType<KotlinNativeTest>().configureEach { args = listOf("-AppleLanguages", "(ko)") }
 
         // KMP 안드로이드 타깃은 DSL에 compilerOptions가 없어 컴파일 작업에서 설정
         tasks.withType<KotlinJvmCompile>().configureEach {

@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.painterResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
@@ -141,7 +142,7 @@ private fun Ask(today: WidgetToday.Before) = Card(gap = 16.dp) {
     Box(Modifier.size(48.dp).clip(CircleShape).background(WidgetMark.circle(colors)), contentAlignment = Alignment.Center) {
         DiaryIcon(DiaryIcons.PenMark, contentDescription = null, tint = colors.accentText, size = 24.dp)
     }
-    Label(today.title, WidgetText.title, lines = 3, shrinks = true)
+    Label(today.title, WidgetText.question, lines = 3, shrinks = true)
 }
 
 @Composable
@@ -390,6 +391,9 @@ private object WidgetText {
     val display = base.copy(fontSize = 28.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
     val title1 = base.copy(fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
     val title = base.copy(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
+
+    // 글자와 함께 줄 높이도 줄어야 긴 언어의 셋째 줄이 들어감
+    val question = title.copy(lineHeight = (24f / 17f).em)
     val body = base.copy(fontSize = 15.sp, lineHeight = 22.sp)
     val caption = base.copy(fontSize = 13.sp, lineHeight = 18.sp)
     val micro = base.copy(fontSize = 12.sp, lineHeight = 16.sp)

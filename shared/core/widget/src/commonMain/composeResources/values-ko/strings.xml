@@ -42,5 +42,7 @@
         <item quantity="other">%1$s년 전 오늘</item>
     </plurals>
     <string name="widget_cells">%1$d×%2$d</string>
-    <string name="widget_cells_speech">가로 %1$d칸, 세로 %2$d칸</string>
+    <plurals name="widget_cells_speech">
+        <item quantity="other">가로 %1$d칸, 세로 %2$d칸</item>
+    </plurals>
 </resources>

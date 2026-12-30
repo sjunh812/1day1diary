@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -158,6 +159,24 @@ class WidgetHomePictureUiTest {
                 assertTrue(abs(rows.max() - face) <= 1f, "$shown $rows, 기대 $face")
             }
         }
+    }
+
+    /** 글자만 줄고 줄 높이가 남아 프랑스어 질문의 셋째 줄이 잘리던 곳 */
+    @Test
+    fun a_long_question_is_shown_to_the_end() = runComposeUiTest {
+        val sample = widgetSample(KoreanWords.copy(todayTitle = "Comment s’est passée votre journée ?"))
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalDensity provides Density(3f)) {
+                    WidgetPicture(WidgetPicture.TODAY_SMALL, sample, 158.dp, Modifier.testTag("widget"), RectangleShape)
+                }
+            }
+        }
+        val picture = onNodeWithTag("widget").captureToImage().toPixelMap()
+        val card = picture[picture.width / 2, 2]
+        val rows = gaps(picture.height) { y -> (picture.width / 20 until picture.width * 19 / 20).any { picture[it, y] != card } }
+        // 연필과 글 세 줄
+        assertEquals(4, rows.size, "$rows")
     }
 
     /** 크기를 정수 픽셀로 맞추면서 생기는 1픽셀까지만 허용 */

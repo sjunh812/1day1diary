@@ -46,5 +46,8 @@
         <item quantity="other">%1$s\u00A0years ago today</item>
     </plurals>
     <string name="widget_cells">%1$d×%2$d</string>
-    <string name="widget_cells_speech">%1$d columns by %2$d rows</string>
+    <plurals name="widget_cells_speech">
+        <item quantity="one">%1$d columns by %2$d row</item>
+        <item quantity="other">%1$d columns by %2$d rows</item>
+    </plurals>
 </resources>

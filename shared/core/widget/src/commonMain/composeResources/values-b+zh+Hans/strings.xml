@@ -42,5 +42,7 @@
         <item quantity="other">%1$s年前的今天</item>
     </plurals>
     <string name="widget_cells">%1$d×%2$d</string>
-    <string name="widget_cells_speech">宽%1$d格，高%2$d格</string>
+    <plurals name="widget_cells_speech">
+        <item quantity="other">宽%1$d格，高%2$d格</item>
+    </plurals>
 </resources>

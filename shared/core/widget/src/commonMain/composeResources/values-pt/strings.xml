@@ -46,5 +46,8 @@
         <item quantity="other">Há %1$s\u00A0anos, neste dia</item>
     </plurals>
     <string name="widget_cells">%1$d×%2$d</string>
-    <string name="widget_cells_speech">%1$d colunas por %2$d linhas</string>
+    <plurals name="widget_cells_speech">
+        <item quantity="one">%1$d colunas por %2$d linha</item>
+        <item quantity="other">%1$d colunas por %2$d linhas</item>
+    </plurals>
 </resources>

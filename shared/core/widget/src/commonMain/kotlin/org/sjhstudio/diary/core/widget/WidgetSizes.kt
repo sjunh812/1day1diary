@@ -1,6 +1,7 @@
 package org.sjhstudio.diary.core.widget
 
 import androidx.compose.runtime.Composable
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.model.WidgetKind
 import org.sjhstudio.diary.core.model.WidgetSize
@@ -31,6 +32,6 @@ fun WidgetSize.cells(): String = stringResource(Res.string.widget_cells, columns
 
 /** 화면 읽기 프로그램이 읽는 칸수 */
 @Composable
-fun WidgetSize.cellsSpeech(): String = stringResource(Res.string.widget_cells_speech, columns, rows)
+fun WidgetSize.cellsSpeech(): String = pluralStringResource(Res.plurals.widget_cells_speech, rows, columns, rows)
 
 internal const val HOME_COLUMNS = 4

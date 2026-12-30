@@ -46,5 +46,8 @@
         <item quantity="other">Il y a %1$s\u00A0ans aujourd’hui</item>
     </plurals>
     <string name="widget_cells">%1$d×%2$d</string>
-    <string name="widget_cells_speech">%1$d colonnes sur %2$d lignes</string>
+    <plurals name="widget_cells_speech">
+        <item quantity="one">%1$d colonnes sur %2$d ligne</item>
+        <item quantity="other">%1$d colonnes sur %2$d lignes</item>
+    </plurals>
 </resources>

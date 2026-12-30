@@ -9,7 +9,7 @@
     <string name="migration_progress_entries_value">%1$s / %2$s</string>
     <string name="migration_progress_photos">Fotos</string>
     <string name="migration_progress_photos_value">%1$s / %2$s</string>
-    <string name="migration_progress_note">Si la app se cierra a mitad, la transferencia vuelve a empezar. Tu diario original no se modifica.</string>
+    <string name="migration_progress_note">Si la app se cierra a mitad, la transferencia empezará de nuevo cuando la abras. Tu diario original no se modifica.</string>
 
     <plurals name="migration_done_title">
         <item quantity="one">Se transfirió %1$s entrada 🎉</item>
@@ -29,13 +29,13 @@
         <item quantity="one">Se corrigió la fecha de %1$s entrada</item>
         <item quantity="other">Se corrigieron las fechas de %1$s entradas</item>
     </plurals>
-    <string name="migration_date_fixed_body">Por un error, la versión anterior las mostraba un día después. Ahora están en la fecha que elegiste al escribirlas.</string>
+    <string name="migration_date_fixed_body">La versión anterior mostraba por error la fecha del día siguiente. Ya se corrigió la fecha para que coincida con la que elegiste al escribir.</string>
     <string name="migration_start">Empezar</string>
 
     <string name="migration_partial_title">Solo se transfirieron algunas entradas</string>
     <plurals name="migration_partial_body">
-        <item quantity="one">Se transfirió %1$s entrada, pero %2$s no se pudieron leer porque el archivo original está dañado. La app volverá a intentarlo después de la próxima actualización. Tu diario original no se modificó.</item>
-        <item quantity="other">Se transfirieron %1$s entradas, pero %2$s no se pudieron leer porque el archivo original está dañado. La app volverá a intentarlo después de la próxima actualización. Tu diario original no se modificó.</item>
+        <item quantity="one">Se transfirió %1$s entrada. Sin leer: %2$s, porque el archivo original está dañado. La app volverá a intentarlo después de la próxima actualización. Tu diario original no se modificó.</item>
+        <item quantity="other">Se transfirieron %1$s entradas. Sin leer: %2$s, porque el archivo original está dañado. La app volverá a intentarlo después de la próxima actualización. Tu diario original no se modificó.</item>
     </plurals>
     <string name="migration_partial_footnote">Puedes volver a verlo en Ajustes > Resultado de la transferencia.</string>
     <string name="migration_export_original">Exportar archivos originales</string>

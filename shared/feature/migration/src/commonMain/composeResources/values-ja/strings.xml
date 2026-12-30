@@ -11,7 +11,7 @@
     <string name="migration_progress_entries_value">%1$s / %2$s件</string>
     <string name="migration_progress_photos">写真</string>
     <string name="migration_progress_photos_value">%1$s / %2$s枚</string>
-    <string name="migration_progress_note">途中でアプリが閉じても、最初から移行し直します。元の日記はそのまま残っています。</string>
+    <string name="migration_progress_note">途中でアプリが閉じた場合は、次に開いたときに最初から移行し直します。元の日記はそのまま残っています。</string>
 
     <!-- 結果(M2) -->
     <plurals name="migration_done_title">
@@ -28,7 +28,7 @@
     <plurals name="migration_date_fixed_title">
         <item quantity="other">日付を修正した日記%1$s件</item>
     </plurals>
-    <string name="migration_date_fixed_body">以前のアプリでは、この日記が誤って次の日に表示されていました。書いたときに選んだ日付に修正しました。</string>
+    <string name="migration_date_fixed_body">以前のアプリでは、日記の日付が誤って翌日になっていました。作成時に選んだ日付に修正しました。</string>
     <string name="migration_start">はじめる</string>
 
     <!-- 一部だけ(M2-b) -->
@@ -65,7 +65,7 @@
 
     <!-- 예전 일기(M4) -->
     <string name="legacy_reader_title">以前の日記</string>
-    <string name="legacy_reader_notice">読むことだけできます。新しいアプリに移行すると編集できます。</string>
+    <string name="legacy_reader_notice">閲覧のみできます。新しいアプリに移行すると編集できます。</string>
     <string name="legacy_reader_empty">読める以前の日記がありません</string>
 
     <!-- 元のファイルの書き出し、お問い合わせ -->

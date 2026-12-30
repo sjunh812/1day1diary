@@ -287,13 +287,13 @@
     <string name="streak_notify_gentle">You've written every day through yesterday. Tell us about today, too.</string>
     <string name="settings_widget">Widgets</string>
     <string name="widget_today">Today</string>
-    <string name="widget_today_body">Pick a mood and start writing right away</string>
+    <string name="widget_today_body">Pick a mood and start writing right away.</string>
     <string name="widget_streak">Streak</string>
-    <string name="widget_streak_body">See how many days in a row you have written</string>
+    <string name="widget_streak_body">See how many days in a row you have written.</string>
     <string name="widget_month">This month</string>
-    <string name="widget_month_body">See this month's moods on a calendar</string>
+    <string name="widget_month_body">See this month's moods on a calendar.</string>
     <string name="widget_memory">On this day</string>
-    <string name="widget_memory_body">See what you wrote on this day in past years</string>
+    <string name="widget_memory_body">See what you wrote on this day in past years.</string>
     <string name="widget_size">Size</string>
     <string name="widget_add">Add to home screen</string>
     <string name="widget_guide">How to add</string>

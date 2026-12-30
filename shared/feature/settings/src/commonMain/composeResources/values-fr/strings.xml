@@ -23,8 +23,8 @@
     <string name="migration_report_contact">Nous contacter</string>
 
     <string name="settings_group_feedback">Avis</string>
-    <string name="settings_feedback">Envoyer un avis</string>
-    <string name="settings_rate">Écrire un commentaire</string>
+    <string name="settings_feedback">Envoyer un commentaire</string>
+    <string name="settings_rate">Laisser un avis</string>
     <string name="settings_version">Version de l’app</string>
     <string name="settings_version_update">Mettre à jour</string>
     <string name="settings_version_downloading">Téléchargement %1$d %</string>
@@ -50,7 +50,7 @@
     <string name="license_sejong">Licence Sejong Geulggot</string>
     <string name="license_ownglyph">Licence des polices Ownglyph</string>
     <string name="license_kyobo">Licence des polices Kyobo</string>
-    <string name="settings_text_size">Taille du texte</string>
+    <string name="settings_text_size">Taille du texte du journal</string>
     <string name="settings_theme">Thème</string>
     <string name="settings_lock">Verrouillage</string>
     <string name="lock_value_off">Désactivé</string>
@@ -276,13 +276,13 @@
     <string name="streak_notify_gentle">Vous avez écrit chaque jour jusqu’à hier. Racontez-nous aussi votre journée.</string>
     <string name="settings_widget">Widgets</string>
     <string name="widget_today">Aujourd’hui</string>
-    <string name="widget_today_body">Choisissez une humeur et commencez à écrire</string>
+    <string name="widget_today_body">Choisissez une humeur et commencez à écrire.</string>
     <string name="widget_streak">Série</string>
-    <string name="widget_streak_body">Voyez combien de jours de suite vous avez écrit</string>
+    <string name="widget_streak_body">Voyez combien de jours de suite vous avez écrit.</string>
     <string name="widget_month">Ce mois-ci</string>
-    <string name="widget_month_body">Voyez les humeurs du mois sur un calendrier</string>
+    <string name="widget_month_body">Voyez les humeurs du mois sur un calendrier.</string>
     <string name="widget_memory">Ce jour-là</string>
-    <string name="widget_memory_body">Voyez ce que vous avez écrit ce jour-là les années passées</string>
+    <string name="widget_memory_body">Voyez ce que vous avez écrit ce jour-là les années passées.</string>
     <string name="widget_size">Taille</string>
     <string name="widget_add">Ajouter à l’écran d’accueil</string>
     <string name="widget_guide">Comment l’ajouter</string>

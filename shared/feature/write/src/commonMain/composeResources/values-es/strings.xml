@@ -15,12 +15,12 @@
     <string name="write_photo_move_after">Mover después</string>
     <string name="write_photo_removed">Foto quitada</string>
     <string name="write_photo_undo">Deshacer</string>
-    <string name="write_photo_limit">Puedes agregar hasta %1$d fotos nuevas por entrada</string>
+    <string name="write_photo_limit">Puedes agregar hasta %1$d fotos por entrada</string>
     <string name="write_entry_changed">Esta entrada cambió mientras tanto. Al guardar se conservarán ambas versiones.</string>
     <string name="write_adding_photos">Agregando fotos…</string>
     <string name="write_discard_edit">Descartar cambios</string>
     <string name="write_discard_edit_title">¿Descartar los cambios?</string>
-    <string name="write_photo_no_space">Tu dispositivo no tiene almacenamiento, así que no se agregaron algunas fotos</string>
+    <string name="write_photo_no_space">No se pudieron agregar algunas fotos porque no hay suficiente espacio libre en el dispositivo</string>
     <string name="write_photo_unreadable">No se pudieron leer algunas fotos</string>
     <string name="write_photo_add_failed">No se pudieron agregar las fotos</string>
     <string name="write_photo_remove_failed">No se pudo quitar la foto</string>
@@ -72,7 +72,7 @@
     <string name="write_place_finding">Buscando tu ubicación</string>
     <string name="write_place_denied">Permite el acceso a la ubicación para usar esta opción.</string>
     <string name="write_place_off">La ubicación está desactivada en este dispositivo.</string>
-    <string name="write_place_not_found">No se pudo encontrar tu ubicación. Escríbela a mano.</string>
+    <string name="write_place_not_found">No se pudo determinar tu ubicación. Ingresa el lugar manualmente.</string>
     <string name="write_place_settings">Abrir Ajustes</string>
     <string name="write_camera_off_title">Sin acceso a la cámara</string>
     <string name="write_camera_off_message">Permite el acceso a la cámara en Ajustes para tomar fotos.</string>

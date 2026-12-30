@@ -31,7 +31,7 @@
         <item quantity="other">%1$s篇</item>
     </plurals>
     <plurals name="insight_no_mood_count">
-        <item quantity="other">%1$s篇没有心情</item>
+        <item quantity="other">%1$s篇未选心情</item>
     </plurals>
     <string name="insight_adv_title">高级统计</string>
     <string name="insight_adv_wd_sun">星期日</string>

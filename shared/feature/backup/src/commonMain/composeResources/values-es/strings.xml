@@ -102,20 +102,20 @@
     <string name="restore_value_merged">%1$s · combinadas</string>
     <string name="restore_value_photo">Fotos</string>
     <string name="restore_photo_progress">%1$s / %2$s</string>
-    <string name="restore_running_note">Sigue aunque salgas de la app y te avisaremos cuando termine. Si la app se cierra, solo se descargarán las fotos que falten.</string>
-    <string name="restore_running_note_quiet">Sigue aunque salgas de la app. Si la app se cierra, solo se descargarán las fotos que falten.</string>
+    <string name="restore_running_note">Sigue aunque salgas de la app y te avisaremos cuando termine. Si la app se cierra, luego seguirá con las fotos que falten.</string>
+    <string name="restore_running_note_quiet">Sigue aunque salgas de la app. Si la app se cierra, luego seguirá con las fotos que falten.</string>
     <string name="restore_running_note_open">Funciona mientras la app está abierta. Si sales, se pausa y, al volver, solo se descargarán las fotos que falten.</string>
     <string name="restore_see_entries">Ver las entradas primero</string>
     <string name="restore_done_nothing">Copia combinada</string>
     <string name="restore_done_body">Las entradas de este dispositivo se conservan.</string>
-    <string name="restore_note_both_body">Se editaron en dos lugares. Están marcadas en tu lista.</string>
+    <string name="restore_note_both_body">Se editaron por separado en dos dispositivos. Están marcadas en tu lista.</string>
     <string name="restore_note_original_body">Estas fotos aún no están en la copia. Vuelve a hacer una copia en el dispositivo original para verlas aquí.</string>
-    <string name="restore_note_pending_body">Se terminarán de descargar la próxima vez que abras la app.</string>
+    <string name="restore_note_pending_body">La descarga se reanudará cuando vuelvas a abrir la app.</string>
     <string name="restore_note_pending_file_body">Estas fotos no están en el archivo. Si están en una copia de Drive, se descargarán cuando te conectes.</string>
     <string name="restore_note_pending_space_body">Tu dispositivo se quedó sin espacio. Libera espacio y vuelve a abrir la app para terminar.</string>
     <string name="restore_wait_running">Descargando tus fotos.</string>
-    <string name="restore_wait_network">Se terminarán de descargar cuando vuelvas a tener conexión.</string>
-    <string name="restore_wait_wifi">Se terminarán de descargar con Wi-Fi. Para usar datos móviles, toca Descargar ahora.</string>
+    <string name="restore_wait_network">La descarga se reanudará cuando vuelvas a tener conexión a internet.</string>
+    <string name="restore_wait_wifi">La descarga se reanudará cuando te conectes a una red Wi-Fi. Para usar datos móviles, toca Descargar ahora.</string>
     <string name="restore_wait_account">Google Drive se desconectó. Vuelve a conectarlo para terminar la descarga.</string>
     <string name="restore_wait_other_account">Estas fotos están en el Google Drive de %1$s. Conecta esa cuenta para descargarlas.</string>
     <string name="restore_wait_other_account_unnamed">Estas fotos están en el Google Drive desde el que restauraste. Conecta esa cuenta para descargarlas.</string>
@@ -170,7 +170,7 @@
     <string name="restore_value_unreadable">Entradas que no se pudieron leer</string>
     <string name="restore_legacy_action">Restaurar</string>
     <string name="restore_legacy_same_time_body">Misma fecha y hora con distinto texto. Se conservan ambas y se marcan.</string>
-    <string name="restore_legacy_gaps_body">Estas copias no tienen fotos, así que se marcan como no encontradas.</string>
+    <string name="restore_legacy_gaps_body">Las copias de la versión anterior no incluyen fotos. Por eso, las fotos se marcaron como no encontradas.</string>
     <plurals name="restore_legacy_same_time"><item quantity="one">%1$s entrada con distinto texto</item><item quantity="other">%1$s entradas con distinto texto</item></plurals>
     <plurals name="restore_legacy_gaps"><item quantity="one">Falta %1$s foto</item><item quantity="other">Faltan %1$s fotos</item></plurals>
     <string name="backup_alert_title">No se hizo ninguna copia en 7 días</string>
@@ -283,7 +283,7 @@
     <string name="backup_status_failed">No se pudo cargar el estado de la copia</string>
     <string name="backup_skip_empty">Aún no hay entradas para copiar</string>
     <string name="backup_skip_busy">Hay otra tarea en curso. Vuelve a intentarlo cuando termine.</string>
-    <string name="backup_skip_not_checked">No se pudieron revisar las copias de Google Drive. Toca Hacer copia ahora en un momento.</string>
+    <string name="backup_skip_not_checked">No se pudieron revisar las copias de Google Drive. Espera un momento y toca «Hacer copia ahora».</string>
     <string name="backup_connect_failed_title">No se pudo conectar con Google Drive</string>
     <string name="backup_connect_failed_offline">Revisa tu conexión a internet y vuelve a intentarlo.</string>
     <string name="backup_connect_failed_auth">No se pudo verificar tu cuenta de Google. Vuelve a intentarlo en un momento.</string>

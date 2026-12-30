@@ -42,7 +42,7 @@
     <string name="badge_first_snow_condition">Una entrada el día de la primera nevada del año</string>
     <string name="badge_weather_all_name">Todos los climas</string>
     <string name="badge_weather_all_condition">Los 7 tipos de clima</string>
-    <string name="badge_all_day_name">De sol a sol</string>
+    <string name="badge_all_day_name">De la madrugada a la noche</string>
     <string name="badge_all_day_condition">Madrugada, mañana, mediodía, tarde y noche</string>
     <string name="badge_weekend_name">Fines de semana</string>
     <string name="badge_weekend_condition">4 semanas escribiendo sábado y domingo</string>

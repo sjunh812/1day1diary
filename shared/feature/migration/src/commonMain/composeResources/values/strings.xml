@@ -33,7 +33,7 @@
         <item quantity="one">Date corrected on %1$s entry</item>
         <item quantity="other">Dates corrected on %1$s entries</item>
     </plurals>
-    <string name="migration_date_fixed_body">The previous version showed them a day late by mistake. They're now on the date you picked when writing.</string>
+    <string name="migration_date_fixed_body">The previous version showed the next day's date by mistake. They now have the date you picked when writing.</string>
     <string name="migration_start">Get started</string>
 
     <!-- 일부만(M2-b). 숫자 둘 가운데 옮긴 일기 수로 꼴을 고른다. -->

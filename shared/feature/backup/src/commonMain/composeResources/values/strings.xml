@@ -103,13 +103,13 @@
     <string name="restore_value_merged">%1$s · merged</string>
     <string name="restore_value_photo">Photos</string>
     <string name="restore_photo_progress">%1$s / %2$s</string>
-    <string name="restore_running_note">It keeps going if you leave the app, and we'll notify you when it's done. If the app closes, only the remaining photos download.</string>
-    <string name="restore_running_note_quiet">It keeps going if you leave the app. If the app closes, only the remaining photos download.</string>
+    <string name="restore_running_note">It keeps going if you leave the app, and we'll notify you when it's done. If the app closes, it picks up later with the remaining photos.</string>
+    <string name="restore_running_note_quiet">It keeps going if you leave the app. If the app closes, it picks up later with the remaining photos.</string>
     <string name="restore_running_note_open">It runs while the app is open. If you leave, it pauses, and only the remaining photos download when you come back.</string>
     <string name="restore_see_entries">See entries first</string>
     <string name="restore_done_nothing">Backup merged</string>
     <string name="restore_done_body">Entries on this device are kept.</string>
-    <string name="restore_note_both_body">These were edited in two places. They're marked in your list.</string>
+    <string name="restore_note_both_body">These were edited separately on two devices. They're marked in your list.</string>
     <string name="restore_note_original_body">These photos haven't been backed up yet. Back up again on the original device to see them here.</string>
     <string name="restore_note_pending_body">They'll finish downloading next time you open the app.</string>
     <string name="restore_note_pending_file_body">These photos aren't in the file. If they're backed up to Drive, they'll download once you connect.</string>

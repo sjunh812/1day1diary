@@ -91,7 +91,7 @@
     <string name="restore_value_updated">Entrées mises à jour vers la version récente</string>
     <string name="restore_value_both">Entrées gardées en deux versions</string>
     <string name="restore_value_photos">Photos à télécharger</string>
-    <string name="restore_settings_note">Votre police, la taille du texte, l’apparence, la couleur du thème, le thème d’humeur, l’affichage de la liste et le rappel quotidien prennent aussi les réglages de la sauvegarde.</string>
+    <string name="restore_settings_note">Votre police, la taille du texte, l’apparence, la couleur du thème, le thème d’humeur, la vue de la liste et le rappel quotidien prennent aussi les réglages de la sauvegarde.</string>
     <string name="restore_no_space">Il vous faut %1$s de plus pour les photos. Libérez de l’espace sur cet appareil et réessayez.</string>
     <string name="restore_merge">Fusionner</string>
     <string name="restore_running_title">Restauration du journal</string>
@@ -102,29 +102,29 @@
     <string name="restore_value_merged">%1$s · fusionnées</string>
     <string name="restore_value_photo">Photos</string>
     <string name="restore_photo_progress">%1$s / %2$s</string>
-    <string name="restore_running_note">Elle continue si vous quittez l’app, et nous vous préviendrons quand elle sera terminée. Si l’app se ferme, seules les photos restantes seront téléchargées.</string>
-    <string name="restore_running_note_quiet">Elle continue si vous quittez l’app. Si l’app se ferme, seules les photos restantes seront téléchargées.</string>
+    <string name="restore_running_note">Elle continue si vous quittez l’app, et nous vous préviendrons quand elle sera terminée. Si l’app se ferme, elle reprendra ensuite avec les photos restantes.</string>
+    <string name="restore_running_note_quiet">Elle continue si vous quittez l’app. Si l’app se ferme, elle reprendra ensuite avec les photos restantes.</string>
     <string name="restore_running_note_open">Elle s’exécute tant que l’app est ouverte. Si vous la quittez, elle se met en pause, et seules les photos restantes seront téléchargées à votre retour.</string>
     <string name="restore_see_entries">Voir les entrées</string>
     <string name="restore_done_nothing">Sauvegarde fusionnée</string>
     <string name="restore_done_body">Les entrées de cet appareil sont conservées.</string>
-    <string name="restore_note_both_body">Elles ont été modifiées à deux endroits. Elles sont signalées dans votre liste.</string>
+    <string name="restore_note_both_body">Elles ont été modifiées séparément sur deux appareils. Elles sont signalées dans votre liste.</string>
     <string name="restore_note_original_body">Ces photos ne sont pas encore sauvegardées. Sauvegardez à nouveau sur l’appareil d’origine pour les voir ici.</string>
-    <string name="restore_note_pending_body">Leur téléchargement se terminera à la prochaine ouverture de l’app.</string>
-    <string name="restore_note_pending_file_body">Ces photos ne sont pas dans le fichier. Si elles sont sauvegardées sur Drive, elles seront téléchargées une fois connecté.</string>
+    <string name="restore_note_pending_body">Le téléchargement reprendra à la prochaine ouverture de l’app.</string>
+    <string name="restore_note_pending_file_body">Ces photos ne figurent pas dans le fichier. Si elles sont sauvegardées sur Drive, elles seront téléchargées dès que vous vous connecterez à Drive.</string>
     <string name="restore_note_pending_space_body">Votre appareil manque d’espace. Libérez de l’espace et rouvrez l’app pour terminer.</string>
     <string name="restore_wait_running">Téléchargement de vos photos.</string>
-    <string name="restore_wait_network">Le téléchargement se terminera quand vous serez de nouveau en ligne.</string>
-    <string name="restore_wait_wifi">Le téléchargement se terminera en Wi-Fi. Pour utiliser les données mobiles, touchez « Télécharger ».</string>
+    <string name="restore_wait_network">Le téléchargement reprendra dès que la connexion Internet sera rétablie.</string>
+    <string name="restore_wait_wifi">Le téléchargement reprendra dès la connexion au Wi-Fi. Pour utiliser les données mobiles, touchez « Télécharger ».</string>
     <string name="restore_wait_account">Google Drive a été déconnecté. Reconnectez-le pour terminer le téléchargement.</string>
     <string name="restore_wait_other_account">Ces photos sont dans le Google Drive de %1$s. Connectez ce compte pour les télécharger.</string>
     <string name="restore_wait_other_account_unnamed">Ces photos sont dans le Google Drive d’où vous avez restauré. Connectez ce compte pour les télécharger.</string>
-    <string name="restore_wait_file">Choisissez à nouveau le fichier restauré pour récupérer les photos restantes.</string>
+    <string name="restore_wait_file">Sélectionnez à nouveau le fichier de sauvegarde utilisé pour la restauration afin de récupérer les photos restantes.</string>
     <string name="restore_wait_now">Télécharger</string>
     <string name="restore_wait_pick">Choisir</string>
     <string name="restore_note_missing_body">Les fichiers téléchargés ne correspondaient pas, ils sont donc signalés comme introuvables.</string>
     <string name="restore_note_unrepaired_body">Les fichiers sur cet appareil sont manquants ou endommagés et n’ont pas pu être récupérés depuis la sauvegarde. Restaurez la même sauvegarde pour réessayer.</string>
-    <string name="restore_lock_title">Réactivez le verrouillage</string>
+    <string name="restore_lock_title">Configurez à nouveau le verrouillage</string>
     <string name="restore_lock_body">Le verrouillage était activé lors de cette sauvegarde. Les codes ne sont pas sauvegardés.</string>
     <string name="restore_lock_action">Configurer</string>
     <string name="restore_start">OK</string>
@@ -170,7 +170,7 @@
     <string name="restore_value_unreadable">Entrées illisibles</string>
     <string name="restore_legacy_action">Restaurer</string>
     <string name="restore_legacy_same_time_body">Même date et même heure, mais texte différent. Les deux sont gardées et signalées.</string>
-    <string name="restore_legacy_gaps_body">Ces sauvegardes n’ont pas de photos, elles sont donc signalées comme introuvables.</string>
+    <string name="restore_legacy_gaps_body">Les sauvegardes de l’ancienne version ne contiennent pas de photos. Les photos sont donc signalées comme introuvables.</string>
     <plurals name="restore_legacy_same_time"><item quantity="one">%1$s entrée au texte différent</item><item quantity="other">%1$s entrées au texte différent</item></plurals>
     <plurals name="restore_legacy_gaps"><item quantity="one">%1$s photo manquante</item><item quantity="other">%1$s photos manquantes</item></plurals>
     <string name="backup_alert_title">Aucune sauvegarde depuis 7 jours</string>

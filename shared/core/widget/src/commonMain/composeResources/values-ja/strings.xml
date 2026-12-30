@@ -12,8 +12,8 @@
     <string name="widget_today_sad">悲しい一日でした</string>
     <string name="widget_today_excited">ワクワクした一日でした</string>
     <string name="widget_today_proud">誇らしい一日でした</string>
-    <string name="widget_today_angry">腹の立つ一日でした</string>
-    <string name="widget_today_annoyed">イライラした一日でした</string>
+    <string name="widget_today_angry">腹が立つことがありました</string>
+    <string name="widget_today_annoyed">イライラすることがありました</string>
     <string name="widget_today_anxious">不安な気持ちでした</string>
     <string name="widget_today_bad">いまいちな気分でした</string>
     <string name="widget_today_sick">体調がすぐれませんでした</string>

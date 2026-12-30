@@ -43,7 +43,7 @@
     <string name="badge_weather_all_name">Jedes Wetter</string>
     <string name="badge_weather_all_condition">Alle 7 Wetterarten</string>
     <string name="badge_all_day_name">Früh bis spät</string>
-    <string name="badge_all_day_condition">Morgengrauen, Morgen, Mittag, Abend und Nacht</string>
+    <string name="badge_all_day_condition">Nach Mitternacht, Morgen, Mittag, Abend und Nacht</string>
     <string name="badge_weekend_name">Wochenende</string>
     <string name="badge_weekend_condition">4 Wochen mit Einträgen am Samstag und Sonntag</string>
     <string name="badge_spring_name">Frühling</string>

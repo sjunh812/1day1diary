@@ -270,13 +270,13 @@
     <string name="streak_notify_gentle">到昨天為止每天都有寫。今天過得怎麼樣，也說給我們聽吧。</string>
     <string name="settings_widget">小工具</string>
     <string name="widget_today">今天</string>
-    <string name="widget_today_body">點選心情，馬上寫日記</string>
+    <string name="widget_today_body">點選心情，馬上寫日記。</string>
     <string name="widget_streak">連續紀錄</string>
-    <string name="widget_streak_body">查看連續寫了幾天</string>
+    <string name="widget_streak_body">查看連續寫了幾天。</string>
     <string name="widget_month">本月</string>
-    <string name="widget_month_body">用日曆查看本月的心情</string>
+    <string name="widget_month_body">用月曆查看本月的心情。</string>
     <string name="widget_memory">那年今日</string>
-    <string name="widget_memory_body">查看往年今天寫的日記</string>
+    <string name="widget_memory_body">查看往年今天寫的日記。</string>
     <string name="widget_size">大小</string>
     <string name="widget_add">加到主畫面</string>
     <string name="widget_guide">加入方式</string>

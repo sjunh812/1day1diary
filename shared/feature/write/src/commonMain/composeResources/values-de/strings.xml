@@ -15,7 +15,7 @@
     <string name="write_photo_move_after">Nach hinten verschieben</string>
     <string name="write_photo_removed">Foto entfernt</string>
     <string name="write_photo_undo">Rückgängig</string>
-    <string name="write_photo_limit">Du kannst bis zu %1$d neue Fotos pro Eintrag hinzufügen</string>
+    <string name="write_photo_limit">Du kannst bis zu %1$d Fotos pro Eintrag hinzufügen</string>
     <string name="write_entry_changed">Dieser Eintrag wurde inzwischen geändert. Beim Speichern bleiben beide Versionen erhalten.</string>
     <string name="write_adding_photos">Fotos werden hinzugefügt…</string>
     <string name="write_discard_edit">Änderungen verwerfen</string>
@@ -50,12 +50,12 @@
     <string name="write_palette_back">Zurück zu den Werkzeugen</string>
     <string name="write_mood_title">Wie hast du dich gefühlt?</string>
     <string name="write_weather_title">Wie war das Wetter?</string>
-    <string name="write_none">Keine</string>
+    <string name="write_none">Keine Angabe</string>
     <string name="write_done">Fertig</string>
     <string name="write_time">Uhrzeit</string>
     <string name="write_new_entry">Neuer Eintrag</string>
     <string name="write_resume_title">Du hast einen unfertigen Eintrag</string>
-    <string name="write_resume_body">Du hast ihn am %1$s um %2$s geschrieben.</string>
+    <string name="write_resume_body">Am %1$s um %2$s hast du an diesem Eintrag geschrieben.</string>
     <string name="write_resume_continue">Weiterschreiben</string>
     <string name="write_discard">Eintrag verwerfen</string>
     <string name="write_discard_title">Diesen Eintrag verwerfen?</string>

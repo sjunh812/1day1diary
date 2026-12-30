@@ -15,7 +15,7 @@
     <string name="write_photo_move_after">Mover para depois</string>
     <string name="write_photo_removed">Foto removida</string>
     <string name="write_photo_undo">Desfazer</string>
-    <string name="write_photo_limit">Você pode adicionar até %1$d fotos novas por entrada</string>
+    <string name="write_photo_limit">Você pode adicionar até %1$d fotos por entrada</string>
     <string name="write_entry_changed">Esta entrada foi alterada enquanto isso. Ao salvar, as duas versões são mantidas.</string>
     <string name="write_adding_photos">Adicionando fotos…</string>
     <string name="write_discard_edit">Descartar alterações</string>

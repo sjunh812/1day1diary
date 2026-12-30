@@ -14,7 +14,7 @@
     <string name="badge_twelve_months_condition">1月到12月每个月都写</string>
     <string name="badge_best_streak_name">最高记录</string>
     <string name="badge_best_streak_condition">超越连续天数最高记录的那天</string>
-    <string name="badge_best_again_name">再创最高</string>
+    <string name="badge_best_again_name">追平最佳纪录</string>
     <string name="badge_best_again_condition">休息后再次达到连续天数最高记录</string>
     <string name="badge_first_entry_name">第一篇日记</string>
     <string name="badge_first_entry_condition">写下第一篇日记的那天</string>
@@ -42,8 +42,8 @@
     <string name="badge_first_snow_condition">当年初雪那天写的日记</string>
     <string name="badge_weather_all_name">天气图鉴</string>
     <string name="badge_weather_all_condition">7种天气全部集齐</string>
-    <string name="badge_all_day_name">从清晨到夜晚</string>
-    <string name="badge_all_day_condition">清晨、早上、白天、傍晚、夜晚都写过</string>
+    <string name="badge_all_day_name">从凌晨到夜晚</string>
+    <string name="badge_all_day_condition">凌晨、早上、白天、傍晚、夜晚都写过</string>
     <string name="badge_weekend_name">周末的日记</string>
     <string name="badge_weekend_condition">周六周日都写的周有4次</string>
     <string name="badge_spring_name">春天的日记</string>

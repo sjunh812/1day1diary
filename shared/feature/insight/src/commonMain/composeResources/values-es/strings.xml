@@ -11,7 +11,7 @@
     <string name="insight_period_sheet_title">Elige un período</string>
     <string name="insight_empty">No hay entradas en este período</string>
     <string name="insight_write">Nueva entrada</string>
-    <string name="insight_no_moods">No hay ánimos en este período</string>
+    <string name="insight_no_moods">Sin estado de ánimo registrado en este período</string>
     <string name="insight_top_week">Ánimo principal de esta semana: %1$s</string>
     <string name="insight_top_month">Ánimo principal de este mes: %1$s</string>
     <string name="insight_top_year">Ánimo principal de este año: %1$s</string>
@@ -32,8 +32,8 @@
         <item quantity="other">%1$s entradas</item>
     </plurals>
     <plurals name="insight_no_mood_count">
-        <item quantity="one">%1$s sin ánimo</item>
-        <item quantity="other">%1$s sin ánimo</item>
+        <item quantity="one">%1$s sin estado de ánimo</item>
+        <item quantity="other">%1$s sin estado de ánimo</item>
     </plurals>
     <string name="insight_adv_title">Estadísticas avanzadas</string>
     <string name="insight_adv_wd_sun">Domingo</string>
@@ -102,7 +102,7 @@
     <string name="insight_map_hint">Cada cuadro es un día, con el color del ánimo de ese día.</string>
     <string name="tip_insight_open">Toca un ánimo para ver juntas esas entradas.</string>
     <string name="insight_section_moods">Ánimos principales</string>
-    <string name="insight_adv_no_moods">No hay suficientes entradas con ánimo</string>
+    <string name="insight_adv_no_moods">Pocas entradas con estado de ánimo registrado</string>
     <plurals name="insight_adv_no_moods_body">
         <item quantity="one">Elige un ánimo en %1$s entrada más para ver esto.</item>
         <item quantity="other">Elige un ánimo en %1$s entradas más para ver esto.</item>

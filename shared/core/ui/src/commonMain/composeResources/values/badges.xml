@@ -43,7 +43,7 @@
     <string name="badge_weather_all_name">Weather collector</string>
     <string name="badge_weather_all_condition">All 7 kinds of weather</string>
     <string name="badge_all_day_name">Dawn to night</string>
-    <string name="badge_all_day_condition">Dawn, morning, afternoon, evening, and night</string>
+    <string name="badge_all_day_condition">After midnight, morning, afternoon, evening, and night</string>
     <string name="badge_weekend_name">Weekend entries</string>
     <string name="badge_weekend_condition">4 weeks with entries on both Sat and Sun</string>
     <string name="badge_spring_name">Spring entries</string>

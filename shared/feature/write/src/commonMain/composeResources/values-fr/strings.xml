@@ -15,7 +15,7 @@
     <string name="write_photo_move_after">Déplacer après</string>
     <string name="write_photo_removed">Photo retirée</string>
     <string name="write_photo_undo">Annuler</string>
-    <string name="write_photo_limit">Vous pouvez ajouter jusqu’à %1$d nouvelles photos par entrée</string>
+    <string name="write_photo_limit">Vous pouvez ajouter jusqu’à %1$d photos par entrée</string>
     <string name="write_entry_changed">Cette entrée a été modifiée entre-temps. En enregistrant, les deux versions sont gardées.</string>
     <string name="write_adding_photos">Ajout des photos…</string>
     <string name="write_discard_edit">Annuler les modifications</string>
@@ -50,15 +50,15 @@
     <string name="write_palette_back">Retour aux outils</string>
     <string name="write_mood_title">Comment vous sentiez-vous ?</string>
     <string name="write_weather_title">Quel temps faisait-il ?</string>
-    <string name="write_none">Aucune</string>
+    <string name="write_none">Ne pas préciser</string>
     <string name="write_done">OK</string>
     <string name="write_time">Heure</string>
     <string name="write_new_entry">Nouvelle entrée</string>
     <string name="write_resume_title">Vous avez une entrée inachevée</string>
     <string name="write_resume_body">Vous l’écriviez le %1$s à %2$s.</string>
     <string name="write_resume_continue">Continuer</string>
-    <string name="write_discard">Supprimer cette entrée</string>
-    <string name="write_discard_title">Supprimer cette entrée ?</string>
+    <string name="write_discard">Supprimer ce brouillon</string>
+    <string name="write_discard_title">Supprimer ce brouillon ?</string>
     <string name="write_discard_message">Action irréversible.</string>
     <string name="write_discard_confirm">Supprimer</string>
     <string name="write_place_recent">Lieux récents</string>

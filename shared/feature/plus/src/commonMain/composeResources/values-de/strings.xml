@@ -11,7 +11,7 @@
     <string name="plus_price">%1$s pro Jahr</string>
     <string name="plus_start">Plus starten</string>
     <string name="plus_start_price">Für %1$s/Jahr starten</string>
-    <string name="plus_notice">Verlängert sich jährlich. Jederzeit im Store kündbar.</string>
+    <string name="plus_notice">Verlängert sich automatisch jedes Jahr. Jederzeit im Store kündbar.</string>
     <string name="plus_retry">Erneut versuchen</string>
     <string name="plus_no_store">Preis konnte nicht geladen werden. Versuch es gleich noch einmal.</string>
     <string name="plus_failed">Zahlung nicht abgeschlossen. Falls dir etwas berechnet wurde, tippe auf „Käufe wiederherstellen“.</string>
@@ -20,7 +20,7 @@
     <string name="plus_restore_failed">Käufe konnten nicht geprüft werden. Versuch es gleich noch einmal.</string>
     <string name="plus_restored">Kauf wiederhergestellt</string>
     <string name="plus_restore_none">Keine Käufe zum Wiederherstellen</string>
-    <string name="plus_ad_free_owned">Du hast die Werbung bereits entfernt.</string>
+    <string name="plus_ad_free_owned">Du hast „Werbung entfernen“ bereits gekauft.</string>
     <string name="plus_manage_top">Plus</string>
     <string name="plus_manage_title">Du nutzt Plus</string>
     <string name="plus_manage_store">Abo verwalten</string>
@@ -61,10 +61,10 @@
     <string name="plus_plan_per_month">Etwa %1$s/Monat</string>
     <string name="plus_save">%1$d % sparen</string>
     <string name="plus_start_price_monthly">Für %1$s/Monat starten</string>
-    <string name="plus_notice_monthly">Verlängert sich monatlich. Jederzeit im Store kündbar.</string>
+    <string name="plus_notice_monthly">Verlängert sich automatisch jeden Monat. Jederzeit im Store kündbar.</string>
     <string name="plus_price_monthly">%1$s pro Monat</string>
     <string name="plus_upgrade">Mit dem Jahresabo sparst du %1$d %.</string>
-    <string name="plus_upgrade_action">Zu 1 Jahr wechseln</string>
+    <string name="plus_upgrade_action">Zum Jahresabo wechseln</string>
     <string name="plus_upgrade_plain">Du kannst zum Jahresabo wechseln.</string>
     <string name="plus_pdf_title">PDF wie ein Buch</string>
     <string name="plus_pdf_body">Erstelle ein PDF wie ein Buch, mit Cover und deinen Stimmungen.</string>

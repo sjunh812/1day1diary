@@ -164,7 +164,7 @@
     <string name="list_style_photo">Grade de fotos</string>
     <string name="list_group_style">Layout da lista</string>
     <string name="list_group_body">Texto</string>
-    <string name="list_group_length">Tamanho do texto</string>
+    <string name="list_group_length">Extensão do texto</string>
     <string name="list_length_three">3 linhas</string>
     <string name="list_length_five">5 linhas</string>
     <string name="list_length_full">Inteiro</string>
@@ -276,13 +276,13 @@
     <string name="streak_notify_gentle">Você escreveu todos os dias até ontem. Conte como foi hoje também.</string>
     <string name="settings_widget">Widgets</string>
     <string name="widget_today">Hoje</string>
-    <string name="widget_today_body">Escolha um humor e comece a escrever</string>
+    <string name="widget_today_body">Escolha um humor e comece a escrever.</string>
     <string name="widget_streak">Sequência</string>
-    <string name="widget_streak_body">Veja há quantos dias seguidos você escreve</string>
+    <string name="widget_streak_body">Veja há quantos dias seguidos você escreve.</string>
     <string name="widget_month">Este mês</string>
-    <string name="widget_month_body">Veja os humores do mês no calendário</string>
+    <string name="widget_month_body">Veja os humores do mês no calendário.</string>
     <string name="widget_memory">Neste dia</string>
-    <string name="widget_memory_body">Veja o que você escreveu neste dia em anos anteriores</string>
+    <string name="widget_memory_body">Veja o que você escreveu neste dia em anos anteriores.</string>
     <string name="widget_size">Tamanho</string>
     <string name="widget_add">Adicionar à tela inicial</string>
     <string name="widget_guide">Como adicionar</string>

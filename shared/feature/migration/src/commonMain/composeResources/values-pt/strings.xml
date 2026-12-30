@@ -9,7 +9,7 @@
     <string name="migration_progress_entries_value">%1$s / %2$s</string>
     <string name="migration_progress_photos">Fotos</string>
     <string name="migration_progress_photos_value">%1$s / %2$s</string>
-    <string name="migration_progress_note">Se o app fechar no meio, a transferência recomeça. Seu diário original não é alterado.</string>
+    <string name="migration_progress_note">Se o app fechar durante a transferência, ela recomeçará do zero quando você abrir o app de novo. Seu diário original não será alterado.</string>
 
     <plurals name="migration_done_title">
         <item quantity="one">%1$s entrada transferida 🎉</item>
@@ -29,7 +29,7 @@
         <item quantity="one">Data corrigida em %1$s entrada</item>
         <item quantity="other">Datas corrigidas em %1$s entradas</item>
     </plurals>
-    <string name="migration_date_fixed_body">Por um erro, a versão anterior mostrava essas entradas com um dia de atraso. Agora elas estão na data que você escolheu ao escrever.</string>
+    <string name="migration_date_fixed_body">Por engano, a versão anterior mostrava a data do dia seguinte. Agora aparece a data que você escolheu ao escrever.</string>
     <string name="migration_start">Começar</string>
 
     <string name="migration_partial_title">Só algumas entradas foram transferidas</string>
@@ -81,7 +81,7 @@
     <string name="migration_readme">Estes são os arquivos originais do 1 Day 1 Diary.\n\nEles contêm o diário usado pela versão anterior (1.7.x), exatamente como estava antes da transferência para a nova versão.\n\n- legacy-snapshot: o arquivo do diário (note.db) e as configurações, sem a sua senha\n- media: fotos transferidas da versão anterior\n\nSe quiser que suas entradas sejam recuperadas, guarde este arquivo e escreva para sjunh812@naver.com.\n</string>
     <string name="support_sheet_title">Podemos corrigir entradas danificadas</string>
     <string name="support_sheet_body">Anexe o arquivo do seu diário a um e-mail, e nós o corrigiremos para que possa ser lido e o enviaremos de volta.</string>
-    <string name="support_sheet_contains">Suas entradas estão no arquivo como estão. Fotos e sua senha ficam de fora.</string>
+    <string name="support_sheet_contains">O arquivo contém o texto integral das suas entradas, sem fotos nem senha.</string>
     <string name="support_sheet_deleted">Excluímos o arquivo logo depois de enviar a versão corrigida.</string>
     <string name="support_sheet_restore">Use Restaurar de um arquivo para mesclar o arquivo que você receber.</string>
     <string name="support_without">E-mail sem arquivo</string>

@@ -25,7 +25,7 @@ import org.sjhstudio.diary.core.ui.HiddenMarks
  * 키보드 입력을 편집기에 넘김
  * iOS 한글 키보드는 공백 뒤 글자를 조합할 때 공백과 글자를 함께 골라 지운 뒤 공백과 새 글자를 다시 넣음
  * 편집기는 줄바꿈과 목록 기호 뒤를 공백으로 들고 있어, 이 순서를 그대로 받으면 줄이 합쳐지고 목록 기호가 깨짐
- * 그래서 공백은 그대로 두고 글자만 바꿈
+ * 그래서 공백은 그대로 두고 글자만 바꿈. 키보드에는 줄 사이를 줄바꿈으로 돌려줌([readByKeyboard])
  * 바꿔 넣는 글자의 서식은 [RetypedStyle]이 이어 감
  * 안드로이드는 이 순서로 입력하지 않아 [fixKeyboard]가 꺼져 있고 줄 사이만 바꿔 넘김
  */
@@ -164,10 +164,10 @@ internal class EditorInput(
         return sameText && picked.length == 2 && picked.max == old.selection.max && pickedText(old.text, picked)
     }
 
-    /** 키보드가 다시 넣은 공백을 뺌. 빼고 나서 달라진 것이 없으면 null */
+    /** 키보드가 다시 넣은 공백을 뺌. 줄 맨 앞 글자였으면 줄바꿈으로 돌아옴. 빼고 나서 달라진 것이 없으면 null */
     private fun withoutEcho(old: TextFieldValue, new: TextFieldValue): TextFieldValue? {
         val at = echoed
-        val hasEcho = at != null && new.text.length > old.text.length && new.text.getOrNull(at) == ' '
+        val hasEcho = at != null && new.text.length > old.text.length && new.text.getOrNull(at)?.isWhitespace() == true
         if (at == null || !hasEcho) {
             echoed = null
             return new

@@ -34,14 +34,34 @@ class EditorInputTest {
             type(jamo)
             val value = input.draw(state)
             val caret = value.selection.min
-            val spaceBefore = caret >= 2 && value.text[caret - 2] == ' '
-            input.apply(value.copy(selection = TextRange(caret - if (spaceBefore) 2 else 1, caret)))
+            val space = input.readByKeyboard(value.text, 0).take(caret - 1).takeLast(1).filter { it.isWhitespace() }
+            input.apply(value.copy(selection = TextRange(caret - 1 - space.length, caret)))
             backspace()
-            if (spaceBefore) type(" ")
+            if (space.isNotEmpty()) type(space)
             type(syllable)
         }
 
+        /** 쓰던 낱말 [typed]를 추천 단어로 바꿈. 키보드는 뒤에 띄어쓰기가 있으면 그것까지, 없으면 낱말만 바꾸고 띄어 씀 */
+        fun suggest(typed: String, word: String) {
+            val value = input.draw(state)
+            val caret = value.selection.min
+            val end = if (input.readByKeyboard(value.text, 0).getOrNull(caret) == ' ') caret + 1 else caret
+            val start = caret - typed.length
+            input.apply(TextFieldValue(value.text.replaceRange(start, end, "$word "), TextRange(start + word.length + 1)))
+        }
+
         fun lines() = state.toText().split("\n")
+    }
+
+    @Test
+    fun aSuggestedWordAtTheEndOfALineKeepsTheNextLine() {
+        for ((mark, body) in listOf("" to "<p>오늘 hel</p><p>내일</p>", "• " to "<ul><li>오늘 hel</li><li>내일</li></ul>")) {
+            val keyboard = Keyboard(RichTextState().apply { setHtml(body) })
+            keyboard.state.selection = TextRange((mark + "오늘 hel").length)
+            keyboard.suggest("hel", "hello")
+            keyboard.type("hi")
+            assertEquals(listOf("${mark}오늘 hello hi", "${mark}내일"), keyboard.lines())
+        }
     }
 
     @Test

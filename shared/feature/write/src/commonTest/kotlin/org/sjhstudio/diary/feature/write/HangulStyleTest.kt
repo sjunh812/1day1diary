@@ -79,7 +79,7 @@ class HangulStyleTest {
         /** 앞 글자([before])와 쓰던 음절을 골라 지우고, 앞 글자와 [syllables]를 차례로 다시 넣음 */
         fun recompose(syllables: String, before: String = letterBefore()) = key { swap(syllables, before) }
 
-        private fun letterBefore() = input.draw(state).text.take(state.selection.min - 1).takeLast(1)
+        private fun letterBefore() = input.readByKeyboard(input.draw(state).text, 0).take(state.selection.min - 1).takeLast(1)
 
         private fun swap(syllables: String, before: String = letterBefore()) {
             val caret = state.selection.min

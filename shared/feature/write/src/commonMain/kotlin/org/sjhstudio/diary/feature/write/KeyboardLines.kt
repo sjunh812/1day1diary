@@ -49,13 +49,8 @@ internal class KeyboardLines(private val state: RichTextState) {
     /** 입력칸에 넘길 값 */
     fun shown(value: TextFieldValue): TextFieldValue = value.shownBy(hidden)
 
-    private fun TextFieldValue.shownBy(hidden: HiddenMarks): TextFieldValue {
-        val text = text.toCharArray()
-        for (line in state.annotatedString.paragraphStyles) {
-            if (line.start in 1..text.size) text[line.start - 1] = '\n'
-        }
-        return copy(text = hidden.shown(text.concatToString()), selection = hidden.shown(selection))
-    }
+    private fun TextFieldValue.shownBy(hidden: HiddenMarks): TextFieldValue =
+        copy(text = hidden.shown(state.withLineBreaks(text)), selection = hidden.shown(selection))
 
     /**
      * 입력칸을 다시 그릴 값

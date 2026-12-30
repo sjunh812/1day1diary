@@ -64,40 +64,42 @@ internal fun DiaryRichEditor(
     }
     CompositionLocalProvider(LocalClipboard provides clipboard) {
         PasteMenu { menu ->
-            BasicTextField(
-                readOnly = readOnly,
-                state = input.field,
-                inputTransformation = remember(input) { InputTransformation { input.accept(this) } },
-                outputTransformation = output,
-                modifier = modifier
-                    .then(menu)
-                    .onPreviewKeyEvent { !readOnly && input.key(it) }
-                    .pointerInput(input) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val touch = awaitPointerEvent(PointerEventPass.Initial).changes.first()
-                                input.fingerY = touch.position.y
-                                awaitPointerEvent(PointerEventPass.Final)
-                                if (!touch.pressed) input.fingerY = null
+            KeyboardReading(input) {
+                BasicTextField(
+                    readOnly = readOnly,
+                    state = input.field,
+                    inputTransformation = remember(input) { InputTransformation { input.accept(this) } },
+                    outputTransformation = output,
+                    modifier = modifier
+                        .then(menu)
+                        .onPreviewKeyEvent { !readOnly && input.key(it) }
+                        .pointerInput(input) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val touch = awaitPointerEvent(PointerEventPass.Initial).changes.first()
+                                    input.fingerY = touch.position.y
+                                    awaitPointerEvent(PointerEventPass.Final)
+                                    if (!touch.pressed) input.fingerY = null
+                                }
                             }
                         }
-                    }
-                    .drawMarks(marks, { input.hidden.shown(state.selection) }, { layout })
-                    .drawHiddenBullets(input, { indent.value }, { layout }),
-                textStyle = textStyle,
-                onTextLayout = { getLayout ->
-                    // 입력칸은 선택만 바뀌어도 이전 배치 결과로 다시 호출함
-                    val result = getLayout()
-                    if (result != null && result !== layout) {
-                        layout = result
-                        input.layout = getLayout
-                        onTextLayout(result)
-                    }
-                    result?.let(input.drawn::update)
-                },
-                cursorBrush = cursorBrush,
-                decorator = { SteadyMenu(it) }
-            )
+                        .drawMarks(marks, { input.hidden.shown(state.selection) }, { layout })
+                        .drawHiddenBullets(input, { indent.value }, { layout }),
+                    textStyle = textStyle,
+                    onTextLayout = { getLayout ->
+                        // 입력칸은 선택만 바뀌어도 이전 배치 결과로 다시 호출함
+                        val result = getLayout()
+                        if (result != null && result !== layout) {
+                            layout = result
+                            input.layout = getLayout
+                            onTextLayout(result)
+                        }
+                        result?.let(input.drawn::update)
+                    },
+                    cursorBrush = cursorBrush,
+                    decorator = { SteadyMenu(it) }
+                )
+            }
         }
     }
 }

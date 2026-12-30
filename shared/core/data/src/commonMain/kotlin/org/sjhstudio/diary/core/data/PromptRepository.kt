@@ -17,7 +17,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.sjhstudio.diary.core.datastore.PromptPrefs
@@ -113,8 +115,8 @@ class PromptRepository(
             })
         val day = claimed ?: return@orElseOnFailure false
         if (shown) {
-            // 띄운 뒤 화면을 옮겨 거둬져도 기록은 끝까지
-            withContext(NonCancellable) { store.reviewAsked(day) }
+            // 띄운 뒤 화면을 옮겨 거둬져도 기록은 끝까지. 못 적어도 띄운 것은 띄운 것이라 광고가 이어 뜨지 않게 함
+            withContext(NonCancellable) { orElseOnFailure(Unit) { store.reviewAsked(day) } }
         } else {
             // 판단 뒤 화면이 없어 못 띄움. 다음에 다시 물음
             askedDayInProcess.value = null
@@ -125,19 +127,32 @@ class PromptRepository(
     /** 요청할 차례면 그날. 잠금 안에서 부름 */
     private suspend fun reviewDueDay(): String? {
         val prefs = store.current()
+        val gate = reviewGate(prefs)
+        if (gate == null || writtenSince(gate.from).first() < gate.entries) return null
+        // 편 수를 기다리는 사이 자정이 지날 수 있어 날짜는 그 뒤에 읽음
+        return today().takeUnless { prefs.feedbackShownDay == it || !passed(gate.from, gate.days) }
+    }
+
+    /** [from]부터 [days]일이 지나고 새로 [entries]편을 써야 물음 */
+    private class ReviewGate(val from: Instant, val days: Int, val entries: Int)
+
+    /** 처음은 첫 사용일부터, 그 뒤로는 마지막으로 물은 날부터 셈. 물을 수 없으면 null */
+    private fun reviewGate(prefs: PromptPrefs): ReviewGate? {
         val first = prefs.firstUseAt
         // 보인 의견 카드가 남아 있는 동안은 묻지 않음. 한 번도 못 본 카드(백업 카드가 맨 위)로는 막지 않음
         val cardOpen = prefs.feedbackShownDay != null && !prefs.feedbackDone
-        val blocked = cardOpen || prefs.reviewAskedDay != null || askedDayInProcess.value != null
-        if (first == null || blocked || writtenSince(first).first() < REVIEW_ENTRIES) return null
-        // 편 수를 기다리는 사이 자정이 지날 수 있어 날짜는 그 뒤에 읽음
-        return today().takeUnless { prefs.feedbackShownDay == it || !passed(first, REVIEW_DAYS) }
+        val askedDay = askedDayInProcess.value ?: prefs.reviewAskedDay
+        return when {
+            first == null || cardOpen -> null
+            askedDay == null -> ReviewGate(first, REVIEW_DAYS, REVIEW_ENTRIES)
+            else -> ReviewGate(LocalDate.parse(askedDay).atStartOfDayIn(timeZone()), REVIEW_AGAIN_DAYS, REVIEW_AGAIN_ENTRIES)
+        }
     }
 
-    /** 첫 사용일부터 [days]일이 지났는지. 시각이 뒤로 가면 지나지 않은 것으로 봄 */
-    private fun passed(first: Instant, days: Int): Boolean {
+    /** [from]부터 [days]일이 지났는지. 시각이 뒤로 가면 지나지 않은 것으로 봄 */
+    private fun passed(from: Instant, days: Int): Boolean {
         val zone = timeZone()
-        return currentDate(clock, zone) >= first.toLocalDateTime(zone).date.plus(days, DateTimeUnit.DAY)
+        return currentDate(clock, zone) >= from.toLocalDateTime(zone).date.plus(days, DateTimeUnit.DAY)
     }
 
     private fun today(): String = currentDate(clock, timeZone()).toString()
@@ -147,5 +162,9 @@ class PromptRepository(
         const val FEEDBACK_ENTRIES = 3
         const val REVIEW_DAYS = 7
         const val REVIEW_ENTRIES = 5
+
+        /** App Store가 허용하는 365일 3번에 맞춘 간격 */
+        const val REVIEW_AGAIN_DAYS = 120
+        const val REVIEW_AGAIN_ENTRIES = 10
     }
 }

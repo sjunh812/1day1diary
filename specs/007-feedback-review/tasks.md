@@ -52,3 +52,7 @@
 
 - [x] T030 시험 먼저: 리뷰 차례면 광고 없이 리뷰, 다음 저장에 광고, 첫 안내도 다음으로, 잠금·화면 떠남 `AppShellViewModelTest.kt`, `FirstAdFlowTest.kt`, `PromptRepositoryTest.kt`
 - [x] T031 `askReviewIfDue()`가 창을 띄웠는지 돌려주고, `AppShellViewModel.saved`가 광고 차례보다 먼저 부름
+
+## 7단계: 리뷰 창을 다시 요청(2026-12-30)
+
+- [x] T032 120일과 새 일기 10편이 지나면 다시 요청 `PromptRepository.kt`, 시험 `PromptRepositoryTest.kt`(앱을 다시 켠 때, 켜 둔 때, 시각을 되돌린 때, 공간이 찬 때)

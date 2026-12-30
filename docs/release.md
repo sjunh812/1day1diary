@@ -70,7 +70,7 @@ Android 값은 `sh scripts/release/set-secrets.sh <업로드 키 .jks> [Play 서
 
 아이콘을 뺀 그림은 저장소에 없다. Figma "스토어 · 버전별 스크린샷"에서 이 이름과 크기로 내보낸다. `docs/store/screens/`와 `docs/store/source/`는 Git에서 제외했으니 작업할 때만 쓴다.
 App Store 그림은 Figma에서만 꺼낸다. Git의 `11037e03d`에 있는 App Store 그림은 제출 전 시안이라 실제로 올린 그림과 다르다.
-Play의 한국어 외 여덟 언어 그림은 Figma에 없어 `git archive 11037e03d docs/store/screens | tar -x`로 꺼낸다. 그중 2026-12-30에 바꾼 6장은 Figma "2.9.0 · 스토어"의 것을 쓴다([바꾼 목록](store/2.9.0/README.md)).
+Play의 한국어 외 여덟 언어 그림은 Figma에 없어 `git archive 11037e03d docs/store/screens | tar -x`로 꺼낸다. 그중 2026-12-30에 바꾼 6장과 2.9.0 때 바꿀 독일어 3장은 Figma "2.9.0 · 스토어"의 것을 쓴다([바꾼 목록](store/2.9.0/README.md)).
 
 `<언어>`는 `ko`, `en`, `ja`, `zh-Hant`, `zh-Hans`, `es`, `pt`, `de`, `fr`이다. Play 한국어는 언어 폴더 없이 `screens/` 바로 아래에 둔다. [맞춤 페이지별 이미지 순서](store/2.8.0/custom-images.json)도 함께 확인한다.
 

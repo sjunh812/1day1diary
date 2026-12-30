@@ -91,7 +91,7 @@ data class DiaryColors(
     val toastAction: Color,
     /** 시트·대화상자 뒤 */
     val scrim: Color,
-    /** 사진 위 +N 뱃지 */
+    /** 봉투 그림자 */
     val overlay: Color,
 
     /** 사진 위 글자와 지우기 버튼의 바탕. 흰 사진에서도 글자가 4.5:1을 넘게 [overlay]보다 진함 */

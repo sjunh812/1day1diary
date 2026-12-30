@@ -10,7 +10,9 @@
     <string name="write_add_photo">写真</string>
     <string name="write_camera">カメラ</string>
     <string name="write_photo_count">%1$d/%2$d</string>
-    <string name="write_photo_remove">写真を外す</string>
+    <string name="write_photo_remove">%1$d枚目の写真を外す</string>
+    <string name="write_photo_move_before">前に移動</string>
+    <string name="write_photo_move_after">後ろに移動</string>
     <string name="write_photo_removed">写真を外しました</string>
     <string name="write_photo_undo">元に戻す</string>
     <string name="write_photo_limit">写真は1件につき%1$d枚まで追加できます</string>
@@ -24,6 +26,7 @@
     <string name="write_photo_remove_failed">写真を外せませんでした</string>
     <string name="write_photo_undo_failed">写真を元に戻せませんでした</string>
     <string name="write_photo_move_failed">写真の順番を変えられませんでした</string>
+    <string name="write_continue_failed">書きかけの日記を読み込めませんでした</string>
     <string name="write_discard_failed">日記を破棄できませんでした</string>
     <string name="write_close_failed">閉じられませんでした。書いた内容は残っています。</string>
     <string name="write_save_failed">保存できませんでした。書いた内容は残っているので、もう一度［保存］をタップしてください。</string>

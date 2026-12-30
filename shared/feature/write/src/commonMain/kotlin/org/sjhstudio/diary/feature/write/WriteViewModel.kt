@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.withContext
@@ -82,8 +84,8 @@ class WriteViewModel(
     private val autoFill: AutoFill? = null,
     private val autoFillPreferences: AutoFillPreferences? = null,
     private val location: LocationState = NoLocationState,
-    /** 앱이 종료되거나 잠겼다 돌아와 이어 쓰는 새 일기의 키 */
-    private val restoredKey: String? = null,
+    /** 앱이 종료되거나 잠겼다 돌아와 이어 쓰는 새 일기 */
+    private val restored: RestoredDraft? = null,
     /** 사진 순서를 바꾸면 그 팁을 끝냄 */
     private val tips: ContextTips? = null,
     /** 수정을 저장함. 다듬기 배지 진행 */
@@ -111,7 +113,7 @@ class WriteViewModel(
 
     fun mediaPath(fileName: String): String = mediaPath.invoke(fileName)
 
-    private val _state = MutableStateFlow(blank((target as? WriteTarget.New)?.date).copy(isEdit = target is WriteTarget.Edit))
+    private val _state = MutableStateFlow(WriteUiState(isEdit = target is WriteTarget.Edit).blank((target as? WriteTarget.New)?.date))
     val state: StateFlow<WriteUiState> = _state.asStateFlow()
 
     private val _events = Channel<WriteEvent>(Channel.BUFFERED)
@@ -156,7 +158,7 @@ class WriteViewModel(
     private val ready = CompletableDeferred<Unit>()
 
     /** 사진 추가, 삭제, 되돌리기, 순서 변경. 화면을 떠나기 전에 모두 마칠 때까지 기다림 */
-    private val photoWork = mutableListOf<Job>()
+    private val photoWork = mutableListOf<PhotoWork>()
 
     /**
      * 화면을 떠나는 중. 저장, 닫기, 버리기는 모두 떠나는 길이라 먼저 시작한 하나만 감
@@ -218,9 +220,17 @@ class WriteViewModel(
         }
     }
 
-    private fun blank(date: LocalDate?): WriteUiState {
+    /** 글만 비움. 화면이 닫히는 중인지, 사진을 넣는 중인지, 편집기 판은 글이 아니라 화면의 것이라 이음 */
+    private fun WriteUiState.blank(date: LocalDate?): WriteUiState {
         val now = clock.now().toLocalDateTime(timeZone)
-        return WriteUiState(date = date ?: now.date, time = LocalTime(now.hour, now.minute))
+        return WriteUiState(
+            isEdit = isEdit,
+            date = date ?: now.date,
+            time = LocalTime(now.hour, now.minute),
+            bodyVersion = bodyVersion,
+            leaving = leaving,
+            addingPhotos = addingPhotos
+        )
     }
 
     /** 위젯에서 누른 기분. 오늘 기분이라 오늘 글에만 담음 */
@@ -288,17 +298,17 @@ class WriteViewModel(
         // 열지 못한 일기에는 사진을 붙일 글이 없음. 준비를 기다리던 사진 넣기를 끝내 "넣는 중"이 남지 않게 함
         fun openFailed() {
             _state.update { it.copy(loading = false, openFailed = true) }
-            photoWork.toList().forEach { it.cancel() }
+            photoWork.toList().forEach { it.job.cancel() }
         }
 
         suspend fun openNew(new: WriteTarget.New) {
-            restoredKey?.let { value ->
-                val restored = if (value.startsWith(DraftKey.New.PREFIX)) DraftKey.New(value) else DraftKey.Edit(value)
-                val draft = drafts.draft(restored).first()
+            restored?.let {
+                val restoredKey = if (it.key.startsWith(DraftKey.New.PREFIX)) DraftKey.New(it.key) else DraftKey.Edit(it.key)
+                val draft = drafts.draft(restoredKey).first()
                 if (draft != null) {
-                    load(draft, isEdit = false, resumed = false)
+                    load(draft, isEdit = false, resumed = it.resumed)
                 } else {
-                    startBlank(new.date, restored as? DraftKey.New ?: freshKey())
+                    startBlank(new.date, restoredKey as? DraftKey.New ?: freshKey())
                 }
                 return
             }
@@ -307,7 +317,7 @@ class WriteViewModel(
                 // "…에 쓰던 글"은 마지막으로 고친 때. 일기 날짜를 지난날로 바꿨어도 쓴 때를 알림
                 val edited = existing.updatedAt.toLocalDateTime(timeZone)
                 _state.update {
-                    blank(new.date).copy(resume = ResumeOffer(edited.date, edited.time, toPlainText(existing.bodyHtml)))
+                    it.blank(new.date).copy(resume = ResumeOffer(existing.key, edited.date, edited.time, toPlainText(existing.bodyHtml)))
                 }
                 return
             }
@@ -325,7 +335,7 @@ class WriteViewModel(
             savedRevision = revision
             val mood = widgetMood.begin(date)
             _state.update {
-                blank(date).copy(loading = false, draftKey = draftKey.value, bodyVersion = it.bodyVersion + 1, mood = mood)
+                it.blank(date).copy(loading = false, draftKey = draftKey.value, bodyVersion = it.bodyVersion + 1, mood = mood)
             }
             autosave.refreshCanSave()
             ready.complete(Unit)
@@ -346,29 +356,45 @@ class WriteViewModel(
             _state.update { it.copy(entryChanged = edit.entryChanged) }
         }
 
+        /** 화면에 보여준 글 하나에만 선택을 적용 */
+        private fun takeOffer(): ResumeOffer? {
+            val offer = _state.value.resume ?: return null
+            _state.update { it.copy(resume = null) }
+            return offer
+        }
+
         /** [이어 쓰기] */
         fun continueDraft() {
+            val offer = takeOffer() ?: return
             viewModelScope.launchSafely {
-                // 읽지 못하면 [이어 쓰기] 안내를 그대로 둬 다시 누를 수 있게
-                val draft = orElseOnFailure(null) { drafts.latestNew() } ?: return@launchSafely
-                load(draft, isEdit = false, resumed = true)
+                val read = orElseOnFailure(null) { drafts.draft(offer.key).take(1).toList() }
+                when {
+                    leaving -> Unit
+
+                    // 읽지 못하면 안내를 다시 띄워 또 누를 수 있게 함
+                    read == null -> _state.update { it.copy(resume = offer.copy(failed = WriteFailure.CONTINUE)) }
+
+                    else -> {
+                        // 안내를 띄운 사이 글이 없어졌으면 새로 시작
+                        val draft = read.single()
+                        if (draft == null) startBlank((target as? WriteTarget.New)?.date) else load(draft, isEdit = false, resumed = true)
+                    }
+                }
             }
         }
 
         /** [새로 쓰기]. 쓰던 글은 버리기 전까지 그대로 두고 다른 칸에 씀 */
-        fun startFresh() = startBlank((target as? WriteTarget.New)?.date)
-
-        @OptIn(ExperimentalUuidApi::class)
-        private fun freshKey() = DraftKey.New("${DraftKey.New.PREFIX}-${Uuid.random()}")
+        fun startFresh() {
+            if (takeOffer() != null) startBlank((target as? WriteTarget.New)?.date)
+        }
 
         /**
          * 시트에서 아무것도 고르지 않고 뒤로 가면 들어온 화면으로 돌아감
          * 쓰던 글은 불러오지도, 건드리지도 않음
          */
         fun leaveOffer() {
-            if (leaving) return
+            if (leaving || takeOffer() == null) return
             leaving = true
-            _state.update { it.copy(resume = null) }
             viewModelScope.launchSafely { closed(keptDraft = false) }
         }
 
@@ -404,9 +430,17 @@ class WriteViewModel(
 
         /** 시트의 [버리기]: 쓰던 글을 지우고 빈 화면으로 시작 */
         fun discardOffered() {
-            write(WriteFailure.DISCARD) {
-                drafts.latestNew()?.let { drafts.discard(it.key) }
-                startBlank((target as? WriteTarget.New)?.date)
+            val offer = takeOffer() ?: return
+            viewModelScope.launchSafely {
+                val done = orElseOnFailure(false) {
+                    drafts.discard(offer.key)
+                    true
+                }
+                when {
+                    done -> startBlank((target as? WriteTarget.New)?.date)
+                    leaving -> Unit
+                    else -> _state.update { it.copy(resume = offer.copy(failed = WriteFailure.DISCARD)) }
+                }
             }
         }
     }
@@ -414,21 +448,26 @@ class WriteViewModel(
     internal inner class Photos {
         fun addPhotos(picked: List<PickedImage>) {
             if (picked.isEmpty() || leaving || _state.value.openFailed) return
-            _state.update { it.copy(addingPhotos = true) }
-            val work = viewModelScope.launchSafely {
-                ready.await()
-                pending?.cancel()
-                // 사진을 붙일 임시 저장본부터 씀. 쓰지 못하면 저장 실패로 알림
-                val saved = autosave.saveOrReport { autosave.flush(force = true) }
-                val notice = if (saved) orElseOnFailure(PhotoNotice.Failed) { addToDraft(picked) } else PhotoNotice.Failed
-                _state.update { it.copy(photoNotice = notice) }
+            _state.update { it.copy(addingPhotos = true, photoNotice = null) }
+            track {
+                viewModelScope.launchSafely {
+                    ready.await()
+                    pending?.cancel()
+                    // 사진을 붙일 임시 저장본부터 씀. 쓰지 못하면 저장 실패로 알림
+                    val saved = autosave.saveOrReport { autosave.flush(force = true) }
+                    val notice = if (saved) orElseOnFailure(PhotoNotice.Failed) { addToDraft(picked) } else PhotoNotice.Failed
+                    failed = notice != null
+                    // 성공은 함께 넣던 다른 사진의 실패 안내를 지우지 않음
+                    if (failed) _state.update { it.copy(photoNotice = notice) }
+                }
             }
-            track(work)
         }
 
-        private fun track(work: Job) {
+        private fun track(start: PhotoWork.() -> Job) {
+            val work = PhotoWork()
+            work.job = work.start()
             photoWork += work
-            work.invokeOnCompletion {
+            work.job.invokeOnCompletion {
                 photoWork -= work
                 if (photoWork.isEmpty()) _state.update { it.copy(addingPhotos = false) }
             }
@@ -441,6 +480,7 @@ class WriteViewModel(
                 is AddPhotosResult.Added -> if (result.failed > 0) PhotoNotice.Unreadable else null
                 is AddPhotosResult.LimitReached -> PhotoNotice.Limit(result.limit, result.canUpgrade)
                 is AddPhotosResult.NoSpace -> PhotoNotice.NoSpace
+                is AddPhotosResult.NotStored -> PhotoNotice.Failed
             }
         }
 
@@ -450,10 +490,12 @@ class WriteViewModel(
          */
         fun removePhoto(photo: DraftPhoto, index: Int) {
             if (leaving) return
-            val work = write(WriteFailure.PHOTO_REMOVE) {
-                drafts.removePhoto(key, photo.fileName, index)?.let { _photoRemovals.send(it) }
+            _state.update { it.copy(photoNotice = null) }
+            track {
+                write(WriteFailure.PHOTO_REMOVE, onFailure = { failed = true }) {
+                    drafts.removePhoto(key, photo.fileName, index)?.let { _photoRemovals.send(it) }
+                }
             }
-            track(work)
         }
 
         /**
@@ -462,10 +504,12 @@ class WriteViewModel(
          */
         fun undoRemovePhoto(removed: RemovedPhoto) {
             if (leaving) return
-            val work = viewModelScope.launchSafely {
-                if (!orElseOnFailure(false) { drafts.restorePhoto(key, removed) }) _failures.send(WriteFailure.PHOTO_UNDO)
+            track {
+                viewModelScope.launchSafely {
+                    failed = !orElseOnFailure(false) { drafts.restorePhoto(key, removed) }
+                    if (failed) _failures.send(WriteFailure.PHOTO_UNDO)
+                }
             }
-            track(work)
         }
 
         /** [from]번째 사진을 [by]칸 옮김. 범위는 지금 목록으로 자름(화면이 쥔 목록은 옛것일 수 있음) */
@@ -477,17 +521,35 @@ class WriteViewModel(
             val order = (0 until size).toMutableList().apply { add(to, removeAt(from)) }
             // 팁이 알리려던 것을 이미 해 봤으니 다시 띄우지 않음
             tips?.done(ContextTip.PHOTO_REORDER)
-            track(write(WriteFailure.PHOTO_MOVE, onFailure) { drafts.reorderPhotos(key, order) })
+            track {
+                write(
+                    WriteFailure.PHOTO_MOVE,
+                    onFailure = {
+                        failed = true
+                        onFailure()
+                    }
+                ) { drafts.reorderPhotos(key, order) }
+            }
         }
 
         fun photoNoticeShown() = _state.update { it.copy(photoNotice = null) }
 
-        /** 하던 사진 작업을 기다림. 그사이 앱이 꺼져도 남게 글부터 씀 */
-        suspend fun finishWork() {
-            if (photoWork.isEmpty()) return
+        /**
+         * 하던 사진 작업을 기다림. 그사이 앱이 꺼져도 남게 글부터 씀
+         * 못 마친 것이 있으면 false. 화면이 닫히면 알릴 수 없어 떠나지 않음
+         */
+        suspend fun finish(ongoing: List<PhotoWork>): Boolean {
+            if (ongoing.isEmpty()) return true
             autosave.flush(force = true)
-            photoWork.toList().joinAll()
+            ongoing.forEach { it.job.join() }
+            return ongoing.none { it.failed }
         }
+    }
+
+    /** 하는 중인 사진 작업과 그 결과 */
+    internal class PhotoWork {
+        lateinit var job: Job
+        var failed = false
     }
 
     /**
@@ -520,6 +582,8 @@ class WriteViewModel(
         editor.takeEditorBody()
         if (!_state.value.canSave) return
         leaving = true
+        // 누른 순간 하던 작업. 바로 뒤에 끝난 실패도 놓치지 않음
+        val ongoing = photoWork.toList()
         _state.update { it.copy(saving = true) }
         viewModelScope.launchSafely(
             onFailure = {
@@ -529,9 +593,10 @@ class WriteViewModel(
             }
         ) {
             pending?.cancel()
-            photos.finishWork()
-            if (!hasContent()) {
-                _state.update { it.copy(saving = false, canSave = false) }
+            val finished = photos.finish(ongoing)
+            val written = hasContent()
+            if (!finished || !written) {
+                _state.update { it.copy(saving = false, canSave = written) }
                 leaving = false
                 return@launchSafely
             }
@@ -560,9 +625,13 @@ class WriteViewModel(
         }
         pending?.cancel()
         editor.takeEditorBody()
+        val ongoing = photoWork.toList()
         // 임시 저장본을 쓰지 못하면 닫지 않음. 닫으면 쓴 글이 어디에도 남지 않음(헌법 I)
         write(WriteFailure.CLOSE, onFailure = { leaving = false }) {
-            photos.finishWork()
+            if (!photos.finish(ongoing)) {
+                leaving = false
+                return@write
+            }
             val edit = key as? DraftKey.Edit
             when {
                 !hasContent(widgetMood.written(autosave.currentDraft())) -> {
@@ -571,14 +640,14 @@ class WriteViewModel(
                 }
 
                 edit != null -> {
-                    autosave.flush(force = true)
+                    autosave.flush(force = !stored)
                     val same = drafts.matchesEntry(edit)
                     if (same) drafts.discard(key)
                     closed(keptDraft = !same)
                 }
 
                 else -> {
-                    autosave.flush(force = true)
+                    autosave.flush(force = !stored)
                     closed(keptDraft = true)
                 }
             }
@@ -601,7 +670,7 @@ class WriteViewModel(
         leaving = true
         write(WriteFailure.DISCARD, onFailure = { leaving = false }) {
             pending?.cancel()
-            photoWork.toList().joinAll()
+            photoWork.map { it.job }.joinAll()
             drafts.discard(key)
             _events.send(WriteEvent.Discarded)
         }
@@ -707,5 +776,8 @@ class WriteViewModel(
 
     private companion object {
         const val SAVE_DELAY_MILLIS = 1_000L
+
+        @OptIn(ExperimentalUuidApi::class)
+        fun freshKey() = DraftKey.New("${DraftKey.New.PREFIX}-${Uuid.random()}")
     }
 }

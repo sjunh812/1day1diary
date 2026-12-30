@@ -8,7 +8,7 @@ import androidx.room3.PrimaryKey
 
 /**
  * 임시 저장본(data-model.md Draft)
- * 새 일기는 키 `new`, 고치는 일기는 일기 ID를 키로 하나씩 둠
+ * 새 글마다 `new-<UUID>`를 키로 씀. 예전 새 글은 `new`, 수정 중인 글은 일기 ID를 씀
  * 백업에 싣지 않음(`docs/backup.md`)
  */
 @Entity(tableName = "draft")

@@ -125,7 +125,7 @@ internal actual val platformModule: Module =
         single<PlaceFinder> { BadgePlaceFinder(AndroidPlaceFinder(androidContext(), get()), get()) }
         single<LocationState> { AndroidLocationState(androidContext()) }
         single<DeviceRegion> { AndroidDeviceRegion(androidContext()) }
-        single<FontInstaller> { AndroidFontInstaller(androidContext(), get()) }
+        single<FontInstaller> { AndroidFontInstaller(androidContext(), get(), get()) }
         single<FontWarmup> { AndroidFontWarmup(androidContext()) { font -> get<FontInstaller>().installedPath(font.id) } }
         single { DatabaseFactory(androidContext(), get(), get<Telemetry>()::caught) }
         single { AndroidDriveAuthorizer(androidContext(), get<Telemetry>()) }

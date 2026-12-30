@@ -10,7 +10,9 @@
     <string name="write_add_photo">Fotos</string>
     <string name="write_camera">Câmera</string>
     <string name="write_photo_count">%1$d/%2$d</string>
-    <string name="write_photo_remove">Remover foto</string>
+    <string name="write_photo_remove">Remover foto %1$d</string>
+    <string name="write_photo_move_before">Mover para antes</string>
+    <string name="write_photo_move_after">Mover para depois</string>
     <string name="write_photo_removed">Foto removida</string>
     <string name="write_photo_undo">Desfazer</string>
     <string name="write_photo_limit">Você pode adicionar até %1$d fotos novas por entrada</string>
@@ -24,6 +26,7 @@
     <string name="write_photo_remove_failed">Não foi possível remover a foto</string>
     <string name="write_photo_undo_failed">Não foi possível recuperar a foto</string>
     <string name="write_photo_move_failed">Não foi possível mudar a ordem das fotos</string>
+    <string name="write_continue_failed">Não foi possível abrir a entrada não terminada</string>
     <string name="write_discard_failed">Não foi possível descartar esta entrada</string>
     <string name="write_close_failed">Não foi possível fechar. Seu texto continua aqui.</string>
     <string name="write_save_failed">Não foi possível salvar. Seu texto continua aqui, então toque em Salvar de novo.</string>

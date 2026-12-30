@@ -12,7 +12,10 @@ import okio.IOException
 import okio.Path
 import okio.use
 import org.sjhstudio.diary.core.model.PickedImage
+import org.sjhstudio.diary.core.model.quietly
+import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.ImageSize
+import org.sjhstudio.diary.core.platform.isShort
 import org.sjhstudio.diary.core.platform.sha256Hex
 
 /**
@@ -21,18 +24,23 @@ import org.sjhstudio.diary.core.platform.sha256Hex
  */
 data class StoredPhoto(val fileName: String, val sha256: String, val width: Int?, val height: Int?, val byteSize: Long?)
 
+/** 사진을 기기에 쓰지 못함. [noSpace]는 공간이 부족한 때만 참 */
+class PhotoStoreException(val noSpace: Boolean, cause: IOException) : Exception("photo store failed", cause)
+
 /**
  * 고른 사진을 앱 저장소에 넣음
  * 긴 변 2,560px이 넘을 때만 줄이고 방향을 바로잡아 JPEG 85로 쓴 뒤 내용 해시 이름으로 둠
  * 쓰는 동안의 파일도 사진 폴더에 둠
  * 캐시 폴더는 시스템이 지울 수 있음(헌법 I)
- * 공간이 부족하면 okio.IOException이 그대로 나감
+ * 쓰지 못하면 [PhotoStoreException]
  */
 class PhotoStore(
     private val fileSystem: FileSystem,
     private val mediaDir: Path,
     private val encoder: ThumbnailEncoder,
     private val measure: (String) -> ImageSize?,
+    private val sync: (String) -> Unit,
+    private val freeSpace: FreeSpace,
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
     /**
@@ -40,21 +48,27 @@ class PhotoStore(
      * 원본은 조각으로 받아 바로 파일에 써서 통째로 메모리에 올리지 않음
      */
     suspend fun store(image: PickedImage): StoredPhoto? = withContext(io) {
-        fileSystem.createDirectories(mediaDir)
         val token = Random.nextLong().toULong()
         val incoming = mediaDir / ".in-$token"
         val outgoing = mediaDir / ".out-$token"
         try {
+            fileSystem.createDirectories(mediaDir)
             if (!receive(image, incoming)) return@withContext null
             if (!shrink(incoming, outgoing)) return@withContext null
+            // 기기가 갑자기 꺼져도 기록만 남고 사진이 비지 않게 이름을 바꾸기 전에 디스크까지 씀
+            sync(outgoing.toString())
             val sha256 = fileSystem.sha256Hex(outgoing)
             val target = mediaDir / "$sha256.jpg"
             // 같은 사진이면 파일은 하나
             // 이미 있어도 새로 쓴 것으로 바꿔 고친 시각을 지금으로 둠
             // 그대로 두면 하루 지난 안 쓰는 사진을 지우는 정리가 방금 다시 고른 사진을 지울 수 있음
             fileSystem.atomicMove(outgoing, target)
+            // 바꾼 이름도 남김. 폴더를 쓰지 못해도 파일은 온전함
+            quietly { sync(mediaDir.toString()) }
             val size = measure(target.toString())
             StoredPhoto(target.name, sha256, size?.width, size?.height, fileSystem.metadata(target).size)
+        } catch (error: IOException) {
+            throw PhotoStoreException(freeSpace.isShort(), error)
         } finally {
             fileSystem.delete(incoming, mustExist = false)
             fileSystem.delete(outgoing, mustExist = false)
@@ -63,10 +77,10 @@ class PhotoStore(
 
     /**
      * 원본을 [incoming]에 받음. 원본을 읽다 실패하면 거짓(읽을 수 없는 그림)
-     * 받아 쓰다 실패한 것은 공간 문제라 예외를 그대로 올림
+     * 받아 쓰다 실패한 것은 기기 문제라 예외를 그대로 올림
      */
     private suspend fun receive(image: PickedImage, incoming: Path): Boolean {
-        // 쓰는 중에 난 실패만 공간 문제. 그 밖은 원본을 읽다 난 실패
+        // 쓰는 중에 난 실패만 기기 문제. 그 밖은 원본을 읽다 난 실패
         var writing = false
         val chunkBuffer = Buffer()
         // 파일을 열지 못한 것도 쓰기 실패라 그대로 올림

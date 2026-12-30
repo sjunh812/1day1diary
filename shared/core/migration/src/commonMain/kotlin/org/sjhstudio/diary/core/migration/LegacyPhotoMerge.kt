@@ -4,7 +4,6 @@ import okio.ByteString.Companion.encodeUtf8
 import okio.FileSystem
 import okio.Path
 import org.sjhstudio.diary.core.database.DiaryDatabase
-import org.sjhstudio.diary.core.database.DraftMediaEntity
 import org.sjhstudio.diary.core.database.MediaEntity
 import org.sjhstudio.diary.core.model.MediaStatus
 
@@ -44,7 +43,7 @@ class LegacyPhotoMerge(private val db: DiaryDatabase, private val now: Long, pri
             val old = same ?: findByPath(entryId, rows, photo)
             if (old == null || canRestore(old, photo)) {
                 val row = store(entryId, rows, old, photo)
-                if (editing && row.status == MediaStatus.NORMAL.id) appendToDraft(row)
+                if (editing && row.status == MediaStatus.NORMAL.id) db.draftDao().adoptMedia(row, append = old == null)
                 added += photo
             }
         }
@@ -94,19 +93,5 @@ class LegacyPhotoMerge(private val db: DiaryDatabase, private val now: Long, pri
             rows[rows.indexOf(old)] = row
         }
         return row
-    }
-
-    private suspend fun appendToDraft(photo: MediaEntity) {
-        db.draftDao().appendMedia(
-            DraftMediaEntity(
-                photo.entryId,
-                requireNotNull(photo.fileName),
-                requireNotNull(photo.sha256),
-                photo.width,
-                photo.height,
-                photo.byteSize,
-                0
-            )
-        )
     }
 }

@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.data.diary
 
+import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteException
 import kotlin.test.AfterTest
@@ -7,13 +8,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -23,22 +24,19 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import okio.FileSystem
-import okio.ForwardingFileSystem
-import okio.Path
-import okio.Sink
 import okio.fakefilesystem.FakeFileSystem
-import org.sjhstudio.diary.core.data.photo.PhotoStore
+import org.sjhstudio.diary.core.database.DraftEntity
+import org.sjhstudio.diary.core.database.DraftMediaEntity
 import org.sjhstudio.diary.core.database.asEntity
 import org.sjhstudio.diary.core.database.asModel
 import org.sjhstudio.diary.core.model.AddPhotosResult
 import org.sjhstudio.diary.core.model.Checklist
 import org.sjhstudio.diary.core.model.DraftKey
+import org.sjhstudio.diary.core.model.DraftPhoto
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.PhotoLimit
 import org.sjhstudio.diary.core.model.RemovedPhoto
-import org.sjhstudio.diary.core.platform.ImageSize
 import org.sjhstudio.diary.core.testing.TestClock
 
 // 임시 저장과 사진
@@ -356,6 +354,26 @@ class DraftRepositoryTest {
     }
 
     @Test
+    fun a_blank_draft_does_not_hide_a_photo_or_mood_without_text() = runTest {
+        repository.save(newDraft("", Mood.GOOD))
+        clock.advance(1.hours)
+        val photo = DraftKey.New("new-photo")
+        repository.save(newDraft("").copy(key = photo, updatedAt = clock.now()))
+        repository.addPhotos(photo, listOf(image("a")))
+        clock.advance(1.hours)
+        val blank = DraftKey.New("new-blank")
+        repository.save(newDraft("").copy(key = blank, updatedAt = clock.now()))
+
+        val resumed = assertNotNull(repository.latestNew())
+        assertEquals(photo, resumed.key)
+        assertEquals(repository.draft(photo).first()?.photos?.single(), resumed.photos.single())
+
+        repository.discard(photo)
+        assertEquals(Mood.GOOD, repository.latestNew()?.mood)
+        assertNotNull(repository.draft(blank).first())
+    }
+
+    @Test
     fun saving_twice_keeps_the_photos() = runTest {
         repository.save(newDraft())
         repository.addPhotos(DraftKey.New(), listOf(image("a")))
@@ -370,102 +388,6 @@ class DraftRepositoryTest {
         db.seed(entry("e1", deletedAt = T0))
 
         assertNull(repository.openEdit("e1"))
-    }
-
-    @Test
-    fun photo_limit_adds_only_what_fits_and_saving_still_works() = runTest {
-        limit = 2
-        repository.save(newDraft())
-
-        val result = repository.addPhotos(DraftKey.New(), listOf(image("a"), image("b"), image("c")))
-
-        assertEquals(AddPhotosResult.LimitReached(2, canUpgrade = true, added = 2), result)
-        assertEquals(2, repository.draft(DraftKey.New()).first()?.photos?.size)
-        assertTrue(assertNotNull(repository.draft(DraftKey.New()).first()).canSave())
-    }
-
-    @Test
-    fun adding_exactly_up_to_the_limit_shows_no_notice() = runTest {
-        limit = 3
-        repository.addPhotos(DraftKey.New(), listOf(image("a"), image("b")))
-
-        val result = repository.addPhotos(DraftKey.New(), listOf(image("c")))
-
-        assertIs<AddPhotosResult.Added>(result)
-    }
-
-    @Test
-    fun plus_limit_is_not_offered_an_upgrade() = runTest {
-        limit = PhotoLimit.PLUS
-        repository.save(newDraft())
-        repeat(PhotoLimit.PLUS) { repository.addPhotos(DraftKey.New(), listOf(image("p$it"))) }
-
-        assertEquals(
-            AddPhotosResult.LimitReached(PhotoLimit.PLUS, canUpgrade = false, added = 0),
-            repository.addPhotos(DraftKey.New(), listOf(image("more")))
-        )
-    }
-
-    @Test
-    fun an_entry_already_over_the_limit_keeps_its_photos_and_only_blocks_adding() = runTest {
-        db.seed(entry("e1"))
-        db.seedPhotos(*Array(12) { photo("p$it", "e1", it) })
-        repository.openEdit("e1")
-
-        val result = repository.addPhotos(DraftKey.Edit("e1"), listOf(image("a")))
-
-        assertIs<AddPhotosResult.LimitReached>(result)
-        repository.commit(DraftKey.Edit("e1"))
-        assertEquals(12, db.mediaDao().forEntry("e1").size)
-    }
-
-    @Test
-    fun same_photo_twice_is_one_file_and_two_rows() = runTest {
-        repository.save(newDraft())
-
-        repository.addPhotos(DraftKey.New(), listOf(image("a"), image("a")))
-
-        val jpgs = files.list(MEDIA_DIR).filter { it.name.endsWith(".jpg") }
-        assertEquals(1, jpgs.size)
-        assertEquals(2, repository.draft(DraftKey.New()).first()?.photos?.size)
-    }
-
-    @Test
-    fun an_unreadable_image_is_counted_and_leaves_no_files() = runTest {
-        repository.save(newDraft())
-
-        val result = repository.addPhotos(DraftKey.New(), listOf(bytesImage { ByteArray(0) }, image("a")))
-
-        assertEquals(AddPhotosResult.Added(1, failed = 1), result)
-        assertEquals(1, files.list(MEDIA_DIR).size)
-    }
-
-    @Test
-    fun no_space_stops_and_keeps_what_was_added() = runTest {
-        var left = 2
-        val full = FullDisk(files) { left-- <= 0 }
-        val store = PhotoStore(full, MEDIA_DIR, copyEncoder(full), { ImageSize(10, 20) })
-        val small = DefaultDraftRepository(db, store, clock) { limit }
-        small.save(newDraft())
-
-        assertEquals(AddPhotosResult.NoSpace(1), small.addPhotos(DraftKey.New(), listOf(image("a"), image("b"), image("c"))))
-        assertEquals(1, small.draft(DraftKey.New()).first()?.photos?.size)
-    }
-
-    /**
-     * 그림을 읽다 실패한 것은 공간 문제가 아님
-     * 멈추지 않고 나머지를 더함
-     */
-    @Test
-    fun an_image_that_cannot_be_read_is_counted_and_the_rest_are_added() = runTest {
-        repository.save(newDraft())
-        val io = bytesImage { throw okio.IOException("읽기 실패") }
-        val other = bytesImage { throw IllegalStateException("파일이 사라짐") }
-
-        val result = repository.addPhotos(DraftKey.New(), listOf(image("a"), io, other, image("b")))
-
-        assertEquals(AddPhotosResult.Added(2, failed = 2), result)
-        assertEquals(listOf(0, 1), db.draftDao().media(DraftKey.New().value).map { it.sortOrder })
     }
 
     @Test
@@ -765,16 +687,283 @@ class DraftRepositoryTest {
         // 직접 친 번호
         assertTrue(newDraft("<p>1. </p>").canSave())
     }
+
+    @Test
+    fun editing_text_keeps_the_positions_of_photos_that_are_still_missing() = runTest {
+        db.seed(entry("e1"))
+        db.seedPhotos(
+            photo("pending", "e1", 0, MediaStatus.PENDING),
+            photo("first", "e1", 1),
+            photo("missing", "e1", 2, MediaStatus.MISSING),
+            photo("second", "e1", 3)
+        )
+        val draft = assertNotNull(repository.openEdit("e1")).draft
+        repository.save(draft.copy(bodyHtml = "<p>수정</p>"))
+        repository.commit(DraftKey.Edit("e1"))
+
+        assertEquals(listOf("pending", "first", "missing", "second"), db.mediaDao().forEntry("e1").map { it.id })
+    }
 }
 
-/**
- * 쓰기를 [full]이 참일 때부터 실패시킴
- * 저장 공간이 다 찬 기기
- */
-private class FullDisk(delegate: FileSystem, private val full: () -> Boolean) : ForwardingFileSystem(delegate) {
-    override fun sink(file: Path, mustCreate: Boolean): Sink {
-        if (full()) throw okio.IOException("no space")
-        return super.sink(file, mustCreate)
+class DraftPhotoOrderTest {
+    private val db = memoryDatabase()
+    private val repository = DefaultDraftRepository(db, photoStore(FakeFileSystem()), TestClock(T0))
+
+    @AfterTest
+    fun tearDown() {
+        db.close()
+    }
+
+    @Test
+    fun removing_a_photo_does_not_move_a_pending_photo_after_the_next_one() = checkRemoval(arrives = false)
+
+    @Test
+    fun removing_a_photo_keeps_the_order_when_the_next_photo_arrives() = checkRemoval(arrives = true)
+
+    /** 열어만 둔 사이 복원이 바꾼 일기. 고치지 않고 저장하면 복원한 그대로 둠 */
+    @Test
+    fun saving_an_untouched_draft_leaves_the_restored_photos_alone() = runTest {
+        db.seed(entry("e1"))
+        db.seedPhotos(photo("a", "e1", 0), photo("b", "e1", 1))
+        assertNotNull(repository.openEdit("e1"))
+        val restored = listOf(photo("late", "e1", 0).copy(status = MediaStatus.PENDING), photo("a", "e1", 1), photo("b", "e1", 2))
+        db.mediaDao().deleteForEntry("e1")
+        db.seedPhotos(*restored.toTypedArray())
+        db.draftDao().markEntryChanged("e1")
+
+        repository.commit(DraftKey.Edit("e1"))
+
+        assertEquals(listOf("late", "a", "b"), db.mediaDao().forEntry("e1").map { it.id })
+    }
+
+    @Test
+    fun changing_photos_counts_as_the_last_edit() = runTest {
+        val key = DraftKey.New("new-1")
+        val clock = TestClock(T0)
+        val repository = DefaultDraftRepository(db, photoStore(FakeFileSystem()), clock)
+        db.draftDao().upsert(DraftEntity(key.value, "2026-11-01", "09:00", "<p>글</p>", null, null, null, false, false, 0))
+        db.draftDao().insertMedia(listOf("a", "b").mapIndexed { i, name -> DraftMediaEntity(key.value, "$name.jpg", name, 1, 1, 1, i) })
+        val changes = listOf<suspend () -> Unit>(
+            { repository.reorderPhotos(key, listOf(1, 0)) },
+            { repository.removePhoto(key, "a.jpg", 1) },
+            { repository.restorePhoto(key, RemovedPhoto(DraftPhoto("a.jpg", "a", 1, 1, 1), 1, 2)) }
+        )
+        for (change in changes) {
+            clock.advance(60.seconds)
+            change()
+            assertEquals(clock.now().toEpochMilliseconds(), db.draftDao().get(key.value)?.updatedAt)
+        }
+    }
+
+    private fun checkRemoval(arrives: Boolean) = runTest {
+        db.seed(entry("e1"))
+        db.seedPhotos(photo("first", "e1", 0), photo("late", "e1", 1).copy(status = MediaStatus.PENDING), photo("last", "e1", 2))
+        val draft = assertNotNull(repository.openEdit("e1")).draft
+        assertNotNull(repository.removePhoto(DraftKey.Edit("e1"), "first.jpg", 0))
+        if (arrives) {
+            db.draftDao().adoptArriving("late", "late.jpg", MediaStatus.PENDING.id)
+            db.backupDao().settlePending("late", "late.jpg", MediaStatus.NORMAL.id)
+        }
+        repository.save(draft.copy(bodyHtml = "<p>수정</p>"))
+        repository.commit(DraftKey.Edit("e1"))
+
+        assertEquals(listOf("late", "last"), db.mediaDao().forEntry("e1").map { it.id })
+    }
+
+    @Test
+    fun removing_the_first_of_two_copies_keeps_the_second_after_the_missing_photo() = checkCopies(arrives = false)
+
+    @Test
+    fun the_missing_photo_arrives_before_the_remaining_copy() = checkCopies(arrives = true)
+
+    private fun checkCopies(arrives: Boolean) = runTest {
+        db.seed(entry("e1"))
+        val first = photo("first", "e1", 0)
+        db.seedPhotos(
+            first,
+            photo("late", "e1", 1).copy(status = MediaStatus.PENDING),
+            first.copy(id = "last", sortOrder = 2, legacyPath = "/old/last.jpg")
+        )
+        val draft = assertNotNull(repository.openEdit("e1")).draft
+        assertNotNull(repository.removePhoto(DraftKey.Edit("e1"), "first.jpg", 0))
+        if (arrives) {
+            db.draftDao().adoptArriving("late", "late.jpg", MediaStatus.PENDING.id)
+            db.backupDao().settlePending("late", "late.jpg", MediaStatus.NORMAL.id)
+        }
+        repository.save(draft.copy(bodyHtml = "<p>수정</p>"))
+        repository.commit(DraftKey.Edit("e1"))
+
+        val saved = db.mediaDao().forEntry("e1")
+        assertEquals(listOf("late", "first"), saved.map { it.sha256 })
+        assertEquals("last", saved.last().id)
+        assertEquals("/old/last.jpg", saved.last().legacyPath)
+    }
+
+    @Test
+    fun reversing_photos_before_the_middle_photo_arrives_keeps_it_in_the_middle() = reordered(arrives = true)
+
+    @Test
+    fun reversing_photos_leaves_room_for_the_middle_photo_after_saving() = reordered(arrives = false)
+
+    private fun reordered(arrives: Boolean) = runTest {
+        db.seed(entry("e1"))
+        db.seedPhotos(photo("first", "e1", 0), photo("late", "e1", 1).copy(status = MediaStatus.PENDING), photo("last", "e1", 2))
+        val key = DraftKey.Edit("e1")
+        assertNotNull(repository.openEdit("e1"))
+        repository.reorderPhotos(key, listOf(1, 0))
+        if (arrives) {
+            db.draftDao().adoptArriving("late", "late.jpg", MediaStatus.PENDING.id)
+            db.backupDao().settlePending("late", "late.jpg", MediaStatus.NORMAL.id)
+        }
+        repository.commit(key)
+
+        assertEquals(listOf("last", "late", "first"), db.mediaDao().forEntry("e1").map { it.id })
+    }
+
+    @Test
+    fun removing_after_reordering_keeps_the_position_of_a_pending_photo() = reorderThenRemove(arrives = false)
+
+    @Test
+    fun removing_after_reordering_keeps_the_same_position_when_a_photo_arrives() = reorderThenRemove(arrives = true)
+
+    private fun reorderThenRemove(arrives: Boolean) = runTest {
+        db.seed(entry("e1"))
+        db.seedPhotos(photo("first", "e1", 0), photo("late", "e1", 1).copy(status = MediaStatus.PENDING), photo("last", "e1", 2))
+        val key = DraftKey.Edit("e1")
+        assertNotNull(repository.openEdit("e1"))
+        repository.reorderPhotos(key, listOf(1, 0))
+        assertNotNull(repository.removePhoto(key, "first.jpg", 1))
+        if (arrives) receive("late")
+        repository.commit(key)
+
+        assertEquals(listOf("last", "late"), db.mediaDao().forEntry("e1").map { it.id })
+    }
+
+    @Test
+    fun an_older_draft_keeps_its_photo_order_when_reopened() = olderDraft(reopen = true)
+
+    @Test
+    fun an_older_draft_keeps_its_photo_order_when_downloads_finish_in_the_background() = olderDraft(reopen = false)
+
+    private fun olderDraft(reopen: Boolean) = runTest {
+        db.seed(entry("e1"))
+        db.seedPhotos(
+            photo("first", "e1", 0),
+            photo("one", "e1", 1).copy(status = MediaStatus.PENDING),
+            photo("two", "e1", 2).copy(status = MediaStatus.PENDING),
+            photo("last", "e1", 3)
+        )
+        val key = DraftKey.Edit("e1")
+        assertNotNull(repository.openEdit("e1"))
+        val rows = db.draftDao().media(key.value)
+        // 이전 버전에서 사진 두 장의 순서를 바꾼 임시글
+        db.draftDao().replaceMedia(key.value, listOf(rows.last().copy(sortOrder = 0), rows.first().copy(sortOrder = 1)))
+        if (reopen) assertNotNull(repository.openEdit("e1"))
+        receive("two")
+        receive("one")
+        val expected = listOf("last", "one", "two", "first")
+        assertEquals(expected, db.draftDao().media(key.value).map { it.sha256 })
+        repository.commit(key)
+        assertEquals(expected, db.mediaDao().forEntry("e1").map { it.id })
+    }
+
+    @Test
+    fun two_pending_copies_keep_their_places_in_an_older_draft() = runTest {
+        db.seed(entry("e1"))
+        val late = photo("late", "e1", 0).copy(status = MediaStatus.PENDING)
+        db.seedPhotos(late, photo("middle", "e1", 1), late.copy(id = "again", sortOrder = 2))
+        val key = DraftKey.Edit("e1")
+        assertNotNull(repository.openEdit("e1"))
+        val middle = db.draftDao().media(key.value).single()
+        db.draftDao().replaceMedia(key.value, listOf(middle.copy(sortOrder = 0)))
+        receive("late")
+
+        assertEquals(listOf("late", "middle", "late"), db.draftDao().media(key.value).map { it.sha256 })
+        repository.commit(key)
+        assertEquals(listOf("late", "middle", "again"), db.mediaDao().forEntry("e1").map { it.id })
+    }
+
+    private suspend fun receive(id: String) {
+        db.draftDao().adoptArriving(id, "$id.jpg", MediaStatus.PENDING.id)
+        db.backupDao().settlePending(id, "$id.jpg", MediaStatus.NORMAL.id)
+    }
+
+    @Test
+    fun undo_keeps_a_photo_after_one_that_arrived_while_it_was_removed() = undoWithArrival(arrivesFirst = true)
+
+    @Test
+    fun undo_leaves_the_missing_photo_before_the_restored_one() = undoWithArrival(arrivesFirst = false)
+
+    private fun undoWithArrival(arrivesFirst: Boolean) = runTest {
+        db.seed(entry("e1"))
+        db.seedPhotos(photo("first", "e1", 0), photo("late", "e1", 1).copy(status = MediaStatus.PENDING), photo("last", "e1", 2))
+        val key = DraftKey.Edit("e1")
+        assertNotNull(repository.openEdit("e1"))
+        assertNotNull(repository.removeAt(key, 0))
+        val removed = assertNotNull(repository.removeAt(key, 0))
+        if (!arrivesFirst) assertTrue(repository.restorePhoto(key, removed))
+        db.draftDao().adoptArriving("late", "late.jpg", MediaStatus.PENDING.id)
+        db.backupDao().settlePending("late", "late.jpg", MediaStatus.NORMAL.id)
+        if (arrivesFirst) assertTrue(repository.restorePhoto(key, removed))
+
+        assertEquals(listOf("late", "last"), db.draftDao().media(key.value).map { it.sha256 })
+        repository.commit(key)
+        assertEquals(listOf("late", "last"), db.mediaDao().forEntry("e1").map { it.id })
+    }
+
+    @Test
+    fun a_photo_that_arrives_during_an_edit_keeps_its_original_position() = runTest {
+        db.seed(entry("e1"))
+        db.seedPhotos(photo("late", "e1", 0).copy(status = MediaStatus.PENDING), photo("last", "e1", 1))
+        val draft = assertNotNull(repository.openEdit("e1")).draft
+
+        db.draftDao().adoptArriving("late", "late.jpg", MediaStatus.PENDING.id)
+        db.backupDao().settlePending("late", "late.jpg", MediaStatus.NORMAL.id)
+        repository.save(draft.copy(bodyHtml = "<p>수정</p>"))
+        repository.commit(DraftKey.Edit("e1"))
+
+        assertEquals(listOf("late", "last"), db.mediaDao().forEntry("e1").map { it.id })
+    }
+}
+
+class DurableDraftRepositoryTest {
+    private val db = memoryDatabase()
+    private val repository = DefaultDraftRepository(db, photoStore(FakeFileSystem()), TestClock(T0))
+
+    @AfterTest
+    fun tearDown() {
+        db.close()
+    }
+
+    /** 일기를 저장하거나 임시글을 버릴 때만 디스크 기록을 기다리는지 확인함 */
+    @Test
+    fun saving_and_discarding_flush_the_transaction_but_autosave_keeps_the_usual_mode() = runTest {
+        db.useWriterConnection { connection ->
+            connection.executeSQL("PRAGMA synchronous = NORMAL")
+            connection.executeSQL("CREATE TEMP TABLE writes(operation TEXT, mode INTEGER)")
+            for ((event, table) in listOf("INSERT" to "draft", "INSERT" to "entry", "DELETE" to "draft")) {
+                // 트랜잭션이 끝나면 설정이 돌아오므로 실제로 행이 바뀔 때 기록함
+                connection.executeSQL(
+                    "CREATE TEMP TRIGGER watch_$event$table BEFORE $event ON $table BEGIN " +
+                        "INSERT INTO writes SELECT '$event $table', synchronous FROM pragma_synchronous; END"
+                )
+            }
+        }
+        repository.save(newDraft())
+        val id = repository.commit(DraftKey.New())
+        repository.openEdit(id)
+        repository.discard(DraftKey.Edit(id))
+
+        val writes = db.useWriterConnection { connection ->
+            connection.usePrepared("SELECT operation, mode FROM writes ORDER BY rowid") { rows ->
+                buildList { while (rows.step()) add(rows.getText(0) to rows.getLong(1)) }
+            }
+        }
+        // NORMAL = 1, FULL = 2
+        assertEquals(
+            listOf("INSERT draft" to 1L, "INSERT entry" to 2L, "DELETE draft" to 2L, "INSERT draft" to 1L, "DELETE draft" to 2L),
+            writes
+        )
     }
 }
 

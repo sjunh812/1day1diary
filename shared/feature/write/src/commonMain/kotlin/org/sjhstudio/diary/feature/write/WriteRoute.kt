@@ -46,12 +46,19 @@ fun WriteRoute(
 ) {
     // 잠금이나 앱 종료로 화면 모델이 사라져도 쓰던 글을 그대로 이음
     // 없으면 쓰던 화면인데 "쓰던 일기가 있어요"를 다시 물음
-    var draftKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var draftKey by rememberSaveable { mutableStateOf("") }
+    // [이어 쓰기]로 연 글은 돌아와도 먼저 읽게 하고 [버리기]를 남김
+    var resumed by rememberSaveable { mutableStateOf(false) }
     val viewModel =
-        injected ?: koinViewModel<WriteViewModel>(key = target.viewModelKey()) { parametersOf(target, RestoredDraftKey(draftKey)) }
+        injected ?: koinViewModel<WriteViewModel>(key = target.viewModelKey()) { parametersOf(target, RestoredDraft(draftKey, resumed)) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel, target) { (target as? WriteTarget.New)?.let(viewModel.widgetMood::pressed) }
-    LaunchedEffect(state.draftKey) { state.draftKey?.let { draftKey = it } }
+    LaunchedEffect(state.draftKey, state.resumed) {
+        state.draftKey?.let {
+            draftKey = it
+            resumed = state.resumed
+        }
+    }
     val look by viewModel.look.collectAsStateWithLifecycle()
     val theme = DiaryTheme.colors
     val colors = remember(theme) { EditorColors(theme) }
@@ -158,13 +165,13 @@ internal fun RichTextState.loadBody(html: String, caret: Int, writing: Boolean) 
     // 겹친 서식을 같은 서식끼리 끊어 편집할 때 옆 글자의 서식이 딸려오지 않게 함
     setRichTextDocument(toRichTextDocument())
     val end = annotatedString.text.length
-    selection = TextRange(
-        when {
-            caret >= 0 -> caret.coerceAtMost(end)
-            writing -> end
-            else -> 0
-        }
-    )
+    val at = when {
+        caret >= 0 -> caret.coerceAtMost(end)
+        writing -> end
+        else -> 0
+    }
+    // 글머리가 있는 글은 첫 표시 다음부터 입력
+    selection = TextRange(at.coerceAtLeast(markOf(lines().first()).max))
 }
 
 /** 화면 모델의 [version]판 본문을 넣은 편집기. [colors]는 편집기 안 글자색을 만든 테마 */

@@ -7,7 +7,7 @@ import org.sjhstudio.diary.core.platform.FontInstaller
 
 val writeFeatureModule =
     module {
-        viewModel { (target: WriteTarget, restoredKey: RestoredDraftKey) ->
+        viewModel { (target: WriteTarget, restored: RestoredDraft) ->
             WriteViewModel(
                 target,
                 get(),
@@ -19,15 +19,15 @@ val writeFeatureModule =
                 autoFill = get(),
                 autoFillPreferences = get(),
                 location = get(),
-                restoredKey = restoredKey.value,
+                restored = restored.takeIf { it.key.isNotEmpty() },
                 tips = get(),
                 editSaved = get<BadgeRepository>()::editSaved
             )
         }
     }
 
-/** 화면이 기억해 둔 임시 저장본 키. 비어 있을 수 있어 값 클래스 대신 감싸서 넘김 */
-class RestoredDraftKey(val value: String?)
+/** 화면이 기억해 둔 임시 저장본. 처음 연 화면이면 [key]가 빔 */
+data class RestoredDraft(val key: String = "", val resumed: Boolean = false)
 
 /** 사진 파일 이름을 앱 저장소 경로로. 파일 자리를 아는 앱 틀이 넘김 */
 fun interface WriteMediaPath {

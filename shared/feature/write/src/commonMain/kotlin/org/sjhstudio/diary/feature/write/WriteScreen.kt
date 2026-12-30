@@ -147,6 +147,7 @@ import org.sjhstudio.diary.feature.write.resources.write_camera_off_message
 import org.sjhstudio.diary.feature.write.resources.write_camera_off_title
 import org.sjhstudio.diary.feature.write.resources.write_close
 import org.sjhstudio.diary.feature.write.resources.write_close_failed
+import org.sjhstudio.diary.feature.write.resources.write_continue_failed
 import org.sjhstudio.diary.feature.write.resources.write_discard
 import org.sjhstudio.diary.feature.write.resources.write_discard_confirm
 import org.sjhstudio.diary.feature.write.resources.write_discard_edit
@@ -200,7 +201,9 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     var editorHasFocus by remember { mutableStateOf(false) }
     RememberWriting(memory) { editorHasFocus }
     val softKeyboard = LocalSoftwareKeyboardController.current
-    var askDiscard by rememberSaveable { mutableStateOf(false) }
+    // 확인창을 띄운 글에만 답을 적용
+    var discardOfferKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val askDiscard = discardOfferKey != null && discardOfferKey == state.resume?.key?.value
     var askDiscardHere by rememberSaveable { mutableStateOf(false) }
     val editorFocus = remember { FocusRequester() }
     // 새 글은 바로 쓸 수 있게 처음 한 번만 커서를 줌
@@ -288,7 +291,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     val openCamera: () -> Unit = remember(vm) { { vm.picks.requestPhotos(PhotoSource.CAMERA) } }
     val keyScope = rememberCoroutineScope()
     val tools = remember(actions) {
-        val input = EditorInput(actions.rich) { endKey -> keyScope.launch(Dispatchers.Main) { endKey() } }
+        val input = EditorInput(actions.rich, colors = actions.colors) { endKey -> keyScope.launch(Dispatchers.Main) { endKey() } }
         WriteTools(input, actions.colors) { text, start, end ->
             vm.picks.requestChecklist(ChecklistTarget(text, start, end))
         }
@@ -335,7 +338,8 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     }
     val failureMessages = WriteFailure.entries.associateWith { stringResource(it.message) }
     LaunchedEffect(vm) {
-        vm.failures.collect { toast.show(failureMessages.getValue(it)) }
+        // 연달아 실패하면 마지막 것만
+        vm.failures.collectLatest { toast.show(failureMessages.getValue(it)) }
     }
     // 키보드 여백은 안쪽에 둠
     // 바깥에 두면 키보드가 움직이는 프레임마다 제약이 바뀌어 화면 전체를 다시 구성
@@ -515,7 +519,7 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
     }
     state.resume?.let { offer ->
         ResumeSheet(offer, vm.opening::continueDraft, vm.opening::startFresh, onDiscard = {
-            askDiscard = true
+            discardOfferKey = offer.key.value
         }, onDismiss = vm.opening::leaveOffer)
     }
     if (askDiscardHere) {
@@ -550,10 +554,10 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
             confirmLabel = stringResource(Res.string.write_discard_confirm),
             destructive = true,
             onConfirm = {
-                askDiscard = false
+                discardOfferKey = null
                 vm.opening.discardOffered()
             },
-            onDismiss = { askDiscard = false }
+            onDismiss = { discardOfferKey = null }
         )
     }
 }
@@ -565,8 +569,10 @@ internal fun WriteScreen(state: WriteUiState, actions: WriteActions, bodyStyle: 
 @Composable
 private fun BelowEditor(state: WriteUiState, onDiscard: () -> Unit) {
     val discard = state.canDiscard && !imeTakesSpace()
-    if (!discard && !state.saveFailed) return
+    val photo = photoNotice(state)
+    if (!discard && !state.saveFailed && photo == null) return
     Column(Modifier.padding(bottom = ToolbarSpace)) {
+        if (photo != null) StickyNotice(photo, failure = state.photoNotice !is PhotoNotice.Limit)
         FailureNotice(state)
         if (discard) DiscardButton(state.isEdit, onClick = onDiscard)
     }
@@ -730,33 +736,29 @@ private fun PlaceChip(state: WriteUiState, autoFilled: Flow<AutoField>, onClick:
     )
 }
 
+/** 사진 줄 곁의 안내. 사진을 못 넣은 까닭은 [photoNotice] */
 @Composable
 private fun Notices(state: WriteUiState, modifier: Modifier = Modifier) {
-    val text =
-        when (val notice = state.photoNotice) {
-            // 더 넣을 수 있는 길이 있으면 시트로 알림(Figma P3)
-            is PhotoNotice.Limit -> if (notice.canUpgrade) null else stringResource(Res.string.write_photo_limit, notice.limit)
-
-            PhotoNotice.NoSpace -> stringResource(Res.string.write_photo_no_space)
-
-            PhotoNotice.Unreadable -> stringResource(Res.string.write_photo_unreadable)
-
-            PhotoNotice.Failed -> stringResource(Res.string.write_photo_add_failed)
-
-            null ->
-                when {
-                    state.addingPhotos -> stringResource(Res.string.write_adding_photos)
-                    state.entryChanged -> stringResource(Res.string.write_entry_changed)
-                    else -> null
-                }
-        } ?: return
-    DiaryNotice(text, modifier, icon = DiaryIcons.Info)
+    val message =
+        when {
+            state.addingPhotos -> Res.string.write_adding_photos
+            state.entryChanged -> Res.string.write_entry_changed
+            else -> return
+        }
+    DiaryNotice(stringResource(message), modifier, icon = DiaryIcons.Info)
 }
 
-/**
- * 저장 실패는 글이 길어도 보이게 스크롤 밖 도구 줄 위에 둠
- * 불러오기 실패는 쓸 내용이 없어 위 줄 바로 아래에 이것만 그림
- */
+/** 사진을 못 넣은 까닭. 더 넣을 수 있는 길이 있으면 시트로 알림(Figma P3) */
+@Composable
+private fun photoNotice(state: WriteUiState): String? = when (val notice = state.photoNotice) {
+    is PhotoNotice.Limit -> if (notice.canUpgrade) null else stringResource(Res.string.write_photo_limit, notice.limit)
+    PhotoNotice.NoSpace -> stringResource(Res.string.write_photo_no_space)
+    PhotoNotice.Unreadable -> stringResource(Res.string.write_photo_unreadable)
+    PhotoNotice.Failed -> stringResource(Res.string.write_photo_add_failed)
+    null -> null
+}
+
+/** 불러오기 실패는 쓸 내용이 없어 위 줄 바로 아래에 이것만 그림 */
 @Composable
 private fun FailureNotice(state: WriteUiState) {
     val message =
@@ -765,10 +767,17 @@ private fun FailureNotice(state: WriteUiState) {
             state.saveFailed -> Res.string.write_save_failed
             else -> return
         }
+    StickyNotice(stringResource(message), failure = true)
+}
+
+/** 저장하지 못했거나 사진을 못 넣은 것은 글이 길어도 보이게 스크롤 밖 도구 줄 위에 둠 */
+@Composable
+private fun StickyNotice(text: String, failure: Boolean) {
     DiaryNotice(
-        stringResource(message),
+        text,
         Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x2),
-        failure = true
+        icon = DiaryIcons.Info,
+        failure = failure
     )
 }
 
@@ -917,12 +926,13 @@ private object SameChecklist : SnapshotMutationPolicy<String> {
     override fun equivalent(a: String, b: String): Boolean = Checklist.items(a) == Checklist.items(b)
 }
 
-private val WriteFailure.message: StringResource
+internal val WriteFailure.message: StringResource
     get() =
         when (this) {
             WriteFailure.PHOTO_REMOVE -> Res.string.write_photo_remove_failed
             WriteFailure.PHOTO_UNDO -> Res.string.write_photo_undo_failed
             WriteFailure.PHOTO_MOVE -> Res.string.write_photo_move_failed
+            WriteFailure.CONTINUE -> Res.string.write_continue_failed
             WriteFailure.DISCARD -> Res.string.write_discard_failed
             WriteFailure.CLOSE -> Res.string.write_close_failed
         }

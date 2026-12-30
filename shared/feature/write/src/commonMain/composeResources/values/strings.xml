@@ -10,7 +10,9 @@
     <string name="write_add_photo">Photos</string>
     <string name="write_camera">Camera</string>
     <string name="write_photo_count">%1$d/%2$d</string>
-    <string name="write_photo_remove">Remove photo</string>
+    <string name="write_photo_remove">Remove photo %1$d</string>
+    <string name="write_photo_move_before">Move earlier</string>
+    <string name="write_photo_move_after">Move later</string>
     <string name="write_photo_removed">Photo removed</string>
     <string name="write_photo_undo">Undo</string>
     <string name="write_photo_limit">You can add up to %1$d new photos per entry</string>
@@ -24,6 +26,7 @@
     <string name="write_photo_remove_failed">Couldn't remove the photo</string>
     <string name="write_photo_undo_failed">Couldn't bring the photo back</string>
     <string name="write_photo_move_failed">Couldn't change the photo order</string>
+    <string name="write_continue_failed">Couldn't open your unfinished entry</string>
     <string name="write_discard_failed">Couldn't discard this entry</string>
     <string name="write_close_failed">Couldn't close. Your writing is still here.</string>
     <string name="write_save_failed">Couldn't save. Your writing is still here, so tap Save again.</string>

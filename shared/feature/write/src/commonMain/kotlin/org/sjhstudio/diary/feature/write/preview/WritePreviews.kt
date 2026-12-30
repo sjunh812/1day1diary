@@ -8,9 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import org.sjhstudio.diary.core.data.autofill.AutoFillFailure
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.platform.PlaceLookup
@@ -21,9 +24,12 @@ import org.sjhstudio.diary.feature.write.LocationFix
 import org.sjhstudio.diary.feature.write.MoodGrid
 import org.sjhstudio.diary.feature.write.PlaceLocating
 import org.sjhstudio.diary.feature.write.PlaceSheet
+import org.sjhstudio.diary.feature.write.ResumeOffer
+import org.sjhstudio.diary.feature.write.ResumeSheet
 import org.sjhstudio.diary.feature.write.WeatherAutoLine
 import org.sjhstudio.diary.feature.write.WeatherGrid
 import org.sjhstudio.diary.feature.write.WeatherSheet
+import org.sjhstudio.diary.feature.write.WriteFailure
 
 @Composable
 private fun Grids(dark: Boolean) = DiaryTheme(darkTheme = dark) {
@@ -171,3 +177,21 @@ private fun PermissionTipNeededDark() = PermissionTip(canAsk = true, dark = true
 @Preview(name = "권한 팁 · 꺼짐", locale = "ko")
 @Composable
 private fun PermissionTipOff() = PermissionTip(canAsk = false)
+
+@Composable
+private fun ResumeSample(dark: Boolean, failed: WriteFailure? = null) {
+    val offer = ResumeOffer(DraftKey.New(), LocalDate(2026, 11, 3), LocalTime(21, 30), "퇴근길에 한강까지 걸었다.", failed)
+    DiaryTheme(darkTheme = dark) { ResumeSheet(offer, onContinue = {}, onFresh = {}, onDiscard = {}, onDismiss = {}) }
+}
+
+@Preview(name = "쓰던 일기 시트 · 라이트", locale = "ko")
+@Composable
+private fun ResumeSheetPreview() = ResumeSample(dark = false)
+
+@Preview(name = "쓰던 일기 시트 · 불러오지 못함", locale = "ko")
+@Composable
+private fun ResumeSheetFailedPreview() = ResumeSample(dark = false, failed = WriteFailure.CONTINUE)
+
+@Preview(name = "쓰던 일기 시트 · 불러오지 못함 · 다크", locale = "ko")
+@Composable
+private fun ResumeSheetFailedDarkPreview() = ResumeSample(dark = true, failed = WriteFailure.CONTINUE)

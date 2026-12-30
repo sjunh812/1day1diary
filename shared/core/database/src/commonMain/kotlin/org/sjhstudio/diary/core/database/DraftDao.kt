@@ -8,6 +8,7 @@ import androidx.room3.Transaction
 import androidx.room3.Update
 import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
+import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.model.MediaStatus
 
 /**
@@ -48,7 +49,10 @@ interface DraftDao :
     @Transaction
     suspend fun openEdit(entryId: String, now: Long, entries: EntryDao, mediaDao: MediaDao): EditDraftRows? {
         val existing = get(entryId)
-        if (existing != null) return EditDraftRows(existing, media(entryId), resumed = true)
+        if (existing != null) {
+            val rows = if (existing.entryChanged) media(entryId) else alignMedia(entryId)
+            return EditDraftRows(existing, rows, resumed = true)
+        }
         return entries.get(entryId)?.takeIf { it.deletedAt == null }?.let { entry ->
             val draft =
                 DraftEntity(
@@ -65,10 +69,7 @@ interface DraftDao :
                 )
             upsert(draft)
             // 찾을 수 없는 사진은 저장할 때 그대로 둠
-            val rows =
-                mediaDao.forEntry(entryId).filter { it.isEditable }.mapIndexed { index, row ->
-                    DraftMediaEntity(entryId, row.fileName!!, row.sha256!!, row.width, row.height, row.byteSize, index)
-                }
+            val rows = mediaDao.forEntry(entryId).filter { it.isEditable }.map { it.asDraftMedia() }
             if (rows.isNotEmpty()) insertMedia(rows)
             EditDraftRows(draft, rows, resumed = false)
         }
@@ -80,9 +81,15 @@ interface DraftDao :
      */
     @Transaction
     suspend fun adoptArriving(sha256: String, name: String, status: String) {
-        for (row in arrivingMedia(sha256, name, status)) {
-            appendMedia(DraftMediaEntity(row.entryId, name, sha256, row.width, row.height, row.byteSize, 0))
+        for ((key, arrivals) in arrivingMedia(sha256, name, status).groupBy { it.entryId }) {
+            insertArriving(key, arrivals)
         }
+    }
+
+    /** 뒤늦게 찾은 사진은 본래 자리로, 처음 합친 사진은 맨 뒤로 */
+    @Transaction
+    suspend fun adoptMedia(row: MediaEntity, append: Boolean = false) {
+        if (append) appendMedia(row.asDraftMedia()) else insertArriving(row.entryId, listOf(row))
     }
 
     /**
@@ -109,30 +116,41 @@ interface DraftDao :
      * 같은 사진이 두 줄이면 [near] 자리에 가까운 줄. 없으면 그대로 둠
      */
     @Transaction
-    suspend fun removeMedia(key: String, fileName: String, near: Int): DraftMediaEntity? {
+    suspend fun removeMedia(key: String, fileName: String, near: Int, now: Long): DraftMediaEntity? {
         val rows = media(key)
         val index = rows.indices.filter { rows[it].fileName == fileName }.minByOrNull { abs(it - near) } ?: return null
-        replaceMedia(key, rows.filterIndexed { i, _ -> i != index }.mapIndexed { i, row -> row.copy(sortOrder = i) })
+        // 수정 중에는 같은 사진도 원래 자리를 구분해야 미도착 사진 앞뒤가 바뀌지 않음
+        val kept = rows.filterIndexed { i, _ -> i != index }
+        replaceMedia(key, if (key.startsWith(DraftKey.New.PREFIX)) kept.mapIndexed { i, row -> row.copy(sortOrder = i) } else kept)
+        edited(key, now)
         return rows[index]
     }
 
-    /**
-     * 뺀 사진을 원래 자리에 다시 넣음(되돌리기)
-     * 그사이 사진이 줄었으면 가능한 가장 가까운 자리에 둠
-     */
+    /** 뺀 사진을 원래 자리에 되돌림 */
     @Transaction
-    suspend fun insertMediaAt(key: String, row: DraftMediaEntity, index: Int) {
-        val rows = media(key).toMutableList()
-        rows.add(index.coerceIn(0, rows.size), row.copy(draftKey = key))
-        replaceMedia(key, rows.mapIndexed { i, media -> media.copy(sortOrder = i) })
+    suspend fun restoreMedia(row: DraftMediaEntity, now: Long) {
+        val key = row.draftKey
+        edited(key, now)
+        val rows = media(key)
+        if (key.startsWith(DraftKey.New.PREFIX)) {
+            val updated = rows.toMutableList()
+            updated.add(row.sortOrder.coerceIn(0, rows.size), row)
+            replaceMedia(key, updated.mapIndexed { i, media -> media.copy(sortOrder = i) })
+        } else if (rows.none { it.sortOrder == row.sortOrder }) {
+            insertMedia(listOf(row))
+        } else {
+            // 같은 자리에 새 사진을 붙였으면 그 자리부터 한 칸씩 옮김
+            replaceMedia(key, rows.map { if (it.sortOrder < row.sortOrder) it else it.copy(sortOrder = it.sortOrder + 1) } + row)
+        }
     }
 
     /** [order]가 지금 사진을 빠짐없이 나열하지 않으면 그사이 사진이 바뀐 것이라 그대로 둠 */
     @Transaction
-    suspend fun reorderMedia(key: String, order: List<Int>) {
+    suspend fun reorderMedia(key: String, order: List<Int>, now: Long) {
         val rows = media(key)
         if (order.sorted() != rows.indices.toList()) return
-        replaceMedia(key, order.mapIndexed { i, from -> rows[from].copy(sortOrder = i) })
+        replaceMedia(key, order.mapIndexed { i, from -> rows[from].copy(sortOrder = rows[i].sortOrder) })
+        edited(key, now)
     }
 
     /**
@@ -146,6 +164,40 @@ interface DraftDao :
         if (media.isNotEmpty()) mediaDao.insertAll(media)
         delete(key)
     }
+}
+
+private suspend fun DraftDao.insertArriving(key: String, arrivals: List<MediaEntity>) {
+    alignMedia(key, arrivals.mapTo(HashSet()) { it.sortOrder })
+    insertMedia(arrivals.map { it.asDraftMedia() })
+}
+
+private suspend fun DraftDao.alignMedia(key: String, arriving: Set<Int> = emptySet()): List<DraftMediaEntity> {
+    val rows = media(key)
+    if (rows.isEmpty()) return rows
+    val aligned = rows.withOriginalSlots(originalMedia(key), arriving)
+    if (aligned !== rows) replaceMedia(key, aligned)
+    return aligned
+}
+
+private fun MediaEntity.asDraftMedia(): DraftMediaEntity =
+    DraftMediaEntity(entryId, requireNotNull(fileName), requireNotNull(sha256), width, height, byteSize, sortOrder)
+
+/** 이전 버전이 빈 순번을 없앤 임시글은 남아 있는 원본 사진 자리에 맞춤 */
+private fun List<DraftMediaEntity>.withOriginalSlots(original: List<MediaEntity>, arriving: Set<Int>): List<DraftMediaEntity> {
+    // 예전 사진을 다시 찾았을 때는 원본 행이 이미 정상으로 바뀌어 있음
+    val (editable, fixed) = original.partition { it.isEditable && it.sortOrder !in arriving }
+    val occupied = mapTo(HashSet()) { it.sortOrder }
+    if (fixed.none { it.sortOrder in occupied }) return this
+
+    val counts = groupingBy { it.sha256 }.eachCount().toMutableMap()
+    val slots = editable.mapNotNull { photo ->
+        val hash = requireNotNull(photo.sha256)
+        val count = counts[hash] ?: return@mapNotNull null
+        if (count == 1) counts.remove(hash) else counts[hash] = count - 1
+        photo.sortOrder
+    }
+    val next = (original.lastOrNull()?.sortOrder ?: -1) + 1
+    return mapIndexed { i, row -> row.copy(sortOrder = slots.getOrNull(i) ?: (next + i - slots.size)) }
 }
 
 interface DraftRows {
@@ -170,6 +222,10 @@ interface DraftRows {
 
     @Update
     suspend fun update(draft: DraftEntity)
+
+    /** 사진만 바꿔도 마지막에 고친 글로 이어 쓰게 함 */
+    @Query("UPDATE draft SET updated_at = :now WHERE `key` = :key")
+    suspend fun edited(key: String, now: Long)
 
     /** 복원이 이 일기를 바꿨다고 적음 */
     @Query("UPDATE draft SET entry_changed = 1 WHERE `key` = :entryId")
@@ -198,7 +254,14 @@ interface DraftMediaRows {
     )
     suspend fun arrivingMedia(sha256: String, name: String, status: String): List<MediaEntity>
 
-    @Query("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM draft_media WHERE draft_key = :key")
+    @Query("SELECT * FROM media WHERE entry_id = :key ORDER BY sort_order")
+    suspend fun originalMedia(key: String): List<MediaEntity>
+
+    // 새 사진이 아직 오지 않은 사진의 자리를 차지하지 않게 함
+    @Query(
+        "SELECT MAX(COALESCE((SELECT MAX(sort_order) FROM draft_media WHERE draft_key = :key), -1), " +
+            "COALESCE((SELECT MAX(sort_order) FROM media WHERE entry_id = :key), -1)) + 1"
+    )
     suspend fun nextMediaOrder(key: String): Int
 
     @Query("DELETE FROM draft_media WHERE draft_key = :key")

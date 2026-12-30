@@ -132,6 +132,7 @@ import org.sjhstudio.diary.core.platform.LongWork
 import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.platform.clearNetworkCache
 import org.sjhstudio.diary.core.platform.devicePinKeyStore
+import org.sjhstudio.diary.core.platform.syncToDisk
 import org.sjhstudio.diary.core.ui.FontWarmup
 import org.sjhstudio.diary.core.ui.SafetyNet
 import org.sjhstudio.diary.core.ui.cachedFontFamily
@@ -389,7 +390,14 @@ private val diaryDataModule =
         // 일기 DB는 이전 관문을 지난 뒤 화면이 처음 쓸 때 열림
         single {
             val files = get<AppFiles>()
-            PhotoStore(FileSystem.SYSTEM, files.mediaDirectory.toPath(), ThumbnailEncoder(ImageDecoder::writeThumbnail), ImageDecoder::size)
+            PhotoStore(
+                FileSystem.SYSTEM,
+                files.mediaDirectory.toPath(),
+                ThumbnailEncoder(ImageDecoder::writeThumbnail),
+                ImageDecoder::size,
+                ::syncToDisk,
+                get()
+            )
         }
         // 개발 빌드가 요금제를 바꿔 끼울 수 있게 부를 때마다 찾음
         single<DraftRepository> {

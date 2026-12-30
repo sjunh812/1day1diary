@@ -10,7 +10,9 @@
     <string name="write_add_photo">Fotos</string>
     <string name="write_camera">Kamera</string>
     <string name="write_photo_count">%1$d/%2$d</string>
-    <string name="write_photo_remove">Foto entfernen</string>
+    <string name="write_photo_remove">Foto %1$d entfernen</string>
+    <string name="write_photo_move_before">Nach vorn verschieben</string>
+    <string name="write_photo_move_after">Nach hinten verschieben</string>
     <string name="write_photo_removed">Foto entfernt</string>
     <string name="write_photo_undo">Rückgängig</string>
     <string name="write_photo_limit">Du kannst bis zu %1$d neue Fotos pro Eintrag hinzufügen</string>
@@ -24,6 +26,7 @@
     <string name="write_photo_remove_failed">Foto konnte nicht entfernt werden</string>
     <string name="write_photo_undo_failed">Foto konnte nicht wiederhergestellt werden</string>
     <string name="write_photo_move_failed">Reihenfolge der Fotos konnte nicht geändert werden</string>
+    <string name="write_continue_failed">Der unfertige Eintrag konnte nicht geöffnet werden</string>
     <string name="write_discard_failed">Eintrag konnte nicht verworfen werden</string>
     <string name="write_close_failed">Schließen fehlgeschlagen. Dein Text ist noch da.</string>
     <string name="write_save_failed">Speichern fehlgeschlagen. Dein Text ist noch da, tippe noch einmal auf „Speichern“.</string>

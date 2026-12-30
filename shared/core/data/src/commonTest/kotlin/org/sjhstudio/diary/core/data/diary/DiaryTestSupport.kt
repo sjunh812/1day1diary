@@ -111,8 +111,8 @@ internal fun copyEncoder(fileSystem: FileSystem) = ThumbnailEncoder { source, ta
     }
 }
 
-internal fun photoStore(fileSystem: FakeFileSystem = FakeFileSystem()) =
-    PhotoStore(fileSystem, MEDIA_DIR, copyEncoder(fileSystem), { ImageSize(10, 20) })
+internal fun photoStore(fileSystem: FileSystem = FakeFileSystem(), freeBytes: Long = Long.MAX_VALUE, sync: (String) -> Unit = {}) =
+    PhotoStore(fileSystem, MEDIA_DIR, copyEncoder(fileSystem), { ImageSize(10, 20) }, sync, { freeBytes })
 
 /** 바이트를 한 조각으로 넘기는 고른 사진. 읽기가 느리거나 실패하는 경우도 [read]로 흉내 냄 */
 fun bytesImage(read: suspend () -> ByteArray) = PickedImage { write ->

@@ -32,7 +32,7 @@ internal fun testWriteViewModel(
     autoFill: AutoFill? = null,
     autoFillPreferences: AutoFillPreferences? = null,
     location: LocationState = NoLocationState,
-    restoredKey: String? = null,
+    restored: RestoredDraft? = null,
     tips: ContextTips? = null
 ) = WriteViewModel(
     target,
@@ -47,7 +47,7 @@ internal fun testWriteViewModel(
     autoFill = autoFill,
     autoFillPreferences = autoFillPreferences,
     location = location,
-    restoredKey = restoredKey,
+    restored = restored,
     tips = tips
 )
 

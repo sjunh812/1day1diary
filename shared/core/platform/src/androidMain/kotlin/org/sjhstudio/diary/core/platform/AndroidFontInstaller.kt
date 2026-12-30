@@ -16,7 +16,6 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -32,12 +31,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.sjhstudio.diary.core.model.orElseOnFailure
 
 /**
  * 글꼴마다 하나인 Play 필요할 때 설치 모듈(`fonts/<id>`, 모듈 이름이 글꼴 ID)을 받아 자산 `fonts/<id>.ttf`를 앱 파일로 복사
  * 받은 모듈은 앱을 다시 켜지 않고 [SplitCompat]으로 읽음(`DiaryApplication.attachBaseContext`)
  */
-class AndroidFontInstaller(context: Context, private val files: AppFiles) : FontInstaller {
+class AndroidFontInstaller(context: Context, private val files: AppFiles, private val freeSpace: FreeSpace) : FontInstaller {
     private val context = context.applicationContext
     private val manager = SplitInstallManagerFactory.create(this.context)
 
@@ -145,15 +145,16 @@ class AndroidFontInstaller(context: Context, private val files: AppFiles) : Font
         awaitClose { manager.unregisterListener(listener) }
     }.flowOn(Dispatchers.Main)
 
-    /** 복사가 쓰다 실패하면 저장 공간 부족. 다음에 앱을 열 때 다시 함 */
-    private suspend fun copied(id: String): FontInstallState = try {
-        FontInstallState.Installed(copy(id))
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: IOException) {
-        FontInstallState.Failed(FontInstallState.Reason.NoSpace)
-    } catch (_: Exception) {
-        FontInstallState.Failed(FontInstallState.Reason.Other)
+    /** 쓰다가 실패하면 다음에 앱을 열 때 다시 함 */
+    private suspend fun copied(id: String): FontInstallState = withContext(Dispatchers.IO) {
+        val font = orElseOnFailure(null) { openFont(id) } ?: return@withContext FontInstallState.Failed(FontInstallState.Reason.Other)
+        try {
+            FontInstallState.Installed(font.use { copy(id, it) })
+        } catch (_: IOException) {
+            FontInstallState.Failed(if (freeSpace.isShort()) FontInstallState.Reason.NoSpace else FontInstallState.Reason.Other)
+        } catch (_: IllegalStateException) {
+            FontInstallState.Failed(FontInstallState.Reason.Other)
+        }
     }
 
     private fun reasonOf(code: Int?): FontInstallState.Reason = when (code) {
@@ -170,13 +171,13 @@ class AndroidFontInstaller(context: Context, private val files: AppFiles) : Font
     private fun hasAsset(id: String): Boolean = runCatching { context.assets.open("fonts/$id.ttf").close() }.isSuccess
 
     /** 받은 모듈의 자산을 앱 파일 자리로 복사. 반쯤 쓴 파일이 남지 않게 임시 파일에 쓴 뒤 이름을 바꿈 */
-    private suspend fun copy(id: String): String = withContext(Dispatchers.IO) {
+    private fun copy(id: String, font: InputStream): String {
         val target = target(id)
         target.parentFile?.mkdirs()
         val partial = File(target.parentFile, "$id.ttf.part")
-        openFont(id).use { input -> partial.outputStream().use { input.copyTo(it) } }
+        partial.outputStream().use { font.copyTo(it) }
         check(partial.renameTo(target)) { "글꼴 파일 이름을 바꾸지 못했다" }
-        target.absolutePath.also {
+        return target.absolutePath.also {
             known[id] = it
             _changes.update { count -> count + 1 }
         }

@@ -10,7 +10,9 @@
     <string name="write_add_photo">Photos</string>
     <string name="write_camera">Appareil photo</string>
     <string name="write_photo_count">%1$d/%2$d</string>
-    <string name="write_photo_remove">Retirer la photo</string>
+    <string name="write_photo_remove">Retirer la photo %1$d</string>
+    <string name="write_photo_move_before">Déplacer avant</string>
+    <string name="write_photo_move_after">Déplacer après</string>
     <string name="write_photo_removed">Photo retirée</string>
     <string name="write_photo_undo">Annuler</string>
     <string name="write_photo_limit">Vous pouvez ajouter jusqu’à %1$d nouvelles photos par entrée</string>
@@ -24,6 +26,7 @@
     <string name="write_photo_remove_failed">Impossible de retirer la photo</string>
     <string name="write_photo_undo_failed">Impossible de rétablir la photo</string>
     <string name="write_photo_move_failed">Impossible de changer l’ordre des photos</string>
+    <string name="write_continue_failed">Impossible d’ouvrir l’entrée inachevée</string>
     <string name="write_discard_failed">Impossible de supprimer cette entrée</string>
     <string name="write_close_failed">Fermeture impossible. Votre texte est toujours là.</string>
     <string name="write_save_failed">Enregistrement impossible. Votre texte est toujours là, touchez à nouveau « Enregistrer ».</string>

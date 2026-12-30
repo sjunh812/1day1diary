@@ -1,13 +1,13 @@
 package org.sjhstudio.diary.core.migration
 
-import androidx.room3.withWriteTransaction
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import okio.Path
 import org.sjhstudio.diary.core.database.DiaryDatabase
-import org.sjhstudio.diary.core.database.DraftMediaEntity
 import org.sjhstudio.diary.core.database.MediaEntity
+import org.sjhstudio.diary.core.database.fillLostPhoto
 import org.sjhstudio.diary.core.model.Media
+import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.MigrationStep
 import org.sjhstudio.diary.core.model.passed
 import org.sjhstudio.diary.core.model.quietly
@@ -56,25 +56,29 @@ internal class MissingPhotoRecheck(
         if (fileName == null || sha256 == null) return false
         val thumbnailsFailed = makeThumbnails(listOf(mediaDir / fileName))
         val filled =
-            db.withWriteTransaction {
-                val rows = db.mediaDao().found(row.id, fileName, sha256, photo.width, photo.height, photo.byteSize)
-                // 수정 중인 일기의 저장본에도 넣어 저장할 때 빠지지 않게
-                if (rows > 0 && db.draftDao().get(row.entryId)?.entryChanged == false) {
-                    db.draftDao().appendMedia(DraftMediaEntity(row.entryId, fileName, sha256, photo.width, photo.height, photo.byteSize, 0))
-                }
-                rows > 0
-            }
+            db.fillLostPhoto(
+                row.copy(
+                    status = MediaStatus.NORMAL.id,
+                    fileName = fileName,
+                    sha256 = sha256,
+                    width = photo.width,
+                    height = photo.height,
+                    byteSize = photo.byteSize
+                )
+            )
         if (filled) recordFound(thumbnailsFailed)
         return filled
     }
 
+    /** 못 찾은 수를 찾은 수로 옮김. 합쳐 온 일기의 사진은 이전 결과에 없어 합계를 늘리지 않음 */
     private fun recordFound(thumbnailsFailed: Int) {
         val report = store.readReport() ?: return
+        val counted = minOf(1, report.photosMissing)
         store.writeReport(
             report.copy(
-                photosFound = report.photosFound + 1,
+                photosFound = report.photosFound + counted,
                 thumbnailsFailed = report.thumbnailsFailed + thumbnailsFailed,
-                photosMissing = (report.photosMissing - 1).coerceAtLeast(0)
+                photosMissing = report.photosMissing - counted
             )
         )
     }

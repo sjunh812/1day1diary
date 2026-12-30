@@ -4,7 +4,9 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Update
+import androidx.room3.withWriteTransaction
 import kotlinx.coroutines.flow.Flow
+import org.sjhstudio.diary.core.model.MediaStatus
 
 /** 상태별 사진 수 */
 data class MediaStatusCount(val status: String, val count: Int)
@@ -70,13 +72,30 @@ interface LegacyMediaRows {
     @Query("SELECT DISTINCT legacy_path FROM media WHERE status = 'normal' AND legacy_path IS NOT NULL")
     suspend fun foundLegacyPaths(): List<String>
 
+    /** 일기에 보이는 옛 사진마다 그 사진이 든 일기 */
+    @Query("SELECT entry_id FROM media WHERE status = 'normal' AND legacy_path IS NOT NULL")
+    suspend fun foundLegacyPhotoEntries(): List<String>
+
     /**
      * 다시 찾은 파일만 채움. 그사이 바뀐 사진 순서는 그대로
      * 고친 줄 수. 지운 사진이면 0
      */
     @Query(
-        "UPDATE media SET status = 'normal', file_name = :fileName, sha256 = :sha256, width = :width, height = :height, " +
+        "UPDATE media SET status = :status, file_name = :fileName, sha256 = :sha256, width = :width, height = :height, " +
             "byte_size = :byteSize WHERE id = :id AND status = 'missing'"
     )
-    suspend fun found(id: String, fileName: String, sha256: String, width: Int?, height: Int?, byteSize: Long?): Int
+    suspend fun found(id: String, status: String, fileName: String?, sha256: String?, width: Int?, height: Int?, byteSize: Long?): Int
+}
+
+/**
+ * 찾을 수 없던 사진 줄에 [photo]의 파일을 채움. 그사이 지운 사진이면 false
+ * 파일이 이 기기에 있으면 수정 중인 저장본에도 넣어 저장할 때 빠지지 않게 함. 받을 사진은 도착할 때 넣음
+ */
+suspend fun DiaryDatabase.fillLostPhoto(photo: MediaEntity): Boolean = withWriteTransaction {
+    val filled = with(photo) { mediaDao().found(id, status, fileName, sha256, width, height, byteSize) } > 0
+    if (filled && photo.status == MediaStatus.NORMAL.id && draftDao().get(photo.entryId)?.entryChanged == false) {
+        // 찾는 동안 바뀐 순서를 따름
+        draftDao().adoptMedia(mediaDao().forEntry(photo.entryId).first { it.id == photo.id })
+    }
+    filled
 }

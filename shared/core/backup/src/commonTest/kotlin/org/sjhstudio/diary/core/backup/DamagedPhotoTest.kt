@@ -213,7 +213,7 @@ class DamagedPhotoTest {
         val (first, _) = restoredOnB(backgroundScope)
         val drafts = b.db.draftDao()
         drafts.openEdit("one", 1, b.db.entryDao(), b.db.mediaDao())
-        drafts.removeMedia("one", "$first.jpg", 0)
+        drafts.removeMedia("one", "$first.jpg", 0, now = 0)
         damage(first)
 
         assertEquals(1, b.controller(backgroundScope).restoreLatest().photosRestored)

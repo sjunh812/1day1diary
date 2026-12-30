@@ -15,11 +15,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.sjhstudio.diary.core.data.Today
-import org.sjhstudio.diary.core.data.diary.rejoiningOr
 import org.sjhstudio.diary.core.data.diary.toDayMoods
 import org.sjhstudio.diary.core.data.diary.toShownEntries
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.datastore.StreakStore
+import org.sjhstudio.diary.core.datastore.rejoiningOr
 import org.sjhstudio.diary.core.model.Anniversary
 import org.sjhstudio.diary.core.model.MoodTone
 import org.sjhstudio.diary.core.model.RecentDay

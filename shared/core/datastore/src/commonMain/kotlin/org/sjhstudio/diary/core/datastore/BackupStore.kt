@@ -14,10 +14,8 @@ import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import okio.IOException
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BundleStep
 import org.sjhstudio.diary.core.model.PhotoStop
@@ -113,7 +111,7 @@ class BackupStore(private val dataStore: DataStore<Preferences>) {
     val prefsOrThrow: Flow<BackupPrefs> = dataStore.data.map { it.toPrefs() }
 
     // 파일을 읽지 못하면 연결 전 상태로 읽음. 예외가 흐름을 끊으면 복원과 진행 표시가 멈춤
-    val prefs: Flow<BackupPrefs> = prefsOrThrow.catch { if (it is IOException) emit(emptyPreferences().toPrefs()) else throw it }
+    val prefs: Flow<BackupPrefs> = prefsOrThrow.rejoiningOr(emptyPreferences().toPrefs())
 
     suspend fun current(): BackupPrefs = prefs.first()
 

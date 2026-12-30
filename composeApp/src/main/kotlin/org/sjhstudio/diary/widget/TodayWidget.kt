@@ -56,14 +56,16 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
             CardColumn(top = margin, bottom = margin) {
                 val context = LocalContext.current
                 val inner = DpSize(size.width - WidgetMetrics.Padding * 2, size.height - margin * 2)
-                val type = fittingType(context, today.title, inner, WidgetType.TITLE2, WidgetType.HEADLINE, WidgetType.SUBHEAD)
+                val type = questionType(context, today.title, inner)
+                val text = textHeight(context, today.title, type, inner.width)
+                val penGap = minOf(PEN_GAP, inner.height - text - WidgetMetrics.Mark)
                 // 낮은 칸에서는 글만
-                if (textHeight(context, today.title, type, inner.width) + WidgetMetrics.Mark + PEN_GAP <= inner.height) {
+                if (penGap >= LEAST_PEN_GAP) {
                     Mark(R.drawable.widget_pen, frame.colors)
-                    Gap(PEN_GAP)
+                    Gap(penGap)
                 }
                 // 가장 좁은 칸의 긴 언어는 칸 높이에 맞춰 줄임
-                val shrink = (inner.height / textHeight(context, today.title, type, inner.width)).coerceAtMost(1f)
+                val shrink = (inner.height / text).coerceAtMost(1f)
                 Phrase(today.title, type, frame.colors.text, ASK_LINES, shrink = shrink)
             }
         }
@@ -217,6 +219,7 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
     private companion object {
         const val ASK_LINES = 5
         val PEN_GAP = 20.dp
+        val LEAST_PEN_GAP = 10.dp
         val DATE_GAP = 2.dp
         val NAME_GAP = 6.dp
 

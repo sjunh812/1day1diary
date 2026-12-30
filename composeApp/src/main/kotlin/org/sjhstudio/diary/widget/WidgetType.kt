@@ -47,14 +47,15 @@ internal class WidgetContext(base: Context, size: DpSize) : ContextWrapper(base)
 
 internal fun Context.widgetFontScale(): Float = (this as? WidgetContext)?.fontScale ?: 1f
 
-/** 안드로이드 14부터 큰 글자는 덜 커져 시스템이 거꾸로 셈함 */
-internal fun WidgetType.sp(context: Context): TextUnit {
+/** 안드로이드 14부터 큰 글자는 덜 커져 시스템이 거꾸로 셈함. 비례하지 않아 [shrink]는 셈하기 전에 곱함 */
+internal fun WidgetType.sp(context: Context, shrink: Float = 1f): TextUnit {
     val metrics = context.resources.displayMetrics
+    val pixels = pixels(context) * shrink
     val sp =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            TypedValue.deriveDimension(TypedValue.COMPLEX_UNIT_SP, pixels(context), metrics)
+            TypedValue.deriveDimension(TypedValue.COMPLEX_UNIT_SP, pixels, metrics)
         } else {
-            pixels(context) / TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 1f, metrics)
+            pixels / TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 1f, metrics)
         }
     return sp.sp
 }
@@ -63,8 +64,8 @@ internal val Context.density: Float get() = resources.displayMetrics.density
 
 private fun WidgetType.pixels(context: Context): Float = size * context.widgetFontScale() * context.density
 
-/** 홈 화면이 그리는 픽셀 크기로 재야 폭이 맞음 */
-internal fun WidgetType.paint(context: Context) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-    textSize = pixels(context)
+/** 홈 화면이 그리는 픽셀 크기로 재야 폭이 맞음. 글자마다 폭을 픽셀에 맞춰, [shrink]로 줄인 폭도 비례하지 않음 */
+internal fun WidgetType.paint(context: Context, shrink: Float = 1f) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+    textSize = pixels(context) * shrink
     typeface = if (weight == FontWeight.Bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
 }

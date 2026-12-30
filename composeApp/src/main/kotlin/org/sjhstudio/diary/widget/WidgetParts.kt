@@ -53,14 +53,19 @@ internal fun Card(
 
 /** 남는 높이는 위아래로 똑같이. 큰 글자로 시작해 얼굴로 끝나면 글자 위의 빈 곳([headSpace])만큼 [top]을 줄임 */
 @Composable
-internal fun CardColumn(top: Dp = WidgetMetrics.Padding, bottom: Dp = WidgetMetrics.Padding, content: @Composable ColumnScope.() -> Unit) =
-    Column(
-        modifier =
-            GlanceModifier.fillMaxSize()
-                .padding(start = WidgetMetrics.Padding, top = top, end = WidgetMetrics.Padding, bottom = bottom),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content
-    )
+internal fun CardColumn(
+    top: Dp = WidgetMetrics.Padding,
+    bottom: Dp = WidgetMetrics.Padding,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    content: @Composable ColumnScope.() -> Unit
+) = Column(
+    modifier =
+        GlanceModifier.fillMaxSize()
+            .padding(start = WidgetMetrics.Padding, top = top, end = WidgetMetrics.Padding, bottom = bottom),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalAlignment = horizontalAlignment,
+    content = content
+)
 
 @Composable
 internal fun Gap(height: Dp) = Spacer(GlanceModifier.height(height))

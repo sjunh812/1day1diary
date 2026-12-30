@@ -10,6 +10,7 @@ import androidx.glance.action.clickable
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ColumnScope
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
@@ -38,7 +39,8 @@ class MonthWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MONTH, start) {
         }
 
     @Composable
-    private fun Small(frame: WidgetFrame, month: WidgetMonth, inner: DpSize) = CardColumn(
+    private fun Small(frame: WidgetFrame, month: WidgetMonth, inner: DpSize) = Together(
+        inner.width,
         top = WidgetMetrics.Padding - headSpace(LocalContext.current, month.title, WidgetType.TITLE2)
     ) {
         Head(frame, month, inner.width, WidgetType.CAPTION, WidgetType.TITLE2, WidgetType.HEADLINE)
@@ -54,7 +56,11 @@ class MonthWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MONTH, start) {
         val grid = GridSpec.square(inner.width * GRID_SHARE, inner.height, month.weeks, want = 30.dp, gap = 4.dp)
         val side = inner.width - grid.width - SIDE_GAP
         val context = LocalContext.current
-        Row(GlanceModifier.fillMaxSize().padding(WidgetMetrics.Padding), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            GlanceModifier.fillMaxSize().padding(WidgetMetrics.Padding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Column(GlanceModifier.width(side).height(grid.height)) {
                 val low = grid.height < TOP_FROM
                 val (name, type) = nameFor(month, side, if (low) WidgetType.TITLE1 else WidgetType.DISPLAY, WidgetType.TITLE1)
@@ -96,7 +102,7 @@ class MonthWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MONTH, start) {
             minOf(LARGE_CELL, (inner.width - 4.dp * 6) / GridSpec.COLUMNS, (height - LARGE_ROW_GAP * (month.weeks - 1)) / month.weeks)
         val pitchX = (inner.width - cell) / (GridSpec.COLUMNS - 1)
         val pitchY = minOf(LARGE_PITCH, (height - cell) / (month.weeks - 1))
-        CardColumn(top = WidgetMetrics.Padding - headSpace) {
+        Together(inner.width, top = WidgetMetrics.Padding - headSpace) {
             LargeHead(frame, month, inner.width)
             Gap(LARGE_GAP)
             Weekdays(frame, month, cell)
@@ -104,6 +110,11 @@ class MonthWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MONTH, start) {
             MonthGrid(frame, GridSpec(cell, pitchX, pitchY, month.weeks, numbers = true))
         }
     }
+
+    /** 위젯을 고르는 화면은 칸이 견본보다 넓을 수 있어, 달력과 그 위의 글을 같은 폭으로 묶어 가운데에 */
+    @Composable
+    private fun Together(width: Dp, top: Dp, content: @Composable ColumnScope.() -> Unit) =
+        CardColumn(top, horizontalAlignment = Alignment.CenterHorizontally) { Column(GlanceModifier.width(width), content = content) }
 
     @Composable
     private fun LargeHead(frame: WidgetFrame, month: WidgetMonth, width: Dp) {

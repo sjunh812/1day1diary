@@ -11,8 +11,8 @@ import org.sjhstudio.diary.core.designsystem.component.keepWords
 
 private const val MAX_LAYOUT_WIDTH = 100_000f
 
-internal fun textWidth(context: Context, text: String, type: WidgetType): Dp =
-    (ceil(type.paint(context).measureText(text)) / context.density).dp
+internal fun textWidth(context: Context, text: String, type: WidgetType, shrink: Float = 1f): Dp =
+    (ceil(type.paint(context, shrink).measureText(text)) / context.density).dp
 
 /** [Phrase]로 놓았을 때의 높이. 줄 높이는 언어의 글꼴마다 다름 */
 internal fun textHeight(context: Context, text: String, type: WidgetType, width: Dp, maxLines: Int = Int.MAX_VALUE): Dp {
@@ -20,15 +20,16 @@ internal fun textHeight(context: Context, text: String, type: WidgetType, width:
     return (layout.getLineBottom(minOf(maxLines, layout.lineCount) - 1) / context.density).dp
 }
 
-private fun layout(context: Context, text: String, type: WidgetType, width: Dp): StaticLayout {
+private fun layout(context: Context, text: String, type: WidgetType, width: Dp, shrink: Float = 1f): StaticLayout {
     val shown = keepWords(text)
     val room = (width.value * context.density).coerceIn(1f, MAX_LAYOUT_WIDTH).toInt()
-    return StaticLayout.Builder.obtain(shown, 0, shown.length, type.paint(context), room)
+    return StaticLayout.Builder.obtain(shown, 0, shown.length, type.paint(context, shrink), room)
         .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setUseLineSpacingFromFallbacks(true) }
         .build()
 }
 
-internal fun lineCount(context: Context, text: String, type: WidgetType, width: Dp): Int = layout(context, text, type, width).lineCount
+internal fun lineCount(context: Context, text: String, type: WidgetType, width: Dp, shrink: Float = 1f): Int =
+    layout(context, text, type, width, shrink).lineCount
 
 internal fun lineHeight(context: Context, text: String, type: WidgetType): Dp = textHeight(context, text, type, Dp.Infinity, maxLines = 1)
 

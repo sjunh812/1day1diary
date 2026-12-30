@@ -17,6 +17,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
+import androidx.glance.layout.width
 import org.sjhstudio.diary.R
 import org.sjhstudio.diary.core.model.WidgetKind
 import org.sjhstudio.diary.core.model.WidgetSize
@@ -93,9 +94,11 @@ class MemoryWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MEMORY, start) {
         val area = DpSize(size.width * PHOTO_SHARE, size.height)
         Card(frame.colors.background, memory.speech, GlanceModifier.clickable(open(target(memory)))) {
             Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                // 위젯을 고르는 화면은 칸이 견본보다 길 수 있어 잘라서라도 꽉 채움
                 Picture(
                     photo.cropped(context, area, cardCorner(context), end = 0.dp),
-                    GlanceModifier.size(area.width, area.height)
+                    GlanceModifier.width(area.width).fillMaxHeight(),
+                    contentScale = ContentScale.Crop
                 )
                 Column(
                     GlanceModifier.defaultWeight().fillMaxHeight().padding(WidgetMetrics.Padding),

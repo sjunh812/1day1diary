@@ -29,7 +29,7 @@
 - **크기 고르기**: 추가 창을 띄우는 [`requestPinAppWidget`](https://developer.android.com/reference/android/appwidget/AppWidgetManager#requestPinAppWidget(android.content.ComponentName,%20android.os.Bundle,%20android.app.PendingIntent))에는 크기를 넘길 수 없다. 그래서 크기마다 따로 등록한다. 토스, 카카오페이, X, 파파고도 크기마다 위젯을 따로 등록해 둔다(설치된 앱의 위젯 목록에서 확인). 이름이 바뀌면 놓은 위젯이 사라지므로 처음 만든 수신기 네 개의 이름은 그대로 4×2로 쓴다.
 - **R8**: Glance는 놓인 위젯을 클래스 이름으로 찾는다. R8이 네 위젯 클래스를 하나로 합치면 앱을 다시 열 때 모두 "오늘"로 바뀐다. `proguard-rules.pro`에서 위젯 클래스를 남긴다. 디버그 빌드에서는 나오지 않아 위젯은 릴리스 빌드로도 확인한다.
 - **비트맵 한도**: 한 번에 넘기는 그림이 화면 크기에 따른 한도를 넘으면 위젯이 그려지지 않는다. 사진은 원본을 긴 변 1,280px로 읽어 위젯 칸 크기로 자른 것만 넘기고, 얼굴은 같은 그림을 나눠 쓴다.
-- **미리보기**: 안드로이드 15부터는 `providePreview`, 그 아래는 언어별 그림 파일(`scripts/widget/previews.sh`가 실제 위젯을 그려 만든다). 둘 다 견본만 쓴다(FR-032).
+- **미리보기**: 안드로이드 15부터는 `providePreview`, 그 아래는 언어별 그림 파일(`scripts/widget/previews.sh`가 실제 위젯을 그려 만든다). 둘 다 견본만 쓴다(FR-032). 운영체제는 칸 크기를 미리 알려주지 않고, 넘겨둔 견본 가운데 칸에 들어가는 가장 가까운 것을 고른다. 실제 칸은 갤럭시 S25가 146×170·304×165dp, 큰 폰의 4×4가 약 367×423dp라 견본보다 넓거나 길 수 있다. 그래서 달력처럼 폭이 정해진 내용은 위의 글과 한 폭으로 묶어 가운데에 놓고, 사진은 칸 높이를 채운다. `WidgetPreviewFitTest`가 여러 칸 크기로 그려 확인한다.
 - **잠금 화면 빼기**: `xml-v36` 폴더의 위젯 정보에 `not_keyguard`를 더한다([Google FAQ](https://android-developers.googleblog.com/2025/03/widgets-on-lock-screen-faq.html)).
 - 작업 관리자는 지금처럼 처음 쓸 때 연다(`DiaryApplication`의 `Configuration.Provider`). Glance가 이 설정으로 잘 도는지 가장 먼저 본다.
 

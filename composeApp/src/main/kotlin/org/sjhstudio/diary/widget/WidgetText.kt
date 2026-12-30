@@ -46,15 +46,19 @@ internal fun Title(text: String, width: Dp, color: ColorProvider) {
     Phrase(text, type, color, maxLines = 2, shrink = longWordShrink(context, text, type, width))
 }
 
-/** 날짜처럼 덜 중요한 한 줄. 넘치면 [short]로, 그래도 길면 한 단계 줄이고 띄어 쓴 곳에서 두 줄로 */
+/** 날짜처럼 덜 중요한 한 줄. 넘치면 [short]로, 그래도 길면 글자를 조금 줄이고, 많이 길면 띄어 쓴 곳에서 두 줄로 */
 @Composable
 internal fun Caption(text: String, width: Dp, color: ColorProvider, short: String = text) {
     val context = LocalContext.current
     val fitting = if (textWidth(context, text, WidgetType.CAPTION) <= width) text else short
     val type = fittingType(context, fitting, width, WidgetType.CAPTION, WidgetType.MICRO)
-    // 날짜는 줄바꿈 없는 공백으로 묶여 있어 두 줄이 되면 숫자 가운데서 끊김
-    val shown = if (textWidth(context, fitting, type) > width) fitting.replace(NO_BREAK_SPACE, ' ') else fitting
-    Label(shown, type, color, GlanceModifier.fillMaxWidth(), maxLines = 2)
+    val shrink = shrink(context, fitting, type, width)
+    if (shrink >= SLIGHT_SHRINK) {
+        Label(fitting, type, color, GlanceModifier.fillMaxWidth(), shrink = shrink)
+    } else {
+        // 날짜는 줄바꿈 없는 공백으로 묶여 있어 그대로 두면 숫자 가운데서 끊김
+        Label(fitting.replace(NO_BREAK_SPACE, ' '), type, color, GlanceModifier.fillMaxWidth(), maxLines = 2)
+    }
 }
 
 @Composable
@@ -69,7 +73,7 @@ internal fun Label(
 ) = Text(
     text = text,
     modifier = modifier,
-    style = TextStyle(color = color, fontSize = type.sp(LocalContext.current) * shrink, fontWeight = type.weight, textAlign = align),
+    style = TextStyle(color = color, fontSize = type.sp(LocalContext.current, shrink), fontWeight = type.weight, textAlign = align),
     maxLines = maxLines
 )
 
@@ -79,3 +83,6 @@ internal fun FitLabel(text: String, type: WidgetType, color: ColorProvider, widt
     Label(text, type, color, shrink = shrink(LocalContext.current, text, type, width))
 
 private const val NO_BREAK_SPACE = '\u00A0'
+
+/** 이만큼까지는 두 줄로 나누는 것보다 줄이는 편이 나음 */
+private const val SLIGHT_SHRINK = 0.85f

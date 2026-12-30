@@ -6,7 +6,6 @@ import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -92,19 +91,51 @@ abstract class DiaryWidget(internal val kind: WidgetKind, internal val start: Wi
         actionStartActivity(openIntent(LocalContext.current, WidgetLink(kind, LocalSize.current.widgetSize(kind), target)))
 }
 
-/** 고르는 화면마다 칸 폭이 달라, 들어가는 것 가운데 가장 큰 견본이 보임 */
+/** 기기마다 칸 크기가 달라, 들어가는 것 가운데 가장 가까운 견본이 보임 */
 private fun WidgetSize.previews(): Set<DpSize> = when (this) {
     // 2×2칸은 세로로 긴 홈 화면이 많음
-    WidgetSize.SMALL -> setOf(DpSize(130.dp, 130.dp), DpSize(150.dp, 150.dp), DpSize(160.dp, 180.dp))
+    WidgetSize.SMALL -> setOf(
+        DpSize(130.dp, 130.dp),
+        DpSize(145.dp, 165.dp),
+        DpSize(145.dp, 180.dp),
+        DpSize(160.dp, 160.dp),
+        DpSize(160.dp, 180.dp),
+        DpSize(175.dp, 200.dp),
+        DpSize(200.dp, 180.dp),
+        DpSize(235.dp, 235.dp)
+    )
 
-    WidgetSize.ROW -> wide(64.dp)
+    // 가장 낮은 칸에도 들어가게
+    WidgetSize.ROW -> setOf(
+        DpSize(240.dp, 50.dp),
+        DpSize(265.dp, 50.dp),
+        DpSize(290.dp, 50.dp),
+        DpSize(315.dp, 50.dp),
+        DpSize(340.dp, 50.dp),
+        DpSize(365.dp, 50.dp)
+    )
 
-    WidgetSize.MEDIUM -> wide(160.dp)
+    WidgetSize.MEDIUM -> setOf(
+        DpSize(240.dp, 150.dp),
+        DpSize(290.dp, 150.dp),
+        DpSize(300.dp, 160.dp),
+        DpSize(315.dp, 160.dp),
+        DpSize(340.dp, 160.dp),
+        DpSize(365.dp, 200.dp),
+        DpSize(400.dp, 200.dp),
+        DpSize(480.dp, 220.dp)
+    )
 
-    WidgetSize.LARGE -> wide(300.dp)
+    WidgetSize.LARGE -> setOf(
+        DpSize(240.dp, 300.dp),
+        DpSize(300.dp, 300.dp),
+        DpSize(315.dp, 300.dp),
+        DpSize(340.dp, 340.dp),
+        DpSize(365.dp, 410.dp),
+        DpSize(400.dp, 440.dp),
+        DpSize(480.dp, 480.dp)
+    )
 }
-
-private fun wide(height: Dp): Set<DpSize> = listOf(240.dp, 265.dp, 290.dp, 315.dp, 340.dp).map { DpSize(it, height) }.toSet()
 
 internal fun openIntent(context: Context, link: WidgetLink): Intent = Intent(context, MainActivity::class.java)
     .setData(link.toUri().toUri())

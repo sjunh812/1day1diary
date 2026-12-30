@@ -1,5 +1,5 @@
 #!/bin/sh
-# 안드로이드 14까지 위젯을 고르는 화면에 보일 그림을 언어별로 만듦
+# 안드로이드 14까지 위젯을 고르는 화면에 보일 그림을 언어별로 만들고, 15부터 쓰는 견본이 칸 크기마다 바르게 놓이는지 확인
 # 위젯 모양이나 견본 문구를 바꾸면 다시 돌림. API 35 이상 에뮬레이터에 개발 빌드와 시험 앱을 먼저 설치
 #   ANDROID_SERIAL=emulator-5554 sh scripts/widget/previews.sh
 set -eu
@@ -31,8 +31,8 @@ for pair in en-US: ko-KR:-ko ja-JP:-ja zh-Hant-TW:-b+zh+Hant zh-Hans-CN:-b+zh+Ha
   locale=${pair%%:*}
   folder="$RES/drawable${pair#*:}-nodpi"
   "$ADB" shell cmd locale set-app-locales "$APP" --user 0 --locales "$locale"
-  "$ADB" shell am instrument -w -e widgetPreviews true -e class org.sjhstudio.diary.widget.WidgetPreviewImages \
-    "$APP.test/androidx.test.runner.AndroidJUnitRunner" | grep -q "^OK (1 test)" || { echo "$locale 실패" >&2; exit 1; }
+  "$ADB" shell am instrument -w -e widgetPreviews true -e class org.sjhstudio.diary.widget.WidgetPreviewFitTest,org.sjhstudio.diary.widget.WidgetPreviewImages \
+    "$APP.test/androidx.test.runner.AndroidJUnitRunner" | grep -q "^OK (2 tests)" || { echo "$locale 실패" >&2; exit 1; }
   mkdir -p "$folder"
   for kind in today today_small streak streak_small month month_small month_large memory memory_small; do
     copy "$kind" "$folder"

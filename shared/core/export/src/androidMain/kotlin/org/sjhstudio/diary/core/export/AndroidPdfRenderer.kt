@@ -82,17 +82,18 @@ private class AndroidPdfWriter(file: File, private val style: PdfStyle) : PdfWri
 
     override fun entry(entry: ExportEntry) {
         val face = entry.face?.let(bitmaps::face)
-        val indent = if (face != null) M.FACE + M.FACE_GAP else 0f
+        val indent = M.headingIndent(face != null)
+        val afterHeading = M.afterHeading(face != null)
         val heading = layout(entry.heading, headingPaint, M.HEADING_LINE, contentWidth - indent)
         val details = entry.details.takeIf { it.isNotEmpty() }?.let { layout(it, detailsPaint, M.DETAILS_LINE, contentWidth) }
         val body = entry.body.text.takeIf { it.isNotEmpty() }?.let { layout(spanned(entry.body), bodyPaint, M.BODY_LINE, contentWidth) }
         if (!firstOnPage) y += M.ENTRY_GAP
-        val head = heading.height + M.AFTER_HEADING + (details?.let { it.height + M.AFTER_DETAILS } ?: 0f)
+        val head = heading.height + afterHeading + (details?.let { it.height + M.AFTER_DETAILS } ?: 0f)
         val kept = body?.let { it.linesHeight(minOf(M.KEEP_WITH_HEADING, it.lineCount)) } ?: 0f
         if (!firstOnPage && y + head + kept > bottom) newPage()
         face?.let { drawFace(it, heading, entry.heading) }
         drawBlock(heading, M.MARGIN + indent)
-        y += M.AFTER_HEADING
+        y += afterHeading
         details?.let {
             drawBlock(it)
             y += M.AFTER_DETAILS

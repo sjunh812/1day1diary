@@ -197,13 +197,14 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
     override fun entry(entry: ExportEntry) {
         if (!firstOnPage) y += M.ENTRY_GAP
         val face = entry.face?.let { faces.getOrPut(it) { image(it) } }
-        val indent = if (face != null) (M.FACE + M.FACE_GAP).toDouble() else 0.0
-        val head = lines(entry.heading, heading, contentWidth - indent) * heading.lineHeight + M.AFTER_HEADING +
+        val indent = M.headingIndent(face != null).toDouble()
+        val afterHeading = M.afterHeading(face != null)
+        val head = lines(entry.heading, heading, contentWidth - indent) * heading.lineHeight + afterHeading +
             if (entry.details.isEmpty()) 0.0 else lines(entry.details, details) * details.lineHeight + M.AFTER_DETAILS
         val kept = lines(entry.body.text, body, maxLines = M.KEEP_WITH_HEADING) * body.lineHeight
         if (pageOpen && !firstOnPage && y + head + kept > bottom) newPage()
         drawBlock(entry.heading, heading, left = M.MARGIN + indent, face = face)
-        y += M.AFTER_HEADING
+        y += afterHeading
         if (entry.details.isNotEmpty()) {
             drawBlock(entry.details, details)
             y += M.AFTER_DETAILS

@@ -447,6 +447,70 @@ class MediaJanitorTest {
         assertTrue(onDrive(hash))
     }
 
+    @Test
+    fun a_list_without_photo_fields_is_not_proof_that_no_photos_were_saved() = runTest {
+        val hash = phone.unreferencedPhoto("old", "사진")
+        plantManifest("partial.json", """{"snapshot":{"fileName":"db","sha256":"hash"}}""")
+        serverNow += 40.days
+        phone.backUp()
+
+        assertTrue(onDrive(hash))
+    }
+
+    @Test
+    fun a_nonempty_list_claiming_zero_rows_cannot_authorize_cleanup() = runTest {
+        val hash = phone.unreferencedPhoto("old", "기다리던 사진")
+        val inconsistent = Manifest(
+            snapshot = ManifestSnapshot(fileName = "snapshot.db", sha256 = "a".repeat(64)),
+            counts = ManifestCounts(mediaRows = 0),
+            media = listOf(ManifestMedia("b".repeat(64), "jpg", 40, inBackup = true))
+        )
+        val file = plantManifest("inconsistent.json", ManifestCodec.encode(inconsistent))
+        serverNow += 40.days
+        phone.backUp()
+        assertTrue(onDrive(hash))
+
+        drive.deleteByUser(file.id)
+        phone.backUp()
+        assertFalse(onDrive(hash))
+    }
+
+    @Test
+    fun duplicated_hashes_do_not_authorize_cleanup() = runTest {
+        val hash = phone.unreferencedPhoto("old", "기다리던 사진")
+        val repeated = ManifestMedia("b".repeat(64), "jpg", 40, inBackup = true)
+        val inconsistent = Manifest(
+            snapshot = ManifestSnapshot(fileName = "snapshot.db", sha256 = "a".repeat(64)),
+            counts = ManifestCounts(mediaRows = 2),
+            media = listOf(repeated, repeated)
+        )
+        plantManifest("duplicate.json", ManifestCodec.encode(inconsistent))
+        serverNow += 40.days
+        phone.backUp()
+        assertTrue(onDrive(hash))
+    }
+
+    @Test
+    fun invalid_counts_are_not_evidence_that_no_photos_were_saved() = runTest {
+        val hash = phone.unreferencedPhoto("old", "사진")
+        val snapshot = """"snapshot":{"fileName":"db","sha256":"hash"}"""
+        plantManifest("null.json", """{$snapshot,"counts":{"mediaRows":null,"mediaMissing":null},"media":[]}""")
+        serverNow += 40.days
+        phone.backUp()
+
+        assertTrue(onDrive(hash))
+    }
+
+    @Test
+    fun an_incomplete_list_does_not_authorize_photo_cleanup() = runTest {
+        val hash = phone.unreferencedPhoto("old", "사진")
+        plantManifest("incomplete.json", """{"counts":{"mediaRows":1},"media":null}""")
+        serverNow += 40.days
+        phone.backUp()
+
+        assertTrue(onDrive(hash))
+    }
+
     private companion object {
         const val KEEP = "keep"
     }

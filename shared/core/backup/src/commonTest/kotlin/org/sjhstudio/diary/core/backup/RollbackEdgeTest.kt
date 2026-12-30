@@ -534,4 +534,14 @@ class RollbackEdgeTest {
 
         assertEquals(setOf("before", "untouched", "edited"), phone.ids())
     }
+
+    @Test
+    fun unreadable_versions_keep_every_diary_on_rollback() = runTest {
+        replaced("new")
+        fs.write(copyFolder() / "versions.json") { writeUtf8("{") }
+
+        assertNotNull(phone.manager().info.first())
+        assertTrue(phone.manager().rollBack())
+        assertEquals(setOf("before", "new"), phone.ids())
+    }
 }

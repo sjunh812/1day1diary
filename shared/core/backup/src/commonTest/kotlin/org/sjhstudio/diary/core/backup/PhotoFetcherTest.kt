@@ -10,10 +10,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.ByteString.Companion.toByteString
 import okio.FileSystem
 import okio.IOException
@@ -99,6 +103,50 @@ class PhotoFetcherTest {
 
     private fun fetcher(drive: DriveApi) =
         PhotoFetcher(db, drive, fs, dir / "media", dir / "backup", thumbnailsBeside(fs, dir / "media"), io = EmptyCoroutineContext)
+
+    @Test
+    fun cancelled_download_does_not_leave_the_progress_collector_waiting() = runTest {
+        val photos = waiting(1)
+        val hash = photos.keys.single()
+        val cancelled = CancellationException("전송 취소")
+        val drive = SlowDrive(photos, mapOf(hash to cancelled))
+
+        val failure = assertFailsWith<CancellationException> {
+            withContext(Dispatchers.Default) {
+                withTimeoutOrNull(5_000) { fetcher(drive).fetch() }
+            }
+        }
+
+        assertEquals(cancelled.message, failure.message)
+        assertEquals(listOf(hash), drive.asked)
+        assertEquals(hash, db.backupDao().pendingFiles().single().sha256)
+        assertFalse(fs.exists(dir / "backup" / "$hash.jpg.part"))
+        val (fetched, broken) = fetcher(SlowDrive(photos)).fetch()
+        assertEquals(1 to 0, fetched to broken)
+        assertTrue(db.backupDao().pendingFiles().isEmpty())
+    }
+
+    @Test
+    fun resume_after_file_move_reuses_only_intact_photos() = runTest {
+        val photos = waiting(2)
+        val (received, damaged) = photos.keys.toList()
+        val drive = SlowDrive(photos)
+        fs.createDirectories(dir / "media")
+        fs.write(dir / "media" / "$received.jpg") { write(photos.getValue(received)) }
+        fs.write(dir / "media" / "$damaged.jpg") { writeUtf8("손상") }
+        val drafts = db.draftDao()
+        drafts.openEdit("e", 2, db.entryDao(), db.mediaDao())
+
+        val (fetched, broken) = fetcher(drive).fetch()
+
+        assertEquals(listOf(damaged), drive.asked)
+        assertEquals(2 to 0, fetched to broken)
+        assertTrue(db.backupDao().pendingFiles().isEmpty())
+        assertEquals(listOf(received, damaged), drafts.media("e").map { it.sha256 })
+        photos.forEach { (hash, bytes) ->
+            assertTrue(fs.read(dir / "media" / "$hash.jpg") { readByteArray() }.contentEquals(bytes))
+        }
+    }
 
     @Test
     fun photos_come_several_at_a_time_and_all_land() = runTest {

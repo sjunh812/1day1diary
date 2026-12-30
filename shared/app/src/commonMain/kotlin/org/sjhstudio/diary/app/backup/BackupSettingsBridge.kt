@@ -13,6 +13,7 @@ import org.sjhstudio.diary.core.model.ClayHair
 import org.sjhstudio.diary.core.model.ClaySkin
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.model.ListStyle
+import org.sjhstudio.diary.core.model.MoodLook
 import org.sjhstudio.diary.core.model.MoodTheme
 import org.sjhstudio.diary.core.model.PreviewLength
 import org.sjhstudio.diary.core.model.ThemeChoice
@@ -75,8 +76,8 @@ class BackupSettingsBridge(
             restoreFonts(backup, rollback)
             BodyTextSize.fromId(backup.bodyTextSize)?.let { settings.setBodyTextSize(it) }
             ThemeMode.fromId(backup.themeMode)?.let { settings.setThemeMode(it) }
-            applyTheme(backup)
-            applyMoodLook(backup)
+            applyTheme(backup, rollback)
+            applyMoodLook(backup, rollback)
             ListStyle.idOrNull(backup.listStyle)?.let { settings.setListStyle(it) }
             PreviewLength.idOrNull(backup.previewLength)?.let { settings.setPreviewLength(it) }
             backup.showListFormatting?.let { settings.setShowListFormatting(it) }
@@ -114,13 +115,14 @@ class BackupSettingsBridge(
     /**
      * 테마를 한 번에 씀. 나눠 쓰면 앱이 잠깐 다른 색으로 칠해짐
      * 직접 고른 색은 값이 바를 때만 기억하고, 고른 색은 아는 이름일 때만 바꿈. 옛 백업처럼 칸이 없으면 이 기기 값 그대로
+     * [rollback]은 복원 전에 없던 색도 지움
      */
-    private suspend fun applyTheme(backup: ManifestSettings) {
+    private suspend fun applyTheme(backup: ManifestSettings, rollback: Boolean) {
         val rgb = ThemeHex.parse(backup.customThemeColor)
         val color = ThemeColor.fromId(backup.themeColor)
         if (rgb == null && color == null) return
         settings.updateTheme { now ->
-            val remembered = rgb?.let(ThemeHex::format) ?: now.customHex
+            val remembered = rgb?.let(ThemeHex::format) ?: now.customHex.takeUnless { rollback }
             val shown = when {
                 color == null -> now.colorId
 
@@ -136,19 +138,21 @@ class BackupSettingsBridge(
     /**
      * 기분 테마와 클레이 꼴을 한 번에 씀
      * 아는 값만 바꾸고 옛 백업처럼 칸이 없거나 모르는 값이면 그 칸은 이 기기 값 그대로
+     * [rollback]은 복원 전에 고르지 않은 칸도 비움. 테마가 없으면 설정을 읽지 못한 채 담은 것이라 그대로 둠
      * Plus가 아닌 기기에 Plus 테마가 와도 그대로 두고, 보이는 테마는 Plus 꾸미기 되돌리기가 정함
      */
-    private suspend fun applyMoodLook(backup: ManifestSettings) {
+    private suspend fun applyMoodLook(backup: ManifestSettings, rollback: Boolean) {
         val theme = MoodTheme.fromId(backup.moodTheme)
         val hair = ClayHair.fromId(backup.clayHair)
         val skin = ClaySkin.fromId(backup.claySkin)
         settings.updateMoodLook { now ->
+            val rest = if (rollback && theme != null) MoodLook() else now
             now.copy(
                 themeId = theme?.id ?: now.themeId,
-                clayHair = hair?.id ?: now.clayHair,
-                claySkin = skin?.id ?: now.claySkin,
-                clayGlasses = backup.clayGlasses ?: now.clayGlasses,
-                shapeSticker = backup.shapeSticker ?: now.shapeSticker
+                clayHair = hair?.id ?: rest.clayHair,
+                claySkin = skin?.id ?: rest.claySkin,
+                clayGlasses = backup.clayGlasses ?: rest.clayGlasses,
+                shapeSticker = backup.shapeSticker ?: rest.shapeSticker
             )
         }
     }

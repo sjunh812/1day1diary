@@ -10,6 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import okio.FileSystem
+import okio.IOException
 import okio.Path
 import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.database.DiaryDatabase
@@ -370,7 +373,8 @@ class RestoreController(
             quietly { applier.value.revive(inBackup) }
             quietly { applySettings(ready.manifest.settings) }
             // 드라이브의 사진은 여러 백업이 공유. 백업 당시 확인하지 못한 사본도 지금 받을 수 있으면 내용 검증 뒤 복구
-            val candidates = if (ready.bundle == null) ready.manifest.media.mapTo(HashSet()) { it.sha256 } else inBackup
+            // 파일에 없는 손상 사진도 고치지 못한 장수에 넣음
+            val candidates = ready.manifest.media.mapTo(HashSet()) { it.sha256 }
             return Arrived(ready.copy(bundle = bundle), orElseOnFailure(emptyList()) { applier.value.damaged(candidates) })
         }
 
@@ -401,21 +405,25 @@ class RestoreController(
             // 일기는 이미 합침
             // 여기서 세기에 실패해도 복원 실패로 하지 않음. 실패라고 하면 다시 시도가 할 일이 없어 멈춰 보임
             val entries = orElseOnFailure(counts.added + counts.updated + counts.keptBoth) { dao.visibleEntryCount() }
-            val total = orElseOnFailure(0) { dao.pendingFiles().size }
-            _state.value = RestoreState.FetchingPhotos(entries, 0, total + repairs.size)
+            val before = orElseOnFailure(emptyList()) { dao.pendingFiles() }
+            // 파일에 없는 사진은 꺼낼 수 없어 진행 수에서 뺌
+            val absent = ready.manifest.media.filter { ready.bundle != null && !it.inBackup }.mapTo(HashSet()) { it.sha256 }
+            val repairable = repairs.filterNot { it.sha256 in absent }
+            val total = before.size + repairable.size
+            _state.value = RestoreState.FetchingPhotos(entries, 0, total)
             val tally = PhotoTally()
             // 글은 이미 합침
             // 남은 사진은 다음에 앱을 열 때 이어 받음
             val stop =
                 receiving(if (ready.bundle == null) PhotoStop.NETWORK else PhotoStop.INTERRUPTED) {
                     val zip = ready.bundle
-                    watchingPhotos(total + repairs.size, tally, repairs) { watch ->
+                    watchingPhotos(total, tally, repairs) { watch ->
                         val progress = { done: Int, all: Int ->
                             watch(done, all)
                             _state.value = RestoreState.FetchingPhotos(entries, done, all)
                         }
                         if (zip != null) {
-                            fetcher.value.fetchFrom(zip, tally, repairs, progress)
+                            fetcher.value.fetchFrom(zip, tally, repairable, progress)
                         } else {
                             fetcher.value.fetch(lookOnDrive(repairs), tally, repairs, progress)
                         }
@@ -425,10 +433,10 @@ class RestoreController(
                     if (zip != null) dropBundle(zip)
                 }
             quietly { rememberStop(stop, tally.notThere) }
-            val left = orElseOnFailure((total - tally.fetched - tally.broken).coerceAtLeast(0)) { dao.pendingFiles().size }
-            // 드라이브에 없는 사진은 앱을 다시 열어도 오지 않아 남은 사진으로 세지 않음
-            val notInBackup = if (ready.bundle == null) tally.notThere else ready.manifest.media.count { !it.inBackup }
-            val onOriginal = minOf(left, notInBackup)
+            val pending = orElseOnFailure(null) { dao.pendingFiles() } ?: tally.remaining(before)
+            val left = pending.size
+            // 백업에 없는 사진은 앱을 다시 열어도 오지 않아 남은 사진으로 세지 않음
+            val onOriginal = if (ready.bundle == null) minOf(left, tally.notThere) else pending.count { it.sha256 in absent }
             return RestoreResult(
                 entriesAdded = counts.added,
                 entriesUpdated = counts.updated,
@@ -468,8 +476,10 @@ class RestoreController(
             return try {
                 work()
                 null
-            } catch (error: CancellationException) {
-                throw error
+            } catch (_: CancellationException) {
+                // 복원 자체가 취소됐으면 그대로 멈추고, 사진 요청만 끊겼으면 남은 사진을 알림
+                currentCoroutineContext().ensureActive()
+                PhotoStop.INTERRUPTED
             } catch (_: NoRoomForPhotos) {
                 PhotoStop.NO_SPACE
             } catch (error: DriveException) {
@@ -499,7 +509,7 @@ class RestoreController(
                     photoAccountLabel = it.photoAccountLabel.takeUnless { done }
                 )
             }
-            if (stop == PhotoStop.NETWORK) scheduler.waitForPhotoNetwork(wifiOnly = !store.current().photosOnCellular)
+            if (stop == PhotoStop.NETWORK) retryWhenConnected(wifiOnly = !store.current().photosOnCellular)
         }
 
         /**
@@ -511,14 +521,22 @@ class RestoreController(
             val held = heldBundle
             held.parent?.let(fileSystem::createDirectories)
             // 기한부터 적음. 옮긴 뒤 앱이 꺼지면 기한 없는 파일로 보고 지움
+            val previous = store.readOrThrow().unpackUntil
             store.update { it.copy(unpackUntil = clock.now() + KEEP_BUNDLE) }
-            fileSystem.atomicMove(zip, held)
+            try {
+                fileSystem.atomicMove(zip, held)
+            } catch (error: IOException) {
+                // 먼저 보관한 파일의 기한이 늘지 않게 되돌림
+                store.update { it.copy(unpackUntil = previous) }
+                throw error
+            }
             return held
         }
 
         private suspend fun dropBundle(zip: Path = heldBundle) {
             fileSystem.delete(zip, mustExist = false)
-            store.update { it.copy(unpackUntil = null) }
+            // 옮기지 못한 파일에서 꺼냈으면 먼저 보관한 파일의 기한은 그대로 둠
+            if (zip == heldBundle) store.update { it.copy(unpackUntil = null) }
         }
 
         /**
@@ -553,8 +571,9 @@ class RestoreController(
         ): T {
             lastPhotoRun = null
             _photoProgress.value = PhotoProgress(0, total)
-            scheduler.keepRestoreRunning()
             return try {
+                // 시스템에 맡기지 못해도 지금 받는 사진은 계속 받음
+                quietly { scheduler.keepRestoreRunning() }
                 work { done, all -> _photoProgress.value = PhotoProgress(done, all) }
             } finally {
                 // 진행 값이 사라지는 것을 보고 끝을 읽으니 결과를 먼저 적음
@@ -577,6 +596,9 @@ class RestoreController(
         private val heldBundle: Path
             get() = workDir / UNPACKING / BUNDLE
     }
+
+    /** 예약하지 못해도 멈춘 까닭은 이미 적어 앱을 다시 열면 이어 받음 */
+    private fun retryWhenConnected(wifiOnly: Boolean) = quietly { scheduler.waitForPhotoNetwork(wifiOnly) }
 
     private inner class DriveDownloads {
         /**
@@ -615,7 +637,7 @@ class RestoreController(
 
         private suspend fun waitFor(stop: PhotoStop, wifiOnly: Boolean): Boolean {
             store.update { it.copy(photoStop = stop) }
-            scheduler.waitForPhotoNetwork(wifiOnly)
+            retryWhenConnected(wifiOnly)
             return true
         }
 

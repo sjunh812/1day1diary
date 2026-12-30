@@ -52,12 +52,31 @@ object MergeRules {
         val y = b.entry
         return x.date == y.date && x.time == y.time && x.bodyHtml == y.bodyHtml && x.mood == y.mood && x.weather == y.weather &&
             x.placeName == y.placeName && x.isFavorite == y.isFavorite && (x.deletedAt == null) == (y.deletedAt == null) &&
-            a.mediaKey() == b.mediaKey()
+            samePhotos(a.media, b.media)
     }
 
-    /**
-     * 사진을 받는 중이어도 같은 사진
-     * 그래서 상태는 견주지 않고, 해시가 없는 이전 사진 줄은 옛 경로로 견줌
-     */
-    private fun MergeEntry.mediaKey() = media.sortedBy { it.sortOrder }.map { it.sortOrder to (it.sha256 ?: it.legacyPath) }
+    /** 사진을 받는 중이어도 같은 사진이라 상태는 견주지 않음 */
+    private fun samePhotos(a: List<MediaEntity>, b: List<MediaEntity>): Boolean = a.size == b.size &&
+        a.sortedBy { it.sortOrder }.zip(b.sortedBy { it.sortOrder }).all { (x, y) -> x.sortOrder == y.sortOrder && x.isSamePhoto(y) }
+
+    /** 찾을 수 없던 옛 사진은 해시가 없음. 그 뒤 한쪽만 다시 찾았어도 옛 경로가 같으면 같은 사진 */
+    private fun MediaEntity.isSamePhoto(other: MediaEntity): Boolean = when {
+        sha256 != null && other.sha256 != null -> sha256 == other.sha256
+        sha256 == null && other.sha256 == null -> legacyPath == other.legacyPath
+        else -> legacyPath != null && legacyPath == other.legacyPath
+    }
+}
+
+/** 찾을 수 없던 옛 사진을 같은 일기의 다른 판([photos])이 갖고 있으면 그 파일을 가리킴 */
+internal fun MediaEntity.foundIn(photos: List<MediaEntity>): MediaEntity {
+    val missing = sha256 == null && legacyPath != null
+    val found = photos.firstOrNull { missing && it.sha256 != null && it.legacyPath == legacyPath } ?: return this
+    return copy(
+        status = found.status,
+        fileName = found.fileName,
+        sha256 = found.sha256,
+        width = found.width,
+        height = found.height,
+        byteSize = found.byteSize
+    )
 }

@@ -25,6 +25,7 @@ import org.sjhstudio.diary.core.database.MergeMarkEntity
 import org.sjhstudio.diary.core.database.SyncBaseEntity
 import org.sjhstudio.diary.core.datastore.BackupStore
 import org.sjhstudio.diary.core.model.RollbackInfo
+import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.platform.FreeSpace
 
@@ -259,7 +260,8 @@ class RollbackManager(
     private fun insertedVersions(slot: Path): Map<String, Long>? {
         val versions = layout.versionsIn(slot)
         if (!fileSystem.exists(versions)) return null
-        return json.decodeFromString(VERSIONS, fileSystem.read(versions) { readUtf8() })
+        // 손상된 목록으로 바꾸기 이후의 일기를 지우지 않도록 모두 보존
+        return orElseOnFailure(emptyMap()) { json.decodeFromString(VERSIONS, fileSystem.read(versions) { readUtf8() }) }
     }
 
     private companion object {

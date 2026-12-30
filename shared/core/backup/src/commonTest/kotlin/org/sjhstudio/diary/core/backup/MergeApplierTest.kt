@@ -119,6 +119,51 @@ class MergeApplierTest {
         assertEquals(listOf("new"), db.backupDao().allMedia().map { it.id })
     }
 
+    /** 이전 때 찾을 수 없어 옛 경로만 남은 사진 */
+    private fun lost(id: String, entry: String) = media(id, entry, "missing").copy(legacyPath = "/old/a.jpg")
+
+    private fun found(id: String, entry: String) = media(id, entry).copy(legacyPath = "/old/a.jpg")
+
+    @Test
+    fun a_lost_photo_is_filled_from_the_backup() = runTest {
+        db.entryDao().insertAll(listOf(entry("a", 5)))
+        db.mediaDao().insertAll(listOf(lost("here", "a")))
+
+        merge(MergeEntry(entry("a", 5), listOf(found("theirs", "a"))))
+
+        assertEquals("a", db.backupDao().allEntries().single().id)
+        val photo = db.backupDao().allMedia().single()
+        assertEquals(listOf("here", "pending", "theirs.jpg", "theirs"), listOf(photo.id, photo.status, photo.fileName, photo.sha256))
+    }
+
+    @Test
+    fun a_photo_found_after_the_backup_stays() = runTest {
+        keep("here.jpg")
+        db.entryDao().insertAll(listOf(entry("a", 5)))
+        db.mediaDao().insertAll(listOf(found("here", "a")))
+
+        merge(MergeEntry(entry("a", 5), listOf(lost("theirs", "a"))))
+        assertEquals("normal", db.backupDao().allMedia().single().status)
+
+        // 백업의 일기가 더 새것이어도 찾은 사진은 그대로
+        merge(MergeEntry(entry("a", 9, "새 글"), listOf(lost("theirs", "a"))))
+        assertEquals("새 글", db.backupDao().allEntries().single().plainText)
+        val photo = db.backupDao().allMedia().single()
+        assertEquals(listOf("normal", "here.jpg", "here"), listOf(photo.status, photo.fileName, photo.sha256))
+    }
+
+    @Test
+    fun an_open_draft_gets_the_filled_photo_too() = runTest {
+        keep("theirs.jpg")
+        db.entryDao().insertAll(listOf(entry("a", 5)))
+        db.mediaDao().insertAll(listOf(lost("here", "a")))
+        db.draftDao().upsert(DraftEntity("a", "2026-10-31", "21:40", "<p>a</p>", null, null, null, false, false, 1))
+
+        merge(MergeEntry(entry("a", 5), listOf(found("theirs", "a"))))
+
+        assertEquals("theirs.jpg", db.draftDao().media("a").single().fileName)
+    }
+
     @Test
     fun a_merge_that_changes_an_entry_marks_its_left_draft() = runTest {
         db.entryDao().insertAll(listOf(entry("a", 5), entry("b", 5)))

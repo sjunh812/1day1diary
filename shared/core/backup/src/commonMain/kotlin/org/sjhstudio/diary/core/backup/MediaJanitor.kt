@@ -23,14 +23,20 @@ internal class MediaJanitor(private val drive: DriveApi, private val cache: Mani
             drive.listAll(DriveQuery(parentId = media, props = mapOf(DriveLayout.KEY_KIND to DriveLayout.KIND_PHOTO)))
                 .filterNot(RestoreNames::isDamaged)
         if (photos.isEmpty()) return
-        val manifests = cache.readAll(drive.listAll(MANIFEST_FILES)).map { it.second }
+        val manifests = cache.readAll(drive.listAll(MANIFEST_FILES))
         // 백업에 없다고 적힌 사진도 넣음. 복원한 기기는 받을 사진을 해시로 드라이브 어디서든 찾음
-        val referenced = (manifests.filterNotNull() + written).flatMapTo(HashSet()) { manifest -> manifest.media.map { it.sha256 } }
+        val referenced = written.media.mapTo(HashSet()) { it.sha256 }
+        for ((_, manifest) in manifests) manifest?.media?.mapTo(referenced) { it.sha256 }
         val (pointed, loose) = photos.partition { it.hash in referenced }
         // 다시 가리키면 시각을 지움. 목록 파일을 다 읽지 못했어도 지우면 사진이 남기만 함
         pointed.filter { DriveLayout.KEY_UNREF_SINCE in it.props }.forEach { mark(it, null) }
         // 읽지 못하거나 모르는 꼴의 목록 파일이 가리킬 수 있어 적지도 휴지통에 넣지도 않음
-        if (now <= 0 || manifests.any { ManifestCodec.check(it) != ManifestCheck.OK }) return
+        if (loose.isNotEmpty() && now > 0 && manifests.all { (file, list) -> list?.canIdentifyPhotos(file) == true }) {
+            sweepLoose(loose, now)
+        }
+    }
+
+    private suspend fun sweepLoose(loose: List<DriveFile>, now: Long) {
         for (photo in loose) {
             val since = photo.props[DriveLayout.KEY_UNREF_SINCE]?.toLongOrNull()
             when {
@@ -39,6 +45,16 @@ internal class MediaJanitor(private val drive: DriveApi, private val cache: Mani
             }
         }
     }
+
+    /** 복원할 때 기본값으로 읽는 불완전한 목록은 사진 삭제의 근거로 쓰지 않음 */
+    private fun Manifest.canIdentifyPhotos(file: DriveFile): Boolean = ManifestCodec.check(this) == ManifestCheck.OK &&
+        snapshot.fileName.isNotBlank() && snapshot.sha256.isNotBlank() &&
+        counts.mediaMissing in 0..counts.mediaRows && counts.mediaPending in 0..(counts.mediaRows - counts.mediaMissing) &&
+        // 같은 사진을 여러 일기에서 쓸 수 있어 목록은 사진 행 수보다 짧을 수 있음
+        media.size <= counts.mediaRows - counts.mediaMissing &&
+        (media.isNotEmpty() || cache.explicitlyEmpty(file)) &&
+        media.mapTo(HashSet()) { it.sha256 }.size == media.size &&
+        media.all { RestoreNames.isPhoto("${it.sha256}.${it.ext}", it.sha256) }
 
     /** 목록을 읽은 사이 다른 기기의 백업이 다시 쓰며 시각을 지웠으면 남김 */
     private suspend fun stillLoose(photo: DriveFile): Boolean =

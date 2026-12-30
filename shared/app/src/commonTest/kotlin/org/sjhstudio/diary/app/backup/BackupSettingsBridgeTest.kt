@@ -12,10 +12,13 @@ import org.sjhstudio.diary.core.backup.ManifestSettings
 import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.BodyTextSize
+import org.sjhstudio.diary.core.model.ClayHair
+import org.sjhstudio.diary.core.model.ClaySkin
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.model.ListPreferences
 import org.sjhstudio.diary.core.model.ListStyle
 import org.sjhstudio.diary.core.model.MoodLook
+import org.sjhstudio.diary.core.model.MoodTheme
 import org.sjhstudio.diary.core.model.PreviewLength
 import org.sjhstudio.diary.core.model.ThemeChoice
 import org.sjhstudio.diary.core.model.ThemeColor
@@ -48,6 +51,33 @@ class BackupSettingsBridgeTest {
 
         bridge.rollback(before)
         assertEquals(before.fontsByLanguage, bridge.current().fontsByLanguage)
+    }
+
+    // 복원 전에 고르지 않은 칸까지 비워야 복원 전 모양으로 돌아감
+    @Test
+    fun rollback_clears_looks_that_were_never_chosen() = runTest {
+        val before = AppSettings()
+        val settings = FakeSettingsRepository(before)
+        val bridge = BackupSettingsBridge(settings, { false }, {}, badges)
+        val saved = bridge.current()
+
+        bridge.apply(
+            ManifestSettings(
+                themeColor = ThemeColor.CUSTOM.id,
+                customThemeColor = "#336699",
+                moodTheme = MoodTheme.CLAY.id,
+                clayHair = ClayHair.entries.last().id,
+                claySkin = ClaySkin.entries.last().id,
+                clayGlasses = true,
+                shapeSticker = true
+            )
+        )
+        assertEquals(true, settings.settings.value.moodLook.clayGlasses)
+
+        bridge.rollback(saved)
+        val now = settings.settings.value
+        assertEquals(MoodLook(themeId = MoodTheme.DEFAULT.id), now.moodLook)
+        assertEquals(ThemeChoice(colorId = ThemeColor.DEFAULT.id), now.theme)
     }
 
     @Test

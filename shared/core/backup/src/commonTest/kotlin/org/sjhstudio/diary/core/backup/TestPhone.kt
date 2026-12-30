@@ -38,6 +38,7 @@ import org.sjhstudio.diary.core.drive.DriveQuery
 import org.sjhstudio.diary.core.drive.NewFile
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.RestoreState
+import org.sjhstudio.diary.core.platform.BackupScheduler
 import org.sjhstudio.diary.core.platform.DeviceName
 import org.sjhstudio.diary.core.platform.DriveAuthorizer
 import org.sjhstudio.diary.core.platform.ErrorReporter
@@ -165,7 +166,8 @@ internal class TestPhone(
         api: DriveApi = drive,
         rollback: RollbackManager = manager(files),
         errors: ErrorReporter = ErrorReporter.None,
-        record: BackupStore = store
+        record: BackupStore = store,
+        scheduler: BackupScheduler = this.scheduler
     ): RestoreController {
         val applier = lazy { applier(files) }
         return RestoreController(

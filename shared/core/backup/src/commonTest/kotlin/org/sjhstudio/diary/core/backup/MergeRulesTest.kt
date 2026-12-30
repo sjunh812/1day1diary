@@ -97,4 +97,23 @@ class MergeRulesTest {
         assertEquals(MergeAction.KEEP, MergeRules.decide(backup, entry(5, media = listOf(photo(0, null, "missing", "/a.jpg"))), 5))
         assertEquals(MergeAction.KEEP_BOTH, MergeRules.decide(backup, entry(5, media = listOf(photo(0, null, "missing", "/b.jpg"))), 5))
     }
+
+    /** 찾을 수 없던 사진을 하루 한 번 다시 찾기가 찾아도 일기의 수정 시각은 그대로 */
+    @Test
+    fun a_photo_found_again_on_one_side_is_the_same_photo() {
+        val before = entry(5, media = listOf(photo(0, null, "missing", "/a.jpg")))
+        val after = entry(5, media = listOf(photo(0, "a", legacy = "/a.jpg")))
+
+        assertEquals(MergeAction.KEEP, MergeRules.decide(before, after, 5))
+        assertEquals(MergeAction.KEEP, MergeRules.decide(after, before, 5))
+        assertEquals(MergeAction.KEEP, MergeRules.decide(after, before, null, fromOtherDevice = true))
+    }
+
+    @Test
+    fun a_new_photo_is_not_the_lost_one() {
+        val lost = entry(5, media = listOf(photo(0, null, "missing", "/a.jpg")))
+
+        assertEquals(MergeAction.KEEP_BOTH, MergeRules.decide(lost, entry(5, media = listOf(photo(0, "a"))), 5))
+        assertEquals(MergeAction.KEEP_BOTH, MergeRules.decide(lost, entry(5, media = listOf(photo(0, "a", legacy = "/b.jpg"))), 5))
+    }
 }

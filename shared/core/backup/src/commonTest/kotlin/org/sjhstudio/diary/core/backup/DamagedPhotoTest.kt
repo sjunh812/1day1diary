@@ -20,6 +20,7 @@ import okio.Path.Companion.toPath
 import okio.SYSTEM
 import okio.Source
 import okio.openZip
+import org.sjhstudio.diary.core.database.LocalPhotoRow
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.model.RestoreResult
@@ -234,5 +235,83 @@ class DamagedPhotoTest {
 
         assertEquals(MediaStatus.NORMAL.id, b.db.mediaDao().forEntry("one").single().status)
         assertEquals(1, drafts.media("one").size)
+    }
+
+    @Test
+    fun repairing_a_photo_does_not_reduce_the_pending_count_if_the_last_query_fails() {
+        val waiting = LocalPhotoRow("waiting", "waiting.jpg", 10L)
+        val received = LocalPhotoRow("received", "received.jpg", 20L)
+        val broken = LocalPhotoRow("broken", "broken.jpg", 30L)
+        val tally = PhotoTally()
+        tally.fetched(LocalPhotoRow("repaired", "repaired.jpg", 40L))
+        tally.fetched(received)
+        tally.broken(broken)
+
+        assertEquals(listOf(waiting), tally.remaining(listOf(waiting, received, broken)))
+    }
+
+    @Test
+    fun a_photo_already_here_does_not_hide_a_pending_photo_in_the_file() = runTest {
+        a.write("one")
+        a.write("two")
+        val first = a.photo("one", 0, "첫째")
+        a.photo("two", 0, "둘째")
+        b.write("here")
+        b.photo("here", 0, "첫째")
+        fs.delete(a.media / "$first.jpg")
+        val zip = dir / "partial.zip"
+        a.exportTo(zip)
+        val controller = b.controller(backgroundScope)
+        assertIs<RestorePreparation.Ready>(controller.prepareFile(fs.source(zip)))
+        b.freeBytes = 0
+        controller.merge()
+
+        val result = assertIs<RestoreState.Done>(controller.finished()).result
+        assertEquals(1, result.photosPending)
+        assertEquals(0, result.photosOnOriginal)
+    }
+
+    @Test
+    fun a_large_photo_absent_from_the_bundle_does_not_stop_the_next_photo() = runTest {
+        a.write("one")
+        a.write("two")
+        val first = a.photo("one", 0, "첫째")
+        val second = a.photo("two", 0, "둘째")
+        val absent = a.db.mediaDao().forEntry("one").single()
+        fs.delete(a.media / "$first.jpg")
+        a.db.mediaDao().update(absent.copy(byteSize = b.freeBytes + 1))
+        val zip = dir / "partial.zip"
+        a.exportTo(zip)
+        val controller = b.controller(backgroundScope)
+        assertIs<RestorePreparation.Ready>(controller.prepareFile(fs.source(zip)))
+        controller.merge()
+
+        val result = assertIs<RestoreState.Done>(controller.finished()).result
+        assertEquals(null, result.photosStop)
+        assertEquals(1, result.photosOnOriginal)
+        assertEquals("둘째", text(second))
+    }
+
+    @Test
+    fun a_bundle_without_one_of_the_damaged_photos_cannot_repair_them_all() = runTest {
+        val (first, second) = restoredOnB(backgroundScope)
+        fs.delete(a.media / "$first.jpg")
+        val zip = dir / "backup.zip"
+        a.exportTo(zip)
+        damage(first)
+        damage(second)
+        // 묶음에 없는 큰 사진을 받을 공간이 없어도, 들어 있는 작은 사진은 복구
+        val absent = b.db.mediaDao().forEntry("one").single()
+        b.db.mediaDao().update(absent.copy(byteSize = b.freeBytes + 1))
+
+        val controller = b.controller(backgroundScope)
+        assertIs<RestorePreparation.Ready>(controller.prepareFile(fs.source(zip)))
+        controller.merge()
+        val result = assertIs<RestoreState.Done>(controller.finished()).result
+
+        assertEquals(1, result.photosRestored)
+        assertEquals(null, result.photosStop)
+        assertEquals(1, result.photosUnrepaired)
+        assertFalse(result.receivedAllPhotos)
     }
 }

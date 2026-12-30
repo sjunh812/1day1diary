@@ -1,12 +1,19 @@
 package org.sjhstudio.diary.feature.write
 
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.isSpecified
 import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.sjhstudio.diary.core.designsystem.theme.diaryColors
+import org.sjhstudio.diary.core.model.InkColor
+import org.sjhstudio.diary.core.model.MarkColor
+import org.sjhstudio.diary.core.model.richtext.RichTextSanitizer
 import org.sjhstudio.diary.core.model.richtext.bodyToEditor
 import org.sjhstudio.diary.core.model.richtext.editorToBody
 import org.sjhstudio.diary.core.model.richtext.toPlainText
@@ -30,9 +37,14 @@ class CopyLinesTest {
     private fun state(html: String) = RichTextState().apply { setHtml(html) }
 
     /** 입력칸처럼 클립보드를 읽은 뒤 글을 끼운 값을 넘김 */
-    private fun RichTextState.paste(copied: ClipboardText, at: Int, end: Int = at) {
+    private fun RichTextState.paste(
+        copied: ClipboardText,
+        at: Int,
+        end: Int = at,
+        colors: EditorColors = EditorColors(diaryColors(false))
+    ) {
         selection = TextRange(at, end)
-        val input = EditorInput(this, fixKeyboard = false)
+        val input = EditorInput(this, fixKeyboard = false, colors = { colors })
         input.clipboard.preparePaste(copied)
         input.replace(selection, copied.plain)
     }
@@ -241,5 +253,67 @@ class CopyLinesTest {
                 assertEquals(before, editorToBody(state.toHtml()), name)
             }
         }
+    }
+
+    /** 웹의 검은 글자는 다크에서 보이지 않고, 저장하지 않는 서식은 쓰는 동안만 보이다 사라짐 */
+    @Test
+    fun textFromTheWebKeepsOnlyTheStylesADiarySaves() {
+        val web = "color: rgb(32, 33, 36); font-size: 40px; font-style: italic; background-color: rgb(255, 255, 255);"
+        for ((html, plain, kept) in listOf(
+            Triple("<span style=\"$web\">가나</span>", "가나", "<p>앞가나</p>"),
+            Triple("<span style=\"$web font-weight: 700; text-decoration: underline\">가나</span>", "가나", "<p>앞<b><u>가나</u></b></p>"),
+            Triple("<h1 style=\"$web\">가나</h1>", "가나", "<p>앞<b>가나</b></p>"),
+            Triple("<a href=\"https://example.com\">가나</a>", "가나", "<p>앞가나</p>"),
+            Triple("<div style=\"$web\">가</div><div>나</div>", "가\n나", "<p>앞가<br>나</p>"),
+            Triple("<span style=\"font-weight: 600\">가나</span>", "가나", "<p>앞<b>가나</b></p>"),
+            Triple("<h2 class=\"t\">가</h2><ol><li>나</li></ol>", "가\n나", "<p>앞<b>가</b><br>1. 나</p>"),
+            Triple("가<img src=\"https://example.com/a.png\">나", "가나", "<p>앞가나</p>"),
+            Triple("가<img alt=\"a > b\" title='it\"s >' src=\"data:image/png;base64,AAAA\"/>나", "가나", "<p>앞가나</p>")
+        )) {
+            for (start in listOf("<p>앞</p>", "<ul><li>앞</li></ul>", "<p>☐ 앞</p>")) {
+                val state = state(start)
+                state.paste(ClipboardText(plain, html), state.annotatedString.length)
+
+                val styles = state.annotatedString.spanStyles.map { it.item }
+                val other = styles.filter {
+                    it.color.isSpecified || it.background.isSpecified || it.fontSize.isSpecified || it.fontStyle == FontStyle.Italic
+                }
+                assertEquals(emptyList(), other, "$start $html")
+                if (start == "<p>앞</p>") assertEquals(kept, editorToBody(state.toHtml()), html)
+            }
+        }
+    }
+
+    /** 글을 고르고 그림만 붙여넣어도 앱이 꺼지거나 태그가 남지 않음 */
+    @Test
+    fun aLonePictureLeavesNoText() {
+        val state = state("<p>앞 가운데 뒤</p>")
+        state.paste(ClipboardText("", "<img src=\"https://example.com/a.png\">"), 2, 5)
+        assertEquals("앞  뒤", state.annotatedString.text)
+    }
+
+    /** 다크에서 복사해 라이트에서 붙여넣어도 지금 테마의 같은 색으로 보이고 저장할 색도 같음 */
+    @Test
+    fun diaryColorsSurviveATripBetweenThemes() {
+        val body = "<p><span style=\"color:#b91c1c\">빨강</span> <span style=\"background-color:#fef08a\">노랑</span></p>"
+        for (dark in listOf(false, true)) {
+            val from = state(EditorColors(diaryColors(dark)).toEditor(body))
+            val picked = from.textIn(TextRange(0, from.annotatedString.length))
+            val now = EditorColors(diaryColors(!dark))
+            val to = RichTextState()
+            to.paste(picked, 0, colors = now)
+
+            val styles = to.annotatedString.spanStyles.map { it.item }
+            assertTrue(styles.any { it.color == now.ink[InkColor.RED] }, "dark=$dark $styles")
+            assertTrue(styles.any { it.background == now.mark[MarkColor.YELLOW] }, "dark=$dark $styles")
+            assertEquals(body, RichTextSanitizer.sanitize(now.fromEditor(to.toHtml())), "dark=$dark")
+        }
+    }
+
+    /** 두 테마에 같은 값이 있으면 붙여넣은 색이 다른 색으로 저장됨 */
+    @Test
+    fun noTwoDiaryColorsLookTheSame() {
+        val all = listOf(false, true).flatMap { dark -> EditorColors(diaryColors(dark)).let { it.ink.values + it.mark.values } }
+        assertEquals(all.size, all.distinct().size)
     }
 }

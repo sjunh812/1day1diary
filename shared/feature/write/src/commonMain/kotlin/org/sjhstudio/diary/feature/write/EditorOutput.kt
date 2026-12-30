@@ -7,14 +7,24 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.text.AnnotatedString
 import org.sjhstudio.diary.core.ui.MarkIndent
+import org.sjhstudio.diary.core.ui.NO_WIDTH
 import org.sjhstudio.diary.core.ui.withMarkIndent
 
 /** 입력칸에 그릴 글. 키보드는 글을 바꾸자마자 이 글을 되읽으므로 화면을 다시 그리기 전에도 편집기와 같아야 함 */
 internal class EditorOutput(private val input: EditorInput, private val indent: State<MarkIndent>) : OutputTransformation {
-    private val text by derivedStateOf { input.hidden.shown(input.state.annotatedString.withoutBackgrounds().withMarkIndent(indent.value)) }
+    private val text by derivedStateOf {
+        input.hidden.shown(input.state.annotatedString.withoutBackgrounds().withMarkIndent(indent.value)).withSpaceFit()
+    }
 
     /** 글 끝이 뺀 표시만 있는 줄인지 */
     private val endsWithMark by derivedStateOf { input.hidden.marks.lastOrNull()?.let { input.hidden.shown(it.min) } == text.length }
+
+    /** 커서를 항목 맨 앞에 두면 넣는 공백도 글꼴에 없으면 줄 자리를 밂 */
+    private fun AnnotatedString.withSpaceFit(): AnnotatedString {
+        val at = input.hidden.space
+        val fit = at?.let { indent.value.fit(NO_WIDTH.single()) }
+        return if (fit == null) this else AnnotatedString.Builder(this).apply { addStyle(fit, at, at + 1) }.toAnnotatedString()
+    }
 
     override fun TextFieldBuffer.transformOutput() {
         val entered = toString()

@@ -17,6 +17,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.mohamedrejeb.richeditor.annotation.ExperimentalRichTextApi
 import com.mohamedrejeb.richeditor.model.RichTextFeature
 import com.mohamedrejeb.richeditor.model.RichTextState
+import org.sjhstudio.diary.core.designsystem.theme.diaryColors
 import org.sjhstudio.diary.core.model.richtext.bodyToEditor
 import org.sjhstudio.diary.core.model.richtext.editorToBody
 import org.sjhstudio.diary.core.ui.HiddenMarks
@@ -32,6 +33,7 @@ import org.sjhstudio.diary.core.ui.HiddenMarks
 internal class EditorInput(
     val state: RichTextState,
     private val fixKeyboard: Boolean = iosInput,
+    colors: () -> EditorColors = { EditorColors(diaryColors(dark = false)) },
     private val onKeyEnd: (() -> Unit) -> Unit = {}
 ) {
     var fingerY: Float? = null
@@ -57,18 +59,32 @@ internal class EditorInput(
     /** 입력칸의 글에서 뺀 줄 앞 표시. iOS는 빼지 않음 */
     val hidden: HiddenMarks get() = lines?.hidden ?: HiddenMarks.None
     val drawn = DrawnText(state) { hidden }
-    val clipboard = EditorClipboard(state) { hidden }
+    val clipboard = EditorClipboard(state, colors) { hidden }
     private val lineKeys = LineKeys(this, movedBySystem = fixKeyboard)
 
+    @OptIn(ExperimentalRichTextApi::class)
     fun apply(value: TextFieldValue) {
         val typed = fingerY?.let { onPressedLine(value, it) } ?: lineKeys.correct(value)
         // 받고 나면 입력칸의 글이 바뀌어 잘라낸 글과 견줄 수 없음
         val picked = if (typed.selection.collapsed) clipboard.selected() else null
-        val new = lines?.receive(typed) ?: typed
-        if (new == state.keyboardValue) return
-        clipboard.prepareCopy(picked)
-        if (!clipboard.paste(new)) applyInput(new)
-        lines?.leaveFirstMark()
+        fun receive() {
+            val new = lines?.receive(typed) ?: typed
+            if (new == state.keyboardValue) return
+            clipboard.prepareCopy(picked)
+            if (!clipboard.paste(new)) applyInput(new)
+            lines?.leaveFirstMark()
+        }
+
+        val ending = lines?.endingItem(typed)
+        if (ending == null) {
+            receive()
+        } else {
+            // 지우기와 글자가 함께 왔으면 되돌리기도 한 번에 함
+            state.history.group {
+                applyInput(lines.receive(ending))
+                receive()
+            }
+        }
     }
 
     fun key(event: KeyEvent): Boolean {

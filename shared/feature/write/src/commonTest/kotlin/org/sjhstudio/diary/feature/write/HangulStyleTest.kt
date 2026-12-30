@@ -9,14 +9,15 @@ import androidx.compose.ui.text.style.TextDecoration
 import com.mohamedrejeb.richeditor.model.RichTextState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.sjhstudio.diary.core.designsystem.theme.diaryColors
 
 /**
  * iOS 한글 키보드가 음절을 바꿔 넣는 동안 고른 서식이 이어지는지 확인
  * 순서는 iPhone 시뮬레이터의 키보드 호출(`setSelectedTextRange`, `deleteBackward`, `insertText`)을 그대로 옮김
  */
 class HangulStyleTest {
-    private val red = SpanStyle(color = Color.Red)
-    private val blue = SpanStyle(color = Color.Blue)
+    private val red = SpanStyle(color = INK_RED)
+    private val blue = SpanStyle(color = INK_BLUE)
     private val bold = SpanStyle(fontWeight = FontWeight.Bold)
     private val underline = SpanStyle(textDecoration = TextDecoration.Underline)
 
@@ -107,9 +108,9 @@ class HangulStyleTest {
             }
         }
 
-        fun reds() = styled { it.color == Color.Red }
+        fun reds() = styled { it.color == INK_RED }
 
-        fun blues() = styled { it.color == Color.Blue }
+        fun blues() = styled { it.color == INK_BLUE }
     }
 
     /** 자동 수정은 고르지 않고 낱말을 한 번에 바꿈. 짧아지면 커서도 앞으로 옴 */
@@ -168,7 +169,7 @@ class HangulStyleTest {
         state.restyle(add = blue)
         recompose("않")
         assertEquals("o", reds())
-        assertEquals(Color.Blue, state.currentSpanStyle.color)
+        assertEquals(INK_BLUE, state.currentSpanStyle.color)
 
         recompose("한하")
         recompose("한")
@@ -245,7 +246,7 @@ class HangulStyleTest {
         state.restyle(add = red)
         type("ㅎ")
         backspace()
-        assertEquals(Color.Red, state.currentSpanStyle.color)
+        assertEquals(INK_RED, state.currentSpanStyle.color)
 
         state.restyle(add = blue)
         type("ㄴ")
@@ -266,7 +267,7 @@ class HangulStyleTest {
                 type("ㅎ")
                 state.restyle(add = red)
                 backspace()
-                assertEquals(Color.Red, state.currentSpanStyle.color)
+                assertEquals(INK_RED, state.currentSpanStyle.color)
 
                 type("ㄴ")
                 recompose("나", before = if (first.isEmpty()) "" else text.takeLast(2).take(1))
@@ -522,3 +523,7 @@ class HangulStyleTest {
         assertEquals("-o", Keyboard(state).reds())
     }
 }
+
+// 저장하는 색만 붙여넣을 때 남음
+private val INK_RED = diaryColors(dark = false).ink.red
+private val INK_BLUE = diaryColors(dark = false).ink.blue

@@ -15,7 +15,11 @@ import kotlin.test.assertEquals
 import org.sjhstudio.diary.core.model.Checklist
 
 class MarkIndentTest {
-    private val indent = MarkIndent(check = 20.sp, bullet = 10.sp, done = SpanStyle(letterSpacing = (-4).sp))
+    private val indent = MarkIndent(
+        check = 20.sp,
+        bullet = 10.sp,
+        fit = { if (it == Checklist.DONE) SpanStyle(letterSpacing = (-4).sp) else null }
+    )
     private val open = Checklist.OPEN
     private val done = Checklist.DONE
 
@@ -77,6 +81,18 @@ class MarkIndentTest {
 
         // 목록이 아닌 줄에 글자로 쓴 기호는 그대로
         assertEquals(listOf("하나 ", "• 셋"), drawn)
+    }
+
+    /** 글꼴에 없는 글머리는 줄 앞에 있을 때만 꾸밈. 글 가운데나 목록이 아닌 하위 글머리는 그대로 */
+    @Test
+    fun only_bullets_at_the_start_of_a_line_are_fitted() {
+        val fit = SpanStyle(fontSize = 9.sp)
+        val fitted = indent.copy(nested = mapOf("◦ " to 12.sp), fit = { fit })
+        val list = ParagraphStyle(textIndent = TextIndent(firstLine = 76.sp, restLine = 76.sp))
+        val editor = buildAnnotatedString { withStyle(list) { append("◦ 하나 ") } }
+
+        assertEquals(listOf(0 to 1), editor.withMarkIndent(fitted).spanStyles.map { it.start to it.end })
+        assertEquals(listOf(0 to 1), AnnotatedString("• 가 • 나\n◦ 다").withMarkIndent(fitted).spanStyles.map { it.start to it.end })
     }
 
     /** 하위 목록은 라이브러리가 민 자리에 글머리를 두고 둘째 줄을 글 시작에 맞춤. 글로 친 기호는 그대로 */

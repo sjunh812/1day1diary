@@ -106,6 +106,26 @@ internal class KeyboardLines(private val state: RichTextState) {
         else -> null
     }
 
+    /** 항목 맨 앞의 지우기와 첫 글자가 함께 오면 표시를 먼저 지우고 같은 줄에 입력 */
+    fun endingItem(entered: TextFieldValue): TextFieldValue? {
+        val from = held.value
+        val at = from.selection.min
+        val caret = state.selection.min
+        val first = state.markOf(lines.first())
+        // 지우면 표시가 없어지는 글자. 첫 줄은 표시의 공백, 둘째 줄부터는 줄바꿈이나 넣어 둔 공백
+        val afterMark = if (!first.collapsed && first.max == caret) {
+            at == caret
+        } else {
+            (held.space == at - 1 || from.text.getOrNull(at - 1) == '\n') && marks.marks.any { it.max == caret }
+        }
+        return when {
+            !from.selection.collapsed || !afterMark -> null
+            entered.text.length < from.text.length || entered.text.getOrNull(at - 1) == '\n' -> null
+            changeOf(from, entered) != TextRange(at - 1, at) -> null
+            else -> TextFieldValue(from.text.removeRange(at - 1, at), TextRange(at - 1))
+        }
+    }
+
     /** 입력칸이 바꾼 글을 편집기의 글로 바꿈. 입력칸이 들고 있던 글과 다른 곳만 편집기의 같은 자리에 넣음 */
     fun receive(entered: TextFieldValue): TextFieldValue {
         val before = held
@@ -181,7 +201,10 @@ internal class KeyboardLines(private val state: RichTextState) {
         /** 줄 맨 앞에서 지운 글자. 뺀 표시가 있으면 줄을 잇지 않고 표시를 지움 */
         fun beforeCaret(at: Int) = hidden.held(now(at)).let { TextRange((it - 1).coerceAtLeast(0), it) }
 
-        /** 커서 바로 앞 글자는 커서에서 셈. 새 글머리 뒤에서 지우면 글머리를 지움 */
-        private fun now(at: Int): Int = if (at > same || at >= caret - 1) (at + moved).coerceIn(0, to.text.length) else at
+        /** 빈 글머리를 지운 직후에는 본문에만 줄바꿈이 남음. 키보드가 여러 자를 다시 조합해도 줄바꿈 뒤부터 바꿈 */
+        private fun now(at: Int): Int {
+            val afterBreak = at == same && moved == 1 && to.text.getOrNull(at) == '\n'
+            return if (afterBreak || at > same || at >= caret - 1) (at + moved).coerceIn(0, to.text.length) else at
+        }
     }
 }

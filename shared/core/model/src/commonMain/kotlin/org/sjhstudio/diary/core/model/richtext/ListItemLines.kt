@@ -4,7 +4,7 @@ private val ITEM_BREAK = Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE)
 private val NESTED_LIST = Regex("""</?(?:ul|ol)\b[^>]*>""", RegexOption.IGNORE_CASE)
 private val TAG = Regex("""<(/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>""")
 private val LIST_ITEM_BODY = Regex("""(<li\b[^>]*>)([\s\S]*?)</li>""", RegexOption.IGNORE_CASE)
-private val OWN_BULLET = Regex("""^((?:<[^>]*>)*)•\s?""")
+private val OWN_BULLET = Regex("""^((?:<[^>]*>)*)•((?:</[^>]*>)*)(?:\s|&nbsp;|$)""")
 private val VOID_TAGS = setOf("br", "img", "hr", "wbr")
 
 /**
@@ -21,7 +21,7 @@ internal fun itemsPerLine(list: String): String = LIST_ITEM_BODY.replace(list) {
         item.value
     } else {
         val lines = splitAtBreaks(body)
-        (lines.take(1) + lines.drop(1).map { it.replace(OWN_BULLET, "$1") }).joinToString("") { "$open$it</li>" }
+        (lines.take(1) + lines.drop(1).map { it.replace(OWN_BULLET, "$1$2") }).joinToString("") { "$open$it</li>" }
     }
 }
 

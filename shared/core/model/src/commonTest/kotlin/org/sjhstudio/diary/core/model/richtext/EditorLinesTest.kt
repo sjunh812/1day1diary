@@ -64,6 +64,7 @@ class EditorLinesTest {
     fun pasted_bullets_do_not_double_when_lines_become_items() {
         assertEquals("<ul><li>a</li><li>b</li><li></li></ul>", bodyToEditor("<ul><li>a<br>• b<br>•</li></ul>"))
         assertEquals("<ul><li><b>a</b></li><li><b>b</b></li></ul>", bodyToEditor("<ul><li><b>a<br>• b</b></li></ul>"))
+        assertEquals("<ul><li>a</li><li><b></b>b</li><li>c</li></ul>", bodyToEditor("<ul><li>a<br><b>•</b> b<br>•&nbsp;c</li></ul>"))
         assertEquals("<ul><li>• a</li><li>b • c</li></ul>", bodyToEditor("<ul><li>• a<br>b • c</li></ul>"))
     }
 
@@ -174,5 +175,10 @@ class EditorLinesTest {
         assertEquals("", keepingEditorText("", "• "))
         // 목록 표시만 남고 글이 빠진 결과
         assertEquals("<p>• 가</p>", keepingEditorText("<ul><li></li></ul>", "• 가"))
+    }
+
+    @Test
+    fun a_bullet_inside_a_word_is_part_of_the_saved_text() {
+        assertEquals("<ul><li>앞</li><li><b>•‿•</b></li></ul>", bodyToEditor("<ul><li>앞<br><b>•‿•</b></li></ul>"))
     }
 }

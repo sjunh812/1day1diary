@@ -12,13 +12,17 @@ import androidx.compose.ui.platform.PlatformTextInputSession
  * 화면 키보드가 키로 보낸 줄바꿈, 지우기, 커서 옮기기를 글자와 섞어 온 순서대로 처리함
  * 삼성 키보드는 줄바꿈과 지우기를 키로 보내고, Compose는 키를 대기열 맨 뒤에 다시 넣음
  * 앱이 잠깐 밀리면 이어 친 글자가 먼저 들어가 줄이 붙거나 한글이 나뉨
+ * 키보드를 다시 연결할 때는 앞서 조합하던 글자를 확정함
  */
 internal object KeysInOrder : PlatformTextInputInterceptor {
     override suspend fun interceptStartInputMethod(
         request: PlatformTextInputMethodRequest,
         nextHandler: PlatformTextInputSession
     ): Nothing = nextHandler.startInputMethod { attributes ->
-        KeysInOrderConnection(request.createInputConnection(attributes), nextHandler.view)
+        KeysInOrderConnection(request.createInputConnection(attributes), nextHandler.view).also {
+            // 새로 연결한 키보드는 앞서 조합하던 글자를 몰라, 남겨 두면 다음 글자가 그 낱말을 덮음
+            it.finishComposingText()
+        }
     }
 }
 

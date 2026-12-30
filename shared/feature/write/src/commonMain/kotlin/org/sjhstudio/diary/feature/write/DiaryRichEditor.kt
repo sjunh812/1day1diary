@@ -35,6 +35,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import org.sjhstudio.diary.core.designsystem.component.PasteMenu
 import org.sjhstudio.diary.core.designsystem.component.SteadyMenu
 import org.sjhstudio.diary.core.ui.MarkIndent
+import org.sjhstudio.diary.core.ui.bulletMarks
 import org.sjhstudio.diary.core.ui.rememberMarkIndent
 
 @Composable
@@ -84,7 +85,8 @@ internal fun DiaryRichEditor(
                             }
                         }
                         .drawMarks(marks, { input.hidden.shown(state.selection) }, { layout })
-                        .drawHiddenBullets(input, { indent.value }, { layout }),
+                        .drawHiddenBullets(input, { indent.value }, { layout })
+                        .bulletMarks(textStyle.color) { layout },
                     textStyle = textStyle,
                     onTextLayout = { getLayout ->
                         // 입력칸은 선택만 바뀌어도 이전 배치 결과로 다시 호출함

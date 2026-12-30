@@ -17,6 +17,6 @@ fun mainViewController(): UIViewController {
         configure = { onFocusBehavior = OnFocusBehavior.DoNothing }
     ) {
         DismissPresentedOnLock()
-        ProvideSystemConfirmation { DiaryApp() }
+        ProvideSystemConfirmation { KeyboardOnMainQueue { DiaryApp() } }
     }
 }

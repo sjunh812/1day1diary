@@ -6,8 +6,10 @@ import android.content.Context
 import android.widget.RemoteViews
 import androidx.compose.ui.unit.DpSize
 import androidx.core.content.ContextCompat
+import androidx.datastore.preferences.core.Preferences
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.compose
+import androidx.glance.appwidget.state.getAppWidgetState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,26 +32,56 @@ class WidgetPainter(private val context: Context, private val frames: WidgetFram
 
     val undrawn = UndrawnWidgets()
 
+    /** Glance는 새로 그릴 때마다 0.2초를 기다려, [더보기]를 누르기 전에 다음 쪽을 그려 둠 */
+    private val nextPages = mutableMapOf<Int, MoodPageViews>()
+
+    suspend fun draw(id: Int) {
+        show(id)
+        prepareNextPage(id)
+    }
+
     /** 크기는 차례가 왔을 때 읽음 */
-    suspend fun draw(id: Int) = turn.withLock {
+    private suspend fun show(id: Int) = turn.withLock {
         val manager = AppWidgetManager.getInstance(context) ?: return@withLock
+        val next = nextPages.remove(id)
         // 그 사이 지운 위젯
-        val receiver = manager.getAppWidgetInfo(id)?.provider?.className ?: return@withLock
-        val widget = WIDGETS.entries.firstOrNull { it.key.name == receiver }?.value ?: return@withLock
+        val widget = manager.widget(id) ?: return@withLock
         // 읽지 못하면 위젯은 안내를 그림
         val read = orElseOnFailure(false) { frames.ready().let { true } }
-        val views =
-            orElseOnFailure(null) {
-                // Glance는 화면 스레드에서 그림
-                withContext(Dispatchers.Main) {
-                    widget.compose(context, GlanceAppWidgetManager(context).getGlanceIdBy(id), manager.getAppWidgetOptions(id))
-                }
-            }
+        val views = orElseOnFailure(null) {
+            val state = widget.state(id)
+            next?.takeIf { read && it.shows(frames.ready(), state) }?.views ?: manager.compose(widget, id, state)
+        }
         // 그리지 못하면 보이던 일기 대신 안내
         val shown = views != null && orElseOnFailure(false) { manager.updateAppWidget(id, views).let { true } }
         undrawn.drawn(id, complete = read && shown)
         if (!shown) manager.updateAppWidget(id, openAppFirst(widget))
     }
+
+    private suspend fun prepareNextPage(id: Int) = quietly {
+        turn.withLock {
+            val manager = AppWidgetManager.getInstance(context) ?: return@withLock
+            val widget = manager.widget(id) ?: return@withLock
+            val frame = frames.ready() ?: return@withLock
+            if (!frame.picksMood(widget.kind, size(id))) return@withLock
+            val state = widget.state(id).nextMoodPage(frame.day.date.toString())
+            nextPages[id] = MoodPageViews(frame, state, manager.compose(widget, id, state))
+        }
+    }
+
+    private fun AppWidgetManager.widget(id: Int): DiaryWidget? {
+        val receiver = getAppWidgetInfo(id)?.provider?.className
+        return WIDGETS.entries.firstOrNull { it.key.name == receiver }?.value
+    }
+
+    private suspend fun DiaryWidget.state(id: Int): Preferences =
+        getAppWidgetState(context, GlanceAppWidgetManager(context).getGlanceIdBy(id))
+
+    /** Glance는 화면 스레드에서 그림 */
+    private suspend fun AppWidgetManager.compose(widget: DiaryWidget, id: Int, state: Preferences): RemoteViews =
+        withContext(Dispatchers.Main) {
+            widget.compose(context, GlanceAppWidgetManager(context).getGlanceIdBy(id), getAppWidgetOptions(id), state = state)
+        }
 
     private fun openAppFirst(widget: DiaryWidget) = RemoteViews(context.packageName, R.layout.widget_message).apply {
         // 홈 화면이 글을 읽으면 앱에서 고른 언어 대신 기기 언어로 나옴
@@ -58,7 +90,11 @@ class WidgetPainter(private val context: Context, private val frames: WidgetFram
     }
 
     /** 하나를 그리지 못해도 나머지는 그림 */
-    suspend fun drawAll() = placed().forEach { quietly { draw(it.id) } }
+    suspend fun drawAll() {
+        val ids = placed().map { it.id }
+        ids.forEach { quietly { show(it) } }
+        ids.forEach { prepareNextPage(it) }
+    }
 
     /** 홈 화면에 놓인 위젯 */
     fun placed(): List<Placed> {

@@ -15,6 +15,7 @@ import androidx.glance.LocalContext
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -139,7 +140,9 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
 
     @Composable
     private fun More(frame: WidgetFrame, slots: Slots, showNames: Boolean) = Column(
-        GlanceModifier.width(slots.pitch).clickable(actionRunCallback<MoreMoods>()).semantics { contentDescription = frame.more },
+        // Glance의 눌림 표시는 칸 전체에 네모로 나와 동그라미에만 따로 둠
+        GlanceModifier.width(slots.pitch).clickable(actionRunCallback<MoreMoods>(), android.R.color.transparent)
+            .semantics { contentDescription = frame.more },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // 얼굴 칸(`widget_mood_cell`)과 높이를 맞춤
@@ -149,6 +152,7 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
         ) {
             Tinted(R.drawable.widget_circle, frame.colors.empty, slots.size)
             Tinted(R.drawable.widget_chevron, frame.colors.secondary, CHEVRON)
+            Spacer(GlanceModifier.size(slots.size).background(ImageProvider(R.drawable.widget_press)))
         }
         if (showNames) {
             Gap(NAME_GAP)

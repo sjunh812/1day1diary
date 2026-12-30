@@ -7,6 +7,7 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -15,6 +16,7 @@ import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import org.sjhstudio.diary.R
@@ -24,6 +26,7 @@ import org.sjhstudio.diary.core.model.WidgetLink
 import org.sjhstudio.diary.core.model.WidgetSize
 import org.sjhstudio.diary.core.model.WidgetTarget
 import org.sjhstudio.diary.core.widget.WidgetMoodName
+import org.sjhstudio.diary.core.widget.WidgetToday
 
 /** 한 번에 보이는 얼굴 */
 internal const val MOODS_ON_PAGE = 5
@@ -33,6 +36,20 @@ private val PAGE_DAY = stringPreferencesKey("mood_page_day")
 
 /** [더보기]로 넘긴 자리. 날이 바뀌면 처음부터 */
 internal fun Preferences.moodPage(day: String): Int = if (this[PAGE_DAY] == day) this[PAGE] ?: 0 else 0
+
+internal fun Preferences.nextMoodPage(day: String): Preferences = toMutablePreferences().apply {
+    this[PAGE] = moodPage(day) + 1
+    this[PAGE_DAY] = day
+}
+
+/** 미리 그린 쪽. 그 사이 일기나 설정, 날이 바뀌었으면 쓰지 않음 */
+internal class MoodPageViews(private val frame: WidgetFrame, private val state: Preferences, val views: RemoteViews) {
+    fun shows(frame: WidgetFrame?, state: Preferences): Boolean = frame === this.frame && state == this.state
+}
+
+/** 넘길 기분이 보이는지 */
+internal fun WidgetFrame.picksMood(kind: WidgetKind, size: DpSize?): Boolean =
+    kind == WidgetKind.TODAY && day.today is WidgetToday.Before && size?.widgetSize(kind) != WidgetSize.SMALL
 
 /** 오늘 일기를 쓰면 처음부터 */
 internal suspend fun forgetMoodPages(context: Context, ids: List<Int>) {
@@ -51,10 +68,7 @@ class MoreMoods :
     KoinComponent {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val day = get<Today>().read().toString()
-        updateAppWidgetState(context, glanceId) { state ->
-            state[PAGE] = state.moodPage(day) + 1
-            state[PAGE_DAY] = day
-        }
+        updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { it.nextMoodPage(day) }
         get<WidgetPainter>().draw(GlanceAppWidgetManager(context).getAppWidgetId(glanceId))
     }
 }

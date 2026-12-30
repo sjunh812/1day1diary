@@ -131,11 +131,13 @@ class WidgetHomePictureUiTest {
     /** 칸이 위젯 비율보다 낮으면 높이에 맞춰 줄임. 폭에만 맞추면 안드로이드에서 맨 아래 기분 이름이 잘림 */
     @Test
     fun a_low_cell_shrinks_everything_to_its_height() = runComposeUiTest {
+        // 이름이 하나라도 안 들어가면 모두 숨기고 얼굴을 키움
+        val short = widgetSample(KoreanWords.copy(moods = KoreanWords.moods.mapValues { "좋음" })) to 36f
+        val long = widgetSample(KoreanWords.copy(moods = KoreanWords.moods.mapValues { "칸보다 긴 이름" })) to 40f
         var cell by mutableStateOf(LOW_CELLS.first())
-        var sample: WidgetSample? = null
+        var sample by mutableStateOf(short.first)
         setContent {
             DiaryTheme(darkTheme = false) {
-                sample = rememberWidgetSample()
                 // 1dp 차이도 보이게 크게 그림
                 CompositionLocalProvider(LocalDensity provides Density(3f)) {
                     val picture = WidgetPicture.TODAY_MEDIUM
@@ -143,16 +145,18 @@ class WidgetHomePictureUiTest {
                 }
             }
         }
-        waitUntil { sample != null }
-        for (shown in LOW_CELLS) {
-            cell = shown
-            waitForIdle()
-            val picture = onNodeWithTag("widget").captureToImage().toPixelMap()
-            val card = picture[picture.width / 2, 2]
-            val rows = gaps(picture.height) { y -> (picture.width / 20 until picture.width * 19 / 20).any { picture[it, y] != card } }
-            // 위젯 높이 158에서 얼굴은 36
-            val face = picture.height * 36f / 158f
-            assertTrue(abs(rows.max() - face) <= 1f, "$shown $rows, 기대 $face")
+        for ((shownSample, faceSize) in listOf(short, long)) {
+            for (shown in LOW_CELLS) {
+                sample = shownSample
+                cell = shown
+                waitForIdle()
+                val picture = onNodeWithTag("widget").captureToImage().toPixelMap()
+                val card = picture[picture.width / 2, 2]
+                val rows = gaps(picture.height) { y -> (picture.width / 20 until picture.width * 19 / 20).any { picture[it, y] != card } }
+                // 위젯 높이 158에서의 얼굴 크기
+                val face = picture.height * faceSize / 158f
+                assertTrue(abs(rows.max() - face) <= 1f, "$shown $rows, 기대 $face")
+            }
         }
     }
 

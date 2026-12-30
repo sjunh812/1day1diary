@@ -41,16 +41,15 @@ internal fun MoodCard(
     val context = LocalContext.current
     val portrait = mood?.let { frame.portrait(it, if (wide) WidgetPortrait.MEDIUM else WidgetPortrait.SMALL) }
     if (mood == null || portrait == null) {
-        val inner = size.width - WidgetMetrics.Padding * 2
         Card(frame.colors.background, speech, GlanceModifier.clickable(action)) {
             val margin = verticalPadding(size.height)
+            val inner = DpSize(size.width - WidgetMetrics.Padding * 2, size.height - margin * 2)
             CardColumn(top = margin, bottom = margin) {
-                val texts = textsHeight(context, title, caption, inner)
-                if (size.height >= texts + WidgetMetrics.Padding * 2 + WidgetMetrics.Mark + MARK_GAP) {
+                markGap(MARK_GAP, inner.height, textsHeight(context, title, caption, shortCaption, inner.width))?.let {
                     Mark(icon, frame.colors)
-                    Gap(MARK_GAP)
+                    Gap(it)
                 }
-                Texts(title, caption, shortCaption, inner, size.height - margin * 2, frame.colors.text, frame.colors.secondary)
+                Texts(title, caption, shortCaption, inner.width, inner.height, frame.colors.text, frame.colors.secondary)
             }
         }
         return
@@ -74,7 +73,7 @@ internal fun MoodCard(
         } else {
             val inner = size.width - WidgetMetrics.Padding * 2
             val margin = verticalPadding(size.height)
-            val room = size.height - WidgetMetrics.Padding * 2 - textsHeight(context, title, caption, inner) - PORTRAIT_GAP
+            val room = size.height - WidgetMetrics.Padding * 2 - textsHeight(context, title, caption, shortCaption, inner) - PORTRAIT_GAP
             val share = minOf(1f, room / full.height)
             CardColumn(top = margin, bottom = margin) {
                 // 제목 위에 자리가 없는 낮은 칸은 기분 색과 글만
@@ -90,7 +89,7 @@ internal fun MoodCard(
     }
 }
 
-/** 제목과 그 아래 날짜. 높이가 모자라면 날짜를 빼고, 제목도 두 줄이 안 되면 한 줄로 줄임 */
+/** 제목과 그 아래 날짜. 높이가 모자라면 날짜를 뺌 */
 @Composable
 private fun Texts(
     title: String,
@@ -102,20 +101,11 @@ private fun Texts(
     captionColor: ColorProvider = color
 ) {
     val context = LocalContext.current
-    val type = titleType(context, title, width)
-    if (textHeight(context, title, type, width, maxLines = 2) > height) {
-        FitPhrase(title, width, 1, color, type, WidgetType.SUBHEAD)
-    } else {
-        Title(title, width, color)
-    }
-    if (textsHeight(context, title, caption, width) > height) return
-    Gap(2.dp)
+    Title(title, width, color, height)
+    if (textsHeight(context, title, caption, shortCaption, width) > height) return
+    Gap(TITLE_GAP)
     Caption(caption, width, captionColor, shortCaption)
 }
-
-private fun textsHeight(context: Context, title: String, caption: String, width: Dp): Dp =
-    textHeight(context, title, titleType(context, title, width), width, maxLines = 2) + 2.dp +
-        textHeight(context, caption, WidgetType.CAPTION, width, maxLines = 1)
 
 /** [width]에 맞춘 제목과 [caption] 가운데 긴 쪽 */
 private fun textsWidth(context: Context, title: String, caption: String, width: Dp): Dp =

@@ -3,6 +3,7 @@ package org.sjhstudio.diary.widget
 import android.content.Context
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 
 /** 이보다 작으면 읽기 어려움 */
 private const val MIN_SHRINK = 0.7f
@@ -62,3 +63,29 @@ internal fun titleType(context: Context, text: String, width: Dp): WidgetType {
     val overflows = textHeight(context, text, type, width) > textHeight(context, text, type, width, maxLines = 2)
     return if (overflows) WidgetType.SUBHEAD else type
 }
+
+internal class ShownCaption(val text: String, val type: WidgetType, val lines: Int, val shrink: Float)
+
+/** 한 줄로 두고 넘치면 [short]로, 그래도 길면 글자를 조금 줄이고, 많이 길면 띄어 쓴 곳에서 두 줄로 */
+internal fun shownCaption(context: Context, text: String, short: String, width: Dp): ShownCaption {
+    val fitting = if (textWidth(context, text, WidgetType.CAPTION) <= width) text else short
+    val type = fittingType(context, fitting, width, WidgetType.CAPTION, WidgetType.MICRO)
+    val shrink = shrink(context, fitting, type, width)
+    if (shrink >= SLIGHT_SHRINK) return ShownCaption(fitting, type, lines = 1, shrink)
+    // 날짜는 줄바꿈 없는 공백으로 묶여 있어 그대로 두면 숫자 가운데서 끊김
+    return ShownCaption(fitting.replace(NO_BREAK_SPACE, ' '), type, lines = 2, shrink = 1f)
+}
+
+/** 카드 제목과 그 아래 [Caption]의 높이 */
+internal fun textsHeight(context: Context, title: String, caption: String, shortCaption: String, width: Dp): Dp {
+    val shown = shownCaption(context, caption, shortCaption, width)
+    return textHeight(context, title, titleType(context, title, width), width, maxLines = 2) + TITLE_GAP +
+        textHeight(context, shown.text, shown.type, width, shown.lines)
+}
+
+internal val TITLE_GAP = 2.dp
+
+private const val NO_BREAK_SPACE = '\u00A0'
+
+/** 이만큼까지는 두 줄로 나누는 것보다 줄이는 편이 나음 */
+private const val SLIGHT_SHRINK = 0.85f

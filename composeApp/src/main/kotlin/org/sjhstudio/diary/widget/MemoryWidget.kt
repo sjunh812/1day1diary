@@ -73,16 +73,14 @@ class MemoryWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MEMORY, start) {
     private fun PhotoSmall(memory: WidgetMemory.Entry, photo: Bitmap, size: DpSize) {
         val context = LocalContext.current
         val inner = size.width - WidgetMetrics.Padding * 2
-        val texts =
-            textHeight(context, memory.title, titleType(context, memory.title, inner), inner, maxLines = 2) + 2.dp +
-                textHeight(context, memory.shortDate, WidgetType.CAPTION, inner, maxLines = 1)
+        val texts = textsHeight(context, memory.title, memory.date, memory.shortDate, inner)
         val picture = photo.cropped(context, size, cardCorner(context), textsFrom = size.height - WidgetMetrics.Padding - texts)
         Card(NoBackground, memory.speech, GlanceModifier.clickable(open(target(memory))), Alignment.BottomStart) {
             // 위젯을 고르는 화면은 칸이 견본보다 길 수 있어 잘라서라도 꽉 채움
             Picture(picture, GlanceModifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Column(GlanceModifier.fillMaxWidth().padding(WidgetMetrics.Padding)) {
                 Title(memory.title, inner, OnPhoto)
-                Gap(2.dp)
+                Gap(TITLE_GAP)
                 Caption(memory.date, inner, OnPhoto, memory.shortDate)
             }
         }
@@ -129,7 +127,7 @@ class MemoryWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MEMORY, start) {
     @Composable
     private fun Head(frame: WidgetFrame, memory: WidgetMemory.Entry, width: Dp) {
         Title(memory.title, width, frame.colors.text)
-        Gap(2.dp)
+        Gap(TITLE_GAP)
         Caption(memory.date, width, frame.colors.secondary, memory.shortDate)
     }
 
@@ -158,7 +156,7 @@ class MemoryWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MEMORY, start) {
                 Phrase(memory.title, type, frame.colors.text, maxLines = 2)
                 // 낮은 칸은 날짜를, 더 낮으면 안내를 뺌
                 if (note > room || note + DATE_HEIGHT <= room) {
-                    Gap(2.dp)
+                    Gap(TITLE_GAP)
                     Caption(memory.date, inner.width, frame.colors.secondary)
                 }
                 if (note <= room) {

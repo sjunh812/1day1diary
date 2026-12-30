@@ -33,6 +33,11 @@ internal fun headGap(height: Dp, content: Dp): Dp? =
 
 private val LEAST_HEAD_GAP = 6.dp
 
+/** 동그라미 그림과 그 아래 글의 사이. 낮은 칸에서는 10까지 좁히고, 그래도 다 들어가지 않으면 null */
+internal fun markGap(gap: Dp, height: Dp, text: Dp): Dp? = minOf(gap, height - text - WidgetMetrics.Mark).takeIf { it >= LEAST_MARK_GAP }
+
+private val LEAST_MARK_GAP = 10.dp
+
 private const val HEAD_GAP_GROWTH = 0.35f
 
 /** 놓인 칸의 크기 이름. 통계와 배치에 함께 씀 */

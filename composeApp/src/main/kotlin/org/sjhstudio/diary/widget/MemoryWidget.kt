@@ -166,7 +166,7 @@ class MemoryWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MEMORY, start) {
         }
 
     private companion object {
-        const val NOTE_LINES = 6
+        const val NOTE_LINES = 8
         const val PHOTO_SHARE = 0.44f
         const val MAX_LINES = 5
 

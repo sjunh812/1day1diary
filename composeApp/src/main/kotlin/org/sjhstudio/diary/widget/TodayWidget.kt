@@ -52,9 +52,10 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
     @Composable
     private fun Ask(frame: WidgetFrame, today: WidgetToday.Before, size: DpSize) =
         Card(frame.colors.background, today.speech, GlanceModifier.clickable(open(WidgetTarget.Today()))) {
-            CardColumn {
+            val margin = verticalPadding(size.height)
+            CardColumn(top = margin, bottom = margin) {
                 val context = LocalContext.current
-                val inner = DpSize(size.width - WidgetMetrics.Padding * 2, size.height - WidgetMetrics.Padding * 2)
+                val inner = DpSize(size.width - WidgetMetrics.Padding * 2, size.height - margin * 2)
                 val type = fittingType(context, today.title, inner, WidgetType.TITLE2, WidgetType.HEADLINE, WidgetType.SUBHEAD)
                 // 낮은 칸에서는 글만
                 if (textHeight(context, today.title, type, inner.width) + WidgetMetrics.Mark + PEN_GAP <= inner.height) {
@@ -72,7 +73,7 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
         val context = LocalContext.current
         val slots = Slots(size.width, MOODS_ON_PAGE + 1, WidgetMetrics.PickFace, minGap = 7.dp)
         val names = frame.moods.map { it.name } + frame.more
-        val questionType = titleType(context, today.question, size.width - WidgetMetrics.Padding * 2)
+        val questionType = lineType(context, today.question, size.width - WidgetMetrics.Padding * 2)
         val head = headHeight(context, today.date, today.question, questionType)
         val named = WidgetMetrics.PickFace + NAME_GAP + names.maxOf { lineHeight(context, it, WidgetType.MICRO) }
         val namedGap =
@@ -97,9 +98,9 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
     private fun Question(frame: WidgetFrame, today: WidgetToday.Before, type: WidgetType, width: Dp) = Column(
         GlanceModifier.fillMaxWidth().padding(horizontal = WidgetMetrics.Padding)
     ) {
-        Label(today.date, WidgetType.CAPTION, frame.colors.secondary)
+        FitLabel(today.date, WidgetType.CAPTION, frame.colors.secondary, width)
         Gap(DATE_GAP)
-        Label(today.question, type, frame.colors.text, shrink = shrink(LocalContext.current, today.question, type, width))
+        FitLabel(today.question, type, frame.colors.text, width)
     }
 
     @Composable
@@ -165,16 +166,16 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
         Card(frame.colors.background, today.speech, GlanceModifier.clickable(open(WidgetTarget.Today()))) {
             val context = LocalContext.current
             val inner = size.width - WidgetMetrics.Padding * 2
-            val type = titleType(context, today.sentence, inner)
+            val type = lineType(context, today.sentence, inner)
             val gap =
                 headGap(size.height, headHeight(context, today.date, today.sentence, type) + weekRowHeight(context, today.days))
             if (gap == null) {
                 WrittenRow(frame, today, inner)
             } else {
                 CardColumn {
-                    Label(today.date, WidgetType.CAPTION, frame.colors.secondary)
+                    FitLabel(today.date, WidgetType.CAPTION, frame.colors.secondary, inner)
                     Gap(DATE_GAP)
-                    Label(today.sentence, type, frame.colors.text)
+                    FitLabel(today.sentence, type, frame.colors.text, inner)
                     Gap(gap)
                     WeekRow(frame, today.days, size.width)
                 }
@@ -187,13 +188,15 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
         GlanceModifier.fillMaxSize().padding(horizontal = WidgetMetrics.Padding),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val context = LocalContext.current
         val room = width - WidgetMetrics.PickFace - 12.dp
+        val type = lineType(context, today.sentence, room)
         MoodOrCheck(frame, today, WidgetMetrics.PickFace)
         Spacer(GlanceModifier.width(12.dp))
         Column {
-            Label(today.sentence, titleType(LocalContext.current, today.sentence, room), frame.colors.text)
+            FitLabel(today.sentence, type, frame.colors.text, room)
             Gap(DATE_GAP)
-            Label(today.date, WidgetType.CAPTION, frame.colors.secondary)
+            FitLabel(today.date, WidgetType.CAPTION, frame.colors.secondary, room)
         }
     }
 
@@ -202,6 +205,10 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
         val face = today.mood?.let { frame.face(it, size) }
         if (face != null) Picture(face, GlanceModifier.size(size)) else CheckMark(frame.colors, size)
     }
+
+    /** 한 줄로 놓는 제목 */
+    private fun lineType(context: Context, text: String, width: Dp): WidgetType =
+        fittingType(context, text, width, WidgetType.TITLE2, WidgetType.HEADLINE, WidgetType.SUBHEAD)
 
     /** 날짜와 그 아래 제목 한 줄 */
     private fun headHeight(context: Context, date: String, title: String, type: WidgetType): Dp =

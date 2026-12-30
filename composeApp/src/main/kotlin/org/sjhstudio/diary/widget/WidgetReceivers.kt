@@ -12,7 +12,6 @@ import android.os.Build
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import java.time.ZonedDateTime
-import java.time.temporal.ChronoUnit
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import org.koin.dsl.module
@@ -119,9 +118,12 @@ class GlanceWidgetHost(
     private val painter: WidgetPainter,
     private val previews: WidgetPreviews
 ) : WidgetHost {
+    override val missed get() = painter.undrawn.any
+
     override suspend fun refresh() {
         frames.forget()
         val placed = painter.placed()
+        painter.undrawn.keepOnly(placed.mapTo(HashSet()) { it.id })
         if (placed.isNotEmpty()) {
             // 강제 종료로 지워진 예약도 앱을 열면 다시 걺
             scheduleNextDay(context)
@@ -162,7 +164,7 @@ class GlanceWidgetAdder(private val context: Context) : WidgetAdder {
 internal val widgetModule =
     module {
         single { WidgetFrames(get(), get(), get(), get()) }
-        single { WidgetPainter(get()) }
+        single { WidgetPainter(get(), get()) }
         single<WidgetHost> { GlanceWidgetHost(get(), get(), get(), get()) }
         single { WidgetPreviews(get(), get(), get()) }
         single<WidgetAdder> { GlanceWidgetAdder(get()) }
@@ -189,8 +191,10 @@ private fun hasWidgets(context: Context): Boolean {
 }
 
 /** 일기 알림처럼 몇 분 늦어도 돼 정확한 알람 권한 없이 깨움 */
-private fun scheduleNextDay(context: Context) =
-    wakeAt(context, ZonedDateTime.now().truncatedTo(ChronoUnit.DAYS).plusDays(1).toInstant().toEpochMilli(), WINDOW_MILLIS)
+private fun scheduleNextDay(context: Context) = wakeAt(context, nextDay(ZonedDateTime.now()).toInstant().toEpochMilli(), WINDOW_MILLIS)
+
+/** 서머타임으로 자정이 없는 날에도 다음 날의 첫 시각 */
+internal fun nextDay(now: ZonedDateTime): ZonedDateTime = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
 
 /** 느린 휴대폰이 부팅 직후 시간 안에 못 그리면 어제 모습이 남아 조금 뒤 한 번 더 */
 private fun scheduleRetry(context: Context) = wakeAt(context, System.currentTimeMillis() + RETRY_MILLIS, RETRY_MILLIS, ACTION_RETRY)

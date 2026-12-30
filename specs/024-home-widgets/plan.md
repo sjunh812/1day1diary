@@ -14,7 +14,7 @@
 
 | 자리 | 무엇 |
 | --- | --- |
-| 새 모듈 `shared/core/widget` | `WidgetDay`·`WidgetLook`, 날짜별로 만드는 `WidgetDayBuilder`(순수 함수), 저장소를 읽는 `WidgetRepository`, 바뀌면 다시 만드는 `WidgetUpdater`, 플랫폼 쪽 `WidgetHost`(다시 그리기, 놓인 위젯 묻기). 문구 9개 언어 |
+| 새 모듈 `shared/core/widget` | `WidgetDay`, 날짜별로 만드는 `WidgetDayBuilder`(순수 함수), 저장소를 읽는 `WidgetRepository`, 바뀌면 다시 만드는 `WidgetUpdater`, 플랫폼 쪽 `WidgetHost`(다시 그리기, 놓인 위젯 묻기). 문구 9개 언어 |
 | `shared/core/widget/src/commonMain` | `WidgetSnapshotWriter`(요약, 그림, 사진 쓰기와 지우기) |
 | `shared/core/ui/.../MoodFaceBitmaps.kt`(새 파일) | 얼굴을 화면 없이 비트맵으로 그리기 |
 | `shared/core/database/.../EntryDao.kt` | 떨어진 날 여럿의 기분을 읽는 `dayMoodsOn`. 글은 있던 `previewTexts`로 읽어 스키마는 그대로다 |

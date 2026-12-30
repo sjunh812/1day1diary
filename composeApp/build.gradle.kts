@@ -214,6 +214,11 @@ dependencies {
     // 잠금 키(Android Keystore) 시험은 기기에서만 돌아감
     androidTestImplementation(projects.shared.core.platform)
     androidTestImplementation(projects.shared.core.migration)
+    // 위젯을 여러 크기로 그려 잘린 글을 찾는 시험(scripts/widget/fit.sh)
+    androidTestImplementation(projects.shared.core.data)
+    androidTestImplementation(projects.shared.core.widget)
+    androidTestImplementation(libs.okio)
+    androidTestImplementation(libs.kotlinx.datetime)
     androidTestImplementation(libs.androidx.exifinterface)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)

@@ -70,6 +70,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -1106,9 +1108,10 @@ private fun FeatureIntroHost(canShow: Boolean, onOpen: (FeatureIntro) -> Unit) {
     }
 }
 
-/** 화면 언어가 바뀌면 위젯 문구도 바꿈 */
+/** 화면 언어가 바뀌면 위젯 문구도 바꾸고, 그리지 못한 위젯은 앱을 다시 열 때 그림 */
 @Composable
 private fun KeepWidgetsCurrent(updater: WidgetUpdater = koinInject()) {
     val language = stringResource(DesignRes.string.ds_language)
     LaunchedEffect(language) { updater.shown(language) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { updater.opened() }
 }

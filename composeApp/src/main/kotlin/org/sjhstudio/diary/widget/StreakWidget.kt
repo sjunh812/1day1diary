@@ -9,11 +9,13 @@ import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
 import androidx.glance.action.clickable
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.text.TextAlign
 import org.sjhstudio.diary.core.model.WidgetKind
 import org.sjhstudio.diary.core.model.WidgetSize
 import org.sjhstudio.diary.core.model.WidgetTarget
@@ -45,10 +47,9 @@ class StreakWidget(start: WidgetSize) : DiaryWidget(WidgetKind.STREAK, start) {
             if (streak.headline == null) {
                 val room = DpSize(inner, size.height - WidgetMetrics.Padding * 2 - if (showsFaces) faces else 0.dp)
                 val types = arrayOf(WidgetType.BODY, WidgetType.CAPTION, WidgetType.MICRO)
-                Phrase(streak.caption, fittingType(context, streak.caption, room, *types), frame.colors.text, maxLines = 5)
+                Phrase(streak.caption, fittingType(context, streak.caption, room, *types), frame.colors.text, maxLines = 8)
             } else {
-                val shrink = longWordShrink(context, streak.caption, WidgetType.CAPTION, inner)
-                Phrase(streak.caption, WidgetType.CAPTION, frame.colors.secondary, maxLines = if (showsFaces) 2 else 3, shrink = shrink)
+                FitPhrase(streak.caption, inner, if (showsFaces) 2 else 3, frame.colors.secondary, WidgetType.CAPTION, WidgetType.MICRO)
             }
             if (showsFaces) {
                 Gap(headGap(size.height))
@@ -73,13 +74,24 @@ class StreakWidget(start: WidgetSize) : DiaryWidget(WidgetKind.STREAK, start) {
         val gap = headGap(size.height, head + weekRowHeight(context, streak.days))
         CardColumn(top = top(context, streak, showsFaces = gap != null)) {
             if (streak.headline == null) {
-                Phrase(streak.caption, WidgetType.BODY, frame.colors.text, maxLines = 2)
+                FitPhrase(streak.caption, inner, 2, frame.colors.text, WidgetType.BODY, WidgetType.CAPTION, WidgetType.MICRO)
             } else {
-                val caption = textWidth(context, streak.caption, WidgetType.CAPTION)
+                // 한 줄로 나란히 안 들어가면 남는 폭에 두 줄로
+                val caption = minOf(textWidth(context, streak.caption, WidgetType.CAPTION), inner / 2 - CAPTION_GAP)
                 Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Headline(frame, streak, inner - caption - CAPTION_GAP)
-                    Spacer(GlanceModifier.defaultWeight())
-                    Label(streak.caption, WidgetType.CAPTION, frame.colors.secondary)
+                    Spacer(GlanceModifier.width(CAPTION_GAP))
+                    Box(GlanceModifier.defaultWeight()) {
+                        FitPhrase(
+                            streak.caption,
+                            caption,
+                            2,
+                            frame.colors.secondary,
+                            WidgetType.CAPTION,
+                            WidgetType.MICRO,
+                            align = TextAlign.End
+                        )
+                    }
                 }
             }
             if (gap != null) {

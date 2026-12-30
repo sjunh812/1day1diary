@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.sjhstudio.diary.core.model.WidgetKind
 import org.sjhstudio.diary.core.model.WidgetSize
@@ -25,7 +26,10 @@ fun interface PlacedWidgets {
 }
 
 /** 운영체제의 위젯. 지금 내용으로 다시 그림 */
-fun interface WidgetHost {
+interface WidgetHost {
+    /** 마지막에 지금 내용으로 다 그리지 못함 */
+    val missed: Boolean
+
     suspend fun refresh()
 }
 
@@ -42,16 +46,22 @@ class WidgetUpdater(
     private val scope: CoroutineScope
 ) {
     private val language = MutableStateFlow<String?>(null)
+    private val retries = MutableStateFlow(0)
 
     /** 앱 틀이 그려짐. 기록 이전 관문을 지난 뒤라 일기 DB를 열어도 됨. 화면 언어가 바뀌어도 부름 */
     fun shown(language: String) {
         if (this.language.compareAndSet(expect = null, update = language)) scope.launch { follow() } else this.language.value = language
     }
 
+    /** 앱을 엶. 마지막에 그리지 못했으면 다시 그림 */
+    fun opened() {
+        if (host.missed) retries.update { it + 1 }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     internal suspend fun follow() {
         var locked = false
-        combine(setup, diaryChanges, language.filterNotNull()) { setup, _, _ -> setup.locked }
+        combine(setup, diaryChanges, language.filterNotNull(), retries) { setup, _, _, _ -> setup.locked }
             .transformLatest { nowLocked ->
                 work.holding {
                     if (locked || !nowLocked) delay(GATHER)

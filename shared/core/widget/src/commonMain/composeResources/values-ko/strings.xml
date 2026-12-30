@@ -20,7 +20,7 @@
     <string name="widget_today_cool">쿨하게 보낸 하루였어요</string>
     <string name="widget_today_meh">평범한 하루였어요</string>
     <string name="widget_today_bored">심심한 하루였어요</string>
-    <string name="widget_today_unwritten">오늘 일기 아직 안 씀</string>
+    <string name="widget_today_unwritten">오늘 일기를 아직 안 썼어요</string>
     <string name="widget_streak_title">연속 기록</string>
     <string name="widget_streak_guide">3일 연속으로 쓰면 며칠째인지 보여줘요</string>
     <string name="widget_streak_month">이번 달 일기</string>

@@ -24,6 +24,20 @@ internal fun Phrase(
     shrink: Float = 1f
 ) = Label(keepWords(text), type, color, GlanceModifier.fillMaxWidth(), maxLines, align, shrink)
 
+/** [lines]줄 안에서 말줄임표가 붙지 않게 단계와 크기를 맞춘 문구 */
+@Composable
+internal fun FitPhrase(
+    text: String,
+    width: Dp,
+    lines: Int,
+    color: ColorProvider,
+    vararg types: WidgetType,
+    align: TextAlign = TextAlign.Start
+) {
+    val (type, shrink) = fitLines(LocalContext.current, text, width, lines, *types)
+    Phrase(text, type, color, lines, align, shrink)
+}
+
 /** 카드 제목. 한 단계 줄여도 [width]보다 길면 두 줄로 */
 @Composable
 internal fun Title(text: String, width: Dp, color: ColorProvider) {
@@ -58,5 +72,10 @@ internal fun Label(
     style = TextStyle(color = color, fontSize = type.sp(LocalContext.current) * shrink, fontWeight = type.weight, textAlign = align),
     maxLines = maxLines
 )
+
+/** 한 줄 글. [width]보다 길면 글자를 줄임 */
+@Composable
+internal fun FitLabel(text: String, type: WidgetType, color: ColorProvider, width: Dp) =
+    Label(text, type, color, shrink = shrink(LocalContext.current, text, type, width))
 
 private const val NO_BREAK_SPACE = '\u00A0'

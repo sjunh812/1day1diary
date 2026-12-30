@@ -121,12 +121,12 @@ class WidgetSnapshotWriterTest {
     }
 
     @Test
-    fun unreadable_diary_clears_old_text_only_when_locked() = runTest {
-        writer.write(content("a.jpg"))
-        assertFailsWith<IllegalStateException> { writer.write(locked = false) { error("일기 DB") } }
-        assertTrue(disk.exists(root / "snapshot.json"))
-        assertFailsWith<IllegalStateException> { writer.write(locked = true) { error("일기 DB") } }
-        assertFalse(disk.exists(root))
+    fun unreadable_diary_clears_the_old_text() = runTest {
+        for (locked in listOf(false, true)) {
+            writer.write(content("a.jpg"))
+            assertFailsWith<IllegalStateException> { writer.write(locked) { error("일기 DB") } }
+            assertFalse(disk.exists(root), "잠금 $locked")
+        }
     }
 
     @Test

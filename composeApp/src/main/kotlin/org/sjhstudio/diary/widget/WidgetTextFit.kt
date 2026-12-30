@@ -1,53 +1,15 @@
 package org.sjhstudio.diary.widget
 
 import android.content.Context
-import android.graphics.Rect
-import android.os.Build
-import android.text.StaticLayout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.glance.layout.height
-import androidx.glance.layout.width
-import kotlin.math.ceil
-import org.sjhstudio.diary.core.designsystem.component.keepWords
 
-private const val MAX_LAYOUT_WIDTH = 100_000f
+/** 이보다 작으면 읽기 어려움 */
+private const val MIN_SHRINK = 0.7f
+private const val SHRINK_STEP = 0.05f
 
-internal fun textWidth(context: Context, text: String, type: WidgetType): Dp =
-    (ceil(type.paint(context).measureText(text)) / context.density).dp
-
-/** [Phrase]로 놓았을 때의 높이. 줄 높이는 언어의 글꼴마다 다름 */
-internal fun textHeight(context: Context, text: String, type: WidgetType, width: Dp, maxLines: Int = Int.MAX_VALUE): Dp {
-    val layout = layout(context, text, type, width)
-    return (layout.getLineBottom(minOf(maxLines, layout.lineCount) - 1) / context.density).dp
-}
-
-private fun layout(context: Context, text: String, type: WidgetType, width: Dp): StaticLayout {
-    val shown = keepWords(text)
-    val room = (width.value * context.density).coerceIn(1f, MAX_LAYOUT_WIDTH).toInt()
-    return StaticLayout.Builder.obtain(shown, 0, shown.length, type.paint(context), room)
-        .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setUseLineSpacingFromFallbacks(true) }
-        .build()
-}
-
-internal fun lineHeight(context: Context, text: String, type: WidgetType): Dp = textHeight(context, text, type, Dp.Infinity, maxLines = 1)
-
-/** 한 줄 안에서 글자 위에 비는 높이. 글자가 클수록 커져 그대로 두면 내용이 아래로 쏠려 보임 */
-internal fun headSpace(context: Context, text: String, type: WidgetType): Dp {
-    val paint = type.paint(context)
-    val drawn = Rect().also { paint.getTextBounds(text, 0, text.length, it) }
-    return (
-        (
-            layout(
-                context,
-                text,
-                type,
-                Dp.Infinity
-            ).getLineBaseline(0) + drawn.top
-            ) / context.density
-        ).coerceIn(0f, WidgetMetrics.Padding.value).dp
-}
+private val SHRINK_SPARE = 3.dp
 
 /** [room]에 다 들어가는 가장 큰 단계 */
 internal fun fittingType(context: Context, text: String, room: DpSize, vararg types: WidgetType): WidgetType =
@@ -59,7 +21,17 @@ internal fun fittingType(context: Context, text: String, width: Dp, vararg types
 
 /** 가장 작은 단계로도 [width]보다 길 때 줄이는 배율. 글자마다 픽셀에 맞추며 넓어지는 만큼 남겨 둠 */
 internal fun shrink(context: Context, text: String, type: WidgetType, width: Dp): Float =
-    ((width - 1.dp) / textWidth(context, text, type)).coerceAtMost(1f)
+    ((width - SHRINK_SPARE) / textWidth(context, text, type)).coerceAtMost(1f)
+
+/** [lines]줄에 다 들어가는 가장 큰 단계와 배율. [MIN_SHRINK]까지 줄여도 넘치면 말줄임표가 붙음 */
+internal fun fitLines(context: Context, text: String, width: Dp, lines: Int, vararg types: WidgetType): Pair<WidgetType, Float> {
+    fun fits(type: WidgetType, shrink: Float): Boolean =
+        lineCount(context, text, type, width / shrink) <= lines && longWordShrink(context, text, type, width / shrink) == 1f
+    types.firstOrNull { fits(it, 1f) }?.let { return it to 1f }
+    var shrink = 1f
+    while (shrink > MIN_SHRINK && !fits(types.last(), shrink)) shrink -= SHRINK_STEP
+    return types.last() to shrink
+}
 
 /** 가장 긴 낱말이 [width]에 들어가는 배율. 한자·가나는 글자마다 줄이 바뀌어 빼고 봄 */
 internal fun longWordShrink(context: Context, text: String, type: WidgetType, width: Dp): Float =

@@ -58,7 +58,7 @@ class MonthWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MONTH, start) {
             Column(GlanceModifier.width(side).height(grid.height)) {
                 val low = grid.height < TOP_FROM
                 val (name, type) = nameFor(month, side, if (low) WidgetType.TITLE1 else WidgetType.DISPLAY, WidgetType.TITLE1)
-                Label(name, type, frame.colors.text)
+                FitLabel(name, type, frame.colors.text, side)
                 Gap(if (month.note == null) 2.dp else 4.dp)
                 val under = month.note ?: month.count.orEmpty()
                 val room = DpSize(side, grid.height - textHeight(context, name, type, side, maxLines = 1) - 4.dp)
@@ -114,11 +114,13 @@ class MonthWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MONTH, start) {
     /** 요일은 얼굴 가운데에 */
     @Composable
     private fun Weekdays(frame: WidgetFrame, month: WidgetMonth, cell: Dp) = Row(GlanceModifier.fillMaxWidth()) {
+        val context = LocalContext.current
+        val shrink = month.weekdays.minOf { shrink(context, it, WidgetType.MICRO, cell) }
         month.weekdays.forEachIndexed { index, name ->
             val last = index == month.weekdays.lastIndex
             val slot = if (last) GlanceModifier.width(cell) else GlanceModifier.defaultWeight()
             Box(slot, contentAlignment = Alignment.CenterStart) {
-                Label(name, WidgetType.MICRO, frame.colors.secondary, GlanceModifier.width(cell), align = TextAlign.Center)
+                Label(name, WidgetType.MICRO, frame.colors.secondary, GlanceModifier.width(cell), align = TextAlign.Center, shrink = shrink)
             }
         }
     }
@@ -143,9 +145,10 @@ class MonthWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MONTH, start) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val (name, type) = nameFor(month, width / 2, WidgetType.DISPLAY, WidgetType.TITLE1)
             Label(name, type, frame.colors.text)
-            Spacer(GlanceModifier.width(16.dp))
+            Spacer(GlanceModifier.width(NOTE_GAP))
             Box(GlanceModifier.defaultWeight()) {
-                Phrase(note, WidgetType.CAPTION, frame.colors.secondary, maxLines = 2, align = TextAlign.End)
+                val room = width - textWidth(LocalContext.current, name, type) - NOTE_GAP
+                FitPhrase(note, room, 2, frame.colors.secondary, WidgetType.CAPTION, WidgetType.MICRO, align = TextAlign.End)
             }
         }
 
@@ -163,6 +166,7 @@ class MonthWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MONTH, start) {
         const val UNDER_LINES = 6
         val SIDE_GAP = 12.dp
         val FACE_GAP = 6.dp
+        val NOTE_GAP = 16.dp
 
         /** 달 이름과 편수 아래에 가장 많은 기분까지 들어가는 달력 높이 */
         val TOP_FROM = 100.dp

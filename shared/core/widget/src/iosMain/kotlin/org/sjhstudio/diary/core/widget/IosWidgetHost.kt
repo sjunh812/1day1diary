@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.widget
 
+import kotlin.concurrent.Volatile
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -23,17 +24,24 @@ import platform.Foundation.NSURLIsExcludedFromBackupKey
 class IosWidgetHost(
     private val repository: WidgetRepository,
     private val reload: () -> Unit,
-    private val io: CoroutineDispatcher = Dispatchers.IO
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+    folder: () -> Path? = ::sharedDirectory
 ) : WidgetHost {
-    private val directory: Path? by lazy(::sharedDirectory)
+    private val directory: Path? by lazy(folder)
+
+    @Volatile
+    override var missed = false
+        private set
 
     override suspend fun refresh() {
         val folder = directory ?: return
+        missed = true
         try {
             withContext(io) {
                 WidgetSnapshotWriter(FileSystem.SYSTEM, folder, IosWidgetFaces(FileSystem.SYSTEM), ImageDecoder::writeThumbnail)
                     .write(repository.setup.first().locked) { repository.read(DAYS) }
             }
+            missed = false
         } finally {
             withContext(Dispatchers.Main) { reload() }
         }

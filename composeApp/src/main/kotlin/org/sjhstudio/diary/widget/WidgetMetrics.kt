@@ -19,6 +19,11 @@ internal object WidgetMetrics {
     val BodyLine = 22.dp
 }
 
+/** 카드 위아래 여백. 한 줄짜리 낮은 칸은 제목과 날짜가 들어가게 줄임 */
+internal fun verticalPadding(height: Dp): Dp = ((height - LOW_CONTENT) / 2).coerceIn(4.dp, WidgetMetrics.Padding)
+
+private val LOW_CONTENT = 42.dp
+
 /** 제목과 내용 사이. 낮은 칸 10부터 24까지 */
 internal fun headGap(height: Dp): Dp = (10.dp + (height - 160.dp) * HEAD_GAP_GROWTH).coerceIn(10.dp, 24.dp)
 

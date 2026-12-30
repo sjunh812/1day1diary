@@ -23,8 +23,18 @@ class WidgetUpdaterTest {
     private val work = LongWork()
     private var drawn = 0
 
-    private fun TestScope.updater(host: WidgetHost = WidgetHost { drawn++ }) =
-        WidgetUpdater(setup, diary.onStart { emit(Unit) }, host, work, backgroundScope).also { it.shown("ko") }
+    private fun TestScope.updater(draw: suspend () -> Unit = { drawn++ }) =
+        WidgetUpdater(setup, diary.onStart { emit(Unit) }, FakeHost(draw), work, backgroundScope).also { it.shown("ko") }
+
+    private class FakeHost(private val draw: suspend () -> Unit) : WidgetHost {
+        override var missed = false
+
+        override suspend fun refresh() {
+            missed = true
+            draw()
+            missed = false
+        }
+    }
 
     @Test
     fun changes_of_one_save_draw_once() = runTest {
@@ -71,6 +81,32 @@ class WidgetUpdaterTest {
         diary.emit(Unit)
         advanceTimeBy(1_000)
         assertEquals(2, drawn)
+    }
+
+    /** 일기를 읽지 못한 위젯은 앱을 열어달라고 함. 앱을 다시 열면 채워져야 함 */
+    @Test
+    fun opening_the_app_again_draws_what_failed() = runTest {
+        var broken = true
+        val updater = updater {
+            drawn++
+            if (broken) error("일기를 읽지 못함")
+        }
+        updater.opened()
+        advanceTimeBy(1_000)
+        assertEquals(1, drawn)
+
+        updater.opened()
+        advanceTimeBy(1_000)
+        assertEquals(2, drawn)
+
+        broken = false
+        updater.opened()
+        advanceTimeBy(1_000)
+        assertEquals(3, drawn)
+
+        updater.opened()
+        advanceTimeBy(1_000)
+        assertEquals(3, drawn)
     }
 
     /** 저장하고 바로 홈으로 나가도 다 그릴 때까지 시간을 받아 둠 */

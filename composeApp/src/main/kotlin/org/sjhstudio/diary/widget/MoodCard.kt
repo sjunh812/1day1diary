@@ -20,6 +20,7 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.unit.ColorProvider
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.widget.WidgetPortrait
 
@@ -42,15 +43,14 @@ internal fun MoodCard(
     if (mood == null || portrait == null) {
         val inner = size.width - WidgetMetrics.Padding * 2
         Card(frame.colors.background, speech, GlanceModifier.clickable(action)) {
-            CardColumn {
+            val margin = verticalPadding(size.height)
+            CardColumn(top = margin, bottom = margin) {
                 val texts = textsHeight(context, title, caption, inner)
                 if (size.height >= texts + WidgetMetrics.Padding * 2 + WidgetMetrics.Mark + MARK_GAP) {
                     Mark(icon, frame.colors)
                     Gap(MARK_GAP)
                 }
-                Title(title, inner, frame.colors.text)
-                Gap(2.dp)
-                Caption(caption, inner, frame.colors.secondary, shortCaption)
+                Texts(title, caption, shortCaption, inner, size.height - margin * 2, frame.colors.text, frame.colors.secondary)
             }
         }
         return
@@ -65,38 +65,52 @@ internal fun MoodCard(
             val spare = (room - textsWidth(context, title, caption, room)).coerceAtLeast(0.dp)
             val inset = (PORTRAIT_CENTER - face.width / 2).coerceIn(0.dp, spare)
             Row(GlanceModifier.fillMaxSize().padding(WidgetMetrics.Padding), verticalAlignment = Alignment.CenterVertically) {
-                MoodTexts(frame, mood, title, caption, shortCaption, room - inset, GlanceModifier.defaultWeight())
+                Column(GlanceModifier.defaultWeight()) {
+                    Texts(title, caption, shortCaption, room - inset, size.height - WidgetMetrics.Padding * 2, frame.colors.onMood(mood))
+                }
                 Picture(portrait, GlanceModifier.size(face.width, face.height))
                 Spacer(GlanceModifier.width(inset))
             }
         } else {
-            Column(GlanceModifier.fillMaxSize().padding(WidgetMetrics.Padding)) {
-                val inner = size.width - WidgetMetrics.Padding * 2
-                val room = size.height - WidgetMetrics.Padding * 2 - textsHeight(context, title, caption, inner) - PORTRAIT_GAP
-                val share = minOf(1f, room / full.height)
-                Box(GlanceModifier.defaultWeight().fillMaxWidth().padding(bottom = PORTRAIT_GAP), contentAlignment = Alignment.Center) {
-                    // 제목 위에 자리가 없는 낮은 칸은 기분 색과 글만
-                    if (share >= PORTRAIT_FROM) Picture(portrait, GlanceModifier.size(full.width * share, full.height * share))
+            val inner = size.width - WidgetMetrics.Padding * 2
+            val margin = verticalPadding(size.height)
+            val room = size.height - WidgetMetrics.Padding * 2 - textsHeight(context, title, caption, inner) - PORTRAIT_GAP
+            val share = minOf(1f, room / full.height)
+            CardColumn(top = margin, bottom = margin) {
+                // 제목 위에 자리가 없는 낮은 칸은 기분 색과 글만
+                if (share >= PORTRAIT_FROM) {
+                    Box(
+                        GlanceModifier.defaultWeight().fillMaxWidth().padding(bottom = PORTRAIT_GAP),
+                        contentAlignment = Alignment.Center
+                    ) { Picture(portrait, GlanceModifier.size(full.width * share, full.height * share)) }
                 }
-                MoodTexts(frame, mood, title, caption, shortCaption, inner)
+                Texts(title, caption, shortCaption, inner, size.height - margin * 2, frame.colors.onMood(mood))
             }
         }
     }
 }
 
+/** 제목과 그 아래 날짜. 높이가 모자라면 날짜를 빼고, 제목도 두 줄이 안 되면 한 줄로 줄임 */
 @Composable
-private fun MoodTexts(
-    frame: WidgetFrame,
-    mood: Mood,
+private fun Texts(
     title: String,
     caption: String,
     shortCaption: String,
     width: Dp,
-    modifier: GlanceModifier = GlanceModifier
-) = Column(modifier) {
-    Title(title, width, frame.colors.onMood(mood))
+    height: Dp,
+    color: ColorProvider,
+    captionColor: ColorProvider = color
+) {
+    val context = LocalContext.current
+    val type = titleType(context, title, width)
+    if (textHeight(context, title, type, width, maxLines = 2) > height) {
+        FitPhrase(title, width, 1, color, type, WidgetType.SUBHEAD)
+    } else {
+        Title(title, width, color)
+    }
+    if (textsHeight(context, title, caption, width) > height) return
     Gap(2.dp)
-    Caption(caption, width, frame.colors.onMood(mood), shortCaption)
+    Caption(caption, width, captionColor, shortCaption)
 }
 
 private fun textsHeight(context: Context, title: String, caption: String, width: Dp): Dp =

@@ -27,7 +27,6 @@ import org.sjhstudio.diary.core.ui.MoodFaceBitmaps
 import org.sjhstudio.diary.core.ui.hasDarkArt
 import org.sjhstudio.diary.core.widget.SharedFrame
 import org.sjhstudio.diary.core.widget.WIDGET_PHOTO_SIDE
-import org.sjhstudio.diary.core.widget.WidgetCell
 import org.sjhstudio.diary.core.widget.WidgetContent
 import org.sjhstudio.diary.core.widget.WidgetDay
 import org.sjhstudio.diary.core.widget.WidgetFaceSize
@@ -99,23 +98,21 @@ class WidgetFrames(
         repository.sample()?.frame(BitmapFactory.decodeByteArray(photo, 0, photo.size))
     }
 
-    private suspend fun WidgetContent.frame(memoryPhoto: Bitmap?): WidgetFrame {
+    internal suspend fun WidgetContent.frame(memoryPhoto: Bitmap?): WidgetFrame {
         val shown = days.first()
         val night = isNight()
         val day = bitmaps(night)
         val dark = if (HOME_PICKS_NIGHT && setup.look.hasDarkArt) bitmaps(dark = true) else null
         suspend fun art(draw: suspend MoodFaceBitmaps.() -> ImageBitmap) =
             WidgetArt(day.draw().asAndroidBitmap(), dark?.draw()?.asAndroidBitmap())
-        suspend fun faces(sizes: List<Dp>, moods: List<Mood>) =
-            sizes.associateWith { size -> moods.associateWith { mood -> art { face(mood, size) } } }
         return WidgetFrame(
             day = shown,
             moods = moods,
             more = more,
             colors = WidgetColors(setup.brand, setup.look),
             night = night,
-            faces = faces(WidgetFaceSize.small, shown.cells().mapNotNull(WidgetCell::mood).distinct()) +
-                faces(WidgetFaceSize.regular, Mood.entries),
+            // 고르는 얼굴도 좁은 칸에서는 작은 그림을 써 모든 기분을 크기마다
+            faces = WidgetFaceSize.all.associateWith { size -> Mood.entries.associateWith { mood -> art { face(mood, size) } } },
             portraits = WidgetPortrait.entries.associateWith { portrait ->
                 shown.portraits(memoryPhoto).associateWith { mood -> art { portrait(mood, portrait) } }
             },
@@ -145,8 +142,6 @@ class WidgetFrames(
         Canvas(bitmap).drawText(text, 0f, -metrics.ascent, paint)
         return bitmap
     }
-
-    private fun WidgetDay.cells(): List<WidgetCell> = month.days + streak.days
 
     private fun WidgetDay.portraits(memoryPhoto: Bitmap?): Set<Mood> = setOfNotNull(
         (today as? WidgetToday.Written)?.mood,

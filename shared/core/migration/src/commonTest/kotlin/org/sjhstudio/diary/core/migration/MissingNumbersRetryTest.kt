@@ -14,8 +14,10 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import okio.IOException
 import org.sjhstudio.diary.core.database.DiaryDatabase
+import org.sjhstudio.diary.core.database.MediaEntity
 import org.sjhstudio.diary.core.database.asEntity
 import org.sjhstudio.diary.core.model.Entry
+import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.MigrationStep
 
 /** 2.8.0까지는 공간이 차면 옮긴 번호를 적지 못한 채 일부만 옮긴 이전을 끝냄 */
@@ -23,18 +25,19 @@ class MissingNumbersRetryTest {
     private val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 9, 9)
 
     /** 첫째만 옮기고 둘째는 못 옮겼으며, 옮긴 번호 파일이 없는 기기 */
-    private fun onPhoneWithoutNumbers(check: suspend MigrationEnv.(DiaryDatabase) -> Unit) = runTest {
+    private fun onPhoneWithoutNumbers(wal: Boolean = false, check: suspend MigrationEnv.(DiaryDatabase) -> Unit) = runTest {
         TempDir().use { dir ->
             val env = MigrationEnv(dir)
             val photo = env.photo("b.png", png)
-            LegacyFixtures.create(
-                env.legacy.noteDb,
-                listOf(
-                    LegacyFixtures.Row("2024-01-01 10:00:00", contents = "첫째"),
-                    LegacyFixtures.Row("2024-01-02 10:00:00", contents = "둘째", picture = photo.toString())
-                )
-            ).close()
+            val rows = listOf(
+                LegacyFixtures.Row("2024-01-01 10:00:00", contents = "첫째"),
+                LegacyFixtures.Row("2024-01-02 10:00:00", contents = "둘째", picture = photo.toString())
+            )
+            val legacy = LegacyFixtures.create(env.legacy.noteDb, rows, wal = wal)
+            // 닫으면 WAL이 원본에 합쳐짐
+            if (!wal) legacy.close()
             assertIs<MigrationResult.Finished>(env.runner(events = env.onVerifying { env.breakFingerprintOf(photo) }).run())
+            if (wal) legacy.close()
             assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
             env.restoreFingerprintOf(photo)
             dir.fs.delete(env.paths.migrationDir / "moved-entries.txt")
@@ -45,6 +48,29 @@ class MissingNumbersRetryTest {
                 db.close()
             }
         }
+    }
+
+    /** 사본의 WAL은 처음 읽을 때 사본에 합쳐져 파일 해시가 바뀜 */
+    @Test
+    fun an_unread_entry_is_added_when_the_last_entries_were_only_in_the_wal() = onPhoneWithoutNumbers(wal = true) { db ->
+        assertEquals(PartialRetry.Added(1), runner(versionCode = 38).retryPartial(db))
+
+        assertEquals(2, db.entryDao().countAll())
+        assertEquals("둘째", db.entryDao().getByLegacyId(2)?.plainText)
+    }
+
+    /** 합친 뒤 고친 둘째는 번호와 작성 시각이 같아도 삭제한 첫째를 대신할 수 없음 */
+    @Test
+    fun an_edited_merge_does_not_count_as_the_entry_deleted_on_this_phone() = onPhoneWithoutNumbers { db ->
+        db.entryDao().deletePermanently(assertNotNull(db.entryDao().getByLegacyId(1)).id)
+        mergeSecondFromOldBackup(db, "둘째")
+        edit(db, 2, "다른 기기에서 고친 둘째")
+
+        assertFailsWith<IOException> { runner(versionCode = 38).retryPartial(db) }
+
+        assertEquals(1, db.entryDao().countAll())
+        assertEquals("다른 기기에서 고친 둘째", db.entryDao().get("merged")?.plainText)
+        assertEquals(MigrationStep.PARTIAL, runner().state().step)
     }
 
     /** 이전한 뒤 앱에서 고치면 고친 시각도 바뀜 */
@@ -152,6 +178,57 @@ class MissingNumbersRetryTest {
         assertEquals(PartialRetry.Added(1), runner(versionCode = 38).retryPartial(db))
 
         assertEquals(2, db.entryDao().countAll())
+    }
+
+    /** 2.8.0은 합쳐 온 일기의 사진을 찾아도 이전 결과의 사진 수를 늘림 */
+    @Test
+    fun photos_the_previous_app_found_for_a_merged_entry_do_not_block_an_unread_one() = onPhoneWithoutNumbers { db ->
+        mergeFromOtherPhone(db, foundPhoto = true)
+        countOnePhotoLikeThePreviousApp()
+
+        assertEquals(PartialRetry.Added(1), runner(versionCode = 38).retryPartial(db))
+
+        assertEquals(3, db.entryDao().countAll())
+        assertEquals("둘째", db.entryDao().getByLegacyId(2)?.plainText)
+        assertEquals(1, assertNotNull(runner().report()).photosFound)
+    }
+
+    /** 합쳐 온 사진으로 설명되지 않으면 옮긴 번호를 잘못 고른 것 */
+    @Test
+    fun a_photo_count_no_merged_entry_explains_still_stops() = onPhoneWithoutNumbers { db ->
+        mergeFromOtherPhone(db, foundPhoto = false)
+        countOnePhotoLikeThePreviousApp()
+
+        assertFailsWith<IOException> { runner(versionCode = 38).retryPartial(db) }
+
+        assertEquals(2, db.entryDao().countAll())
+    }
+
+    private fun MigrationEnv.countOnePhotoLikeThePreviousApp() {
+        val store = MigrationStateStore(dir.fs, paths.migrationDir)
+        val report = assertNotNull(store.readReport())
+        assertEquals(0, report.photosFound + report.photosMissing)
+        store.writeReport(report.copy(photosFound = 1))
+    }
+
+    private suspend fun MigrationEnv.mergeFromOtherPhone(db: DiaryDatabase, foundPhoto: Boolean) {
+        val note = LegacyNote(9, "2020-05-05 08:00:00", "2020-05-05 08:00:00", "다른 기기 일기", null, null, null, null, null, null, null)
+        val mapper = LegacyEntryMapper(LocalDate(2020, 5, 5), TimeZone.of("Asia/Seoul")) { "other" }
+        db.entryDao().insertAll(listOf(mapper.map(note).entry.asEntity()))
+        val photo = MediaEntity(
+            id = "other-photo",
+            entryId = "other",
+            sortOrder = 0,
+            status = if (foundPhoto) MediaStatus.NORMAL.id else MediaStatus.MISSING.id,
+            fileName = "c.jpg".takeIf { foundPhoto },
+            sha256 = "c".takeIf { foundPhoto },
+            width = null,
+            height = null,
+            byteSize = null,
+            legacyPath = "/other/c.png",
+            createdAt = 0
+        )
+        db.mediaDao().insertAll(listOf(photo))
     }
 
     /** 같은 글이 합쳐 왔어도 사진은 이 기기에만 있을 수 있음 */

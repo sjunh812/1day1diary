@@ -89,6 +89,7 @@ class MigrationFollowUpTest {
     fun found_photos_keep_the_order_changed_meanwhile() = runTest {
         twoLostPhotos { env, db, entryId ->
             val before = db.mediaDao().forEntry(entryId)
+            db.draftDao().openEdit(entryId, 1L, db.entryDao(), db.mediaDao())
             var swapped = false
             env.runner(makeThumbnail = {
                 if (!swapped) {
@@ -101,6 +102,7 @@ class MigrationFollowUpTest {
             }).recheckMissingPhotos(db)
             val after = db.mediaDao().forEntry(entryId)
             assertEquals(before.map { it.id }.reversed(), after.map { it.id })
+            assertEquals(after.map { it.fileName }, db.draftDao().media(entryId).map { it.fileName })
             assertTrue(after.all { it.status == MediaStatus.NORMAL.id && it.fileName != null })
         }
     }
@@ -116,6 +118,22 @@ class MigrationFollowUpTest {
             assertEquals(2, report.photosFound)
             assertEquals(0, report.photosMissing)
             assertEquals(1, report.thumbnailsFailed)
+        }
+    }
+
+    /** 합쳐 온 일기의 사진은 이전 결과에 없던 사진이라 사진 합계를 늘리지 않음 */
+    @Test
+    fun a_photo_outside_the_migration_does_not_change_the_total() = runTest {
+        twoLostPhotos { env, db, _ ->
+            val path = env.photo("merged.jpg", byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 9))
+            val merged = db.mediaDao().missingWithLegacyPath().first()
+                .copy(id = "merged", sortOrder = 2, legacyPath = path.toString())
+            db.mediaDao().insertAll(listOf(merged))
+
+            assertEquals(3, env.runner().recheckMissingPhotos(db))
+            val report = checkNotNull(env.runner().report())
+            assertEquals(2, report.photosFound)
+            assertEquals(0, report.photosMissing)
         }
     }
 

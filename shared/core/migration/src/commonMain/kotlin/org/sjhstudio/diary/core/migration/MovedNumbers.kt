@@ -8,7 +8,7 @@ import org.sjhstudio.diary.core.model.quietly
 /**
  * 일기 DB에 들어간 옛 일기 번호
  * 다시 읽을 때 표에 없는 일기가 못 옮긴 일기인지, 옮긴 뒤 삭제한 일기인지 구분
- * 파일이 없으면 빈 값이고, 숫자가 아닌 조각은 건너뜀
+ * 번호가 잘린 파일은 삭제한 일기를 구분할 수 없어 사용하지 않음
  */
 internal class MovedNumbers(private val fileSystem: FileSystem, private val directory: Path) {
     private val file = directory / "moved-entries.txt"
@@ -22,8 +22,10 @@ internal class MovedNumbers(private val fileSystem: FileSystem, private val dire
 
     /** 읽기 오류는 던짐. 빈 값으로 보면 삭제한 일기를 못 옮긴 일기로 알고 다시 넣음 */
     fun read(): Set<Int> {
-        val source = listOf(file, unsure).firstOrNull(fileSystem::exists) ?: return emptySet()
-        return fileSystem.read(source) { readUtf8() }.split(',').mapNotNullTo(HashSet()) { it.toIntOrNull() }
+        val source = listOf(file, unsure).firstOrNull(fileSystem::exists)
+        val saved = source?.let { fileSystem.read(it) { readUtf8() } }
+        if (saved.isNullOrEmpty()) return emptySet()
+        return saved.split(',').mapTo(HashSet()) { it.toIntOrNull() ?: throw IOException("이전 번호 손상") }
     }
 
     /** 이미 일기 DB에 들어간 번호 전체를 적음. 적지 못하면 던짐 */

@@ -110,6 +110,15 @@ class MergedEntryRetryTest {
                 db.entryDao().deletePermanently(assertNotNull(db.entryDao().getByLegacyId(1)).id)
                 val blocked = env.unreadable(env.paths.migrationDir / "moved-entries.txt")
                 assertFailsWith<IOException> { env.runner(versionCode = 38, fileSystem = blocked).retryPartial(db) }
+                val numbers = env.paths.migrationDir / "moved-entries.txt"
+                val original = dir.fs.read(numbers) { readUtf8() }
+                dir.fs.write(numbers) { writeUtf8("1x") }
+                assertFailsWith<IOException> { env.runner(versionCode = 38).retryPartial(db) }
+                dir.fs.write(numbers) {}
+                assertFailsWith<IOException> { env.runner(versionCode = 38).retryPartial(db) }
+                dir.fs.delete(numbers)
+                assertFailsWith<IOException> { env.runner(versionCode = 38).retryPartial(db) }
+                dir.fs.write(numbers) { writeUtf8(original) }
 
                 assertEquals(PartialRetry.Added(1), env.runner(versionCode = 38).retryPartial(db))
                 assertNull(db.entryDao().getByLegacyId(1))
@@ -379,6 +388,37 @@ class MergedEntryRetryTest {
         dir.write("files/legacy-snapshot/note.db", "깨진 사본")
 
         assertIs<MigrationResult.Finished>(runner().retryDeferred(db))
+    }
+
+    @Test
+    fun a_different_number_does_not_stand_in_for_a_deleted_entry() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val healthy = dir.root / "healthy.db"
+            val rows = LegacyFixtures.manyRows(500, contentLength = 300)
+            LegacyFixtures.create(healthy, rows).close()
+            dir.fs.createDirectories(env.legacy.noteDb.parent!!)
+            dir.fs.copy(healthy, env.legacy.noteDb)
+            LegacyFixtures.corruptMiddlePages(env.legacy.noteDb)
+            val readable = mutableSetOf<Int>()
+            LegacyDbReader.open(env.legacy.noteDb.toString()).use { reader -> reader.readAll { readable += it.id.toInt() } }
+            val number = (1..500).first { it !in readable }
+            val missing = rows[number - 1]
+            assertIs<MigrationResult.Finished>(env.runner().run())
+            assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                db.entryDao().deletePermanently(assertNotNull(db.entryDao().getByLegacyId(1)).id)
+                dir.fs.delete(env.paths.migrationDir / "moved-entries.txt")
+                dir.fs.copy(healthy, env.paths.snapshotDir / "note.db")
+                val same = env.mergedFromOtherPhone(777, missing.createDate, missing.contents)
+                db.entryDao().insertAll(listOf(same.asEntity()))
+                assertFailsWith<IOException> { env.runner(versionCode = 38).retryPartial(db) }
+                assertNull(db.entryDao().getByLegacyId(1))
+            } finally {
+                db.close()
+            }
+        }
     }
 
     @Test

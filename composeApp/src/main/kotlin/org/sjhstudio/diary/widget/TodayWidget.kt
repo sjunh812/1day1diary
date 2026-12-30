@@ -15,7 +15,6 @@ import androidx.glance.LocalContext
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.action.actionRunCallback
-import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -83,15 +82,21 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
         val gap = namedGap ?: headGap(size.height, head + MOOD_CELL)
         // 얼굴과 [더보기]는 따로 눌리고, 나머지는 어디를 눌러도 기분 없이 씀
         Card(frame.colors.background, "${today.date}, ${today.question}", GlanceModifier.clickable(open(WidgetTarget.Today()))) {
+            // [더보기]의 누르는 면은 위 사이와 아래 여백으로 넓어져 얼굴과 글의 자리는 그대로
+            val moreInset = if (namedGap == null) CELL_INSET else NAMED_INSET
             Column(
-                GlanceModifier.fillMaxSize().padding(vertical = if (gap == null) 0.dp else WidgetMetrics.Padding),
+                if (gap == null) {
+                    GlanceModifier.fillMaxSize()
+                } else {
+                    GlanceModifier.fillMaxSize().padding(top = WidgetMetrics.Padding, bottom = WidgetMetrics.Padding - moreInset)
+                },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (gap != null) {
                     Question(frame, today, questionType, size.width - WidgetMetrics.Padding * 2)
-                    Gap(gap)
+                    Gap(gap - moreInset)
                 }
-                Moods(frame, slots, size, showNames = namedGap != null)
+                Moods(frame, slots, size, showNames = namedGap != null, moreInset)
             }
         }
     }
@@ -106,17 +111,17 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
     }
 
     @Composable
-    private fun Moods(frame: WidgetFrame, slots: Slots, size: DpSize, showNames: Boolean) {
+    private fun Moods(frame: WidgetFrame, slots: Slots, size: DpSize, showNames: Boolean, moreInset: Dp) {
         // 견본에는 넘긴 상태가 없음
         val page = currentState<Preferences?>()?.moodPage(frame.day.date.toString()) ?: 0
         val pager = moodPager(LocalContext.current, frame, MoodPagerSpec(page, slots.size, size.widgetSize(kind), showNames))
         Row(GlanceModifier.fillMaxWidth().padding(horizontal = slots.sidePadding.coerceAtLeast(0.dp))) {
             // 칸이 견본보다 넓으면 남는 폭을 얼굴 사이에 고르게 나눔
-            Box(GlanceModifier.defaultWeight()) {
+            Box(GlanceModifier.defaultWeight().padding(vertical = moreInset)) {
                 AndroidRemoteViews(pager, GlanceModifier.fillMaxWidth())
                 Fades(frame, slots)
             }
-            More(frame, slots, showNames)
+            More(frame, slots, showNames, moreInset)
         }
     }
 
@@ -139,9 +144,8 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
     )
 
     @Composable
-    private fun More(frame: WidgetFrame, slots: Slots, showNames: Boolean) = Column(
-        // Glance의 눌림 표시는 칸 전체에 네모로 나와 동그라미에만 따로 둠
-        GlanceModifier.width(slots.pitch).clickable(actionRunCallback<MoreMoods>(), android.R.color.transparent)
+    private fun More(frame: WidgetFrame, slots: Slots, showNames: Boolean, inset: Dp) = Column(
+        GlanceModifier.width(slots.pitch).clickable(actionRunCallback<MoreMoods>(), R.drawable.widget_press).padding(vertical = inset)
             .semantics { contentDescription = frame.more },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -152,7 +156,6 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
         ) {
             Tinted(R.drawable.widget_circle, frame.colors.empty, slots.size)
             Tinted(R.drawable.widget_chevron, frame.colors.secondary, CHEVRON)
-            Spacer(GlanceModifier.size(slots.size).background(ImageProvider(R.drawable.widget_press)))
         }
         if (showNames) {
             Gap(NAME_GAP)
@@ -224,6 +227,10 @@ class TodayWidget(start: WidgetSize) : DiaryWidget(WidgetKind.TODAY, start) {
         val PEN_GAP = 20.dp
         val DATE_GAP = 2.dp
         val NAME_GAP = 6.dp
+
+        /** [더보기]의 누르는 면이 동그라미와 이름보다 위아래로 넓은 만큼. 이름 없는 칸은 이미 위아래로 2가 남음 */
+        val NAMED_INSET = 6.dp
+        val CELL_INSET = 4.dp
 
         /** 이름 없는 얼굴 칸(`widget_mood_cell`)의 높이 */
         val MOOD_CELL = 48.dp

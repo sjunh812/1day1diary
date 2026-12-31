@@ -11,8 +11,8 @@ settings:
     # 단축어용 App Intent를 추가할 때 추출 단계도 함께 켬. 위젯은 [더보기] 버튼 때문에 따로 켬
     LM_SKIP_METADATA_EXTRACTION: YES
     # 앱과 위젯의 버전이 다르면 App Store가 받지 않아 한 곳에 둠
-    MARKETING_VERSION: "2.8.1"
-    CURRENT_PROJECT_VERSION: "65"
+    MARKETING_VERSION: "2.9.0"
+    CURRENT_PROJECT_VERSION: "66"
     CODE_SIGN_STYLE: Automatic
     # 개인 개발자 팀. 회사 팀은 쓰지 않음
     DEVELOPMENT_TEAM: C5XA3NN9J6

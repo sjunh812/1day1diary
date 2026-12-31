@@ -48,7 +48,7 @@
 
 ### R3. 드라이브 REST는 공통 코드에서 Ktor로 직접 부른다
 
-- Decision: `shared/core/drive`에 `DriveApi`(`contracts/drive-gateway.md`)를 Ktor 3.6.1(Android OkHttp, iOS Darwin)로 만든다. 구글 Java 클라이언트
+- Decision: `shared/core/drive`에 `DriveApi`(`contracts/drive-gateway.md`)를 Ktor 3.6.3(Android OkHttp, iOS Darwin)로 만든다. 구글 Java 클라이언트
   라이브러리는 JVM 전용이라 iOS와 나눠 쓸 수 없다.
 - 이어 올리기: 조각은 256KiB의 배수, 끊기면 빈 PUT(`Content-Range: bytes */전체`)로 받은 곳을 묻고, 세션 주소는 일주일 간다
   ([업로드](https://developers.google.com/workspace/drive/api/guides/manage-uploads)). 조각 크기는 8MiB로 둔다(사진 대부분이 한 조각).
@@ -206,7 +206,7 @@
 
 | 묶음 | 버전 | 확인 | 라이선스 |
 | --- | --- | --- | --- |
-| Ktor(`client-core`, `okhttp`, `darwin`, `content-negotiation`, `serialization-kotlinx-json`) | 3.6.1 | [Maven Central](https://repo1.maven.org/maven2/io/ktor/ktor-client-core/maven-metadata.xml) | Apache-2.0 |
+| Ktor(`client-core`, `okhttp`, `darwin`, `content-negotiation`, `serialization-kotlinx-json`) | 3.6.3 | [Maven Central](https://repo1.maven.org/maven2/io/ktor/ktor-client-core/maven-metadata.xml) | Apache-2.0 |
 | Okio | 3.18.2 (2026-09-04) | [Maven Central](https://repo1.maven.org/maven2/com/squareup/okio/okio/maven-metadata.xml) | Apache-2.0 |
 | `play-services-auth` | 22.0.0 (2026-08-25) | [Google Maven](https://dl.google.com/dl/android/maven2/com/google/android/gms/play-services-auth/maven-metadata.xml) | Android SDK 라이선스 |
 | `androidx.work:work-runtime` | 2.12.0 (2026-09-23) | [Google Maven](https://dl.google.com/dl/android/maven2/androidx/work/work-runtime/maven-metadata.xml) | Apache-2.0 |

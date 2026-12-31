@@ -25,7 +25,7 @@
 
 **Language/Version**: 스펙 001 R2와 같다(Kotlin 2.4.21, Compose Multiplatform 1.12.2, AGP 9.3.3, JDK 17).
 
-**Primary Dependencies**: 스펙 001 R2 표에 더해 Ktor 3.6.1(`client-core`, `client-okhttp`, `client-darwin`, `client-content-negotiation`,
+**Primary Dependencies**: 스펙 001 R2 표에 더해 Ktor 3.6.3(`client-core`, `client-okhttp`, `client-darwin`, `client-content-negotiation`,
 `serialization-kotlinx-json`), Okio 3.18.2(확인값, 파일 흘리기, zip 읽기), Android `play-services-auth` 22.0.0과 WorkManager 2.12.0, iOS GoogleSignIn-iOS
 10.1.0(SPM)과 `BackgroundTasks`. 버전과 근거는 research R19. zip 쓰기는 라이브러리 없이 직접 만든다(R18).
 

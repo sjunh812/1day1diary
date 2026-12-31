@@ -24,11 +24,11 @@ packages:
   # 사용 통계와 비정상 종료 보고(스펙 001 research R21). 설정 파일이 없으면 켜지지 않는다.
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk
-    exactVersion: 13.1.1
+    exactVersion: 13.3.0
   # 광고(AdMob). 무료 요금제의 목록·돌아보기 광고, 전면, 보상형(docs/business.md 광고 자리)
   GoogleMobileAds:
     url: https://github.com/googleads/swift-package-manager-google-mobile-ads
-    exactVersion: 13.11.0
+    exactVersion: 13.13.0
   # 광고 동의 창(EEA·영국·스위스, docs/business.md 광고 동의). 무료
   GoogleUserMessagingPlatform:
     url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform

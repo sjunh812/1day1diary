@@ -1,6 +1,6 @@
 {
   "uniqueId": "firebase/firebase-ios-sdk",
-  "artifactVersion": "13.1.1",
+  "artifactVersion": "13.3.0",
   "name": "Firebase iOS SDK",
   "description": "Firebase Analytics, Crashlytics and Remote Config for iOS.",
   "website": "https://github.com/firebase/firebase-ios-sdk",

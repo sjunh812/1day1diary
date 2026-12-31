@@ -48,7 +48,7 @@ data class DriveAccount(val key: String, val email: String)  // key = 구글 계
 
 ## 드라이브 호출: `DriveApi` (`shared/core/drive`, 공통 코드)
 
-Ktor 3.6.1(Android OkHttp, iOS Darwin)로 드라이브 REST v3를 직접 부른다. 토큰은 부를 때마다 `DriveAuthorizer.accessToken()`에서 받는다.
+Ktor 3.6.3(Android OkHttp, iOS Darwin)로 드라이브 REST v3를 직접 부른다. 토큰은 부를 때마다 `DriveAuthorizer.accessToken()`에서 받는다.
 
 ```kotlin
 interface DriveApi {

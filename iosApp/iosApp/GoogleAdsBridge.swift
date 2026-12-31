@@ -98,6 +98,8 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
         guard !started else { return }
         started = true
         MobileAds.shared.requestConfiguration.maxAdContentRating = .teen
+        // 켜 두면 위치 권한을 받은 사용자의 위치를 광고에 씀. 위치는 주소 변환과 날씨에만 씀(헌법 II)
+        MobileAds.shared.requestConfiguration.coarseLocationCollectionEnabled = false
         MobileAds.shared.start(completionHandler: nil)
     }
 

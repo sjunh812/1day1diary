@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.FontResource
 import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.designsystem.resources.Res
 import org.sjhstudio.diary.core.designsystem.resources.changwon_round_regular
@@ -20,7 +21,7 @@ import org.sjhstudio.diary.core.designsystem.theme.BodyFontSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryFontMetrics
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTypeface
-import org.sjhstudio.diary.core.designsystem.theme.pretendardFamily
+import org.sjhstudio.diary.core.designsystem.theme.pretendardTypeface
 import org.sjhstudio.diary.core.designsystem.theme.withTypeface
 import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.BodyTextSize
@@ -60,15 +61,16 @@ fun diaryBodyTypeface(font: DiaryFont, installed: (DiaryFont) -> FontFamily?): D
 private fun typefaceOf(font: DiaryFont, installed: (DiaryFont) -> FontFamily?): DiaryTypeface = when (font) {
     DiaryFont.SYSTEM -> DiaryTypeface(FontFamily.Default, font.metrics)
     DiaryFont.PRETENDARD -> pretendardTypeface()
-    DiaryFont.NANUM_CHEER -> DiaryTypeface(FontFamily(Font(Res.font.nanum_cheer_regular)), font.metrics)
-    DiaryFont.CHANGWON_ROUND -> DiaryTypeface(FontFamily(Font(Res.font.changwon_round_regular)), font.metrics)
-    DiaryFont.HAKGYOANSIM_BADASSEUGI -> DiaryTypeface(FontFamily(Font(Res.font.hakgyoansim_badasseugi_light)), font.metrics)
-    DiaryFont.RIX_WATERMELON -> DiaryTypeface(FontFamily(Font(Res.font.rix_watermelon_regular)), font.metrics)
+    DiaryFont.NANUM_CHEER -> bundledTypeface(font, Res.font.nanum_cheer_regular)
+    DiaryFont.CHANGWON_ROUND -> bundledTypeface(font, Res.font.changwon_round_regular)
+    DiaryFont.HAKGYOANSIM_BADASSEUGI -> bundledTypeface(font, Res.font.hakgyoansim_badasseugi_light)
+    DiaryFont.RIX_WATERMELON -> bundledTypeface(font, Res.font.rix_watermelon_regular)
     else -> installed(font)?.let { DiaryTypeface(it, font.metrics) } ?: pretendardTypeface()
 }
 
 @Composable
-private fun pretendardTypeface() = DiaryTypeface(pretendardFamily(), DiaryFontMetrics.Pretendard)
+private fun bundledTypeface(font: DiaryFont, resource: FontResource) =
+    DiaryTypeface(FontFamily(Font(resource)), font.metrics, BUNDLED_FONT_FILES[font])
 
 /**
  * 글꼴 파일에서 잰 줄 상자와 문자 잉크 범위(글자 크기 1 기준)

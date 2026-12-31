@@ -56,7 +56,10 @@ data class DiaryTypography(
     /** 11/16 Regular. 공유 이미지의 받은 날. 앱 화면에는 쓰지 않음 */
     val shareDate: TextStyle,
     /** 10/14 Medium. 공유 이미지 아래 앱 표시. 앱 화면에는 쓰지 않음 */
-    val shareMark: TextStyle
+    val shareMark: TextStyle,
+
+    /** 모든 토큰이 쓰는 글꼴 */
+    val typeface: DiaryTypeface
 )
 
 /** UI 서체 Pretendard 네 굵기(SIL OFL 1.1) */
@@ -67,6 +70,10 @@ fun pretendardFamily(): FontFamily = FontFamily(
     Font(Res.font.pretendard_semibold, FontWeight.SemiBold),
     Font(Res.font.pretendard_bold, FontWeight.Bold)
 )
+
+/** 기본 글꼴. 파일은 탭 이름(`tabLabel`) 굵기 */
+@Composable
+fun pretendardTypeface() = DiaryTypeface(pretendardFamily(), DiaryFontMetrics.Pretendard, file = "pretendard_medium.ttf")
 
 /**
  * 한국어·일본어 줄바꿈
@@ -89,7 +96,7 @@ internal fun diaryTypography(chosen: DiaryTypeface? = null): DiaryTypography {
         chosen ?: if (usesSystemFont(diaryLanguage())) {
             DiaryTypeface(FontFamily.Default, metrics = null)
         } else {
-            DiaryTypeface(pretendardFamily(), DiaryFontMetrics.Pretendard)
+            pretendardTypeface()
         }
     }
     val family = typeface.family
@@ -121,6 +128,7 @@ internal fun diaryTypography(chosen: DiaryTypeface? = null): DiaryTypography {
         micro = style(12.sp, 16.sp, FontWeight.Medium),
         tabLabel = style(11.sp, 14.sp, FontWeight.Medium),
         shareDate = style(11.sp, 16.sp, FontWeight.Normal),
-        shareMark = style(10.sp, 14.sp, FontWeight.Medium)
+        shareMark = style(10.sp, 14.sp, FontWeight.Medium),
+        typeface = typeface
     )
 }

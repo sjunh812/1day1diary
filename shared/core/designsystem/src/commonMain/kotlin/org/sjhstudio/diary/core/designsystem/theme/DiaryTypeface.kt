@@ -20,9 +20,12 @@ data class DiaryFontMetrics(val ascent: Float, val descent: Float, val inkTop: F
     }
 }
 
-/** 글꼴과 그 메트릭. 메트릭이 없으면(시스템 글꼴) 줄 상자 가운데 정렬 그대로 */
+/**
+ * 글꼴과 그 메트릭. 메트릭이 없으면(시스템 글꼴) 줄 상자 가운데 정렬 그대로
+ * [file]은 Compose가 그리지 않는 iOS 탭 바가 읽는 글꼴 파일. 앱에 넣은 글꼴은 리소스 파일 이름, 받은 글꼴은 경로, 시스템 글꼴은 null
+ */
 @Immutable
-data class DiaryTypeface(val family: FontFamily, val metrics: DiaryFontMetrics?)
+data class DiaryTypeface(val family: FontFamily, val metrics: DiaryFontMetrics?, val file: String? = null)
 
 /** [typeface]로 바꾸고 글자 크기와 세로 자리를 그 글꼴에 맞춤 */
 fun TextStyle.withTypeface(typeface: DiaryTypeface): TextStyle = copy(fontFamily = typeface.family).fittedTo(typeface.metrics)

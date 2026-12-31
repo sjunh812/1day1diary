@@ -40,12 +40,11 @@ import org.sjhstudio.diary.core.designsystem.component.fieldName
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
 import org.sjhstudio.diary.core.designsystem.component.revealWhenShown
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
-import org.sjhstudio.diary.core.designsystem.theme.DiaryFontMetrics
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTypeface
-import org.sjhstudio.diary.core.designsystem.theme.pretendardFamily
+import org.sjhstudio.diary.core.designsystem.theme.pretendardTypeface
 import org.sjhstudio.diary.core.ui.LocalChosenFont
 import org.sjhstudio.diary.core.ui.export.exportFooterIcon
 import org.sjhstudio.diary.core.ui.export.exportFooterName
@@ -89,7 +88,7 @@ internal fun exportTypeface(): DiaryTypeface {
     return if (font.exportable && family != null) {
         DiaryTypeface(family, font.metrics)
     } else {
-        DiaryTypeface(pretendardFamily(), DiaryFontMetrics.Pretendard)
+        pretendardTypeface()
     }
 }
 

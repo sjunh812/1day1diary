@@ -22,7 +22,7 @@
 | 플랫폼 | iOS (iPhone), iOS (iPad) |
 | 나라·현지화 | 양식이 고른 그대로 |
 | 일부 나라 먼저 출시, 새 앱 내 이벤트, 사전 주문 | 모두 No |
-| 추가 자료 | `https://apps.apple.com/app/id6835116731`. 위젯 소개 페이지(`https://sjunh812.pages.dev/en/1day1diary/widgets/`)를 만들었다(2026-12-31). 사이트에 올린 뒤 이 주소를 더한다 |
+| 추가 자료 | `https://apps.apple.com/app/id6835116731`, `https://sjunh812.pages.dev/en/1day1diary/widgets/`(위젯 소개 페이지, 2026-12-31에 더해 다시 제출) |
 
 Apple 도움말은 [최소 2주 전](https://developer.apple.com/help/app-store-connect/manage-featuring-nominations/nominate-your-app-for-featuring/)에 내라고 하고, 제출 양식은 3주 전을 권한다. 이번에는 딱 2주 전에 냈다. Apple은 선정했을 때만 연락한다.
 

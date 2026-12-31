@@ -5,7 +5,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -17,9 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -458,6 +455,22 @@ class BackupConnectTest {
         gate.leave()
     }
 
+    /**
+     * 앞 계정을 모르면 묻지 않음. 눌렀는데 아무 일도 없는 것처럼 보이지 않게 알림
+     * 잠금이 안 풀리면 앱을 다시 켤 때까지 백업·복원이 멈춤
+     */
+    @Test
+    fun a_change_that_cannot_read_the_settings_says_it_failed() = runTest {
+        val controller = controller(backupStore = BackupStore(UnreadableDataStore))
+
+        assertEquals(AccountChange.KEPT, controller.changeAccount())
+
+        assertEquals(0, authorizer.connects)
+        assertEquals(BackupFailure.LOCAL_IO, controller.connectFailure.value)
+        assertTrue(gate.tryEnter())
+        gate.leave()
+    }
+
     /** 계정을 고르는 동안 깬 백업은 기다림. 앞 계정 폴더에 새 계정으로 올리지 않음 */
     @Test
     fun a_backup_waits_while_the_account_changes() = runTest {
@@ -534,20 +547,6 @@ class BackupConnectTest {
 
         assertFalse(store.current().foundBackupWaiting)
         assertEquals(1, scheduler.startedNow)
-    }
-
-    /** 설정을 못 읽어도 잠금은 풀림. 안 풀리면 앱을 다시 켤 때까지 백업·복원이 멈춤 */
-    @Test
-    fun a_change_that_cannot_read_settings_releases_the_lock() = runTest {
-        val broken = BackupStore(object : DataStore<Preferences> {
-            override val data: Flow<Preferences> = flow { throw IllegalStateException("읽을 수 없음") }
-            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = error("쓰지 않음")
-        })
-
-        assertFails { controller(backupStore = broken).changeAccount() }
-
-        assertTrue(gate.tryEnter())
-        gate.leave()
     }
 
     /** 같은 계정을 다시 골라도 공간 부족 같은 드라이브 실패는 그대로. 다시 연결로 풀리는 실패만 지움 */

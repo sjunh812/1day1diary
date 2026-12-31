@@ -140,11 +140,11 @@ internal class TestPhone(
         io = EmptyCoroutineContext
     )
 
-    fun manager(files: FileSystem = fs, applier: MergeApplier = applier()) = RollbackManager(
+    fun manager(files: FileSystem = fs, applier: MergeApplier = applier(), sync: (String) -> Unit = {}) = RollbackManager(
         db, applier, store, FreeSpace { freeBytes }, files, work, { ManifestSettings(font = "before") }, {
             if (settingsFail) throw IOException("설정을 쓰지 못함")
             appliedSettings += it
-        }, clock
+        }, sync, clock
     )
 
     fun exporter(files: FileSystem = fs) = BundleExporter(
@@ -213,6 +213,9 @@ internal class TestPhone(
     suspend fun entries() = db.backupDao().allEntries().sortedBy { it.id }
 
     suspend fun ids() = db.backupDao().allEntries().map { it.id }.toSet()
+
+    /** 사진을 다 꺼낼 때까지 둔 백업 파일 */
+    fun heldFiles() = fs.listOrNull(work / "unpacking").orEmpty()
 
     suspend fun photoStates() = db.backupDao().allMedia().associate { it.id to it.status }
 

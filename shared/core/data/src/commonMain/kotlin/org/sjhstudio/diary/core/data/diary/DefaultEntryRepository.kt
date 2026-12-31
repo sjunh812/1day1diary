@@ -231,7 +231,10 @@ private class RoomEntryMutations(private val db: DiaryDatabase, private val cloc
     // 짝 표시는 남김. 짝이 휴지통에 있으면 표시가 숨고, 되돌리면 다시 보임
     override suspend fun moveToTrash(id: String) {
         val now = nowMillis()
-        entries.setDeletedAt(id, now, now)
+        db.withWriteTransaction {
+            entries.setDeletedAt(id, now, now)
+            db.draftDao().followToTrash(id)
+        }
     }
 
     override suspend fun restore(id: String) = entries.setDeletedAt(id, null, nowMillis())

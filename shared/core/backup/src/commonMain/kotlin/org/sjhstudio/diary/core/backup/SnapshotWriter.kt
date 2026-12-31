@@ -10,6 +10,7 @@ import okio.FileSystem
 import okio.Path
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.LOCAL_PHOTOS
+import org.sjhstudio.diary.core.database.LOST_FILES
 import org.sjhstudio.diary.core.database.LocalPhotoRow
 import org.sjhstudio.diary.core.database.PENDING_FILES
 import org.sjhstudio.diary.core.database.SyncBaseEntity
@@ -47,7 +48,9 @@ data class Snapshot(
     /** 스냅샷 속 일기가 가리키는 사진. 올릴 사진과 목록 파일은 이 값만 봄 */
     val photos: List<LocalPhotoRow>,
     /** 스냅샷 속 아직 받지 못한 사진 */
-    val pendingFiles: List<LocalPhotoRow>
+    val pendingFiles: List<LocalPhotoRow>,
+    /** 스냅샷 속 파일을 잃은 사진 */
+    val lostFiles: List<LocalPhotoRow>
 )
 
 /**
@@ -101,7 +104,8 @@ class SnapshotWriter(private val db: DiaryDatabase, private val fileSystem: File
                 mediaPending = count("SELECT COUNT(*) FROM media WHERE status = '${MediaStatus.PENDING.id}'"),
                 newMoods = count("SELECT COUNT(*) FROM entry WHERE mood IS NOT NULL AND mood NOT IN ($LEGACY_MOODS)"),
                 photos = photos(LOCAL_PHOTOS),
-                pendingFiles = photos(PENDING_FILES)
+                pendingFiles = photos(PENDING_FILES),
+                lostFiles = photos(LOST_FILES)
             )
         } finally {
             connection.close()

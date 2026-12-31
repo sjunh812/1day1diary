@@ -18,13 +18,15 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import okio.FileSystem
-import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 import org.sjhstudio.diary.core.data.photo.ThumbnailEncoder
+import org.sjhstudio.diary.core.database.Arrival
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.asEntity
 import org.sjhstudio.diary.core.database.asModel
+import org.sjhstudio.diary.core.database.nextTurn
+import org.sjhstudio.diary.core.database.turnOf
 import org.sjhstudio.diary.core.database.withDurableTransaction
 import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.Media
@@ -202,23 +204,20 @@ class MigrationRunner(
         val old = store.readReport() ?: emptyReport(clock.now())
         if (old.incompleteSnapshot(notes.size, summary.unreadable)) return@withContext PartialRetry.Added(0)
         val gap = old.entriesTotal - notes.size
-        // 백업에서 온 글까지 세면 옮긴 뒤 지운 일기의 번호가 빠져도 알아채지 못함
-        val previous = arrivals.inPartial(db, notes, old, files.copiedAt())
-        if (previous.size < old.entriesMigrated) throw IOException("옮긴 일기 번호가 지난 결과보다 적음")
-        val (known, missing) = transfer.split(db, notes, previous)
+        val (known, missing) = transfer.split(db, notes, arrivals.inPartial(db, notes, old, files.copiedAt()))
         val shortage = if (missing.isEmpty()) 0 else files.spaceShortage(missing.photos())
         if (shortage > 0) {
             // 이번에 더하지 못해도 번호는 남김. 그사이 삭제한 일기를 되살리지 않음
-            quietly { moved.record(known) }
+            quietly { moved.record(known, db.turnOf(Arrival.MIGRATION)) }
             return@withContext PartialRetry.NoSpace(shortage)
         }
-        moved.record(known)
+        moved.record(known, db.turnOf(Arrival.MIGRATION))
         val counts = Counts()
         val leftOut = if (missing.isEmpty()) 0 else transfer.addVerified(db, notes.size, missing, known, counts)
         val added = missing.size - leftOut - counts.matched
         val unreadable = maxOf(summary.unreadable, gap) + leftOut
         // 지난 결과에 더하지 않고 다시 셈. 앞선 시도가 일기를 넣고 결과를 적기 전에 끊겼을 수 있음
-        val arrived = moved.read()
+        val arrived = moved.read(db.turnOf(Arrival.MIGRATION))
         val total = countMoved(db, notes.filter { it.id.toInt() in arrived })
         val report =
             old.copy(
@@ -334,12 +333,8 @@ class MigrationRunner(
         /** 앞서 뜬 사본이 있으면 사진까지 셈함. 원본만 셈하면 비운 뒤에 또 모자란다고 알림 */
         private suspend fun knownPhotoShortage(): Long {
             val (notes, _) = files.readSnapshot() ?: return 0
-            return files.spaceShortage(transfer.split(db, notes, arrivedNumbers(notes)).missing.photos())
+            return files.spaceShortage(transfer.split(db, notes, arrivals.inDeferred(db, notes, copiedAt)).missing.photos())
         }
-
-        /** 앞선 시도가 넣고 끊긴 일기의 번호. 2.8.0까지는 넣지 못한 일기의 번호도 적었을 수 있어 [MovedEntries.here]인 것만 믿음 */
-        private suspend fun arrivedNumbers(notes: List<LegacyNote>): Set<Int> =
-            if (moved.reliable) moved.read() else moved.read() intersect arrivals.here(db, notes, copiedAt)
 
         private fun noSpace(shortage: Long) = MigrationResult.Failed(MigrationStep.SNAPSHOTTING, MigrationFailureKind.NO_SPACE, shortage)
 
@@ -352,16 +347,16 @@ class MigrationRunner(
         }
 
         private suspend fun addMissing(notes: List<LegacyNote>, unreadable: Int): MigrationResult {
-            val numbers = arrivedNumbers(notes)
+            val numbers = arrivals.inDeferred(db, notes, copiedAt)
             val arrived = notes.filter { it.id.toInt() in numbers }
             val (known, missing) = transfer.split(db, notes, numbers)
             val shortage = files.spaceShortage(missing.photos())
             if (shortage > 0) {
-                quietly { moved.record(known) }
+                quietly { moved.record(known, db.turnOf(Arrival.MIGRATION)) }
                 return noSpace(shortage)
             }
             return migrationAttempt {
-                moved.record(known)
+                moved.record(known, db.turnOf(Arrival.MIGRATION))
                 val counts = countMoved(db, arrived)
                 val leftOut = if (missing.isEmpty()) 0 else transfer.addVerified(db, notes.size, missing, known, counts)
                 // 이미 들어 있는 일기가 있으면 남은 일기가 모두 빠져도 일부만 옮긴 이전
@@ -544,7 +539,7 @@ class MigrationRunner(
                 enter(MigrationStep.VERIFYING)
                 leftOut = Verification(db, counts).verify(notes.size)
                 if (leftOut == notes.size) throw MismatchException()
-                moved.stage(db.entryDao().legacyRows().mapNotNullTo(HashSet()) { it.legacyId })
+                moved.stage(db.entryDao().legacyRows().mapNotNullTo(HashSet()) { it.legacyId }, turn = null)
             } finally {
                 db.close()
             }
@@ -572,13 +567,14 @@ class MigrationRunner(
             val report =
                 try {
                     moved.forgetUnsure()
-                    val numbers = arrivals.here(db, notes, files.copiedAt())
+                    val numbers = arrivals.same(db, notes, files.copiedAt())
                     // 적지 못해도 앱은 쓰게 함. 번호는 다음에 일기 DB에서 되찾음
-                    if (numbers.isNotEmpty()) quietly { moved.record(moved.read() + numbers) }
+                    val turn = db.turnOf(Arrival.MIGRATION)
+                    if (numbers.isNotEmpty()) quietly { moved.record(moved.read(turn) + numbers, turn) }
                     // 앱이 이미 열렸던 길이라 다른 일기는 사용자가 고친 글일 수 있음
                     val leftOut = Verification(db, keep = true).verify(notes.size)
                     // DB 교체 뒤에 기록한 번호는 이후에 모두 삭제했어도 옮긴 일기
-                    val committed = moved.read()
+                    val committed = moved.read(turn)
                     val arrived = notes.filter { it.id.toInt() in numbers || it.id.toInt() in committed }
                     if (leftOut == notes.size && arrived.isEmpty()) throw MismatchException()
                     countMoved(db, arrived).report(arrived.size, summary.unreadable + notes.size - arrived.size)
@@ -672,7 +668,7 @@ class MigrationRunner(
                 val entries = added.values.mapNotNull { id -> id?.let { staging.entryDao().get(it) } }
                 val media = entries.associate { it.id to staging.mediaDao().forEntry(it.id) }
                 // 다른 기기에서 합친 일기의 옛 번호는 제외
-                moved.stage(known + entries.mapNotNull { it.legacyId })
+                moved.stage(known + entries.mapNotNull { it.legacyId }, turn = Arrival.MIGRATION.after(db.turnOf(Arrival.MIGRATION)))
                 arriving {
                     // 전원이 갑자기 끊겨 방금 넣은 일기가 되돌아가면, 번호만 남아 다시 옮기지 않음
                     db.withDurableTransaction {
@@ -692,6 +688,7 @@ class MigrationRunner(
                         incoming.mapNotNull { it.legacyId }.chunked(SQL_ARGS).forEach { db.entryDao().clearLegacyIds(it) }
                         db.entryDao().insertAll(incoming)
                         db.mediaDao().insertAll(incoming.flatMap { media.getValue(it.id) })
+                        db.nextTurn(Arrival.MIGRATION)
                     }
                     moved.settle()
                 }
@@ -711,11 +708,10 @@ class MigrationRunner(
          * 합쳐 온 같은 일기도 이 기기의 원본 번호로 옮긴 번호에 더함
          */
         suspend fun split(db: DiaryDatabase, notes: List<LegacyNote>, known: Set<Int>): SplitNotes {
-            val rows = db.entryDao().legacyRows()
-            val written = rows.filter { it.legacyCreateDate != null }.mapTo(HashSet()) { it.legacyCreateDate to it.plainText }
+            val written = db.entryDao().legacyRows().written()
             val (matched, remaining) = notes.filterNot { it.id.toInt() in known }.partition { note ->
                 // 같은 글이어도 이 기기에만 있는 사진은 사본에서 검증한 뒤 합침
-                (note.createDate to note.contents.orEmpty()) in written && PhotoPaths.fragments(note.picture).isEmpty()
+                note.isIn(written) && PhotoPaths.fragments(note.picture).isEmpty()
             }
             return SplitNotes(known + matched.map { it.id.toInt() }, remaining)
         }

@@ -3,10 +3,12 @@ package org.sjhstudio.diary.core.data.diary
 import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.sjhstudio.diary.core.data.photo.PhotoStore
 import org.sjhstudio.diary.core.data.photo.PhotoStoreException
 import org.sjhstudio.diary.core.data.photo.StoredPhoto
@@ -129,9 +131,9 @@ class DefaultDraftRepository(
         }
     }
 
-    /** 한도로 세는 사진 수. 수정이면 임시 저장본에 없는 찾을 수 없는 옛 사진까지 */
+    /** 한도로 세는 사진 수. 원래 일기에 저장할 글이면 임시 저장본에 없는 찾을 수 없는 옛 사진까지 */
     private suspend fun photoCount(key: DraftKey): Int {
-        val fixed = (key as? DraftKey.Edit)?.let { edit -> media.forEntry(edit.entryId).count { it.status != MediaStatus.NORMAL.id } } ?: 0
+        val fixed = edits.savedOver(key)?.let { old -> media.forEntry(old.id).count { it.status != MediaStatus.NORMAL.id } } ?: 0
         return drafts.media(key.value).size + fixed
     }
 
@@ -148,14 +150,23 @@ class DefaultDraftRepository(
 
 private fun Clock.nowMillis(): Long = now().toEpochMilliseconds()
 
-/** 임시 저장본마다 일을 한 줄로 세움 */
+/** 임시 저장본마다 일을 한 줄로 세움. 기다리는 일이 없는 줄은 없앰 */
 private class KeyedLock {
-    private val locks = mutableMapOf<String, Mutex>()
+    private class Line {
+        val turn = Mutex()
+        var users = 0
+    }
+
+    private val lines = mutableMapOf<String, Line>()
     private val guard = Mutex()
 
     suspend fun <T> inOrder(key: DraftKey, block: suspend () -> T): T {
-        val lock = guard.withLock { locks.getOrPut(key.value) { Mutex() } }
-        return lock.withLock { block() }
+        val line = guard.withLock { lines.getOrPut(key.value) { Line() }.also { it.users++ } }
+        try {
+            return line.turn.withLock { block() }
+        } finally {
+            withContext(NonCancellable) { guard.withLock { if (--line.users == 0) lines.remove(key.value) } }
+        }
     }
 }
 
@@ -171,7 +182,10 @@ private class RoomDraftReader(private val db: DiaryDatabase, private val clock: 
     override suspend fun recentPlaces(): List<String> = db.entryDao().recentPlaces(RECENT_PLACES)
 
     override suspend fun latestNew(): Draft? =
-        drafts.newDrafts().firstNotNullOfOrNull { row -> row.asModel(drafts.media(row.key)).takeIf { it.canSave() } }
+        drafts.newDrafts().firstNotNullOfOrNull { row -> row.asModel(drafts.media(row.key)).takeIf { it.canSave() && !it.isUntouched() } }
+
+    /** 휴지통 일기와 같은 저장본은 이어 쓸 것이 없음 */
+    private suspend fun Draft.isUntouched(): Boolean = (key as? DraftKey.Edit)?.let { edits.matchesEntry(it) } ?: false
 
     override suspend fun openEdit(entryId: String): OpenedEdit? =
         drafts.openEdit(entryId, clock.nowMillis(), entries, media)?.let { opened ->
@@ -181,7 +195,7 @@ private class RoomDraftReader(private val db: DiaryDatabase, private val clock: 
         }
 }
 
-private class DraftEntries(private val db: DiaryDatabase, private val clock: Clock) {
+internal class DraftEntries(private val db: DiaryDatabase, private val clock: Clock) {
     private val drafts get() = db.draftDao()
     private val entries get() = db.entryDao()
     private val media get() = db.mediaDao()
@@ -192,6 +206,12 @@ private class DraftEntries(private val db: DiaryDatabase, private val clock: Clo
             val photosChanged = photosChanged(key, media.forEntry(old.id))
             !photosChanged && draft.toEntry(old.id, old, clock.nowMillis(), photosChanged = false) == old
         } ?: false
+    }
+
+    /** 저장하면 고쳐질 원래 일기. 복원이 바꿨거나 휴지통에 있으면 새 일기로 남겨 null */
+    suspend fun savedOver(key: DraftKey): EntryEntity? {
+        val old = (key as? DraftKey.Edit)?.let { entries.get(it.entryId) } ?: return null
+        return old.takeIf { it.deletedAt == null && drafts.get(key.value)?.entryChanged == false }
     }
 
     private suspend fun photosChanged(key: DraftKey, oldMedia: List<MediaEntity>): Boolean =
@@ -212,12 +232,13 @@ private class DraftEntries(private val db: DiaryDatabase, private val clock: Clo
         val entry = draft.toEntry(id, old, now, photosChanged)
         when {
             // 고친 것이 없으면 복원이나 사진 받기가 그사이 바꾼 일기를 그대로 둠
-            entry == old && !photosChanged -> {
+            entry == old && !photosChanged && old.deletedAt == null -> {
                 drafts.delete(key.value)
                 id
             }
 
-            old != null && draft.entryChanged -> keepBoth(key, draft, rows, old, now)
+            // 휴지통 일기를 고치면 쓴 글이 휴지통에 묻힘
+            old != null && savedOver(key) == null -> keepBoth(key, draft, rows, old, now)
 
             else -> {
                 drafts.commit(key.value, entry, mediaRows(id, rows, oldMedia, now), entries, media)

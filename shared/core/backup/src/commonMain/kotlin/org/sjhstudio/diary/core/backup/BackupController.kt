@@ -350,8 +350,15 @@ class BackupController(
         }
 
         suspend fun changeAccount(): AccountChange {
-            if (!gate.tryEnter()) return AccountChange.BUSY
-            val before = leavingUnlessReady { store.readOrThrow().takeUnless { busyWithAccount() } }
+            val before = try {
+                if (gate.tryEnter()) leavingUnlessReady { store.readOrThrow().takeUnless { busyWithAccount() } } else null
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                // 앞 계정을 모르면 바뀌었는지 견줄 수 없음
+                _connectFailure.value = BackupFailure.LOCAL_IO
+                return AccountChange.KEPT
+            }
             val picked = before?.let { (authorizeHolding(null, ConnectFrom.SETTINGS) as? ConnectResult.Connected)?.account?.key }
             return when {
                 before == null -> AccountChange.BUSY

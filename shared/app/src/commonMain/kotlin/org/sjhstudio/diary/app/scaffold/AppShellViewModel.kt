@@ -316,7 +316,7 @@ val appShellModule =
         single { BadgeHintEvents(get()) }
         viewModel {
             AppRootViewModel(
-                get(), get(), get(), get(), get(), get(), get(), get(), get(),
+                get(), get(), get(), get(), get(), get(), get(), get(),
                 PlusLookReset(
                     get(),
                     get()

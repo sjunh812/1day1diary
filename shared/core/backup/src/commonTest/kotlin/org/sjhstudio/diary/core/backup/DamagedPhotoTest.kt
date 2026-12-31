@@ -98,6 +98,42 @@ class DamagedPhotoTest {
         assertEquals(emptyList(), b.db.backupDao().pendingFiles())
     }
 
+    /** 확인값을 주지 않는 드라이브에는 견줄 원본이 없어도 있다고 적어, 받은 기기가 내용으로 확인하게 함 */
+    @Test
+    fun a_photo_one_phone_lost_comes_from_a_drive_without_checksums() = runTest {
+        drive.omitSha256 = true
+        a.write("one")
+        val hash = a.photo("one", 0, "잃을 사진")
+        assertIs<BackupOutcome.Done>(a.runner().run())
+        val row = a.db.mediaDao().forEntry("one").single()
+        a.db.mediaDao().update(row.copy(status = MediaStatus.MISSING.id))
+        fs.delete(a.media / "$hash.jpg")
+        a.clock.advance(1.days)
+        assertIs<BackupOutcome.Done>(a.runner().run())
+        // 내용을 확인하지 못해 올린 사진으로 세지는 않음
+        assertEquals(emptyList(), a.db.backupDao().confirmed(requireNotNull(a.store.current().accountKey)))
+
+        val result = b.controller(backgroundScope).restoreLatest()
+
+        assertEquals(1, result.photosRestored)
+        assertEquals("잃을 사진", text(hash))
+    }
+
+    /** 백업한 기기도 잃은 사진을 그 기기에 남아 있다고 안내하지 않음 */
+    @Test
+    fun a_photo_lost_everywhere_is_not_said_to_be_on_the_other_phone() = runTest {
+        a.write("one")
+        a.db.mediaDao().insertAll(listOf(TestPhone.photoRow("one", 0, "잃은 사진").copy(status = MediaStatus.MISSING.id)))
+        assertIs<BackupOutcome.Done>(a.runner().run())
+
+        val controller = b.controller(backgroundScope)
+        val backup = controller.backups().entriesOrNull!!.single()
+        val ready = assertIs<RestorePreparation.Ready>(controller.prepare(backup.snapshotName))
+
+        assertEquals(0, backup.photosNotInBackup)
+        assertEquals(0, ready.preview.photosNotInBackup)
+    }
+
     @Test
     fun a_damaged_photo_is_not_replaced_by_a_wrong_drive_copy() = runTest {
         val (first, _) = restoredOnB(backgroundScope)

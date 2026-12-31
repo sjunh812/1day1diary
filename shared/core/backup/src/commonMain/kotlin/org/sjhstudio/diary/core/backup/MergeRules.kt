@@ -55,6 +55,13 @@ object MergeRules {
             samePhotos(a.media, b.media)
     }
 
+    /**
+     * [copy]가 [of]와 둘 다 남기며 만든 사본인지. 사본은 ID만 새로 받고 만든 때를 그대로 이음
+     * 시각과 글이 같은 다른 일기를 사본으로 보면 다른 일기의 사진이 채워짐
+     */
+    fun isKeptCopy(copy: MergeEntry, of: MergeEntry): Boolean = copy.entry.id != of.entry.id && copy.entry.legacyId == null &&
+        copy.entry.createdAt == of.entry.createdAt && copy.entry.legacyCreateDate == of.entry.legacyCreateDate && sameContent(of, copy)
+
     /** 사진을 받는 중이어도 같은 사진이라 상태는 견주지 않음 */
     private fun samePhotos(a: List<MediaEntity>, b: List<MediaEntity>): Boolean = a.size == b.size &&
         a.sortedBy { it.sortOrder }.zip(b.sortedBy { it.sortOrder }).all { (x, y) -> x.sortOrder == y.sortOrder && x.isSamePhoto(y) }

@@ -3,7 +3,6 @@ package org.sjhstudio.diary.core.backup
 import androidx.room3.withWriteTransaction
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +25,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import okio.FileSystem
-import okio.IOException
 import okio.Path
 import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.database.DiaryDatabase
@@ -164,17 +162,17 @@ class RestoreController(
     store: BackupStore,
     private val network: NetworkState,
     fileSystem: FileSystem,
-    private val workDir: Path,
+    workDir: Path,
     private val applySettings: suspend (ManifestSettings) -> Unit,
     scope: CoroutineScope,
     gate: BackupGate = BackupGate(),
     private val scheduler: BackupScheduler = NoBackupScheduler,
     freeSpace: FreeSpace = FreeSpace { Long.MAX_VALUE },
-    private val clock: Clock = Clock.System,
+    clock: Clock = Clock.System,
     private val lockOnHere: suspend () -> Boolean = { false },
     errors: ErrorReporter = ErrorReporter.None,
     failures: BackupFailureLog = BackupFailureLog(store, clock),
-    /** 일기와 설정을 들이는 동안 감쌈. 배지가 이 사이 세기로 오늘 받은 것처럼 적히지 않게 함 */
+    /** 일기와 설정을 들이는 동안 감쌈. 지난 일기로 채운 배지와 기념일을 오늘 것으로 알리지 않게 함 */
     private val arriving: suspend (suspend () -> Unit) -> Unit = { it() },
     events: BackupEvents = object : BackupEvents {}
 ) : RestorePreparationController(
@@ -188,6 +186,7 @@ class RestoreController(
     fileSystem,
     workDir,
     freeSpace,
+    clock,
     scope,
     gate,
     events
@@ -293,7 +292,7 @@ class RestoreController(
         fun run(shown: RestorePreparation.Ready, mode: RestoreMode, work: suspend (PreparedBackup) -> RestoreResult) {
             if (restoring) return
             val attempt = RestoreAttempt(shown, mode, work).also { last = it }
-            val ready = held?.takeIf { it.shown == shown }
+            val ready = opened.backup?.takeIf { it.shown == shown }
             if (ready == null) {
                 // 그사이 다른 백업을 준비함. 화면에 보인 것과 다른 백업을 들이지 않음
                 failed(attempt, RestoreFailure.GONE)
@@ -331,7 +330,7 @@ class RestoreController(
 
         suspend fun importLegacy(plan: LegacyPlan): RestoreResult {
             val result = legacy.value.apply(plan, arriving)
-            release()
+            opened.release()
             // 받아 둔 파일 지우기는 곁일. 실패라고 하면 이미 들어온 일기를 두고 복원 실패로 말함
             quietly { copies.clearPicked() }
             return result
@@ -368,7 +367,7 @@ class RestoreController(
         private suspend fun arrive(ready: PreparedRestore): Arrived {
             // 아래 일은 사진이 많으면 오래 걸림. 그사이 앱이 꺼져도 남은 사진을 이어서 꺼내게 파일부터 옮김
             // 옮기지 못하면 있던 자리에서 꺼냄
-            val bundle = ready.bundle?.let { picked -> orElseOnFailure(picked) { photos.holdBundle(picked) } }
+            val bundle = ready.bundle?.let { picked -> orElseOnFailure(picked) { bundles.hold(picked) } }
             val inBackup = ready.manifest.media.filter { it.inBackup }.mapTo(HashSet()) { it.sha256 }
             quietly { applier.value.revive(inBackup) }
             quietly { applySettings(ready.manifest.settings) }
@@ -394,7 +393,7 @@ class RestoreController(
             }
             // 받아 둔 사본 지우기도 곁일. 실패라고 하면 다시 시도로 같은 백업을 또 합침
             quietly { fileSystem.delete(ready.snapshot, mustExist = false) }
-            release()
+            opened.release()
             return photos.fetchPhotos(counts, ready, arrived.repairs)
         }
     }
@@ -423,14 +422,14 @@ class RestoreController(
                             _state.value = RestoreState.FetchingPhotos(entries, done, all)
                         }
                         if (zip != null) {
-                            fetcher.value.fetchFrom(zip, tally, repairable, progress)
+                            fetcher.value.fetchFrom(zip, tally, repairable, certain = isOnlySource(zip), onProgress = progress)
                         } else {
                             fetcher.value.fetch(lookOnDrive(repairs), tally, repairs, progress)
                         }
                     }
                     // 다 꺼냈을 때만 지움
                     // 멈췄으면 파일을 두어 앱을 다시 열 때 이음
-                    if (zip != null) dropBundle(zip)
+                    if (zip != null) bundles.drop(zip)
                 }
             quietly { rememberStop(stop, tally.notThere) }
             val pending = orElseOnFailure(null) { dao.pendingFiles() } ?: tally.remaining(before)
@@ -512,55 +511,43 @@ class RestoreController(
             if (stop == PhotoStop.NETWORK) retryWhenConnected(wifiOnly = !store.current().photosOnCellular)
         }
 
-        /**
-         * 고른 파일을 사진을 다 꺼낼 때까지 둘 자리로 옮김
-         * 새로 고른 파일과 자리를 나누고, 앱이 꺼져도 남은 사진을 이어서 꺼낼 수 있게 함
-         * 돌려주는 것은 옮긴 자리
-         */
-        suspend fun holdBundle(zip: Path): Path {
-            val held = heldBundle
-            held.parent?.let(fileSystem::createDirectories)
-            // 기한부터 적음. 옮긴 뒤 앱이 꺼지면 기한 없는 파일로 보고 지움
-            val previous = store.readOrThrow().unpackUntil
-            store.update { it.copy(unpackUntil = clock.now() + KEEP_BUNDLE) }
-            try {
-                fileSystem.atomicMove(zip, held)
-            } catch (error: IOException) {
-                // 먼저 보관한 파일의 기한이 늘지 않게 되돌림
-                store.update { it.copy(unpackUntil = previous) }
-                throw error
-            }
-            return held
-        }
-
-        private suspend fun dropBundle(zip: Path = heldBundle) {
-            fileSystem.delete(zip, mustExist = false)
-            // 옮기지 못한 파일에서 꺼냈으면 먼저 보관한 파일의 기한은 그대로 둠
-            if (zip == heldBundle) store.update { it.copy(unpackUntil = null) }
-        }
+        /** 다른 보관 파일에도 있을 수 있는 사진은 이 파일에서 깨졌어도 찾을 수 없는 사진으로 정하지 않음 */
+        private suspend fun isOnlySource(zip: Path): Boolean = orElseOnFailure(false) { bundles.all().all { it.path == zip } }
 
         /**
-         * 앱이 꺼지거나 공간이 차서 다 꺼내지 못한 파일에서 이음
-         * 일기 사본이라 오래 두지 않음
-         * 지난 뒤에는 그 파일을 다시 고르면 남은 사진이 돌아옴
+         * 앱이 꺼지거나 공간이 차서 다 꺼내지 못한 파일들에서 이음
+         * 한 파일에서 멈춰도 나머지에서 마저 꺼냄
          */
         suspend fun unpackLeftovers() {
-            if (!holdsBundle) return
-            val until = store.readOrThrow().unpackUntil
-            val total = db.value.backupDao().pendingFiles().size
-            if (total == 0 || until == null || clock.now() >= until) {
-                dropBundle()
-                store.update { it.copy(photoStop = null) }
-                return
+            val held = bundles.all()
+            if (held.isEmpty()) return
+            val (stops, unreachable) = held.mapNotNull { unpackHeld(it) }.unzip()
+            // 멈춘 까닭이 하나라도 있으면 알림. 어느 파일에도 없는 사진만 받을 수 없는 사진
+            rememberStop(stops.firstNotNullOfOrNull { it }, unreachable.minOrNull() ?: 0)
+        }
+
+        /** 멈춘 까닭과 이 파일에 없는 장수. 더 볼 일이 없는 파일은 지우고 null */
+        private suspend fun unpackHeld(bundle: HeldBundles.Bundle): Pair<PhotoStop?, Int>? {
+            val waiting = db.value.backupDao().pendingFiles().mapTo(HashSet()) { it.sha256 }
+            if (waiting.isEmpty() || bundles.expired(bundle) || !mayHave(waiting, bundle)) {
+                bundles.drop(bundle.path)
+                return null
             }
             val tally = PhotoTally()
+            val certain = bundle.merged && isOnlySource(bundle.path)
             val stop =
                 receiving(PhotoStop.INTERRUPTED) {
-                    watchingPhotos(total, tally) { watch -> fetcher.value.fetchFrom(heldBundle, tally, onProgress = watch) }
-                    dropBundle()
+                    watchingPhotos(waiting.size, tally) { watch ->
+                        fetcher.value.fetchFrom(bundle.path, tally, certain = certain, onProgress = watch)
+                    }
                 }
-            rememberStop(stop, tally.notThere)
+            if (stop == null) bundles.drop(bundle.path)
+            return stop to tally.notThere
         }
+
+        /** 읽지 못한 파일은 다음에 다시 봄 */
+        private fun mayHave(waiting: Set<String>, bundle: HeldBundles.Bundle): Boolean =
+            bundle.merged || orElseOnFailure(true) { fetcher.value.photosIn(bundle.path).any { it in waiting } }
 
         /** 앱을 나가도 사진을 계속 받게 시스템에 알리고 진행을 내보냄 */
         suspend fun <T> watchingPhotos(
@@ -588,13 +575,6 @@ class RestoreController(
             val unavailable = tally.broken + tally.notThere + tally.unrepaired(repairs)
             return PhotoRun(tally.fetched, (left - tally.notThere).coerceAtLeast(0), unavailable)
         }
-
-        /** 앱을 다시 열 때 이어서 꺼낼 파일이 있는지 */
-        val holdsBundle: Boolean
-            get() = fileSystem.exists(heldBundle)
-
-        private val heldBundle: Path
-            get() = workDir / UNPACKING / BUNDLE
     }
 
     /** 예약하지 못해도 멈춘 까닭은 이미 적어 앱을 다시 열면 이어 받음 */
@@ -623,7 +603,7 @@ class RestoreController(
 
                 prefs.accountKey == null -> {
                     // 이어 받을 곳이 없음. 멈춘 까닭을 지워 파일을 다시 선택하라고 알림
-                    if (!photos.holdsBundle) store.update { it.copy(photoStop = null) }
+                    if (bundles.isEmpty && !fileSystem.exists(copies.picked)) store.update { it.copy(photoStop = null) }
                     false
                 }
 
@@ -662,9 +642,10 @@ class RestoreController(
          */
         suspend fun resuming(cellularOnce: Boolean): Boolean = withContext(Dispatchers.IO) {
             quietly { if (rollbackManager.value.expire()) events.rollbackExpired() }
-            quietly { clearAbandonedCopies() }
             if (!gate.tryEnter()) return@withContext true
             try {
+                quietly { fetcher.value.finishArrived() }
+                quietly { clearAbandonedCopies() }
                 quietly { photos.unpackLeftovers() }
                 orElseOnFailure(false) { fromDrive(cellularOnce) }
             } finally {
@@ -695,8 +676,5 @@ class RestoreController(
 
     private companion object {
         const val SOURCE_DRIVE = "drive"
-        const val UNPACKING = "unpacking"
-        const val BUNDLE = "bundle.zip"
-        val KEEP_BUNDLE = 7.days
     }
 }

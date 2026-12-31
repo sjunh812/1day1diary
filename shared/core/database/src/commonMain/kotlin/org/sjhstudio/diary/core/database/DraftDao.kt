@@ -29,14 +29,15 @@ data class EditDraftRows(val draft: DraftEntity, val media: List<DraftMediaEntit
 interface DraftDao :
     DraftRows,
     DraftMediaRows,
-    DraftDeletion {
+    DraftDeletion,
+    DraftRestoreRows {
     /**
      * 덮어쓰기(REPLACE)는 줄을 지워 사진 줄까지 함께 지워지므로 넣어 보고 있으면 고침
      * 복원이 남긴 표시는 화면이 모르는 값이라 자동 저장이 지우지 않게 그대로 이음
      */
     @Transaction
     suspend fun upsert(draft: DraftEntity) {
-        if (insertIfAbsent(draft) == -1L) update(draft.copy(entryChanged = get(draft.key)?.entryChanged ?: draft.entryChanged))
+        if (insertIfAbsent(draft) == -1L) update(draft.copy(entryChange = get(draft.key)?.entryChange ?: draft.entryChange))
     }
 
     /**
@@ -210,10 +211,14 @@ interface DraftRows {
     @Query("SELECT * FROM draft WHERE `key` = :key")
     suspend fun get(key: String): DraftEntity?
 
-    /** 새 일기로 이어 쓸 저장본. 최근에 고친 것부터. 복원 뒤 원래 일기가 사라진 수정본도 들어감 */
+    /**
+     * 새 일기로 이어 쓸 저장본. 최근에 고친 것부터
+     * 사용자가 버리지 않았는데 일기가 보이지 않으면 복원이 없애거나 휴지통에 넣은 것. 고치던 글을 잃지 않게 함께 넣음
+     */
     @Query(
-        "SELECT * FROM draft WHERE `key` LIKE 'new%' OR " +
-            "(entry_changed = 1 AND NOT EXISTS (SELECT 1 FROM entry WHERE id = draft.`key`)) ORDER BY updated_at DESC"
+        "SELECT * FROM draft WHERE `key` LIKE 'new%' " +
+            "OR (entry_changed = 1 AND NOT EXISTS (SELECT 1 FROM entry WHERE id = draft.`key` AND deleted_at IS NULL)) " +
+            "ORDER BY updated_at DESC"
     )
     suspend fun newDrafts(): List<DraftEntity>
 
@@ -226,14 +231,6 @@ interface DraftRows {
     /** 사진만 바꿔도 마지막에 고친 글로 이어 쓰게 함 */
     @Query("UPDATE draft SET updated_at = :now WHERE `key` = :key")
     suspend fun edited(key: String, now: Long)
-
-    /** 복원이 이 일기를 바꿨다고 적음 */
-    @Query("UPDATE draft SET entry_changed = 1 WHERE `key` = :entryId")
-    suspend fun markEntryChanged(entryId: String)
-
-    /** 복원이 일기를 통째로 바꾸면 고치던 저장본은 모두 옛 일기를 보고 있음 */
-    @Query("UPDATE draft SET entry_changed = 1 WHERE `key` NOT LIKE 'new%'")
-    suspend fun markAllEntriesChanged()
 }
 
 interface DraftMediaRows {
@@ -272,17 +269,42 @@ interface DraftDeletion {
     @Query("DELETE FROM draft WHERE `key` = :key")
     suspend fun delete(key: String)
 
-    /**
-     * 휴지통에서 완전히 지울 일기의 임시 저장본
-     * 사진 줄은 함께 지워지고, 파일은 사진 정리가 지움
-     * 복원이 일기를 없앤 저장본은 새 일기로 살릴 글이라 여기서 지우지 않음
-     */
-    @Query("DELETE FROM draft WHERE `key` IN (SELECT id FROM entry WHERE deleted_at IS NOT NULL AND id IN (:ids))")
-    suspend fun deleteTrashed(ids: List<String>)
-
-    @Query("DELETE FROM draft WHERE `key` IN (SELECT id FROM entry WHERE deleted_at IS NOT NULL)")
-    suspend fun deleteAllTrashed()
-
-    @Query("DELETE FROM draft WHERE `key` IN (SELECT id FROM entry WHERE deleted_at IS NOT NULL AND deleted_at < :before)")
-    suspend fun purgeBefore(before: Long)
+    @Query("DELETE FROM draft WHERE `key` IN (:keys)")
+    suspend fun deleteAll(keys: List<String>)
 }
+
+/** 복원이나 휴지통이 일기를 바꾼 저장본. 열쇠는 그대로 두어 열려 있던 쓰기 화면도 같은 저장본에 이어 씀 */
+interface DraftRestoreRows {
+    /** 이 일기가 바뀌었다고 적음 */
+    @Query("UPDATE draft SET entry_changed = 1 WHERE `key` = :entryId")
+    suspend fun markEntryChanged(entryId: String)
+
+    /** 사용자가 직접 휴지통에 넣음. 고치던 글도 일기를 따라감 */
+    @Query("UPDATE draft SET entry_changed = 2 WHERE `key` = :entryId AND entry_changed = 1")
+    suspend fun followToTrash(entryId: String)
+
+    /** 바꾸기가 일기를 통째로 바꿈. 고치던 저장본은 모두 옛 일기를 보고 있음 */
+    @Query("UPDATE draft SET entry_changed = 1 WHERE `key` NOT LIKE 'new%'")
+    suspend fun markAllEntriesChanged()
+
+    /** 사용자가 휴지통에 넣은 일기를 따라가는 저장본 */
+    @Query("SELECT `key` FROM draft WHERE entry_changed != 1 AND `key` IN (SELECT id FROM entry WHERE deleted_at IS NOT NULL)")
+    suspend fun followingTrash(): List<String>
+
+    /** 복원하기 전의 [following]([followingTrash])은 일기가 여전히 휴지통에 있으면 계속 따라감 */
+    @Transaction
+    suspend fun keepFollowing(following: List<String>) = following.chunked(SQL_ARGS).forEach { followAgain(it) }
+
+    @Query(
+        "UPDATE draft SET entry_changed = 2 WHERE entry_changed = 1 AND " +
+            "`key` IN (SELECT id FROM entry WHERE deleted_at IS NOT NULL AND id IN (:keys))"
+    )
+    suspend fun followAgain(keys: List<String>)
+
+    /** [before] 전에 휴지통에 들어간 일기의 저장본 */
+    @Query("SELECT * FROM draft WHERE `key` IN (SELECT id FROM entry WHERE deleted_at < :before)")
+    suspend fun ofTrash(before: Long): List<DraftEntity>
+}
+
+/** SQLite 질의 하나에 넣는 값의 수 */
+private const val SQL_ARGS = 500

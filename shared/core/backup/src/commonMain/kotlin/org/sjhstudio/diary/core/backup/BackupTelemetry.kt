@@ -28,7 +28,7 @@ class BackupTelemetry(private val telemetry: Telemetry) : BackupEvents {
             when (outcome) {
                 is BackupOutcome.Done ->
                     mapOf(
-                        "result" to if (outcome.photosLeft > 0) "partial_photos" else "ok",
+                        "result" to if (outcome.photosLeft + outcome.photosUnusable > 0) "partial_photos" else "ok",
                         "photos_uploaded" to AnalyticsEvents.countBucket(outcome.photosUploaded)
                     )
 
@@ -49,7 +49,7 @@ class BackupTelemetry(private val telemetry: Telemetry) : BackupEvents {
             "restore_source" to source.id,
             "mode" to mode.id,
             "result" to "ok",
-            "entries" to AnalyticsEvents.countBucket(result.entriesAdded + result.entriesUpdated + result.entriesKeptBoth),
+            "entries" to AnalyticsEvents.countBucket(result.arrived),
             "kept_both" to AnalyticsEvents.countBucket(result.entriesKeptBoth),
             // 이어 받을 사진은 빠진 것이 아님
             "photos_missing" to AnalyticsEvents.countBucket(result.photosMissing + result.photosOnOriginal + result.photosUnrepaired)
@@ -72,6 +72,10 @@ class BackupTelemetry(private val telemetry: Telemetry) : BackupEvents {
     override fun rolledBack(done: Boolean) = telemetry.log(AnalyticsEvents.BACKUP_ROLLBACK, mapOf("result" to if (done) "ok" else "failed"))
 
     override fun rollbackExpired() = telemetry.log(AnalyticsEvents.BACKUP_ROLLBACK, mapOf("result" to "expired"))
+
+    /** 예전 앱 백업은 둘 다 남긴 일기가 더한 일기에 이미 들어 있음 */
+    private val RestoreResult.arrived: Int
+        get() = entriesAdded + entriesUpdated + if (fromLegacy) 0 else entriesKeptBoth
 
     /** 표의 값은 소문자 이름 */
     private val Enum<*>.id: String

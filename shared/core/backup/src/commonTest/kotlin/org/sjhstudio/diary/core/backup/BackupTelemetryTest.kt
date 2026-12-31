@@ -111,6 +111,18 @@ class BackupTelemetryTest {
         assertEquals("0", run["photos_uploaded"])
     }
 
+    /** 파일이 없어진 사진은 화면에서도 백업에서 빠졌다고 알림 */
+    @Test
+    fun a_lost_photo_makes_a_partial_backup() = runTest {
+        old.write("one")
+        val hash = old.photo("one", 0, "사진")
+        old.fs.delete(old.media / "$hash.jpg")
+
+        old.runner().run()
+
+        assertEquals("partial_photos", old.sentOnly("backup_run").single()["result"])
+    }
+
     @Test
     fun a_failed_backup_sends_the_kind() = runTest {
         old.write("one")
@@ -250,6 +262,15 @@ class BackupTelemetryTest {
         controller.resumePhotos()
 
         assertEquals(listOf(mapOf("result" to "expired")), new.sentOnly("backup_rollback"))
+    }
+
+    /** 예전 앱 백업의 아홉 편 가운데 한 편을 둘 다 남김 */
+    @Test
+    fun an_entry_kept_twice_from_the_old_app_counts_once() {
+        val done = RestoreResult(9, 0, 1, 0, 0, 0, fromLegacy = true)
+        new.events.restored(RestoreSource.LEGACY_DRIVE, RestoreMode.MERGE, done)
+
+        assertEquals("1-9", new.sentOnly("restore_run").single()["entries"])
     }
 
     /** 표를 엄격하게 보는 [TestPhone.events]가 모든 종류를 받아들임 */

@@ -29,7 +29,6 @@ import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 import okio.SYSTEM
-import okio.Sink
 import okio.buffer
 import okio.openZip
 import okio.use
@@ -119,8 +118,6 @@ class RestorePhotosTest {
 
     // 파일 복원이 끊긴 뒤
 
-    private val held get() = b.work / "unpacking" / "bundle.zip"
-
     /**
      * 사진을 꺼내다 실패하는 기기로 복원한 뒤 그 앱을 닫음
      * 닫지 않으면 남은 정리가 다음 앱의 같은 폴더 작업과 겹침
@@ -144,14 +141,14 @@ class RestorePhotosTest {
         val zip = export()
         val result = cutFileRestore(zip)
         assertEquals(2, result.photosPending)
-        assertTrue(fs.exists(held), "남은 사진이 든 파일을 지웠다")
+        assertEquals(1, b.heldFiles().size, "남은 사진이 든 파일을 지웠다")
 
         // 앱 다시 열기
         // 드라이브를 연결하지 않은 사람도 이어서 꺼냄
         b.controller(backgroundScope).resumePhotos()
 
         assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
-        assertFalse(fs.exists(held), "다 꺼낸 파일이 남았다")
+        assertEquals(emptyList(), b.heldFiles(), "다 꺼낸 파일이 남았다")
     }
 
     @Test
@@ -176,16 +173,10 @@ class RestorePhotosTest {
     private val cannotHold =
         object : ForwardingFileSystem(fs) {
             override fun atomicMove(source: Path, target: Path) {
-                if (target == held) throw IOException("저장 공간이 없다")
+                if (target.parent?.name == "unpacking") throw IOException("저장 공간이 없다")
                 super.atomicMove(source, target)
             }
-
-            override fun sink(file: Path, mustCreate: Boolean): Sink {
-                if (jamPhotos && file.name.endsWith(".part")) throw IOException("저장 공간이 없다")
-                return super.sink(file, mustCreate)
-            }
         }
-    private var jamPhotos = false
 
     @Test
     fun a_file_that_cannot_be_kept_still_gives_its_photos() = runTest {
@@ -204,14 +195,8 @@ class RestorePhotosTest {
     /** 이어 꺼낼 파일이 없는데 앱을 다시 열면 이어 받는다고 하지 않음 */
     @Test
     fun photos_with_nothing_to_resume_from_ask_for_the_file_again() = runTest {
-        val zip = export()
-        jamPhotos = true
-        val controller = b.controller(backgroundScope, files = cannotHold)
-        assertIs<RestorePreparation.Ready>(controller.pick(zip))
-        controller.merge()
-        assertEquals(2, assertIs<RestoreState.Done>(controller.finished()).result.photosPending)
-        b.dismiss(controller)
-        gateFree()
+        cutFileRestore(export())
+        b.heldFiles().forEach(fs::delete)
 
         val opened = b.controller(backgroundScope)
         opened.resumePhotos()
@@ -241,7 +226,7 @@ class RestorePhotosTest {
         b.clock.advance(8.days)
         b.controller(backgroundScope).resumePhotos()
 
-        assertFalse(fs.exists(held), "일기 사본이 남았다")
+        assertEquals(emptyList(), b.heldFiles(), "일기 사본이 남았다")
         assertEquals(setOf("one", "two"), b.ids())
         assertEquals(setOf(MediaStatus.PENDING.id), b.photoStates().values.toSet())
     }
@@ -260,7 +245,7 @@ class RestorePhotosTest {
         assertEquals(PhotoStop.NO_SPACE, result.photosStop)
         b.dismiss(controller)
         gateFree()
-        assertTrue(fs.exists(held))
+        assertEquals(1, b.heldFiles().size)
         b.freeBytes = 1_000_000_000
         b.controller(backgroundScope).resumePhotos()
         assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
@@ -287,7 +272,7 @@ class RestorePhotosTest {
 
         assertEquals(1, result.photosPending)
         assertNull(result.photosStop)
-        assertFalse(fs.exists(held))
+        assertEquals(emptyList(), b.heldFiles())
     }
 
     @Test

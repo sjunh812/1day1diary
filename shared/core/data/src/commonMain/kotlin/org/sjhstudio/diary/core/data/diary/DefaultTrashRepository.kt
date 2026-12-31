@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import okio.Path
 import org.sjhstudio.diary.core.database.DiaryDatabase
+import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.model.TRASH_KEEP_DAYS
 import org.sjhstudio.diary.core.model.TrashedEntry
 
@@ -32,6 +33,7 @@ class DefaultTrashRepository(
 ) : TrashRepository {
     private val entries get() = db.entryDao()
     private val drafts get() = db.draftDao()
+    private val edits = DraftEntries(db, clock)
 
     // 읽지 못하면 개수를 비워 둠. 설정 줄 하나라 실패를 알리지 않음
     override fun count(): Flow<Int> = flow { emitAll(entries.trashedCount()) }.catch { }
@@ -54,14 +56,14 @@ class DefaultTrashRepository(
     // 임시 저장본이 사라지면 그 사진 파일도 다음 사진 정리에서 함께 지워짐
     override suspend fun deleteForever(ids: List<String>) = ids.chunked(CHUNK).forEach { chunk ->
         db.withWriteTransaction {
-            drafts.deleteTrashed(chunk)
+            forgetEdits { it in chunk }
             entries.deleteTrashed(chunk)
             db.backupDao().clearDanglingMarks()
         }
     }
 
     override suspend fun empty() = db.withWriteTransaction {
-        drafts.deleteAllTrashed()
+        forgetEdits()
         entries.deleteAllTrashed()
         db.backupDao().clearDanglingMarks()
     }
@@ -69,10 +71,19 @@ class DefaultTrashRepository(
     override suspend fun purgeExpired(now: Instant) {
         val before = (now - KEEP).toEpochMilliseconds()
         db.withWriteTransaction {
-            drafts.purgeBefore(before)
+            forgetEdits(before)
             entries.purgeBefore(before)
             db.backupDao().clearDanglingMarks()
         }
+    }
+
+    /**
+     * 복원이 휴지통에 넣은 일기의 수정본은 새 일기로 이어 쓸 글이라 남김
+     * 일기와 같은 저장본은 지금 지움. 일기가 사라지면 고친 글인지 가릴 수 없음
+     */
+    private suspend fun forgetEdits(before: Long = Long.MAX_VALUE, which: (entryId: String) -> Boolean = { true }) {
+        val leaving = drafts.ofTrash(before).filter { which(it.key) && (!it.isLeftByRestore || edits.matchesEntry(DraftKey.Edit(it.key))) }
+        drafts.deleteAll(leaving.map { it.key })
     }
 
     private companion object {

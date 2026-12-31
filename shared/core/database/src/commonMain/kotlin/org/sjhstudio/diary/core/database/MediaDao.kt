@@ -64,17 +64,17 @@ interface LegacyMediaRows {
     @Query("SELECT * FROM media WHERE status = 'missing' AND legacy_path IS NOT NULL ORDER BY entry_id, sort_order")
     suspend fun missingWithLegacyPath(): List<MediaEntity>
 
+    /** 백업에서 와 파일을 기다리는 사진 가운데 원래 경로를 아는 줄 */
+    @Query("SELECT * FROM media WHERE status = 'pending' AND legacy_path IS NOT NULL AND sha256 IS NOT NULL")
+    suspend fun pendingWithLegacyPath(): List<MediaEntity>
+
     /** 찾을 수 없는 사진까지, 일기에 이어진 옛 사진의 원래 경로 */
-    @Query("SELECT DISTINCT legacy_path FROM media WHERE legacy_path IS NOT NULL")
-    suspend fun legacyPaths(): List<String>
+    @Query("SELECT entry_id AS entryId, legacy_path AS path FROM media WHERE legacy_path IS NOT NULL")
+    suspend fun legacyPaths(): List<LegacyPathRow>
 
     /** 일기에 보이는 옛 사진의 원래 경로 */
     @Query("SELECT DISTINCT legacy_path FROM media WHERE status = 'normal' AND legacy_path IS NOT NULL")
     suspend fun foundLegacyPaths(): List<String>
-
-    /** 일기에 보이는 옛 사진마다 그 사진이 든 일기 */
-    @Query("SELECT entry_id FROM media WHERE status = 'normal' AND legacy_path IS NOT NULL")
-    suspend fun foundLegacyPhotoEntries(): List<String>
 
     /**
      * 다시 찾은 파일만 채움. 그사이 바뀐 사진 순서는 그대로
@@ -86,6 +86,9 @@ interface LegacyMediaRows {
     )
     suspend fun found(id: String, status: String, fileName: String?, sha256: String?, width: Int?, height: Int?, byteSize: Long?): Int
 }
+
+/** 일기에 이어진 옛 사진의 원래 경로 */
+data class LegacyPathRow(val entryId: String, val path: String)
 
 /**
  * 찾을 수 없던 사진 줄에 [photo]의 파일을 채움. 그사이 지운 사진이면 false

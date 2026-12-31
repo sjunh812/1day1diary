@@ -104,6 +104,20 @@ class PhotoFetcherTest {
     private fun fetcher(drive: DriveApi) =
         PhotoFetcher(db, drive, fs, dir / "media", dir / "backup", thumbnailsBeside(fs, dir / "media"), io = EmptyCoroutineContext)
 
+    /** 받은 사진을 옮긴 직후 앱이 꺼지고 드라이브에서는 그 사진이 사라짐 */
+    @Test
+    fun a_photo_that_already_arrived_is_shown_without_the_drive_copy() = runTest {
+        val photos = waiting(2)
+        val hash = photos.keys.first()
+        fs.createDirectories(dir / "media")
+        fs.write(dir / "media" / "$hash.jpg") { write(photos.getValue(hash)) }
+        fs.write(dir / "media" / "${photos.keys.last()}.jpg") { writeUtf8("쓰다 만 파일") }
+
+        fetcher(SlowDrive(emptyMap())).finishArrived()
+
+        assertEquals(listOf(photos.keys.last()), db.backupDao().pendingFiles().map { it.sha256 })
+    }
+
     @Test
     fun cancelled_download_does_not_leave_the_progress_collector_waiting() = runTest {
         val photos = waiting(1)

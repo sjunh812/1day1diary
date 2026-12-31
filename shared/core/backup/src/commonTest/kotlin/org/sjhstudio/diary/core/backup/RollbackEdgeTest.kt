@@ -475,7 +475,7 @@ class RollbackEdgeTest {
             ManifestSettings()
         }
         val manager =
-            RollbackManager(phone.db, phone.applier(), phone.store, { Long.MAX_VALUE }, fs, phone.work, savedMeanwhile, {}, phone.clock)
+            RollbackManager(phone.db, phone.applier(), phone.store, { Long.MAX_VALUE }, fs, phone.work, savedMeanwhile, {}, {}, phone.clock)
 
         assertFails { manager.replace(backup("first"), "drive") }
 

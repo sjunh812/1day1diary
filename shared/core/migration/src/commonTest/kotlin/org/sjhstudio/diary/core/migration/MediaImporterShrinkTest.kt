@@ -122,6 +122,23 @@ class MediaImporterShrinkTest {
         }
     }
 
+    /** 줄이지 못해 원본 그대로 둔 사진과 줄여 둔 사진 모두, 기다리는 이름과 내용 그대로 돌아옴 */
+    @Test
+    fun a_waiting_photo_comes_back_under_the_name_it_waits_for() {
+        for (shrunkBefore in listOf(false, true)) {
+            TempDir().use { dir ->
+                val source = dir.write("cache/big.png", "BIG photo".encodeToByteArray())
+                val name = importer(dir, Encoder(works = shrunkBefore)).importOne("e1", 0, source.toString()).media.fileName!!
+                dir.fs.delete(dir.root / "media" / name)
+
+                importer(dir, Encoder()).bringExact(source.toString(), name)
+
+                assertEquals(listOf(name), dir.fs.list(dir.root / "media").map { it.name })
+                assertTrue(importer(dir, null).verify(name))
+            }
+        }
+    }
+
     @Test
     fun an_encoder_that_throws_still_copies_the_original() {
         TempDir().use { dir ->

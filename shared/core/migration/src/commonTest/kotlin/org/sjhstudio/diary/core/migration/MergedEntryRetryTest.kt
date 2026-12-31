@@ -8,16 +8,12 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
 import okio.IOException
-import org.sjhstudio.diary.core.database.DiaryDatabase
+import okio.Path
 import org.sjhstudio.diary.core.database.DraftEntity
 import org.sjhstudio.diary.core.database.DraftMediaEntity
 import org.sjhstudio.diary.core.database.asEntity
-import org.sjhstudio.diary.core.model.Entry
 import org.sjhstudio.diary.core.model.MigrationOutcome
 import org.sjhstudio.diary.core.model.MigrationStep
 
@@ -28,37 +24,6 @@ import org.sjhstudio.diary.core.model.MigrationStep
 class MergedEntryRetryTest {
     private val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 1, 2, 3)
     private val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 9, 9)
-
-    /** 다른 기기에서 이전된 일기가 합쳐 옴. 같은 옛 번호를 들고 있어도 이 기기의 일기와는 다른 일기 */
-    private fun MigrationEnv.mergedFromOtherPhone(legacyId: Int, createDate: String, text: String) = Entry(
-        "other-$legacyId",
-        LocalDate(2020, 5, 5),
-        LocalTime(8, 0),
-        "<p>$text</p>",
-        text,
-        null,
-        null,
-        null,
-        false,
-        clock.now(),
-        clock.now(),
-        legacyId = legacyId,
-        legacyCreateDate = createDate
-    )
-
-    /** 일기 두 편을 이전하다 실패하고 "새 일기부터 쓰기"를 고른 기기 */
-    private suspend fun MigrationEnv.deferredWithTwoOldEntries() {
-        val picture = photo("a.jpg", jpeg)
-        LegacyFixtures.create(
-            legacy.noteDb,
-            listOf(
-                LegacyFixtures.Row("2024-01-01 10:00:00", contents = "첫째", picture = picture.toString()),
-                LegacyFixtures.Row("2024-01-02 10:00:00", contents = "둘째")
-            )
-        ).close()
-        assertIs<MigrationResult.Failed>(runner(events = failAtVerifying()).run())
-        runner().defer()
-    }
 
     /** 이전 뒤 완전히 삭제한 일기는 못 옮긴 일기가 아님. 다시 읽기가 되살리면 안 됨 */
     @Test
@@ -339,55 +304,6 @@ class MergedEntryRetryTest {
                 db.close()
             }
         }
-    }
-
-    /** 2.8.0은 번호를 적고 일기를 넣은 뒤 결과를 적기 전에 꺼질 수 있었음. 그 뒤 고친 일기가 하나 있는 기기 */
-    private fun afterAnInterruptedRetry(check: suspend MigrationEnv.(DiaryDatabase) -> Unit) = runTest {
-        TempDir().use { dir ->
-            val env = MigrationEnv(dir)
-            env.deferredWithTwoOldEntries()
-            val state = env.paths.migrationDir / "state.json"
-            val deferred = dir.fs.read(state) { readUtf8() }
-            val db = env.open(env.paths.databasePath.toString())
-            try {
-                assertIs<MigrationResult.Finished>(env.runner().retryDeferred(db))
-                dir.fs.atomicMove(env.paths.migrationDir / "moved-entries.txt", env.paths.migrationDir / "moved-numbers.txt")
-                dir.fs.write(state) { writeUtf8(deferred) }
-                val moved = assertNotNull(db.entryDao().getByLegacyId(1))
-                env.clock.advance(1.minutes)
-                val now = env.clock.now().toEpochMilliseconds()
-                db.backupDao().updateEntry(moved.copy(plainText = "고친 글", bodyHtml = "<p>고친 글</p>", updatedAt = now))
-                env.clock.advance(1.minutes)
-
-                env.check(db)
-
-                assertEquals(2, db.entryDao().countAll())
-                assertEquals("고친 글", db.entryDao().getByLegacyId(1)?.plainText)
-            } finally {
-                db.close()
-            }
-        }
-    }
-
-    @Test
-    fun an_entry_edited_after_an_interrupted_deferred_retry_is_not_added_again() = afterAnInterruptedRetry { db ->
-        assertIs<MigrationResult.Finished>(runner().retryDeferred(db))
-    }
-
-    /** 첫 시도가 번호를 적지 못하고 끝나도, 언제부터 고쳤는지 다음 시도가 잊지 않음 */
-    @Test
-    fun an_edited_entry_is_not_added_again_after_the_numbers_could_not_be_written() = afterAnInterruptedRetry { db ->
-        assertIs<MigrationResult.Failed>(runner(fileSystem = fullFor("moved-entries.tmp")).retryDeferred(db))
-
-        assertIs<MigrationResult.Finished>(runner().retryDeferred(db))
-    }
-
-    /** 앞서 뜬 사본이 깨졌어도 원본에서 다시 떠 확인함 */
-    @Test
-    fun an_edited_entry_is_not_added_again_when_the_old_copy_is_broken() = afterAnInterruptedRetry { db ->
-        dir.write("files/legacy-snapshot/note.db", "깨진 사본")
-
-        assertIs<MigrationResult.Finished>(runner().retryDeferred(db))
     }
 
     @Test

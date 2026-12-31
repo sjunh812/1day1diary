@@ -31,11 +31,7 @@ class FakeStreakRepository(
         nextAnniversary = null
     }
 
-    var restoredCount = 0
-
-    override suspend fun restored() {
-        restoredCount++
-    }
+    override suspend fun restoring(write: suspend () -> Unit) = write()
 
     /** 있으면 그림 읽기가 이 값이 끝날 때까지 멈춤. 실제 저장소처럼 읽는 사이를 만듦 */
     var artGate: CompletableDeferred<Unit>? = null

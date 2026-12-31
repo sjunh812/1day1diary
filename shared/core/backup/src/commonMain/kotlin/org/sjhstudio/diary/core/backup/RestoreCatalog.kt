@@ -110,7 +110,7 @@ class RestoreCatalog(
             createdAt = Instant.fromEpochMilliseconds(createdAt),
             entryCount = manifest?.counts?.entries ?: 0,
             photoCount = media.count { it.inBackup },
-            photosNotInBackup = media.count { !it.inBackup },
+            photosNotInBackup = media.count { it.onOriginal },
             appVersion = manifest?.app?.versionName.orEmpty(),
             state = state
         )

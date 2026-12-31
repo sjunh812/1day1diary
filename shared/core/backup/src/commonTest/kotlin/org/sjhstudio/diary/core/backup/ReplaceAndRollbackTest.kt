@@ -59,7 +59,7 @@ class ReplaceAndRollbackTest {
 
     private fun manager(arriving: suspend (suspend () -> Unit) -> Unit = { it() }) = RollbackManager(
         db, MergeApplier(db, fs, dir / "media", clock), store, FreeSpace { free }, fs, dir / "backup",
-        { ManifestSettings(font = "before") }, { applied += it }, clock, arriving
+        { ManifestSettings(font = "before") }, { applied += it }, {}, clock, arriving
     )
 
     private val nowMillis get() = now.toEpochMilliseconds()

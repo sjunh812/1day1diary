@@ -19,7 +19,7 @@ import org.sjhstudio.diary.core.model.ShownMilestones
 data class StreakPrefs(
     val shown: ShownMilestones = ShownMilestones(),
     val notificationAsked: Boolean = false,
-    /** 처음 셀 때 이미 지난 기념일을 본 것으로 적었는지 */
+    /** 이미 지난 기념일을 본 것으로 적었는지. 지난 일기가 들어오면 다시 꺼짐 */
     val baselined: Boolean = false
 )
 
@@ -58,26 +58,18 @@ class StreakStore(dataStore: DataStore<Preferences>) {
     }
 
     /**
-     * 업데이트·복원 뒤 처음 셀 때 [before]까지 이미 지난 기념일을 본 것으로 적음
+     * 처음 셀 때와 복원 뒤, 이미 지난 기념일까지 더한 [shown]을 본 것으로 적음
      * 40일째인 사람이 지난 30일 카드를 보지 않음
      */
-    suspend fun baseline(before: ShownMilestones) = store.edit { prefs ->
-        if (prefs[BASELINED] == true) return@edit
-        prefs[BASELINED] = true
-        if (before.streak > 0 && before.streakStart != null) {
-            prefs[STREAK_MILESTONE] = before.streak
-            prefs[STREAK_START] = before.streakStart.toString()
-        }
-        if (before.daysWritten > 0) prefs[DAYS_MILESTONE] = before.daysWritten
-    }
-
-    /** 복원 뒤 다시 센 띄운 기념일. 기준선을 이미 적었어도 덮어씀 */
-    suspend fun rebaseline(shown: ShownMilestones) = store.edit { prefs ->
+    suspend fun baseline(shown: ShownMilestones) = store.edit { prefs ->
         prefs[BASELINED] = true
         prefs[STREAK_MILESTONE] = shown.streak
         shown.streakStart?.let { prefs[STREAK_START] = it.toString() }
         prefs[DAYS_MILESTONE] = shown.daysWritten
     }
+
+    /** 지난 일기가 들어오기 직전. 다음에 셀 때 [baseline]부터 다시 적게 함 */
+    suspend fun pastArrived() = store.edit { it.remove(BASELINED) }
 
     suspend fun notificationAsked() = store.edit { it[NOTIFICATION_ASKED] = true }
 

@@ -32,7 +32,8 @@ internal class MediaJanitor(private val drive: DriveApi, private val cache: Mani
         pointed.filter { DriveLayout.KEY_UNREF_SINCE in it.props }.forEach { mark(it, null) }
         // 읽지 못하거나 모르는 꼴의 목록 파일이 가리킬 수 있어 적지도 휴지통에 넣지도 않음
         if (loose.isNotEmpty() && now > 0 && manifests.all { (file, list) -> list?.canIdentifyPhotos(file) == true }) {
-            sweepLoose(loose, now)
+            val unknownUntil = manifests.filter { (_, list) -> list?.hidesLostPhotos() == true }.maxOfOrNull { (file, _) -> file.createdAt }
+            sweepLoose(loose.filter { unknownUntil == null || it.createdAt > unknownUntil }, now)
         }
     }
 
@@ -46,12 +47,18 @@ internal class MediaJanitor(private val drive: DriveApi, private val cache: Mani
         }
     }
 
+    /**
+     * 2.8.1까지의 목록은 그 기기가 파일을 잃은 사진을 가리키지 않음. 드라이브의 사본이 마지막 하나일 수 있음
+     * 그 목록보다 뒤에 오른 사진은 가리킬 수 없으니 정리해도 됨
+     */
+    private fun Manifest.hidesLostPhotos(): Boolean = counts.mediaMissing > 0 && counts.mediaLost == null
+
     /** 복원할 때 기본값으로 읽는 불완전한 목록은 사진 삭제의 근거로 쓰지 않음 */
     private fun Manifest.canIdentifyPhotos(file: DriveFile): Boolean = ManifestCodec.check(this) == ManifestCheck.OK &&
         snapshot.fileName.isNotBlank() && snapshot.sha256.isNotBlank() &&
         counts.mediaMissing in 0..counts.mediaRows && counts.mediaPending in 0..(counts.mediaRows - counts.mediaMissing) &&
         // 같은 사진을 여러 일기에서 쓸 수 있어 목록은 사진 행 수보다 짧을 수 있음
-        media.size <= counts.mediaRows - counts.mediaMissing &&
+        media.size <= counts.mediaRows &&
         (media.isNotEmpty() || cache.explicitlyEmpty(file)) &&
         media.mapTo(HashSet()) { it.sha256 }.size == media.size &&
         media.all { RestoreNames.isPhoto("${it.sha256}.${it.ext}", it.sha256) }
@@ -83,16 +90,13 @@ internal class MediaJanitor(private val drive: DriveApi, private val cache: Mani
 
 /**
  * 목록 파일이 가리킬 사진의 시각을 목록 파일을 올리기 전에 지움
- * 그 사이 다른 기기의 정리가 시각만 보고 휴지통에 넣지 않게 함. 그새 없어진 사진의 해시를 돌려줌
+ * 그 사이 다른 기기의 정리가 시각만 보고 휴지통에 넣지 않게 함. 그새 없어진 파일은 빼고 돌려줌
  */
-internal suspend fun DriveApi.reclaim(photos: Collection<DriveFile>): Set<String> {
-    val gone = HashSet<String>()
-    photos.filter { DriveLayout.KEY_UNREF_SINCE in it.props }.forEach { photo ->
-        try {
-            setProperties(photo.id, mapOf(DriveLayout.KEY_UNREF_SINCE to null))
-        } catch (_: DriveNotFound) {
-            gone += photo.name.substringBefore('.')
-        }
+internal suspend fun DriveApi.reclaim(photos: List<DriveFile>): List<DriveFile> = photos.filter { photo ->
+    try {
+        if (DriveLayout.KEY_UNREF_SINCE in photo.props) setProperties(photo.id, mapOf(DriveLayout.KEY_UNREF_SINCE to null))
+        true
+    } catch (_: DriveNotFound) {
+        false
     }
-    return gone
 }

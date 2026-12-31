@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -67,6 +68,51 @@ class MergeApplierTest {
     )
 
     private suspend fun merge(vararg backup: MergeEntry) = applier().let { it.apply(it.plan(backup.toList()), "drive") }
+
+    /** 글과 분까지 같아도 초가 다르면 다른 일기. 다른 일기의 사진을 채우지 않음 */
+    @Test
+    fun a_different_entry_is_not_a_kept_copy() = runTest {
+        val a = entry("a", 9, "같은 글").copy(legacyCreateDate = "2026-10-31 21:40:01")
+        val b = a.copy(id = "b", legacyCreateDate = "2026-10-31 21:40:02")
+        db.entryDao().insertAll(listOf(a, b))
+        db.mediaDao().insertAll(listOf(lost("p", "a"), lost("q", "b")))
+
+        merge(MergeEntry(a, listOf(found("p", "a"))))
+
+        assertNull(db.mediaDao().forEntry("b").single().sha256)
+    }
+
+    /** 둘 다 남긴 뒤 원래 기기에서 옛 사진을 찾음 */
+    @Test
+    fun a_photo_found_later_fills_the_copy_that_was_kept() = runTest {
+        db.entryDao().insertAll(listOf(entry("e", 8)))
+        db.backupDao().setBase(listOf(SyncBaseEntity("e", 5)))
+        val incoming = entry("e", 9, "B")
+        assertEquals(1, merge(MergeEntry(incoming, listOf(lost("p", "e")))).keptBoth)
+        val copy = db.backupDao().allMedia().single().entryId
+
+        repeat(2) { merge(MergeEntry(incoming, listOf(found("p", "e")))) }
+
+        assertEquals(2, db.entryDao().countAll())
+        val photo = db.mediaDao().forEntry(copy).single()
+        assertEquals("p", photo.sha256)
+        assertEquals("pending", photo.status)
+    }
+
+    /** 둘 다 남긴 뒤 이 기기에서 백업하면 기준값이 오름. 그 뒤에 찾은 사진도 사본에 채움 */
+    @Test
+    fun a_photo_found_after_a_backup_fills_the_copy_too() = runTest {
+        db.entryDao().insertAll(listOf(entry("e", 10)))
+        db.backupDao().setBase(listOf(SyncBaseEntity("e", 5)))
+        val incoming = entry("e", 9, "B")
+        assertEquals(1, merge(MergeEntry(incoming, listOf(lost("p", "e")))).keptBoth)
+        val copy = db.backupDao().allMedia().single().entryId
+        db.backupDao().setBase(listOf(SyncBaseEntity("e", 10)))
+
+        merge(MergeEntry(incoming, listOf(found("p", "e"))))
+
+        assertEquals("p", db.mediaDao().forEntry(copy).single().sha256)
+    }
 
     @Test
     fun local_entries_are_never_deleted_and_new_ones_arrive() = runTest {

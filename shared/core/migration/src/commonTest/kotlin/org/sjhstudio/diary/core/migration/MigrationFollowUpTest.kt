@@ -52,6 +52,32 @@ class MigrationFollowUpTest {
         }
     }
 
+    /** 백업에서 와 기다리는 사진의 원본이 이 기기에 남아 있으면 기다리던 이름으로 둠. 일기에 잇는 것은 이어 받기 */
+    @Test
+    fun a_photo_waiting_from_a_backup_comes_back_from_its_old_place() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val photo = env.photo("a.jpg", byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 1, 2, 3))
+            LegacyFixtures.create(env.legacy.noteDb, listOf(LegacyFixtures.Row("2024-01-01 10:00:00", picture = "$photo"))).close()
+            assertIs<MigrationResult.Finished>(env.runner().run())
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                val entryId = requireNotNull(db.entryDao().getByLegacyId(1)).id
+                val waiting = db.mediaDao().forEntry(entryId).single().copy(status = MediaStatus.PENDING.id)
+                db.mediaDao().update(waiting)
+                val file = env.paths.mediaDir / requireNotNull(waiting.fileName)
+                dir.fs.delete(file)
+
+                assertEquals(0, env.runner().recheckMissingPhotos(db))
+
+                assertTrue(dir.fs.exists(file))
+                assertEquals(waiting, db.mediaDao().forEntry(entryId).single())
+            } finally {
+                db.close()
+            }
+        }
+    }
+
     /** 일부만 옮긴 기기에서 사진을 옮길 공간이 모자라면 조용히 0편으로 넘기지 않고 모자란 양을 알림 */
     @Test
     fun follow_up_reports_a_space_shortage_instead_of_nothing() = runTest {

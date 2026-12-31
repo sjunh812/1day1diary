@@ -3,17 +3,12 @@ package org.sjhstudio.diary.core.migration
 import kotlin.time.Clock
 import kotlinx.serialization.Serializable
 import okio.FileSystem
-import okio.HashingSink
 import okio.Path
 import okio.Path.Companion.toPath
-import okio.buffer
-import okio.use
 import org.sjhstudio.diary.core.data.photo.PhotoStore
 import org.sjhstudio.diary.core.data.photo.ThumbnailEncoder
 import org.sjhstudio.diary.core.model.Media
 import org.sjhstudio.diary.core.model.MediaStatus
-import org.sjhstudio.diary.core.platform.isIntact
-import org.sjhstudio.diary.core.platform.sha256Hex
 
 /**
  * EXIF 방향을 반영한 사진 가로세로
@@ -51,19 +46,19 @@ data class ImportedPhoto(val media: Media, val record: PhotoRecord) {
  * 원본(캐시 사진)은 읽기만 함
  * 긴 변이 [PhotoStore.MAX_SIDE]를 넘는 사진은 새로 붙인 사진처럼 줄인 사본을 둠. 백업이 드라이브를 덜 씀
  * 줄이지 못하면 원본 그대로 복사해 사진을 잃지 않음
- * 임시 이름으로 쓰고 해시를 다시 잰 뒤 이름을 바꿈
- * 같은 해시가 이미 있으면 복사하지 않음(같은 파일 두 번, 다시 시도)
  * 이전이 실패해도 `media/`의 사본은 지우지 않음
  */
 class MediaImporter(
-    private val fileSystem: FileSystem,
-    private val mediaDir: Path,
-    private val imageSize: ImageSizeReader,
+    fileSystem: FileSystem,
+    mediaDir: Path,
+    imageSize: ImageSizeReader,
     private val clock: Clock,
     private val newId: () -> String,
     /** 큰 사진을 줄이는 인코더. 없으면 모두 그대로 복사 */
-    private val shrink: ThumbnailEncoder? = null
+    shrink: ThumbnailEncoder? = null
 ) {
+    private val files = PhotoCopier(fileSystem, mediaDir, imageSize, newId, shrink)
+
     /** [known]은 앞선 시도가 적어 둔 목록. 캐시가 바뀌어도 검증한 사본을 먼저 씀 */
     fun import(entryId: String, fragments: List<String>, known: Map<String, PhotoRecord> = emptyMap()): List<ImportedPhoto> =
         fragments.mapIndexed { order, fragment -> importOne(entryId, order, fragment, known[fragment]?.copySha256) }
@@ -74,10 +69,10 @@ class MediaImporter(
      */
     fun importOne(entryId: String, sortOrder: Int, fragment: String, knownSha256: String? = null): ImportedPhoto {
         val now = clock.now()
-        val earlier = knownSha256?.let { runCatching { earlierCopy(it, fragment) } }
+        val earlier = knownSha256?.let { runCatching { files.earlierCopy(it, fragment) } }
         val saved = earlier?.getOrNull()
         val copied = saved?.takeIf { it.size != null }
-            ?: PhotoPaths.candidates(fragment).firstNotNullOfOrNull { runCatching { copy(it.toPath()) }.getOrNull() }
+            ?: PhotoPaths.candidates(fragment).firstNotNullOfOrNull { runCatching { files.copy(it.toPath()) }.getOrNull() }
                 ?.takeIf { saved == null || it.size != null }
             ?: saved
         val media =
@@ -99,85 +94,14 @@ class MediaImporter(
         return ImportedPhoto(media, PhotoRecord(fragment, copied?.sha256, copied?.bytes, unread))
     }
 
+    /** 백업에서 [fileName]으로 기다리는 사진의 원본을 그 이름 그대로 둠. 있으면 다시 두지 않음 */
+    fun bringExact(fragment: String, fileName: String) {
+        for (source in PhotoPaths.candidates(fragment)) {
+            if (files.verify(fileName)) return
+            files.bringExact(source.toPath(), fileName)
+        }
+    }
+
     /** 다시 잰 해시가 파일 이름과 같은지(검증 단계) */
-    fun verify(fileName: String): Boolean {
-        val path = mediaDir / fileName
-        return fileSystem.isIntact(path, fileName.substringBefore('.')) && hasContent(path)
-    }
-
-    private fun hasContent(path: Path): Boolean = (fileSystem.metadataOrNull(path)?.size ?: 0L) > 0L
-
-    private class Copied(val fileName: String, val sha256: String, val bytes: Long, val size: Pair<Int, Int>?)
-
-    /**
-     * 앞선 시도가 옮겨 둔 사본. 캐시의 원본은 그사이 OS가 지울 수 있음(헌법 I)
-     * 없거나 이름에 든 해시와 내용이 다르면 null, 읽지 못하면 던짐
-     */
-    private fun earlierCopy(sha256: String, fragment: String): Copied? {
-        val names = PhotoPaths.extensions(fragment).map { PhotoPaths.fileName(sha256, it) }
-        val name = names.firstOrNull { hasContent(mediaDir / it) && fileSystem.sha256Hex(mediaDir / it) == sha256 } ?: return null
-        val target = mediaDir / name
-        return Copied(name, sha256, fileSystem.metadata(target).size ?: 0, imageSize.read(target.toString()))
-    }
-
-    private fun copy(source: Path): Copied? {
-        val meta = fileSystem.metadataOrNull(source)?.takeIf { it.isRegularFile && it.size != 0L } ?: return null
-        fileSystem.createDirectories(mediaDir)
-        // 줄이다 예외가 나도 사진을 잃지 않게 원본 복사로 넘어감
-        return runCatching { shrunk(source) }.getOrNull() ?: copyOriginal(source, meta.size)
-    }
-
-    private fun copyOriginal(source: Path, size: Long?): Copied {
-        val head = fileSystem.read(source) { readByteArray(minOf(HEAD_BYTES, size ?: HEAD_BYTES)) }
-        val temp = mediaDir / ".import-${newId()}.tmp"
-        val hashing = HashingSink.sha256(fileSystem.sink(temp))
-        try {
-            val bytes = hashing.buffer().use { sink -> fileSystem.source(source).use { sink.writeAll(it) } }
-            check(bytes > 0 && (size == null || bytes == size)) { "사진을 끝까지 읽지 못함" }
-            val sha = hashing.hash.hex()
-            val name = PhotoPaths.fileName(sha, PhotoPaths.extension(source.toString(), head))
-            val target = mediaDir / name
-            if (fileSystem.exists(target) && sha256(target) == sha) {
-                fileSystem.delete(temp)
-            } else {
-                check(sha256(temp) == sha) { "복사본 해시가 다르다" }
-                fileSystem.atomicMove(temp, target)
-            }
-            return Copied(name, sha, fileSystem.metadata(target).size ?: 0, imageSize.read(target.toString()))
-        } finally {
-            if (fileSystem.exists(temp)) fileSystem.delete(temp)
-        }
-    }
-
-    /** 큰 사진이면 줄인 JPEG 사본. 작거나 줄이지 못하면 null(그대로 복사) */
-    private fun shrunk(source: Path): Copied? {
-        val encoder = shrink?.takeIf { isLarge(source) } ?: return null
-        val temp = mediaDir / ".import-${newId()}.jpg"
-        try {
-            val written = encoder.encode(source.toString(), temp.toString(), PhotoStore.MAX_SIDE, PhotoStore.QUALITY)
-            val bytes = fileSystem.metadataOrNull(temp)?.size ?: 0
-            val size = if (written && bytes > 0) imageSize.read(temp.toString()) else null
-            return size?.let { keep(temp, bytes, it) }
-        } finally {
-            if (fileSystem.exists(temp)) fileSystem.delete(temp)
-        }
-    }
-
-    private fun isLarge(source: Path): Boolean =
-        imageSize.read(source.toString())?.let { (w, h) -> maxOf(w, h) > PhotoStore.MAX_SIDE } == true
-
-    /** 다 쓴 사본을 해시 이름으로 둠. 같은 사진이 이미 있으면 그것을 씀 */
-    private fun keep(temp: Path, bytes: Long, size: Pair<Int, Int>): Copied {
-        val sha = sha256(temp)
-        val name = PhotoPaths.fileName(sha, "jpg")
-        val target = mediaDir / name
-        if (fileSystem.exists(target) && sha256(target) == sha) fileSystem.delete(temp) else fileSystem.atomicMove(temp, target)
-        return Copied(name, sha, fileSystem.metadata(target).size ?: bytes, size)
-    }
-
-    private fun sha256(path: Path): String = fileSystem.sha256Hex(path)
-
-    private companion object {
-        const val HEAD_BYTES = 16L
-    }
+    fun verify(fileName: String): Boolean = files.verify(fileName)
 }

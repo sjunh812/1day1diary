@@ -574,7 +574,8 @@ private val backupModule =
                             rootDir = work,
                             currentSettings = { bridge.current() },
                             applySettings = bridge::rollback,
-                            arriving = { get<BadgeRepository>().restoring(it) }
+                            sync = ::syncToDisk,
+                            arriving = { pastEntries(it) }
                         )
                     },
                 scheduler = get(),
@@ -587,7 +588,7 @@ private val backupModule =
                 workDir = work,
                 applySettings = applyBackup,
                 scope = get(APP_SCOPE),
-                arriving = { get<BadgeRepository>().restoring(it) },
+                arriving = { pastEntries(it) },
                 gate = get(),
                 lockOnHere = { get<LockRepository>().settings.first().enabled },
                 failures = BackupFailureLog(store, alerts = get()),
@@ -595,6 +596,10 @@ private val backupModule =
             )
         }
     }
+
+/** 복원·되돌리기·미룬 이전으로 들어오는 지난 일기. 기념일과 배지를 오늘 채운 것으로 알리지 않게 함 */
+internal suspend fun Scope.pastEntries(write: suspend () -> Unit) =
+    get<StreakRepository>().restoring { get<BadgeRepository>().restoring(write) }
 
 /** 위젯의 일기를 가린 뒤에 앱 잠금을 저장 */
 private suspend fun Scope.hidingWidgets(save: suspend () -> Unit) = get<WidgetRepository>().whileLocking {

@@ -15,6 +15,7 @@ import okio.Sink
 import okio.fakefilesystem.FakeFileSystem
 import org.sjhstudio.diary.core.model.AddPhotosResult
 import org.sjhstudio.diary.core.model.DraftKey
+import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.PhotoLimit
 import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.RemovedPhoto
@@ -68,6 +69,20 @@ class DraftPhotoAddTest {
             AddPhotosResult.LimitReached(PhotoLimit.PLUS, canUpgrade = false, added = 0),
             repository.addPhotos(DraftKey.New(), listOf(image("more")))
         )
+    }
+
+    /** 복원이 일기를 휴지통에 넣어 새 일기로 저장할 글. 원래 일기의 찾을 수 없는 사진은 따라오지 않음 */
+    @Test
+    fun photos_of_an_entry_that_will_not_be_saved_over_do_not_fill_the_limit() = runTest {
+        db.seed(entry("e1"))
+        db.seedPhotos(*Array(PhotoLimit.FREE) { photo("p$it", "e1", it).copy(status = MediaStatus.MISSING) })
+        repository.openEdit("e1")
+        assertEquals(0, assertIs<AddPhotosResult.LimitReached>(repository.addPhotos(DraftKey.Edit("e1"), listOf(image("a")))).added)
+
+        db.entryDao().setDeletedAt("e1", 1, 1)
+        db.draftDao().markEntryChanged("e1")
+
+        assertEquals(AddPhotosResult.Added(1), repository.addPhotos(DraftKey.Edit("e1"), listOf(image("a"))))
     }
 
     @Test

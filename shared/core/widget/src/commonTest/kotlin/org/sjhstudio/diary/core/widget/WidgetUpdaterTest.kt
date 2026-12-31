@@ -6,10 +6,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -24,9 +26,9 @@ class WidgetUpdaterTest {
     private var drawn = 0
 
     private fun TestScope.updater(draw: suspend () -> Unit = { drawn++ }) =
-        WidgetUpdater(setup, diary.onStart { emit(Unit) }, FakeHost(draw), work, backgroundScope).also { it.shown("ko") }
+        WidgetUpdater(setup, diary.onStart { emit(Unit) }, FakeHost(draw = draw), work, backgroundScope).also { it.shown("ko") }
 
-    private class FakeHost(private val draw: suspend () -> Unit) : WidgetHost {
+    private class FakeHost(private val samples: suspend () -> Unit = {}, private val draw: suspend () -> Unit) : WidgetHost {
         override var missed = false
 
         override suspend fun refresh() {
@@ -34,6 +36,8 @@ class WidgetUpdaterTest {
             draw()
             missed = false
         }
+
+        override suspend fun refreshSamples() = samples()
     }
 
     @Test
@@ -50,13 +54,50 @@ class WidgetUpdaterTest {
         assertEquals(2, drawn)
     }
 
+    /** 견본은 열 가지를 여러 크기로 그려 오래 걸림. 그동안 켠 앱 잠금이 기다리면 지난 일기가 보임 */
     @Test
-    fun turning_the_lock_on_draws_at_once() = runTest {
-        updater()
+    fun hiding_does_not_wait_for_the_samples() = runTest {
+        val host = FakeHost(samples = { awaitCancellation() }) { drawn++ }
+        val updater = WidgetUpdater(setup, diary.onStart { emit(Unit) }, host, work, backgroundScope).also { it.shown("ko") }
         advanceTimeBy(1_000)
-        setup.value = setup(locked = true)
-        runCurrent()
+        assertEquals(1, drawn)
+
+        updater.hide()
+
         assertEquals(2, drawn)
+    }
+
+    /** 잠그기 전에 읽은 일기를 마저 쓰더라도 가린 내용이 마지막에 남아야 함 */
+    @Test
+    fun hiding_comes_after_the_drawing_in_progress() = runTest {
+        val reading = CompletableDeferred<Unit>()
+        val shown = mutableListOf<Boolean>()
+        val updater = updater {
+            val locked = setup.value.locked
+            if (shown.isEmpty()) reading.await()
+            shown += locked
+        }
+        advanceTimeBy(1_000)
+
+        setup.value = setup(locked = true)
+        val hiding = launch { updater.hide() }
+        runCurrent()
+        assertFalse(hiding.isCompleted)
+
+        reading.complete(Unit)
+        hiding.join()
+        assertEquals(listOf(false, true), shown)
+        advanceTimeBy(1_000)
+        assertTrue(shown.drop(1).all { it })
+        assertFalse(work.running.first())
+    }
+
+    /** 옛 앱의 잠금은 이전이 끝나기 전에 이음. 여기서 그리면 이전을 기다리다 서로 멈춤 */
+    @Test
+    fun nothing_is_drawn_before_the_app_is_shown() = runTest {
+        WidgetUpdater(setup, diary, FakeHost { drawn++ }, work, backgroundScope).hide()
+
+        assertEquals(0, drawn)
     }
 
     @Test

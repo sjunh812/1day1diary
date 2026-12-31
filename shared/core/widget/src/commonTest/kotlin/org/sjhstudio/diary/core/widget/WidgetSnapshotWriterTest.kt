@@ -66,7 +66,7 @@ class WidgetSnapshotWriterTest {
         setup = setup(locked, look)
     )
 
-    private suspend fun WidgetSnapshotWriter.write(content: WidgetContent) = write(content.setup.locked) { content }
+    private suspend fun WidgetSnapshotWriter.write(content: WidgetContent) = write { content }
 
     private fun summary(): JsonObject = SnapshotJson.parseToJsonElement(disk.read(root / "snapshot.json") { readUtf8() }).jsonObject
 
@@ -122,11 +122,9 @@ class WidgetSnapshotWriterTest {
 
     @Test
     fun unreadable_diary_clears_the_old_text() = runTest {
-        for (locked in listOf(false, true)) {
-            writer.write(content("a.jpg"))
-            assertFailsWith<IllegalStateException> { writer.write(locked) { error("일기 DB") } }
-            assertFalse(disk.exists(root), "잠금 $locked")
-        }
+        writer.write(content("a.jpg"))
+        assertFailsWith<IllegalStateException> { writer.write { error("일기 DB") } }
+        assertFalse(disk.exists(root))
     }
 
     @Test

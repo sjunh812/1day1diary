@@ -4,6 +4,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,6 +15,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.sjhstudio.diary.core.model.WidgetKind
 import org.sjhstudio.diary.core.model.WidgetSize
 import org.sjhstudio.diary.core.model.quietly
@@ -31,6 +35,9 @@ interface WidgetHost {
     val missed: Boolean
 
     suspend fun refresh()
+
+    /** 위젯을 고르는 화면의 견본. 내 일기가 없어 놓인 위젯보다 급하지 않음 */
+    suspend fun refreshSamples() = Unit
 }
 
 /**
@@ -47,6 +54,7 @@ class WidgetUpdater(
 ) {
     private val language = MutableStateFlow<String?>(null)
     private val retries = MutableStateFlow(0)
+    private val turn = Mutex()
 
     /** 앱 틀이 그려짐. 기록 이전 관문을 지난 뒤라 일기 DB를 열어도 됨. 화면 언어가 바뀌어도 부름 */
     fun shown(language: String) {
@@ -58,26 +66,40 @@ class WidgetUpdater(
         if (host.missed) retries.update { it + 1 }
     }
 
+    /**
+     * 앱 잠금을 저장하기 전에 일기를 가림([WidgetRepository.whileLocking])
+     * 저장한 직후 앱이 꺼지면 잠금을 풀 때까지 다시 그릴 기회가 없어, 잠긴 앱의 일기가 위젯에 남음
+     * 앱 틀이 그려지기 전(옛 앱의 잠금을 이을 때)에는 [follow]가 처음부터 가려서 그림
+     */
+    suspend fun hide() {
+        if (language.value != null) draw()
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    internal suspend fun follow() {
-        var locked = false
-        combine(setup, diaryChanges, language.filterNotNull(), retries) { setup, _, _, _ -> setup.locked }
-            .transformLatest { nowLocked ->
+    internal suspend fun follow() = coroutineScope {
+        // 견본은 오래 걸려 다음 변화가 기다리지 않게 따로
+        val drawn = Channel<Unit>(Channel.CONFLATED)
+        launch { drawn.consumeEach { work.holding { quietly { host.refreshSamples() } } } }
+        combine(setup, diaryChanges, language.filterNotNull(), retries) { _, _, _, _ -> }
+            .transformLatest {
                 work.holding {
-                    if (locked || !nowLocked) delay(GATHER)
-                    emit(nowLocked)
+                    delay(GATHER)
+                    emit(it)
                 }
             }
             // 그리는 동안 온 변화는 마지막 하나만 기다림
             .buffer(Channel.RENDEZVOUS)
-            .collect { nowLocked ->
-                locked = nowLocked
-                work.holding { quietly { host.refresh() } }
+            .collect {
+                draw()
+                drawn.send(Unit)
             }
     }
 
+    /** 한 번에 하나씩 끝까지 그림. 잠그기 전에 읽은 일기를 [hide]가 가린 뒤에 다시 보이지 않음 */
+    private suspend fun draw() = work.holding { turn.withLock { quietly { host.refresh() } } }
+
     private companion object {
-        /** 저장 한 번에 일기, 사진, 배지가 차례로 바뀌어 모아서 한 번만. 잠금을 켤 때는 바로 가림 */
+        /** 저장 한 번에 일기, 사진, 배지가 차례로 바뀌어 모아서 한 번만 */
         val GATHER = 300.milliseconds
     }
 }

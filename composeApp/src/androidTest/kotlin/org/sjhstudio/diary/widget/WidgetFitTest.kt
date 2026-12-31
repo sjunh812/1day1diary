@@ -144,6 +144,33 @@ class WidgetFitTest {
         }
     }
 
+    /** 그림이 한도를 넘으면 운영체제가 위젯을 받지 않음. 폴더블처럼 넓은 칸과 여러 크기까지 */
+    @Test
+    fun month_pictures_stay_in_the_bitmap_room() = withDiary { db ->
+        val open = repository(db)
+        val contents = months(open) + listOf(LONG_STREAK, FEW_ENTRIES, NOTHING).map { open.at(it) } + checkNotNull(open.sample())
+        for (look in LOOKS.values) {
+            for (content in contents) {
+                val frame = with(koin.get<WidgetFrames>()) { content.copy(setup = content.setup.copy(look = look)).frame(null) }
+                val month = frame.day.month
+                for (width in listOf(110, 340, 700)) {
+                    for (numbers in listOf(false, true)) {
+                        for (sizes in listOf(1, 2, 4)) {
+                            val pitch = (width / GridSpec.COLUMNS).dp
+                            val spec = GridSpec(pitch - 4.dp, pitch, pitch, month.weeks, numbers)
+                            val painter = GridPainter(context, frame, month, spec, sizes)
+                            val faces = painter.faces()
+                            val marks = listOf(painter.empties(), painter.today(), painter.writtenCircles(), painter.writtenChecks())
+                            val bytes = (marks + faces?.day + faces?.night).filterNotNull().sumOf { it.allocationByteCount }
+                            val room = bitmapRoom(context, sizes)
+                            if (bytes > room) problems += "$look $width 숫자 $numbers 크기 $sizes 견본 ${frame.isSample}: $bytes > $room"
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private fun withDiary(test: suspend (DiaryDatabase) -> Unit) {
         val file = File(context.cacheDir, "widget-fit.db").also { it.delete() }
         val db = koin.get<DatabaseFactory>().createAt(file.path)

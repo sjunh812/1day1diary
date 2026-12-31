@@ -4,12 +4,15 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -26,6 +29,7 @@ import org.sjhstudio.diary.core.data.diary.toShownEntries
 import org.sjhstudio.diary.core.data.lock.LockRepository
 import org.sjhstudio.diary.core.data.photo.ThumbnailRepository
 import org.sjhstudio.diary.core.database.DiaryDatabase
+import org.sjhstudio.diary.core.datastore.rejoiningOr
 import org.sjhstudio.diary.core.designsystem.theme.DiaryBrand
 import org.sjhstudio.diary.core.model.DayEntry
 import org.sjhstudio.diary.core.model.Mood
@@ -66,18 +70,25 @@ class WidgetRepository(
     private val migrated: suspend () -> Boolean,
     private val compute: CoroutineDispatcher = Dispatchers.Default
 ) {
+    /** 앱 잠금을 켜는 중. 아직 저장하지 않았어도 잠긴 모습으로 읽음 */
+    private val locking = MutableStateFlow(false)
+
+    /** 저장을 마치면 잠금 값을 새로 읽음. 두 값을 나란히 보면 저장하기 전 값과 섞여 잠깐 풀린 것으로 읽음 */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val locked: Flow<Boolean> = locking.flatMapLatest { if (it) flowOf(true) else lock.settings.map { saved -> saved.enabled } }
+
     /** 고른 모양과 앱 잠금 */
     val setup: Flow<WidgetSetup> =
         flow {
             emitAll(
-                combine(settings.settings, plans.value.plan, lock.settings) { app, plan, lock ->
-                    WidgetSetup(ShownMoodLook.of(app.moodLook, plan.moodThemes), app.theme.brand(plan.customTheme), lock.enabled)
+                combine(settings.settings, plans.value.plan, locked) { app, plan, locked ->
+                    WidgetSetup(ShownMoodLook.of(app.moodLook, plan.moodThemes), app.theme.brand(plan.customTheme), locked)
                 }
             )
         }.rejoining().distinctUntilChanged()
 
     /**
-     * 일기, 사진, 날짜 가운데 무엇이든 바뀔 때마다. 처음에도 한 번
+     * 일기, 사진, 날짜 가운데 무엇이든 바뀔 때마다. 처음에도, 일기를 읽지 못해도 한 번
      * 무엇이 바뀌었는지는 가리지 않음. 저장 한 번에 여러 번 올 수 있어 모으는 것은 받는 쪽이 함
      */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -88,7 +99,17 @@ class WidgetRepository(
                     combine(db.value.entryDao().writtenDates(day.toString()), db.value.mediaDao().observeUnsettled()) { _, _ -> }
                 }
             )
-        }.rejoining()
+        }.rejoiningOr(Unit)
+
+    /** [block]이 앱 잠금을 저장하는 동안 일기를 가림. 저장하지 못하면 다시 보임 */
+    suspend fun whileLocking(block: suspend () -> Unit) {
+        locking.value = true
+        try {
+            block()
+        } finally {
+            locking.value = false
+        }
+    }
 
     /** 오늘에서 [days]만큼 떨어진 날들(0이 오늘). 기록 이전 전이면 null */
     suspend fun read(days: IntRange): WidgetContent? = content { setup, words, _ ->

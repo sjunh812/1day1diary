@@ -25,12 +25,12 @@ internal class WidgetSnapshotWriter(
     private val samplePhoto: suspend () -> ByteArray = ::widgetSamplePhoto
 ) {
     /**
-     * 일기를 읽지 못하거나, 앱 잠금([locked])인데 쓰지 못하면 앞서 적은 일기 글과 사진이 남으므로 폴더째 지움
+     * 일기를 읽지 못하거나, 앱 잠금인데 쓰지 못하면 앞서 적은 일기 글과 사진이 남으므로 폴더째 지움
      * 요약이 없는 위젯은 "앱을 한 번 열어주세요"를 보임
      */
-    suspend fun write(locked: Boolean, read: suspend () -> WidgetContent?) {
+    suspend fun write(read: suspend () -> WidgetContent?) {
         val content = orClear(clear = true, read) ?: return
-        orClear(clear = locked) { replace(content) }
+        orClear(clear = content.setup.locked) { replace(content) }
     }
 
     @Suppress("TooGenericExceptionCaught") // 무엇으로 실패하든 지우고 다시 던짐

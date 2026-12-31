@@ -1,18 +1,23 @@
 package org.sjhstudio.diary.core.widget
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room3.Room
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.Json
@@ -46,16 +51,22 @@ class WidgetRepositoryTest {
     private val db = Room.inMemoryDatabaseBuilder(DiaryDatabaseConstructor::initialize).configured().build()
     private val files = FakeFileSystem()
     private val today = Today(TestClock(Instant.parse("2026-12-28T03:00:00Z")), { TimeZone.UTC })
-    private val lock = LockStore(InMemoryDataStore<Preferences>(emptyPreferences()))
+    private val saved = InMemoryDataStore<Preferences>(emptyPreferences())
+    private val lock = LockStore(saved)
     private val entries = DefaultWidgetEntries(lazy { db }, today)
     private var opened = false
 
-    private fun repository(migrated: Boolean = true, settings: SettingsRepository = FakeSettingsRepository()) = WidgetRepository(
-        db =
+    private fun repository(
+        migrated: Boolean = true,
+        settings: SettingsRepository = FakeSettingsRepository(),
+        lock: LockStore = this.lock,
+        diary: Lazy<DiaryDatabase> =
             lazy {
                 opened = true
                 db
-            },
+            }
+    ) = WidgetRepository(
+        db = diary,
         thumbnails = ThumbnailRepository(files, MEDIA, THUMBS, Shrink()),
         mediaDir = MEDIA,
         settings = settings,
@@ -72,6 +83,12 @@ class WidgetRepositoryTest {
     fun before_the_old_diary_is_moved_the_database_is_not_opened() = runTest {
         assertNull(repository(migrated = false).read(0..0))
         assertFalse(opened)
+    }
+
+    /** 신호가 없으면 앱 잠금을 켜도 위젯에 지난 일기가 남음 */
+    @Test
+    fun a_diary_that_cannot_be_opened_still_signals_once() = runTest {
+        repository(diary = lazy { error("일기 DB를 열지 못함") }).diaryChanges.first()
     }
 
     @Test
@@ -171,6 +188,44 @@ class WidgetRepositoryTest {
         assertIs<WidgetMemory.Hidden>(day.memory)
         val all = Json.encodeToString(WidgetDay.serializer(), day)
         assertFalse("비밀" in all || "secret" in all || "\"${Mood.SAD.id}\"" in all)
+    }
+
+    /** 잠금을 저장하는 동안 이미 가림. 저장하지 못하면 다시 보임 */
+    @Test
+    fun the_diary_is_hidden_while_the_lock_is_being_saved() = runTest {
+        db.write(diary("year", "2025-12-28", text = "작년"))
+        val repository = repository()
+
+        assertFailsWith<IllegalStateException> {
+            repository.whileLocking {
+                assertIs<WidgetMemory.Hidden>(repository.read(0..0)!!.days.single().memory)
+                assertTrue(repository.setup.first().locked)
+                error("저장하지 못함")
+            }
+        }
+
+        assertIs<WidgetMemory.Entry>(repository.read(0..0)!!.days.single().memory)
+        assertFalse(repository.setup.first().locked)
+    }
+
+    /** 저장한 잠금이 늦게 전해져도, 저장을 마친 순간 풀린 것으로 읽지 않음 */
+    @Test
+    fun the_diary_is_not_shown_right_after_the_lock_is_saved() = runTest {
+        val late = object : DataStore<Preferences> by saved {
+            override val data = saved.data.onEach { delay(100) }
+        }
+        val repository = repository(lock = LockStore(late))
+        val seen = mutableListOf<Boolean>()
+        backgroundScope.launch { repository.setup.collect { seen += it.locked } }
+        delay(1_000)
+
+        repository.whileLocking {
+            delay(1_000)
+            lock.update { it.copy(enabled = true) }
+        }
+        delay(1_000)
+
+        assertEquals(listOf(false, true), seen)
     }
 
     @Test

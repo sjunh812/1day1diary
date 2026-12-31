@@ -15,6 +15,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.sjhstudio.diary.R
+import org.sjhstudio.diary.core.model.WidgetKind
 import org.sjhstudio.diary.core.model.WidgetLink
 import org.sjhstudio.diary.core.model.WidgetTarget
 import org.sjhstudio.diary.core.model.orElseOnFailure
@@ -89,9 +90,12 @@ class WidgetPainter(private val context: Context, private val frames: WidgetFram
         setOnClickPendingIntent(android.R.id.background, openOnTap(context, WidgetLink(widget.kind, widget.start, WidgetTarget.App)))
     }
 
-    /** 하나를 그리지 못해도 나머지는 그림 */
+    /**
+     * 하나를 그리지 못해도 나머지는 그림
+     * 앱 잠금을 켜면 일기 글과 사진부터 가리게 지난 오늘을 먼저
+     */
     suspend fun drawAll() {
-        val ids = placed().map { it.id }
+        val ids = placed().sortedByDescending { it.widget.kind == WidgetKind.MEMORY }.map { it.id }
         ids.forEach { quietly { show(it) } }
         ids.forEach { prepareNextPage(it) }
     }

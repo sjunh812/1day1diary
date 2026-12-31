@@ -258,7 +258,7 @@ private fun coreModule(isDebug: Boolean) = module {
     single { LockStore(get<DataStoreFactory>().lock()) }
     single<SettingsRepository> { DefaultSettingsRepository(get()) }
     // 잠금 확인값은 기기 키로 만듦
-    single<LockRepository> { DefaultLockRepository(get(), devicePinKeyStore()) }
+    single<LockRepository> { DefaultLockRepository(get(), devicePinKeyStore(), locking = { hidingWidgets(it) }) }
     single { LockController(get(), get(APP_SCOPE)) }
     // 쓰기 알림
     // 앱을 열 때와 알림 수신기가 다시 예약
@@ -595,6 +595,12 @@ private val backupModule =
             )
         }
     }
+
+/** 위젯의 일기를 가린 뒤에 앱 잠금을 저장 */
+private suspend fun Scope.hidingWidgets(save: suspend () -> Unit) = get<WidgetRepository>().whileLocking {
+    get<WidgetUpdater>().hide()
+    save()
+}
 
 private fun Scope.featureIntros(): FeatureIntros {
     val welcome = get<WelcomeRepository>()

@@ -20,8 +20,9 @@ import androidx.core.graphics.createBitmap
  * [size]를 채우게 가운데를 잘라 그림. 모서리는 왼쪽 [start], 오른쪽 [end]
  * [textsFrom]부터 글이 놓이면 그늘을 깖
  * 위젯은 API 31부터만 모서리를 둥글게 자를 수 있어 그림에 미리 넣음
+ * 홈 화면이 쓰는 크기 [sizes]가지를 모두 넘길 수 있게 큰 칸에서는 흐려지더라도 줄임
  */
-internal fun Bitmap.cropped(context: Context, size: DpSize, start: Dp, end: Dp = start, textsFrom: Dp? = null): Bitmap {
+internal fun Bitmap.cropped(context: Context, size: DpSize, sizes: Int, start: Dp, end: Dp = start, textsFrom: Dp? = null): Bitmap {
     val density = context.resources.displayMetrics.density
     val width = (size.width.value * density).toInt().coerceAtLeast(1)
     val height = (size.height.value * density).toInt().coerceAtLeast(1)
@@ -47,8 +48,10 @@ internal fun Bitmap.cropped(context: Context, size: DpSize, start: Dp, end: Dp =
         floatArrayOf(left, left, right, right, right, right, left, left),
         Path.Direction.CW
     )
-    return createBitmap(width, height).also { result ->
+    val share = fit(bitmapRoom(context, sizes), width.toFloat() * height * COLOR_BYTES)
+    return createBitmap((width * share).toInt().coerceAtLeast(1), (height * share).toInt().coerceAtLeast(1)).also { result ->
         val canvas = Canvas(result)
+        canvas.scale(share, share)
         canvas.drawPath(outline, paint)
         textsFrom?.let { canvas.drawPath(outline, shadePaint(height.toFloat(), it.value * density)) }
     }

@@ -5,7 +5,6 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path
@@ -39,7 +38,7 @@ class IosWidgetHost(
         try {
             withContext(io) {
                 WidgetSnapshotWriter(FileSystem.SYSTEM, folder, IosWidgetFaces(FileSystem.SYSTEM), ImageDecoder::writeThumbnail)
-                    .write(repository.setup.first().locked) { repository.read(DAYS) }
+                    .write { repository.read(DAYS) }
             }
             missed = false
         } finally {

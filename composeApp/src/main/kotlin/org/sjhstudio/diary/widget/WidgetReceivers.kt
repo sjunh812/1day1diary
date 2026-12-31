@@ -105,7 +105,12 @@ class WidgetDayReceiver :
         // 그리다 실패해도 내일은 다시 깨어남
         scheduleNextDay(context)
         val retrying = intent.action == ACTION_RETRY
-        afterStartup(onTimeout = { if (!retrying) scheduleRetry(context) }) { get<WidgetHost>().refresh() }
+        afterStartup(onTimeout = { if (!retrying) scheduleRetry(context) }) {
+            get<WidgetHost>().run {
+                refresh()
+                refreshSamples()
+            }
+        }
     }
 }
 
@@ -134,8 +139,9 @@ class GlanceWidgetHost(
             }
             painter.drawAll()
         }
-        previews.publish()
     }
+
+    override suspend fun refreshSamples() = previews.publish()
 }
 
 /** 홈 화면 앱마다 칸 크기가 달라 실제 크기로 이름을 정함 */

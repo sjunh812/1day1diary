@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.LocalAppWidgetOptions
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
@@ -74,7 +75,13 @@ class MemoryWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MEMORY, start) {
         val context = LocalContext.current
         val inner = size.width - WidgetMetrics.Padding * 2
         val texts = textsHeight(context, memory.title, memory.date, memory.shortDate, inner)
-        val picture = photo.cropped(context, size, cardCorner(context), textsFrom = size.height - WidgetMetrics.Padding - texts)
+        val picture = photo.cropped(
+            context,
+            size,
+            LocalAppWidgetOptions.current.sizeCount(),
+            cardCorner(context),
+            textsFrom = size.height - WidgetMetrics.Padding - texts
+        )
         Card(NoBackground, memory.speech, GlanceModifier.clickable(open(target(memory))), Alignment.BottomStart) {
             // 위젯을 고르는 화면은 칸이 견본보다 길 수 있어 잘라서라도 꽉 채움
             Picture(picture, GlanceModifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -92,7 +99,7 @@ class MemoryWidget(start: WidgetSize) : DiaryWidget(WidgetKind.MEMORY, start) {
             Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 // 위젯을 고르는 화면은 칸이 견본보다 길 수 있어 잘라서라도 꽉 채움
                 Picture(
-                    photo.cropped(context, area, cardCorner(context), end = 0.dp),
+                    photo.cropped(context, area, LocalAppWidgetOptions.current.sizeCount(), cardCorner(context), end = 0.dp),
                     GlanceModifier.width(area.width).fillMaxHeight(),
                     contentScale = ContentScale.Crop
                 )

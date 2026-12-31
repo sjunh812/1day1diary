@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.widget
 
-import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -8,12 +7,8 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.os.Build
-import android.os.Bundle
-import android.util.SizeF
 import androidx.compose.runtime.Composable
 import androidx.core.graphics.createBitmap
-import androidx.core.os.BundleCompat
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -23,7 +18,6 @@ import androidx.glance.appwidget.LocalAppWidgetOptions
 import androidx.glance.layout.Box
 import androidx.glance.layout.size
 import androidx.glance.unit.ColorProvider
-import kotlin.math.sqrt
 import org.sjhstudio.diary.core.widget.WidgetCellState
 import org.sjhstudio.diary.core.widget.WidgetMark
 import org.sjhstudio.diary.core.widget.WidgetMonth
@@ -45,13 +39,6 @@ internal fun MonthGrid(frame: WidgetFrame, spec: GridSpec) {
     }
 }
 
-/** 홈 화면이 이 위젯에 쓸 크기 수. 안드로이드 12 아래는 세로와 가로 둘 */
-private fun Bundle.sizeCount(): Int {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 2
-    return BundleCompat.getParcelableArrayList(this, AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)?.size?.coerceAtLeast(1)
-        ?: 2
-}
-
 @Composable
 private fun Layer(bitmap: Bitmap, color: ColorProvider, spec: GridSpec) = Image(
     ImageProvider(bitmap),
@@ -60,7 +47,8 @@ private fun Layer(bitmap: Bitmap, color: ColorProvider, spec: GridSpec) = Image(
     colorFilter = ColorFilter.tint(color)
 )
 
-private class GridPainter(
+/** 겹쳐 놓을 그림들. 모두 더해 [bitmapRoom]을 넘지 않음 */
+internal class GridPainter(
     context: Context,
     private val frame: WidgetFrame,
     private val month: WidgetMonth,
@@ -71,12 +59,16 @@ private class GridPainter(
     private val pixels = context.resources.displayMetrics.density
     private val cell = spec.cell.value * pixels
 
-    // 위젯 하나가 넘기는 그림은 화면 1.5장까지. 홈 화면이 쓸 크기마다 한 벌씩 넘기고 폴더블은 접었을 때와 폈을 때로 네 벌
-    private val limit = context.resources.displayMetrics.run { widthPixels * heightPixels * SCREENS * COLOR_BYTES } / sizes
+    // 달력 옆에 가장 많은 기분의 얼굴이 라이트·다크로 놓임
+    private val limit = bitmapRoom(context, sizes) - (WidgetMetrics.LineFace.value * pixels).let { it * it } * COLOR_BYTES * 2
     private val area = spec.width.value * spec.height.value * pixels * pixels
 
+    // 시스템이 견본을 저장할 때 투명도만 있는 그림을 잃음
+    private val maskConfig = if (frame.isSample) Bitmap.Config.ARGB_8888 else Bitmap.Config.ALPHA_8
+    private val maskBytes = area * masks() * if (frame.isSample) COLOR_BYTES else 1
+
     // 날짜와 동그라미가 얼굴보다 먼저 또렷하게. 접은 화면에서 펼친 화면의 큰 달력을 그려도 얼굴 몫의 절반은 남김
-    private val maskShare = fit(limit / 2, area * masks())
+    private val maskShare = fit(limit / 2, maskBytes)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val line =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -128,37 +120,33 @@ private class GridPainter(
     private fun faces(pick: (WidgetArt) -> Bitmap?, twice: Boolean = true): Bitmap? {
         val art = month.days.map { day -> day.mood?.let { frame.face(it, spec.cell) }?.let(pick) }
         if (art.all { it == null }) return null
-        val share = fit(limit - area * masks() * maskShare * maskShare, area * COLOR_BYTES * if (twice) 2 else 1)
+        val share = fit(limit - maskBytes * maskShare * maskShare, area * COLOR_BYTES * if (twice) 2 else 1)
         return layer(WidgetCellState.MOOD, config = Bitmap.Config.ARGB_8888, share = share) { index, x, y ->
             art[index]?.let { drawBitmap(it, null, RectF(x - cell / 2, y - cell / 2, x + cell / 2, y + cell / 2), fill) }
         }
     }
 
-    /** [bytes]짜리 그림을 [room]에 맞추려고 가로세로를 줄이는 비율 */
-    private fun fit(room: Float, bytes: Float): Float = if (bytes <= room) 1f else sqrt(room / bytes)
-
-    /** 얼굴 말고 겹쳐 보낼 그림 수. 점 하나에 1바이트 */
-    private fun masks(): Int = month.days.map { it.state }.distinct().sumOf { state ->
-        when (state) {
-            WidgetCellState.MOOD -> 0
-            WidgetCellState.WRITTEN -> 2
-            WidgetCellState.EMPTY, WidgetCellState.TODAY -> 1
-        }
+    /** 얼굴 말고 겹쳐 보낼 그림 수 */
+    private fun masks(): Int {
+        val states = month.days.mapTo(HashSet()) { it.state }
+        val empties = WidgetCellState.EMPTY in states || (spec.numbers && WidgetCellState.TODAY in states)
+        val written = if (WidgetCellState.WRITTEN in states) 2 else 0
+        return written + listOf(empties, WidgetCellState.TODAY in states).count { it }
     }
 
     private fun layer(
         vararg states: WidgetCellState?,
-        // 시스템이 견본을 저장할 때 투명도만 있는 그림을 잃음
-        config: Bitmap.Config = if (frame.isSample) Bitmap.Config.ARGB_8888 else Bitmap.Config.ALPHA_8,
+        config: Bitmap.Config = maskConfig,
         share: Float = maskShare,
         draw: Canvas.(index: Int, x: Float, y: Float) -> Unit
     ): Bitmap? {
         val days = month.days.indices.filter { month.days[it].state in states }
         if (days.isEmpty()) return null
-        val scale = pixels * share
-        val bitmap = createBitmap((spec.width.value * scale).toInt() + 1, (spec.height.value * scale).toInt() + 1, config)
+        val width = spec.width.value * pixels
+        val height = spec.height.value * pixels
+        val bitmap = createBitmap((width * share).toInt().coerceAtLeast(1), (height * share).toInt().coerceAtLeast(1), config)
         val canvas = Canvas(bitmap)
-        canvas.scale(share, share)
+        canvas.scale(bitmap.width / width, bitmap.height / height)
         for (index in days) {
             val slot = month.leading + index
             canvas.draw(
@@ -172,8 +160,6 @@ private class GridPainter(
 
     private companion object {
         const val RING = 1.5f
-        const val SCREENS = 1.5f
-        const val COLOR_BYTES = 4
         const val ICON_BOX = 24f
 
         // 가운데에서 잰 체크의 꺾이는 자리(24칸 기준)

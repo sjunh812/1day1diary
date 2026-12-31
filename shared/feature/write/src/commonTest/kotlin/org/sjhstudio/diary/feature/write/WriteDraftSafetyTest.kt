@@ -5,6 +5,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -16,6 +17,8 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -60,6 +63,37 @@ class WriteDraftSafetyTest {
         val out = mutableListOf<WriteEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.toList(out) }
         return out
+    }
+
+    /** 첫 자동 저장이 도는 중에 다 지우고 닫음. 저장소는 같은 저장본의 일을 한 줄로 세움 */
+    @Test
+    fun clearing_and_closing_during_the_first_autosave_leaves_no_draft() = runTest(dispatcher) {
+        val release = CompletableDeferred<Unit>()
+        val fake = FakeDraftRepository()
+        val order = Mutex()
+        val slow = object : DraftRepository by fake {
+            override suspend fun save(draft: Draft) = order.withLock {
+                release.await()
+                fake.save(draft)
+            }
+
+            override suspend fun discard(key: DraftKey) = order.withLock { fake.discard(key) }
+        }
+        val model = testWriteViewModel(WriteTarget.New(), slow, clock, TimeZone.UTC)
+        val received = events(model)
+        advanceUntilIdle()
+
+        val editor = FakeEditor(model)
+        editor.type("<p>v1</p>")
+        advanceUntilIdle()
+        editor.type("", hasText = false)
+        model.close()
+        advanceUntilIdle()
+        release.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf<WriteEvent>(WriteEvent.Closed(keptDraft = false)), received)
+        assertNull(fake.latestNew())
     }
 
     @Test

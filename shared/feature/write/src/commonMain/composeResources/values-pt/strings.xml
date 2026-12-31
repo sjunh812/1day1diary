@@ -23,6 +23,7 @@
     <string name="write_photo_no_space">O dispositivo está sem armazenamento, então algumas fotos não foram adicionadas</string>
     <string name="write_photo_unreadable">Não foi possível ler algumas fotos</string>
     <string name="write_photo_add_failed">Não foi possível adicionar as fotos</string>
+    <string name="write_photo_add_some_failed">Não foi possível adicionar algumas fotos</string>
     <string name="write_photo_remove_failed">Não foi possível remover a foto</string>
     <string name="write_photo_undo_failed">Não foi possível recuperar a foto</string>
     <string name="write_photo_move_failed">Não foi possível mudar a ordem das fotos</string>

@@ -23,6 +23,7 @@
     <string name="write_photo_no_space">Le stockage de votre appareil est plein, certaines photos n’ont pas été ajoutées</string>
     <string name="write_photo_unreadable">Certaines photos n’ont pas pu être lues</string>
     <string name="write_photo_add_failed">Impossible d’ajouter les photos</string>
+    <string name="write_photo_add_some_failed">Certaines photos n’ont pas pu être ajoutées</string>
     <string name="write_photo_remove_failed">Impossible de retirer la photo</string>
     <string name="write_photo_undo_failed">Impossible de rétablir la photo</string>
     <string name="write_photo_move_failed">Impossible de changer l’ordre des photos</string>

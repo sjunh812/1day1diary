@@ -23,6 +23,7 @@
     <string name="write_photo_no_space">裝置儲存空間不足，部分照片沒有加入</string>
     <string name="write_photo_unreadable">部分照片無法讀取</string>
     <string name="write_photo_add_failed">無法加入照片</string>
+    <string name="write_photo_add_some_failed">部分照片沒有加入</string>
     <string name="write_photo_remove_failed">無法移除照片</string>
     <string name="write_photo_undo_failed">無法復原照片</string>
     <string name="write_photo_move_failed">無法變更照片順序</string>

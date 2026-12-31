@@ -215,6 +215,19 @@ class WriteStorageFailureTest {
         assertEquals(PhotoNotice.Failed, vm.state.value.photoNotice)
     }
 
+    /** 들어간 사진이 보이는데 모두 실패했다고 하지 않음 */
+    @Test
+    fun photos_that_were_partly_added_say_only_some_failed() = runTest(dispatcher) {
+        val vm = vm()
+        advanceUntilIdle()
+        repository.nextAddResult = AddPhotosResult.NotStored(1)
+
+        vm.photos.addPhotos(listOf(pickedPhoto(1), pickedPhoto(2)))
+        advanceUntilIdle()
+
+        assertEquals(PhotoNotice.SomeFailed, vm.state.value.photoNotice)
+    }
+
     /** 사진을 넣는 중에 떠나도 못 넣은 사진을 조용히 빼지 않음. 알린 뒤 다시 누르면 그대로 떠남 */
     @Test
     fun a_photo_that_fails_while_leaving_keeps_the_screen_open() = runTest(dispatcher) {

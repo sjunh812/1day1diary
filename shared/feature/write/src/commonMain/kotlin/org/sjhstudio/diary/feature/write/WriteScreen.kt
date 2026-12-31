@@ -160,6 +160,7 @@ import org.sjhstudio.diary.feature.write.resources.write_hint
 import org.sjhstudio.diary.feature.write.resources.write_mood
 import org.sjhstudio.diary.feature.write.resources.write_open_failed
 import org.sjhstudio.diary.feature.write.resources.write_photo_add_failed
+import org.sjhstudio.diary.feature.write.resources.write_photo_add_some_failed
 import org.sjhstudio.diary.feature.write.resources.write_photo_limit
 import org.sjhstudio.diary.feature.write.resources.write_photo_move_failed
 import org.sjhstudio.diary.feature.write.resources.write_photo_no_space
@@ -755,6 +756,7 @@ private fun photoNotice(state: WriteUiState): String? = when (val notice = state
     PhotoNotice.NoSpace -> stringResource(Res.string.write_photo_no_space)
     PhotoNotice.Unreadable -> stringResource(Res.string.write_photo_unreadable)
     PhotoNotice.Failed -> stringResource(Res.string.write_photo_add_failed)
+    PhotoNotice.SomeFailed -> stringResource(Res.string.write_photo_add_some_failed)
     null -> null
 }
 

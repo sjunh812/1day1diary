@@ -473,14 +473,14 @@ class WriteViewModel(
             }
         }
 
-        // 공간 부족은 저장소가 결과로 알려 줌. 그 밖의 실패는 까닭을 몰라 [PhotoNotice.Failed]
+        // 공간 부족은 저장소가 결과로 알려 줌. 그 밖의 실패는 까닭을 몰라 추가하지 못했다고만 알림
         private suspend fun addToDraft(picked: List<PickedImage>): PhotoNotice? {
             autosave.watchPhotos()
             return when (val result = drafts.addPhotos(key, picked)) {
                 is AddPhotosResult.Added -> if (result.failed > 0) PhotoNotice.Unreadable else null
                 is AddPhotosResult.LimitReached -> PhotoNotice.Limit(result.limit, result.canUpgrade)
                 is AddPhotosResult.NoSpace -> PhotoNotice.NoSpace
-                is AddPhotosResult.NotStored -> PhotoNotice.Failed
+                is AddPhotosResult.NotStored -> if (result.added > 0) PhotoNotice.SomeFailed else PhotoNotice.Failed
             }
         }
 
@@ -635,7 +635,8 @@ class WriteViewModel(
             val edit = key as? DraftKey.Edit
             when {
                 !hasContent(widgetMood.written(autosave.currentDraft())) -> {
-                    if (stored) drafts.discard(key)
+                    // 첫 자동 저장이 아직 쓰는 중이면 저장소가 그 뒤에 지움
+                    drafts.discard(key)
                     closed(keptDraft = false)
                 }
 

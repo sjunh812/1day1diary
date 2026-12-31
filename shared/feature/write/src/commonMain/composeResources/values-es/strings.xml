@@ -23,6 +23,7 @@
     <string name="write_photo_no_space">No se pudieron agregar algunas fotos porque no hay suficiente espacio libre en el dispositivo</string>
     <string name="write_photo_unreadable">No se pudieron leer algunas fotos</string>
     <string name="write_photo_add_failed">No se pudieron agregar las fotos</string>
+    <string name="write_photo_add_some_failed">No se pudieron agregar algunas fotos</string>
     <string name="write_photo_remove_failed">No se pudo quitar la foto</string>
     <string name="write_photo_undo_failed">No se pudo recuperar la foto</string>
     <string name="write_photo_move_failed">No se pudo cambiar el orden de las fotos</string>

@@ -42,6 +42,9 @@ sealed interface PhotoNotice {
 
     /** 까닭을 모르는 실패 */
     data object Failed : PhotoNotice
+
+    /** 까닭을 모르지만 나머지는 추가함 */
+    data object SomeFailed : PhotoNotice
 }
 
 /** 저장이 아닌 일이 실패해 한 번 알릴 것 */

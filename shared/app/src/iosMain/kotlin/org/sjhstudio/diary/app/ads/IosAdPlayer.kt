@@ -49,7 +49,7 @@ interface IosAdBridge : IosConsentBridge {
     /** 네이티브 광고를 받음. 받으면 [onLoaded], 들고 있는 수를 넘거나 오래돼 치우면 [onDropped] */
     fun loadNative(key: String, onLoaded: () -> Unit, onDropped: () -> Unit)
 
-    /** 글꼴 파일을 뒤에서 읽고 등록한 뒤 화면 스레드에서 [done]. 읽지 못한 파일은 시스템 글꼴로 그림 */
+    /** 글꼴 파일을 뒤에서 읽은 뒤 화면 스레드에서 [done]. 읽지 못한 파일은 시스템 글꼴로 그림 */
     fun prepareFonts(files: List<String>, done: () -> Unit)
 
     /** 받은 네이티브 광고를 그린 뷰. 받기 전이거나 치웠으면 null. 글꼴은 [prepareFonts]를 마친 것만 씀 */
@@ -145,7 +145,7 @@ class IosAdPlayer(private val bridge: IosAdBridge) : AdPlayer {
     /** 받은 네이티브 자리. Swift가 받거나 치울 때 알려 바뀜 */
     internal val loaded = mutableStateMapOf<String, Boolean>()
 
-    /** Swift가 읽고 등록을 마친 글꼴 파일. 화면 스레드에서만 다룸 */
+    /** Swift가 읽은 글꼴 파일. 화면 스레드에서만 다룸 */
     internal val preparedFonts = mutableStateSetOf<String>()
     private val preparingFonts = mutableSetOf<String>()
 

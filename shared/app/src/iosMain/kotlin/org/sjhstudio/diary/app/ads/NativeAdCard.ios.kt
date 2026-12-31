@@ -95,7 +95,7 @@ internal actual fun NativeAdCard(key: String, shape: AdShape, covered: Boolean, 
     if (view != null) frame { AdView(player, view) }
 }
 
-/** 글꼴 파일을 Swift가 뒤에서 등록하기 전이면 null. 화면 스레드에서 글꼴 파일을 읽지 않게 */
+/** 글꼴 파일을 Swift가 뒤에서 읽기 전이면 null. 화면 스레드에서 글꼴 파일을 읽지 않게 */
 @Composable
 private fun rememberAdStyle(player: IosAdPlayer): IosAdStyle? {
     val colors = DiaryTheme.colors

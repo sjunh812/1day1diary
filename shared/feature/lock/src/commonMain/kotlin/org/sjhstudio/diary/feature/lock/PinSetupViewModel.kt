@@ -86,10 +86,10 @@ class PinSetupViewModel(private val repository: LockRepository) : ViewModel() {
      * 첫 입력이었으면 false.
      */
     fun back(): Boolean {
-        if (!_state.value.again) return false
-        clear()
-        _state.value = PinSetupUiState()
-        return true
+        val current = _state.value
+        // 저장하는 중에는 끝날 때까지 그대로. 비우면 취소한 줄 안 비밀번호로 잠김
+        if (current.again && !current.saving) reset()
+        return current.again
     }
 
     private fun save() {

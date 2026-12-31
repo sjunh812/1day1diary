@@ -58,7 +58,7 @@ data class ExportChoice(
 )
 
 /** 표지 시트에서 고치는 표지. [readingPhoto]면 고른 사진을 줄이는 중이라 [완료]를 기다림 */
-data class CoverDraft(val cover: ExportCover, val readingPhoto: Boolean = false)
+data class CoverDraft(val cover: ExportCover, val readingPhoto: Boolean = false, val photoFailed: Boolean = false)
 
 /** 표지 제목과 그림. 제목을 비우면 기간 */
 data class ExportCover(val title: String = "", val art: CoverArt = CoverArt.Scene(DiaryCoverScene.SUNSET))
@@ -104,8 +104,6 @@ sealed interface ExportEvent {
 
     /** Plus 안내 시트에서 [Plus 알아보기]를 누름 */
     data object OpenPlus : ExportEvent
-
-    data object PhotoFailed : ExportEvent
 }
 
 /**
@@ -252,7 +250,9 @@ class ExportViewModel(
 
             is CoverEdit.Scene -> {
                 photoJob?.cancel()
-                _coverDraft.update { it?.copy(cover = it.cover.copy(art = CoverArt.Scene(edit.scene)), readingPhoto = false) }
+                _coverDraft.update {
+                    it?.copy(cover = it.cover.copy(art = CoverArt.Scene(edit.scene)), readingPhoto = false, photoFailed = false)
+                }
             }
 
             is CoverEdit.Photo -> readPhoto(edit.picked)
@@ -261,27 +261,24 @@ class ExportViewModel(
 
     private fun readPhoto(picked: PickedImage) {
         photoJob?.cancel()
-        _coverDraft.update { it?.copy(readingPhoto = true) }
+        _coverDraft.update { it?.copy(readingPhoto = true, photoFailed = false) }
         photoJob =
-            viewModelScope.launchSafely(onFailure = { failPhoto() }) {
+            viewModelScope.launchSafely(onFailure = { photoUnread() }) {
                 val image = repository.coverPhoto(picked)?.let { decode(it) }
                 if (image == null) {
-                    failPhoto()
+                    photoUnread()
                 } else {
-                    _coverDraft.update { it?.copy(cover = it.cover.copy(art = CoverArt.Photo(image)), readingPhoto = false) }
+                    _coverDraft.update {
+                        it?.copy(cover = it.cover.copy(art = CoverArt.Photo(image)), readingPhoto = false, photoFailed = false)
+                    }
                 }
             }
     }
 
-    private fun failPhoto() {
-        _coverDraft.update { it?.copy(readingPhoto = false) }
-        _events.trySend(ExportEvent.PhotoFailed)
-    }
+    private fun photoUnread() = _coverDraft.update { it?.copy(readingPhoto = false, photoFailed = true) }
 
-    /** 사진 고르기 창이 열리지 못함 */
-    fun photoPickFailed() {
-        _events.trySend(ExportEvent.PhotoFailed)
-    }
+    /** 고르기 창이 열리지 못함. 읽던 앞 사진은 계속 읽음. 토스트는 시트에 가려 시트 안에 적음 */
+    fun photoFailed() = _coverDraft.update { it?.copy(photoFailed = true) }
 
     /** 저장 창이 열리지 못함 */
     fun saveFailed() = work.saveFailed()

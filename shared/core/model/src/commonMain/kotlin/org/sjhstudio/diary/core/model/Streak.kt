@@ -205,6 +205,9 @@ fun usualHour(latest: List<WrittenAt>, zone: TimeZone): Int {
 /** 연속 알림 시: 평소 시각에서 1시간 뒤, 늦어도 23시 */
 fun streakReminderHour(usualHour: Int): Int = minOf(usualHour + 1, LAST_HOUR)
 
+/** 연속 일수를 보여주기 시작하는 날. 홈 칩과 위젯이 같음 */
+const val STREAK_SHOWN_FROM = 3
+
 const val USUAL_HOUR_ENTRIES = 30
 private const val USUAL_HOUR_MIN = 5
 private const val FIRST_WEEK = 7

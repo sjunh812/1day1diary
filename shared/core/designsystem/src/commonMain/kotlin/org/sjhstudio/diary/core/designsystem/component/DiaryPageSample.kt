@@ -263,7 +263,7 @@ private fun Entry(entry: DiaryPageSampleEntry, family: FontFamily, heading: Text
                 face?.invoke()
                 BasicText(it, style = heading, maxLines = 1)
             }
-            Spacer(Modifier.height(GAP_1))
+            Spacer(Modifier.height(if (face != null) AFTER_FACE_HEADING else GAP_1))
         }
         entry.details?.let {
             BasicText(it, style = style(family, DETAILS_SIZE, DETAILS_LINE, FontWeight.Normal, INK_SECONDARY), maxLines = 1)
@@ -377,6 +377,7 @@ private val FACE = 8.dp
 /** 앱에서 쓰는 가장 작은 얼굴. 이 크기까지는 표정이 구별됨 */
 private val FACE_DRAWN = 18.dp
 private val FACE_GAP = 3.dp
+private val AFTER_FACE_HEADING = 2.dp
 private val SHADOW = 4.dp
 
 // 그림자 번짐까지 담는 투명 여백

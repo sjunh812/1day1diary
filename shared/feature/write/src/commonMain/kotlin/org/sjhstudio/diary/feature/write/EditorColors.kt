@@ -3,6 +3,7 @@ package org.sjhstudio.diary.feature.write
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import org.sjhstudio.diary.core.designsystem.theme.DiaryColors
+import org.sjhstudio.diary.core.designsystem.theme.diaryColors
 import org.sjhstudio.diary.core.model.InkColor
 import org.sjhstudio.diary.core.model.MarkColor
 import org.sjhstudio.diary.core.model.richtext.bodyToEditor
@@ -13,32 +14,11 @@ import org.sjhstudio.diary.core.model.richtext.editorToBody
  * 편집기에 넣을 때와 꺼낼 때 팔레트 색을 서로 바꿈
  */
 internal class EditorColors(colors: DiaryColors) {
-    val ink: Map<InkColor, Color> =
-        mapOf(
-            InkColor.RED to colors.ink.red,
-            InkColor.ORANGE to colors.ink.orange,
-            InkColor.GREEN to colors.ink.green,
-            InkColor.BLUE to colors.ink.blue,
-            InkColor.GRAY to colors.ink.gray,
-            InkColor.PURPLE to colors.ink.purple,
-            InkColor.PINK to colors.ink.pink
-        )
-    val mark: Map<MarkColor, Color> =
-        mapOf(
-            MarkColor.YELLOW to colors.mark.yellow,
-            MarkColor.GREEN to colors.mark.green,
-            MarkColor.BLUE to colors.mark.blue,
-            MarkColor.PURPLE to colors.mark.purple,
-            MarkColor.PINK to colors.mark.pink
-        )
+    val ink: Map<InkColor, Color> = colors.inks()
+    val mark: Map<MarkColor, Color> = colors.marks()
 
     private val pairs: List<Pair<String, String>> =
         ink.map { (key, color) -> key.hex to color.toHex() } + mark.map { (key, color) -> key.hex to color.toHex() }
-
-    private val back: Map<String, String> = pairs.associate { (stored, shown) -> shown to stored }
-
-    /** 테마가 바뀌었는지 가르는 값. 화면을 다시 만든 뒤에도 견줄 수 있게 글자로 둠 */
-    val signature: String = pairs.joinToString("") { (_, shown) -> shown }
 
     /** 저장된 라이트 hex를 지금 테마 색으로, 문단 안 줄바꿈을 에디터의 줄로 */
     fun toEditor(html: String): String = inStyles(bodyToEditor(html)) { style ->
@@ -53,11 +33,17 @@ internal class EditorColors(colors: DiaryColors) {
         val stored =
             inStyles(html) { style ->
                 HEX.replace(RGB.replace(style) { match -> rgbToHex(match) ?: match.value }) { match ->
-                    back[match.value.lowercase()] ?: match.value
+                    INKS[match.value.lowercase()]?.hex ?: MARKS[match.value.lowercase()]?.hex ?: match.value
                 }
             }
         return editorToBody(stored)
     }
+
+    /** 어느 테마에서 복사했든 지금 테마의 같은 글자색. 일기에 없는 색이면 null */
+    fun inkOf(argb: Int): Color? = INKS[argb.toHex()]?.let(ink::get)
+
+    /** 어느 테마에서 복사했든 지금 테마의 같은 형광펜. 일기에 없는 색이면 null */
+    fun markOf(argb: Int): Color? = MARKS[argb.toHex()]?.let(mark::get)
 
     /** 색은 `style` 값 안에서만 바꿈. 본문에 쓴 `#b91c1c` 같은 글자는 사용자의 글 */
     private fun inStyles(html: String, change: (String) -> String): String = STYLE.replace(html) { match -> change(match.value) }
@@ -79,8 +65,31 @@ private const val RGB_CHANNELS = 3
 private const val CHANNEL_MAX = 255
 private const val HEX_RADIX = 16
 private const val CHANNEL_DIGITS = 2
+private const val RGB_MASK = 0xFFFFFF
 
-private fun Color.toHex(): String {
-    val rgb = toArgb() and 0xFFFFFF
-    return "#" + rgb.toString(HEX_RADIX).padStart(RGB_CHANNELS * CHANNEL_DIGITS, '0')
-}
+private fun DiaryColors.inks(): Map<InkColor, Color> = mapOf(
+    InkColor.RED to ink.red,
+    InkColor.ORANGE to ink.orange,
+    InkColor.GREEN to ink.green,
+    InkColor.BLUE to ink.blue,
+    InkColor.GRAY to ink.gray,
+    InkColor.PURPLE to ink.purple,
+    InkColor.PINK to ink.pink
+)
+
+private fun DiaryColors.marks(): Map<MarkColor, Color> = mapOf(
+    MarkColor.YELLOW to mark.yellow,
+    MarkColor.GREEN to mark.green,
+    MarkColor.BLUE to mark.blue,
+    MarkColor.PURPLE to mark.purple,
+    MarkColor.PINK to mark.pink
+)
+
+// 다크에서 복사한 글을 라이트에서 붙여넣어도 색을 잃지 않게 두 테마의 색을 모두 앎
+private val THEMES = listOf(diaryColors(dark = true), diaryColors(dark = false))
+private val INKS: Map<String, InkColor> = THEMES.flatMap { it.inks().entries }.associate { (key, color) -> color.toHex() to key }
+private val MARKS: Map<String, MarkColor> = THEMES.flatMap { it.marks().entries }.associate { (key, color) -> color.toHex() to key }
+
+private fun Color.toHex(): String = toArgb().toHex()
+
+private fun Int.toHex(): String = "#" + (this and RGB_MASK).toString(HEX_RADIX).padStart(RGB_CHANNELS * CHANNEL_DIGITS, '0')

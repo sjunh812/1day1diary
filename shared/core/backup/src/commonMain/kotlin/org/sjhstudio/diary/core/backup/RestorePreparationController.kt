@@ -2,6 +2,7 @@ package org.sjhstudio.diary.core.backup
 
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +52,16 @@ internal class RestoreCopies(private val fileSystem: FileSystem, workDir: Path) 
 
     fun makeRoomForPicked() = fileSystem.createDirectories(incoming)
 
+    val hasPicked: Boolean
+        get() = fileSystem.exists(picked)
+
     fun clearPicked() = fileSystem.delete(picked, mustExist = false)
+
+    /** 고른 파일에는 아직 꺼내지 못한 사진이 있을 수 있음 */
+    fun clearBesidesPicked() {
+        val (kept, copies) = fileSystem.listOrNull(incoming).orEmpty().partition { it == picked }
+        if (kept.isEmpty()) clearIncoming() else copies.forEach { fileSystem.deleteRecursively(it) }
+    }
 
     fun clearIncoming() = fileSystem.deleteRecursively(incoming, mustExist = false)
 
@@ -62,6 +72,53 @@ internal class RestoreCopies(private val fileSystem: FileSystem, workDir: Path) 
         if (!fileSystem.exists(looked)) return
         quietly { fileSystem.atomicMove(looked, incoming) }
         clearLooked()
+    }
+}
+
+/** 복원 화면이 지금 보이는 백업과 그 사본. [restoring]이면 복원이 끝까지 써서 건드리지 않음 */
+internal class OpenedBackup(private val copies: RestoreCopies, private val bundles: HeldBundles, private val restoring: () -> Boolean) {
+    @Volatile
+    var backup: PreparedBackup? = null
+        private set
+
+    fun open(received: PreparedBackup): RestorePreparation.Ready {
+        backup = received
+        return received.shown
+    }
+
+    /** 다 들인 백업을 놓음. 파일은 복원이 지움 */
+    fun release() {
+        backup = null
+    }
+
+    fun clear() {
+        if (restoring()) return
+        backup = null
+        copies.clearIncoming()
+    }
+
+    /** 새로 받기 전에 자리를 비움. 화면이 쥐지 않은 파일은 앞선 복원에서 남은 것 */
+    fun startOver() {
+        if (backup == null) keepLeftover()
+        clear()
+    }
+
+    /** 그사이 다른 백업을 열었으면 그 화면의 것이라 둠 */
+    fun close(shown: RestorePreparation.Ready) = when (backup?.shown) {
+        shown -> clear()
+        null -> copies.clearBesidesPicked()
+        else -> Unit
+    }
+
+    fun clearAbandoned() {
+        if (backup != null || restoring()) return
+        copies.clearBesidesPicked()
+        keepLeftover()
+    }
+
+    /** 옮기지 못하면 던짐. 지우고 새로 받으면 남은 사진을 잃음 */
+    private fun keepLeftover() {
+        if (copies.hasPicked) bundles.keepLeftover(copies.picked)
     }
 }
 
@@ -80,12 +137,15 @@ abstract class RestorePreparationController internal constructor(
     protected val fileSystem: FileSystem,
     workDir: Path,
     freeSpace: FreeSpace,
+    protected val clock: Clock,
     scope: CoroutineScope,
-    gate: BackupGate
+    gate: BackupGate,
+    protected val events: BackupEvents
 ) : BackupFilesController(catalog, exporter, store, scope, gate) {
     private val checks = RestoreChecks(freeSpace)
     private val received = ReceivedBackups()
     internal val copies = RestoreCopies(fileSystem, workDir)
+    internal val bundles = HeldBundles(store, fileSystem, clock, workDir)
 
     /** 복원은 고른 파일과 받은 사본을 끝까지 씀. 그사이 다른 백업을 받으면 같은 자리를 덮어써 남은 사진이 모두 깨짐 */
     protected abstract val restoring: Boolean
@@ -94,12 +154,10 @@ abstract class RestorePreparationController internal constructor(
     private var candidates = emptyList<RestoreCandidate>()
 
     /** 복원 화면이 지금 보이는 백업 */
-    @Volatile
-    internal var held: PreparedBackup? = null
-        private set
+    internal val opened = OpenedBackup(copies, bundles) { restoring }
 
     override val prepared: RestorePreparation.Ready?
-        get() = held?.shown
+        get() = opened.backup?.shown
 
     /** 받아 둔 사본을 만들고 지우는 일이 겹치지 않게 함 */
     private val preparing = Mutex()
@@ -148,21 +206,21 @@ abstract class RestorePreparationController internal constructor(
             // 앱이 꺼졌거나 다른 백업을 열면 고른 파일이 남아 있지 않음
             return prepared?.takeIf { it.entry.snapshotName == RESTORE_FROM_FILE } ?: RestorePreparation.Failed(RestoreFailure.GONE)
         }
-        return receiving(::clearCopies) {
+        return receiving(opened::startOver, opened::clear) {
             copies.takeLooked()
-            val result = checks.run(RestoreFailure.OTHER) { hold(received.fromDrive(candidate(snapshotName))) }
-            if (result is RestorePreparation.Failed) clearCopies()
+            val result = checks.run(RestoreFailure.OTHER) { opened.open(received.fromDrive(candidate(snapshotName))) }
+            if (result is RestorePreparation.Failed) opened.clear()
             result
-        }
+        }.also { events.checked(candidates.sourceOf(snapshotName), it) }
     }
 
-    override suspend fun prepareFile(source: Source, byteSize: Long?): RestorePreparation = receiving(::clearCopies) {
+    override suspend fun prepareFile(source: Source, byteSize: Long?): RestorePreparation = receiving(opened::startOver, opened::clear) {
         val result = checks.run(RestoreFailure.MISMATCH) { received.fromFile(source, byteSize) }
-        if (result is RestorePreparation.Failed) clearCopies()
+        if (result is RestorePreparation.Failed) opened.clear()
         result
-    }
+    }.also { events.checked(RestoreSource.FILE, it) }
 
-    override suspend fun look(snapshotName: String): RestorePreparation = receiving(copies::clearLooked) {
+    override suspend fun look(snapshotName: String): RestorePreparation = receiving(copies::clearLooked, copies::clearLooked) {
         val result =
             checks.run(RestoreFailure.OTHER) {
                 val candidate = candidate(snapshotName)
@@ -174,33 +232,22 @@ abstract class RestorePreparationController internal constructor(
     }
 
     override fun discard(shown: RestorePreparation.Ready) {
-        // 그사이 다른 백업을 쥐었으면 그 화면의 것이라 둠
-        scope.launch { preparing.withLock { withContext(Dispatchers.IO) { if (held == null || prepared == shown) clearCopies() } } }
-    }
-
-    /** 다 들인 백업을 놓음. 파일은 복원이 지움 */
-    protected fun release() {
-        held = null
+        scope.launch { preparing.withLock { withContext(Dispatchers.IO) { opened.close(shown) } } }
     }
 
     /**
      * 앱이 꺼지면 받아 둔 사본을 지울 기회가 없음
-     * 쓰는 곳이 없을 때만 지움
+     * 쓰는 곳이 없을 때만 지움. 고른 파일에는 아직 꺼내지 못한 사진이 있을 수 있어 옮겨 둠
      */
-    protected suspend fun clearAbandonedCopies() = preparing.withLock {
-        copies.clearLooked()
-        if (held == null) clearCopies()
-    }
-
-    private fun clearCopies() {
-        if (restoring) return
-        held = null
-        copies.clearIncoming()
-    }
-
-    private fun hold(backup: PreparedBackup): RestorePreparation.Ready {
-        held = backup
-        return backup.shown
+    protected suspend fun clearAbandonedCopies() {
+        // 지금 받는 쪽이 제 자리를 치우고 시작함
+        if (!preparing.tryLock()) return
+        try {
+            copies.clearLooked()
+            opened.clearAbandoned()
+        } finally {
+            preparing.unlock()
+        }
     }
 
     /**
@@ -208,23 +255,24 @@ abstract class RestorePreparationController internal constructor(
      * 지난번 사본을 지우고 시작하고, 멈추면 쓰던 사본을 남기지 않음
      * 앱을 나가도 이어 받게 시간을 받아 둠
      */
-    private suspend fun receiving(clear: () -> Unit, block: suspend () -> RestorePreparation): RestorePreparation = gate.longWork.holding {
-        preparing.withLock {
-            try {
-                withContext(Dispatchers.IO) {
-                    if (restoring) {
-                        RestorePreparation.Failed(RestoreFailure.BUSY)
-                    } else {
-                        clear()
-                        block()
+    private suspend fun receiving(start: () -> Unit, clear: () -> Unit, block: suspend () -> RestorePreparation): RestorePreparation =
+        gate.longWork.holding {
+            preparing.withLock {
+                try {
+                    withContext(Dispatchers.IO) {
+                        if (restoring) {
+                            RestorePreparation.Failed(RestoreFailure.BUSY)
+                        } else {
+                            start()
+                            block()
+                        }
                     }
+                } catch (error: CancellationException) {
+                    withContext(NonCancellable + Dispatchers.IO) { clear() }
+                    throw error
                 }
-            } catch (error: CancellationException) {
-                withContext(NonCancellable + Dispatchers.IO) { clear() }
-                throw error
             }
         }
-    }
 
     /** 앱이 꺼졌다 돌아오면 목록이 비어 있어 다시 읽음 */
     private suspend fun candidate(snapshotName: String): RestoreCandidate {
@@ -255,7 +303,7 @@ abstract class RestorePreparationController internal constructor(
             checks.lacking(byteSize)?.let { return it }
             copies.makeRoomForPicked()
             unreadableOnFailure { fileSystem.write(copies.picked) { writeAll(picked) } }
-            return hold(if (head == ZIP_HEAD) readZip(copies.picked) else readLegacy(copies.picked, zipped = false))
+            return opened.open(if (head == ZIP_HEAD) readZip(copies.picked) else readLegacy(copies.picked, zipped = false))
         }
 
         private inline fun <T> unreadableOnFailure(block: () -> T): T = try {
@@ -292,7 +340,7 @@ abstract class RestorePreparationController internal constructor(
                 createdAt = Instant.fromEpochMilliseconds(manifest.createdAt),
                 entryCount = manifest.counts.entries,
                 photoCount = manifest.media.count { it.inBackup },
-                photosNotInBackup = manifest.media.count { !it.inBackup },
+                photosNotInBackup = manifest.media.count { it.onOriginal },
                 appVersion = manifest.app.versionName,
                 state = BackupEntryState.Ready
             )
@@ -305,6 +353,10 @@ abstract class RestorePreparationController internal constructor(
         val SQLITE_HEAD = "53514c69".decodeHex()
     }
 }
+
+/** 목록을 읽지 못해 어느 백업인지 모르면 드라이브로 봄 */
+private fun List<RestoreCandidate>.sourceOf(snapshotName: String): RestoreSource =
+    firstOrNull { it.entry.snapshotName == snapshotName }?.let { RestoreSource.of(it.entry) } ?: RestoreSource.DRIVE
 
 /** 받는 일의 실패를 화면에 보일 까닭으로 바꾸고, 파일을 옮길 공간을 확인 */
 private class RestoreChecks(private val freeSpace: FreeSpace) {

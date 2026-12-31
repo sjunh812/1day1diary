@@ -1,6 +1,6 @@
 {
   "uniqueId": "googleads/swift-package-manager-google-mobile-ads",
-  "artifactVersion": "13.11.0",
+  "artifactVersion": "13.13.0",
   "name": "Google Mobile Ads SDK for iOS",
   "description": "Google Mobile Ads SDK for iOS.",
   "website": "https://developers.google.com/admob/ios",

@@ -16,7 +16,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher.Companion.expectValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -52,6 +56,21 @@ class DiaryToastTest {
         runOnIdle { job.cancel() }
         mainClock.advanceTimeBy(48)
         onNodeWithText("저장했어요").assertDoesNotExist()
+    }
+
+    /** 아이폰은 글을 가진 곳에 단 표시만 읽음 */
+    @Test
+    fun a_toast_is_announced_with_its_words() = runComposeUiTest {
+        val state = DiaryToastState()
+        lateinit var scope: CoroutineScope
+        setContent {
+            scope = rememberCoroutineScope()
+            DiaryTheme(darkTheme = false) { DiaryToastHost(state) }
+        }
+        val job = runOnIdle { scope.launch { state.show("저장했어요") } }
+        waitForIdle()
+        onNodeWithText("저장했어요").assert(expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        job.cancel()
     }
 
     /** 누르던 토스트가 사라지는 사이 다음 토스트가 같은 자리에 와도 제때 사라짐 */

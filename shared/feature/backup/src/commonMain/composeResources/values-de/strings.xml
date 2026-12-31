@@ -45,7 +45,7 @@
     <string name="backup_readme_body">Dieser Ordner enthält Backups der App 1 Day 1 Diary. Wenn du ihn löschst, sind deine Backups weg.\n\nThis folder holds backups from the 1 Day 1 Diary app. Deleting it removes your backups.</string>
     <string name="backup_line_off">Backup aus</string>
     <string name="backup_line_on">Einschalten</string>
-    <string name="backup_line_reconnect">Neu verbinden nötig</string>
+    <string name="backup_line_reconnect">Erneute Verbindung erforderlich</string>
     <string name="backup_line_receiving">Fotos werden geladen · %1$s/%2$s</string>
     <string name="backup_line_running">Wird gesichert · Fotos %1$s/%2$s</string>
     <string name="backup_line_running_plain">Wird gesichert</string>
@@ -103,20 +103,20 @@
     <string name="restore_value_merged">%1$s · zusammengeführt</string>
     <string name="restore_value_photo">Fotos</string>
     <string name="restore_photo_progress">%1$s / %2$s</string>
-    <string name="restore_running_note">Läuft weiter, wenn du die App verlässt. Wir sagen dir Bescheid, wenn es fertig ist. Wird die App geschlossen, werden nur die restlichen Fotos geladen.</string>
-    <string name="restore_running_note_quiet">Läuft weiter, wenn du die App verlässt. Wird die App geschlossen, werden nur die restlichen Fotos geladen.</string>
+    <string name="restore_running_note">Läuft weiter, wenn du die App verlässt. Wir sagen dir Bescheid, wenn es fertig ist. Wird die App geschlossen, geht es später mit den restlichen Fotos weiter.</string>
+    <string name="restore_running_note_quiet">Läuft weiter, wenn du die App verlässt. Wird die App geschlossen, geht es später mit den restlichen Fotos weiter.</string>
     <string name="restore_running_note_open">Läuft, solange die App offen ist. Verlässt du sie, pausiert es, und beim Zurückkommen werden nur die restlichen Fotos geladen.</string>
     <string name="restore_see_entries">Erst Einträge ansehen</string>
     <string name="restore_done_nothing">Backup zusammengeführt</string>
     <string name="restore_done_body">Einträge auf diesem Gerät bleiben erhalten.</string>
-    <string name="restore_note_both_body">Diese wurden an zwei Stellen bearbeitet. Sie sind in deiner Liste markiert.</string>
+    <string name="restore_note_both_body">Sie unterscheiden sich auf diesem Gerät und im Backup. Sie sind in deiner Liste markiert.</string>
     <string name="restore_note_original_body">Diese Fotos sind noch nicht gesichert. Sichere auf dem ursprünglichen Gerät erneut, um sie hier zu sehen.</string>
-    <string name="restore_note_pending_body">Sie werden beim nächsten Öffnen der App fertig geladen.</string>
+    <string name="restore_note_pending_body">Beim nächsten Öffnen der App wird der Download fortgesetzt.</string>
     <string name="restore_note_pending_file_body">Diese Fotos sind nicht in der Datei. Wenn sie in Drive gesichert sind, werden sie nach dem Verbinden geladen.</string>
     <string name="restore_note_pending_space_body">Der Speicher deines Geräts ist voll. Gib Speicher frei und öffne die App erneut, um fertig zu laden.</string>
     <string name="restore_wait_running">Deine Fotos werden geladen.</string>
-    <string name="restore_wait_network">Sie werden fertig geladen, sobald du wieder online bist.</string>
-    <string name="restore_wait_wifi">Sie werden über WLAN fertig geladen. Für mobile Daten tippe auf „Jetzt laden“.</string>
+    <string name="restore_wait_network">Der Download wird fortgesetzt, sobald du wieder online bist.</string>
+    <string name="restore_wait_wifi">Sobald du mit einem WLAN verbunden bist, wird der Download fortgesetzt. Für mobile Daten tippe auf „Jetzt laden“.</string>
     <string name="restore_wait_account">Google Drive wurde getrennt. Verbinde es neu, um fertig zu laden.</string>
     <string name="restore_wait_other_account">Diese Fotos liegen im Google Drive von %1$s. Verbinde dieses Konto, um sie zu laden.</string>
     <string name="restore_wait_other_account_unnamed">Diese Fotos liegen in dem Google Drive, aus dem du wiederhergestellt hast. Verbinde dieses Konto, um sie zu laden.</string>
@@ -171,7 +171,7 @@
     <string name="restore_value_unreadable">Nicht lesbare Einträge</string>
     <string name="restore_legacy_action">Wiederherstellen</string>
     <string name="restore_legacy_same_time_body">Gleiches Datum und gleiche Uhrzeit, aber anderer Text. Beide bleiben erhalten und sind markiert.</string>
-    <string name="restore_legacy_gaps_body">Diese Backups haben keine Fotos, daher sind sie als nicht gefunden markiert.</string>
+    <string name="restore_legacy_gaps_body">Backups der vorherigen Version enthalten keine Fotos. Deshalb sind die Fotos als „nicht gefunden“ markiert.</string>
     <plurals name="restore_legacy_same_time"><item quantity="one">%1$s Eintrag mit anderem Text</item><item quantity="other">%1$s Einträge mit anderem Text</item></plurals>
     <plurals name="restore_legacy_gaps"><item quantity="one">%1$s fehlendes Foto</item><item quantity="other">%1$s fehlende Fotos</item></plurals>
     <string name="backup_alert_title">Seit 7 Tagen kein Backup</string>
@@ -198,11 +198,11 @@
     <string name="rollback_until">Du kannst das bis %1$s rückgängig machen.</string>
     <string name="rollback_tomorrow">Du kannst das bis morgen rückgängig machen.</string>
     <string name="rollback_action">Rückgängig</string>
-    <string name="rollback_waiting_title">Rückgängig machen wartet</string>
+    <string name="rollback_waiting_title">Rücknahme ausstehend</string>
     <string name="rollback_waiting_body">Das Ersetzen wird rückgängig gemacht, sobald die Wiederherstellung fertig ist.</string>
     <string name="rollback_running_title">Wird rückgängig gemacht</string>
     <string name="rollback_running_body">Das dauert nur einen Moment.</string>
-    <string name="rollback_failed_title">Rückgängig machen fehlgeschlagen</string>
+    <string name="rollback_failed_title">Das Ersetzen konnte nicht rückgängig gemacht werden</string>
     <string name="rollback_failed_body">Es wurden keine Einträge gelöscht. Versuch es bitte erneut.</string>
     <string name="rollback_ask_title">Ersetzen rückgängig machen?</string>
     <string name="rollback_ask_body">Deine früheren Einträge (%1$s) kommen zurück.</string>
@@ -234,7 +234,7 @@
     <string name="file_reading">Datei wird geprüft</string>
     <string name="file_write_failed_removed">Die Datei wurde nicht fertig, daher haben wir sie entfernt. Deine Einträge bleiben erhalten.</string>
     <string name="file_stop_title">Erstellen der Datei abbrechen?</string>
-    <string name="file_stop_body">Die unfertige Datei wird gelöscht. Deine Einträge bleiben erhalten.</string>
+    <string name="file_stop_body">Wenn du jetzt abbrichst, wird die unvollständige Datei gelöscht. Deine Einträge bleiben erhalten.</string>
     <string name="file_stop_action">Stoppen</string>
     <string name="file_stopped_notice">Die Backup-Datei wurde nicht gespeichert. Bitte erstelle sie erneut.</string>
     <string name="file_stopped_left_notice">Die Backup-Datei wurde nicht fertig. Lösche sie am Speicherort und erstelle eine neue.</string>

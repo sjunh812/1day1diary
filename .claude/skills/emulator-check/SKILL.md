@@ -52,7 +52,7 @@ disable-model-invocation: false
    adb -s emulator-5554 exec-out screencap -p > shot.png
    ```
 
-5. 넘치거나 잘리는지 큰 글씨와 영어, 일본어로도 본다. 영어가 가장 길다.
+5. 넘치거나 잘리는지 큰 글씨와 영어, 일본어, 프랑스어, 독일어로도 본다. 프랑스어와 독일어가 가장 길다.
 
 ## 길이 없는 화면과 개발자 모드
 

@@ -8,12 +8,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -46,6 +49,8 @@ import org.sjhstudio.diary.feature.export.resources.export_action
 import org.sjhstudio.diary.feature.export.resources.export_action_one
 import org.sjhstudio.diary.feature.export.resources.export_cancel
 import org.sjhstudio.diary.feature.export.resources.export_cover
+import org.sjhstudio.diary.feature.export.resources.export_cover_art
+import org.sjhstudio.diary.feature.export.resources.export_cover_photo_failed
 import org.sjhstudio.diary.feature.export.resources.export_decorate
 import org.sjhstudio.diary.feature.export.resources.export_empty
 import org.sjhstudio.diary.feature.export.resources.export_font_confirm_make
@@ -383,5 +388,24 @@ class ExportScreenUiTest {
         onNodeWithText(skipped).assertDoesNotExist()
         stage = ExportStage.Done(ExportProgress.Done("/s/a.pdf", "a.pdf", ExportFormat.PDF, 3, skippedPhotos = 2))
         onNodeWithText(skipped).assertExists()
+    }
+
+    /** 휴대폰을 눕히면 시트가 낮아 안내가 버튼 아래로 숨음. 숨으면 왜 표지가 그대로인지 알 수 없음 */
+    @Test
+    fun an_unreadable_cover_photo_is_told_on_a_low_screen() = runComposeUiTest {
+        var failed = ""
+        var art = ""
+        var draft by mutableStateOf(CoverDraft(ExportCover()))
+        setContent {
+            failed = stringResource(Res.string.export_cover_photo_failed)
+            art = stringResource(Res.string.export_cover_art)
+            CompositionLocalProvider(LocalDensity provides Density(2f)) {
+                DiaryTheme(darkTheme = false) { ExportCoverSheet(draft, "2026", Color.Blue, {}, {}, {}, {}, {}) }
+            }
+        }
+        onNodeWithText(art).performScrollTo()
+        draft = draft.copy(photoFailed = true)
+        waitForIdle()
+        onNodeWithText(failed).assertIsDisplayed()
     }
 }

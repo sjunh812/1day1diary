@@ -62,7 +62,7 @@ fun DiaryRichText(html: String, style: TextStyle, modifier: Modifier = Modifier,
         }
     BasicText(
         shown,
-        tappable.checklistMarks({ text.text }, { layout }),
+        tappable.checklistMarks({ text.text }, { layout }).bulletMarks(colors.textPrimary) { layout },
         style = style.copy(color = colors.textPrimary),
         onTextLayout = { layout = it }
     )

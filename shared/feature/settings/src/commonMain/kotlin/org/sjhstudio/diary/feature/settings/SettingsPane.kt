@@ -11,6 +11,7 @@ enum class SettingsPane {
     TEXT_SIZE,
     THEME,
     LIST_STYLE,
+    WIDGETS,
     REMINDER,
     LOCK,
     LICENSES,

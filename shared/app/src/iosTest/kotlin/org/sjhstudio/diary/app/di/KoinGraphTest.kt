@@ -25,7 +25,7 @@ import org.sjhstudio.diary.feature.home.EntryDetailViewModel
 import org.sjhstudio.diary.feature.home.StreakShareTarget
 import org.sjhstudio.diary.feature.home.StreakShareViewModel
 import org.sjhstudio.diary.feature.search.SearchViewModel
-import org.sjhstudio.diary.feature.write.RestoredDraftKey
+import org.sjhstudio.diary.feature.write.RestoredDraft
 import org.sjhstudio.diary.feature.write.WriteTarget
 import org.sjhstudio.diary.feature.write.WriteViewModel
 
@@ -62,7 +62,7 @@ class KoinGraphTest {
         StreakShareViewModel::class -> parametersOf(StreakShareTarget(days = 7))
         ExportViewModel::class -> parametersOf(ExportRange.ThisMonth)
         SearchViewModel::class -> parametersOf(SearchFilter(), SavedStateHandle())
-        WriteViewModel::class -> parametersOf(WriteTarget.New(), RestoredDraftKey(null))
+        WriteViewModel::class -> parametersOf(WriteTarget.New(), RestoredDraft())
         else -> parametersOf(SavedStateHandle(), "snapshot")
     }
 }

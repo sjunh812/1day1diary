@@ -797,7 +797,7 @@ class BackupFailureTest {
         phone.db.mediaDao().update(row.copy(status = "missing", sha256 = null, fileName = null))
         done()
         phone.clock.advance(1.days)
-        phone.db.mediaDao().found(row.id, "$hash.jpg", hash, 1, 1, row.byteSize)
+        phone.db.mediaDao().found(row.id, "normal", "$hash.jpg", hash, 1, 1, row.byteSize)
 
         assertEquals(1, assertIs<BackupOutcome.Done>(phone.runner().runIfChanged()).photosUploaded)
     }

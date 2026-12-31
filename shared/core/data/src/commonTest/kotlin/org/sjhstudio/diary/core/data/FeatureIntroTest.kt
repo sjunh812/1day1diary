@@ -23,9 +23,16 @@ class FeatureIntroTest {
     private fun TestScope.welcome() = DefaultWelcomeRepository(store, this) { null }
 
     /** 실행 하나. [welcome]은 그 실행의 시작 흐름 */
-    private fun TestScope.repository(known: Boolean = false, welcome: WelcomeRepository = welcome()) = FeatureIntros(store, {
-        welcome.walkedThrough
-    }, flowOf(AppSettings(moodLook = MoodLook(themeId = if (known) MoodTheme.DOT.id else null))))
+    private fun TestScope.repository(
+        known: Boolean = false,
+        welcome: WelcomeRepository = welcome(),
+        widgetsPlaced: suspend () -> Boolean = { false }
+    ) = FeatureIntros(
+        store,
+        { welcome.walkedThrough },
+        flowOf(AppSettings(moodLook = MoodLook(themeId = if (known) MoodTheme.DOT.id else null))),
+        widgetsPlaced
+    )
 
     /** 전부터 쓰던 사람: 온보딩을 지난 실행에 마침 */
     private suspend fun TestScope.existingUser() = welcome().onboardingFinished()
@@ -35,8 +42,8 @@ class FeatureIntroTest {
         existingUser()
         val run = repository()
 
-        assertEquals(FeatureIntro.BADGES, run.due())
-        run.shown(FeatureIntro.BADGES)
+        assertEquals(FeatureIntro.WIDGETS, run.due())
+        run.shown(FeatureIntro.WIDGETS)
 
         assertNull(repository().due())
     }
@@ -47,7 +54,7 @@ class FeatureIntroTest {
         first.onboardingFinished()
 
         assertNull(repository(welcome = first).due())
-        assertEquals(FeatureIntro.BADGES, repository().due())
+        assertEquals(FeatureIntro.WIDGETS, repository().due())
     }
 
     @Test
@@ -63,8 +70,24 @@ class FeatureIntroTest {
         existingUser()
 
         // 기분 테마 안내만 조용히 본 것으로 적고, 새 안내는 그대로 띄움
-        assertEquals(FeatureIntro.BADGES, repository(known = true).due())
+        assertEquals(FeatureIntro.WIDGETS, repository(known = true).due())
         assertTrue(FeatureIntro.MOOD_THEMES.id in store.current().introsSeen)
+    }
+
+    /** 위젯을 이미 놓은 사람에게는 위젯 안내만 건너뜀 */
+    @Test
+    fun someone_with_a_widget_on_the_home_screen_skips_the_widget_intro() = runTest {
+        existingUser()
+
+        assertEquals(FeatureIntro.BADGES, repository(widgetsPlaced = { true }).due())
+        assertTrue(FeatureIntro.WIDGETS.id in store.current().introsSeen)
+    }
+
+    @Test
+    fun not_knowing_the_placed_widgets_still_shows_the_intro() = runTest {
+        existingUser()
+
+        assertEquals(FeatureIntro.WIDGETS, repository(widgetsPlaced = { error("홈 화면 앱이 답하지 않음") }).due())
     }
 
     @Test
@@ -85,5 +108,6 @@ class FeatureIntroTest {
     fun export_is_always_new() {
         assertFalse(FeatureIntro.EXPORT.isKnown(AppSettings(moodLook = MoodLook(themeId = MoodTheme.DOT.id))))
         assertFalse(FeatureIntro.BADGES.isKnown(AppSettings(moodLook = MoodLook(themeId = MoodTheme.DOT.id))))
+        assertFalse(FeatureIntro.WIDGETS.isKnown(AppSettings(moodLook = MoodLook(themeId = MoodTheme.DOT.id))))
     }
 }

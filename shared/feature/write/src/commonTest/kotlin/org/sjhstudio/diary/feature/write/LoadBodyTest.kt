@@ -29,10 +29,24 @@ class LoadBodyTest {
     }
 
     @Test
-    fun continuing_a_draft_writes_at_the_end() {
-        // [이어 쓰기]는 키보드가 바로 떠 친 글이 글 끝에 붙어야 함
+    fun writing_starts_at_the_end() {
+        // 키보드가 바로 뜨는 글은 친 글이 글 끝에 붙어야 함
         val editor = RichTextState()
         editor.loadBody("<p>첫 줄</p><p>둘째 줄</p>", caret = -1, writing = true)
         assertEquals(TextRange(editor.annotatedString.text.length), editor.selection)
+    }
+
+    @Test
+    fun a_list_starts_after_the_first_mark() {
+        val editor = RichTextState()
+        editor.loadBody("<ul><li>가</li></ul>", caret = -1, writing = false)
+        assertEquals(TextRange(2), editor.selection)
+    }
+
+    @Test
+    fun a_continued_draft_opens_at_the_start() {
+        val editor = RichTextState()
+        editor.loadBody("<p>첫 줄</p><p>둘째 줄</p>", caret = -1, writing = false)
+        assertEquals(TextRange(0), editor.selection)
     }
 }

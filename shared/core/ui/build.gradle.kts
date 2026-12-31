@@ -1,4 +1,6 @@
 // 창 폭 등급, 공통 상태 화면, 미리보기 도구
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
+
 plugins {
     alias(libs.plugins.diary.kmp.library)
     alias(libs.plugins.compose.multiplatform)
@@ -41,6 +43,13 @@ kotlin {
             implementation(libs.androidx.activity.compose)
         }
     }
+}
+
+// 받는 글꼴도 줄 앞 표시가 줄을 밀지 않는지 봄(ChecklistLineUiTest)
+tasks.withType<KotlinNativeTest>().configureEach {
+    val fonts = rootDir.resolve("fonts")
+    inputs.files(fileTree(fonts) { include("*/src/main/assets/**") }).withPathSensitivity(PathSensitivity.RELATIVE)
+    environment("SIMCTL_CHILD_DIARY_FONTS", fonts.path)
 }
 
 compose.resources {

@@ -31,7 +31,7 @@
         <item quantity="other">%1$s篇</item>
     </plurals>
     <plurals name="insight_no_mood_count">
-        <item quantity="other">%1$s篇没有心情</item>
+        <item quantity="other">%1$s篇未选心情</item>
     </plurals>
     <string name="insight_adv_title">高级统计</string>
     <string name="insight_adv_wd_sun">星期日</string>
@@ -96,7 +96,7 @@
     <string name="insight_section_moods">最常见的心情</string>
     <string name="insight_adv_no_moods">有心情的日记还不够多</string>
     <plurals name="insight_adv_no_moods_body">
-        <item quantity="other">再为%1$s篇日记选择心情，就能帮你找出差异。</item>
+        <item quantity="other">再为%1$s篇日记选择心情，就能查看。</item>
     </plurals>
     <string name="insight_adv_recent_better">最近好日子变多了 ☀️</string>
     <string name="insight_adv_recent_harder">最近过得不太轻松 ☁️</string>

@@ -60,6 +60,7 @@ class MainActivity : FragmentActivity() {
         // 막대 높이를 받기 전 첫 그림은 화면이 위로 붙었다가 내려앉아 큰 제목이 위에서 떨어지는 것처럼 보여 그것도 기다림
         val startup = get<Startup>()
         // 결제·글꼴 받기·광고 준비는 화면이 열릴 때만. 알림·부팅으로 깬 프로세스는 하지 않음
+        // 놓인 위젯을 그릴 때는 요금제를 읽느라 결제만 먼저 켜짐
         startup.open()
         installSplashScreen().setKeepOnScreenCondition {
             !startup.ready || !insetsKnown || !firstScreenShown
@@ -99,7 +100,7 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * 알림이 보낸 요청만 받음
+     * 알림과 홈 화면 위젯이 보낸 요청만 받음
      * 이 화면은 밖에 열려 있지 않아, 이름을 곧바로 가리킨 인텐트는 앱이 만든 것
      * 런처는 옛 이름(.SplashActivity)으로 들어옴
      * 최근 앱에서 다시 열면 시스템이 처음 인텐트를 또 주니 건너뜀
@@ -107,7 +108,10 @@ class MainActivity : FragmentActivity() {
     private fun handleIntent(intent: Intent) {
         val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         val ours = intent.component?.className == MainActivity::class.java.name
-        if (intent.action == ACTION_WRITE && ours && !fromRecents) get<AppLaunch>().requestWrite()
+        if (!ours || fromRecents) return
+        val launch = get<AppLaunch>()
+        if (intent.action == ACTION_WRITE) launch.requestWrite()
+        intent.dataString?.let(launch::requestWidget)
     }
 
     override fun onDestroy() {

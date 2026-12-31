@@ -12,6 +12,8 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -203,6 +205,33 @@ class StreakRepositoryTest {
 
         write(*(49 downTo 41).toList().toIntArray())
         assertEquals(Anniversary.StreakDays(50, day(49)), repo.anniversary())
+    }
+
+    @Test
+    fun milestones_passed_by_restored_entries_are_not_shown() = runTest {
+        val repo = repo()
+        assertNull(repo.anniversary())
+
+        repo.restoring { write(*(40 downTo 1).toList().toIntArray()) }
+
+        assertNull(repo.anniversary())
+    }
+
+    /** 일기가 들어온 직후 앱이 꺼짐. 다시 연 앱이 지난 기념일을 오늘 것으로 띄우지 않음 */
+    @Test
+    fun milestones_passed_by_restored_entries_are_not_shown_after_a_cut() = runTest {
+        assertNull(repo().anniversary())
+        val entered = CompletableDeferred<Unit>()
+        backgroundScope.launch {
+            repo().restoring {
+                write(*(40 downTo 1).toList().toIntArray())
+                entered.complete(Unit)
+                awaitCancellation()
+            }
+        }
+        entered.await()
+
+        assertNull(repo().anniversary())
     }
 
     /** 공간이 차 못 적어도 이번 실행에서는 다시 띄우지 않음 */

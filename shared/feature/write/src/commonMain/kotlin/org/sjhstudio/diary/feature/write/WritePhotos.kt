@@ -28,7 +28,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,6 +53,8 @@ import org.sjhstudio.diary.feature.write.resources.Res
 import org.sjhstudio.diary.feature.write.resources.tip_photo_reorder
 import org.sjhstudio.diary.feature.write.resources.write_add_photo
 import org.sjhstudio.diary.feature.write.resources.write_photo_count
+import org.sjhstudio.diary.feature.write.resources.write_photo_move_after
+import org.sjhstudio.diary.feature.write.resources.write_photo_move_before
 import org.sjhstudio.diary.feature.write.resources.write_photo_remove
 
 // 쓰기 화면의 사진 칸
@@ -107,6 +112,7 @@ internal fun PhotoRow(state: WriteUiState, actions: WriteActions, onPick: () -> 
             val photo = state.photos[saved]
             PhotoCell(
                 photo = photo,
+                number = index + 1,
                 mediaPath = actions.mediaPath,
                 dragging = dragging,
                 // 끄는 칸은 손을, 놓은 칸은 제자리로 돌아오는 움직임을 따름. 나머지는 비키는 움직임
@@ -115,7 +121,9 @@ internal fun PhotoRow(state: WriteUiState, actions: WriteActions, onPick: () -> 
                     drag.settling == index -> Modifier.zIndex(1f).graphicsLayer { translationX = drag.settleOffset }
                     else -> Modifier.animateItem()
                 },
-                onRemove = { vm.photos.removePhoto(photo, saved) }
+                onRemove = { vm.photos.removePhoto(photo, saved) },
+                onMoveBefore = { vm.photos.movePhoto(saved, -1) }.takeIf { saved > 0 },
+                onMoveAfter = { vm.photos.movePhoto(saved, 1) }.takeIf { saved < state.photos.lastIndex }
             )
         }
         item(key = ADD_KEY) {
@@ -170,15 +178,23 @@ internal class PhotoKeys {
     }
 }
 
+/** 끌어 옮길 수 없는 화면 읽기에는 [onMoveBefore]와 [onMoveAfter]를 동작으로 줌 */
 @Composable
 internal fun PhotoCell(
     photo: DraftPhoto,
+    number: Int,
     mediaPath: (String) -> String,
     dragging: Boolean,
     onRemove: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMoveBefore: (() -> Unit)? = null,
+    onMoveAfter: (() -> Unit)? = null
 ) {
     val colors = DiaryTheme.colors
+    val moves = listOfNotNull(
+        onMoveBefore?.let { moveAction(stringResource(Res.string.write_photo_move_before), it) },
+        onMoveAfter?.let { moveAction(stringResource(Res.string.write_photo_move_after), it) }
+    )
     val scale by animateFloatAsState(if (dragging) DRAG_SCALE else 1f)
     Box(
         modifier
@@ -196,6 +212,7 @@ internal fun PhotoCell(
             Modifier
                 .align(Alignment.TopEnd)
                 .size(DiarySpacing.minTouchTarget)
+                .semantics { customActions = moves }
                 .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onRemove),
             contentAlignment = Alignment.TopEnd
         ) {
@@ -208,10 +225,20 @@ internal fun PhotoCell(
                     .background(colors.onPhoto),
                 contentAlignment = Alignment.Center
             ) {
-                DiaryIcon(DiaryIcons.Close, stringResource(Res.string.write_photo_remove), colors.onPhotoContent, size = DiaryIconSize.i12)
+                DiaryIcon(
+                    DiaryIcons.Close,
+                    stringResource(Res.string.write_photo_remove, number),
+                    colors.onPhotoContent,
+                    size = DiaryIconSize.i12
+                )
             }
         }
     }
+}
+
+private fun moveAction(label: String, move: () -> Unit) = CustomAccessibilityAction(label) {
+    move()
+    true
 }
 
 /** 사진이 둘 이상이면 길게 눌러 끌어 순서를 바꿀 수 있다고 처음 한 번 알림 */

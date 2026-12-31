@@ -8,7 +8,7 @@ import androidx.room3.PrimaryKey
 
 /**
  * 임시 저장본(data-model.md Draft)
- * 새 일기는 키 `new`, 고치는 일기는 일기 ID를 키로 하나씩 둠
+ * 새 글마다 `new-<UUID>`를 키로 씀. 예전 새 글은 `new`, 수정 중인 글은 일기 ID를 씀
  * 백업에 싣지 않음(`docs/backup.md`)
  */
 @Entity(tableName = "draft")
@@ -24,11 +24,17 @@ data class DraftEntity(
     @ColumnInfo(name = "weather_auto_filled") val weatherAutoFilled: Boolean,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     /**
-     * 이 저장본을 남겨 둔 뒤 복원이 일기를 바꿨음
-     * 저장할 때 덮어쓰지 않고 둘 다 남김(헌법 I)
+     * 이 저장본을 남겨 둔 뒤 일기에 생긴 일
+     * 0은 그대로, 1은 복원이나 체크로 바뀜, 2는 바뀐 일기를 사용자가 휴지통에 넣음
      */
-    @ColumnInfo(name = "entry_changed", defaultValue = "0") val entryChanged: Boolean = false
-)
+    @ColumnInfo(name = "entry_changed", defaultValue = "0") val entryChange: Int = 0
+) {
+    /** 저장할 때 덮어쓰지 않고 둘 다 남김(헌법 I) */
+    val entryChanged: Boolean get() = entryChange != 0
+
+    /** 일기가 휴지통에 있다면 사용자가 아니라 복원이 넣은 것 */
+    val isLeftByRestore: Boolean get() = entryChange == 1
+}
 
 /**
  * 임시 저장본의 사진

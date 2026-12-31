@@ -74,6 +74,15 @@ Google Play에서 글꼴을 받는 과정을 시험할 때만 아래 옵션을 �
 3. 백업과 복원을 왕복한다(`/backup-roundtrip`).
 4. 출시 빌드를 깔아 난독화로 깨진 곳이 없는지 본다. 개발 빌드만 보고 끝내지 않는다.
 
+### Android 공식 스킬로 점검
+
+지난 출시 뒤 아래가 바뀌었을 때만 `SKILL.md`를 읽고 점검한다. Claude Code는 `~/.claude/skills`, Codex는 `~/.codex/skills`에 있다. 결과는 점검 후보로 보고, 코드에서 확인한 것만 고친다.
+
+- **의존성, AGP, `composeApp/proguard-rules.pro`**: `r8-analyzer`. `~/.local/bin/build-care run ./gradlew :composeApp:analyzeReleaseR8Config`로 분석한다. 변환에 필요한 `protobuf`는 임시 가상 환경에 설치한다. 유지 규칙을 줄였으면 위 4번처럼 출시 빌드에서 이전, 백업·복원, 결제, 광고를 다시 확인한다.
+- **권한, SDK, 밖으로 보내는 데이터, `targetSdk`**: `play-policy-insights`. 결과를 `docs/release.md`의 Play 데이터 보안 표와 대조한다. 스토어 신고 내용과 처리방침은 사용자 확인을 받고 고친다.
+
+두 스킬은 저장소 안에 `tmp/`와 `.scratch/`를 만들고, 둘 다 Git 제외 목록에 없다. 커밋하지 말고, 결론을 적은 뒤 이번에 만든 것만 지운다.
+
 ## 6. 스토어
 
 `docs/release.md` "출시 전 확인"을 위에서부터 본다. 체크되지 않은 줄을 사용자에게 보여주고 이번 판에 필요한 것을 묻는다.

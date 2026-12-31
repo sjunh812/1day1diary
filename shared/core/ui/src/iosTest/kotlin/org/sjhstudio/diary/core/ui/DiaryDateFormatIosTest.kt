@@ -49,6 +49,17 @@ class DiaryDateFormatIosTest {
         assertEquals("nov. 2026" to "1 nov. 2026", titles("fr-FR"))
     }
 
+    // 사진 격자 칸. 긴 달 이름에 밀려 기분 얼굴이 다음 줄로 내려가지 않게
+    @Test
+    fun the_compact_month_day_shortens_only_long_languages() {
+        val day = { tag: String -> format(tag).monthDayCompact(date).plain() }
+        assertEquals("11월 1일", day("ko-KR"))
+        assertEquals("11月1日", day("ja-JP"))
+        assertEquals("11月1日", day("zh-Hant-TW"))
+        assertEquals("Nov 1", day("en-US"))
+        assertEquals("1 nov.", day("fr-FR"))
+    }
+
     @Test
     fun korean() {
         val f = format("ko-KR")

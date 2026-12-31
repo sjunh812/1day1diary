@@ -4,11 +4,15 @@ import androidx.room3.withWriteTransaction
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.IOException
 import okio.Path
@@ -30,6 +34,8 @@ import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.RestorePreview
 import org.sjhstudio.diary.core.platform.FreeSpace
 import org.sjhstudio.diary.core.platform.isIntact
+
+private typealias PhotoCopy = suspend (sha256: String, name: String, target: Path, needed: Long) -> Boolean
 
 /**
  * 받은 스냅샷이 목록 파일과 맞지 않음
@@ -211,7 +217,7 @@ class RestorePlanner(
                 entriesToTrash = plan.toTrash(),
                 photosToDownload = needed.size,
                 bytesToDownload = needed.sumOf { it.byteSize },
-                photosNotInBackup = manifest.media.count { !it.inBackup },
+                photosNotInBackup = manifest.media.count { it.onOriginal },
                 settingsChange = true,
                 deviceBytesFree = freeSpace.bytes(),
                 entriesHere = plan.local.values.count { it.entry.deletedAt == null }
@@ -227,7 +233,8 @@ class RestorePlanner(
         // 일기가 그대로여도 전에 못 받은 사진은 이번 백업에서 채움
         // 찾을 수 없는 사진도 확인값이 있으면 다시 받음
         val waiting = local.filter { it.fileName != null }.mapNotNullTo(HashSet()) { it.sha256 }
-        val incoming = plan.items.filter { it.second != MergeAction.KEEP }.flatMap { it.first.media }.mapNotNullTo(HashSet()) { it.sha256 }
+        val incoming = plan.items.flatMap { (item, action) -> if (action == MergeAction.KEEP) plan.lostHere(item) else item.media }
+            .mapNotNullTo(HashSet()) { it.sha256 }
         return manifest.media.filter { it.inBackup && it.sha256 !in here && (it.sha256 in incoming || it.sha256 in waiting) }
     }
 
@@ -248,6 +255,15 @@ class NoRoomForPhotos : Exception("no room for photos")
  */
 data class PhotoTally(var fetched: Int = 0, var broken: Int = 0, var notThere: Int = 0) {
     private val arrived = HashSet<String>()
+    private val missing = HashSet<String>()
+
+    internal fun broken(photo: LocalPhotoRow) {
+        broken++
+        photo.fileName?.let(missing::add)
+    }
+
+    /** 마지막 조회에 실패하면 대기 중이었던 사진에서 실제로 처리가 끝난 파일만 뺌 */
+    internal fun remaining(before: List<LocalPhotoRow>) = before.filterNot { it.fileName in arrived || it.fileName in missing }
 
     internal fun fetched(photo: LocalPhotoRow) {
         fetched++
@@ -280,6 +296,14 @@ class PhotoFetcher(
     // 시험은 비워 두어 부르는 쪽 가상 시간에서 돎
     private val io: CoroutineContext = Dispatchers.IO
 ) {
+    /** 파일을 옮긴 뒤 DB에 반영하기 전에 끊긴 사진을 마무리. 그사이 드라이브에서 사라졌어도 기기의 사진은 보임 */
+    suspend fun finishArrived() {
+        for (photo in db.backupDao().pendingFiles()) {
+            val target = mediaDir / (photo.fileName ?: continue)
+            if (fileSystem.isIntact(target, photo.sha256)) finishPhoto(photo, target)
+        }
+    }
+
     /** 대기 사진과 [repairs]가 드라이브에 있는지 찾아봄 */
     suspend fun look(repairs: List<LocalPhotoRow> = emptyList()): DrivePhotos {
         val pending = db.backupDao().pendingFiles()
@@ -302,7 +326,9 @@ class PhotoFetcher(
         // 드라이브에 없는 사진은 진행과 이어 받기의 숫자에 넣지 않음
         tally.notThere += found.notThere
         if (found.reachable == 0) return tally
-        return settle(tally, onProgress, repairs, PARALLEL_DOWNLOADS, { it.sha256 in found.files }) { sha256, _, target ->
+        val wanted = wanted(repairs).filter { it.row.sha256 in found.files }
+        return settle(tally, onProgress, wanted, PARALLEL_DOWNLOADS) { sha256, _, target, needed ->
+            checkRoom(needed)
             val copies = found.files.getValue(sha256)
             drive.downloadCopy(copies.sortedBy { it.sha256 == null }, target, sha256, fileSystem)
             true
@@ -312,29 +338,25 @@ class PhotoFetcher(
     /**
      * 묶음 파일에서 꺼냄
      * 맞지 않는 사진만 찾을 수 없는 사진이 되고 나머지는 합침
+     * 대기 사진이 이 파일에서 왔는지 모르면 [certain]을 끔. 맞지 않는 사진도 그대로 기다림
      */
     suspend fun fetchFrom(
         zip: Path,
         tally: PhotoTally = PhotoTally(),
         repairs: List<LocalPhotoRow> = emptyList(),
+        certain: Boolean = true,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
     ): PhotoTally {
         val archive = fileSystem.openZip(zip)
         val media = "/".toPath() / BundleExporter.MEDIA
         // 예전 묶음은 같은 사진을 확장자 하나로만 담음. 목록에 있는 사진만 다른 이름으로도 복원
         val aliases by lazy {
-            val manifest = "/".toPath() / BundleExporter.MANIFEST
-            if (!archive.exists(manifest)) {
-                emptyMap()
-            } else {
-                val included = ManifestCodec.decode(archive.read(manifest) { readUtf8() })?.media.orEmpty()
-                    .filter { it.inBackup }.mapTo(HashSet()) { it.sha256 }
-                archive.listOrNull(media).orEmpty()
-                    .filter { RestoreNames.isPhoto(it.name, null) && it.name.substringBefore('.') in included }
-                    .associateBy { it.name.substringBefore('.') }
-            }
+            val included = listedPhotos(archive)
+            archive.listOrNull(media).orEmpty()
+                .filter { RestoreNames.isPhoto(it.name, null) && it.name.substringBefore('.') in included }
+                .associateBy { it.name.substringBefore('.') }
         }
-        return settle(tally, onProgress, repairs) { sha256, name, target ->
+        return settle(tally, onProgress, wanted(repairs, certain)) { sha256, name, target, needed ->
             val photo =
                 try {
                     val entry = (media / name).takeIf { archive.exists(it) } ?: aliases[sha256] ?: return@settle false
@@ -344,99 +366,107 @@ class PhotoFetcher(
                     // 다른 사진까지 멈추지 않음
                     throw BrokenPhoto()
                 }
-            photo.use { source -> fileSystem.write(target) { writeAll(source) } }
+            photo.use { source ->
+                // 묶음에서 빠진 사진 때문에 다른 사진까지 공간 부족으로 멈추지 않게 함
+                checkRoom(needed)
+                fileSystem.write(target) { writeAll(source) }
+            }
             true
         }
     }
 
+    /** 묶음 파일에 든 사진의 확인값 */
+    fun photosIn(zip: Path): Set<String> = listedPhotos(fileSystem.openZip(zip))
+
+    /**
+     * 받을 사진
+     * 같은 이름이 두 줄이면 같은 `.part`를 함께 쓰게 되니 파일 이름으로 묶음
+     * 대기 줄이 있는 파일은 대기로 다룸
+     */
+    private suspend fun wanted(repairs: List<LocalPhotoRow>, certain: Boolean = true): List<Wanted> =
+        (db.backupDao().pendingFiles().map { Wanted(it, keep = !certain) } + repairs.map { Wanted(it, keep = true) })
+            .distinctBy { it.row.fileName ?: it.row.sha256 }
+
     private suspend fun settle(
         tally: PhotoTally,
         onProgress: (done: Int, total: Int) -> Unit,
-        repairs: List<LocalPhotoRow>,
+        waiting: List<Wanted>,
         parallel: Int = 1,
-        wanted: (LocalPhotoRow) -> Boolean = { true },
-        copy: suspend (sha256: String, name: String, target: Path) -> Boolean
+        copy: PhotoCopy
     ): PhotoTally {
-        // 같은 이름이 두 줄이면 같은 `.part`를 함께 쓰게 되니 시작 전에 파일 이름으로 묶음
-        // 대기 줄이 있는 파일은 대기로 다룸
-        val waiting =
-            (db.backupDao().pendingFiles().map { Wanted(it, repair = false) } + repairs.map { Wanted(it, repair = true) })
-                .filter { wanted(it.row) }
-                .distinctBy { it.row.fileName ?: it.row.sha256 }
         fileSystem.createDirectories(workDir)
         fileSystem.createDirectories(mediaDir)
-        val results = Channel<Pair<LocalPhotoRow, Settled>>(Channel.UNLIMITED)
+        // 작업마다 자기 칸에 결과를 먼저 둠. 다른 사진에서 끊겨도 DB에 반영한 결과를 빠뜨리지 않음
+        val results = arrayOfNulls<Settled>(waiting.size)
+        val progress = Channel<Unit>(Channel.UNLIMITED)
         val gate = Semaphore(parallel)
-        return coroutineScope {
-            waiting.forEach { photo ->
-                launch(io) { gate.withPermit { results.send(photo.row to settleOne(photo, copy)) } }
-            }
-            repeat(waiting.size) { index ->
-                val (photo, settled) = results.receive()
-                when (settled) {
-                    Settled.FETCHED -> tally.fetched(photo)
-                    Settled.BROKEN -> tally.broken++
-                    Settled.STILL_WAITING -> tally.notThere++
-                    Settled.KEPT -> Unit
+        try {
+            coroutineScope {
+                // 개별 요청이 취소되면 진행 신호를 기다리는 쪽도 함께 종료
+                launch {
+                    repeat(waiting.size) { index ->
+                        progress.receive()
+                        onProgress(index + 1, waiting.size)
+                    }
                 }
-                onProgress(index + 1, waiting.size)
+                waiting.mapIndexed { index, photo ->
+                    async(io) {
+                        results[index] = gate.withPermit { settleOne(photo, copy) }
+                        progress.send(Unit)
+                    }
+                }.awaitAll()
             }
-            tally
+        } finally {
+            // 모든 작업이 끝난 뒤 한 곳에서 집계
+            results.forEachIndexed { index, settled ->
+                when (settled) {
+                    Settled.FETCHED -> tally.fetched(waiting[index].row)
+                    Settled.BROKEN -> tally.broken(waiting[index].row)
+                    Settled.STILL_WAITING -> tally.notThere++
+                    Settled.KEPT, null -> Unit
+                }
+            }
         }
+        return tally
     }
 
-    private suspend fun settleOne(photo: Wanted, copy: suspend (sha256: String, name: String, target: Path) -> Boolean): Settled {
-        val settled = settleRow(photo.row, copy)
-        // 고치지 못한 손상 사진은 줄과 파일이 그대로라 받지 못한 사진으로 세지 않음
-        return if (photo.repair && settled != Settled.FETCHED) Settled.KEPT else settled
-    }
-
-    private suspend fun settleRow(photo: LocalPhotoRow, copy: suspend (sha256: String, name: String, target: Path) -> Boolean): Settled {
-        val dao = db.backupDao()
+    private suspend fun settleOne(photo: Wanted, copy: PhotoCopy): Settled {
+        val row = photo.row
         // 백업에 없는 사진은 대기로 두어 "원래 기기에 있는 사진"으로 보이게 함
-        val name = photo.fileName ?: return Settled.STILL_WAITING
+        val name = row.fileName ?: return Settled.STILL_WAITING
         // 전에 받아 둔 줄일 수 있어 여기서도 확인
         // 이 이름으로는 파일을 쓰지 않음
-        return if (RestoreNames.isPhoto(name, photo.sha256)) {
-            receivePhoto(photo, name, copy)
-        } else {
-            dao.settlePending(photo.sha256, name, MediaStatus.MISSING.id)
-            Settled.BROKEN
+        val settled = if (RestoreNames.isPhoto(name, row.sha256)) receivePhoto(row, name, copy) else Settled.BROKEN
+        return when {
+            // 줄과 파일이 그대로라 받지 못한 사진으로 세지 않음
+            photo.keep && settled != Settled.FETCHED -> Settled.KEPT
+
+            else -> {
+                if (settled == Settled.BROKEN) db.backupDao().settlePending(row.sha256, name, MediaStatus.MISSING.id)
+                settled
+            }
         }
     }
 
-    private suspend fun receivePhoto(
-        photo: LocalPhotoRow,
-        name: String,
-        copy: suspend (sha256: String, name: String, target: Path) -> Boolean
-    ): Settled {
-        val dao = db.backupDao()
+    private suspend fun receivePhoto(photo: LocalPhotoRow, name: String, copy: PhotoCopy): Settled {
+        val target = mediaDir / name
         val partial = workDir / "$name.part"
         val needed = (photo.byteSize ?: 0) + ROOM_MARGIN
-        checkRoom(needed)
         return try {
             when {
-                !copy(photo.sha256, name, partial) -> Settled.STILL_WAITING
+                // 파일을 옮긴 뒤 DB에 반영하기 전에 끊겼다면 내용이 맞을 때만 이어서 마무리
+                fileSystem.isIntact(target, photo.sha256) -> finishPhoto(photo, target)
 
-                fileSystem.hashes(partial).sha256 != photo.sha256 -> {
-                    dao.settlePending(photo.sha256, name, MediaStatus.MISSING.id)
-                    Settled.BROKEN
-                }
+                !copy(photo.sha256, name, partial, needed) -> Settled.STILL_WAITING
+
+                fileSystem.hashes(partial).sha256 != photo.sha256 -> Settled.BROKEN
 
                 else -> {
-                    val target = mediaDir / name
                     fileSystem.atomicMove(partial, target)
-                    // 같은 이름의 손상 파일에서 만든 썸네일은 새 파일에서 다시 만듦
-                    thumbnails.discard(target)
-                    db.withWriteTransaction {
-                        db.draftDao().adoptArriving(photo.sha256, name, MediaStatus.PENDING.id)
-                        dao.settlePending(photo.sha256, name, MediaStatus.NORMAL.id)
-                    }
-                    Settled.FETCHED
+                    finishPhoto(photo, target)
                 }
             }
         } catch (_: BrokenPhoto) {
-            dao.settlePending(photo.sha256, name, MediaStatus.MISSING.id)
             Settled.BROKEN
         } catch (error: DriveException) {
             // 이 사진만의 일이면 대기로 두고 다음 장으로
@@ -453,6 +483,17 @@ class PhotoFetcher(
         }
     }
 
+    // 파일을 옮겼으면 다른 사진에서 연결이 끊겨도 이 사진의 DB 반영까지 마침
+    private suspend fun finishPhoto(photo: LocalPhotoRow, target: Path): Settled = withContext(NonCancellable) {
+        // 같은 이름의 손상 파일에서 만든 썸네일은 새 파일에서 다시 만듦
+        thumbnails.discard(target)
+        db.withWriteTransaction {
+            db.draftDao().adoptArriving(photo.sha256, target.name, MediaStatus.PENDING.id)
+            db.backupDao().settlePending(photo.sha256, target.name, MediaStatus.NORMAL.id)
+        }
+        Settled.FETCHED
+    }
+
     private fun checkRoom(needed: Long) {
         if (freeSpace.bytes() < needed) throw NoRoomForPhotos()
     }
@@ -461,10 +502,10 @@ class PhotoFetcher(
     private val DriveException.stopsAllPhotos: Boolean
         get() = retryable || kind == BackupFailure.AUTH || kind == BackupFailure.OFFLINE
 
-    /** 받을 사진 하나. [repair]면 줄은 이미 쓰는 중이고 파일만 바꿈 */
-    private class Wanted(val row: LocalPhotoRow, val repair: Boolean)
+    /** 받을 사진 하나. [keep]이면 받지 못해도 줄을 그대로 둠 */
+    private class Wanted(val row: LocalPhotoRow, val keep: Boolean)
 
-    /** [KEPT]는 손상 사진을 고치지 못해 원래 파일을 그대로 둠 */
+    /** [KEPT]는 받지 못했지만 줄과 파일을 그대로 둠 */
     private enum class Settled { FETCHED, BROKEN, STILL_WAITING, KEPT }
 
     private class BrokenPhoto : Exception("photo entry is damaged")
@@ -479,4 +520,12 @@ class PhotoFetcher(
         /** 사진을 쓰고 남겨 둘 공간 */
         const val ROOM_MARGIN = 1024L * 1024
     }
+}
+
+/** 묶음의 목록에 적힌, 묶음에 든 사진 */
+private fun listedPhotos(archive: FileSystem): Set<String> {
+    val manifest = "/".toPath() / BundleExporter.MANIFEST
+    if (!archive.exists(manifest)) return emptySet()
+    return ManifestCodec.decode(archive.read(manifest) { readUtf8() })?.media.orEmpty()
+        .filter { it.inBackup }.mapTo(HashSet()) { it.sha256 }
 }

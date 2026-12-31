@@ -86,6 +86,7 @@ class DiaryDateFormatTest {
         override fun year(date: LocalDate) = "${date.year}년"
 
         override fun monthDay(date: LocalDate) = month(date)
+        override fun monthDayCompact(date: LocalDate) = month(date)
 
         override fun fullDate(date: LocalDate) = yearMonth(date)
         override fun fullDateCompact(date: LocalDate) = yearMonth(date)

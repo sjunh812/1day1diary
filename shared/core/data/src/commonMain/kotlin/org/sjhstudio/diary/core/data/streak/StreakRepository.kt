@@ -23,8 +23,11 @@ interface StreakRepository {
 
     suspend fun markShown(anniversary: Anniversary)
 
-    /** 복원으로 일기가 들어옴. 복원한 기록으로 이미 지난 기념일은 띄우지 않음 */
-    suspend fun restored()
+    /**
+     * 지난 일기를 한꺼번에 넣는 [write]를 감쌈. 들어온 일기로 이미 지난 기념일은 띄우지 않음
+     * 넣은 직후 앱이 꺼져도 다음에 셀 때 지난 기념일로 봄
+     */
+    suspend fun restoring(write: suspend () -> Unit)
 
     /** 기념일 카드·공유 이미지 그림. 읽지 못하면 null */
     suspend fun art(anniversary: Anniversary): StreakArt?

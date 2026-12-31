@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -18,7 +19,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
@@ -72,6 +73,9 @@ import org.sjhstudio.diary.core.ui.resources.weather_sunny
  */
 val MoodFaceLine = Color(0xFF1A1C20)
 
+/** 기분 색 위에 얹는 얼굴 선과 글자. 나쁨만 바탕이 어두워 희게 둠 */
+val Mood.faceLine: Color get() = if (this == Mood.BAD) Color.White else MoodFaceLine
+
 /**
  * 기분 얼굴
  * 그림만으로 구별하지 않게 이름과 함께 씀
@@ -79,20 +83,36 @@ val MoodFaceLine = Color(0xFF1A1C20)
  */
 @Composable
 fun MoodFace(mood: Mood, size: Dp, modifier: Modifier = Modifier, contentDescription: String? = null) {
-    MoodFaceContent(mood, size, size * MOOD_ART_SCALE, modifier, contentDescription)
+    MoodFaceContent(mood, size, size * LocalMoodLook.current.artScale(mood), modifier, contentDescription)
 }
 
-/** 밖으로 그림이 넘치면 잘리는 곳에서는 붓 자국과 장식까지 칸 안에 담는다. */
+/** 밖으로 넘치면 잘리는 곳에서 씀. 붓 자국과 장식까지 칸 안에 담음([fitMoodArt]) */
 @Composable
-fun FramedMoodFace(mood: Mood, size: Dp) {
-    MoodFaceContent(mood, size, size)
+fun FramedMoodFace(mood: Mood, size: Dp, modifier: Modifier = Modifier) {
+    val layers = LocalMoodLook.current.arts(mood, isDark(DiaryTheme.colors.canvas), smallArt(size * FRAMED_ART_SCALE)).map {
+        imageResource(it)
+    }
+    val fit = remember(layers) { fitMoodArt(layers) }
+    MoodFaceContent(mood, size, size * fit.scale, modifier.offset(size * fit.x, size * fit.y))
 }
+
+/**
+ * 기분 색 바탕 위의 큰 표정. [MoodFaceBitmaps.portrait]와 같은 그림
+ * 테마 그림은 [artSize]로, 기본 얼굴의 눈과 입이 놓이는 자리에 둠
+ */
+@Composable
+fun MoodPortrait(mood: Mood, size: Dp, artSize: Dp, modifier: Modifier = Modifier) {
+    val drop = if (LocalMoodLook.current.theme == MoodTheme.BASIC) Dp.Hairline else size * FACE_DROP
+    MoodFaceContent(mood, size, artSize, modifier.offset(y = drop))
+}
+
+/** 원의 가운데에서 눈과 입의 가운데까지 */
+private const val FACE_DROP = 0.043f
 
 @Composable
 private fun MoodFaceContent(mood: Mood, size: Dp, artSize: Dp, modifier: Modifier = Modifier, contentDescription: String? = null) {
-    val colors = DiaryTheme.colors
-    val dark = colors.canvas.luminance() < DARK_LUMINANCE
     val look = LocalMoodLook.current
+    val dark = isDark(DiaryTheme.colors.canvas)
     if (look.theme == MoodTheme.CLAY) {
         ClayFace(look, mood, artSize, contentDescription, modifier.size(size))
         return
@@ -110,8 +130,7 @@ private fun MoodFaceContent(mood: Mood, size: Dp, artSize: Dp, modifier: Modifie
         Image(
             painter = rememberVectorPainter(remember(face, size) { face.vector(size) }),
             contentDescription = contentDescription,
-            // 나쁨만 바탕이 어두워 선을 희게 둠
-            colorFilter = ColorFilter.tint(if (mood == Mood.BAD) Color.White else MoodFaceLine)
+            colorFilter = ColorFilter.tint(mood.faceLine)
         )
     }
 }
@@ -132,13 +151,7 @@ private fun ClayFace(look: ShownMoodLook, mood: Mood, artSize: Dp, contentDescri
         contentAlignment = Alignment.Center
     ) {
         for (layer in layers) {
-            val tint =
-                when (layer.tint) {
-                    Tint.HAIR -> hair
-                    Tint.SKIN -> tone.face
-                    Tint.NOSE -> tone.nose
-                    null -> null
-                }
+            val tint = layer.tint?.color(hair, tone)
             Image(
                 painterResource(layer.art),
                 contentDescription = null,
@@ -155,17 +168,14 @@ private fun ClayFace(look: ShownMoodLook, mood: Mood, artSize: Dp, contentDescri
  */
 @Composable
 fun MoodSilhouette(mood: Mood?, size: Dp, color: Color, modifier: Modifier = Modifier, grow: Dp = Dp.Hairline) {
-    val dark = DiaryTheme.colors.canvas.luminance() < DARK_LUMINANCE
+    val dark = isDark(DiaryTheme.colors.canvas)
     val look = LocalMoodLook.current
     // 앞 얼굴과 같은 그림을 써서 한 칸에 두 벌을 읽지 않게. 둘레는 몇 dp라 화질 차이가 없음
-    val small = smallArt(size * MOOD_ART_SCALE)
+    val artSize = if (mood == null) size else size * look.artScale(mood)
+    val small = smallArt(artSize)
     val arts =
         remember(look, mood, dark, small) {
-            when {
-                mood == null -> emptyList()
-                look.theme == MoodTheme.CLAY -> look.clayLayers(mood, small).map { it.art }
-                else -> listOfNotNull(look.art(mood, dark, small))
-            }
+            if (mood == null) emptyList() else look.arts(mood, dark, small)
         }
     // 겹(클레이)이 겹쳐도 진해지지 않게 투명도는 묶음 전체에 한 번만
     val solid = color.copy(alpha = 1f)
@@ -179,7 +189,7 @@ fun MoodSilhouette(mood: Mood?, size: Dp, color: Color, modifier: Modifier = Mod
                 Image(
                     painterResource(art),
                     contentDescription = null,
-                    Modifier.requiredSize(size * MOOD_ART_SCALE + grow * 2),
+                    Modifier.requiredSize(artSize + grow * 2),
                     colorFilter = filter
                 )
             }
@@ -204,7 +214,7 @@ private fun solidFilter(color: Color): ColorFilter = ColorFilter.colorMatrix(
     )
 )
 
-private const val DARK_LUMINANCE = 0.5f
+internal const val DARK_LUMINANCE = 0.5f
 
 /**
  * 기분 없이 글만 쓴 일기
@@ -284,7 +294,7 @@ fun moodName(mood: Mood): String = stringResource(mood.label())
 @Composable
 fun weatherName(weather: Weather): String = stringResource(weather.label())
 
-private fun Mood.face(): DiaryMoodFace = when (this) {
+internal fun Mood.face(): DiaryMoodFace = when (this) {
     Mood.ANGRY -> DiaryMoodFace.Angry
     Mood.COOL -> DiaryMoodFace.Cool
     Mood.SAD -> DiaryMoodFace.Sad
@@ -319,7 +329,7 @@ fun Weather.icon(): ImageVector = when (this) {
 @Composable
 fun moodColor(mood: Mood): Color = DiaryTheme.colors.mood.of(mood)
 
-internal fun DiaryMoodColors.of(mood: Mood): Color = when (mood) {
+fun DiaryMoodColors.of(mood: Mood): Color = when (mood) {
     Mood.ANGRY -> angry
     Mood.COOL -> cool
     Mood.SAD -> sad

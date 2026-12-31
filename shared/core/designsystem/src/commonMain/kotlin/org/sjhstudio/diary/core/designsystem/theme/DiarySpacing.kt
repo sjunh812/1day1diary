@@ -94,8 +94,10 @@ object DiaryIconSize {
 
 /** 홈 목록 보기 크기 */
 object DiaryHomeSize {
-    /** 카드의 기분 얼굴과 날씨 아이콘 */
-    val cardFace: Dp = 28.dp
+    /** 카드의 기분 얼굴 */
+    val cardFace: Dp = 34.dp
+
+    /** 카드의 날씨 아이콘과 즐겨찾기 별 */
     val cardIcon: Dp = 16.dp
 
     /** 사진 격자 칸의 최소 폭. 폰에서 세 칸이 됨 */
@@ -445,4 +447,16 @@ object DiaryBadgeSize {
 
     /** 스티커 흰 테두리 */
     val stickerOutline: Dp = 4.dp
+}
+
+/** 설정의 위젯 화면(Figma "위젯 (G8)") */
+object DiaryWidgetSize {
+    /** 추가하는 방법의 번호 원 */
+    val step: Dp = 28.dp
+
+    /**
+     * 낮고 넓은 화면(가로 태블릿)에서 크기 고르기가 버튼에 가리지 않는 화면 폭
+     * 홈 화면 그림은 폭만큼 높아서, 화면 높이에서 그림 밖의 것을 뺀 폭. 휴대폰(376까지)은 줄이지 않음
+     */
+    fun pageMax(width: Dp, height: Dp): Dp = (height - 340.dp).coerceIn(if (width < 600.dp) 376.dp else 340.dp, DiaryWriteSize.settingsMax)
 }

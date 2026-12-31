@@ -11,7 +11,7 @@
     <string name="plus_price">%1$s por ano</string>
     <string name="plus_start">Assinar o Plus</string>
     <string name="plus_start_price">Assinar por %1$s/ano</string>
-    <string name="plus_notice">Renova todo ano. Cancele quando quiser na loja.</string>
+    <string name="plus_notice">Renovação automática todo ano. Cancele quando quiser na loja.</string>
     <string name="plus_retry">Tentar de novo</string>
     <string name="plus_no_store">Não foi possível carregar o preço. Tente de novo em instantes.</string>
     <string name="plus_failed">Não foi possível concluir o pagamento. Se você foi cobrado, toque em Restaurar compras.</string>
@@ -20,7 +20,7 @@
     <string name="plus_restore_failed">Não foi possível verificar suas compras. Tente de novo em instantes.</string>
     <string name="plus_restored">Compra restaurada</string>
     <string name="plus_restore_none">Nenhuma compra para restaurar</string>
-    <string name="plus_ad_free_owned">Você já removeu os anúncios.</string>
+    <string name="plus_ad_free_owned">Você já comprou a opção de remover anúncios.</string>
     <string name="plus_manage_top">Plus</string>
     <string name="plus_manage_title">Você assina o Plus</string>
     <string name="plus_manage_store">Gerenciar assinatura</string>
@@ -61,7 +61,7 @@
     <string name="plus_plan_per_month">Cerca de %1$s/mês</string>
     <string name="plus_save">Economize %1$d%</string>
     <string name="plus_start_price_monthly">Assinar por %1$s/mês</string>
-    <string name="plus_notice_monthly">Renova todo mês. Cancele quando quiser na loja.</string>
+    <string name="plus_notice_monthly">Renovação automática todo mês. Cancele quando quiser na loja.</string>
     <string name="plus_price_monthly">%1$s por mês</string>
     <string name="plus_upgrade">Economize %1$d% com a assinatura de 1 ano.</string>
     <string name="plus_upgrade_action">Mudar para 1 ano</string>

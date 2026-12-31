@@ -13,6 +13,7 @@ import org.sjhstudio.diary.app.lock.LockState
 import org.sjhstudio.diary.app.navigation.AppLaunch
 import org.sjhstudio.diary.app.review.IosStoreReviewBridge
 import org.sjhstudio.diary.app.update.IosUpdateBridge
+import org.sjhstudio.diary.app.widget.IosWidgetBridge
 import org.sjhstudio.diary.core.data.AdSwitch
 import org.sjhstudio.diary.core.data.BackupRepository
 import org.sjhstudio.diary.core.data.RemoteValues
@@ -30,12 +31,14 @@ fun startApp(
     firebase: FirebaseReporting?,
     ads: IosAdBridge,
     review: IosStoreReviewBridge,
-    update: IosUpdateBridge
+    update: IosUpdateBridge,
+    widgets: IosWidgetBridge
 ) {
     IosDrive.bridge = driveBridge.asBridge()
     IosAds.bridge = ads
     IosReview.bridge = review
     IosUpdate.bridge = update
+    IosWidgets.bridge = widgets
     firebase?.let {
         IosAds.switch = AdSwitch(it::interstitialEnabled)
         IosUpdate.remote = RemoteValues(it::remoteString)
@@ -93,6 +96,11 @@ internal object IosUpdate {
 
     /** Firebase 설정 파일 없이 만든 빌드는 빈 값 */
     var remote: RemoteValues = RemoteValues { "" }
+}
+
+/** 홈 화면 위젯. Swift WidgetCenter 다리 */
+internal object IosWidgets {
+    var bridge: IosWidgetBridge? = null
 }
 
 internal object IosTelemetry {
@@ -168,6 +176,9 @@ fun onNotificationTapped(identifier: String) {
         KoinPlatform.getKoin().get<AppLaunch>().requestWrite()
     }
 }
+
+/** 홈 화면 위젯을 누름. 위젯 주소가 아니면 거짓이고 Swift가 다른 주소로 처리 */
+fun openWidgetLink(url: String): Boolean = KoinPlatform.getKoin().get<AppLaunch>().requestWidget(url)
 
 internal fun opensWriteScreen(identifier: String, debug: Boolean): Boolean = IosReminderScheduler.isWriteReminder(identifier) ||
     identifier == IosStreakReminderScheduler.REQUEST_ID ||

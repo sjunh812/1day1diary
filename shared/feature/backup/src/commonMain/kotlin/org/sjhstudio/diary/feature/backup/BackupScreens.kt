@@ -66,6 +66,7 @@ import org.sjhstudio.diary.core.model.BackupConnection
 import org.sjhstudio.diary.core.model.BackupEntry
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BackupStatus
+import org.sjhstudio.diary.core.model.ConnectFrom
 import org.sjhstudio.diary.core.model.PLATFORM_LEGACY
 import org.sjhstudio.diary.core.model.RollbackInfo
 import org.sjhstudio.diary.core.ui.KeepScreenOn
@@ -216,7 +217,7 @@ fun BackupSettingsRoute(
             BackupSettingsScreen(
                 status,
                 connecting,
-                { viewModel.connect() },
+                { viewModel.connect(ConnectFrom.SETTINGS) },
                 { viewModel.backUpNow() },
                 { viewModel.backUpNow(cellularOnce = true) },
                 viewModel::setAuto,

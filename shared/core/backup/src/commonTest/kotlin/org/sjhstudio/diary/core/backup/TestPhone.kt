@@ -38,15 +38,18 @@ import org.sjhstudio.diary.core.drive.DriveQuery
 import org.sjhstudio.diary.core.drive.NewFile
 import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.RestoreState
+import org.sjhstudio.diary.core.platform.BackupScheduler
 import org.sjhstudio.diary.core.platform.DeviceName
 import org.sjhstudio.diary.core.platform.DriveAuthorizer
 import org.sjhstudio.diary.core.platform.ErrorReporter
 import org.sjhstudio.diary.core.platform.FreeSpace
+import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.testing.FakeBackupScheduler
 import org.sjhstudio.diary.core.testing.FakeDrive
 import org.sjhstudio.diary.core.testing.FakeDriveAuthorizer
 import org.sjhstudio.diary.core.testing.FakeNetworkState
 import org.sjhstudio.diary.core.testing.InMemoryDataStore
+import org.sjhstudio.diary.core.testing.RecordingTelemetrySink
 import org.sjhstudio.diary.core.testing.TestClock
 import org.sjhstudio.diary.core.testing.connectedBackupStore
 
@@ -80,6 +83,10 @@ internal class TestPhone(
     val network = FakeNetworkState()
     val gate = BackupGate()
     val scheduler = FakeBackupScheduler()
+
+    /** 보낸 사용 통계. 고정 표에 없는 값을 보내면 그 시험이 실패함 */
+    val sent = RecordingTelemetrySink()
+    val events = BackupTelemetry(Telemetry(sent, strict = true))
     var zone: TimeZone = TimeZone.UTC
     var freeBytes = 1_000_000_000L
 
@@ -110,6 +117,7 @@ internal class TestPhone(
     ) = BackupRunner(
         db, api, authorizer, store, network, DeviceName { deviceName }, files, media, work,
         BackupAppInfo("2.0.0", 37, "android"), { "README" }, { ManifestSettings(font = "pretendard") }, clock, { zone }, alerts, gate,
+        events = events,
         io = EmptyCoroutineContext
     )
 
@@ -132,11 +140,11 @@ internal class TestPhone(
         io = EmptyCoroutineContext
     )
 
-    fun manager(files: FileSystem = fs, applier: MergeApplier = applier()) = RollbackManager(
+    fun manager(files: FileSystem = fs, applier: MergeApplier = applier(), sync: (String) -> Unit = {}) = RollbackManager(
         db, applier, store, FreeSpace { freeBytes }, files, work, { ManifestSettings(font = "before") }, {
             if (settingsFail) throw IOException("설정을 쓰지 못함")
             appliedSettings += it
-        }, clock
+        }, sync, clock
     )
 
     fun exporter(files: FileSystem = fs) = BundleExporter(
@@ -158,7 +166,8 @@ internal class TestPhone(
         api: DriveApi = drive,
         rollback: RollbackManager = manager(files),
         errors: ErrorReporter = ErrorReporter.None,
-        record: BackupStore = store
+        record: BackupStore = store,
+        scheduler: BackupScheduler = this.scheduler
     ): RestoreController {
         val applier = lazy { applier(files) }
         return RestoreController(
@@ -173,7 +182,8 @@ internal class TestPhone(
                 appliedSettings += settings
             },
             scope, gate, scheduler, FreeSpace { freeBytes }, clock,
-            errors = errors
+            errors = errors,
+            events = events
         )
     }
 
@@ -203,6 +213,9 @@ internal class TestPhone(
     suspend fun entries() = db.backupDao().allEntries().sortedBy { it.id }
 
     suspend fun ids() = db.backupDao().allEntries().map { it.id }.toSet()
+
+    /** 사진을 다 꺼낼 때까지 둔 백업 파일 */
+    fun heldFiles() = fs.listOrNull(work / "unpacking").orEmpty()
 
     suspend fun photoStates() = db.backupDao().allMedia().associate { it.id to it.status }
 

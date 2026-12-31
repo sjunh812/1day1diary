@@ -32,11 +32,11 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.sjhstudio.diary.core.data.Today
-import org.sjhstudio.diary.core.data.diary.rejoiningOr
 import org.sjhstudio.diary.core.database.BadgeRow
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.PhotoCountRow
 import org.sjhstudio.diary.core.datastore.BadgeStore
+import org.sjhstudio.diary.core.datastore.rejoiningOr
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.model.badge.Badge

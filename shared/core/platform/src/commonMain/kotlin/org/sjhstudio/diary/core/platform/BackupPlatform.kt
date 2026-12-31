@@ -18,6 +18,15 @@ fun interface FreeSpace {
     fun bytes(): Long
 }
 
+// 복원 준비와 같은 여유(RestoreController)
+private const val ROOM_MARGIN = 10L * 1024 * 1024
+
+/**
+ * 쓰기 실패가 공간 부족 때문인지
+ * 쓰다 만 파일을 지우면 공간이 다시 생겨, 지우기 전에 잼
+ */
+fun FreeSpace.isShort(): Boolean = bytes() < ROOM_MARGIN
+
 /** 백업 알림. 일기 내용, 사진, 개수를 넣지 않음 */
 interface BackupNotifier {
     /**

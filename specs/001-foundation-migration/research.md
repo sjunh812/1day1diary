@@ -44,7 +44,7 @@
 | compose-rich-editor | 1.3.0 | 공개 API로 본문과 서식을 편집 |
 | NavigationEvent | 1.1.1 | Android와 iOS에서 뒤로 가기 처리 |
 | Koin BOM | 4.2.2 | |
-| Navigation 3 | androidx `navigation3-runtime` 1.2.0, JetBrains `navigation3-ui` 1.2.0 | JB 1.2.0 정식(오발있은 beta01) |
+| Navigation 3 | androidx `navigation3-runtime` 1.2.2, JetBrains `navigation3-ui` 1.2.0 | 1.2.2는 뒤로 가기를 끊고 옮길 때 화면이 비는 문제를 고침(2026-12-31) |
 | lifecycle(JetBrains) | 2.11.0 | ViewModel, `lifecycle-viewmodel-navigation3` |
 | Room 3 / sqlite-bundled | 3.0.3 / 2.7.1 | 정식. 3.1.0-alpha03, 2.8.0-alpha03은 쓰지 않는다 |
 | Paging | 3.5.3 | `paging-common`·`paging-compose`에 iOS 아티팩트가 있다 |
@@ -55,7 +55,7 @@
 | coroutines / datetime / serialization | 1.11.0 / 0.8.0 / 1.11.0 | |
 | compileSdk / targetSdk / minSdk | 37.1 / 36 / 24 | Compose 1.13과 Haze 2.3이 컴파일 SDK 37.1을 요구한다(2026-12-22). 타깃은 Play 요구 36 |
 | Gradle / 데몬 JDK | 9.7.1 / 17 | `gradle/gradle-daemon-jvm.properties`가 JDK 17을 받아 쓴다(오발있과 같은 방식) |
-| 그 밖 androidx | activity-compose 1.13.0, core-ktx 1.19.0, profileinstaller 1.4.1, benchmark·baselineprofile 1.5.0 | 오발있과 같다 |
+| 그 밖 androidx | activity-compose 1.13.1, core-ktx 1.19.0, profileinstaller 1.4.1, benchmark·baselineprofile 1.5.0 | 오발있과 같다 |
 | Play Feature Delivery | `com.google.android.play:feature-delivery` 2.1.0(2026-11-03 더함) | 고를 때 받는 일기 글꼴 다섯 종(R17). Google Maven 최신 안정판 |
 | AboutLibraries | `com.mikepenz.aboutlibraries.plugin`, `aboutlibraries-core` 15.3.0(2026-11-04 더함, Apache 2.0, 무료) | 오픈소스 라이선스 화면의 라이브러리 목록. KotlinConf 앱과 같은 방식(플러그인이 빌드 때 JSON을 만들고 화면은 직접 그림). Maven Central 최신(2026-10-13) |
 | 정적 분석 | Spotless 8.10.4 + ktlint 1.8.0(`android_studio` 형식, 한 줄 140자), detekt 2.0.0-alpha.6 + compose-rules 0.6.8(앱에 들어가지 않는다, 2026-11-07) | R20 |
@@ -167,7 +167,7 @@
 ### R13. 잠금은 앱 전체를 덮는 관문, 다시 잠그기는 단조 시계로
 
 - Decision: `shared/app`의 루트가 `LockGate { MigrationGate { 앱 틀 } }`이다. 잠긴 동안 안쪽 내용은 그리지 않고 잠금 화면만 그리며, 화면 키 목록과
-  저장 상태는 그대로 두어 열면 보던 화면으로 돌아간다. 백그라운드로 갈 때 단조 시계(Android `elapsedRealtime`, iOS `systemUptime`)를 적고, 돌아올 때
+  저장 상태는 그대로 두어 열면 보던 화면으로 돌아간다. 백그라운드로 갈 때 기기가 잠든 시간까지 세는 단조 시계(Android `elapsedRealtime`, iOS `CLOCK_MONOTONIC_RAW`)를 적고, 돌아올 때
   고른 시간(바로·1분·5분)이 지났으면 잠근다. "앱을 새로 열 때만"은 프로세스 시작 때만 잠근다.
 - 최근 앱 가림: Android 13 이상은 잠금이 켜지면 `setRecentsScreenshotEnabled(false)`. Android 7~12는 `onPause`에서 `FLAG_SECURE`를 켜고
   `onResume`에서 끈다(사용자 화면 캡처는 막지 않음, FR-018). 함께 `ON_PAUSE`에서 가림 화면을 그린다. iOS는 `sceneWillResignActive`에서 시작 화면과

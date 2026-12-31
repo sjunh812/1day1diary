@@ -189,6 +189,32 @@ class TabNavigationTest {
         assertEquals(listOf<NavKey>(HomeKey, writing), nav.current)
     }
 
+    /** 위젯에서 기분을 눌러 돌아와도 화면 모델을 가르는 키는 그대로 */
+    @Test
+    fun a_mood_from_the_widget_reaches_the_write_already_open() {
+        val nav = navigation()
+        val writing = WriteKey()
+        nav.push(writing)
+        nav.push(PlusKey())
+
+        nav.resumeWriting()
+        nav.giveMood("good", LocalDate(2026, 12, 28))
+
+        assertEquals(
+            listOf<NavKey>(HomeKey, writing.copy(mood = "good", moodDay = "2026-12-28", moodPresses = 1)),
+            nav.current
+        )
+        assertEquals(writing.contentKey, (nav.top as WriteKey).contentKey)
+
+        nav.resumeWriting()
+        assertEquals("good", (nav.top as WriteKey).mood)
+
+        // 다음 날 같은 기분을 또 눌러도 새로 누른 것으로 앎
+        nav.giveMood("good", LocalDate(2026, 12, 29))
+        assertEquals(2, (nav.top as WriteKey).moodPresses)
+        assertEquals("2026-12-29", (nav.top as WriteKey).moodDay)
+    }
+
     /** 다른 탭에 쓰던 글이 있으면 그 탭으로 가서 이어 씀 */
     @Test
     fun a_write_in_another_tab_comes_back_instead_of_a_second_one() {

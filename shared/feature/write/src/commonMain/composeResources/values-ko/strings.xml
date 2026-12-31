@@ -10,7 +10,9 @@
     <string name="write_add_photo">사진</string>
     <string name="write_camera">카메라</string>
     <string name="write_photo_count">%1$d/%2$d</string>
-    <string name="write_photo_remove">사진 삭제</string>
+    <string name="write_photo_remove">%1$d번째 사진 삭제</string>
+    <string name="write_photo_move_before">앞으로 이동</string>
+    <string name="write_photo_move_after">뒤로 이동</string>
     <string name="write_photo_removed">사진을 삭제했어요</string>
     <string name="write_photo_undo">되돌리기</string>
     <string name="write_photo_limit">사진은 한 편에 %1$d장까지 추가할 수 있어요</string>
@@ -21,9 +23,11 @@
     <string name="write_photo_no_space">기기 저장 공간이 부족해 일부 사진을 추가하지 못했어요</string>
     <string name="write_photo_unreadable">읽지 못한 사진이 있어요</string>
     <string name="write_photo_add_failed">사진을 추가하지 못했어요</string>
+    <string name="write_photo_add_some_failed">일부 사진을 추가하지 못했어요</string>
     <string name="write_photo_remove_failed">사진을 삭제하지 못했어요</string>
     <string name="write_photo_undo_failed">사진을 되돌리지 못했어요</string>
     <string name="write_photo_move_failed">사진 순서를 바꾸지 못했어요</string>
+    <string name="write_continue_failed">쓰던 일기를 불러오지 못했어요</string>
     <string name="write_discard_failed">글을 버리지 못했어요</string>
     <string name="write_close_failed">닫지 못했어요. 쓴 글은 그대로 있어요.</string>
     <string name="write_save_failed">저장하지 못했어요. 쓴 글은 그대로 있으니 [저장]을 다시 눌러주세요.</string>

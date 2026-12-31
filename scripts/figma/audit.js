@@ -2,7 +2,7 @@
 // figma_execute에 그대로 넣어 실행(읽기 전용)
 // 화면을 고친 뒤 실행해 나온 곳 수정
 // 눈으로 하는 점검을 대신하지 않음
-// 잡는 것: 칩 좌우 안쪽, 손으로 찍은 부품, 규격에 없는 글자·모서리·안쪽 여백, 변수를 안 쓴 색, 라이트·다크가 뒤바뀐 부품, 디자인 시스템의 테마 짝.
+// 잡는 것: 칩 좌우 안쪽, 손으로 찍은 부품, 규격에 없는 글자·모서리·안쪽 여백, 변수를 안 쓴 색, 라이트·다크가 뒤바뀐 부품과 색, 디자인 시스템의 테마 짝.
 if (figma.root.name !== '1일 1일기') throw new Error('wrong file');
 await figma.loadAllPagesAsync();
 figma.skipInvisibleInstanceChildren = true;
@@ -21,9 +21,10 @@ const types = new Set(['28/38/Bold', '22/30/Bold', '20/28/Bold', '22/28/Medium',
 // 연속 기록 불 이모지는 글자가 아닌 그림 글자라 글자 스타일·색 변수 없음
 const intended = /^(묶음 이름|font-preview|reading|check-box|app-icon|불 이모지)$/;
 // 칩 움직임 장면은 커지는 중간 크기를 그대로 보임
+// 줄여 그린 위젯(미리보기, 설정의 홈 화면 그림)과 휴대폰 배경화면(WG1)은 제외. 실제 크기 위젯은 WG2~WG6에서 검사
 const skip = (n) => {
   for (let p = n; p && p.type !== 'PAGE'; p = p.parent) {
-    if (/설명|로띠|보관|진행 현황|화면 흐름 지도|칩 움직임|^mark\/|^status|^시스템/.test(p.name)) return true;
+    if (/설명|로띠|보관|진행 현황|화면 흐름 지도|칩 움직임|^미리보기 · |^홈 화면 그림$|^WG1 · |^mark\/|^status|^시스템/.test(p.name)) return true;
   }
   return false;
 };
@@ -43,6 +44,10 @@ const shareType = (n, key) => {
   if (style === 'shareMark' && key === '10/14/Medium') return n.parent.name === '앱 표시';
   return style === 'shareDate' && key === '11/16/Regular' && /^(미리보기|공유 이미지)/.test(n.parent.name);
 };
+// 얼굴을 줄이거나 키우면 선도 함께 변함. 앱 규칙은 `moodFaceLine`
+const faceLine = (size) => Math.max(0.8 + size / 55, (size * 1.6) / 44);
+const wrongFaceLine = (n) => /^mood\/(?!none)/.test(n.name) && n.width >= 15 &&
+  n.findAll((v) => v.type === 'VECTOR' && v.strokes.length > 0).some((v) => Math.abs(v.strokeWeight - faceLine(n.width)) > 0.1);
 const sheet = (n) => /^(sheet|시트|광고 안내 시트|시트\/모든 혜택)$/.test(n.name);
 const calculatedPadding = (n, side, value) => {
   // 시트 제목은 위 12에 높이 48인 줄과 글자 28의 차이 절반을 더한 자리
@@ -80,6 +85,23 @@ const rawColor = (n) => {
   for (let p = n; p && p.type !== 'PAGE'; p = p.parent) if (/^(피부톤|색 판|색상 띠)$/.test(p.name)) return true;
   return false;
 };
+// 위젯 구역: 배경을 뺀 아이폰 위젯은 시스템이 칠하는 색, 테마 색 견본은 고른 색에서 나온 옅은 색, 꾸미기는 기분 테마 그림
+const widgetColors = [
+  [/^07 아이폰 색조와 투명$/, new Set(['#ffffff', '#ccbdff', '#121217', '#1f143d'])],
+  [/^테마 색 바탕$/, new Set(['#fae2e5', '#e1ece3', '#e0eaf4'])],
+];
+const hex = (c) => '#' + ['r', 'g', 'b'].map((k) => Math.round(c[k] * 255).toString(16).padStart(2, '0')).join('');
+const widgetColor = (n, fill) => {
+  if (n.type === 'FRAME' && n.parent.type === 'SECTION') {
+    // 견본을 올려 둔 판
+    if (hex(fill.color) === '#edeef2') return true;
+  }
+  for (let p = n; p && p.type !== 'PAGE'; p = p.parent) {
+    if (/^기분 테마 · /.test(p.name)) return true;
+    if (widgetColors.some(([name, colors]) => name.test(p.name) && colors.has(hex(fill.color)))) return true;
+  }
+  return false;
+};
 // 내보내기 쪽·표지 견본은 인쇄 쪽을 줄여 그린 그림이라 글자·모서리·종이색이 화면 규격 밖
 const samples = new Set();
 for (const i of page.findAll((x) => x.type === 'INSTANCE' && !x.id.startsWith('I'))) {
@@ -103,10 +125,12 @@ for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended
       const height = n.parent.name === 'filters' ? 36 : 32;
       if (n.paddingLeft !== left || n.paddingRight !== right || Math.round(n.height) !== height) report('칩 규격', n, `${n.paddingLeft}/${n.paddingRight} 높이 ${n.height}`);
     }
+    if (wrongFaceLine(n)) report('기분 얼굴 선 굵기', n, n.name);
     if (main && main.name.includes('테마=') && main.name.includes('다크') !== dark(n)) report('테마가 다른 부품', n, main.name);
   }
   if (n.type === 'FRAME' && !n.id.startsWith('I') && /^(chip|button\/|btn|toggle|toast)/i.test(n.name)) report('손으로 찍은 부품', n, n.name);
-  if (n.type === 'TEXT' && n.fontName !== figma.mixed && n.fontSize !== figma.mixed) {
+  // 큰 글자 견본은 위젯에서 허용하는 1.3배까지 키운 값
+  if (n.type === 'TEXT' && !n.parent.name.startsWith('큰 글자 · ') && n.fontName !== figma.mixed && n.fontSize !== figma.mixed) {
     const key = `${n.fontSize}/${n.lineHeight.value || 'auto'}/${n.fontName.style}`;
     if (!types.has(key) && !shareType(n, key)) report('글자 규격', n, key);
     // 합계 칸 숫자는 `numeral` 굵기만 바꾼 값이라 글자 스타일이 따로 없음
@@ -124,7 +148,29 @@ for (const n of page.findAll((x) => x.visible !== false && !skip(x) && !intended
     if (!sheet(n) || n.cornerRadius !== 34) report('모서리', n, n.cornerRadius);
   }
   if ('fills' in n && Array.isArray(n.fills) && !n.id.startsWith('I') && !rawColor(n)) {
-    for (const f of n.fills) if (f.type === 'SOLID' && f.visible !== false && !f.boundVariables?.color) report('변수 없는 색', n, n.type);
+    for (const f of n.fills) if (f.type === 'SOLID' && f.visible !== false && !f.boundVariables?.color && !widgetColor(n, f)) report('변수 없는 색', n, n.type);
+  }
+}
+// 다크 화면에 라이트 색 변수가 묶이거나 그 반대인 곳. 두 값이 같은 색(기분 등)은 제외
+// 기분 색 바탕과 배지 색 바탕 위 글자, 다크 고정 화면은 모드와 무관하게 정한 색
+const fixedInk = /기분 색$|^지난 오늘 · .* · 기분$|^미리보기 · 9:16|^eyebrow$|^앱 표시$|다크 고정$/;
+const collections = await figma.variables.getLocalVariableCollectionsAsync();
+const modeOf = (v) => (/라이트|다크/.exec((collections.find((c) => c.id === v.variableCollectionId) || { name: '' }).name) || [])[0];
+const colors = (await figma.variables.getLocalVariablesAsync('COLOR')).filter(modeOf);
+const valueOf = (mode, name) => JSON.stringify(Object.values((colors.find((v) => modeOf(v) === mode && v.name === name) || { valuesByMode: {} }).valuesByMode)[0]);
+const swapped = new Map(colors.filter((v) => valueOf('라이트', v.name) !== valueOf('다크', v.name)).map((v) => [v.id, v]));
+const pictureMode = (n) => {
+  for (let p = n; p && p.type !== 'PAGE'; p = p.parent) if (/^작은 홈\//.test(p.name)) return p.name.includes('다크');
+  return dark(n);
+};
+const inkFixed = (n) => {
+  for (let p = n; p && p.type !== 'PAGE'; p = p.parent) if (fixedInk.test(p.name.replace(/\u2060/g, ''))) return true;
+  return false;
+};
+for (const n of page.findAll((x) => x.type !== 'SECTION' && x.visible !== false && 'fills' in x && x.parent.type !== 'GROUP')) {
+  for (const p of [...(Array.isArray(n.fills) ? n.fills : []), ...(Array.isArray(n.strokes) ? n.strokes : [])]) {
+    const v = p.visible !== false && p.boundVariables && p.boundVariables.color && swapped.get(p.boundVariables.color.id);
+    if (v && (modeOf(v) === '다크') !== pictureMode(n) && !inkFixed(n)) report('모드가 다른 색', n, v.name);
   }
 }
 // 디자인 시스템: 같은 종류의 라이트·다크 변형이 둘 다 있고 구조가 같아야 테마만 바꿔도 같은 모양

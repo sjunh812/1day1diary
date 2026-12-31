@@ -5,6 +5,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.sjhstudio.diary.core.model.AppVersion
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.feature.settings.resources.Res
+import org.sjhstudio.diary.feature.settings.resources.font_name_busan_dandi_gothic
+import org.sjhstudio.diary.feature.settings.resources.font_name_busan_dandi_gothic_sample
 import org.sjhstudio.diary.feature.settings.resources.font_name_busan_dandi_myeongjo
 import org.sjhstudio.diary.feature.settings.resources.font_name_busan_dandi_myeongjo_ko
 import org.sjhstudio.diary.feature.settings.resources.font_name_busan_dandi_myeongjo_latin
@@ -23,6 +25,8 @@ import org.sjhstudio.diary.feature.settings.resources.font_name_hakgyoansim_geur
 import org.sjhstudio.diary.feature.settings.resources.font_name_hakgyoansim_geurimilgi_sample
 import org.sjhstudio.diary.feature.settings.resources.font_name_handlee
 import org.sjhstudio.diary.feature.settings.resources.font_name_handlee_sample
+import org.sjhstudio.diary.feature.settings.resources.font_name_heejoy
+import org.sjhstudio.diary.feature.settings.resources.font_name_heejoy_sample
 import org.sjhstudio.diary.feature.settings.resources.font_name_huninn
 import org.sjhstudio.diary.feature.settings.resources.font_name_huninn_sample
 import org.sjhstudio.diary.feature.settings.resources.font_name_iansui
@@ -127,6 +131,8 @@ internal fun fontDownloadSize(font: DiaryFont): String = when (font) {
     DiaryFont.INDIE_FLOWER -> "108KB"
     DiaryFont.SHADOWS_INTO_LIGHT -> "54KB"
     DiaryFont.HANDLEE -> "39KB"
+    DiaryFont.HEEJOY -> "9.4MB"
+    DiaryFont.BUSAN_DANDI_GOTHIC -> "5.5MB"
     else -> ""
 }
 
@@ -136,12 +142,18 @@ internal fun fontDownloadSize(font: DiaryFont): String = when (font) {
  */
 private val FONT_NEW_IN: Map<DiaryFont, String> = mapOf(
     DiaryFont.KYOBO_2019 to "2.4",
-    DiaryFont.HAKGYOANSIM_GEURIMILGI to "2.8"
+    DiaryFont.HAKGYOANSIM_GEURIMILGI to "2.8",
+    DiaryFont.HEEJOY to "2.9",
+    DiaryFont.BUSAN_DANDI_GOTHIC to "2.9"
 )
 
 /** 지금 앱 버전에서 새로 들어온 글꼴 */
 internal fun newFontsIn(appVersion: String): Set<DiaryFont> =
     FONT_NEW_IN.filterValues { AppVersion.sameFeatureRelease(it, appVersion) }.keys
+
+/** 글꼴 목록에 보일 차례. 새 글꼴은 맨 위에 두고, 다음 기능 업데이트부터 종류별 자리로 돌아감 */
+internal fun fontList(language: String, newFonts: Set<DiaryFont>): List<DiaryFont> =
+    DiaryFont.forLanguage(language).sortedByDescending { it in newFonts }
 
 internal fun DiaryFont.label(): StringResource = when (this) {
     DiaryFont.SYSTEM -> Res.string.font_name_system
@@ -186,6 +198,8 @@ internal fun DiaryFont.label(): StringResource = when (this) {
     DiaryFont.INDIE_FLOWER -> Res.string.font_name_indie_flower
     DiaryFont.SHADOWS_INTO_LIGHT -> Res.string.font_name_shadows_into_light
     DiaryFont.HANDLEE -> Res.string.font_name_handlee
+    DiaryFont.HEEJOY -> Res.string.font_name_heejoy
+    DiaryFont.BUSAN_DANDI_GOTHIC -> Res.string.font_name_busan_dandi_gothic
 }
 
 /**
@@ -266,6 +280,10 @@ internal fun DiaryFont.namePreview(korean: Boolean): DrawableResource? = when (t
     DiaryFont.SHADOWS_INTO_LIGHT -> Res.drawable.font_name_shadows_into_light_sample
 
     DiaryFont.HANDLEE -> Res.drawable.font_name_handlee_sample
+
+    DiaryFont.HEEJOY -> Res.drawable.font_name_heejoy_sample
+
+    DiaryFont.BUSAN_DANDI_GOTHIC -> Res.drawable.font_name_busan_dandi_gothic_sample
 
     else -> null
 }

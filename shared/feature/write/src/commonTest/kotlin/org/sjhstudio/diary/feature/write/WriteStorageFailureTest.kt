@@ -202,6 +202,158 @@ class WriteStorageFailureTest {
         assertEquals(PhotoNotice.NoSpace, vm.state.value.photoNotice)
     }
 
+    /** 까닭을 모르면 공간 이야기를 꺼내지 않음 */
+    @Test
+    fun photos_that_cannot_be_stored_with_room_left_only_say_they_failed() = runTest(dispatcher) {
+        val vm = vm()
+        advanceUntilIdle()
+        repository.nextAddResult = AddPhotosResult.NotStored(0)
+
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
+        advanceUntilIdle()
+
+        assertEquals(PhotoNotice.Failed, vm.state.value.photoNotice)
+    }
+
+    /** 들어간 사진이 보이는데 모두 실패했다고 하지 않음 */
+    @Test
+    fun photos_that_were_partly_added_say_only_some_failed() = runTest(dispatcher) {
+        val vm = vm()
+        advanceUntilIdle()
+        repository.nextAddResult = AddPhotosResult.NotStored(1)
+
+        vm.photos.addPhotos(listOf(pickedPhoto(1), pickedPhoto(2)))
+        advanceUntilIdle()
+
+        assertEquals(PhotoNotice.SomeFailed, vm.state.value.photoNotice)
+    }
+
+    /** 사진을 넣는 중에 떠나도 못 넣은 사진을 조용히 빼지 않음. 알린 뒤 다시 누르면 그대로 떠남 */
+    @Test
+    fun a_photo_that_fails_while_leaving_keeps_the_screen_open() = runTest(dispatcher) {
+        val leave = mapOf<String, (WriteViewModel) -> Unit>("닫기" to { it.close() }, "저장" to { it.save() })
+        for ((name, tap) in leave) {
+            val gate = CompletableDeferred<Unit>()
+            val drafts = FakeDraftRepository().apply {
+                addGate = gate
+                nextAddResult = AddPhotosResult.NoSpace(0)
+            }
+            val vm = vm(drafts = drafts)
+            val events = events(vm)
+            advanceUntilIdle()
+            FakeEditor(vm).type("<p>글</p>")
+            vm.photos.addPhotos(listOf(pickedPhoto(1)))
+            advanceUntilIdle()
+
+            tap(vm)
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertTrue(events.isEmpty(), name)
+            assertEquals(PhotoNotice.NoSpace, vm.state.value.photoNotice, name)
+            assertFalse(vm.state.value.leaving, name)
+            assertFalse(vm.state.value.saving, name)
+
+            tap(vm)
+            advanceUntilIdle()
+            assertEquals(1, events.size, name)
+        }
+    }
+
+    @Test
+    fun a_photo_change_that_fails_while_leaving_keeps_the_screen_open() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val fake = FakeDraftRepository(editable = mapOf("e1" to draft(DraftKey.Edit("e1"), photo("a"), photo("b"))))
+        val drafts = object : DraftRepository by fake {
+            override suspend fun reorderPhotos(key: DraftKey, order: List<Int>) {
+                gate.await()
+                error("순서를 적지 못함")
+            }
+        }
+        val vm = testWriteViewModel(WriteTarget.Edit("e1"), drafts, clock, TimeZone.UTC)
+        val events = events(vm)
+        val failures = failures(vm)
+        advanceUntilIdle()
+
+        vm.photos.movePhoto(0, 1)
+        vm.save()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(events.isEmpty())
+        assertEquals(listOf(WriteFailure.PHOTO_MOVE), failures)
+        assertFalse(vm.state.value.leaving)
+    }
+
+    /** 연달아 고른 사진 가운데 앞의 것만 실패해도 까닭이 남음. 지워지면 저장이 말없이 멈춘 것으로 보임 */
+    @Test
+    fun a_later_photo_that_succeeds_keeps_the_earlier_failure() = runTest(dispatcher) {
+        val gates = List(2) { CompletableDeferred<AddPhotosResult>() }
+        var calls = 0
+        val drafts = object : DraftRepository by repository {
+            override suspend fun addPhotos(key: DraftKey, picked: List<PickedImage>) = gates[calls++].await()
+        }
+        val vm = testWriteViewModel(WriteTarget.New(), drafts, clock, TimeZone.UTC)
+        val events = events(vm)
+        advanceUntilIdle()
+        FakeEditor(vm).type("<p>글</p>")
+        repeat(2) { vm.photos.addPhotos(listOf(pickedPhoto(it + 1))) }
+        advanceUntilIdle()
+
+        vm.save()
+        gates[0].complete(AddPhotosResult.NoSpace(0))
+        gates[1].complete(AddPhotosResult.Added(added = 1, failed = 0))
+        advanceUntilIdle()
+
+        assertTrue(events.isEmpty())
+        assertEquals(PhotoNotice.NoSpace, vm.state.value.photoNotice)
+        assertFalse(vm.state.value.saving)
+    }
+
+    /** 버리지 못해 남은 화면에서 앞서 실패한 사진 때문에 저장이 말없이 멈추지 않음 */
+    @Test
+    fun a_photo_that_failed_before_a_failed_discard_does_not_block_saving() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val drafts = FakeDraftRepository().apply {
+            addGate = gate
+            nextAddResult = AddPhotosResult.NoSpace(0)
+        }
+        val vm = vm(drafts = drafts)
+        val events = events(vm)
+        advanceUntilIdle()
+        FakeEditor(vm).type("<p>글</p>")
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
+        advanceUntilIdle()
+        drafts.failWrites = true
+        vm.discard()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(vm.state.value.leaving)
+
+        drafts.failWrites = false
+        vm.save()
+        advanceUntilIdle()
+
+        assertEquals(1, events.size)
+    }
+
+    /** 자리가 난 뒤에도 "10장까지"가 남지 않음 */
+    @Test
+    fun removing_a_photo_clears_the_last_notice() = runTest(dispatcher) {
+        val drafts = FakeDraftRepository(editable = mapOf("e1" to draft(DraftKey.Edit("e1"), photo("a"), photo("b"))))
+        val vm = vm(WriteTarget.Edit("e1"), drafts)
+        advanceUntilIdle()
+        drafts.nextAddResult = AddPhotosResult.LimitReached(added = 0, limit = 2, canUpgrade = false)
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
+        advanceUntilIdle()
+        assertEquals(PhotoNotice.Limit(2, canUpgrade = false), vm.state.value.photoNotice)
+
+        vm.photos.removePhoto(vm.state.value.photos[0], 0)
+        advanceUntilIdle()
+
+        assertEquals(null, vm.state.value.photoNotice)
+    }
+
     /** 까닭을 모르는 실패에 공간 부족이라고 하지 않음 */
     @Test
     fun adding_photos_that_fail_for_an_unknown_reason_does_not_blame_storage() = runTest(dispatcher) {
@@ -216,6 +368,32 @@ class WriteStorageFailureTest {
 
         assertEquals(PhotoNotice.Failed, vm.state.value.photoNotice)
         assertFalse(vm.state.value.saveFailed)
+    }
+
+    /** 넣는 중에 저장했는데 한도에 닿으면 빠진 사진부터 알림. 다시 누르면 그대로 저장 */
+    @Test
+    fun reaching_the_photo_limit_while_saving_is_told_before_the_screen_closes() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val drafts = FakeDraftRepository().apply {
+            addGate = gate
+            nextAddResult = AddPhotosResult.LimitReached(added = 0, limit = 10, canUpgrade = true)
+        }
+        val vm = vm(drafts = drafts)
+        val events = events(vm)
+        advanceUntilIdle()
+        FakeEditor(vm).type("<p>글</p>")
+        vm.photos.addPhotos(listOf(pickedPhoto(1)))
+        advanceUntilIdle()
+
+        vm.save()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(events.isEmpty())
+        assertEquals(PhotoNotice.Limit(10, canUpgrade = true), vm.state.value.photoNotice)
+
+        vm.save()
+        advanceUntilIdle()
+        assertEquals(1, events.size)
     }
 
     /** 사진을 붙일 임시 저장본을 쓰지 못하면 저장 실패로 알리고 사진도 못 넣었다고 함 */
@@ -298,14 +476,12 @@ class WriteStorageFailureTest {
         val vm = vm(drafts = drafts)
         advanceUntilIdle()
         assertTrue(vm.state.value.resume != null)
-        val failures = failures(vm)
         drafts.failWrites = true
 
         vm.opening.discardOffered()
         advanceUntilIdle()
 
-        assertTrue(vm.state.value.resume != null, "지우지 못했으면 시트가 그대로 남는다")
-        assertEquals(listOf(WriteFailure.DISCARD), failures)
+        assertEquals(WriteFailure.DISCARD, vm.state.value.resume?.failed, "지우지 못했으면 시트가 까닭과 함께 남는다")
     }
 
     @Test

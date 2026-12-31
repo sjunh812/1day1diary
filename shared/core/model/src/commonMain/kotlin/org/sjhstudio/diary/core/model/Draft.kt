@@ -31,6 +31,7 @@ data class DraftPhoto(val fileName: String, val sha256: String, val width: Int?,
 
 /**
  * 뺀 사진 하나. 되돌릴 때 그대로 넘김
+ * [index]: 되돌릴 자리 번호. 아직 받지 못한 사진의 자리도 세어 화면의 순서와 다를 수 있음
  * [countBefore]: 빼기 전 사진 수. 되돌려 이 수를 넘지 않으면 새 사진이 아니라 한도를 보지 않음
  */
 data class RemovedPhoto(val photo: DraftPhoto, val index: Int, val countBefore: Int)
@@ -69,6 +70,9 @@ sealed interface AddPhotosResult {
 
     /** 기기 공간이 부족해 [added]장만 추가함 */
     data class NoSpace(val added: Int) : AddPhotosResult
+
+    /** 공간이 있는데도 쓰지 못한 그림이 있어 나머지 [added]장만 추가함 */
+    data class NotStored(val added: Int) : AddPhotosResult
 }
 
 /** 한 편에 새로 붙일 수 있는 사진 수(헌법 III 예외). 이미 넘은 일기는 그대로 둠 */

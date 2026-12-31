@@ -11,14 +11,13 @@
 | `BackupOptionsKey` | backup | 백업 설정. 구글 계정, 사진은 Wi-Fi에서만, 파일로 백업하기, 연결 끊기 |
 | `RestoreListKey` | backup | 드라이브 백업 목록(기기별), "이전 버전 백업" 칸, 묶음 파일 불러오기 |
 | `RestorePreviewKey(source, ref)` | backup | 미리보기 숫자, 합치기(기본)·바꾸기(다른 선택지), 확인 |
-| `RestoreProgressKey(jobId)` | backup | 받기, 확인, 합치기, 사진 n/N. 앱을 닫아도 다음 실행에서 이어 감 |
-| `RestoreResultKey(jobId)` | backup | 결과 숫자, 찾을 수 없는 사진, 잠금 다시 정하기 안내 |
+| `RestoreProgressKey(jobId)` | backup | 받기, 확인, 합치기, 사진 n/N. 끝나면 결과 숫자, 찾을 수 없는 사진, 잠금 다시 정하기 안내. 앱을 닫아도 다음 실행에서 이어 감 |
 | `FileBackupKey` | backup | 파일로 백업하기. [파일 만들기](크기, 저장 위치 고르기. iOS는 다 만든 뒤 고름), 새 휴대폰으로 옮기는 방법. 파일에서 복원하기는 `BackupSettingsKey`의 복원 묶음에 있다 |
 
 - 백업과 복원은 다른 화면, 다른 색, 다른 말이다(FR-027). 설정 > 백업에서 복원은 목록 줄 하나("백업에서 복원하기")로만 들어가고, 지금 백업 버튼과
   나란히 두지 않는다.
 - 백업 화면에는 자주 보는 것(상태, 지금 백업, 자동 백업)만 두고 가끔 바꾸는 것은 "백업 설정"에 모은다(사용자 결정 2026-11-01, 화면이 복잡해 보인다는 의견).
-- 홈의 백업 상태 줄과 권하기 카드는 스펙 002 홈이 `BackupStatusRepository`의 흐름을 받아 그린다. 카드 컴포넌트는 `feature/backup`이 내보낸다.
+- 홈의 백업 상태 줄과 권하기 카드는 스펙 002 홈이 `BackupRepository`의 백업 상태를 받아 그린다. 카드 컴포넌트는 `feature/backup`이 내보낸다.
 
 ## 백업이 도는 때
 
@@ -97,13 +96,22 @@
 
 | 이벤트 | 값 |
 | --- | --- |
-| `backup_connect` | `result`(`ok`·`cancel`·`error`), `from`(`settings`·`nudge`·`onboarding`·`legacy`) |
+| `backup_connect` | `result`(`ok`·`cancel`·`error`), `from`(`settings`·`nudge`) |
 | `backup_run` | `trigger`(`manual`·`auto`·`app_open`), `result`(`ok`·`partial_photos`·`failed`), `failure`(실패의 종류), `photos_uploaded`(구간), `duration_bucket`(스펙 001 시간 구간) |
-| `restore_run` | `source`(`drive`·`file`·`legacy_drive`), `mode`(`merge`·`replace`), `result`(`ok`·`cancel`·`failed`), `failure`, `entries`(구간), `kept_both`(구간), `photos_missing`(구간) |
+| `restore_run` | `restore_source`(`drive`·`file`·`legacy_drive`), `mode`(`merge`·`replace`), `result`(`ok`·`cancel`·`failed`), `failure`(`RestoreFailure`), `entries`(구간), `kept_both`(구간), `photos_missing`(구간) |
 | `backup_rollback` | `result`(`ok`·`failed`·`expired`) |
 | `backup_nudge` | `action`(`shown`·`accept`·`dismiss`) |
-| `backup_export` | `kind`(`export`·`import`), `result`, `photos`(구간) |
+| `backup_export` | `result`(`ok`·`cancel`·`failed`), `photos`(구간) |
 
-오류 보고(Crashlytics)에는 `BackupError(kind, step)`로 바꾼 뒤 보낸다. 드라이브 응답 본문, 파일 이름, 경로가 든 예외 메시지는 보내지 않는다.
+보내는 때(2.8.1 다음 버전부터, `BackupTelemetry`·`FileBackupWriter`):
+
+- `backup_run`은 올리기를 시도한 백업이 끝날 때마다 보낸다. 올릴 것이 없거나 일기가 없거나 다른 백업·복원과 겹쳐 시작하지 않은 것은 보내지 않는다. 시스템이 도중에 멈춘 것도 보내지 않는다. 실패한 뒤 시스템이 다시 돌린 백업은 따로 센다. 연결한 뒤의 첫 백업은 `manual`이다. `photos_uploaded`는 성공할 때만, `failure`는 실패할 때만 있다.
+- 사진이 남으면 `partial_photos`다. Wi-Fi를 기다리는 사진도 들어 있어 실패가 아니다. 기기에서 없어지거나 손상돼 올릴 수 없는 사진만 있을 때도 같다.
+- `restore_run`은 사진까지 받은 뒤 보낸다. 받는 도중 앱이 꺼지면 남지 않는다. `photos_missing`은 이어 받을 수 없는 사진만 센다. `entries`에서 예전 앱 백업의 둘 다 남긴 일기는 더한 일기에 이미 들어 있어 다시 더하지 않는다.
+- 백업이나 고른 파일을 확인하다 실패하면 `mode` 없이 `failed`로, 미리보기에서 복원하지 않고 나가면 `cancel`로 보낸다. 파일을 앱이 열지도 못한 것은 세지 않는다.
+- 파일에서 복원한 것은 `restore_run`의 `restore_source`가 `file`이다. GA4가 유입 경로를 `source`로 적어 이름을 나눴다. `backup_export`는 파일로 내보낸 것만 센다. Android는 저장할 곳을 고른 뒤에 파일을 만들므로 저장 창만 닫은 것은 세지 않는다. iOS는 파일을 먼저 만들어 두므로 저장하지 않고 나가면 `cancel`로 센다.
+- 다른 구글 계정으로 바꾸거나 끊긴 연결을 다시 잇는 것도 `backup_connect`이고 `from`은 `settings`다.
+
+오류 보고(Crashlytics)에는 정한 곳(`ErrorArea`), 오류 종류 이름, 번호만 보낸다. 드라이브 응답 본문, 파일 이름, 경로가 든 예외 메시지는 보내지 않는다.
 
 드라이브 로그인·토큰 실패는 `drive.<connect|token>.<오류 종류>` 이름과 오류 번호만 처리된 오류로 남긴다. 사용자 취소와 인터넷 끊김은 남기지 않고, 오류 메시지와 덧붙은 정보(userInfo)는 보내지 않는다(2026-11-18). 드라이브 백업 목록을 읽지 못한 것도 `restore.list.<오류 종류>`와 응답 코드로 남기고, 화면은 까닭(인터넷·계정·그 밖)에 맞는 할 일만 말한다.

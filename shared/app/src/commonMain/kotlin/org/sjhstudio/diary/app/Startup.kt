@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.app
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -62,6 +63,7 @@ class Startup(
 
     // 화면 없이 깬 프로세스(부팅, 알림, 자동 백업)는 화면 일을 하지 않음
     private val opened = MutableStateFlow(false)
+    private val firstRead = CompletableDeferred<Read>()
     private val screenPreparing = MutableStateFlow(false)
     private val screenPrepared = MutableStateFlow(false)
 
@@ -73,21 +75,29 @@ class Startup(
             val bootstrapped = attempt { bootstrapLegacyLock() } != null
             attempt { bootstrapLegacySettings() }
             attempt { bootstrapLegacyPreview() }
-            val lock = attempt { lockStore.lock.first() }
-            val settings = attempt { settingsStore.settings.first() } ?: AppSettings()
+            val read = read(bootstrapped)
             // 화면이 먼저 열렸으면 첫 화면 준비를 시작 화면 동안 끝냄
-            if (opened.value) prepareScreen(settings)
-            // 잇기나 읽기에 실패하면 잠금이 있었는지 모름
-            // 풀어 두는 대신 잠근 채 새 비밀번호를 정하게 함(헌법 II)
-            _state.value =
-                StartupState.Ready(
-                    settings = settings,
-                    lock =
-                        lock?.takeIf { bootstrapped || it.enabled }
-                            ?: (lock ?: LockSettings()).copy(enabled = true, pinMac = null, pinSalt = null)
-                )
-            afterReady.forEach { attempt { it() } }
+            if (opened.value && read.complete) prepareScreen(read.ready.settings)
+            _state.value = read.ready
+            firstRead.complete(read)
+            runAfterReady()
         }
+    }
+
+    /**
+     * 잇기나 읽기에 실패하면 잠금이 있었는지 모름
+     * 풀어 두는 대신 잠근 채 새 비밀번호를 정하게 함(헌법 II)
+     */
+    private suspend fun read(bootstrapped: Boolean): Read {
+        val lock = attempt { lockStore.savedLock.first() }
+        val settings = attempt { settingsStore.savedSettings.first() }
+        val ready = StartupState.Ready(
+            settings = settings ?: AppSettings(),
+            lock =
+                lock?.takeIf { bootstrapped || it.enabled }
+                    ?: (lock ?: LockSettings()).copy(enabled = true, pinMac = null, pinSalt = null)
+        )
+        return Read(ready, bootstrapped, complete = lock != null && settings != null)
     }
 
     /** 앱 화면이 열림(Android 액티비티, iOS 화면). 화면에만 필요한 일을 이때 시작 */
@@ -95,11 +105,17 @@ class Startup(
         start()
         if (!opened.compareAndSet(expect = false, update = true)) return
         scope.launch {
-            val ready = state.first { it is StartupState.Ready } as StartupState.Ready
-            prepareScreen(ready.settings)
+            val first = firstRead.await()
+            // iOS는 휴대폰을 켠 뒤 잠금을 풀기 전에도 앱을 미리 깨움. 그때는 파일을 읽지 못해 화면을 열 때 다시 읽음
+            val read = if (first.complete) first else read(first.bootstrapped).also { _state.value = it.ready }
+            prepareScreen(read.ready.settings)
+            // 설정을 읽지 못한 때의 알림 예약은 아무것도 하지 못함
+            if (!first.complete) runAfterReady()
             afterOpen.forEach { attempt { it() } }
         }
     }
+
+    private suspend fun runAfterReady() = afterReady.forEach { attempt { it() } }
 
     /** 알림으로 먼저 깬 앱은 설정을 다 읽은 뒤에 화면 준비를 시작할 수 있음 */
     suspend fun awaitScreenReady() {
@@ -117,6 +133,9 @@ class Startup(
 
     /** 시작을 멈추지 않음. 멈추면 스플래시가 사라지지 않아 앱을 쓸 수 없음 */
     private suspend fun <T> attempt(step: suspend () -> T): T? = orElseOnFailure(null) { step() }
+
+    /** [bootstrapped]: 옛 앱 잠금을 이었는지, [complete]: 설정과 잠금 파일을 모두 읽었는지 */
+    private class Read(val ready: StartupState.Ready, val bootstrapped: Boolean, val complete: Boolean)
 }
 
 sealed interface StartupState {

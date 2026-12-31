@@ -12,6 +12,7 @@ import org.sjhstudio.diary.core.database.LocalPhotoRow
 import org.sjhstudio.diary.core.database.MediaEntity
 import org.sjhstudio.diary.core.database.MergeMarkEntity
 import org.sjhstudio.diary.core.database.SyncBaseEntity
+import org.sjhstudio.diary.core.database.fillLostPhoto
 import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.TRASH_KEEP_DAYS
 import org.sjhstudio.diary.core.platform.isIntact
@@ -22,11 +23,24 @@ import org.sjhstudio.diary.core.platform.isIntact
  * 숫자는 홈에 보이는 변화만 셈. 휴지통으로만 들어가는 일기는 빼서 백업 목록의 편수와 같음
  * 수정은 들어오는 쪽이나 이 기기 쪽 하나라도 휴지통 밖이면 홈이 바뀌어 셈
  */
-data class MergePlan(val items: List<Pair<MergeEntry, MergeAction>>, val local: Map<String, MergeEntry>) {
+data class MergePlan(
+    val items: List<Pair<MergeEntry, MergeAction>>,
+    val local: Map<String, MergeEntry>,
+    /** 전에 둘 다 남긴 일기의 ID와 그때 만든 사본의 ID */
+    private val copies: Map<String, String> = emptyMap()
+) {
     fun count(action: MergeAction): Int = items.count { (item, planned) -> planned == action && changesHome(item, planned) }
 
     /** 휴지통 안에서만 더해지거나 바뀌는 일기. 홈 숫자에는 없지만 합치면 달라짐 */
     fun toTrash(): Int = items.count { (item, planned) -> planned != MergeAction.KEEP && !changesHome(item, planned) }
+
+    /** 그대로 둘 일기에서 찾을 수 없던 사진 중 [item]이 가진 것 */
+    internal fun lostHere(item: MergeEntry): List<MediaEntity> =
+        photosHere(item).filter { it.sha256 == null }.map { it.foundIn(item.media) }
+
+    /** 이 기기에서 [item]에 해당하는 일기의 사진. 둘 다 남긴 사본의 사진까지 */
+    internal fun photosHere(item: MergeEntry): List<MediaEntity> =
+        listOfNotNull(item.entry.id, copies[item.entry.id]).flatMap { local[it]?.media.orEmpty() }
 
     private fun changesHome(item: MergeEntry, action: MergeAction): Boolean {
         val incomingShown = item.entry.deletedAt == null
@@ -66,16 +80,21 @@ class MergeApplier(
         val local = dao.allEntries().associate { it.id to MergeEntry(it, media[it.id].orEmpty()) }
         val bases = dao.bases().associate { it.entryId to it.baseUpdatedAt }
         val sameTime = local.values.groupBy { it.entry.updatedAt }
+        val copies = HashMap<String, String>()
         return MergePlan(
             backup.map { item ->
                 val action = MergeRules.decide(item, local[item.entry.id], bases[item.entry.id], fromOtherDevice)
                 // 둘 다 남긴 일기는 기준값을 그대로 두어 같은 백업을 또 합치면 또 둘 다로 나옴
                 // 백업과 같은 사본이 이미 있으면 그 일은 끝난 것
-                val copied =
-                    action == MergeAction.KEEP_BOTH && sameTime[item.entry.updatedAt].orEmpty().any { MergeRules.sameContent(item, it) }
-                item to if (copied) MergeAction.KEEP else action
+                // 그 뒤 이 기기에서 백업해 기준값이 올랐어도, 뒤늦게 찾은 사진은 사본에도 채움
+                val copy =
+                    sameTime[item.entry.updatedAt].orEmpty().takeIf { action == MergeAction.KEEP_BOTH || action == MergeAction.KEEP }
+                        ?.firstOrNull { MergeRules.isKeptCopy(it, of = item) }
+                if (copy != null) copies[item.entry.id] = copy.entry.id
+                item to if (copy != null) MergeAction.KEEP else action
             },
-            local
+            local,
+            copies
         )
     }
 
@@ -88,22 +107,26 @@ class MergeApplier(
         // 번호는 표시에 쓰지 않아 겹치면 비움
         val taken = plan.local.values.mapNotNull { row -> row.entry.legacyId?.let { it to row.entry.id } }.toMap(HashMap())
         db.withWriteTransaction {
+            val following = db.draftDao().followingTrash()
             for ((item, action) in plan.items) {
                 val legacyId = item.entry.legacyId?.takeIf { taken[it] == null || taken[it] == item.entry.id }
                 val incoming = item.entry.copy(deletedAt = keepInTrash(item.entry.deletedAt, now), legacyId = legacyId)
+                val here = plan.photosHere(item)
                 when (action) {
-                    MergeAction.KEEP -> Unit
+                    MergeAction.KEEP -> fillLost(here, item.media)
 
                     MergeAction.ADD -> {
+                        val photos = item.media.map { it.settled() }
                         entries.insertAll(listOf(incoming))
-                        media.insertAll(item.media.map { it.settled() })
+                        media.insertAll(photos)
                         dao.setBase(listOf(SyncBaseEntity(incoming.id, incoming.updatedAt)))
                     }
 
                     MergeAction.REPLACE -> {
+                        val photos = item.media.map { it.foundIn(here).settled() }
                         dao.updateEntry(incoming)
                         media.deleteForEntry(incoming.id)
-                        media.insertAll(item.media.map { it.settled() })
+                        media.insertAll(photos)
                         dao.setBase(listOf(SyncBaseEntity(incoming.id, incoming.updatedAt)))
                         // 수정하다 남겨 둔 글이 합쳐 온 일기를 덮어쓰지 않게 함
                         db.draftDao().markEntryChanged(incoming.id)
@@ -111,8 +134,10 @@ class MergeApplier(
 
                     MergeAction.KEEP_BOTH -> {
                         val id = newId()
+                        val photos = item.media.map { it.foundIn(here).settled() }
                         entries.insertAll(listOf(incoming.copy(id = id, legacyId = null)))
-                        media.insertAll(item.media.map { it.settled().copy(id = newId(), entryId = id) })
+                        media.insertAll(photos.map { it.copy(id = newId(), entryId = id) })
+                        fillLost(here, item.media)
                         dao.setBase(listOf(SyncBaseEntity(id, incoming.updatedAt)))
                         dao.mark(
                             listOf(
@@ -123,8 +148,17 @@ class MergeApplier(
                     }
                 }
             }
+            db.draftDao().keepFollowing(following)
         }
         return MergeCounts(plan.count(MergeAction.ADD), plan.count(MergeAction.REPLACE), plan.count(MergeAction.KEEP_BOTH), plan.toTrash())
+    }
+
+    /** 이 기기에서 찾을 수 없던 옛 사진을 백업에 든 것으로 채움 */
+    private suspend fun fillLost(here: List<MediaEntity>, incoming: List<MediaEntity>) {
+        for (lost in here) {
+            val found = lost.foundIn(incoming)
+            if (found != lost) db.fillLostPhoto(found.settled())
+        }
     }
 
     /**

@@ -1,7 +1,7 @@
 # 1일 1일기
 
 바쁜 사람을 위한 간편한 일기장(`org.sjhstudio.diary`). Java/Kotlin View 앱 1.7.4(35, `app/`)를 Compose Multiplatform으로 다시 만들어
-Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으로 냈다. 지금 버전은 Android·iOS 모두 2.8.0(64)이다. 리뉴얼 기획은 `docs/PRD.md`에 있다.
+Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으로 냈다. 지금 버전은 Android·iOS 모두 2.8.1(65)이다. 리뉴얼 기획은 `docs/PRD.md`에 있다.
 
 ## 문서
 
@@ -15,6 +15,9 @@ Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으�
 | `docs/release.md` | 스토어 출시 준비(출시 국가, 결제·광고 키, 개인정보처리방침, App Store 제출) |
 | `docs/store/<버전>/` | 그 버전에 넣은 스토어 문구, 키워드, 출시 노트(2.7.0까지는 `docs/store/listing.md`). 스크린샷은 저장소에 올리지 않고 Figma "스토어 · 버전별 스크린샷"에 둔다. 홍보 영상은 쓰고 나면 지우고, 중요한 영상은 지우기 전에 사용자에게 묻는다 |
 | `docs/marketing-posts.md` | 홍보 글 초안 |
+| `docs/widget-plan.md` | 위젯 기획의 첫 조사와 시안. 지금 기준은 `specs/024-home-widgets` |
+| `docs/streak-plan.md` | 연속 기록 기획의 첫 조사와 시안. 지금 기준은 `specs/016` |
+| `docs/legal/` | 개인정보처리방침과 이용약관 원문(한국어·영어) |
 | `docs/web-review.md` | 웹 버전 검토(정한 것 없음) |
 | `docs/DECISIONS.md` | 결정 기록과 열린 결정 |
 | `.specify/memory/constitution.md` | Spec Kit 헌법. 아래 "지켜야 할 선"과 같은 내용 |
@@ -26,7 +29,7 @@ Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으�
 헌법 원칙의 요약이다. 넘는 요청이 오면 멈추고 어느 원칙에 걸리는지 말한 뒤 묻는다.
 
 1. **기록은 잃지 않는다.** 이전과 복원은 원본을 고치거나 지우지 않고, 복사하고 검증한 뒤에 바꾼다. 복원은 합치기가 기본이다. 백업에 사진이 들어간다. 사진과 DB는 캐시에 두지 않는다.
-2. **일기는 사용자 것이다.** 내용, 사진, 주소, 기분은 사용자가 고른 저장소 말고는 나가지 않는다. 사용 통계, 비정상 종료 보고, 광고, 로그에 넣지 않는다. 화면·편의 설정 12가지와 안내별 노출·버튼 반응은 통계 고정 표에 있는 값만 보낸다. 기분 테마는 그림 종류만, 직접 고른 테마 색은 직접 골랐다는 사실만 보낸다(2026-12-23). 회원 계정을 만들지 않는다. 예외는 깨진 일기를 고쳐 받으려고 사용자가 스스로 문의 메일에 첨부한 예전 일기 파일 하나이고, 고쳐 돌려준 뒤 바로 지운다(2026-11-01). 또 위치는 사용자가 [내 위치 가져오기]를 누른 때(2026-11-05)와, 설정에서 날씨·장소 자동 입력을 켠 뒤 오늘 새 일기를 열 때(기본 꺼짐, 2026-11-27)만 읽는다. 좌표는 운영체제 주소 변환과 날씨 서비스(뭉갠 위치)에만 넘기고 남기지 않는다. 사용자가 스스로 [공유하기]를 눌러 보내는 연속 기록 공유 이미지도 예외로, 숫자와 그림(기분 얼굴·막대)만 담고 일기 내용·사진·장소는 넣지 않는다(2026-12-06). 배지 공유 이미지도 같아서 배지 그림·이름·받는 조건 한 줄·받은 날만 담는다(2026-12-13). 사용자가 스스로 고른 내보내기·공유(일기 글 공유, PDF·텍스트 내보내기, 파일 백업 zip)도 예외로, 기기에서 만들어 운영체제 저장 창·공유 창에서 고른 곳으로만 간다(2026-12-10).
+2. **일기는 사용자 것이다.** 내용, 사진, 주소, 기분은 사용자가 고른 저장소 말고는 나가지 않는다. 사용 통계, 비정상 종료 보고, 광고, 로그에 넣지 않는다. 화면·편의 설정 12가지와 안내별 노출·버튼 반응은 통계 고정 표에 있는 값만 보낸다. 기분 테마는 그림 종류만, 직접 고른 테마 색은 직접 골랐다는 사실만 보낸다(2026-12-23). 회원 계정을 만들지 않는다. 예외는 깨진 일기를 고쳐 받으려고 사용자가 스스로 문의 메일에 첨부한 예전 일기 파일 하나이고, 고쳐 돌려준 뒤 바로 지운다(2026-11-01). 또 위치는 사용자가 [내 위치 가져오기]를 누른 때(2026-11-05)와, 설정에서 날씨·장소 자동 입력을 켠 뒤 오늘 새 일기를 열 때(기본 꺼짐, 2026-11-27)만 읽는다. 좌표는 운영체제 주소 변환과 날씨 서비스(뭉갠 위치)에만 넘기고 남기지 않는다. 사용자가 스스로 [공유하기]를 눌러 보내는 연속 기록 공유 이미지도 예외로, 숫자와 그림(기분 얼굴·막대)만 담고 일기 내용·사진·장소는 넣지 않는다(2026-12-06). 배지 공유 이미지도 같아서 배지 그림·이름·받는 조건 한 줄·받은 날만 담는다(2026-12-13). 사용자가 스스로 고른 내보내기·공유(일기 글 공유, PDF·텍스트 내보내기, 파일 백업 zip)도 예외로, 기기에서 만들어 운영체제 저장 창·공유 창에서 고른 곳으로만 간다(2026-12-10). 사용자가 홈 화면에 스스로 놓은 위젯도 예외로, 기분과 지난 해 같은 날 일기의 글 앞부분·사진이 보일 수 있다. 오늘 쓴 글과 사진은 보이지 않는다. 위젯 자료는 기기에만 두고, 앱 잠금을 켜면 쓴 날만 보여주며, 통계에는 위젯 종류와 크기만 보낸다(2026-12-28).
 3. **지금 무료인 기능은 계속 무료다.** 언어별 글꼴 전부, 1.7.4의 무료 기능과 사진 포함 백업은 무료로 둔다. 예외로 한 편 새 사진은 무료 10장·Plus 30장이고 이전된 사진은 모두 남긴다. 일기 상세·작성 화면과 저장, 잠금, 백업·복원, 이전, 편지·온보딩, 설정에는 광고가 없고(태블릿 두 칸에서 상세가 열려 있으면 옆 목록에도 없다, 2026-11-07) 저장은 광고에 묶지 않는다. 전면 광고는 하루 1번, 일기를 저장해 작성 화면이 닫힐 때만이다. 새 일기와 수정 모두 저장이다(2026-11-16).
 4. **돈이 드는 서버를 두지 않는다.** 일기와 사진은 사용자 본인의 클라우드에 둔다. 작은 서버 일은 카드 없이 쓰는 무료 플랜에서만.
 5. **심플하고 맛있게.** 토큰만 쓰고, 강조는 한두 곳. 꾸미기는 일기 본문 안에서만(고른 글꼴과 브랜드색 자리의 고른 테마 색만 앱 전체에 쓴다, 2026-11-04·2026-11-22). 디자인 시스템은 하나다. 개발 전에 토스·당근과 유명 앱의
@@ -36,7 +39,7 @@ Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으�
 
 ## 만드는 순서
 
-기능은 `/diary-flow`(기획 → Figma 프로토타입 → Figma 디자인 → 디자인 점검 → 개발 → 마무리)로 만든다. 마무리는 커밋, 푸시, PR까지다. 출시 뒤로는 개발이 끝나면 묻지 않고 PR을 올리고, 머지는 묻는다(2026-11-15). Spec Kit 스킬(`/speckit-*`)은 이 흐름 안에서 부른다.
+기능은 `/diary-flow`(기획 → Figma 프로토타입 → Figma 디자인 → 디자인 점검 → 개발 → 마무리)로 만든다. Spec Kit 스킬(`/speckit-*`)은 이 흐름 안에서 부른다. 기능 개발은 PR로 마무리하고, 그 밖의 작업은 아래 "커밋 규칙"에 따라 PR 없이 `develop`에 바로 머지한다.
 
 디자인 점검은 화면을 개발로 넘기기 전에 Figma 디자인을 토스 TDS, 당근 SEED, Apple HIG, Material 3와 유명 앱에 대어보는 단계다(UI/UX, 여백,
 글자 크기·굵기 같은 것). 고칠 것이 나오면 `docs/design.md`와 Figma를 먼저 고치고 개발한다. 결과는 `specs/<번호>/design-review.md`에 남긴다
@@ -49,11 +52,13 @@ Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으�
 | `/diary-flow` | 기능 하나를 기획부터 마무리까지 |
 | `/emulator-check` | 에뮬레이터에 깔고 화면과 동작 확인, 업그레이드 시험 |
 | `/design-check` | 화면의 여백·강조·조작·문구를 앱 규격과 최신 사례에 비춰 검수하고 큰 변경은 시안으로 확인 |
+| `/full-design-check` | 앱의 모든 화면을 Figma와 대조하고 화면 간 일관성과 사용 흐름을 검수 |
 | `/figma-audit` | Figma를 수정한 뒤 규격을 재고 메인 컴포넌트부터 수정 |
 | `/backup-roundtrip` | 백업·복원·드라이브·저장 형식을 건드린 뒤 왕복 확인 |
-| `/pr-review` | 출시 이후 PR 올리기, CI, 리뷰봇 지적 처리, 머지 묻기 |
+| `/pr-review` | 기능 개발 또는 사용자 요청으로 PR을 올리고 CI 확인, 리뷰 지적 처리, 머지 승인 요청 |
 | `/release-prep` | 버전 올리기, Baseline Profile, 글꼴 모듈 시험, 태그 |
 | `/cmp-architecture` | 코드를 쓰거나 리뷰할 때 구조·기술 기준(모듈 자리, 주입, 화면 모델, 시험, 성능, iOS) |
+| `/cmp-performance` | Android·iOS 실기기에서 병목을 찾아 고치고 성능과 기존 화면·동작을 전후 비교 |
 | `/self-review` | PR 전 셀프 코드 리뷰 양식(사용자가 겪을 일, Android·CMP 필수 확인, 코드 관례, 정렬·import, 주석)과 등급 표 |
 | `/release-check` | 배포 전 6단계 점검(데이터 보존 → 테스트 → 디자인 → 코드 리뷰 → 문구 → 출시 점검). 지난 출시 뒤 바뀐 것 중심, 고칠 것이 없을 때까지 1번부터 반복 |
 | `/full-check` | 같은 6단계를 앱 전체(모든 코드, Figma 전체, 모든 문서·문구)로. 진행 방식은 `/release-check`를 따름 |
@@ -63,19 +68,23 @@ Play에는 2.0.0부터 업데이트로, App Store에는 2.0.1부터 새 앱으�
 ## 레퍼런스
 
 기능을 만들거나 고칠 때는 말하지 않아도 레퍼런스를 찾아 근거로 삼는다. 화면과 흐름은 토스, 당근, 배민과 해외 앱(Apple, Material,
-Day One 등), 일기 기능은 국내외 일기 앱이다. 공식 문서, 스토어, 지원 페이지, 디자인 시스템 문서에서 확인한 것만 출처와 함께 적는다.
+Day One 등), 일기 기능은 국내외 일기 앱이다. 나온 지 얼마 안 됐지만 요즘 주목받는 국내외 앱도 함께 찾는다. 공식 문서, 스토어, 지원 페이지,
+디자인 시스템 문서에서 확인한 것만 출처와 함께 적는다.
+
+디자인할 때는 우리 디자인 시스템(`docs/design.md`)에서 시작해 토스 TDS, 당근 SEED, Apple HIG, Material 3와 위 앱들에 대어보고, 더 나은 점을
+찾으면 디자인에 반영한다. 화면을 그리기 전과 개발하기 전에 모두 한다(사용자 요청 2026-12-28).
 
 ## 아키텍처
 
 - Compose Multiplatform, Android + iOS. 오발있 저장소와 같은 축(Kotlin 2.5, CMP 1.13, AGP 9.5, Koin 4, Navigation 3,
   `build-logic` convention plugin)을 써서 두 프로젝트의 지식을 나눠 쓴다.
 - 모듈: `composeApp`(안드로이드 앱), `iosApp`(Xcode 프로젝트), `shared/app`(화면 전환 뼈대),
-  `shared/core/{model,database,datastore,data,backup,drive,migration,weather,export,designsystem,ui,platform,testing}`, `shared/feature/*`, `benchmarks`.
-  위젯(Glance, WidgetKit 확장)은 아직 없다(R2 예정)
+  `shared/core/{model,database,datastore,data,backup,drive,migration,weather,export,widget,designsystem,ui,platform,testing}`, `shared/feature/*`, `benchmarks`.
+  홈 화면 위젯은 `shared/core/widget`이 보일 내용을 정하고 `composeApp`의 `widget`(Glance)과 `iosApp/DiaryWidgets`(WidgetKit)가 그린다(스펙 024)
   (스펙 001 plan.md, 구조 비교는 research.md).
 - 라이브러리(2026-10-31 조사, 버전은 스펙 001 research R2 표로 고정): DB는 Room 3 + `BundledSQLiteDriver`(FTS5, `VACUUM INTO`),
   설정은 DataStore, 에디터는 compose-rich-editor, 이미지는 Coil 3, 사진 선택은 FileKit, 움직이는 그림은 Compottie(Lottie),
-  결제는 RevenueCat(Android는 Android SDK, iOS는 KMP SDK `purchases-kmp-core`), 위젯은 Glance(Android)와 SwiftUI WidgetKit(iOS, App Group의 JSON 스냅샷을 읽음, R2 예정), 날씨 요청은 Ktor(`shared/core/weather`),
+  결제는 RevenueCat(Android는 Android SDK, iOS는 KMP SDK `purchases-kmp-core`), 위젯은 Glance(Android)와 SwiftUI WidgetKit(iOS, App Group의 JSON 요약을 읽음), 날씨 요청은 Ktor(`shared/core/weather`),
   생체 인증은 expect/actual(BiometricPrompt, LAContext). 레거시 DB는 Room이 아니라 날 SQL로 읽는다(`docs/migration.md`).
 - `applicationId`는 `org.sjhstudio.diary` 그대로, Play 앱 서명 키 그대로, `versionCode`는 37부터(36은 만들고 내지 않은 1.7.5가 썼다), `minSdk`는 24 그대로(D4). 구글 드라이브 OAuth는 지금과
   같은 Google Cloud 프로젝트를 쓴다(이전 백업이 보이려면 필요, `docs/migration.md`).
@@ -109,7 +118,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator 
 - `designTokenCheck`는 `shared/feature`와 `shared/app`의 Kotlin에서 원시 색, 숫자 `.dp`·`.sp`, 숫자 모서리, `MaterialTheme` 색·글자,
   `Text("`를 찾으면 실패한다. 디자인 시스템 모듈, 미리보기 파일, 시험(`src/*Test`)은 뺀다.
 - `coroutineSafetyCheck`는 `shared/feature`, `shared/app`, `shared/core/ui`에서 맨 `viewModelScope.launch`와 `stateIn(viewModelScope, …)`을 찾으면 실패한다. 화면 모델은 `launchSafely`(읽기·곁일), `launchWrite`(사용자가 누른 쓰기, 실패하면 알림), `stateInSafely`만 쓴다. 예상되는 실패(저장 공간, 네트워크, DB 읽기)는 저장소가 받아 결과로 돌려주고, 이 함수들은 빠뜨린 예외에도 앱이 꺼지지 않게 하는 마지막 안전망이다(사용자 결정 2026-11-08: 앱 꺼짐은 절대 없어야 한다).
-- Compose 화면 시험(`runComposeUiTest`)은 모듈의 `src/iosTest`에 두고 iOS 시뮬레이터에서 돈다(`allTests`에 들어 있다). Android 호스트 JVM에서는
+- Compose 화면 시험(`runComposeUiTest`)은 모듈의 `src/iosTest`에 두고 iOS 시뮬레이터에서 돈다(`allTests`에 들어 있다). 시험 언어는 빌드 규칙에서 한국어로 고정한다. Android 호스트 JVM에서는
   Robolectric 없이 그릴 수 없어서다(오발있과 같다). 화면 상태·저장소 시험은 `commonTest`에 두어 두 플랫폼에서 돈다.
 - 앱 안에서 들어갈 길이 없는 화면을 띄우는 방법과 업그레이드 시험은 `/emulator-check`, Baseline Profile과 글꼴 모듈 시험은 `/release-prep`에 있다.
 - `unusedImportCheck`는 안 쓰는 import를 찾으면 실패한다. detekt `UnusedImport`는 타입 분석이 있어야 돌고, Spotless의 ktlint도 이 규칙을 잡지 못해 따로 둔다(2026-11-15).
@@ -130,7 +139,7 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator 
   날짜·시각은 문자열로 조립하지 않고 플랫폼 형식을 쓴다.
 - 주석은 짧고 깔끔하게, 한 줄에 한 가지. 예: "액티비티 생명주기 문제가 있어 해당 화면 제거". 늘어지는 서술형과 경위·날짜는 문서와 커밋으로 보낸다(사용자 요청 2026-11-10, `~/.claude/CLAUDE.md` "주석").
 - Composable 화면과 컴포넌트를 만들면 같은 모듈 `preview/`에 프리뷰를 함께 둔다. 한국어(`locale = "ko"`)를 먼저, 라이트·다크와 상태마다 하나씩(사용자 요청 2026-11-02).
-- 커밋과 푸시는 사용자가 요청할 때만. 예외로 `/diary-flow` 개발이 끝나면 커밋, 푸시, PR까지 묻지 않고 한다. 형식은 아래 "커밋 규칙".
+- 커밋과 푸시는 사용자가 요청할 때만 한다. `/diary-flow`로 기능을 개발할 때는 아래 "커밋 규칙"을 따른다.
 
 ## 커밋 규칙
 
@@ -157,8 +166,8 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator 
   쓴다. 근거는 `Refs: specs/002-diary-core FR-006`이나 `Refs: #12`. `Co-Authored-By` 같은 공동 작성자 줄은 넣지 않는다(사용자 요청 2026-11-01).
 - 커밋 하나에 논리적 변경 하나, 빌드와 시험이 통과하는 상태로 남긴다. 포맷 정리와 기능 변경을 섞지 않는다.
 - 브랜치(사용자 결정 2026-11-07): `main`은 배포·운영, `develop`은 개발이다. `master`는 옛 소스 보관용이라 건드리지 않고, PR #2도 머지하지 않는다.
-- 기능은 개발할 때만 `develop`에서 `<type>/<영문-슬러그>`(예: `feat/photo-multi-pick`) 브랜치를 만들고, 끝나면 `develop`에 머지한다.
-- 출시 전에는 PR 없이 머지하고 푸시했다. 2.0.0 출시(2026-11-15) 뒤로는 기능 브랜치를 PR로 올리고, 머지는 사용자에게 묻는다(순서는 `/pr-review`).
+- **기능을 개발할 때**는 `develop`에서 `<type>/<영문-슬러그>`(예: `feat/photo-multi-pick`) 브랜치를 만든다. `/diary-flow`를 마치면 별도 승인 없이 커밋과 푸시를 하고 PR을 올린다. `/pr-review`에 따라 CI를 확인하고 리뷰 지적을 처리한 뒤 사용자 승인을 받아 머지한다.
+- **기능 개발 외 작업**(버그 수정, 디자인 검수와 수정, 리팩터링, 빌드 설정, 문서 수정 등)은 사용자가 푸시나 머지를 요청하면 PR 없이 `develop`에 바로 머지한다. 작업 브랜치는 최신 `develop` 위로 rebase한다. 머지 여부를 다시 묻지 않고 `develop`에 푸시한 뒤 CI 결과를 확인한다. 사용자가 PR을 따로 요청한 경우에만 `/pr-review`를 따른다(사용자 결정 2026-12-23).
 - 버전·빌드 번호 올림은 다른 변경과 섞지 않고 그 커밋 하나로 둔다(`chore(release): 2.0.0 (43)`). 특정 빌드를 깃에서 바로 찾게 하려는 것이다(사용자 요청 2026-11-14).
 - 릴리스는 `develop`을 `main`에 머지한 뒤 `main`에서 `chore(release): 2.0.0 (<빌드 번호>)` 커밋과 `v2.0.0` 태그를 만든다. 변경 기록은 `feat`·`fix` 커밋에서 뽑는다(`/release-prep`, `docs/release.md` "CD 비밀값").
 - 스펙 001에서 commit-msg 훅(저장소의 `.githooks/`, `git config core.hooksPath .githooks`)으로 형식을 검사한다.

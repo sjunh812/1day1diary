@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.feature.write
 
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue

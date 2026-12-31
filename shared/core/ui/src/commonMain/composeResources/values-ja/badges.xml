@@ -42,8 +42,8 @@
     <string name="badge_first_snow_condition">その年の初雪の日に書いた日記</string>
     <string name="badge_weather_all_name">天気図鑑</string>
     <string name="badge_weather_all_condition">7種類の天気すべて</string>
-    <string name="badge_all_day_name">明け方から夜まで</string>
-    <string name="badge_all_day_condition">明け方・朝・昼・夕方・夜すべて</string>
+    <string name="badge_all_day_name">深夜から夜まで</string>
+    <string name="badge_all_day_condition">深夜・朝・昼・夕方・夜すべて</string>
     <string name="badge_weekend_name">週末の日記</string>
     <string name="badge_weekend_condition">土日どちらも書いた週が4回</string>
     <string name="badge_spring_name">春の日記</string>

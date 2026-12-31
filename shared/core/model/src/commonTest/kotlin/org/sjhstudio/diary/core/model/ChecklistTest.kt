@@ -151,4 +151,14 @@ class ChecklistTest {
         assertEquals("<p>☑&#x20;우유</p>", Checklist.toggleInHtml("<p>☐&#x20;우유</p>", 0))
         assertNull(Checklist.toggleInHtml("<p>☐&#9;우유</p>", 0))
     }
+
+    @Test
+    fun numeric_marks_and_empty_styles_do_not_shift_the_checklist_index() {
+        assertEquals("<p>☑ 가<br>☐ 나</p>", Checklist.toggleInHtml("<p>&#9744; 가<br>☐ 나</p>", 0))
+        assertEquals("<p><b>☐</b> 나</p>", Checklist.toggleInHtml("<p><b>&#x2611;</b> 나</p>", 0))
+        for (prefix in listOf("&#9744;", "&#x2610;", "<b></b>☐", "<span><i></i>☐</span>")) {
+            val html = "<p>$prefix 가<br>☐ 나</p>"
+            assertEquals("<p>$prefix 가<br>☑ 나</p>", Checklist.toggleInHtml(html, 1))
+        }
+    }
 }

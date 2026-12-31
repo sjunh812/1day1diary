@@ -50,19 +50,22 @@ class DiaryDatabaseTest {
     /** 디스크까지 내리는 것은 그 트랜잭션뿐. 실패해도 평소 설정으로 돌아옴 */
     @Test
     fun a_durable_transaction_reaches_the_disk_and_restores_the_usual_mode() = runTest {
-        suspend fun synchronous() = db.useWriterConnection { connection ->
-            connection.usePrepared("PRAGMA synchronous") {
+        suspend fun pragma(name: String) = db.useWriterConnection { connection ->
+            connection.usePrepared("PRAGMA $name") {
                 it.step()
                 it.getLong(0)
             }
         }
+
+        // 애플 기기는 fullfsync까지 켜야 전원이 끊겨도 남음
+        suspend fun modes() = listOf(pragma("synchronous"), pragma("fullfsync"))
         db.useWriterConnection { it.executeSQL("PRAGMA synchronous = NORMAL") }
-        val normal = synchronous()
+        val normal = modes()
 
         val inside =
             db.withDurableTransaction {
                 db.entryDao().insertAll(listOf(entry("e1").asEntity()))
-                synchronous()
+                modes()
             }
         assertFailsWith<IllegalStateException> {
             db.withDurableTransaction {
@@ -71,8 +74,8 @@ class DiaryDatabaseTest {
             }
         }
 
-        assertEquals(2, inside)
-        assertEquals(normal, synchronous())
+        assertEquals(listOf(2L, 1L), inside)
+        assertEquals(normal, modes())
         assertEquals(listOf("e1"), listOf("e1", "e2").filter { db.entryDao().get(it) != null })
     }
 

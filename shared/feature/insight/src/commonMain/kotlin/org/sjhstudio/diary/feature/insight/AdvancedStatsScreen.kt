@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
@@ -258,8 +257,9 @@ internal fun Section(
     }
 }
 
+/** 설명이 `caption`이면 [gap] 4, `body`면 8(`docs/design.md` 상자 여백) */
 @Composable
-private fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun Card(modifier: Modifier = Modifier, gap: Dp = DiarySpacing.x1, content: @Composable ColumnScope.() -> Unit) {
     val colors = DiaryTheme.colors
     Column(
         modifier
@@ -267,7 +267,7 @@ private fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope
             .clip(DiaryShapes.r16)
             .background(colors.surfaceCard)
             .padding(DiarySpacing.x5),
-        verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1),
+        verticalArrangement = Arrangement.spacedBy(gap),
         content = content
     )
 }
@@ -327,7 +327,7 @@ private fun Recent(recent: RecentMood) {
                     emphasis(recent.now.percent)
                 )
         }
-    Card(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+    Card(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, gap = DiarySpacing.x2) {
         BasicText(stringResource(title), style = typography.headline.copy(color = colors.textPrimary))
         PhraseText(
             body.withEmphasis(SpanStyle(color = colors.textPrimary, fontWeight = typography.bodyStrong.fontWeight)),

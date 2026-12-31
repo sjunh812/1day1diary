@@ -20,6 +20,19 @@ disable-model-invocation: false
 
 아래와 다르게 가야 하면 NIA·KC나 공식 문서에서 근거를 찾아 `docs/DECISIONS.md`에 남긴 뒤 이 파일을 고친다.
 
+## Android 공식 스킬
+
+아래 작업을 하기 전에 해당 스킬의 `SKILL.md`를 읽고, 필요한 `references/`만 이어서 본다. Claude Code는 `~/.claude/skills`, Codex는 `~/.codex/skills`에 있다. 여러 개를 한꺼번에 읽지 않는다.
+
+| 작업 | 스킬 | 이 앱에서 다르게 하는 것 |
+| --- | --- | --- |
+| 화면 전환, 뒤로 가기 묶음, 두 칸 화면, 딥 링크 | `navigation-3` | Hilt 예제는 따르지 않고 Koin으로 주입한다 |
+| 태블릿·폴더블 배치, 창 크기 변경, 키보드·마우스 | `adaptive` | 배치는 `docs/design.md` "넓은 화면"을 먼저 따른다 |
+| 상태 막대·내비게이션 막대·키보드 여백 | `edge-to-edge` | 맨 Material 부품 대신 디자인 시스템 부품을 쓰고 iOS 안전 영역도 함께 본다 |
+| 시험 종류와 범위 정하기 | `testing-setup` | Robolectric, mock 라이브러리, JaCoCo는 설치하지 않고 아래 "6. 시험"을 따른다 |
+
+공식 스킬은 Android 전용이다. 이 문서나 `CLAUDE.md`와 다르면 프로젝트 규칙을 따른다. 공유 코드에 쓰기 전에 Compose Multiplatform 안정판과 iOS에서 되는 API인지 확인한다. 스킬이 권해도 라이브러리나 구조를 바로 바꾸지 않고 "언제 펼치나"의 절차를 거친다.
+
 ## 1. 모듈 자리
 
 | 무엇 | 어디 |
@@ -33,6 +46,7 @@ disable-model-invocation: false
 | 1.7.4 기록 이전 | `shared/core/migration` |
 | 날씨 서비스 호출(네트워크, Ktor) | `shared/core/weather` |
 | 일기를 PDF·텍스트 파일로 만들기 | `shared/core/export` |
+| 홈 화면 위젯에 보일 숫자·문구·기분 | `shared/core/widget` |
 | 공통 화면 부품과 토큰 | `shared/core/designsystem` |
 | 여러 기능이 함께 쓰는 화면 조각, 안전한 코루틴 함수 | `shared/core/ui` |
 | 플랫폼 기능(expect/actual) | `shared/core/platform` |
@@ -111,7 +125,6 @@ disable-model-invocation: false
 | 후보 | 근거 | 들이는 곳 |
 | --- | --- | --- |
 | 디스패처 주입 | NIA `core/common/.../NiaDispatchers.kt` | `core/data`, `core/backup`, `core/migration`, `DatabaseFactory` |
-| Koin 그래프가 다 풀리는지 보는 시험 | Hilt·Metro는 컴파일 때 검증 | `shared/app` 시험 |
 | iOS 상태 막대로 맨 위, 끌면 키보드 내림 | KC `iosMain/.../ScrollToTopHandler.kt`, `HideKeyboardOnDragHandler.kt` | 홈, 찾기, 달력 |
 | 화면 모델 시험 도우미 | NIA `core/testing/util/MainDispatcherRule.kt` | `shared/core/testing` |
 | CI에 배지 검사, 출시형 린트 | NIA `.github/workflows/Build.yaml` | `.github/workflows/ci.yml` |

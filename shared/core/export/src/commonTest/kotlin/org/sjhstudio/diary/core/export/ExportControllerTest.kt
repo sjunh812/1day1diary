@@ -73,7 +73,10 @@ class ExportControllerTest {
         media = database.mediaDao(),
         renderer = renderer,
         photos = photos,
-        assets = { directory, chosen -> PdfAssets(chosenFont = chosen?.let { copyFont(directory, it) }) },
+        assets = { directory, chosen ->
+            val font = chosen?.let { copyFont(directory, it) }
+            PdfAssets(chosenFont = font, chosenBoldFont = font?.takeIf { chosen.hasBold }?.plus(BOLD))
+        },
         longWork = longWork,
         saver = saver,
         freeSpace = { freeBytes },
@@ -570,6 +573,18 @@ class ExportControllerTest {
         assertEquals(listOf("$work/mood-GOOD.png", "$work/mood-GOOD.png", null), renderer.faces)
     }
 
+    @Test
+    fun book_style_pdf_uses_the_bold_file_of_the_chosen_font() = runTest {
+        seed(entry("a", "2026-11-01"))
+        val decoration = PdfDecoration("제목", 0xFF6550B9, { byteArrayOf(1) }, emptyMap(), DiaryFont.HEEJOY)
+        val done = repository(UnconfinedTestDispatcher(testScheduler))
+            .export(ExportRequest(ExportRange.ThisMonth, ExportFormat.PDF, PageSize.A4, decoration), today, FakeText).last()
+
+        val font = "${assertIs<ExportProgress.Done>(done).work}/assets/heejoy.ttf"
+        assertEquals(font, renderer.style?.decorated?.font)
+        assertEquals(font + BOLD, renderer.style?.decorated?.boldFont)
+    }
+
     /** 교보손글씨는 앱 화면 표시에만 허락받아 PDF에 넣지 않고 기본 글꼴로 만듦(docs/release.md) */
     @Test
     fun book_style_pdf_leaves_out_a_font_not_allowed_in_files() = runTest {
@@ -793,6 +808,7 @@ class ExportControllerTest {
     }
 
     private companion object {
+        const val BOLD = ".bold"
         const val SHARE = "/cache/share"
         const val MEDIA = "/files/media"
         const val BROKEN = "broken"

@@ -23,7 +23,7 @@
     <string name="onboarding_weather_body">La saisie automatique ajoute la météo et le lieu à votre entrée du jour.</string>
     <string name="onboarding_insight_title">Vos entrées par humeur</string>
     <string name="onboarding_insight_body">Dans Bilan, vous pouvez afficher uniquement les entrées qui correspondent à une humeur.</string>
-    <string name="onboarding_trash_title">Une suppression par erreur ?</string>
+    <string name="onboarding_trash_title">Une suppression par erreur ?</string>
     <string name="onboarding_trash_body">Vous avez 30 jours pour restaurer vos entrées depuis la corbeille.</string>
     <string name="onboarding_tablet_title">Plus de place pour lire</string>
     <string name="onboarding_tablet_body">Sur grand écran, la liste et l’entrée s’affichent côte à côte.</string>
@@ -57,4 +57,7 @@
     <string name="intro_badges_point_tiers">Plus le badge est difficile, plus son contour est éclatant</string>
     <string name="intro_badges_point_hidden">Certains badges cachés ne se révèlent qu’une fois obtenus</string>
     <string name="intro_badges_open">Voir les badges</string>
+    <string name="intro_widgets_title">Quatre widgets pour l’écran d’accueil</string>
+    <string name="intro_widgets_body">Retrouvez sur l’écran d’accueil l’humeur du jour, votre série, les humeurs du mois et d’anciennes entrées.</string>
+    <string name="intro_widgets_open">Voir les widgets</string>
 </resources>

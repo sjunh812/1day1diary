@@ -7,11 +7,14 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.v2.runComposeUiTest
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -25,6 +28,8 @@ import org.sjhstudio.diary.core.model.StatsPeriod
 import org.sjhstudio.diary.core.testing.FakeContextTips
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.feature.insight.resources.Res
+import org.sjhstudio.diary.feature.insight.resources.insight_entry_count
+import org.sjhstudio.diary.feature.insight.resources.insight_flow_month
 import org.sjhstudio.diary.feature.insight.resources.insight_section_days
 import org.sjhstudio.diary.feature.insight.resources.insight_section_moods
 import org.sjhstudio.diary.feature.insight.resources.insight_year_map
@@ -97,6 +102,58 @@ class InsightSummaryUiTest {
         val moodsGap = onNode(hasText(moods)).getUnclippedBoundsInRoot().top - grid.bottom
         assertEquals(32f, daysGap.value, 1f)
         assertEquals(32f, moodsGap.value, 1f)
+    }
+
+    /** 안내 위아래는 24로 같고, 안내가 없으면 묶음 사이 32 */
+    @Test
+    fun the_mood_tip_has_equal_gaps_and_leaves_the_section_gap_when_gone() {
+        // 안내 상자 높이 48 안에서 글 한 줄 18이 가운데라 글 위아래로 15씩 더 떨어짐
+        val inset = 15f
+        assertEquals(listOf(24f + inset, 24f + inset), tipGaps(setOf(ContextTip.INSIGHT_OPEN)))
+        assertEquals(listOf(32f), tipGaps(emptySet()))
+    }
+
+    /** 안내가 있으면 편수 줄 → 안내 글, 안내 글 → 기분 흐름 제목. 없으면 편수 줄 → 기분 흐름 제목 */
+    private fun tipGaps(open: Set<ContextTip>): List<Float> {
+        startKoin { modules(module { single<ContextTips> { FakeContextTips(open = open) } }) }
+        val gaps = mutableListOf<Float>()
+        try {
+            runComposeUiTest {
+                var tip = ""
+                var entries = ""
+                var flow = ""
+                setContent {
+                    tip = stringResource(Res.string.tip_insight_open)
+                    entries = pluralStringResource(Res.plurals.insight_entry_count, 3, "3")
+                    flow = stringResource(Res.string.insight_flow_month)
+                    DiaryTheme(darkTheme = false) {
+                        InsightScreen(
+                            period = StatsPeriod.Month(YearMonth(2026, 11)),
+                            data = InsightData(MoodCounts(mapOf(Mood.GOOD to 3), noMood = 0), emptyList(), emptyMap()),
+                            today = LocalDate(2026, 11, 8),
+                            onKind = {},
+                            onPrevious = {},
+                            onNext = {},
+                            onMood = {},
+                            first = LocalDate(2026, 1, 1)
+                        )
+                    }
+                }
+                // 중국어는 아래 막대의 편수도 같은 글자라 먼저 나오는 머리말을 고름
+                val above = onAllNodes(hasText(entries)).onFirst().getUnclippedBoundsInRoot().bottom
+                val below = onNode(hasText(flow)).getUnclippedBoundsInRoot().top
+                if (open.isEmpty()) {
+                    gaps += (below - above).value
+                } else {
+                    val text = onNode(hasText(tip)).getUnclippedBoundsInRoot()
+                    gaps += (text.top - above).value
+                    gaps += (below - text.bottom).value
+                }
+            }
+        } finally {
+            stopKoin()
+        }
+        return gaps.map { it.roundToInt().toFloat() }
     }
 
     /** 누를 기분이 없는 기간에는 "기분을 누르면"이라고 안내하지 않음 */

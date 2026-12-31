@@ -70,6 +70,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -129,6 +131,7 @@ import org.sjhstudio.diary.app.navigation.TABS
 import org.sjhstudio.diary.app.navigation.TAB_ROOT
 import org.sjhstudio.diary.app.navigation.TabNavigation
 import org.sjhstudio.diary.app.navigation.TabScreen
+import org.sjhstudio.diary.app.navigation.WidgetSettingsKey
 import org.sjhstudio.diary.app.navigation.WriteConvenienceKey
 import org.sjhstudio.diary.app.navigation.WriteKey
 import org.sjhstudio.diary.app.navigation.coverTransition
@@ -186,6 +189,8 @@ import org.sjhstudio.diary.core.designsystem.component.LocalTopBarBackHidden
 import org.sjhstudio.diary.core.designsystem.component.diaryNavigationBarHeight
 import org.sjhstudio.diary.core.designsystem.component.diaryToastBottom
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
+import org.sjhstudio.diary.core.designsystem.resources.Res as DesignRes
+import org.sjhstudio.diary.core.designsystem.resources.ds_language
 import org.sjhstudio.diary.core.designsystem.theme.DiaryMotion
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
@@ -202,6 +207,7 @@ import org.sjhstudio.diary.core.ui.LocalTabReselect
 import org.sjhstudio.diary.core.ui.WriteFailures
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.core.ui.streak.AnniversaryCard
+import org.sjhstudio.diary.core.widget.WidgetUpdater
 import org.sjhstudio.diary.feature.backup.BackupAlertButton
 import org.sjhstudio.diary.feature.backup.BackupFoundPrompt
 import org.sjhstudio.diary.feature.backup.BackupNudgeCard
@@ -254,8 +260,9 @@ fun AppScaffold(
     }
 ) {
     val nav = rememberTabNavigation(startTab)
-    OpenRequestedScreens(koinInject(), nav)
     val shell = koinViewModel<AppShellViewModel>()
+    OpenRequestedScreens(koinInject(), koinInject(), nav, onLeave = shell::leftFromOutside)
+    KeepWidgetsCurrent()
     val freshBadges by shell.freshBadges.collectAsStateWithLifecycle()
     BadgeChipArtWarmup()
     val items =
@@ -370,6 +377,7 @@ fun AppScaffold(
             FeatureIntro.MOOD_THEMES -> nav.openInTab(SettingsKey, MoodThemeSettingsKey)
             FeatureIntro.EXPORT -> nav.openInTab(SettingsKey, ExportKey)
             FeatureIntro.BADGES -> nav.openInTab(InsightKey, BadgesKey())
+            FeatureIntro.WIDGETS -> nav.openInTab(SettingsKey, WidgetSettingsKey)
         }
     }
     // 광고를 볼 사람이 홈에 처음 오면 앱 추적 허용(iOS)을 물음. 새 기능 시트·광고 안내가 떠 있지 않을 때만
@@ -700,6 +708,9 @@ private fun SearchKey.toFilter() = SearchFilter(
     period = if (from != null && to != null) DateRange(LocalDate.parse(from), LocalDate.parse(to)) else null
 )
 
+private fun WriteKey.target(): WriteTarget = entryId?.let { WriteTarget.Edit(it) }
+    ?: WriteTarget.New(date?.let(LocalDate::parse), Mood.fromId(mood), moodDay?.let(LocalDate::parse), moodPresses)
+
 @Composable
 private fun Content(
     shell: ShellActions,
@@ -862,6 +873,8 @@ private fun Content(
                 entry<CalendarKey>(metadata = tabRoot(CalendarKey)) {
                     CalendarRoute(
                         twoPane = splitWindow,
+                        toToday = nav.calendarToToday,
+                        onShownToday = nav::calendarAtToday,
                         onOpen = nav::openEntry,
                         onWriteOn = { nav.push(WriteKey(date = it.toString())) },
                         onEdit = { nav.push(WriteKey(entryId = it)) },
@@ -932,9 +945,8 @@ private fun Content(
                     opened = { nav.openedSetting?.takeIf { splitWindow } }
                 )
                 fullScreenEntry<WriteKey>(contentKey = { it.contentKey }) { key ->
-                    val target = key.entryId?.let { WriteTarget.Edit(it) } ?: WriteTarget.New(key.date?.let(LocalDate::parse))
                     WriteRoute(
-                        target = target,
+                        target = key.target(),
                         onSave = { id ->
                             pop()
                             // 수정은 보던 상세로 돌아가고, 새 일기는 그 일기의 상세로 감
@@ -1094,4 +1106,12 @@ private fun FeatureIntroHost(canShow: Boolean, onOpen: (FeatureIntro) -> Unit) {
 
         null -> Unit
     }
+}
+
+/** 화면 언어가 바뀌면 위젯 문구도 바꾸고, 그리지 못한 위젯은 앱을 다시 열 때 그림 */
+@Composable
+private fun KeepWidgetsCurrent(updater: WidgetUpdater = koinInject()) {
+    val language = stringResource(DesignRes.string.ds_language)
+    LaunchedEffect(language) { updater.shown(language) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { updater.opened() }
 }

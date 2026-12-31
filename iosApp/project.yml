@@ -8,8 +8,14 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    # 단축어용 App Intent를 추가할 때 추출 단계도 함께 켬
+    # 단축어용 App Intent를 추가할 때 추출 단계도 함께 켬. 위젯은 [더보기] 버튼 때문에 따로 켬
     LM_SKIP_METADATA_EXTRACTION: YES
+    # 앱과 위젯의 버전이 다르면 App Store가 받지 않아 한 곳에 둠
+    MARKETING_VERSION: "2.8.1"
+    CURRENT_PROJECT_VERSION: "65"
+    CODE_SIGN_STYLE: Automatic
+    # 개인 개발자 팀. 회사 팀은 쓰지 않음
+    DEVELOPMENT_TEAM: C5XA3NN9J6
 # 구글 드라이브 연결(스펙 003 research R2, R19).
 packages:
   GoogleSignIn:
@@ -18,11 +24,11 @@ packages:
   # 사용 통계와 비정상 종료 보고(스펙 001 research R21). 설정 파일이 없으면 켜지지 않는다.
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk
-    exactVersion: 13.1.1
+    exactVersion: 13.3.0
   # 광고(AdMob). 무료 요금제의 목록·돌아보기 광고, 전면, 보상형(docs/business.md 광고 자리)
   GoogleMobileAds:
     url: https://github.com/googleads/swift-package-manager-google-mobile-ads
-    exactVersion: 13.11.0
+    exactVersion: 13.13.0
   # 광고 동의 창(EEA·영국·스위스, docs/business.md 광고 동의). 무료
   GoogleUserMessagingPlatform:
     url: https://github.com/googleads/swift-package-manager-google-user-messaging-platform
@@ -51,11 +57,24 @@ targets:
         product: GoogleMobileAds
       - package: GoogleUserMessagingPlatform
         product: GoogleUserMessagingPlatform
+      # 홈 화면 위젯
+      - target: DiaryWidgets
+    # 위젯에 보일 요약을 넘기는 App Group
+    entitlements:
+      path: iosApp/iosApp.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.sjhstudio.diary]
     sources:
       - path: iosApp
         excludes:
           - GoogleService-Info.plist
       # 고를 때 받는 일기 글꼴(research R17). 안드로이드 글꼴 모듈과 같은 파일을 On-Demand Resources 태그(글꼴 ID)로 둔다.
+      - path: ../fonts/busan_dandi_gothic/src/main/assets/fonts/busan_dandi_gothic.ttf
+        buildPhase: resources
+        resourceTags: [busan_dandi_gothic]
+      - path: ../fonts/busan_dandi_gothic/src/main/assets/fonts/busan_dandi_gothic.bold.ttf
+        buildPhase: resources
+        resourceTags: [busan_dandi_gothic]
       - path: ../fonts/busan_dandi_myeongjo/src/main/assets/fonts/busan_dandi_myeongjo.ttf
         buildPhase: resources
         resourceTags: [busan_dandi_myeongjo]
@@ -80,6 +99,12 @@ targets:
       - path: ../fonts/handlee/src/main/assets/fonts/handlee.ttf
         buildPhase: resources
         resourceTags: [handlee]
+      - path: ../fonts/heejoy/src/main/assets/fonts/heejoy.ttf
+        buildPhase: resources
+        resourceTags: [heejoy]
+      - path: ../fonts/heejoy/src/main/assets/fonts/heejoy.bold.ttf
+        buildPhase: resources
+        resourceTags: [heejoy]
       - path: ../fonts/huninn/src/main/assets/fonts/huninn.ttf
         buildPhase: resources
         resourceTags: [huninn]
@@ -292,16 +317,13 @@ targets:
     settings:
       base:
         PRODUCT_NAME: iosApp
+        # CI가 수동 서명할 때만 채움. 비면 Xcode 자동 서명
+        PROVISIONING_PROFILE_SPECIFIER: $(DIARY_APP_PROFILE)
         PRODUCT_BUNDLE_IDENTIFIER: org.sjhstudio.diary
-        MARKETING_VERSION: "2.8.1"
-        CURRENT_PROJECT_VERSION: "65"
         TARGETED_DEVICE_FAMILY: "1,2"
         # 공유 모듈은 Apple Silicon 시뮬레이터(iosSimulatorArm64)만 만든다(스펙 001 research R3).
         # 일반 시뮬레이터 대상으로 빌드할 때 Intel(x86_64)까지 묶지 않게 뺀다.
         "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
-        CODE_SIGN_STYLE: Automatic
-        # 개인 개발자 팀. 회사 팀은 쓰지 않음
-        DEVELOPMENT_TEAM: C5XA3NN9J6
         # Gradle이 만든 static framework Shared를 찾는 자리와 링크 옵션.
         FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../shared/app/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
         OTHER_LDFLAGS: -framework Shared
@@ -355,3 +377,29 @@ targets:
             exit 0
           fi
           "${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run"
+  # 홈 화면 위젯. 앱이 App Group에 쓴 요약만 읽어 그림. Shared 프레임워크는 붙이지 않음
+  DiaryWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: DiaryWidgets
+    entitlements:
+      path: DiaryWidgets/DiaryWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.sjhstudio.diary]
+    info:
+      path: DiaryWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: 1 Day 1 Diary
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.sjhstudio.diary.widgets
+        PROVISIONING_PROFILE_SPECIFIER: $(DIARY_WIDGETS_PROFILE)
+        TARGETED_DEVICE_FAMILY: "1,2"
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+        APPLICATION_EXTENSION_API_ONLY: YES
+        LM_SKIP_METADATA_EXTRACTION: NO

@@ -23,8 +23,8 @@
     <string name="migration_report_contact">Nous contacter</string>
 
     <string name="settings_group_feedback">Avis</string>
-    <string name="settings_feedback">Envoyer un avis</string>
-    <string name="settings_rate">Écrire un commentaire</string>
+    <string name="settings_feedback">Envoyer un commentaire</string>
+    <string name="settings_rate">Laisser un avis</string>
     <string name="settings_version">Version de l’app</string>
     <string name="settings_version_update">Mettre à jour</string>
     <string name="settings_version_downloading">Téléchargement %1$d %</string>
@@ -50,7 +50,7 @@
     <string name="license_sejong">Licence Sejong Geulggot</string>
     <string name="license_ownglyph">Licence des polices Ownglyph</string>
     <string name="license_kyobo">Licence des polices Kyobo</string>
-    <string name="settings_text_size">Taille du texte</string>
+    <string name="settings_text_size">Taille du texte du journal</string>
     <string name="settings_theme">Thème</string>
     <string name="settings_lock">Verrouillage</string>
     <string name="lock_value_off">Désactivé</string>
@@ -91,6 +91,8 @@
     <string name="font_name_rix_watermelon">Watermelon Yang</string>
     <string name="font_name_sejong_geulggot">Sejong Geulggot</string>
     <string name="font_name_hakgyoansim_geurimilgi">Hakgyoansim Geurimilgi</string>
+    <string name="font_name_busan_dandi_gothic">Busan Dandi Gothic</string>
+    <string name="font_name_heejoy">HEEJOY</string>
     <string name="font_name_zen_maru_gothic">Zen Maru Gothic</string>
     <string name="font_name_klee_one">Klee One</string>
     <string name="font_name_shippori_mincho">Shippori Mincho</string>
@@ -274,4 +276,25 @@
     </plurals>
     <string name="streak_notify_keep">Ce serait dommage de s’arrêter maintenant.</string>
     <string name="streak_notify_gentle">Vous avez écrit chaque jour jusqu’à hier. Racontez-nous aussi votre journée.</string>
+    <string name="settings_widget">Widgets</string>
+    <string name="widget_today">Aujourd’hui</string>
+    <string name="widget_today_body">Commencez tout de suite l’entrée du jour.</string>
+    <string name="widget_streak">Série</string>
+    <string name="widget_streak_body">Voyez combien de jours de suite vous avez écrit.</string>
+    <string name="widget_month">Ce mois-ci</string>
+    <string name="widget_month_body">Voyez les humeurs du mois sur un calendrier.</string>
+    <string name="widget_memory">Ce jour-là</string>
+    <string name="widget_memory_body">Voyez ce que vous avez écrit ce jour-là les années passées.</string>
+    <string name="widget_size">Taille</string>
+    <string name="widget_add">Ajouter à l’écran d’accueil</string>
+    <string name="widget_guide">Comment l’ajouter</string>
+    <string name="widget_guide_title">Comment l’ajouter à l’écran d’accueil</string>
+    <string name="widget_guide_ios_1">Touchez longuement une zone vide de l’écran d’accueil</string>
+    <string name="widget_guide_ios_2">Touchez Modifier en haut à gauche, puis Ajouter un widget</string>
+    <string name="widget_guide_ios_17_2">Touchez le bouton + en haut de l’écran</string>
+    <string name="widget_guide_ios_3">Cherchez 1 Day 1 Diary et ajoutez la taille voulue</string>
+    <string name="widget_guide_android_1">Appuyez longuement sur un espace vide de l’écran d’accueil</string>
+    <string name="widget_guide_android_2">Appuyez sur Widgets et trouvez 1 Day 1 Diary</string>
+    <string name="widget_guide_android_3">Appuyez longuement sur un widget et faites-le glisser</string>
+    <string name="widget_guide_confirm">OK</string>
 </resources>

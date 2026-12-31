@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -70,7 +71,7 @@ fun DiaryThemeModeOption(
         MiniHome(
             picture,
             layout,
-            Modifier.drawBehind {
+            Modifier.diaryPress(interaction, colors.textPrimary, RoundedCornerShape(PICTURE_RADIUS)).drawBehind {
                 if (!selected) return@drawBehind
                 val inset = (RING_GAP + RING_WIDTH / 2).toPx()
                 drawRoundRect(
@@ -104,7 +105,7 @@ private fun RadioMark(selected: Boolean) {
             DiaryIcon(DiaryIcons.CheckSelected, contentDescription = null, tint = colors.onAccent, size = DiaryIconSize.i16)
         }
     } else {
-        Box(modifier.border(RING_WIDTH, colors.lineStrong, DiaryShapes.full))
+        Box(modifier.background(colors.surface, DiaryShapes.full).border(MARK_LINE, colors.placeholder, DiaryShapes.full))
     }
 }
 
@@ -189,3 +190,4 @@ private val PICTURE_HEIGHT = 192.dp
 private val PICTURE_RADIUS = 16.dp
 private val RING_GAP = 3.dp
 private val RING_WIDTH = 2.dp
+private val MARK_LINE = 1.5.dp

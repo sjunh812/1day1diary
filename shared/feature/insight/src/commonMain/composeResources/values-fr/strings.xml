@@ -104,8 +104,8 @@
     <string name="insight_section_moods">Humeurs principales</string>
     <string name="insight_adv_no_moods">Pas assez d’entrées avec une humeur</string>
     <plurals name="insight_adv_no_moods_body">
-        <item quantity="one">Choisissez une humeur sur %1$s entrée de plus et nous chercherons les différences.</item>
-        <item quantity="other">Choisissez une humeur sur %1$s entrées de plus et nous chercherons les différences.</item>
+        <item quantity="one">Choisissez une humeur sur %1$s entrée de plus pour voir ceci.</item>
+        <item quantity="other">Choisissez une humeur sur %1$s entrées de plus pour voir ceci.</item>
     </plurals>
     <string name="insight_adv_recent_better">Plus de bons jours ces derniers temps ☀️</string>
     <string name="insight_adv_recent_harder">Ces derniers temps n’ont pas été faciles ☁️</string>

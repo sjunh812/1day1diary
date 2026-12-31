@@ -1,9 +1,13 @@
 package org.sjhstudio.diary.core.designsystem.component
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -15,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 
 @OptIn(ExperimentalTestApi::class)
@@ -43,6 +48,34 @@ class DiaryEntryRowTest {
                 val label = onNodeWithText(weekday, useUnmergedTree = true).getUnclippedBoundsInRoot()
                 val number = onNodeWithText(day, useUnmergedTree = true).getUnclippedBoundsInRoot()
                 assertTrue(maxOf(label.right, number.right) <= starts.first() - DiaryEntryDateGap, "배율 $scale: $weekday $day")
+            }
+        }
+    }
+
+    // 기분 얼굴이 글줄보다 높아 시각만 아래로 밀리면 요일과 어긋남. 앱을 켠 채 글자 크기를 바꿔도 같음
+    @Test
+    fun weekday_and_time_share_a_line_with_or_without_a_face() = runComposeUiTest {
+        val fontScale = mutableFloatStateOf(1f)
+        val face = mutableStateOf(true)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale.floatValue)) {
+                DiaryTheme(darkTheme = false) {
+                    DiaryEntryRow("월", "28", preview = "글") {
+                        if (face.value) Box(Modifier.size(DiaryIconSize.i20))
+                        BasicText("14:13", style = DiaryTheme.typography.caption)
+                    }
+                }
+            }
+        }
+        for (scale in listOf(1f, 1.3f, 2f, 1f)) {
+            for (shown in listOf(true, false)) {
+                fontScale.floatValue = scale
+                face.value = shown
+                waitForIdle()
+                val weekday = onNodeWithText("월", useUnmergedTree = true).getUnclippedBoundsInRoot()
+                val time = onNodeWithText("14:13", useUnmergedTree = true).getUnclippedBoundsInRoot()
+                assertEquals(time.top, weekday.top, "배율 $scale, 얼굴 $shown")
+                assertEquals(time.bottom, weekday.bottom, "배율 $scale, 얼굴 $shown")
             }
         }
     }

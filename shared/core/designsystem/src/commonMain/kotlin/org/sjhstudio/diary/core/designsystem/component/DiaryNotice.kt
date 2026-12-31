@@ -5,11 +5,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import kotlinx.coroutines.launch
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
@@ -34,6 +42,19 @@ fun DiaryNotice(text: String, modifier: Modifier = Modifier, icon: ImageVector =
         verticalAlignment = Alignment.Top
     ) {
         FirstLineIcon(if (failure) DiaryIcons.CircleAlert else icon, DiaryTheme.typography.caption, tint)
-        PhraseText(text, style = DiaryTheme.typography.caption.copy(color = ink))
+        PhraseText(
+            text,
+            style = DiaryTheme.typography.caption.copy(color = ink),
+            // 실패는 누른 뒤에 나타나므로 낭독기가 바로 읽음. iOS는 글을 가진 곳에 달아야 읽음
+            semantics = { if (failure) liveRegion = LiveRegionMode.Polite }
+        )
     }
+}
+
+/** 스크롤 안에서 나타났거나 크기가 바뀐 안내를 보이는 자리까지 올림. 낮은 화면이나 큰 글자에서는 버튼 아래로 숨음 */
+@Composable
+fun Modifier.revealWhenShown(): Modifier {
+    val reveal = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    return bringIntoViewRequester(reveal).onSizeChanged { scope.launch { reveal.bringIntoView() } }
 }

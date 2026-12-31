@@ -7,14 +7,15 @@ import kotlin.math.roundToLong
  * 로그에 섞여도 값이 보이지 않게 [toString]을 가림
  */
 data class GeoPoint(val latitude: Double, val longitude: Double) {
-    /** 소수 둘째 자리(약 1km)로 뭉갬. 밖으로 보낼 때만 씀 */
-    fun rounded(): GeoPoint = GeoPoint(latitude.round2(), longitude.round2())
+    /** 0.05도(약 5km) 칸으로 뭉갬. 밖으로 보낼 때만 씀 */
+    fun rounded(): GeoPoint = GeoPoint(latitude.toStep(), longitude.toStep())
 
     override fun toString(): String = "GeoPoint"
 
-    private fun Double.round2(): Double = (this * HUNDREDTHS).roundToLong() / HUNDREDTHS
+    private fun Double.toStep(): Double = (this * STEPS).roundToLong() / STEPS
 
     private companion object {
-        const val HUNDREDTHS = 100.0
+        /** 1도를 나누는 칸 수 */
+        const val STEPS = 20.0
     }
 }

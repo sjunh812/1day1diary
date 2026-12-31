@@ -9,7 +9,7 @@
     <string name="migration_progress_entries_value">%1$s / %2$s</string>
     <string name="migration_progress_photos">Photos</string>
     <string name="migration_progress_photos_value">%1$s / %2$s</string>
-    <string name="migration_progress_note">Si l’app se ferme en cours de route, le transfert recommence. Votre journal d’origine reste intact.</string>
+    <string name="migration_progress_note">Si l’app se ferme en cours de route, le transfert recommencera depuis le début à la prochaine ouverture. Votre journal d’origine reste intact.</string>
 
     <plurals name="migration_done_title">
         <item quantity="one">%1$s entrée transférée 🎉</item>
@@ -29,7 +29,7 @@
         <item quantity="one">Date corrigée sur %1$s entrée</item>
         <item quantity="other">Dates corrigées sur %1$s entrées</item>
     </plurals>
-    <string name="migration_date_fixed_body">L’ancienne version les affichait par erreur un jour plus tard. Elles sont maintenant à la date choisie lors de l’écriture.</string>
+    <string name="migration_date_fixed_body">L’ancienne version affichait par erreur la date du lendemain. La date choisie lors de l’écriture s’affiche désormais correctement.</string>
     <string name="migration_start">Commencer</string>
 
     <string name="migration_partial_title">Seule une partie des entrées a été transférée</string>

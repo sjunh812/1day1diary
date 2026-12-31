@@ -124,6 +124,7 @@ class BackupRunner(
     private val alerts: BackupAlerts? = null,
     private val gate: BackupGate = BackupGate(),
     private val dataReady: suspend () -> Boolean = { true },
+    private val events: BackupEvents = object : BackupEvents {},
     // 사진 올리기 작업자의 디스패처
     // 시험은 비워 두어 부르는 쪽 가상 시간에서 돎
     private val io: CoroutineContext = Dispatchers.IO
@@ -143,7 +144,8 @@ class BackupRunner(
     val progress: StateFlow<BackupProgress?> = _progress.asStateFlow()
 
     /** [cellularOnce]는 사용자가 이번만 모바일 데이터로 사진을 올리겠다고 고른 경우 */
-    suspend fun run(cellularOnce: Boolean = false): BackupOutcome = running(cellularOnce, automatic = false)
+    suspend fun run(cellularOnce: Boolean = false): BackupOutcome =
+        events.reporting(BackupTrigger.MANUAL) { running(cellularOnce, automatic = false) }
 
     private suspend fun running(cellularOnce: Boolean, automatic: Boolean, stillAllowed: suspend () -> Boolean = { true }): BackupOutcome =
         runCatchingFailure {
@@ -172,19 +174,22 @@ class BackupRunner(
      * 올리지 못한 사진이 남아 있어도 이번에 더 올릴 수 없으면 같음
      * 같은 내용 백업이 쌓이면 최근 5개 시점이 밀려남
      */
-    suspend fun runIfChanged(stillAllowed: suspend () -> Boolean = { true }): BackupOutcome = runCatchingFailure {
-        val prefs = store.readOrThrow()
-        val nothingToUpload = prefs.photosNotBackedUp == 0 || !mayUploadPhotos(prefs.photosOnCellular)
-        if (nothingToUpload && !changes.repaired(prefs.unusablePhotos) && changes.sameAsLastBackup(prefs, changes.fingerprint())) {
-            // 사진이 남은 채 건너뛰는 것은 올릴 수 없는 연결일 때뿐. 드라이브가 차서 남은 것이 아니면 Wi-Fi 기다림으로 적음
-            val waiting = prefs.photosNotBackedUp > 0 && prefs.bytesShort == 0L
-            store.updateIfConnected(prefs.accountKey) { it.copy(lastAttemptAt = clock.now(), photosWaitingForWifi = waiting) }
-            failures.unchanged(prefs.accountKey)
-            BackupOutcome.Unchanged
-        } else {
-            running(cellularOnce = false, automatic = true, stillAllowed)
+    suspend fun runIfChanged(trigger: BackupTrigger = BackupTrigger.AUTO, stillAllowed: suspend () -> Boolean = { true }): BackupOutcome =
+        events.reporting(trigger) {
+            runCatchingFailure {
+                val prefs = store.readOrThrow()
+                val nothingToUpload = prefs.photosNotBackedUp == 0 || !mayUploadPhotos(prefs.photosOnCellular)
+                if (nothingToUpload && !changes.repaired(prefs.unusablePhotos) && changes.sameAsLastBackup(prefs, changes.fingerprint())) {
+                    // 사진이 남은 채 건너뛰는 것은 올릴 수 없는 연결일 때뿐. 드라이브가 차서 남은 것이 아니면 Wi-Fi 기다림으로 적음
+                    val waiting = prefs.photosNotBackedUp > 0 && prefs.bytesShort == 0L
+                    store.updateIfConnected(prefs.accountKey) { it.copy(lastAttemptAt = clock.now(), photosWaitingForWifi = waiting) }
+                    failures.unchanged(prefs.accountKey)
+                    BackupOutcome.Unchanged
+                } else {
+                    running(cellularOnce = false, automatic = true, stillAllowed)
+                }
+            }
         }
-    }
 
     /** 지금 연결로 사진을 올려도 되는지 */
     internal fun mayUploadPhotos(onCellular: Boolean) = network.isUnmetered || onCellular
@@ -315,8 +320,8 @@ class BackupRunner(
     /** 사진을 올린 결과 */
     private class PhotoRound(
         val local: List<LocalPhotoRow>,
-        /** 복원한 뒤 아직 받지 못한 사진. 목록 파일이 [local]과 함께 가리킴 */
-        val pending: List<LocalPhotoRow>,
+        /** 복원한 뒤 아직 받지 못한 사진과, 이 기기가 파일을 잃었지만 드라이브에 있는 사진. 목록 파일이 [local]과 함께 가리킴 */
+        val elsewhere: List<LocalPhotoRow>,
         val inBackup: Set<String>,
         val uploaded: Set<String>,
         val unusable: Set<String>,
@@ -330,6 +335,9 @@ class BackupRunner(
         /** 사진까지 올린 뒤 남은 드라이브 공간 */
         val room: Long?
     )
+
+    /** [unknown]은 드라이브가 확인값을 주지 않고 이 기기에도 견줄 사진이 없는 파일 */
+    private class CheckedPhotos(val damaged: List<DriveFile>, val verified: List<DriveFile>, val unknown: List<DriveFile>)
 
     /** 올린 목록 파일 */
     private class SentManifest(val manifest: Manifest, val path: Path, val file: DriveFile)
@@ -378,7 +386,9 @@ class BackupRunner(
 
         suspend fun fingerprint(): String {
             val dao = db.backupDao()
-            return "${dao.entriesFingerprint()}|${dao.mediaFingerprint()}|${settings()}"
+            // 2.8.1까지의 목록에는 잃은 사진이 없어, 업데이트한 뒤 한 번은 새 목록을 올림
+            val lost = dao.missingFiles().size.takeIf { it > 0 }?.let { "|lost=$it" }.orEmpty()
+            return "${dao.entriesFingerprint()}|${dao.mediaFingerprint()}|${settings()}$lost"
         }
     }
 
@@ -395,16 +405,20 @@ class BackupRunner(
             val listed = drive.listAll(DriveQuery(parentId = folders.media, props = props))
             // 깨진 사본은 없는 사진으로 보아 다시 올리고 뒷정리에서 휴지통에 넣음
             val local = snapshot.photos.onePerPhoto(fileSystem, mediaDir)
-            val pending = snapshot.pendingFiles
-            val (damaged, onDrive) = checkPhotos(listed, local)
-            val driveHashes = onDrive.associateBy { it.name.substringBefore('.') }
+            // 목록 파일에 없으면 다른 기기가 마지막 사본을 정리함. 지금 드라이브에 없어도 다른 기기가 나중에 올릴 수 있음
+            val elsewhere = snapshot.pendingFiles + snapshot.lostFiles
+            val checked = checkPhotos(listed, local)
+            val driveHashes = checked.verified.mapTo(HashSet(), ::hashOf)
             val dao = db.backupDao()
             // 드라이브가 원본
             // 표에는 있는데 드라이브에 없어진 사진은 잊고 다시 올림
             dao.forget(account.key, dao.confirmed(account.key).map { it.sha256 }.filter { it !in driveHashes })
-            dao.confirmListed(account.key, onDrive, now)
+            dao.confirmListed(account.key, checked.verified, now)
 
-            val present = driveHashes - drive.reclaim((local + pending).mapNotNullTo(HashSet()) { driveHashes[it.sha256] })
+            // 이 기기에 없는 사진은 내용을 확인하지 못해도 있다고 적음. 복원하는 기기가 받아 확인
+            // 같은 사진의 사본이 여럿이면 모두 지킴
+            val wanted = (local + elsewhere).mapTo(HashSet()) { it.sha256 }
+            val present = drive.reclaim((checked.verified + checked.unknown).filter { hashOf(it) in wanted }).mapTo(HashSet(), ::hashOf)
             val missing = local.filter { it.sha256 !in present && it.fileName != null }
             val allowed = cellularOnce || mayUploadPhotos(store.readOrThrow().photosOnCellular)
             val quotaLimit = drive.about().free
@@ -420,14 +434,14 @@ class BackupRunner(
             val tried = planned.mapTo(HashSet()) { it.sha256 }
             val hashes = local.mapTo(HashSet()) { it.sha256 }
             unusable += knownUnusable.filter { it !in tried && it in hashes }
-            val inBackup = present.keys + uploaded
+            val inBackup = present + uploaded
             // 들어갈 줄 알고 보낸 사진을 드라이브가 받지 않았으면 공간이 없는 것
             val full = planned.any { it.sha256 !in uploaded && it.sha256 !in unusable }
             val room = if (full) 0 else quotaRoom?.minus(planned.filter { it.sha256 in uploaded }.sumOf { it.byteSize ?: 0 })
             val unsent = UnsentPhotos(missing.filter { it.sha256 !in uploaded && it.sha256 !in unusable }, room)
             return PhotoRound(
                 local,
-                pending,
+                elsewhere,
                 inBackup,
                 uploaded,
                 unusable,
@@ -435,7 +449,7 @@ class BackupRunner(
                     it.sha256 !in inBackup && it.sha256 !in unusable
                 },
                 bytesShort = unsent.bytesShort,
-                damaged = damaged,
+                damaged = checked.damaged,
                 // 하나도 안 들어가면 Wi-Fi에 연결돼도 못 올라가 공간 부족으로 알림
                 waitingForWifi = !allowed && unsent.fitting.isNotEmpty(),
                 withoutRoom = unsent.withoutRoom,
@@ -444,16 +458,19 @@ class BackupRunner(
         }
 
         /** 드라이브가 SHA-256을 주지 않으면 검증한 기기 파일의 MD5와 대조 */
-        private fun checkPhotos(listed: List<DriveFile>, local: List<LocalPhotoRow>): Pair<List<DriveFile>, List<DriveFile>> {
+        private fun checkPhotos(listed: List<DriveFile>, local: List<LocalPhotoRow>): CheckedPhotos {
             val byHash by lazy { local.associateBy { it.sha256 } }
             val damaged = mutableListOf<DriveFile>()
             val verified = mutableListOf<DriveFile>()
+            val unknown = mutableListOf<DriveFile>()
             for (file in listed) {
-                val hash = file.name.substringBefore('.')
+                val hash = hashOf(file)
                 when {
                     RestoreNames.isDamaged(file) -> damaged += file
 
                     file.sha256 != null -> verified += file
+
+                    hash !in byHash -> unknown += file
 
                     else -> {
                         // 대조할 원본이 없으면 휴지통에 넣지 않고 복원할 때 실제 내용으로 확인
@@ -464,8 +481,10 @@ class BackupRunner(
                     }
                 }
             }
-            return damaged to verified
+            return CheckedPhotos(damaged, verified, unknown)
         }
+
+        private fun hashOf(file: DriveFile) = file.name.substringBefore('.')
 
         private fun hashesOrNull(path: Path): FileHashes? = try {
             fileSystem.hashes(path)
@@ -619,7 +638,7 @@ class BackupRunner(
                     deviceName.current(),
                     snapshot,
                     photos.local,
-                    photos.pending,
+                    photos.elsewhere,
                     photos.inBackup,
                     settings()
                 )

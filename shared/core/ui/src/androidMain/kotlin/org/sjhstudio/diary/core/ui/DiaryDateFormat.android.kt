@@ -26,13 +26,16 @@ internal actual fun rememberPlatformDateFormat(language: String): DiaryDateForma
     val is24Hour = DateFormat.is24HourFormat(context)
     return remember(language, device, is24Hour) {
         formats.getOrPut(Triple(language, device, is24Hour)) {
-            AndroidDateFormat(Locale.forLanguageTag(formatLocaleTag(language, device)), is24Hour)
+            platformDateFormat(language, device, is24Hour)
         }
     }
 }
 
+internal actual fun platformDateFormat(language: String, device: String, is24Hour: Boolean): DiaryDateFormat =
+    AndroidDateFormat(Locale.forLanguageTag(formatLocaleTag(language, device)), is24Hour)
+
 // 목록 줄마다 형식 열두 개를 새로 만들지 않게 같은 언어·지역·시각 표기면 하나를 같이 씀. 화면 스레드에서만 씀
-private val formats = mutableMapOf<Triple<String, String, Boolean>, AndroidDateFormat>()
+private val formats = mutableMapOf<Triple<String, String, Boolean>, DiaryDateFormat>()
 
 @Suppress("TooManyFunctions") // 날짜 꼴마다 함수 하나
 private class AndroidDateFormat(locale: Locale, override val is24Hour: Boolean) : DiaryDateFormat {
@@ -40,6 +43,7 @@ private class AndroidDateFormat(locale: Locale, override val is24Hour: Boolean) 
     private val monthShortFormat = formatter(locale, DateSkeleton.MONTH_SHORT)
     private val yearFormat = formatter(locale, DateSkeleton.YEAR)
     private val monthDayFormat = formatter(locale, DateSkeleton.MONTH_DAY)
+    private val compactMonthDayFormat = formatter(locale, DateSkeleton.compactMonthDay(locale.language))
     private val yearMonthFormat = formatter(locale, DateSkeleton.YEAR_MONTH)
     private val compactYearMonthFormat = formatter(locale, DateSkeleton.compactYearMonth(locale.language))
     private val fullDateFormat = formatter(locale, DateSkeleton.FULL_DATE)
@@ -66,6 +70,8 @@ private class AndroidDateFormat(locale: Locale, override val is24Hour: Boolean) 
     override fun year(date: LocalDate): String = yearFormat.format(Date(date.utcMillis())).keepTogether()
 
     override fun monthDay(date: LocalDate): String = monthDayFormat.format(Date(date.utcMillis())).keepTogether()
+
+    override fun monthDayCompact(date: LocalDate): String = compactMonthDayFormat.format(Date(date.utcMillis())).keepTogether()
 
     override fun fullDate(date: LocalDate): String = fullDateFormat.format(Date(date.utcMillis())).keepTogether()
 

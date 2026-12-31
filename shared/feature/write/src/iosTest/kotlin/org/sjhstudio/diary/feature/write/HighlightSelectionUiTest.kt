@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -24,7 +27,11 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
+import org.sjhstudio.diary.core.model.BodyTextSize
+import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.ui.checklistMarks
+import org.sjhstudio.diary.core.ui.diaryBodyTextStyle
 
 // 형광펜 위를 골라도 고른 곳은 선택 색, 나머지는 형광펜. 고르는 동안 글을 다시 배치하지 않음
 @OptIn(ExperimentalTestApi::class)
@@ -155,6 +162,43 @@ class HighlightSelectionUiTest {
         }
     }
 
+    /** 쓰는 중에 다크로 바뀌면 색만 달라져 글을 다시 배치하지 않음. 글머리도 새 글자색을 따라야 함 */
+    @Test
+    fun bullets_follow_the_text_color_without_a_new_layout() {
+        for (fixKeyboard in listOf(false, true)) {
+            runComposeUiTest {
+                val state = RichTextState().apply { setHtml("<ul><li>가</li><li>나</li></ul>") }
+                val input = EditorInput(state, fixKeyboard)
+                var dark by mutableStateOf(false)
+                var layout: TextLayoutResult? = null
+                setContent {
+                    DiaryTheme(darkTheme = dark) {
+                        // 글머리가 없는 글꼴은 첫 줄 글머리도 따로 그림
+                        val style = diaryBodyTextStyle(DiaryFont.HAKGYOANSIM_BADASSEUGI, BodyTextSize.DEFAULT) { null }
+                        DiaryRichEditor(
+                            input = input,
+                            readOnly = true,
+                            textStyle = style.copy(color = if (dark) Color.White else Color.Black),
+                            cursorBrush = SolidColor(Color.Transparent),
+                            onTextLayout = { layout = it },
+                            modifier = Modifier.testTag(EDITOR).background(if (dark) Color.Black else Color.White)
+                        )
+                    }
+                }
+                waitForIdle()
+                runOnIdle { dark = true }
+                waitForIdle()
+                val pixels = onNodeWithTag(EDITOR).captureToImage().toPixelMap()
+                val drawn = checkNotNull(layout)
+                val bright = (0 until 2).map { line ->
+                    val rows = (0 until pixels.height).filter { it >= drawn.getLineTop(line) && it < drawn.getLineBottom(line) }
+                    rows.maxOf { y -> (0 until BULLET_WIDTH).maxOf { pixels[it, y].red } } > 0.8f
+                }
+                assertEquals(listOf(true, true), bright, "iPhone=$fixKeyboard")
+            }
+        }
+    }
+
     private fun assertNear(expected: Color, actual: Color, message: String) {
         val near =
             abs(expected.red - actual.red) < 0.03f && abs(expected.green - actual.green) < 0.03f && abs(expected.blue - actual.blue) < 0.03f
@@ -163,5 +207,8 @@ class HighlightSelectionUiTest {
 
     private companion object {
         const val EDITOR = "editor"
+
+        /** 글자를 빼고 글머리만 든 폭 */
+        const val BULLET_WIDTH = 5
     }
 }

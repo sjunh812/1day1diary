@@ -79,5 +79,7 @@ internal val FONT_NOTICES: List<FontLicenseNotice> =
         FontLicenseNotice(DiaryFont.KALAM, FontLicense.OFL, "kalam.txt"),
         FontLicenseNotice(DiaryFont.INDIE_FLOWER, FontLicense.OFL, "indie_flower.txt"),
         FontLicenseNotice(DiaryFont.SHADOWS_INTO_LIGHT, FontLicense.OFL, "shadows_into_light.txt"),
-        FontLicenseNotice(DiaryFont.HANDLEE, FontLicense.OFL, "handlee.txt")
+        FontLicenseNotice(DiaryFont.HANDLEE, FontLicense.OFL, "handlee.txt"),
+        FontLicenseNotice(DiaryFont.HEEJOY, FontLicense.OFL, "heejoy.txt"),
+        FontLicenseNotice(DiaryFont.BUSAN_DANDI_GOTHIC, FontLicense.BUSAN, "busan_dandi_gothic.txt")
     )

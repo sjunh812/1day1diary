@@ -9,4 +9,14 @@
     <string name="reminder_written_body">Amanhã avisamos de novo no mesmo horário.</string>
     <string name="streak_reminder_channel">Lembrete de sequência</string>
     <string name="font_module_title">Fonte do diário</string>
+    <!-- 홈 화면 위젯. 위젯을 고르는 화면에 이름과 설명이 보임 -->
+    <string name="widget_today_name">Hoje</string>
+    <string name="widget_streak_name">Sequência</string>
+    <string name="widget_month_name">Este mês</string>
+    <string name="widget_memory_name">Neste dia</string>
+    <string name="widget_today_about">Comece a escrever a entrada de hoje.</string>
+    <string name="widget_streak_about">Veja há quantos dias seguidos você escreve.</string>
+    <string name="widget_month_about">Veja os humores do mês no calendário.</string>
+    <string name="widget_memory_about">Veja o que você escreveu neste dia em anos anteriores.</string>
+    <string name="widget_open_app">Abra o app uma vez</string>
 </resources>

@@ -19,7 +19,7 @@
     <string name="badge_first_entry_name">Primera entrada</string>
     <string name="badge_first_entry_condition">El día de tu primera entrada</string>
     <string name="badge_comeback_name">Nuevo comienzo</string>
-    <string name="badge_comeback_condition">Volver a escribir tras más de 30 días</string>
+    <string name="badge_comeback_condition">Volver a escribir tras 30 días o más</string>
     <string name="badge_new_year_name">Año nuevo</string>
     <string name="badge_new_year_condition">Una entrada el 1 de enero · Por tiempo limitado</string>
     <string name="badge_christmas_name">Navidad</string>
@@ -42,7 +42,7 @@
     <string name="badge_first_snow_condition">Una entrada el día de la primera nevada del año</string>
     <string name="badge_weather_all_name">Todos los climas</string>
     <string name="badge_weather_all_condition">Los 7 tipos de clima</string>
-    <string name="badge_all_day_name">De sol a sol</string>
+    <string name="badge_all_day_name">De la madrugada a la noche</string>
     <string name="badge_all_day_condition">Madrugada, mañana, mediodía, tarde y noche</string>
     <string name="badge_weekend_name">Fines de semana</string>
     <string name="badge_weekend_condition">4 semanas escribiendo sábado y domingo</string>

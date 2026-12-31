@@ -16,7 +16,9 @@ import org.sjhstudio.diary.core.model.BundleEstimate
 import org.sjhstudio.diary.core.model.badge.Badge
 import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.model.quietly
+import org.sjhstudio.diary.core.platform.AnalyticsEvents
 import org.sjhstudio.diary.core.platform.SaveTarget
+import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.ui.ResultNews
 import org.sjhstudio.diary.core.ui.launchSafely
 
@@ -60,7 +62,12 @@ enum class UnfinishedFile {
  * 파일 백업 만들기. 앱 범위([scope])라 화면을 떠나도 끝까지 씀
  * 넓은 화면은 만드는 중에도 탭이나 다른 설정으로 갈 수 있음
  */
-class FileBackupWriter(private val restore: RestoreRepository, private val badges: BadgeRepository, private val scope: CoroutineScope) {
+class FileBackupWriter(
+    private val restore: RestoreRepository,
+    private val badges: BadgeRepository,
+    private val telemetry: Telemetry,
+    private val scope: CoroutineScope
+) {
     private val _state = MutableStateFlow<FileBackupUi>(FileBackupUi.Idle)
     val state: StateFlow<FileBackupUi> = _state.asStateFlow()
 
@@ -81,6 +88,7 @@ class FileBackupWriter(private val restore: RestoreRepository, private val badge
             // 이름을 늦게 주는 저장 앱이면 완료부터 알림
             val saved = FileBackupUi.Saved(if (label.isCompleted) label.await() else "", target.written)
             finish(saved)
+            telemetry.fileBackupEnded("ok", estimate)
             // 멈추라고 한 사이 다 썼어도 이어서 함
             scope.launchSafely {
                 badges.used(Badge.FIRST_BACKUP)
@@ -108,6 +116,7 @@ class FileBackupWriter(private val restore: RestoreRepository, private val badge
         // 창이 닫히는 사이 화면을 떠났으면 앱 안의 파일은 이미 지움
         if (!_state.compareAndSet(made, next) || next !is FileBackupUi.Saved) return
         news.arrive(next)
+        telemetry.fileBackupEnded("ok", made.estimate)
         scope.launchSafely {
             quietly { restore.stagedPlaced() }
             badges.used(Badge.FIRST_BACKUP)
@@ -122,7 +131,12 @@ class FileBackupWriter(private val restore: RestoreRepository, private val badge
         writing =
             scope.launchSafely {
                 restore.saveBundle(target) { done, total -> _state.value = FileBackupUi.Writing(done, total, estimate) }
-                if (target.saved) onSaved() else finish(FileBackupUi.WriteFailed(unfinished(target)))
+                if (target.saved) {
+                    onSaved()
+                } else {
+                    finish(FileBackupUi.WriteFailed(unfinished(target)))
+                    telemetry.fileBackupEnded("failed", estimate)
+                }
             }
     }
 
@@ -140,7 +154,11 @@ class FileBackupWriter(private val restore: RestoreRepository, private val badge
     }
 
     /** 저장 창을 열지 못함 */
-    fun saveFailed() = finish(FileBackupUi.WriteFailed(UnfinishedFile.NOT_STARTED))
+    fun saveFailed() {
+        val estimate = (_state.value as? FileBackupUi.Made)?.estimate
+        finish(FileBackupUi.WriteFailed(UnfinishedFile.NOT_STARTED))
+        telemetry.fileBackupEnded("failed", estimate)
+    }
 
     /**
      * 사용자가 나가기로 해 멈춤. 만들던 파일을 다 지운 뒤 처음으로 돌아감
@@ -150,11 +168,13 @@ class FileBackupWriter(private val restore: RestoreRepository, private val badge
         val stopping = writing ?: return
         scope.launchSafely {
             stopping.cancelAndJoin()
-            when (_state.value) {
-                is FileBackupUi.Writing ->
+            when (val state = _state.value) {
+                is FileBackupUi.Writing -> {
                     if (target?.left == true) finish(FileBackupUi.WriteFailed(UnfinishedFile.LEFT)) else _state.value = FileBackupUi.Idle
+                    telemetry.fileBackupEnded("cancel", state.estimate)
+                }
 
-                is FileBackupUi.Made -> drop()
+                is FileBackupUi.Made -> drop(state)
 
                 // 멈추기 전에 저장이 끝났으면 그 결과를 둠
                 else -> Unit
@@ -163,9 +183,10 @@ class FileBackupWriter(private val restore: RestoreRepository, private val badge
     }
 
     /** 둘 곳을 고르지 않은 파일을 지움 */
-    private fun drop() {
+    private fun drop(made: FileBackupUi.Made) {
         news.clear()
         _state.value = FileBackupUi.Idle
+        telemetry.fileBackupEnded("cancel", made.estimate)
         scope.launchSafely { restore.dropStaged() }
     }
 
@@ -174,10 +195,16 @@ class FileBackupWriter(private val restore: RestoreRepository, private val badge
     /** 화면을 떠남. 본 결과는 지우고, 만드는 중이거나 아직 보지 않은 결과는 둠 */
     fun left() {
         if (!news.seen) return
-        when (_state.value) {
+        when (val state = _state.value) {
             is FileBackupUi.Writing -> Unit
-            is FileBackupUi.Made -> drop()
+            is FileBackupUi.Made -> drop(state)
             else -> _state.value = FileBackupUi.Idle
         }
     }
+}
+
+/** 사진은 만들기 전에 센 수를 구간으로만 보냄 */
+private fun Telemetry.fileBackupEnded(result: String, estimate: BundleEstimate?) {
+    val photos = estimate?.let { mapOf("photos" to AnalyticsEvents.countBucket(it.photos)) }.orEmpty()
+    log(AnalyticsEvents.BACKUP_EXPORT, photos + ("result" to result))
 }

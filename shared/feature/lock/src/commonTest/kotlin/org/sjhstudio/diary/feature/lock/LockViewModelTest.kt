@@ -186,6 +186,22 @@ class LockViewModelTest {
         assertEquals(false, vm.back())
     }
 
+    /** 저장하는 중에 뒤로 가도 정하던 비밀번호를 끝까지 저장. 취소한 줄 알았는데 잠기면 안 됨 */
+    @Test
+    fun going_back_while_saving_waits_for_the_pin() = runTest(dispatcher) {
+        val vm = PinSetupViewModel(repository)
+        val events = mutableListOf<PinSetupEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.toList(events) }
+        "2580".forEach(vm::onDigit)
+        "2580".forEach(vm::onDigit)
+
+        assertTrue(vm.back())
+        assertTrue(vm.state.value.saving)
+        advanceUntilIdle()
+
+        assertEquals(listOf<PinSetupEvent>(PinSetupEvent.Saved), events)
+    }
+
     /** 기기 키를 못 만들면 꺼지지 않고 안내한 뒤 처음부터 다시 받음. 잠금은 켜지지 않음 */
     @Test
     fun a_pin_that_cannot_be_saved_says_so_and_starts_over() = runTest(dispatcher) {

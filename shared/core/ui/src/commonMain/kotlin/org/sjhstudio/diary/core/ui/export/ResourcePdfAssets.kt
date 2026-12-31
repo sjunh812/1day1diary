@@ -9,6 +9,7 @@ import org.sjhstudio.diary.core.export.ExportAssets
 import org.sjhstudio.diary.core.export.PdfAssets
 import org.sjhstudio.diary.core.model.DiaryFont
 import org.sjhstudio.diary.core.platform.FontInstaller
+import org.sjhstudio.diary.core.platform.boldFontPath
 import org.sjhstudio.diary.core.ui.BUNDLED_FONT_FILES
 import org.sjhstudio.diary.core.ui.resources.Res
 
@@ -17,12 +18,14 @@ class ResourcePdfAssets(private val fileSystem: FileSystem, private val fonts: F
     override suspend fun prepare(directory: String, chosen: DiaryFont?): PdfAssets {
         val target = directory.toPath()
         fileSystem.createDirectories(target)
+        val chosenFont = chosen?.let { fontFile(it, target) }
         return PdfAssets(
             regularFont = fileSystem.copyResource(DsRes::readBytes, "font/pretendard_regular.ttf", target),
             semiBoldFont = fileSystem.copyResource(DsRes::readBytes, "font/pretendard_semibold.ttf", target),
             boldFont = fileSystem.copyResource(DsRes::readBytes, "font/pretendard_bold.ttf", target),
             icon = fileSystem.copyResource(Res::readBytes, "drawable/share_app_icon.png", target),
-            chosenFont = chosen?.let { fontFile(it, target) }
+            chosenFont = chosenFont,
+            chosenBoldFont = chosenFont?.let(::boldFontPath)
         )
     }
 

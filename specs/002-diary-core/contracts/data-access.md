@@ -35,7 +35,7 @@ interface TrashRepository {
 }
 
 interface StatsRepository {
-    fun moodCounts(period: StatsPeriod): Flow<MoodCounts>     // 9종 개수, 기분 없음 수
+    fun moodCounts(period: StatsPeriod): Flow<MoodCounts>     // 15종 개수, 기분 없음 수
     fun moodFlow(period: StatsPeriod): Flow<List<DayMood>>    // 월·년
     fun yearPixels(year: Int): Flow<Map<LocalDate, Mood?>>
 }
@@ -50,5 +50,5 @@ interface MediaRepository {
 - `EntryRow`, `EntryDetail`에는 화면에 필요한 것만 담는다. 로그·분석 이벤트로 넘기지 않는다(헌법 II).
 - `search`는 사용자 입력의 `%`, `_`, `\`를 이스케이프한다.
 - `commit`이 실패하면 `Draft`는 그대로 남는다.
-- 고칠 때 찾을 수 없는 사진 줄은 임시 저장본에 싣지 않고 저장 때 그대로 뒤에 남긴다(헌법 I).
+- 고칠 때 찾을 수 없거나 아직 받지 못한 사진은 임시 저장본에 싣지 않고, 저장할 때 원래 자리에 그대로 둔다(헌법 I).
 - 한도는 `AddPhotosResult.LimitReached(limit, canUpgrade)`로 알려 주고 저장은 막지 않는다.

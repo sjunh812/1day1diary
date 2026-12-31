@@ -1,5 +1,6 @@
 # 링크 미리보기 그림(1200×630)을 언어별로 만듦. 사이트 문구·글꼴·캡처를 그대로 씀
 # 쓰는 법: (site 폴더에서) sh build.sh && ruby _og/make.rb
+# 하나만 다시 만들 때: ruby _og/make.rb widgets-en
 require "yaml"
 require "fileutils"
 
@@ -41,10 +42,30 @@ YAML.load_file(File.join(site, "_data", "i18n.yml")).each do |lang, t|
   HTML
 end
 
+# 위젯 소개 페이지. 실제 위젯 캡처를 홈 화면처럼 놓음
+File.write(File.join(out, "widgets-en.html"), <<~HTML)
+  <!doctype html><meta charset="utf-8">
+  <style>
+  @font-face{font-family:"Changwon Round";src:url(/assets/fonts/changwon-round.woff2) format("woff2")}
+  *{box-sizing:border-box}
+  body{margin:0;width:1200px;height:630px;display:flex;align-items:center;gap:56px;padding:0 72px;font-family:"Changwon Round",sans-serif;color:#1A1C20;
+    background:linear-gradient(135deg,#F3EFFF 0%,#FFFFFF 55%,#F6F3FF 100%)}
+  .text{flex:1}
+  .icon{width:80px;height:80px;border-radius:20px;box-shadow:0 8px 24px rgba(101,80,185,.16)}
+  h1{margin:32px 0 0;font-size:58px;line-height:1.18;font-weight:400;letter-spacing:-.02em;-webkit-text-stroke:.034em currentColor}
+  em{font-style:normal;color:#6550B9}
+  .set{display:grid;grid-template-columns:1fr 1fr;gap:34px;width:500px}
+  .set img{display:block;width:100%;border-radius:19%/18.8%;box-shadow:0 12px 32px rgba(26,28,32,.1)}
+  .set .m{grid-column:1/-1;border-radius:8.85%/18.8%}
+  </style>
+  <div class="text"><img class="icon" src="/assets/icon.png" alt=""><h1>Widgets that become the <em>mood of your day</em></h1></div>
+  <div class="set"><img class="m" src="/assets/widgets/today-medium.webp" alt=""><img src="/assets/widgets/mood-good.webp" alt=""><img src="/assets/widgets/streak-small.webp" alt=""></div>
+HTML
+
 server = spawn("python3", "-m", "http.server", port.to_s, "--bind", "127.0.0.1", chdir: File.join(site, "_site"), out: File::NULL, err: File::NULL)
 sleep 1
 begin
-  langs.each do |lang|
+  (ARGV.empty? ? langs + ["widgets-en"] : ARGV).each do |lang|
     png = File.join(out, "#{lang}.png")
     system(chrome, "--headless=new", "--hide-scrollbars", "--force-device-scale-factor=1", "--user-data-dir=#{out}/chrome",
            "--window-size=1200,630", "--virtual-time-budget=3000", "--screenshot=#{png}", "http://127.0.0.1:#{port}/_og/#{lang}.html",

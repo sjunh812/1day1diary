@@ -8,6 +8,16 @@
     <string name="reminder_written_title">You\'ve already written today</string>
     <string name="reminder_written_body">We\'ll remind you again at the same time tomorrow.</string>
     <string name="streak_reminder_channel">Streak reminder</string>
-    <!-- 고를 때 받는 글꼴 모듈 이름. Play가 받는 중에 보일 수 있다. -->
+    <!-- 고를 때 받는 글꼴 모듈 이름. 받는 동안 보임 -->
     <string name="font_module_title">Diary font</string>
+    <!-- 홈 화면 위젯. 위젯을 고르는 화면에 이름과 설명이 보임 -->
+    <string name="widget_today_name">Today</string>
+    <string name="widget_streak_name">Streak</string>
+    <string name="widget_month_name">This month</string>
+    <string name="widget_memory_name">On this day</string>
+    <string name="widget_today_about">Start today\'s entry right away.</string>
+    <string name="widget_streak_about">See how many days in a row you have written.</string>
+    <string name="widget_month_about">See this month\'s moods on a calendar.</string>
+    <string name="widget_memory_about">See what you wrote on this day in past years.</string>
+    <string name="widget_open_app">Open the app once</string>
 </resources>

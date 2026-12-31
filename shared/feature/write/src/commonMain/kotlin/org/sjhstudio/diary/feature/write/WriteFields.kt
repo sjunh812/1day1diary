@@ -14,10 +14,12 @@ internal class WriteFields(
     private val state: MutableStateFlow<WriteUiState>,
     private val auto: AutoFillSession,
     private val today: () -> LocalDate,
+    private val moodTouched: () -> Unit,
     private val changed: () -> Unit
 ) {
     /** 같은 기분을 다시 누르면 해제 */
     fun selectMood(mood: Mood?) = pick {
+        moodTouched()
         state.update { it.copy(mood = if (it.mood == mood) null else mood) }
     }
 

@@ -13,6 +13,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryStatusBox
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.model.BackupNudge
+import org.sjhstudio.diary.core.model.ConnectFrom
 import org.sjhstudio.diary.core.platform.AnalyticsEvents
 import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.rememberGuideAnalytics
@@ -37,7 +38,7 @@ fun BackupNudgeCard(nudge: BackupNudge, modifier: Modifier = Modifier) {
         nudge,
         onConnect = {
             analytics.report("accept")
-            viewModel.connect(nudge.suggestedAccount)
+            viewModel.connect(ConnectFrom.NUDGE, nudge.suggestedAccount)
         },
         onLater = {
             analytics.report("dismiss")

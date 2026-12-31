@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -198,13 +197,13 @@ internal fun ColumnScope.Running(photos: RestoreState.FetchingPhotos?, onSeeEntr
                 )
             }
         },
-        note = stringResource(
-            when {
-                !workContinuesInBackground -> Res.string.restore_running_note_open
-                notificationsAllowed() -> Res.string.restore_running_note
-                else -> Res.string.restore_running_note_quiet
-            }
-        )
+        // 사진을 받기 전에 앱이 꺼지면 이어 받을 것이 없음
+        note = when {
+            photos == null -> null
+            !workContinuesInBackground -> stringResource(Res.string.restore_running_note_open)
+            notificationsAllowed() -> stringResource(Res.string.restore_running_note)
+            else -> stringResource(Res.string.restore_running_note_quiet)
+        }
     ) {
         Spacer(Modifier.height(DiarySpacing.x10))
         Hero(

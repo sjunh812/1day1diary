@@ -412,7 +412,7 @@ class ExportController(
             page = page,
             assets = prepared,
             footer = text.footer,
-            decorated = art?.let { PdfDecorated(it.decoration.dateColor, it.cover, prepared.chosenFont) }
+            decorated = art?.let { PdfDecorated(it.decoration.dateColor, it.cover, prepared.chosenFont, prepared.chosenBoldFont) }
         )
     }
 

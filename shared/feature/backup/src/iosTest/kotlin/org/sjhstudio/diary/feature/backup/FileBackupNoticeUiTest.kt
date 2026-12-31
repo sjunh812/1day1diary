@@ -24,6 +24,7 @@ import org.sjhstudio.diary.core.model.BundleStep
 import org.sjhstudio.diary.core.platform.SaveTarget
 import org.sjhstudio.diary.core.testing.FakeBadgeRepository
 import org.sjhstudio.diary.core.testing.FakeRestoreRepository
+import org.sjhstudio.diary.core.testing.TestTelemetry
 import org.sjhstudio.diary.core.ui.ResultNotice
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.file_failed_notice
@@ -38,7 +39,7 @@ import org.sjhstudio.diary.feature.backup.resources.file_stopped_placing_notice
 class FileBackupNoticeUiTest {
     private val scope = MainScope()
     private val restore = FakeRestoreRepository()
-    private val writer = FileBackupWriter(restore, FakeBadgeRepository(), scope)
+    private val writer = FileBackupWriter(restore, FakeBadgeRepository(), TestTelemetry, scope)
 
     @BeforeTest
     fun setUp() {

@@ -1,13 +1,13 @@
 package org.sjhstudio.diary.core.migration
 
-import androidx.room3.withWriteTransaction
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import okio.Path
 import org.sjhstudio.diary.core.database.DiaryDatabase
-import org.sjhstudio.diary.core.database.DraftMediaEntity
 import org.sjhstudio.diary.core.database.MediaEntity
+import org.sjhstudio.diary.core.database.fillLostPhoto
 import org.sjhstudio.diary.core.model.Media
+import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.model.MigrationStep
 import org.sjhstudio.diary.core.model.passed
 import org.sjhstudio.diary.core.model.quietly
@@ -42,6 +42,7 @@ internal class MissingPhotoRecheck(
                 looked[path] = photo.record
                 bringBack(db, row, photo.media)
             }
+        bringWaiting(db)
         // 다 옮겼는데 찾는 사진에 없으면 일기에서 지운 사본. 일부만 옮긴 기기에서는 아직 못 옮긴 일기의 사본일 수 있어 둠
         val allMoved = state.step == MigrationStep.DONE
         // 찾았거나 깨진 것이 드러난 사본도 더 기다리지 않음. 적지 못하면 다음에 다시 봄
@@ -50,31 +51,44 @@ internal class MissingPhotoRecheck(
         return found
     }
 
+    /**
+     * 백업에서 온 대기 사진의 원본이 이 기기에 있으면 제자리에 옮겨 둠. 드라이브에 올리지 못한 사진이면 이것이 마지막 원본
+     * 내용이 맞는지 보고 일기에 잇는 것은 사진 이어 받기가 함
+     */
+    private suspend fun bringWaiting(db: DiaryDatabase) {
+        val waiting = db.mediaDao().pendingWithLegacyPath().mapNotNull { row -> row.fileName?.let { row.legacyPath?.to(it) } }
+        for ((path, fileName) in waiting) quietly { importer.bringExact(path, fileName) }
+    }
+
     private suspend fun bringBack(db: DiaryDatabase, row: MediaEntity, photo: Media): Boolean {
         val fileName = photo.fileName
         val sha256 = photo.sha256
         if (fileName == null || sha256 == null) return false
         val thumbnailsFailed = makeThumbnails(listOf(mediaDir / fileName))
         val filled =
-            db.withWriteTransaction {
-                val rows = db.mediaDao().found(row.id, fileName, sha256, photo.width, photo.height, photo.byteSize)
-                // 수정 중인 일기의 저장본에도 넣어 저장할 때 빠지지 않게
-                if (rows > 0 && db.draftDao().get(row.entryId)?.entryChanged == false) {
-                    db.draftDao().appendMedia(DraftMediaEntity(row.entryId, fileName, sha256, photo.width, photo.height, photo.byteSize, 0))
-                }
-                rows > 0
-            }
+            db.fillLostPhoto(
+                row.copy(
+                    status = MediaStatus.NORMAL.id,
+                    fileName = fileName,
+                    sha256 = sha256,
+                    width = photo.width,
+                    height = photo.height,
+                    byteSize = photo.byteSize
+                )
+            )
         if (filled) recordFound(thumbnailsFailed)
         return filled
     }
 
+    /** 못 찾은 수를 찾은 수로 옮김. 합쳐 온 일기의 사진은 이전 결과에 없어 합계를 늘리지 않음 */
     private fun recordFound(thumbnailsFailed: Int) {
         val report = store.readReport() ?: return
+        val counted = minOf(1, report.photosMissing)
         store.writeReport(
             report.copy(
-                photosFound = report.photosFound + 1,
+                photosFound = report.photosFound + counted,
                 thumbnailsFailed = report.thumbnailsFailed + thumbnailsFailed,
-                photosMissing = (report.photosMissing - 1).coerceAtLeast(0)
+                photosMissing = report.photosMissing - counted
             )
         )
     }

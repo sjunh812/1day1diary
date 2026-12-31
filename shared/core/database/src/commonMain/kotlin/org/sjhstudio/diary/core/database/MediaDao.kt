@@ -4,7 +4,9 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Update
+import androidx.room3.withWriteTransaction
 import kotlinx.coroutines.flow.Flow
+import org.sjhstudio.diary.core.model.MediaStatus
 
 /** 상태별 사진 수 */
 data class MediaStatusCount(val status: String, val count: Int)
@@ -62,9 +64,13 @@ interface LegacyMediaRows {
     @Query("SELECT * FROM media WHERE status = 'missing' AND legacy_path IS NOT NULL ORDER BY entry_id, sort_order")
     suspend fun missingWithLegacyPath(): List<MediaEntity>
 
+    /** 백업에서 와 파일을 기다리는 사진 가운데 원래 경로를 아는 줄 */
+    @Query("SELECT * FROM media WHERE status = 'pending' AND legacy_path IS NOT NULL AND sha256 IS NOT NULL")
+    suspend fun pendingWithLegacyPath(): List<MediaEntity>
+
     /** 찾을 수 없는 사진까지, 일기에 이어진 옛 사진의 원래 경로 */
-    @Query("SELECT DISTINCT legacy_path FROM media WHERE legacy_path IS NOT NULL")
-    suspend fun legacyPaths(): List<String>
+    @Query("SELECT entry_id AS entryId, legacy_path AS path FROM media WHERE legacy_path IS NOT NULL")
+    suspend fun legacyPaths(): List<LegacyPathRow>
 
     /** 일기에 보이는 옛 사진의 원래 경로 */
     @Query("SELECT DISTINCT legacy_path FROM media WHERE status = 'normal' AND legacy_path IS NOT NULL")
@@ -75,8 +81,24 @@ interface LegacyMediaRows {
      * 고친 줄 수. 지운 사진이면 0
      */
     @Query(
-        "UPDATE media SET status = 'normal', file_name = :fileName, sha256 = :sha256, width = :width, height = :height, " +
+        "UPDATE media SET status = :status, file_name = :fileName, sha256 = :sha256, width = :width, height = :height, " +
             "byte_size = :byteSize WHERE id = :id AND status = 'missing'"
     )
-    suspend fun found(id: String, fileName: String, sha256: String, width: Int?, height: Int?, byteSize: Long?): Int
+    suspend fun found(id: String, status: String, fileName: String?, sha256: String?, width: Int?, height: Int?, byteSize: Long?): Int
+}
+
+/** 일기에 이어진 옛 사진의 원래 경로 */
+data class LegacyPathRow(val entryId: String, val path: String)
+
+/**
+ * 찾을 수 없던 사진 줄에 [photo]의 파일을 채움. 그사이 지운 사진이면 false
+ * 파일이 이 기기에 있으면 수정 중인 저장본에도 넣어 저장할 때 빠지지 않게 함. 받을 사진은 도착할 때 넣음
+ */
+suspend fun DiaryDatabase.fillLostPhoto(photo: MediaEntity): Boolean = withWriteTransaction {
+    val filled = with(photo) { mediaDao().found(id, status, fileName, sha256, width, height, byteSize) } > 0
+    if (filled && photo.status == MediaStatus.NORMAL.id && draftDao().get(photo.entryId)?.entryChanged == false) {
+        // 찾는 동안 바뀐 순서를 따름
+        draftDao().adoptMedia(mediaDao().forEntry(photo.entryId).first { it.id == photo.id })
+    }
+    filled
 }

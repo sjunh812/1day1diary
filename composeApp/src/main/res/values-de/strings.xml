@@ -8,6 +8,16 @@
     <string name="reminder_written_title">Du hast heute schon geschrieben</string>
     <string name="reminder_written_body">Morgen erinnern wir dich zur gleichen Zeit.</string>
     <string name="streak_reminder_channel">Serien-Erinnerung</string>
-    <!-- 고를 때 받는 글꼴 모듈 이름. Play가 받는 중에 보일 수 있다. -->
+    <!-- 고를 때 받는 글꼴 모듈 이름. 받는 동안 보임 -->
     <string name="font_module_title">Tagebuchschrift</string>
+    <!-- 홈 화면 위젯. 위젯을 고르는 화면에 이름과 설명이 보임 -->
+    <string name="widget_today_name">Heute</string>
+    <string name="widget_streak_name">Serie</string>
+    <string name="widget_month_name">Dieser Monat</string>
+    <string name="widget_memory_name">An diesem Tag</string>
+    <string name="widget_today_about">Starte direkt mit dem heutigen Eintrag.</string>
+    <string name="widget_streak_about">Sieh, wie viele Tage in Folge du geschrieben hast.</string>
+    <string name="widget_month_about">Sieh die Stimmungen des Monats im Kalender.</string>
+    <string name="widget_memory_about">Sieh, was du an diesem Tag in früheren Jahren geschrieben hast.</string>
+    <string name="widget_open_app">Öffne die App einmal</string>
 </resources>

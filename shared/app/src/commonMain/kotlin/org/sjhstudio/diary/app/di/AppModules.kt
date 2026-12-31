@@ -30,13 +30,16 @@ import org.sjhstudio.diary.app.scaffold.BadgeHintEvents
 import org.sjhstudio.diary.app.scaffold.HomeTopState
 import org.sjhstudio.diary.app.scaffold.appLocked
 import org.sjhstudio.diary.app.scaffold.appShellModule
+import org.sjhstudio.diary.app.widget.WidgetPlacementLog
 import org.sjhstudio.diary.core.backup.AutoBackupNotifier
 import org.sjhstudio.diary.core.backup.BackupAlerts
 import org.sjhstudio.diary.core.backup.BackupAppInfo
 import org.sjhstudio.diary.core.backup.BackupController
+import org.sjhstudio.diary.core.backup.BackupEvents
 import org.sjhstudio.diary.core.backup.BackupFailureLog
 import org.sjhstudio.diary.core.backup.BackupGate
 import org.sjhstudio.diary.core.backup.BackupRunner
+import org.sjhstudio.diary.core.backup.BackupTelemetry
 import org.sjhstudio.diary.core.backup.BundleExporter
 import org.sjhstudio.diary.core.backup.ConnectedAccountAuthorizer
 import org.sjhstudio.diary.core.backup.LegacyBackupImporter
@@ -129,12 +132,18 @@ import org.sjhstudio.diary.core.platform.LongWork
 import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.platform.clearNetworkCache
 import org.sjhstudio.diary.core.platform.devicePinKeyStore
+import org.sjhstudio.diary.core.platform.syncToDisk
 import org.sjhstudio.diary.core.ui.FontWarmup
 import org.sjhstudio.diary.core.ui.SafetyNet
 import org.sjhstudio.diary.core.ui.cachedFontFamily
 import org.sjhstudio.diary.core.ui.export.ResourcePdfAssets
 import org.sjhstudio.diary.core.weather.WeatherSource
 import org.sjhstudio.diary.core.weather.createWeatherSource
+import org.sjhstudio.diary.core.widget.DefaultWidgetEntries
+import org.sjhstudio.diary.core.widget.PlacedWidgets
+import org.sjhstudio.diary.core.widget.WidgetEntries
+import org.sjhstudio.diary.core.widget.WidgetRepository
+import org.sjhstudio.diary.core.widget.WidgetUpdater
 import org.sjhstudio.diary.feature.backup.FileBackupWriter
 import org.sjhstudio.diary.feature.backup.backupAlertText
 import org.sjhstudio.diary.feature.backup.backupFeatureModule
@@ -207,7 +216,8 @@ internal fun appModules(isDebug: Boolean): List<Module> = listOf(
     streakModule,
     badgeModule,
     backupModule,
-    autoFillModule
+    autoFillModule,
+    widgetModule
 )
 
 /** 날씨·장소 자동 입력. 날씨는 기기에서 MET Norway를 바로 부름 */
@@ -215,6 +225,25 @@ private val autoFillModule = module {
     single<WeatherSource> { createWeatherSource() }
     single { AutoFill(get(), get()) }
     single<AutoFillPreferences> { DefaultAutoFillPreferences(get()) }
+}
+
+/** 홈 화면 위젯. 운영체제에 그리는 [WidgetHost]와 놓인 위젯을 읽는 [PlacedWidgets]는 플랫폼 쪽이 등록 */
+private val widgetModule = module {
+    single {
+        WidgetRepository(
+            inject(),
+            get(),
+            get<AppFiles>().mediaDirectory.toPath(),
+            get(),
+            inject(),
+            get(),
+            get(),
+            migrated = { !get<LegacyMigration>().needsMigration() }
+        )
+    }
+    single { get<WidgetRepository>().let { WidgetUpdater(it.setup, it.diaryChanges, get(), get(), get(APP_SCOPE)) } }
+    single<WidgetEntries> { DefaultWidgetEntries(inject(), get()) }
+    single { WidgetPlacementLog(get(), get(), get()) }
 }
 
 private val scopeModule = module {
@@ -229,7 +258,7 @@ private fun coreModule(isDebug: Boolean) = module {
     single { LockStore(get<DataStoreFactory>().lock()) }
     single<SettingsRepository> { DefaultSettingsRepository(get()) }
     // 잠금 확인값은 기기 키로 만듦
-    single<LockRepository> { DefaultLockRepository(get(), devicePinKeyStore()) }
+    single<LockRepository> { DefaultLockRepository(get(), devicePinKeyStore(), locking = { hidingWidgets(it) }) }
     single { LockController(get(), get(APP_SCOPE)) }
     // 쓰기 알림
     // 앱을 열 때와 알림 수신기가 다시 예약
@@ -237,7 +266,7 @@ private fun coreModule(isDebug: Boolean) = module {
     single { ReminderRepository(get(), get(), lastWritten = { readyLastWritten() }) }
     single { NotificationAllowance(get()) }
     single { ChosenFontDownload(get(), get(), get(APP_SCOPE)) }
-    single { AppLaunch() }
+    single { AppLaunch(get(), get()) }
     // 앱을 열 때 만들어 화면 모델 안전망이 받은 예외를 처음부터 보고함
     single(createdAtStart = true) { Telemetry(get(), strict = isDebug).also { telemetry -> SafetyNet.report = telemetry::caught } }
     single {
@@ -270,7 +299,8 @@ private fun coreModule(isDebug: Boolean) = module {
                     { getOrNull<FontInstaller>()?.let { installer -> DiaryFont.entries.forEach { installer.installedPath(it.id) } } },
                     { get<AdRepository>().warmUp() },
                     // 의견 카드·리뷰 창 기준일
-                    { get<PromptRepository>().start() }
+                    { get<PromptRepository>().start() },
+                    { get<WidgetPlacementLog>().update() }
                 )
         )
     }
@@ -360,7 +390,14 @@ private val diaryDataModule =
         // 일기 DB는 이전 관문을 지난 뒤 화면이 처음 쓸 때 열림
         single {
             val files = get<AppFiles>()
-            PhotoStore(FileSystem.SYSTEM, files.mediaDirectory.toPath(), ThumbnailEncoder(ImageDecoder::writeThumbnail), ImageDecoder::size)
+            PhotoStore(
+                FileSystem.SYSTEM,
+                files.mediaDirectory.toPath(),
+                ThumbnailEncoder(ImageDecoder::writeThumbnail),
+                ImageDecoder::size,
+                ::syncToDisk,
+                get()
+            )
         }
         // 개발 빌드가 요금제를 바꿔 끼울 수 있게 부를 때마다 찾음
         single<DraftRepository> {
@@ -455,10 +492,12 @@ private val backupModule =
                 settings = { get<BackupSettingsBridge>().current() },
                 alerts = get(),
                 gate = get(),
-                dataReady = { !get<LegacyMigration>().needsMigration() }
+                dataReady = { !get<LegacyMigration>().needsMigration() },
+                events = get()
             )
         }
-        single { FileBackupWriter(get(), get(), get(APP_UI_SCOPE)) }
+        single<BackupEvents> { BackupTelemetry(get()) }
+        single { FileBackupWriter(get(), get(), get(), get(APP_UI_SCOPE)) }
         single { BackupAlerts(AutoBackupNotifier(get(), get()), { backupFolderText() }) { backupAlertText(it) } }
         single<BackupRepository> { get<BackupController>() }
         single {
@@ -474,7 +513,8 @@ private val backupModule =
                 legacyAccount = { get<SettingsRepository>().settings.first().legacyBackup?.account },
                 findBackup = { findBackupToOffer(get(), get<LegacyMigration>().report() != null) },
                 alerts = get(),
-                gate = get()
+                gate = get(),
+                events = get()
             )
         }
         single<RestoreRepository> {
@@ -534,7 +574,8 @@ private val backupModule =
                             rootDir = work,
                             currentSettings = { bridge.current() },
                             applySettings = bridge::rollback,
-                            arriving = { get<BadgeRepository>().restoring(it) }
+                            sync = ::syncToDisk,
+                            arriving = { pastEntries(it) }
                         )
                     },
                 scheduler = get(),
@@ -547,15 +588,31 @@ private val backupModule =
                 workDir = work,
                 applySettings = applyBackup,
                 scope = get(APP_SCOPE),
-                arriving = { get<BadgeRepository>().restoring(it) },
+                arriving = { pastEntries(it) },
                 gate = get(),
                 lockOnHere = { get<LockRepository>().settings.first().enabled },
-                failures = BackupFailureLog(store, alerts = get())
+                failures = BackupFailureLog(store, alerts = get()),
+                events = get()
             )
         }
     }
 
+/** 복원·되돌리기·미룬 이전으로 들어오는 지난 일기. 기념일과 배지를 오늘 채운 것으로 알리지 않게 함 */
+internal suspend fun Scope.pastEntries(write: suspend () -> Unit) =
+    get<StreakRepository>().restoring { get<BadgeRepository>().restoring(write) }
+
+/** 위젯의 일기를 가린 뒤에 앱 잠금을 저장 */
+private suspend fun Scope.hidingWidgets(save: suspend () -> Unit) = get<WidgetRepository>().whileLocking {
+    get<WidgetUpdater>().hide()
+    save()
+}
+
 private fun Scope.featureIntros(): FeatureIntros {
     val welcome = get<WelcomeRepository>()
-    return FeatureIntros(get(), { welcome.walkedThrough }, get<SettingsRepository>().settings)
+    return FeatureIntros(
+        get(),
+        { welcome.walkedThrough },
+        get<SettingsRepository>().settings,
+        widgetsPlaced = { get<PlacedWidgets>().read().isNotEmpty() }
+    )
 }

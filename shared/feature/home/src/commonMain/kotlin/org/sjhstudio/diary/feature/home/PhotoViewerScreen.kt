@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +35,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.annotation.ExperimentalCoilApi
@@ -87,7 +89,11 @@ fun PhotoViewerRoute(entryId: String, index: Int, onClose: () -> Unit, modifier:
                     PageDots(
                         pager.currentPage,
                         photos.size,
-                        Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = DiarySpacing.x5)
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .systemBarsPadding()
+                            .padding(horizontal = LocalScreenGutter.current)
+                            .padding(bottom = DiarySpacing.x5)
                     )
                 }
             }
@@ -131,20 +137,28 @@ private fun ViewerTop(onClose: () -> Unit, page: Int, count: Int) {
     }
 }
 
+/** 사진이 많아 점이 한 줄에 다 안 들어가면 위의 숫자만 둠 */
 @Composable
 private fun PageDots(page: Int, count: Int, modifier: Modifier = Modifier) {
     val colors = DiaryTheme.colors
-    DiaryGlassBar(modifier.height(DiarySpacing.x6), padding = DiarySpacing.x3, spacing = DiarySpacing.x1_5) {
-        repeat(count) {
-            Box(
-                Modifier
-                    .size(DiarySpacing.x1_5)
-                    .clip(DiaryShapes.full)
-                    .background(if (it == page) colors.textPrimary else colors.textTertiary)
-            )
+    val dot = DiarySpacing.x1_5
+    val padding = DiarySpacing.x3
+    BoxWithConstraints(modifier) {
+        if (dot * (count * 2 - 1) + padding * 2 > maxWidth) return@BoxWithConstraints
+        DiaryGlassBar(Modifier.height(DiarySpacing.x6).testTag(PAGE_DOTS), padding = padding, spacing = dot) {
+            repeat(count) {
+                Box(
+                    Modifier
+                        .size(dot)
+                        .clip(DiaryShapes.full)
+                        .background(if (it == page) colors.textPrimary else colors.textTertiary)
+                )
+            }
         }
     }
 }
+
+internal const val PAGE_DOTS = "page-dots"
 
 /** 보여 줄 사진이 없을 때의 한마디. [pending]이면 다른 기기에 있는 사진 */
 @Composable

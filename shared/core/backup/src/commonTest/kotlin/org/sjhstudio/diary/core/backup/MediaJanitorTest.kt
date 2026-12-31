@@ -26,6 +26,7 @@ import org.sjhstudio.diary.core.drive.DriveQuery
 import org.sjhstudio.diary.core.drive.NewFile
 import org.sjhstudio.diary.core.model.BackupEntryState
 import org.sjhstudio.diary.core.model.BackupFailure
+import org.sjhstudio.diary.core.model.MediaStatus
 import org.sjhstudio.diary.core.testing.FakeDrive
 
 /**
@@ -103,6 +104,128 @@ class MediaJanitorTest {
 
         assertTrue(onDrive(hash))
         assertNull(markOf(hash))
+    }
+
+    /** 사진 B의 파일을 잃고, B가 정상이던 백업은 모두 밀려난 휴대폰 */
+    private suspend fun losesPhoto(): String {
+        phone.write("e")
+        phone.photo("e", 0, "A")
+        val lost = phone.photo("e", 1, "B")
+        phone.backUp()
+        val row = phone.db.mediaDao().forEntry("e").single { it.sha256 == lost }
+        phone.db.mediaDao().update(row.copy(status = MediaStatus.MISSING.id))
+        fs.delete(phone.media / requireNotNull(row.fileName))
+        phone.pushOutOlderBackups()
+        return lost
+    }
+
+    /** 잃은 기기가 백업할 때는 드라이브에 없던 사진. 다른 기기가 나중에 올린 사본이 마지막 하나일 수 있음 */
+    @Test
+    fun a_lost_photo_another_phone_uploads_later_stays() = runTest {
+        phone.write("e")
+        phone.db.mediaDao().insertAll(listOf(TestPhone.photoRow("e", 0, "나중에 오른 사진").copy(status = MediaStatus.MISSING.id)))
+        phone.backUp()
+        val hash = other.unreferencedPhoto("theirs", "나중에 오른 사진")
+
+        serverNow += 31.days
+        other.backUp()
+
+        assertTrue(onDrive(hash))
+        assertNull(markOf(hash))
+    }
+
+    /** 이 기기의 파일이 깨져 찾을 수 없다고 적힌 사진. 드라이브의 사본이 마지막 하나일 수 있음 */
+    @Test
+    fun a_photo_this_phone_lost_stays() = runTest {
+        val lost = losesPhoto()
+        serverNow += 31.days
+        phone.backUp()
+
+        assertTrue(onDrive(lost))
+        assertNull(markOf(lost))
+    }
+
+    /** 같은 사진의 사본이 여럿이면 어느 것이 온전한지 모름. 목록을 올리기 전에 모두 지킴 */
+    @Test
+    fun every_copy_of_a_lost_photo_is_kept_before_the_list_is_uploaded() = runTest {
+        val lost = losesPhoto()
+        val good = drive.setProperties(photos(lost).single().id, mapOf(DriveLayout.KEY_UNREF_SINCE to "1"))
+        drive.omitSha256 = true
+        phone.plant(good.name, "깨진 사본".encodeToByteArray(), good.props, good.parents.single())
+        drive.omitSha256 = false
+        var marks = emptyList<String?>()
+        drive.onUpload = { if (it.name.endsWith(".json")) marks = photos(lost).map { copy -> copy.props[DriveLayout.KEY_UNREF_SINCE] } }
+
+        phone.backUp()
+
+        assertEquals(listOf(null, null), marks)
+    }
+
+    @Test
+    fun a_photo_with_another_copy_left_is_still_in_the_backup() = runTest {
+        val lost = losesPhoto()
+        val good = photos(lost).single()
+        val gone = phone.plant(good.name, "B".encodeToByteArray(), good.props, good.parents.single())
+        for (file in listOf(good, gone)) drive.setProperties(file.id, mapOf(DriveLayout.KEY_UNREF_SINCE to "1"))
+        val deletedMeanwhile = object : DriveApi by drive {
+            override suspend fun setProperties(fileId: String, props: Map<String, String?>): DriveFile =
+                if (fileId == gone.id) throw DriveNotFound() else drive.setProperties(fileId, props)
+        }
+
+        phone.backUp(deletedMeanwhile)
+
+        assertEquals(2, phone.catalog().list().maxBy { it.entry.createdAt }.entry.photoCount)
+    }
+
+    /** 2.8.1이 마지막으로 백업한 뒤 일기가 그대로여도, 잃은 사진을 적은 목록을 한 번 올림 */
+    @Test
+    fun an_updated_phone_names_its_lost_photos_once() = runTest {
+        losesPhoto()
+        phone.store.update { it.copy(lastSuccessFingerprint = it.lastSuccessFingerprint?.substringBeforeLast("|lost")) }
+
+        assertIs<BackupOutcome.Done>(phone.runner().runIfChanged())
+        assertEquals(BackupOutcome.Unchanged, phone.runner().runIfChanged())
+    }
+
+    @Test
+    fun a_photo_another_phone_lost_stays() = runTest {
+        val lost = losesPhoto()
+        other.write("other")
+        other.backUp()
+
+        serverNow += 31.days
+        other.backUp()
+
+        assertTrue(onDrive(lost))
+        assertNull(markOf(lost))
+    }
+
+    /** 2.8.1까지의 목록은 잃은 사진이 있다고만 하고 어느 사진인지 알리지 않음. 그 뒤에 오른 사진은 정리함 */
+    @Test
+    fun a_list_that_does_not_name_lost_photos_protects_only_older_photos() = runTest {
+        val old = phone.unreferencedPhoto("old", "앞서 오른 사진")
+        serverNow += 1.days
+        val list = Manifest(
+            snapshot = ManifestSnapshot(fileName = "snapshot.db", sha256 = "a".repeat(64)),
+            counts = ManifestCounts(mediaRows = 2, mediaMissing = 1),
+            media = listOf(ManifestMedia("b".repeat(64), "jpg", 40, inBackup = true))
+        )
+        val file = plantManifest("old-app.json", ManifestCodec.encode(list))
+        serverNow += 1.days
+        phone.write("new")
+        val new = phone.photo("new", 0, "뒤에 오른 사진")
+        phone.backUp()
+        phone.db.entryDao().deletePermanently("new")
+        phone.pushOutOlderBackups()
+
+        serverNow += 31.days
+        phone.backUp()
+        assertTrue(onDrive(old))
+        assertFalse(onDrive(new))
+
+        drive.deleteByUser(file.id)
+        phone.backUp()
+        assertFalse(onDrive(old))
     }
 
     @Test
@@ -444,6 +567,70 @@ class MediaJanitorTest {
 
         assertTrue(raced)
         assertTrue(inTrash(hash))
+        assertTrue(onDrive(hash))
+    }
+
+    @Test
+    fun a_list_without_photo_fields_is_not_proof_that_no_photos_were_saved() = runTest {
+        val hash = phone.unreferencedPhoto("old", "사진")
+        plantManifest("partial.json", """{"snapshot":{"fileName":"db","sha256":"hash"}}""")
+        serverNow += 40.days
+        phone.backUp()
+
+        assertTrue(onDrive(hash))
+    }
+
+    @Test
+    fun a_nonempty_list_claiming_zero_rows_cannot_authorize_cleanup() = runTest {
+        val hash = phone.unreferencedPhoto("old", "기다리던 사진")
+        val inconsistent = Manifest(
+            snapshot = ManifestSnapshot(fileName = "snapshot.db", sha256 = "a".repeat(64)),
+            counts = ManifestCounts(mediaRows = 0),
+            media = listOf(ManifestMedia("b".repeat(64), "jpg", 40, inBackup = true))
+        )
+        val file = plantManifest("inconsistent.json", ManifestCodec.encode(inconsistent))
+        serverNow += 40.days
+        phone.backUp()
+        assertTrue(onDrive(hash))
+
+        drive.deleteByUser(file.id)
+        phone.backUp()
+        assertFalse(onDrive(hash))
+    }
+
+    @Test
+    fun duplicated_hashes_do_not_authorize_cleanup() = runTest {
+        val hash = phone.unreferencedPhoto("old", "기다리던 사진")
+        val repeated = ManifestMedia("b".repeat(64), "jpg", 40, inBackup = true)
+        val inconsistent = Manifest(
+            snapshot = ManifestSnapshot(fileName = "snapshot.db", sha256 = "a".repeat(64)),
+            counts = ManifestCounts(mediaRows = 2),
+            media = listOf(repeated, repeated)
+        )
+        plantManifest("duplicate.json", ManifestCodec.encode(inconsistent))
+        serverNow += 40.days
+        phone.backUp()
+        assertTrue(onDrive(hash))
+    }
+
+    @Test
+    fun invalid_counts_are_not_evidence_that_no_photos_were_saved() = runTest {
+        val hash = phone.unreferencedPhoto("old", "사진")
+        val snapshot = """"snapshot":{"fileName":"db","sha256":"hash"}"""
+        plantManifest("null.json", """{$snapshot,"counts":{"mediaRows":null,"mediaMissing":null},"media":[]}""")
+        serverNow += 40.days
+        phone.backUp()
+
+        assertTrue(onDrive(hash))
+    }
+
+    @Test
+    fun an_incomplete_list_does_not_authorize_photo_cleanup() = runTest {
+        val hash = phone.unreferencedPhoto("old", "사진")
+        plantManifest("incomplete.json", """{"counts":{"mediaRows":1},"media":null}""")
+        serverNow += 40.days
+        phone.backUp()
+
         assertTrue(onDrive(hash))
     }
 

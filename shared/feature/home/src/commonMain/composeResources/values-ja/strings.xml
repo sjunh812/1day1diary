@@ -32,7 +32,7 @@
     <string name="detail_missing_photo">写真が見つかりません</string>
     <string name="home_search">検索</string>
     <string name="detail_kept_both_title">2つのバージョンを残しました</string>
-    <string name="detail_kept_both_body">2か所で編集された日記です。こちらだけ残すと、もう一方はゴミ箱に移動します。</string>
+    <string name="detail_kept_both_body">2つのバージョンは内容が異なります。こちらだけ残すと、もう一方はゴミ箱に移動します。</string>
     <string name="detail_kept_both_other">もう一方を見る</string>
     <string name="detail_kept_both_keep">こちらだけ残す</string>
     <string name="detail_kept_both_close">両方残す</string>

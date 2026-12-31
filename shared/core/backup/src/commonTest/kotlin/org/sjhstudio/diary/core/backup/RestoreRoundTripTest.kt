@@ -243,7 +243,8 @@ class RestoreRoundTripTest {
             applier, lazy { PhotoFetcher(phoneB, drive, fs, media, work, thumbnailsBeside(fs, media), io = EmptyCoroutineContext) },
             lazy { LegacyBackupImporter(phoneB, drive, { _, _, _ -> null }, fs, work) },
             lazy {
-                rollback ?: RollbackManager(phoneB, applier.value, store, FreeSpace { 1_000_000_000 }, fs, work, { ManifestSettings() }, {})
+                rollback
+                    ?: RollbackManager(phoneB, applier.value, store, FreeSpace { 1_000_000_000 }, fs, work, { ManifestSettings() }, {}, {})
             },
             lazy { error("쓰지 않는다") },
             lazy { phoneB },
@@ -628,7 +629,8 @@ class RestoreRoundTripTest {
                 {
                     started.complete(Unit)
                     release.await()
-                }
+                },
+                {}
             )
         manager.replace(listOf(MergeEntry(entry("new"), emptyList())), "drive")
         val controller = controller(mutableListOf(), backgroundScope, rollback = manager)
@@ -661,6 +663,7 @@ class RestoreRoundTripTest {
                     release.await()
                     ManifestSettings()
                 },
+                {},
                 {}
             )
         val replacing = launch(Dispatchers.Default) { manager.replace(listOf(MergeEntry(entry("new"), emptyList())), "drive") }
@@ -689,7 +692,8 @@ class RestoreRoundTripTest {
                 fs,
                 dir / "b" / "backup",
                 { ManifestSettings() },
-                { throw IOException("설정 파일을 쓰지 못함") }
+                { throw IOException("설정 파일을 쓰지 못함") },
+                {}
             )
         manager.replace(listOf(MergeEntry(entry("new"), emptyList())), "drive")
 

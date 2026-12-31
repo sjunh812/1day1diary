@@ -52,6 +52,32 @@ class MigrationFollowUpTest {
         }
     }
 
+    /** 백업에서 와 기다리는 사진의 원본이 이 기기에 남아 있으면 기다리던 이름으로 둠. 일기에 잇는 것은 이어 받기 */
+    @Test
+    fun a_photo_waiting_from_a_backup_comes_back_from_its_old_place() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val photo = env.photo("a.jpg", byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 1, 2, 3))
+            LegacyFixtures.create(env.legacy.noteDb, listOf(LegacyFixtures.Row("2024-01-01 10:00:00", picture = "$photo"))).close()
+            assertIs<MigrationResult.Finished>(env.runner().run())
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                val entryId = requireNotNull(db.entryDao().getByLegacyId(1)).id
+                val waiting = db.mediaDao().forEntry(entryId).single().copy(status = MediaStatus.PENDING.id)
+                db.mediaDao().update(waiting)
+                val file = env.paths.mediaDir / requireNotNull(waiting.fileName)
+                dir.fs.delete(file)
+
+                assertEquals(0, env.runner().recheckMissingPhotos(db))
+
+                assertTrue(dir.fs.exists(file))
+                assertEquals(waiting, db.mediaDao().forEntry(entryId).single())
+            } finally {
+                db.close()
+            }
+        }
+    }
+
     /** 일부만 옮긴 기기에서 사진을 옮길 공간이 모자라면 조용히 0편으로 넘기지 않고 모자란 양을 알림 */
     @Test
     fun follow_up_reports_a_space_shortage_instead_of_nothing() = runTest {
@@ -89,6 +115,7 @@ class MigrationFollowUpTest {
     fun found_photos_keep_the_order_changed_meanwhile() = runTest {
         twoLostPhotos { env, db, entryId ->
             val before = db.mediaDao().forEntry(entryId)
+            db.draftDao().openEdit(entryId, 1L, db.entryDao(), db.mediaDao())
             var swapped = false
             env.runner(makeThumbnail = {
                 if (!swapped) {
@@ -101,6 +128,7 @@ class MigrationFollowUpTest {
             }).recheckMissingPhotos(db)
             val after = db.mediaDao().forEntry(entryId)
             assertEquals(before.map { it.id }.reversed(), after.map { it.id })
+            assertEquals(after.map { it.fileName }, db.draftDao().media(entryId).map { it.fileName })
             assertTrue(after.all { it.status == MediaStatus.NORMAL.id && it.fileName != null })
         }
     }
@@ -116,6 +144,22 @@ class MigrationFollowUpTest {
             assertEquals(2, report.photosFound)
             assertEquals(0, report.photosMissing)
             assertEquals(1, report.thumbnailsFailed)
+        }
+    }
+
+    /** 합쳐 온 일기의 사진은 이전 결과에 없던 사진이라 사진 합계를 늘리지 않음 */
+    @Test
+    fun a_photo_outside_the_migration_does_not_change_the_total() = runTest {
+        twoLostPhotos { env, db, _ ->
+            val path = env.photo("merged.jpg", byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 9))
+            val merged = db.mediaDao().missingWithLegacyPath().first()
+                .copy(id = "merged", sortOrder = 2, legacyPath = path.toString())
+            db.mediaDao().insertAll(listOf(merged))
+
+            assertEquals(3, env.runner().recheckMissingPhotos(db))
+            val report = checkNotNull(env.runner().report())
+            assertEquals(2, report.photosFound)
+            assertEquals(0, report.photosMissing)
         }
     }
 

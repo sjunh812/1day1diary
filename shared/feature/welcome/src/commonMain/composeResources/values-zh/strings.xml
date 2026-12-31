@@ -57,4 +57,7 @@
     <string name="intro_badges_point_tiers">越難拿的徽章，邊框越華麗</string>
     <string name="intro_badges_point_hidden">也有獲得後才知道的隱藏徽章</string>
     <string name="intro_badges_open">查看徽章</string>
+    <string name="intro_widgets_title">主畫面小工具來了，共四種</string>
+    <string name="intro_widgets_body">今天的心情、連續紀錄、本月心情和以前的日記，都能在主畫面查看。</string>
+    <string name="intro_widgets_open">查看小工具</string>
 </resources>

@@ -15,15 +15,12 @@ import okio.Path
 import okio.Source
 import org.sjhstudio.diary.core.platform.SaveTarget
 
-// 원본 내보내기. 사본이 없어도 빈 묶음을 내보냈다고 하면 안 됨
-class OriginalExporterTest {
-    private val pref = "<map>\n    <string name=\"password\">1234</string>\n    <int name=\"font_key\" value=\"1\" />\n</map>\n"
+abstract class OriginalExportFixture {
+    protected var opened = false
 
-    private var opened = false
+    protected var complete = false
 
-    private var complete = false
-
-    private fun export(dir: TempDir, files: FileSystem = dir.fs): Map<String, String> {
+    protected fun export(dir: TempDir, files: FileSystem = dir.fs): Map<String, String> {
         val out = Buffer()
         val target = SaveTarget({ out.also { opened = true } }, { true }, {})
         complete = runBlocking { OriginalExporter(files, paths(dir)).write(target, "readme") }
@@ -33,49 +30,27 @@ class OriginalExporterTest {
         }
         return entries
     }
+}
 
-    /** 사본을 만들기 전에 실패한 기기는 원본을 읽기만 해서 담음 */
+class OriginalPhotoExportTest : OriginalExportFixture() {
     @Test
-    fun noCopyPacksTheOriginalsReadOnly() {
+    fun aPhotoDeletedAfterTheMoveIsNotReportedAsUnreadable() {
         TempDir().use { dir ->
-            dir.write("databases/note.db", "db")
-            dir.write("databases/note.db-wal", "wal")
-            dir.write("shared_prefs/pref2.xml", "<map />")
-            val prefPath = dir.write("shared_prefs/pref.xml", pref)
-
-            val entries = export(dir)
-
-            assertEquals("db", entries["legacy-snapshot/note.db"])
-            assertEquals("wal", entries["legacy-snapshot/note.db-wal"])
-            assertEquals("<map />", entries["legacy-snapshot/pref2.xml"])
-            // 묶음에는 비밀번호가 없고 원본은 그대로
-            assertFalse(checkNotNull(entries["legacy-snapshot/pref.xml"]).contains("1234"))
-            assertEquals(pref, dir.fs.read(prefPath) { readUtf8() })
-            assertEquals("db", dir.fs.read(dir.root / "databases" / "note.db") { readUtf8() })
-        }
-    }
-
-    @Test
-    fun aCopyWinsOverTheOriginal() {
-        TempDir().use { dir ->
-            dir.write("databases/note.db", "원본")
             dir.write("files/legacy-snapshot/note.db", "사본")
-            dir.write("shared_prefs/pref2.xml", "<map />")
-
-            val entries = export(dir)
-
-            assertEquals("사본", entries["legacy-snapshot/note.db"])
-            // 사본에 없는 파일은 원본에서 채움
-            assertTrue("legacy-snapshot/pref2.xml" in entries)
+            PhotoRecordFile(dir.fs, paths(dir)).write(listOf(PhotoRecord("/old/a.jpg", sha256 = "a", size = 1)))
+            assertEquals("사본", export(dir)["legacy-snapshot/note.db"])
+            assertTrue(complete)
         }
     }
 
-    /** 담을 것이 없으면 실패. 안내문 하나만 든 묶음을 내보냈다고 하지 않음 */
     @Test
-    fun nothingToPackFails() {
+    fun anEmptyPhotoIsReportedAndLeftOut() {
         TempDir().use { dir ->
-            assertFailsWith<IllegalStateException> { export(dir) }
-            assertFalse(opened)
+            dir.write("files/legacy-snapshot/note.db", "사본")
+            dir.write("files/media/a.jpg", "")
+            PhotoRecordFile(dir.fs, paths(dir)).write(listOf(PhotoRecord("/old/a.jpg", sha256 = "a", size = 1)))
+            assertFalse("media/a.jpg" in export(dir))
+            assertFalse(complete)
         }
     }
 
@@ -125,6 +100,69 @@ class OriginalExporterTest {
             assertEquals("사진", entries["media/a.jpg"])
             assertFalse("media/b.jpg" in entries)
             assertFalse(complete)
+        }
+    }
+}
+
+// 원본 내보내기. 사본이 없어도 빈 묶음을 내보냈다고 하면 안 됨
+class OriginalExporterTest : OriginalExportFixture() {
+    private val pref = "<map>\n    <string name=\"password\">1234</string>\n    <int name=\"font_key\" value=\"1\" />\n</map>\n"
+
+    /** 사본을 만들기 전에 실패한 기기는 원본을 읽기만 해서 담음 */
+    @Test
+    fun noCopyPacksTheOriginalsReadOnly() {
+        TempDir().use { dir ->
+            dir.write("databases/note.db", "db")
+            dir.write("databases/note.db-wal", "wal")
+            dir.write("shared_prefs/pref2.xml", "<map />")
+            val prefPath = dir.write("shared_prefs/pref.xml", pref)
+
+            val entries = export(dir)
+
+            assertEquals("db", entries["legacy-snapshot/note.db"])
+            assertEquals("wal", entries["legacy-snapshot/note.db-wal"])
+            assertEquals("<map />", entries["legacy-snapshot/pref2.xml"])
+            // 묶음에는 비밀번호가 없고 원본은 그대로
+            assertFalse(checkNotNull(entries["legacy-snapshot/pref.xml"]).contains("1234"))
+            assertEquals(pref, dir.fs.read(prefPath) { readUtf8() })
+            assertEquals("db", dir.fs.read(dir.root / "databases" / "note.db") { readUtf8() })
+        }
+    }
+
+    @Test
+    fun aCopyWinsOverTheOriginal() {
+        TempDir().use { dir ->
+            dir.write("databases/note.db", "원본")
+            dir.write("files/legacy-snapshot/note.db", "사본")
+            dir.write("shared_prefs/pref2.xml", "<map />")
+
+            val entries = export(dir)
+
+            assertEquals("사본", entries["legacy-snapshot/note.db"])
+            // 사본에 없는 파일은 원본에서 채움
+            assertTrue("legacy-snapshot/pref2.xml" in entries)
+        }
+    }
+
+    /** 담을 것이 없으면 실패. 안내문 하나만 든 묶음을 내보냈다고 하지 않음 */
+    @Test
+    fun nothingToPackFails() {
+        TempDir().use { dir ->
+            assertFailsWith<IllegalStateException> { export(dir) }
+            assertFalse(opened)
+        }
+    }
+
+    @Test
+    fun anEmptyCopyCannotReplaceTheOriginal() {
+        TempDir().use { dir ->
+            dir.write("files/legacy-snapshot/note.db", "")
+            assertFailsWith<IllegalStateException> { export(dir) }
+            assertFalse(opened)
+
+            dir.write("databases/note.db", "원본")
+            assertEquals("원본", export(dir)["legacy-snapshot/note.db"])
+            assertTrue(complete)
         }
     }
 

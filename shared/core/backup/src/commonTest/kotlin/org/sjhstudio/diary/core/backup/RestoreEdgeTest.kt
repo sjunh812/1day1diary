@@ -1,6 +1,7 @@
 package org.sjhstudio.diary.core.backup
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -28,9 +29,11 @@ import org.sjhstudio.diary.core.backup.TestPhone.Companion.photoRow
 import org.sjhstudio.diary.core.drive.DriveApi
 import org.sjhstudio.diary.core.drive.DriveNotFound
 import org.sjhstudio.diary.core.model.BackupEntryState
+import org.sjhstudio.diary.core.model.PhotoStop
 import org.sjhstudio.diary.core.model.RestoreFailure
 import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.model.RestoreState
+import org.sjhstudio.diary.core.platform.BackupScheduler
 import org.sjhstudio.diary.core.testing.FakeDrive
 
 /**
@@ -119,6 +122,80 @@ internal class RestoreEdgeTest : RestoreFixture() {
     // 복원 중 끊김
 
     @Test
+    fun a_failed_background_request_does_not_stop_the_current_restore() = runTest {
+        a.write("one")
+        val hash = a.photo("one", 0, "사진")
+        a.backUp()
+        val scheduler =
+            object : BackupScheduler by b.scheduler {
+                override fun keepRestoreRunning(): Unit = throw IllegalStateException("백그라운드 작업 등록 실패")
+            }
+        val first = b.controller(backgroundScope, scheduler = scheduler)
+        first.ready()
+
+        val result = first.mergedResult()
+
+        assertNull(first.photoProgress.value)
+        assertNull(result.photosStop)
+        assertEquals(1, result.photosRestored)
+        assertEquals(0, result.photosPending)
+        assertEquals(hash, fs.hashes(b.media / "$hash.jpg").sha256)
+    }
+
+    @Test
+    fun a_cancelled_background_request_clears_progress_and_a_failed_network_wait_still_needs_a_retry() = runTest {
+        a.write("one")
+        val hash = a.photo("one", 0, "사진")
+        a.backUp()
+        b.store.update { it.copy(accountKey = "sub-1") }
+        val scheduler =
+            object : BackupScheduler by b.scheduler {
+                override fun keepRestoreRunning(): Unit = throw CancellationException("백그라운드 작업 취소")
+
+                override fun waitForPhotoNetwork(wifiOnly: Boolean): Unit = throw IllegalStateException("연결 대기 등록 실패")
+            }
+        val first = b.controller(backgroundScope, scheduler = scheduler)
+        first.ready()
+
+        val result = first.mergedResult()
+
+        assertEquals(PhotoStop.INTERRUPTED, result.photosStop)
+        assertNull(first.photoProgress.value)
+        assertEquals(1, result.photosPending)
+        b.network.isConnected = false
+        assertTrue(first.resumePhotos())
+        assertEquals(PhotoStop.NETWORK, b.store.current().photoStop)
+        b.network.isConnected = true
+        assertFalse(b.controller(backgroundScope).resumePhotos())
+        assertEquals(hash, fs.hashes(b.media / "$hash.jpg").sha256)
+    }
+
+    @Test
+    fun a_cancelled_photo_request_finishes_the_merge_and_can_resume() = runTest {
+        a.write("one")
+        val hash = a.photo("one", 0, "사진")
+        a.backUp()
+        b.store.update { it.copy(accountKey = "sub-1") }
+        val cancelled =
+            object : DriveApi by drive {
+                override suspend fun download(fileId: String, to: Path): Long = throw CancellationException("사진 요청 취소")
+            }
+        val first = b.controller(backgroundScope, photos = cancelled)
+        first.ready()
+
+        val result = first.mergedResult()
+
+        assertEquals(PhotoStop.INTERRUPTED, result.photosStop)
+        assertEquals(1, result.photosPending)
+        assertEquals(0, result.photosRestored)
+        assertEquals(setOf("one"), b.ids())
+        assertTrue(b.partsLeft().isEmpty())
+        b.controller(backgroundScope).resumePhotos()
+        assertEquals(setOf("normal"), b.photoStates().values.toSet())
+        assertEquals(hash, fs.hashes(b.media / "$hash.jpg").sha256)
+    }
+
+    @Test
     fun a_cut_during_photos_then_the_same_restore_again_adds_nothing_and_finishes() = runTest {
         val hashes = threeWithPhotos()
         a.backUp()
@@ -158,6 +235,7 @@ internal class RestoreEdgeTest : RestoreFixture() {
         b.controller(backgroundScope, photos = counting).resumePhotos()
 
         assertEquals(left, counting.downloads)
+        assertEquals(3, cut.photosRestored + left)
         assertEquals(setOf("normal"), b.photoStates().values.toSet())
     }
 

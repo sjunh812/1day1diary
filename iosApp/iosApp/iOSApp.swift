@@ -2,6 +2,7 @@ import GoogleSignIn
 import Shared
 import SwiftUI
 import UserNotifications
+import WidgetKit
 
 // 누른 알림을 공유 모듈에 전달
 // 앱이 꺼져 있을 때 누른 알림도 받으려면 앱이 뜨기 전에 위임자를 걸어야 함
@@ -42,7 +43,8 @@ struct iOSApp: App {
             firebase: FirebaseReporter.start(),
             ads: GoogleAdsBridge(),
             review: StoreReviewBridge(),
-            update: AppUpdateBridge()
+            update: AppUpdateBridge(),
+            widgets: WidgetCenterBridge()
         )
         DailyBackupTask.register()
         KeychainLock.prepare()
@@ -53,8 +55,14 @@ struct iOSApp: App {
         WindowGroup {
             ContentView()
                 .privacyCover()
-                // 구글 로그인 창이 앱으로 돌려보내는 주소
-                .onOpenURL { GIDSignIn.sharedInstance.handle($0) }
+                // 홈 화면 위젯이 연 주소이거나 구글 로그인 창이 앱으로 돌려보내는 주소
+                .onOpenURL { url in
+                    if !IosStartupKt.openWidgetLink(url: url.absoluteString) { GIDSignIn.sharedInstance.handle(url) }
+                }
+                // 위젯에 미리 넘긴 자정은 옛 시간대 기준이라 다시 잼
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { DailyBackupTask.enteredBackground() }

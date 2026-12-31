@@ -120,7 +120,7 @@ class PromptRepositoryTest {
     }
 
     @Test
-    fun review_after_seven_days_and_five_entries_once() = runTest {
+    fun review_after_seven_days_and_five_entries() = runTest {
         val repo = repo()
         repo.start()
         repo.feedbackClosed()
@@ -131,9 +131,88 @@ class PromptRepositoryTest {
         now = start + 7.days
         assertTrue(repo.askReviewIfDue())
         assertEquals(1, requests)
-        now = start + 200.days
+        now = start + 8.days
         assertFalse(repo.askReviewIfDue())
         assertEquals(1, requests)
+    }
+
+    /** 다시 묻는 기준은 마지막으로 물은 날부터 셈. 앱을 다시 켜도 같음 */
+    @Test
+    fun review_again_after_120_days_and_ten_new_entries() = runTest {
+        val first = repo()
+        first.start()
+        first.feedbackClosed()
+        written.value = 5
+        now = start + 7.days
+        assertTrue(first.askReviewIfDue())
+        val reopened = repo()
+        written.value = 10
+        now = start + 126.days
+        assertFalse(reopened.askReviewIfDue())
+        assertEquals(Instant.parse("2026-11-22T00:00:00Z"), since)
+        now = start + 127.days
+        written.value = 9
+        assertFalse(reopened.askReviewIfDue())
+        written.value = 10
+        assertTrue(reopened.askReviewIfDue())
+        assertFalse(reopened.askReviewIfDue())
+        assertEquals("2027-03-22", store.current().reviewAskedDay)
+        assertEquals(2, requests)
+    }
+
+    /** 앱을 끄지 않고 오래 두어도 같은 기준 */
+    @Test
+    fun review_again_in_the_same_process() = runTest {
+        val repo = repo()
+        repo.start()
+        repo.feedbackClosed()
+        written.value = 10
+        now = start + 7.days
+        assertTrue(repo.askReviewIfDue())
+        now = start + 127.days
+        assertTrue(repo.askReviewIfDue())
+        assertEquals(2, requests)
+    }
+
+    /** 시각을 뒤로 돌리면 덜 묻는 쪽 */
+    @Test
+    fun clock_moved_back_does_not_ask_again() = runTest {
+        val repo = repo()
+        repo.start()
+        repo.feedbackClosed()
+        written.value = 10
+        now = start + 7.days
+        repo.askReviewIfDue()
+        now = start - 200.days
+        assertFalse(repo.askReviewIfDue())
+        assertEquals(1, requests)
+    }
+
+    /** 다시 묻다 못 띄워도 앞서 물은 날은 남음. 저장 공간이 차 기기에 못 적은 때도 같음 */
+    @Test
+    fun not_shown_again_keeps_the_previous_asked_day() = runTest {
+        val full = InMemoryDataStore(emptyPreferences())
+        dataStore = full
+        var showable = true
+        val repo =
+            PromptRepository(store, { written }, { stillDue ->
+                (stillDue() && showable).also { if (it) requests++ }
+            }, clock, { TimeZone.UTC })
+        repo.start()
+        repo.feedbackClosed()
+        written.value = 10
+        now = start + 7.days
+        full.failWrites = true
+        repo.askReviewIfDue()
+        showable = false
+        now = start + 127.days
+        assertFalse(repo.askReviewIfDue())
+        showable = true
+        now = start + 100.days
+        assertFalse(repo.askReviewIfDue())
+        now = start + 127.days
+        assertTrue(repo.askReviewIfDue())
+        assertEquals(2, requests)
     }
 
     /** 띄우지 못하면 거짓. 앱 틀이 광고 차례를 그대로 이음 */
@@ -317,8 +396,9 @@ class PromptRepositoryTest {
         now = start + 7.days
         // 읽기는 되고 요청일 쓰기만 실패. 이 프로세스 안에서는 다시 묻지 않음
         full.failWrites = true
-        repo.askReviewIfDue()
-        repo.askReviewIfDue()
+        // 못 적어도 창은 띄웠으므로 참. 거짓이면 그 저장에 전면 광고가 이어 뜸
+        assertTrue(repo.askReviewIfDue())
+        assertFalse(repo.askReviewIfDue())
         assertEquals(1, requests)
     }
 

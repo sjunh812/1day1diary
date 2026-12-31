@@ -22,11 +22,11 @@
     <string name="pin_setup_title">Neuen 4-stelligen Code wählen</string>
     <string name="pin_setup_again">Noch einmal eingeben</string>
     <string name="pin_setup_mismatch">Die Codes stimmen nicht überein. Fang noch einmal an.</string>
-    <string name="pin_setup_note">Wenn du den Code vergisst, kannst du dich mit der Displaysperre deines Geräts bestätigen und einen neuen festlegen. Wer die Displaysperre kennt, kann so auch dein Tagebuch öffnen.</string>
+    <string name="pin_setup_note">Wenn du deinen Tagebuchcode vergisst, kannst du deine Identität durch Entsperren des Geräts bestätigen und einen neuen Code festlegen. Wer dein Gerät entsperren kann, kann so auch dein Tagebuch öffnen.</string>
 
     <!-- Forgot passcode (L3) -->
     <string name="forgot_title">Mit der Displaysperre bestätigen</string>
-    <string name="forgot_body">Nachdem du dich mit der Displaysperre deines Geräts bestätigt hast, kannst du einen neuen Code festlegen. Dein Tagebuch bleibt unverändert.</string>
+    <string name="forgot_body">Sobald du deine Identität durch Entsperren deines Geräts bestätigt hast, kannst du einen neuen Code festlegen. Dein Tagebuch bleibt unverändert.</string>
     <string name="forgot_confirm">Bestätigen</string>
     <string name="forgot_prompt_title">Neuen Code festlegen</string>
     <string name="forgot_no_device_lock_title">Dein Gerät hat keine Displaysperre</string>
@@ -47,7 +47,7 @@
     <string name="relock_one_minute">Nach 1 Minute</string>
     <string name="relock_five_minutes">Nach 5 Minuten</string>
     <string name="relock_cold_start">Nur beim Neustart der App</string>
-    <string name="lock_settings_note">Wenn du den Code vergisst, kannst du dich mit der Displaysperre deines Geräts bestätigen und einen neuen festlegen.</string>
+    <string name="lock_settings_note">Wenn du deinen Tagebuchcode vergisst, kannst du deine Identität durch Entsperren des Geräts bestätigen und einen neuen Code festlegen.</string>
     <string name="lock_note_no_device_lock">Dein Gerät hat keine Displaysperre. Wenn du den Code vergisst, kannst du keinen neuen festlegen.</string>
     <string name="lock_confirm_title">Aktuellen Code eingeben</string>
     <string name="lock_settings_method">Sperrmethode</string>

@@ -1,0 +1,10 @@
+/* 홈 화면 위젯. 안드로이드 껍데기의 strings.xml과 같은 글 */
+"widget_today_name" = "今天";
+"widget_streak_name" = "连续记录";
+"widget_month_name" = "本月";
+"widget_memory_name" = "那年今日";
+"widget_today_about" = "马上写下今天的日记。";
+"widget_streak_about" = "查看连续写了几天。";
+"widget_month_about" = "用日历查看本月的心情。";
+"widget_memory_about" = "查看往年今天写的日记。";
+"widget_open_app" = "请先打开一次 App";

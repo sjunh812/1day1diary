@@ -315,7 +315,7 @@ class BundleTest {
         return RestoreController(
             lazy { RestoreCatalog(FakeDrive(fs), fs, work) }, lazy { planner() }, applier, lazy { fetcher },
             lazy { LegacyBackupImporter(phoneB, FakeDrive(fs), { _, _, _ -> null }, fs, work) },
-            lazy { RollbackManager(phoneB, applier.value, store, FreeSpace { 1_000_000_000 }, fs, work, { ManifestSettings() }, {}) },
+            lazy { RollbackManager(phoneB, applier.value, store, FreeSpace { 1_000_000_000 }, fs, work, { ManifestSettings() }, {}, {}) },
             lazy { error("쓰지 않는다") },
             lazy { phoneB },
             store, FakeNetworkState(), fs, work, {}, scope
@@ -353,7 +353,7 @@ class BundleTest {
             }
         }
 
-        assertTrue(fs.exists(dir / "b" / "backup" / "unpacking" / "bundle.zip"), "아직 꺼내지 못한 사진이 있는 파일을 지웠다")
+        assertEquals(1, fs.list(dir / "b" / "backup" / "unpacking").size, "아직 꺼내지 못한 사진이 있는 파일을 지웠다")
     }
 
     @Test

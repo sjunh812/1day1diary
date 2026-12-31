@@ -51,6 +51,28 @@ class LockRepositoryTest {
         assertFalse("2580" in dataStore.data.first().toString())
     }
 
+    /** 저장한 직후 앱이 꺼질 수 있어 위젯의 일기부터 가림. 비밀번호만 바꿀 때는 이미 가려져 있음 */
+    @Test
+    fun turning_the_lock_on_hides_the_widgets_before_it_is_saved() = runTest {
+        val seen = mutableListOf<Boolean>()
+        lateinit var locked: DefaultLockRepository
+        locked = DefaultLockRepository(
+            LockStore(dataStore),
+            keys,
+            locking = { save ->
+                seen += locked.settings.first().enabled
+                save()
+            }
+        )
+
+        locked.setPin(pin("2580"))
+        assertEquals(listOf(false), seen)
+        assertTrue(locked.settings.first().enabled)
+
+        locked.setPin(pin("1234"))
+        assertEquals(1, seen.size)
+    }
+
     @Test
     fun right_and_wrong() = runTest {
         repository.setPin(pin("2580"))

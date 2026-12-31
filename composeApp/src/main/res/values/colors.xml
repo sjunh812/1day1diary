@@ -2,4 +2,9 @@
 <resources>
     <!-- 디자인 시스템 canvas(라이트). Compose 밖의 창 바탕과 시작 화면만 쓴다. -->
     <color name="canvas">#FFFFFF</color>
+    <!-- 디자인 시스템 surface와 textPrimary. 위젯을 그리기 전 바탕과 안내에만 -->
+    <color name="widget_background">#FFFFFF</color>
+    <color name="widget_text">#1A1C20</color>
+    <!-- 글자색 4% -->
+    <color name="widget_press">#0A1A1C20</color>
 </resources>

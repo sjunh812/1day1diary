@@ -19,7 +19,7 @@
     <string name="badge_first_entry_name">Première entrée</string>
     <string name="badge_first_entry_condition">Le jour de votre première entrée</string>
     <string name="badge_comeback_name">Nouveau départ</string>
-    <string name="badge_comeback_condition">Réécrire après plus de 30 jours de pause</string>
+    <string name="badge_comeback_condition">Réécrire après au moins 30 jours de pause</string>
     <string name="badge_new_year_name">Nouvel An</string>
     <string name="badge_new_year_condition">Une entrée le 1er janvier · Durée limitée</string>
     <string name="badge_christmas_name">Noël</string>
@@ -43,7 +43,7 @@
     <string name="badge_weather_all_name">Toutes les météos</string>
     <string name="badge_weather_all_condition">Les 7 types de météo</string>
     <string name="badge_all_day_name">De l’aube à la nuit</string>
-    <string name="badge_all_day_condition">Aube, matin, après-midi, soir et nuit</string>
+    <string name="badge_all_day_condition">Après minuit, matin, après-midi, soir et nuit</string>
     <string name="badge_weekend_name">Week-ends</string>
     <string name="badge_weekend_condition">4 semaines à écrire le samedi et le dimanche</string>
     <string name="badge_spring_name">Printemps</string>

@@ -7,6 +7,7 @@ import org.sjhstudio.diary.core.datastore.WelcomeStore
 import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.FeatureIntro
 import org.sjhstudio.diary.core.model.MoodTheme
+import org.sjhstudio.diary.core.model.orElseOnFailure
 import org.sjhstudio.diary.core.model.quietly
 
 /**
@@ -17,20 +18,25 @@ class FeatureIntros(
     private val store: WelcomeStore,
     /** 이번 실행에 편지·온보딩을 지남. 그 바로 뒤에는 띄우지 않고 다음 실행에 띄움 */
     private val walkedThrough: () -> Boolean,
-    private val settings: Flow<AppSettings>
+    private val settings: Flow<AppSettings>,
+    /** 홈 화면에 위젯을 하나라도 놓음 */
+    private val widgetsPlaced: suspend () -> Boolean
 ) {
     /** 띄울 안내. 안 본 것 중 가장 새것 하나 */
     suspend fun due(): FeatureIntro? {
         if (walkedThrough()) return null
         val seen = store.current().introsSeen
         val now = settings.first()
-        val (known, unseen) = FeatureIntro.entries.filter { it.id !in seen }.partition { it.isKnown(now) }
+        val (known, unseen) = FeatureIntro.entries.filter { it.id !in seen }.partition { it.isInUse(now) }
         // 이미 쓰는 기능은 그 안내만 본 것으로 적음. 나중에 되돌려도 다시 알리지 않고, 옛 안내는 남김
         if (known.isNotEmpty()) quietly { store.introsSeen(known.map { it.id }.toSet()) }
         return unseen.lastOrNull()
     }
 
-    /** 그 기능을 쓰기 시작할 때까지 기다림. 띄우기 전에 설정에서 먼저 써 봤으면 안내를 거둠 */
+    private suspend fun FeatureIntro.isInUse(settings: AppSettings): Boolean =
+        if (this == FeatureIntro.WIDGETS) orElseOnFailure(false) { widgetsPlaced() } else isKnown(settings)
+
+    /** 그 기능을 쓰기 시작할 때까지 기다림. 띄우기 전에 설정에서 먼저 써 봤으면 안내를 거둠. 위젯은 놓아도 설정에 흔적이 없음 */
     suspend fun awaitKnown(intro: FeatureIntro) {
         settings.map { intro.isKnown(it) }.first { it }
     }
@@ -45,6 +51,6 @@ class FeatureIntros(
 internal fun FeatureIntro.isKnown(settings: AppSettings): Boolean = when (this) {
     FeatureIntro.MOOD_THEMES -> settings.moodLook.theme != MoodTheme.DEFAULT
 
-    // 내보내기·배지는 설정에 남는 흔적이 없어 늘 알림
-    FeatureIntro.EXPORT, FeatureIntro.BADGES -> false
+    // 설정에 흔적이 없음. 내보내기와 배지는 늘 알리고, 위젯은 홈 화면에 놓았는지로 가림
+    FeatureIntro.EXPORT, FeatureIntro.BADGES, FeatureIntro.WIDGETS -> false
 }

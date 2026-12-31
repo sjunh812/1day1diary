@@ -91,7 +91,7 @@ fun FontSettingsScreen(
                 diaryBodyTextStyle(selected, settings.bodyTextSize) { installedFamily },
                 Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x4)
             )
-            for (font in DiaryFont.forLanguage(language)) FontRow(font, state, selected == font, font in newFonts) { onSelect(font) }
+            for (font in fontList(language, newFonts)) FontRow(font, state, selected == font, font in newFonts) { onSelect(font) }
         }
     }
 }

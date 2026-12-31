@@ -5,21 +5,24 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.sjhstudio.diary.core.data.Today
-import org.sjhstudio.diary.core.data.diary.rejoiningOr
 import org.sjhstudio.diary.core.data.diary.toDayMoods
 import org.sjhstudio.diary.core.data.diary.toShownEntries
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.datastore.StreakStore
+import org.sjhstudio.diary.core.datastore.rejoiningOr
 import org.sjhstudio.diary.core.model.Anniversary
 import org.sjhstudio.diary.core.model.MoodTone
 import org.sjhstudio.diary.core.model.RecentDay
@@ -56,6 +59,7 @@ class DefaultStreakRepository(
     private val compute: CoroutineDispatcher = Dispatchers.Default
 ) : StreakRepository {
     private val entries get() = db.value.entryDao()
+    private val counting = Mutex()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override val streak: Flow<Streak?> =
@@ -83,20 +87,37 @@ class DefaultStreakRepository(
      * 띄웠으면 [markShown]. 읽지 못하면 띄우지 않음
      */
     override suspend fun anniversary(): Anniversary? = orElseOnFailure(null) {
-        withContext(compute) {
-            val day = today.read()
-            val days = entries.writtenDates(day.toString()).first().toDates()
-            if (!store.current().baselined) quietly { store.baseline(passedMilestones(days, day)) }
-            anniversaryToShow(Streak.of(days, day), store.current().shown)
+        counting.withLock {
+            withContext(compute) {
+                val day = today.read()
+                val days = writtenUntil(day)
+                settlePassed(days, day)
+                anniversaryToShow(Streak.of(days, day), store.current().shown)
+            }
         }
     }
 
-    override suspend fun restored() = quietly {
-        withContext(compute) {
-            val day = today.read()
-            val days = entries.writtenDates(day.toString()).first().toDates()
-            store.rebaseline(store.current().shown.withPassed(passedMilestones(days, day)))
+    // 일기가 들어오는 중에 홈이 세면 지난 기념일을 오늘 것으로 띄움. 같은 잠금 안에서 셈
+    override suspend fun restoring(write: suspend () -> Unit) = counting.withLock {
+        quietly { store.pastArrived() }
+        try {
+            write()
+        } finally {
+            withContext(NonCancellable + compute) {
+                quietly {
+                    val day = today.read()
+                    settlePassed(writtenUntil(day), day)
+                }
+            }
         }
+    }
+
+    private suspend fun writtenUntil(day: LocalDate): List<LocalDate> = entries.writtenDates(day.toString()).first().toDates()
+
+    /** 처음 세거나 지난 일기가 들어온 뒤면 이미 지난 기념일을 본 것으로 적음 */
+    private suspend fun settlePassed(days: List<LocalDate>, day: LocalDate) {
+        val prefs = store.current()
+        if (!prefs.baselined) quietly { store.baseline(prefs.shown.withPassed(passedMilestones(days, day))) }
     }
 
     /** 못 적어도 이번 실행에서는 다시 띄우지 않음 */

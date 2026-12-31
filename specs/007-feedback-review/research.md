@@ -17,7 +17,7 @@
 | 버튼으로 API를 부르지 말 것. 버튼이 필요하면 스토어로 보냄 | Play 지침, Apple `RequestReviewAction` | 설정 "리뷰 남기기"는 지금처럼 스토어 링크 |
 | 앱은 사용자가 리뷰했는지, 창이 떴는지조차 모름. 결과와 상관없이 흐름을 이음 | Play kotlin-java 예제 주석 | 결과로 광고를 바꾸는 안은 불가(Clarifications) |
 | 카드 위·둘레에 아무것도 덮지 않음, 맨 위 층 | Play 지침 | 리뷰 창을 띄운 저장에는 전면 광고를 띄우지 않음(FR-007) |
-| 쿼터 비공개, 짧은 기간 여러 번 부르면 안 뜰 수 있음 | Play 지침 | 한 번만 요청 |
+| 쿼터 비공개, 짧은 기간(예: 한 달 안) 여러 번 부르면 안 뜰 수 있음 | Play 지침 | 120일 간격(R4) |
 | 365일에 최대 3번, 표시 여부는 App Store가 정함. 개발 빌드는 늘 뜨고 TestFlight는 안 뜸 | <https://developer.apple.com/documentation/storekit/requestreviewaction> | iOS 확인은 개발 빌드로 |
 | 몰입한 뒤, 중요한 일을 마친 자연스러운 쉼에서. 첫 실행·온보딩·일하는 중 금지 | HIG <https://developer.apple.com/design/human-interface-guidelines/ratings-and-reviews> | 저장해 작성 화면이 닫힌 순간 |
 | 앱을 켜자마자 묻지 말 것. 예제는 같은 버전에서 한 번, 과정 4번 완료 뒤(4는 임의 숫자) | <https://developer.apple.com/documentation/storekit/requesting-app-store-reviews> | 5편·7일은 우리가 정한 기준 |
@@ -34,6 +34,18 @@
 | 페이지 맨 위 배너는 한 화면에 하나 | SEED Page Banner <https://seed-design.io/components/page-banner> | 홈 맨 위 카드는 한 장(FR-014) |
 | Callout 규격: 안쪽 14, 요소 사이 12, 모서리 10, 닫기 버튼 40 | SEED 위 주소, Spacing·Radius 토큰 | 새 값을 만들지 않고 백업 카드와 같은 `DiaryStatusBox` 규격(디자인 점검에서 대어 봄) |
 | 누르는 영역 최소 48dp / 44pt | M3 <https://m3.material.io/components/icon-buttons/accessibility>, HIG <https://developer.apple.com/design/human-interface-guidelines/buttons> | 버튼 높이 점검 |
+
+## R4 다시 요청하는 간격 (2026-12-30)
+
+| 앱·지침 | 처음 | 다시 | 출처 |
+| --- | --- | --- | --- |
+| Apple HIG | 충분히 써 본 뒤 | 적어도 1~2주 뒤, 더 써 본 뒤에 다시. 365일에 최대 3번 | <https://developer.apple.com/design/human-interface-guidelines/ratings-and-reviews> |
+| Apple 샘플 | 과정 4번 | 앱 버전이 바뀌면 다시 | <https://developer.apple.com/documentation/storekit/requesting-app-store-reviews> |
+| Firefox iOS | 실행 15번 | 실행 40번, 120번. 요청 사이 60일 이상 | <https://github.com/mozilla-mobile/firefox-ios/blob/main/firefox-ios/Client/RatingPromptManager.swift> |
+| DuckDuckGo Android | 며칠 쓴 뒤 | 처음 창을 닫고 며칠 더 쓰면 한 번 더 | <https://github.com/duckduckgo/Android/tree/develop/app/src/main/java/com/duckduckgo/app/global/rating> |
+| AntennaPod | 20일이 지나고 15시간 들은 뒤 | 평가하기를 누르기 전까지 다시 | <https://github.com/AntennaPod/AntennaPod/blob/develop/app/src/main/java/de/danoeh/antennapod/ui/screen/rating/RatingDialogManager.java> |
+
+간격을 두고 여러 번 묻되, 그사이 앱을 더 썼을 때만 묻는다. 120일은 App Store 한도(365일 3번)에 맞춘 값이고, 10편은 처음 기준(5편)의 두 배로 우리가 정했다. 버전마다 묻는 방식은 업데이트가 잦은 우리 앱에서 너무 자주 묻게 되어 고르지 않았다.
 
 ## 확인하지 못한 것
 

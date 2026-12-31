@@ -84,11 +84,23 @@ data class ManifestCounts(
     val entriesInTrash: Int = 0,
     val mediaRows: Int = 0,
     val mediaMissing: Int = 0,
-    val mediaPending: Int = 0
+    val mediaPending: Int = 0,
+    /** 파일은 잃었지만 확인값이 남은 사진 수. 목록에도 넣음. 2.8.1까지는 세지도 넣지도 않아 null */
+    val mediaLost: Int? = null
 )
 
 @Serializable
-data class ManifestMedia(val sha256: String, val ext: String, val byteSize: Long, val inBackup: Boolean)
+data class ManifestMedia(
+    val sha256: String,
+    val ext: String,
+    val byteSize: Long,
+    val inBackup: Boolean,
+    /** 백업한 기기도 파일을 잃어, 정리하지 않게 적기만 함 */
+    val lost: Boolean = false
+) {
+    /** 백업에는 없고 백업한 기기에 남아 있는 사진 */
+    val onOriginal: Boolean get() = !inBackup && !lost
+}
 
 @Serializable
 data class ManifestSettings(
@@ -195,7 +207,7 @@ internal fun manifestOf(
     deviceName: String,
     snapshot: Snapshot,
     local: List<LocalPhotoRow>,
-    pending: List<LocalPhotoRow>,
+    elsewhere: List<LocalPhotoRow>,
     inBackup: Set<String>,
     settings: ManifestSettings
 ) = Manifest(
@@ -206,10 +218,29 @@ internal fun manifestOf(
     device = ManifestDevice(deviceId, deviceName),
     snapshot =
         ManifestSnapshot(uploaded.fileName, uploaded.hashes.byteSize, uploaded.hashes.sha256, Manifest.MAX_DB_VERSION, uploaded.encoding),
-    counts = ManifestCounts(snapshot.entries, snapshot.entriesInTrash, snapshot.mediaRows, snapshot.mediaMissing, snapshot.mediaPending),
-    media =
-        (local + pending).distinctBy { it.sha256 }.map {
-            ManifestMedia(it.sha256, it.fileName?.substringAfterLast('.', "jpg") ?: "jpg", it.byteSize ?: 0, it.sha256 in inBackup)
-        },
+    counts =
+        ManifestCounts(
+            snapshot.entries,
+            snapshot.entriesInTrash,
+            snapshot.mediaRows,
+            snapshot.mediaMissing,
+            snapshot.mediaPending,
+            snapshot.lostFiles.size
+        ),
+    media = listedMedia(held = local + snapshot.pendingFiles, all = local + elsewhere, inBackup),
     settings = settings
 )
+
+/** [held]는 이 기기에 있거나 곧 받을 사진. 한 일기에서 잃었어도 다른 일기에 있으면 잃은 것이 아님 */
+private fun listedMedia(held: List<LocalPhotoRow>, all: List<LocalPhotoRow>, inBackup: Set<String>): List<ManifestMedia> {
+    val heldHashes = held.mapTo(HashSet()) { it.sha256 }
+    return all.distinctBy { it.sha256 }.map {
+        ManifestMedia(
+            it.sha256,
+            it.fileName?.substringAfterLast('.', "jpg") ?: "jpg",
+            it.byteSize ?: 0,
+            inBackup = it.sha256 in inBackup,
+            lost = it.sha256 !in heldHashes
+        )
+    }
+}

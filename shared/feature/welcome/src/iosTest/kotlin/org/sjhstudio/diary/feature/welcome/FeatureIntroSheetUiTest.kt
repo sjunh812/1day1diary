@@ -21,6 +21,7 @@ import org.sjhstudio.diary.feature.welcome.resources.intro_export_file_pdf
 import org.sjhstudio.diary.feature.welcome.resources.intro_export_open
 import org.sjhstudio.diary.feature.welcome.resources.intro_mood_open
 import org.sjhstudio.diary.feature.welcome.resources.intro_mood_point_themes
+import org.sjhstudio.diary.feature.welcome.resources.intro_widgets_open
 
 // 새 기능 안내 시트: 두 버튼이 제 일을 하고, 큰 글자에서도 버튼까지 닿음
 @OptIn(ExperimentalTestApi::class)
@@ -62,6 +63,22 @@ class FeatureIntroSheetUiTest {
         assertEquals(1, opened)
         // 그림 속 확장자는 꾸밈이라 읽어 주지 않음
         onAllNodes(hasText(pdf)).assertCountEquals(0)
+    }
+
+    /** 점 줄 없이 그림과 제목, 버튼만 있는 안내 */
+    @Test
+    fun the_widget_intro_opens_the_widgets() = runComposeUiTest {
+        var open = ""
+        var opened = 0
+        setContent {
+            open = stringResource(Res.string.intro_widgets_open)
+            DiaryTheme(darkTheme = false) { FeatureIntroSheet(FeatureIntro.WIDGETS, { opened++ }, {}) }
+        }
+
+        onNode(hasText(open)).performScrollTo().performClick()
+        waitForIdle()
+
+        assertEquals(1, opened)
     }
 
     @Test

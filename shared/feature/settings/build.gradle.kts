@@ -8,6 +8,8 @@ kotlin {
         commonMain.dependencies {
             // 기록 이전 결과(M5)가 이전 상태와 결과를 읽음
             implementation(projects.shared.core.migration)
+            // 위젯 화면의 위젯 그림과 홈 화면에 추가
+            implementation(projects.shared.core.widget)
             implementation(libs.kotlinx.datetime)
             // 설정을 바꾼 사용 통계(Telemetry)
             implementation(projects.shared.core.platform)

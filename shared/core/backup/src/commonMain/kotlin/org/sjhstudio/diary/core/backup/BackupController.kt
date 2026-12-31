@@ -41,6 +41,7 @@ import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BackupNudge
 import org.sjhstudio.diary.core.model.BackupSkip
 import org.sjhstudio.diary.core.model.BackupStatus
+import org.sjhstudio.diary.core.model.ConnectFrom
 import org.sjhstudio.diary.core.model.PLATFORM_LEGACY
 import org.sjhstudio.diary.core.model.RestoreFailure
 import org.sjhstudio.diary.core.model.RestorePreparation
@@ -114,11 +115,11 @@ abstract class AutomaticBackupController internal constructor(
      * 자동 백업 한 번
      * 바뀐 것이 없어 올리지 않은 날도 백업은 잘 되는 중이라 7일 알림을 뒤로 미룸
      */
-    suspend fun runAutomatic(): BackupOutcome {
+    suspend fun runAutomatic(trigger: BackupTrigger = BackupTrigger.AUTO): BackupOutcome {
         // 끄거나 끊은 뒤에 남아 있던 시스템 작업이 깨워도 올리지 않음
         if (!store.current().autoAllowed()) return BackupOutcome.Unchanged
         // 잠금을 쥔 뒤 한 번 더 봄. 그 사이 계정이 바뀌어도 새 드라이브를 찾기 전에 올리지 않게
-        return runner.value.runIfChanged { store.current().autoAllowed() }.also { askForWifi() }
+        return runner.value.runIfChanged(trigger) { store.current().autoAllowed() }.also { askForWifi() }
     }
 
     /**
@@ -186,7 +187,8 @@ class BackupController(
     /** 지금 백업이나 자동 백업이 올리는 중인지 */
     private val running: () -> Boolean = { runner.value.progress.value != null },
     /** 백업·복원과 함께 쓰는 잠금. 계정이 바뀌는 사이 한 번의 백업이 두 계정에 걸치지 않게 함 */
-    private val gate: BackupGate = BackupGate()
+    private val gate: BackupGate = BackupGate(),
+    private val events: BackupEvents = object : BackupEvents {}
 ) : AutomaticBackupController(store, runner, scheduler, notifier, clock, BackupFailureLog(store, clock, alerts)) {
     private val account = AccountConnection()
     private val discovery = BackupDiscovery()
@@ -272,7 +274,7 @@ class BackupController(
         }
     }
 
-    override suspend fun connect(hint: String?): ConnectResult = account.connect(hint)
+    override suspend fun connect(hint: String?, from: ConnectFrom): ConnectResult = account.connect(hint, from)
 
     override suspend fun changeAccount(): AccountChange = account.changeAccount()
 
@@ -329,18 +331,18 @@ class BackupController(
             if (_foundBackup.value == null && !finding.value) discovery.searchDrive()
             return
         }
-        if (isDue()) scope.launch { runAutomatic() }
+        if (isDue()) scope.launch { runAutomatic(BackupTrigger.APP_OPEN) }
     }
 
     // 화면이 닫혀도 기록 지우기와 권한 지우기가 반쯤 끊기지 않게 앱 범위에서 끝까지 돎
     override suspend fun disconnect() = scope.async { account.disconnectNow() }.await()
 
     private inner class AccountConnection {
-        suspend fun connect(hint: String?): ConnectResult {
+        suspend fun connect(hint: String?, from: ConnectFrom): ConnectResult {
             // 다시 이을 때도 다른 계정을 고를 수 있어 잠금을 기다림
             // 연결이 끊긴 동안의 백업은 곧 권한 오류로 끝나 오래 기다리지 않음
             gate.enter()
-            val result = authorizeHolding(hint)
+            val result = authorizeHolding(hint, from)
             // 찾기는 앱 범위에서 끝까지 감. 화면은 찾기가 끝날 때까지 연결 중을 보이고, 나가면 기다림만 취소
             // 화면에서 돌리면 찾다 취소돼 '찾은 백업 기다림'만 남고 백업과 계정 바꾸기가 멈춤
             if (result is ConnectResult.Connected) scope.async { discovery.settle() }.await()
@@ -348,9 +350,16 @@ class BackupController(
         }
 
         suspend fun changeAccount(): AccountChange {
-            if (!gate.tryEnter()) return AccountChange.BUSY
-            val before = leavingUnlessReady { store.current().takeUnless { busyWithAccount() } }
-            val picked = before?.let { (authorizeHolding(null) as? ConnectResult.Connected)?.account?.key }
+            val before = try {
+                if (gate.tryEnter()) leavingUnlessReady { store.readOrThrow().takeUnless { busyWithAccount() } } else null
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                // 앞 계정을 모르면 바뀌었는지 견줄 수 없음
+                _connectFailure.value = BackupFailure.LOCAL_IO
+                return AccountChange.KEPT
+            }
+            val picked = before?.let { (authorizeHolding(null, ConnectFrom.SETTINGS) as? ConnectResult.Connected)?.account?.key }
             return when {
                 before == null -> AccountChange.BUSY
 
@@ -396,7 +405,7 @@ class BackupController(
          * 잠금을 쥔 채 불러 권한 받기와 계정 적기를 하고 잠금을 놓음
          * 둘 사이에 백업이 끼면 앞 계정 폴더에 새 계정 토큰으로 올라감
          */
-        private suspend fun authorizeHolding(hint: String?): ConnectResult = try {
+        private suspend fun authorizeHolding(hint: String?, from: ConnectFrom): ConnectResult = try {
             val result =
                 try {
                     authorizer.connect(hint)
@@ -407,7 +416,8 @@ class BackupController(
                 }
             // 취소는 사용자가 고른 일이라 말없이 넘어감
             _connectFailure.value = (result as? ConnectResult.Failed)?.kind
-            if (result is ConnectResult.Connected) record(result) else result.also { stillConnected() }
+            val ended = if (result is ConnectResult.Connected) record(result) else result.also { stillConnected() }
+            ended.also { events.connected(from, it) }
         } finally {
             gate.leave()
         }
@@ -534,7 +544,7 @@ class BackupController(
                                     backUpNow()
                                 } else if (isDue()) {
                                     // 찾기 밖에서 돌림. 안에서 돌면 백업 내내 찾는 중으로 보이고 계정 바꾸기가 막힘
-                                    scope.launch { runAutomatic() }
+                                    scope.launch { runAutomatic(BackupTrigger.APP_OPEN) }
                                 }
                             }
                         } catch (error: CancellationException) {

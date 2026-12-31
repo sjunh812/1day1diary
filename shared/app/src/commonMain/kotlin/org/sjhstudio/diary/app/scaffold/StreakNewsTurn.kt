@@ -103,6 +103,9 @@ internal class StreakNewsTurn(
     // 저장 뒤와 홈 열기가 함께 읽어도 카드는 한 번
     private val cardLock = Mutex()
 
+    // 닫기 전에 다른 화면으로 떠나 홈에서 다시 띄울 카드. 이미 본 것으로 적었음
+    private var cardAside: AnniversaryCardState? = null
+
     // 카드 차례는 하나. 저장 뒤 광고·리뷰·소식이 끝날 때까지 홈 카드는 기다림
     private val turnLock = Mutex()
 
@@ -176,6 +179,15 @@ internal class StreakNewsTurn(
         _badgeCard.value = null
     }
 
+    /** 시트를 닫고, 아직 닫지 않은 카드는 홈이 앞에 올 때 다시 띄우게 되돌려 둠 */
+    fun setAside() {
+        _sheet.value = false
+        _card.value?.let { cardAside = it }
+        _card.value = null
+        _badgeCard.value?.let { pendingBadges = it + pendingBadges }
+        _badgeCard.value = null
+    }
+
     // 이번 저장으로 늘었으면 띄울 토스트. 2일째부터는 날수, 끊긴 뒤 다시 1일째면 새 출발
     private suspend fun grownNews(): SaveNews? {
         // 읽지 못하면 연속 소식 없이 저장 토스트
@@ -212,6 +224,11 @@ internal class StreakNewsTurn(
     // 띄울 기념일이 있으면 카드를 띄움
     private suspend fun raiseAnniversary(): Boolean = cardLock.withLock {
         if (_card.value != null) return@withLock false
+        cardAside?.let {
+            cardAside = null
+            _card.value = it
+            return@withLock true
+        }
         val anniversary = streaks.anniversary() ?: return@withLock false
         // 그림을 읽고 띄운 뒤에 본 것으로 적음. 읽는 사이 거두면 다음에 다시 뜸
         _card.value = AnniversaryCardState(anniversary, streaks.art(anniversary), streaks.lastDayHard())

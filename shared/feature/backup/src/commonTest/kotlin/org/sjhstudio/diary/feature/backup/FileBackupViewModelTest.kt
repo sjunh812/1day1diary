@@ -39,6 +39,7 @@ import org.sjhstudio.diary.core.model.BundleEstimate
 import org.sjhstudio.diary.core.platform.SaveTarget
 import org.sjhstudio.diary.core.testing.FakeBadgeRepository
 import org.sjhstudio.diary.core.testing.FakeRestoreRepository
+import org.sjhstudio.diary.core.testing.TestTelemetry
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FileBackupViewModelTest {
@@ -57,7 +58,7 @@ class FileBackupViewModelTest {
     }
 
     private fun viewModel(repository: RestoreRepository = restore): FileBackupViewModel {
-        val writer = FileBackupWriter(repository, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        val writer = FileBackupWriter(repository, FakeBadgeRepository(), TestTelemetry, CoroutineScope(work + Dispatchers.Default))
         return viewModel(repository, writer, store)
     }
 
@@ -203,7 +204,7 @@ class FileBackupViewModelTest {
     fun leaving_by_another_way_keeps_writing() = runTest {
         restore.bundle.holdWrite = true
         restore.bundle.bundleBytes = 5
-        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), TestTelemetry, CoroutineScope(work + Dispatchers.Default))
         val first = ViewModelStore()
         viewModel(restore, writer, first).write({ "a.zip" }, place())
         waitUntil { restore.bundle.writing }
@@ -229,7 +230,7 @@ class FileBackupViewModelTest {
             override suspend fun bundleEstimate() = expected
         }
         restore.bundle.holdWrite = true
-        val writer = FileBackupWriter(repository, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        val writer = FileBackupWriter(repository, FakeBadgeRepository(), TestTelemetry, CoroutineScope(work + Dispatchers.Default))
         val first = ViewModelStore()
         val before = viewModel(repository, writer, first)
         waitUntil { before.estimate.value != null }
@@ -244,7 +245,7 @@ class FileBackupViewModelTest {
     /** 화면이 사라지는 사이 끝난 결과는 토스트의 보기로 다시 열 수 있어야 함 */
     @Test
     fun a_result_that_was_not_seen_stays_after_leaving() = runTest {
-        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), TestTelemetry, CoroutineScope(work + Dispatchers.Default))
         viewModel(restore, writer, store).write({ "a.zip" }, place())
         waitUntil { writer.state.value is FileBackupUi.Saved }
 
@@ -272,7 +273,7 @@ class FileBackupViewModelTest {
     fun stopping_right_after_the_last_byte_keeps_the_file_and_tells() = runTest {
         restore.bundle.bundleBytes = 5
         val screen = ScreenThread()
-        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + screen))
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), TestTelemetry, CoroutineScope(work + screen))
         val viewModel = viewModel(restore, writer, store)
         writeToLastByte(screen) { viewModel.write({ "a.zip" }, place()) }
         assertTrue(viewModel.state.value is FileBackupUi.Writing)
@@ -346,7 +347,7 @@ class FileBackupViewModelTest {
     @Test
     fun a_file_finished_just_before_stopping_is_still_told() = runTest {
         restore.bundle.bundleBytes = 5
-        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), TestTelemetry, CoroutineScope(work + Dispatchers.Default))
         val viewModel = viewModel(restore, writer, store)
         viewModel.write({ "a.zip" }, place())
         waitUntil { viewModel.state.value == FileBackupUi.Saved("a.zip", 5) }
@@ -468,7 +469,7 @@ class FileBackupViewModelTest {
     /** 멈출지 묻는 사이 다 만들었어도 멈추면 지움. 저장하지 않은 파일을 알리지도 않음 */
     @Test
     fun stopping_just_after_the_file_is_made_removes_it() = runTest {
-        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), TestTelemetry, CoroutineScope(work + Dispatchers.Default))
         val viewModel = viewModel(restore, writer, store)
         viewModel.makeFile()
 
@@ -483,7 +484,7 @@ class FileBackupViewModelTest {
     @Test
     fun stopping_right_after_the_last_byte_removes_a_file_made_first() = runTest {
         val screen = ScreenThread()
-        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + screen))
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), TestTelemetry, CoroutineScope(work + screen))
         val viewModel = viewModel(restore, writer, store)
         writeToLastByte(screen) { viewModel.make("a.zip") }
         assertTrue(viewModel.state.value is FileBackupUi.Writing)
@@ -519,7 +520,7 @@ class FileBackupViewModelTest {
 
     @Test
     fun a_file_made_first_is_told_after_leaving() = runTest {
-        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), TestTelemetry, CoroutineScope(work + Dispatchers.Default))
         restore.bundle.holdWrite = true
         val first = ViewModelStore()
         viewModel(restore, writer, first).make("a.zip")
@@ -539,7 +540,7 @@ class FileBackupViewModelTest {
         val repository = object : RestoreRepository by restore {
             override suspend fun bundleEstimate() = expected
         }
-        val writer = FileBackupWriter(repository, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        val writer = FileBackupWriter(repository, FakeBadgeRepository(), TestTelemetry, CoroutineScope(work + Dispatchers.Default))
         val first = ViewModelStore()
         val before = viewModel(repository, writer, first)
         waitUntil { before.estimate.value != null }
@@ -553,7 +554,7 @@ class FileBackupViewModelTest {
     /** 고르지 않고 화면을 떠나면 앱 안에 큰 파일을 남기지 않음 */
     @Test
     fun leaving_without_choosing_a_place_removes_the_file() = runTest {
-        val writer = FileBackupWriter(restore, FakeBadgeRepository(), CoroutineScope(work + Dispatchers.Default))
+        val writer = FileBackupWriter(restore, FakeBadgeRepository(), TestTelemetry, CoroutineScope(work + Dispatchers.Default))
         viewModel(restore, writer, store).makeFile()
         waitUntil { writer.news.arrival.value != null }
         writer.news.see()

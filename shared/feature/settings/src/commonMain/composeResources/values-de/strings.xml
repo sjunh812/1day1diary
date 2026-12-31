@@ -95,6 +95,8 @@
     <string name="font_name_rix_watermelon">Watermelon Yang</string>
     <string name="font_name_sejong_geulggot">Sejong Geulggot</string>
     <string name="font_name_hakgyoansim_geurimilgi">Hakgyoansim Geurimilgi</string>
+    <string name="font_name_busan_dandi_gothic">Busan Dandi Gothic</string>
+    <string name="font_name_heejoy">HEEJOY</string>
     <string name="font_name_zen_maru_gothic">Zen Maru Gothic</string>
     <string name="font_name_klee_one">Klee One</string>
     <string name="font_name_shippori_mincho">Shippori Mincho</string>
@@ -237,14 +239,14 @@
     <string name="clay_hair_dandy">Klassisch</string>
     <string name="clay_hair_part">Seitenscheitel</string>
     <string name="clay_hair_bun">Dutt</string>
-    <string name="clay_hair_ponytail">Zopf</string>
+    <string name="clay_hair_ponytail">Pferdeschwanz</string>
     <string name="clay_hair_curly">Locken</string>
-    <string name="clay_hair_buzz">Kurzschnitt</string>
+    <string name="clay_hair_buzz">Buzzcut</string>
     <string name="clay_skin_1">Sehr hell</string>
     <string name="clay_skin_2">Hell</string>
-    <string name="clay_skin_3">Hell mittel</string>
+    <string name="clay_skin_3">Mittelhell</string>
     <string name="clay_skin_4">Mittel</string>
-    <string name="clay_skin_5">Dunkel mittel</string>
+    <string name="clay_skin_5">Mitteldunkel</string>
     <string name="clay_skin_6">Dunkel</string>
     <string name="mood_theme_apply">Anwenden</string>
     <string name="mood_theme_current">Aktiv</string>
@@ -280,4 +282,25 @@
     </plurals>
     <string name="streak_notify_keep">Zu schade, um jetzt aufzuhören.</string>
     <string name="streak_notify_gentle">Du hast bis gestern jeden Tag geschrieben. Erzähl auch von heute.</string>
+    <string name="settings_widget">Widgets</string>
+    <string name="widget_today">Heute</string>
+    <string name="widget_today_body">Starte direkt mit dem heutigen Eintrag.</string>
+    <string name="widget_streak">Serie</string>
+    <string name="widget_streak_body">Sieh, wie viele Tage in Folge du geschrieben hast.</string>
+    <string name="widget_month">Dieser Monat</string>
+    <string name="widget_month_body">Sieh die Stimmungen des Monats im Kalender.</string>
+    <string name="widget_memory">An diesem Tag</string>
+    <string name="widget_memory_body">Sieh, was du an diesem Tag in früheren Jahren geschrieben hast.</string>
+    <string name="widget_size">Größe</string>
+    <string name="widget_add">Zum Startbildschirm hinzufügen</string>
+    <string name="widget_guide">So fügst du es hinzu</string>
+    <string name="widget_guide_title">So fügst du ein Widget hinzu</string>
+    <string name="widget_guide_ios_1">Halte einen leeren Bereich des Home-Bildschirms gedrückt</string>
+    <string name="widget_guide_ios_2">Tippe oben links auf „Bearbeiten“ und wähle „Widget hinzufügen“</string>
+    <string name="widget_guide_ios_17_2">Tippe oben auf dem Bildschirm auf die Taste „+“</string>
+    <string name="widget_guide_ios_3">Suche nach 1 Day 1 Diary und füge die gewünschte Größe hinzu</string>
+    <string name="widget_guide_android_1">Halte eine freie Stelle auf dem Startbildschirm gedrückt</string>
+    <string name="widget_guide_android_2">Tippe auf „Widgets“ und such 1 Day 1 Diary</string>
+    <string name="widget_guide_android_3">Halte ein Widget gedrückt und zieh es an seinen Platz</string>
+    <string name="widget_guide_confirm">OK</string>
 </resources>

@@ -60,9 +60,16 @@ object PdfMetrics {
     const val FACE = 18f
     const val FACE_GAP = 6f
 
+    /** 얼굴이 날짜 글자보다 아래로 내려와 [AFTER_HEADING]보다 넓게 띄움 */
+    const val AFTER_FACE_HEADING = 6f
+
     /** 꾸민 PDF 서식 굵게. iOS는 글자 테두리로 굵게 그림(글자 크기의 %) */
     const val FAUX_BOLD = -3.0
 
     /** 사진 줄이기: 쪽 너비 반쯤에 2배 밀도 */
     const val PHOTO_MAX_SIDE = 1000
+
+    fun headingIndent(hasFace: Boolean): Float = if (hasFace) FACE + FACE_GAP else 0f
+
+    fun afterHeading(hasFace: Boolean): Float = if (hasFace) AFTER_FACE_HEADING else AFTER_HEADING
 }

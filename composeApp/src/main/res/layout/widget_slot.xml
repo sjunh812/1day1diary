@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 배치 하나. 다른 배치로 바뀌면 이 칸째 새로 만듦 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_slot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent" />

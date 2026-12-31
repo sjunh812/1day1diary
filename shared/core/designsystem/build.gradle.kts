@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeTest
+
 // docs/design.md의 토큰과 컴포넌트
 // 화면 코드는 이 모듈의 DiaryTheme만 씀(헌법 V)
 plugins {
@@ -26,6 +28,13 @@ kotlin {
             implementation(libs.compose.ui.tooling)
         }
     }
+}
+
+// iOS 탭 바가 받는 글꼴도 읽는지 봄(TabLabelFontTest)
+tasks.withType<KotlinNativeTest>().configureEach {
+    val fonts = rootDir.resolve("fonts")
+    inputs.files(fileTree(fonts) { include("*/src/main/assets/**") }).withPathSensitivity(PathSensitivity.RELATIVE)
+    environment("SIMCTL_CHILD_DIARY_FONTS", fonts.path)
 }
 
 compose.resources {

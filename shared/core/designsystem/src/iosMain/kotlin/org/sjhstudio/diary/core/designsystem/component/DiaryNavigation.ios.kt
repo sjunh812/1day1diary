@@ -112,8 +112,10 @@ actual fun DiaryNavigationBar(
     val pick by rememberUpdatedState(onSelect)
     val icons = items.map { tabImage(it.icon) to tabImage(it.selectedIcon) }
     // 탭을 새로 넣거나 내용을 다시 채우면 고르는 움직임이 끊겨, 내용이 바뀔 때만 새로 만듦
-    val tabs = remember(items, icons, colors.accentOnGlass) {
-        items.mapIndexed { index, item -> tabBarItem(item, index, icons[index], colors.accentOnGlass) }
+    val typeface = DiaryTheme.typography.typeface
+    val font = remember(typeface.file) { tabLabelFont(typeface) }
+    val tabs = remember(items, icons, colors.accentOnGlass, font) {
+        items.mapIndexed { index, item -> tabBarItem(item, index, icons[index], colors.accentOnGlass, font) }
     }
     // UITabBar는 delegate를 약하게 잡아 여기서 붙들고 있음
     val taps = remember { TabTaps { index -> pick(index) } }
@@ -159,7 +161,7 @@ private const val HALF_LUMINANCE = 0.5f
 /** 보이는 만큼으로 크기가 줄어드는 틀. 바로 위 뷰는 원래 크기 그대로라 한 겹 더 바깥 */
 private val UITabBar.clippingFrame: UIView? get() = superview?.superview
 
-private fun tabBarItem(item: DiaryNavItem, index: Int, icons: Pair<UIImage, UIImage>, accent: Color) = UITabBarItem().apply {
+private fun tabBarItem(item: DiaryNavItem, index: Int, icons: Pair<UIImage, UIImage>, accent: Color, font: UIFont) = UITabBarItem().apply {
     title = item.label
     image = icons.first
     selectedImage = icons.second
@@ -171,7 +173,10 @@ private fun tabBarItem(item: DiaryNavItem, index: Int, icons: Pair<UIImage, UIIm
         NSForegroundColorAttributeName to accent.toUiColor(),
         NSFontAttributeName to UIFont.systemFontOfSize(DOT_POINTS)
     )
-    listOf(UIControlStateNormal, UIControlStateSelected).forEach { setBadgeTextAttributes(dot, forState = it) }
+    listOf(UIControlStateNormal, UIControlStateSelected).forEach {
+        setTitleTextAttributes(mapOf(NSFontAttributeName to font), forState = it)
+        setBadgeTextAttributes(dot, forState = it)
+    }
 }
 
 private val DiaryNavItem.spokenLabel get() = dot?.let { "$label, $it" } ?: label

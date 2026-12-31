@@ -57,4 +57,7 @@
     <string name="intro_badges_point_tiers">The harder the badge, the fancier its rim</string>
     <string name="intro_badges_point_hidden">Some hidden badges show up only once you earn them</string>
     <string name="intro_badges_open">See badges</string>
+    <string name="intro_widgets_title">Four home screen widgets are here</string>
+    <string name="intro_widgets_body">See today's mood, your streak, this month's moods and past entries on your home screen.</string>
+    <string name="intro_widgets_open">See widgets</string>
 </resources>

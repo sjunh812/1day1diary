@@ -96,7 +96,7 @@
     <string name="insight_section_moods">よく選んだ気分</string>
     <string name="insight_adv_no_moods">気分を選んだ日記が少なめです</string>
     <plurals name="insight_adv_no_moods_body">
-        <item quantity="other">気分を選んだ日記があと%1$s件あると調べます。</item>
+        <item quantity="other">気分を選んだ日記があと%1$s件あると表示します。</item>
     </plurals>
     <string name="insight_adv_recent_better">最近、いい日が増えてきました ☀️</string>
     <string name="insight_adv_recent_harder">最近、つらい日が多かったようです ☁️</string>

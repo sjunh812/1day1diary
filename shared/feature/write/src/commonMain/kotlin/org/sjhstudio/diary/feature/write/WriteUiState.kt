@@ -3,7 +3,7 @@ package org.sjhstudio.diary.feature.write
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import org.sjhstudio.diary.core.data.autofill.AutoFillFailure
-import org.sjhstudio.diary.core.data.diary.canSave
+import org.sjhstudio.diary.core.model.DraftKey
 import org.sjhstudio.diary.core.model.DraftPhoto
 import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
@@ -11,14 +11,24 @@ import org.sjhstudio.diary.core.platform.PlaceLookup
 
 /** 쓰기를 어디로 여는가 */
 sealed interface WriteTarget {
-    /** [date]가 없으면 오늘, 달력 빈 날에서 오면 그 날 */
-    data class New(val date: LocalDate? = null) : WriteTarget
+    /**
+     * [date]가 없으면 오늘, 달력 빈 날에서 오면 그 날. [mood]는 [moodDay]에 위젯에서 고른 기분
+     * [moodPresses]는 쓰기를 열어 둔 채 위젯에서 기분을 다시 누른 횟수. 같은 기분을 또 눌러도 앎
+     */
+    data class New(val date: LocalDate? = null, val mood: Mood? = null, val moodDay: LocalDate? = null, val moodPresses: Int = 0) :
+        WriteTarget {
+        override fun toString(): String = "New($date)"
+    }
 
     data class Edit(val entryId: String) : WriteTarget
 }
 
-/** "쓰던 일기가 있어요" 시트에 보일 것. [date]·[time]은 마지막으로 고친 때이고 일기 날짜가 아님 */
-data class ResumeOffer(val date: LocalDate, val time: LocalTime, val preview: String) {
+/**
+ * "쓰던 일기가 있어요" 시트에 보일 것
+ * [date]·[time]은 마지막으로 고친 때이고 일기 날짜가 아님
+ * [failed]는 시트에서 고른 일이 실패해 다시 보일 때의 안내. 토스트는 시트에 가림
+ */
+data class ResumeOffer(val key: DraftKey, val date: LocalDate, val time: LocalTime, val preview: String, val failed: WriteFailure? = null) {
     override fun toString(): String = "ResumeOffer"
 }
 
@@ -32,10 +42,13 @@ sealed interface PhotoNotice {
 
     /** 까닭을 모르는 실패 */
     data object Failed : PhotoNotice
+
+    /** 까닭을 모르지만 나머지는 추가함 */
+    data object SomeFailed : PhotoNotice
 }
 
-/** 저장이 아닌 쓰기가 실패해 한 번 알릴 일 */
-enum class WriteFailure { PHOTO_REMOVE, PHOTO_UNDO, PHOTO_MOVE, DISCARD, CLOSE }
+/** 저장이 아닌 일이 실패해 한 번 알릴 것 */
+enum class WriteFailure { PHOTO_REMOVE, PHOTO_UNDO, PHOTO_MOVE, CONTINUE, DISCARD, CLOSE }
 
 /** 사진을 어디서 고르는지 */
 enum class PhotoSource { LIBRARY, CAMERA }

@@ -10,7 +10,7 @@
     <string name="price_krw">₩%1$s</string>
     <string name="plus_price">每年%1$s</string>
     <string name="plus_start">開始使用 Plus</string>
-    <string name="plus_start_price">以每年%1$s開始</string>
+    <string name="plus_start_price">以每年%1$s訂閱</string>
     <string name="plus_notice">每年自動續訂，可隨時在商店取消。</string>
     <string name="plus_retry">再試一次</string>
     <string name="plus_no_store">無法載入價格，請稍後再試一次。</string>
@@ -20,7 +20,7 @@
     <string name="plus_restore_failed">無法確認購買項目，請稍後再試一次。</string>
     <string name="plus_restored">已還原購買項目</string>
     <string name="plus_restore_none">沒有可還原的購買項目</string>
-    <string name="plus_ad_free_owned">你已經移除廣告了。</string>
+    <string name="plus_ad_free_owned">你已購買「移除廣告」功能。</string>
     <string name="plus_manage_top">Plus</string>
     <string name="plus_manage_title">你正在使用 Plus</string>
     <string name="plus_manage_store">管理訂閱</string>
@@ -60,7 +60,7 @@
     <string name="plus_plan_monthly">1個月</string>
     <string name="plus_plan_per_month">每月約 %1$s</string>
     <string name="plus_save">省%1$d%</string>
-    <string name="plus_start_price_monthly">以每月%1$s開始</string>
+    <string name="plus_start_price_monthly">以每月%1$s訂閱</string>
     <string name="plus_notice_monthly">每月自動續訂，可隨時在商店取消。</string>
     <string name="plus_price_monthly">每月%1$s</string>
     <string name="plus_upgrade">改成1年訂閱可省%1$d%。</string>

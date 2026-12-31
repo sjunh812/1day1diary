@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.ui
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -11,7 +12,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryEntryRow
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
@@ -19,6 +19,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.Checklist
 import org.sjhstudio.diary.core.model.EntryRow
+import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.ui.resources.Res
 import org.sjhstudio.diary.core.ui.resources.entry_kept_both
 
@@ -59,10 +60,10 @@ fun DiaryEntryLine(
         onPreviewClip = onPreviewClip,
         verticalPadding = verticalPadding,
         meta = {
-            row.mood?.let { MoodFace(it, DiaryEntryFaceSize) }
+            row.mood?.let { DiaryEntryFace(it) }
             BasicText(
                 dates.time(row.time),
-                style = typography.captionStrong.copy(color = colors.textSecondary),
+                style = typography.caption.copy(color = colors.textSecondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -113,8 +114,17 @@ fun String.withPlainBoxes(): String = replace(Checklist.OPEN, EMPTY_BOX)
 
 private const val EMPTY_BOX = '\u25A1'
 
-/** 일기 줄 메타의 기분 얼굴 크기 */
-val DiaryEntryFaceSize = 18.dp
+/** 일기 줄 메타의 기분 얼굴 크기. 일기 상세의 기분과 같음 */
+val DiaryEntryFaceSize = DiaryIconSize.i20
+
+/**
+ * 일기 줄 메타 맨 앞의 기분 얼굴
+ * 날씨 아이콘과 달리 칸을 꽉 채워, 뒤를 2 더 띄워야 메타 사이 틈이 고르게 보임
+ */
+@Composable
+fun DiaryEntryFace(mood: Mood, modifier: Modifier = Modifier, contentDescription: String? = null) {
+    MoodFace(mood, DiaryEntryFaceSize, modifier.padding(end = DiarySpacing.x0_5), contentDescription)
+}
 
 /** 대소문자를 가리지 않고 찾은 글자마다 색을 입힘 */
 internal fun String.highlighted(query: String, color: Color): AnnotatedString = buildAnnotatedString {

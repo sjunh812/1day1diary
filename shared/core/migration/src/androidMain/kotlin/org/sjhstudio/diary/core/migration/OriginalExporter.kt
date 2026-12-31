@@ -40,6 +40,7 @@ class OriginalExporter(private val fileSystem: FileSystem, private val paths: Mi
                 for (photo in photos) add(zip, "media/${photo.name}", photo)
             }
         }
+        // 목록에만 있고 파일이 없는 사진은 옮긴 뒤 삭제한 사진과 가를 수 없어 빠진 파일로 세지 않음
         return unreadable.isEmpty() && null !in records.values
     }
 
@@ -80,8 +81,8 @@ class OriginalExporter(private val fileSystem: FileSystem, private val paths: Mi
 
     /** 끝까지 읽어봄. 파일 하나 때문에 일기까지 내보내지 못하는 일이 없게 함 */
     private fun isReadable(file: Path): Boolean = orElseOnFailure(false) {
-        fileSystem.read(file) { readAll(blackholeSink()) }
-        true
+        val bytes = fileSystem.read(file) { readAll(blackholeSink()) }
+        bytes > 0 || (file.name != paths.legacy.noteDb.name && file.parent != paths.mediaDir)
     }
 
     private fun add(zip: ZipOutputStream, name: String, file: Path) {

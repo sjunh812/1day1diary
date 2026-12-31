@@ -32,7 +32,7 @@
     <string name="detail_missing_photo">Photo not found</string>
     <string name="home_search">Search</string>
     <string name="detail_kept_both_title">Kept as two versions</string>
-    <string name="detail_kept_both_body">This entry was edited in two places. If you keep only this one, the other moves to Trash.</string>
+    <string name="detail_kept_both_body">The two versions are different. If you keep only this one, the other moves to Trash.</string>
     <string name="detail_kept_both_other">See other version</string>
     <string name="detail_kept_both_keep">Keep this one</string>
     <string name="detail_kept_both_close">Keep both</string>

@@ -67,7 +67,8 @@ private fun chosenLook(settings: AppSettings, language: String): BodyLook {
 @Composable
 private fun chosenTypeface(look: BodyLook): DiaryTypeface? {
     val installed = rememberFileFontFamily(look.fontPath)
-    return diaryBodyTypeface(look.font) { installed }.takeUnless { look.font == DiaryFont.PRETENDARD }
+    val typeface = diaryBodyTypeface(look.font) { installed }.takeUnless { look.font == DiaryFont.PRETENDARD }
+    return if (installed == null) typeface else typeface?.copy(file = look.fontPath)
 }
 
 /**

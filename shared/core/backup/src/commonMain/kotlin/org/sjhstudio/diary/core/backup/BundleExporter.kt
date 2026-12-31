@@ -138,7 +138,7 @@ class BundleExporter(
                     deviceName = deviceName.current(),
                     snapshot = snapshot,
                     local = known,
-                    pending = snapshot.pendingFiles,
+                    elsewhere = snapshot.pendingFiles,
                     inBackup = inBundle,
                     settings = settings()
                 )

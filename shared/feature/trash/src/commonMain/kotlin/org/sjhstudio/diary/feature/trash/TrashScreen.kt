@@ -62,9 +62,8 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.TrashedEntry
 import org.sjhstudio.diary.core.ui.DiaryDateFormat
-import org.sjhstudio.diary.core.ui.DiaryEntryFaceSize
+import org.sjhstudio.diary.core.ui.DiaryEntryFace
 import org.sjhstudio.diary.core.ui.LoadFailed
-import org.sjhstudio.diary.core.ui.MoodFace
 import org.sjhstudio.diary.core.ui.WeatherIcon
 import org.sjhstudio.diary.core.ui.entryReadout
 import org.sjhstudio.diary.core.ui.grouped
@@ -289,7 +288,7 @@ private fun TrashRow(item: TrashedEntry, dividerAbove: Boolean, thisYear: Int, d
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5), verticalAlignment = Alignment.CenterVertically) {
-                    row.mood?.let { MoodFace(it, DiaryEntryFaceSize) }
+                    row.mood?.let { DiaryEntryFace(it) }
                     val whenStyle = typography.captionStrong.copy(color = colors.textSecondary)
                     BasicText(
                         stringResource(Res.string.trash_row_when, day, dates.time(row.time)),

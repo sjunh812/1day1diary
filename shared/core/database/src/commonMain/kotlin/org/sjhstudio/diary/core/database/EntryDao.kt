@@ -248,6 +248,10 @@ interface CalendarQueries {
             "ORDER BY date, time, created_at"
     )
     fun dayMoods(from: String, to: String): Flow<List<DayMoodRow>>
+
+    /** 위젯: 떨어져 있는 날 여럿. 순서는 [dayMoods]와 같음 */
+    @Query("SELECT id, date, mood FROM entry WHERE deleted_at IS NULL AND date IN (:dates) ORDER BY date, time, created_at")
+    suspend fun dayMoodsOn(dates: List<String>): List<DayMoodRow>
 }
 
 interface ExportQueries {

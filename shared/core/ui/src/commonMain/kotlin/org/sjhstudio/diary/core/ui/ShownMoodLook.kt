@@ -2,8 +2,10 @@ package org.sjhstudio.diary.core.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import org.jetbrains.compose.resources.DrawableResource
+import org.sjhstudio.diary.core.designsystem.theme.DiaryClayTone
 import org.sjhstudio.diary.core.model.ClayHair
 import org.sjhstudio.diary.core.model.ClaySkin
 import org.sjhstudio.diary.core.model.Mood
@@ -60,6 +62,10 @@ internal fun ShownMoodLook.art(mood: Mood, dark: Boolean, small: Boolean): Drawa
     return set?.let { moodDrawable("mood_${it}_${mood.id}", small) }
 }
 
+/** 라이트와 다크에서 다른 그림을 쓰는 테마 */
+val ShownMoodLook.hasDarkArt: Boolean
+    get() = Mood.entries.first().let { art(it, dark = true, small = false) != art(it, dark = false, small = false) }
+
 /**
  * 그림 칸이 이 화소 이하면 작은 그림을 씀
  * 240px를 한 번에 크게 줄이면 테두리 같은 가는 선이 계단처럼 깨져, 미리 반으로 줄인 그림에서 그림
@@ -70,9 +76,6 @@ internal const val SMALL_ART_PX = 120f
 private fun moodDrawable(name: String, small: Boolean): DrawableResource? =
     Res.allDrawableResources.let { all -> (if (small) all["${name}_s"] else null) ?: all[name] }
 
-/** 테마 그림 칸은 기본 얼굴 원보다 큼. Figma 테마 줄에서 기본 얼굴 23, 그림 칸 28 */
-internal const val MOOD_ART_SCALE = 28f / 23f
-
 /**
  * 테마 그림이 얼굴 칸 밖으로 한쪽에 넘치는 폭
  * 얼굴을 늘어놓을 때 사이에 두 배를 더해야 그림끼리 보이는 간격이 맞음
@@ -82,7 +85,17 @@ fun moodArtBleed(face: Dp): Dp = face * (MOOD_ART_SCALE - 1f) / 2
 /** 클레이 얼굴 한 겹. [tint]가 있으면 흰 그림에 그 색을 곱함 */
 internal data class ClayLayer(val art: DrawableResource, val tint: Tint?)
 
-internal enum class Tint { HAIR, SKIN, NOSE }
+internal enum class Tint {
+    HAIR,
+    SKIN,
+    NOSE;
+
+    fun color(hair: Color, skin: DiaryClayTone): Color = when (this) {
+        HAIR -> hair
+        SKIN -> skin.face
+        NOSE -> skin.nose
+    }
+}
 
 /** 뒤 머리 → 얼굴 피부 → 코 → 앞머리 → 표정 → 안경 차례. 머리 모양마다 없는 겹은 건너뜀 */
 internal fun ShownMoodLook.clayLayers(mood: Mood, small: Boolean): List<ClayLayer> {
@@ -97,3 +110,7 @@ internal fun ShownMoodLook.clayLayers(mood: Mood, small: Boolean): List<ClayLaye
         layer("clay_glasses")?.takeIf { glasses && mood != Mood.COOL }?.let { ClayLayer(it, null) }
     )
 }
+
+/** 겹쳐 그리는 그림 모두. 코드로 그리는 기본 테마는 비어 있음 */
+internal fun ShownMoodLook.arts(mood: Mood, dark: Boolean, small: Boolean): List<DrawableResource> =
+    if (theme == MoodTheme.CLAY) clayLayers(mood, small).map { it.art } else listOfNotNull(art(mood, dark, small))

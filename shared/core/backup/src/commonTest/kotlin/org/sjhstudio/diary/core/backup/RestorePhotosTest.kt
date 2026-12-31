@@ -12,6 +12,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,6 +24,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
+import okio.ForwardingFileSystem
 import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
@@ -116,8 +118,6 @@ class RestorePhotosTest {
 
     // 파일 복원이 끊긴 뒤
 
-    private val held get() = b.work / "unpacking" / "bundle.zip"
-
     /**
      * 사진을 꺼내다 실패하는 기기로 복원한 뒤 그 앱을 닫음
      * 닫지 않으면 남은 정리가 다음 앱의 같은 폴더 작업과 겹침
@@ -141,14 +141,67 @@ class RestorePhotosTest {
         val zip = export()
         val result = cutFileRestore(zip)
         assertEquals(2, result.photosPending)
-        assertTrue(fs.exists(held), "남은 사진이 든 파일을 지웠다")
+        assertEquals(1, b.heldFiles().size, "남은 사진이 든 파일을 지웠다")
 
         // 앱 다시 열기
         // 드라이브를 연결하지 않은 사람도 이어서 꺼냄
         b.controller(backgroundScope).resumePhotos()
 
         assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
-        assertFalse(fs.exists(held), "다 꺼낸 파일이 남았다")
+        assertEquals(emptyList(), b.heldFiles(), "다 꺼낸 파일이 남았다")
+    }
+
+    @Test
+    fun an_app_closed_right_after_the_entries_arrive_still_brings_the_photos_back() = runTest {
+        val zip = export()
+        val app = CoroutineScope(currentCoroutineContext().minusKey(Job) + Job())
+        val cut = b.controller(app)
+        assertIs<RestorePreparation.Ready>(cut.pick(zip))
+        // 일기를 합치고 설정을 적용하는 사이 앱이 꺼짐
+        b.settingsFailure = CancellationException("앱 꺼짐")
+        cut.merge()
+        until { b.ids().size == 2 }
+        gateFree()
+        app.coroutineContext.job.cancelAndJoin()
+
+        b.controller(backgroundScope).resumePhotos()
+
+        assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
+    }
+
+    /** 고른 파일을 사진 꺼낼 자리로 옮기지 못하는 기기 */
+    private val cannotHold =
+        object : ForwardingFileSystem(fs) {
+            override fun atomicMove(source: Path, target: Path) {
+                if (target.parent?.name == "unpacking") throw IOException("저장 공간이 없다")
+                super.atomicMove(source, target)
+            }
+        }
+
+    @Test
+    fun a_file_that_cannot_be_kept_still_gives_its_photos() = runTest {
+        val zip = export()
+        val controller = b.controller(backgroundScope, files = cannotHold)
+        assertIs<RestorePreparation.Ready>(controller.pick(zip))
+        controller.merge()
+
+        val result = assertIs<RestoreState.Done>(controller.finished()).result
+
+        assertEquals(2, result.photosRestored)
+        assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
+        assertTrue(fs.listOrNull(b.work / "incoming").orEmpty().none { it.name.endsWith(".zip") }, "고른 파일이 남았다")
+    }
+
+    /** 이어 꺼낼 파일이 없는데 앱을 다시 열면 이어 받는다고 하지 않음 */
+    @Test
+    fun photos_with_nothing_to_resume_from_ask_for_the_file_again() = runTest {
+        cutFileRestore(export())
+        b.heldFiles().forEach(fs::delete)
+
+        val opened = b.controller(backgroundScope)
+        opened.resumePhotos()
+
+        assertEquals(PhotoStop.FILE, opened.waitingPhotos.first()?.stop)
     }
 
     @Test
@@ -173,7 +226,7 @@ class RestorePhotosTest {
         b.clock.advance(8.days)
         b.controller(backgroundScope).resumePhotos()
 
-        assertFalse(fs.exists(held), "일기 사본이 남았다")
+        assertEquals(emptyList(), b.heldFiles(), "일기 사본이 남았다")
         assertEquals(setOf("one", "two"), b.ids())
         assertEquals(setOf(MediaStatus.PENDING.id), b.photoStates().values.toSet())
     }
@@ -192,7 +245,7 @@ class RestorePhotosTest {
         assertEquals(PhotoStop.NO_SPACE, result.photosStop)
         b.dismiss(controller)
         gateFree()
-        assertTrue(fs.exists(held))
+        assertEquals(1, b.heldFiles().size)
         b.freeBytes = 1_000_000_000
         b.controller(backgroundScope).resumePhotos()
         assertEquals(setOf(MediaStatus.NORMAL.id), b.photoStates().values.toSet())
@@ -219,7 +272,7 @@ class RestorePhotosTest {
 
         assertEquals(1, result.photosPending)
         assertNull(result.photosStop)
-        assertFalse(fs.exists(held))
+        assertEquals(emptyList(), b.heldFiles())
     }
 
     @Test

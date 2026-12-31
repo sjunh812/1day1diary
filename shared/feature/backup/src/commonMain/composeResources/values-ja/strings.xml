@@ -106,7 +106,7 @@
     <string name="restore_see_entries">先に日記を見る</string>
     <string name="restore_done_nothing">バックアップを統合しました</string>
     <string name="restore_done_body">このデバイスの日記はそのまま残っています。</string>
-    <string name="restore_note_both_body">2か所で編集された日記です。一覧に印を付けました。</string>
+    <string name="restore_note_both_body">このデバイスとバックアップで内容が異なる日記です。一覧に印を付けました。</string>
     <string name="restore_note_original_body">まだバックアップされていない写真です。元のデバイスでもう一度バックアップするとここでも見られます。</string>
     <string name="restore_note_pending_body">次にアプリを開くと続きからダウンロードします。</string>
     <string name="restore_note_pending_file_body">このファイルには含まれていない写真です。ドライブにバックアップがあれば、接続したときにダウンロードします。</string>
@@ -116,8 +116,8 @@
     <string name="restore_wait_wifi">Wi-Fiに接続すると続きからダウンロードします。モバイルデータを使うには［今すぐダウンロード］をタップしてください。</string>
     <string name="restore_wait_account">ドライブの接続が切れたため止まりました。接続し直すと続きからダウンロードします。</string>
     <string name="restore_wait_other_account">%1$sのドライブにある写真です。そのアカウントで接続するとダウンロードできます。</string>
-    <string name="restore_wait_other_account_unnamed">復元したアカウントのドライブにある写真です。そのアカウントで接続するとダウンロードできます。</string>
-    <string name="restore_wait_file">復元したファイルをもう一度選ぶと残りの写真をダウンロードします。</string>
+    <string name="restore_wait_other_account_unnamed">最初の復元に使ったアカウントのGoogle ドライブにある写真です。そのアカウントで接続するとダウンロードできます。</string>
+    <string name="restore_wait_file">復元に使ったバックアップファイルをもう一度選ぶと、残りの写真をダウンロードします。</string>
     <string name="restore_wait_now">今すぐダウンロード</string>
     <string name="restore_wait_pick">ファイルを選ぶ</string>
     <string name="restore_note_missing_body">ダウンロードしたファイルが異なるため、見つからない写真として残しました。</string>

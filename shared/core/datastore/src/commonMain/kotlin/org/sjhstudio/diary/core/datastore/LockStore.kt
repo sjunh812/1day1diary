@@ -11,9 +11,7 @@ import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import okio.IOException
 import org.sjhstudio.diary.core.model.LockSettings
 import org.sjhstudio.diary.core.model.RelockAfter
 
@@ -23,11 +21,11 @@ import org.sjhstudio.diary.core.model.RelockAfter
  * 백업에 올리지 않고 안드로이드 자동 백업에서도 뺌
  */
 class LockStore(private val dataStore: DataStore<Preferences>) {
+    /** 읽지 못하면 던짐. 화면을 열 때 다시 읽을지 정하는 시작 과정에서 씀 */
+    val savedLock: Flow<LockSettings> = dataStore.data.map { it.toLockSettings() }
+
     // 파일을 읽지 못하면 잠금을 푸는 대신 잠긴 채 "키 없음" 흐름으로 보냄(헌법 II)
-    val lock: Flow<LockSettings> =
-        dataStore.data
-            .catch { if (it is IOException) emit(lockedWithoutKey()) else throw it }
-            .map { it.toLockSettings() }
+    val lock: Flow<LockSettings> = savedLock.rejoiningOr(lockedWithoutKey().toLockSettings())
 
     suspend fun update(transform: (LockSettings) -> LockSettings) {
         dataStore.edit { preferences -> preferences.write(transform(preferences.toLockSettings())) }

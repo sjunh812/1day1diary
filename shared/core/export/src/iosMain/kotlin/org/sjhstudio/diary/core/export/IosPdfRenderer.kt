@@ -147,10 +147,11 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
     /** 쓴 서식의 글자 색·형광펜. 같은 색은 한 번만 만듦 */
     private val markColors = mutableMapOf<String, CGColorRef?>()
 
-    // 꾸민 PDF는 고른 글꼴 한 벌로 날짜·본문을 그림
+    // 꾸민 PDF는 고른 글꼴로 날짜·본문을 그림
     private val chosenFont = decorated?.font?.let(::graphicsFont)
+    private val chosenBoldFont = decorated?.boldFont?.let(::graphicsFont)
     private val regularFont = chosenFont ?: style.assets.regularFont?.let(::graphicsFont)
-    private val semiBoldFont = chosenFont ?: style.assets.semiBoldFont?.let(::graphicsFont)
+    private val semiBoldFont = chosenBoldFont ?: chosenFont ?: style.assets.semiBoldFont?.let(::graphicsFont)
     private val boldFont = style.assets.boldFont?.let(::graphicsFont)
 
     private val title = TextStyle(font(boldFont, M.TITLE_SIZE, bold = true), M.TITLE_LINE, ink)
@@ -158,11 +159,13 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
         font(semiBoldFont, M.HEADING_SIZE, bold = true),
         M.HEADING_LINE,
         dateColor ?: ink,
-        fauxBold =
-            chosenFont != null
+        fauxBold = chosenFont != null && chosenBoldFont == null
     )
     private val details = TextStyle(font(regularFont, M.DETAILS_SIZE, bold = false), M.DETAILS_LINE, inkSecondary)
     private val body = TextStyle(font(regularFont, M.BODY_SIZE, bold = false), M.BODY_LINE, ink)
+
+    /** 본문의 굵은 글자. 고른 글꼴에 굵은 파일이 없으면 null */
+    private val bodyBold = chosenBoldFont?.let { font(it, M.BODY_SIZE, bold = true) }
     private val footer = TextStyle(font(regularFont, M.FOOTER_SIZE, bold = false), M.FOOTER_SIZE, inkSecondary)
     private val headerStyle = TextStyle(font(regularFont, M.HEADER_SIZE, bold = false), M.HEADER_LINE, inkSecondary)
     private val icon = style.assets.icon?.let(::image)
@@ -197,13 +200,14 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
     override fun entry(entry: ExportEntry) {
         if (!firstOnPage) y += M.ENTRY_GAP
         val face = entry.face?.let { faces.getOrPut(it) { image(it) } }
-        val indent = if (face != null) (M.FACE + M.FACE_GAP).toDouble() else 0.0
-        val head = lines(entry.heading, heading, contentWidth - indent) * heading.lineHeight + M.AFTER_HEADING +
+        val indent = M.headingIndent(face != null).toDouble()
+        val afterHeading = M.afterHeading(face != null)
+        val head = lines(entry.heading, heading, contentWidth - indent) * heading.lineHeight + afterHeading +
             if (entry.details.isEmpty()) 0.0 else lines(entry.details, details) * details.lineHeight + M.AFTER_DETAILS
         val kept = lines(entry.body.text, body, maxLines = M.KEEP_WITH_HEADING) * body.lineHeight
         if (pageOpen && !firstOnPage && y + head + kept > bottom) newPage()
         drawBlock(entry.heading, heading, left = M.MARGIN + indent, face = face)
-        y += M.AFTER_HEADING
+        y += afterHeading
         if (entry.details.isNotEmpty()) {
             drawBlock(entry.details, details)
             y += M.AFTER_DETAILS
@@ -232,6 +236,7 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
         CGPDFContextClose(context)
         CGContextRelease(context)
         listOf(title, heading, details, body, footer, headerStyle).forEach(TextStyle::release)
+        bodyBold?.let(::CFRelease)
         listOfNotNull(regularFont, semiBoldFont, boldFont).distinct().forEach(::CGFontRelease)
         (listOf(ink, inkSecondary, inkRule, dateColor) + markColors.values).forEach(::CGColorRelease)
         (listOf(icon) + faces.values).filterNotNull().forEach(::CGImageRelease)
@@ -483,7 +488,9 @@ private class IosPdfWriter(private val path: String, private val style: PdfStyle
         spans.forEach { span ->
             val range = CFRangeMake(span.start.toLong(), (span.end - span.start).toLong())
             when (val rich = span.style) {
-                RichStyle.Bold -> {
+                RichStyle.Bold -> if (bodyBold != null) {
+                    CFAttributedStringSetAttribute(attributed, range, kCTFontAttributeName, bodyBold)
+                } else {
                     // 선 색을 두지 않아 글자 색(쓴 색 포함)을 따름
                     setNumber(attributed, range, kCTStrokeWidthAttributeName, M.FAUX_BOLD)
                 }

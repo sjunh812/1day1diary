@@ -1,0 +1,10 @@
+/* 홈 화면 위젯. 안드로이드 껍데기의 strings.xml과 같은 글 */
+"widget_today_name" = "今日";
+"widget_streak_name" = "連続記録";
+"widget_month_name" = "今月";
+"widget_memory_name" = "あの日の日記";
+"widget_today_about" = "今日の日記をすぐに書けます。";
+"widget_streak_about" = "連続で書いた日数を確認できます。";
+"widget_month_about" = "今月の気分をカレンダーで確認できます。";
+"widget_memory_about" = "過去の同じ日に書いた日記を確認できます。";
+"widget_open_app" = "アプリを一度開いてください";

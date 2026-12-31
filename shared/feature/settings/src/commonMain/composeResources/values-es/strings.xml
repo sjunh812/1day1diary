@@ -91,6 +91,8 @@
     <string name="font_name_rix_watermelon">Watermelon Yang</string>
     <string name="font_name_sejong_geulggot">Sejong Geulggot</string>
     <string name="font_name_hakgyoansim_geurimilgi">Hakgyoansim Geurimilgi</string>
+    <string name="font_name_busan_dandi_gothic">Busan Dandi Gothic</string>
+    <string name="font_name_heejoy">HEEJOY</string>
     <string name="font_name_zen_maru_gothic">Zen Maru Gothic</string>
     <string name="font_name_klee_one">Klee One</string>
     <string name="font_name_shippori_mincho">Shippori Mincho</string>
@@ -126,7 +128,7 @@
     <string name="font_downloading">Descargando %1$s</string>
     <string name="font_offline">Puedes obtenerla cuando tengas conexión</string>
     <string name="font_failed">No se pudo obtener la fuente. Vuelve a intentarlo en un momento.</string>
-    <string name="font_no_space">Tu dispositivo no tiene almacenamiento, así que no se descargó la fuente</string>
+    <string name="font_no_space">No se pudo descargar la fuente porque no hay suficiente espacio libre en el dispositivo</string>
     <string name="font_not_from_store">Puedes descargar fuentes si instalas la app desde Google Play</string>
     <string name="font_replaced_notice">Tu fuente anterior no está disponible, así que usamos %1$s</string>
     <string name="font_replaced_change">Cambiar</string>
@@ -274,4 +276,25 @@
     </plurals>
     <string name="streak_notify_keep">Sería una pena parar ahora.</string>
     <string name="streak_notify_gentle">Has escrito todos los días hasta ayer. Cuéntanos también cómo fue hoy.</string>
+    <string name="settings_widget">Widgets</string>
+    <string name="widget_today">Hoy</string>
+    <string name="widget_today_body">Empieza a escribir la entrada de hoy.</string>
+    <string name="widget_streak">Racha</string>
+    <string name="widget_streak_body">Mira cuántos días seguidos llevas.</string>
+    <string name="widget_month">Este mes</string>
+    <string name="widget_month_body">Mira los ánimos del mes en un calendario.</string>
+    <string name="widget_memory">Un día como hoy</string>
+    <string name="widget_memory_body">Mira lo que escribiste este día en años anteriores.</string>
+    <string name="widget_size">Tamaño</string>
+    <string name="widget_add">Agregar a la pantalla de inicio</string>
+    <string name="widget_guide">Cómo agregarlo</string>
+    <string name="widget_guide_title">Cómo agregarlo a la pantalla de inicio</string>
+    <string name="widget_guide_ios_1">Mantén presionada una zona vacía de la pantalla de inicio</string>
+    <string name="widget_guide_ios_2">Toca Editar arriba a la izquierda y elige Agregar widget</string>
+    <string name="widget_guide_ios_17_2">Toca el botón + en la parte superior de la pantalla</string>
+    <string name="widget_guide_ios_3">Busca 1 Day 1 Diary y agrega el tamaño que quieras</string>
+    <string name="widget_guide_android_1">Mantén presionado un espacio vacío de la pantalla de inicio</string>
+    <string name="widget_guide_android_2">Toca Widgets y busca 1 Day 1 Diary</string>
+    <string name="widget_guide_android_3">Mantén presionado un widget y arrástralo a su sitio</string>
+    <string name="widget_guide_confirm">OK</string>
 </resources>

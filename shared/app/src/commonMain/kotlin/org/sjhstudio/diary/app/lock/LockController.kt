@@ -4,28 +4,30 @@ import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import org.sjhstudio.diary.core.data.lock.LockRepository
 import org.sjhstudio.diary.core.model.ExpectedLeave
 import org.sjhstudio.diary.core.model.LockSettings
 import org.sjhstudio.diary.core.platform.AppForeground
+import org.sjhstudio.diary.core.platform.elapsedTimeSource
 
 /**
  * 앱이 잠겼는지 정함(contracts/lock.md)
  * 프로세스와 함께 사는 하나뿐인 객체라, 프로세스가 새로 시작하면 늘 잠긴 채로 시작
- * 다시 잠그기는 단조 시계로 측정
+ * 다시 잠그기는 기기가 잠든 시간까지 세는 단조 시계로 측정
  * 기기 시각을 바꿔도 피할 수 없음
  */
 class LockController(
     private val repository: LockRepository,
     private val scope: CoroutineScope,
-    private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    private val timeSource: TimeSource.WithComparableMarks = elapsedTimeSource,
     private val pickerGrace: Duration = systemScreenGrace,
     private val observeForeground: (onBackground: () -> Unit, onForeground: () -> Unit) -> Unit = { background, foreground ->
         AppForeground.observe(background, foreground)
@@ -34,10 +36,10 @@ class LockController(
     private val _state = MutableStateFlow<LockState>(LockState.Starting)
     val state: StateFlow<LockState> = _state.asStateFlow()
 
-    private val _returnedLocked = Channel<Unit>(Channel.CONFLATED)
+    private val _returnedLocked = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    /** 잠긴 채 앱으로 돌아옴. 잠금 화면이 생체 인증을 다시 띄움 */
-    val returnedLocked: Flow<Unit> = _returnedLocked.receiveAsFlow()
+    /** 잠긴 채 앱으로 돌아옴. 잠금 화면이 생체 인증을 다시 띄움. 듣는 화면이 없으면 남지 않음 */
+    val returnedLocked: SharedFlow<Unit> = _returnedLocked.asSharedFlow()
 
     private var lock = LockSettings()
     private var leftAt: ComparableTimeMark? = null
@@ -95,7 +97,7 @@ class LockController(
         ExpectedLeave.clear()
         when (val state = _state.value) {
             // 나갈 때 시스템이 생체 인증 창을 닫아 다시 띄우게 알림
-            LockState.Locked -> _returnedLocked.trySend(Unit)
+            LockState.Locked -> _returnedLocked.tryEmit(Unit)
 
             LockState.Unlocked -> if (relockDue(left, picked)) _state.value = LockState.Locked
 

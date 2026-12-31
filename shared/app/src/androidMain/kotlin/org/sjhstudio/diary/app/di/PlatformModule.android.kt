@@ -38,7 +38,6 @@ import org.sjhstudio.diary.core.data.RemoteValues
 import org.sjhstudio.diary.core.data.StoreReview
 import org.sjhstudio.diary.core.data.StoreUpdates
 import org.sjhstudio.diary.core.data.badge.BadgePlaceFinder
-import org.sjhstudio.diary.core.data.badge.BadgeRepository
 import org.sjhstudio.diary.core.data.photo.ThumbnailEncoder
 import org.sjhstudio.diary.core.data.photo.ThumbnailRepository
 import org.sjhstudio.diary.core.database.DatabaseFactory
@@ -125,7 +124,7 @@ internal actual val platformModule: Module =
         single<PlaceFinder> { BadgePlaceFinder(AndroidPlaceFinder(androidContext(), get()), get()) }
         single<LocationState> { AndroidLocationState(androidContext()) }
         single<DeviceRegion> { AndroidDeviceRegion(androidContext()) }
-        single<FontInstaller> { AndroidFontInstaller(androidContext(), get()) }
+        single<FontInstaller> { AndroidFontInstaller(androidContext(), get(), get()) }
         single<FontWarmup> { AndroidFontWarmup(androidContext()) { font -> get<FontInstaller>().installedPath(font.id) } }
         single { DatabaseFactory(androidContext(), get(), get<Telemetry>()::caught) }
         single { AndroidDriveAuthorizer(androidContext(), get<Telemetry>()) }
@@ -208,7 +207,7 @@ internal actual val platformModule: Module =
                     versionCode = get<BackupAppInfo>().versionCode,
                     makeThumbnail = get<ThumbnailRepository>()::ensure,
                     shrink = ThumbnailEncoder(ImageDecoder::writeThumbnail),
-                    arriving = { get<BadgeRepository>().restoring(it) }
+                    arriving = { pastEntries(it) }
                 )
             )
         }

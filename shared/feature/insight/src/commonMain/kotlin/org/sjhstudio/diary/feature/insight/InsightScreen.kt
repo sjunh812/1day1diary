@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -52,24 +51,27 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -450,43 +452,49 @@ private fun PeriodNav(
 
 /**
  * 글자가 커져 넘치면 기간이 가려지지 않게 두 줄까지, 줄 길이는 고르게
- * 아래 화살표는 글줄 끝에 붙여 두 줄이어도 글 바로 뒤에 옴
+ * 화살표 자리를 먼저 빼고 글을 재어, 두 줄이어도 화살표가 마지막 글자 바로 뒤에 옴
  */
 @Composable
 private fun PeriodLabel(label: String) {
     val colors = DiaryTheme.colors
-    val iconSize = with(LocalDensity.current) { (DiaryIconSize.i16 + DiarySpacing.x1).toSp() }
-    val text =
-        buildAnnotatedString {
-            append(label.replace('\u00A0', ' '))
-            // 화살표만 다음 줄로 떨어지지 않게 마지막 낱말에 붙임
-            append(WORD_JOINER)
-            appendInlineContent(CHEVRON_ID, " ")
-        }
-    val inline =
-        mapOf(
-            CHEVRON_ID to
-                InlineTextContent(Placeholder(iconSize, iconSize, PlaceholderVerticalAlign.TextCenter)) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-                        DiaryIcon(DiaryIcons.ChevronDown, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i16)
-                    }
-                }
+    val lastLine = remember { LastLine() }
+    Layout({
+        BasicText(
+            label.replace('\u00A0', ' '),
+            style = DiaryTheme.typography.headline.copy(
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center,
+                lineBreak = CenteredLineBreak
+            ),
+            onTextLayout = { lastLine.layout = it },
+            autoSize = shrinkToFit(DiaryTheme.typography.headline),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
-    BasicText(
-        text,
-        style = DiaryTheme.typography.headline.copy(
-            color = colors.textPrimary,
-            textAlign = TextAlign.Center,
-            lineBreak = CenteredLineBreak
-        ),
-        inlineContent = inline,
-        autoSize = shrinkToFit(DiaryTheme.typography.headline),
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis
-    )
+        DiaryIcon(DiaryIcons.ChevronDown, contentDescription = null, tint = colors.textSecondary, size = DiaryIconSize.i16)
+    }) { (text, icon), constraints ->
+        val arrow = icon.measure(Constraints())
+        val gap = DiarySpacing.x1.roundToPx()
+        val name = text.measure(constraints.copy(minWidth = 0, maxWidth = (constraints.maxWidth - gap - arrow.width).coerceAtLeast(0)))
+        val x = lastLine.right() + gap
+        layout(maxOf(name.width, x + arrow.width), name.height) {
+            name.place(0, 0)
+            arrow.place(x, lastLine.center() - arrow.height / 2)
+        }
+    }
+}
+
+/** 글을 잰 결과. 같은 측정 안에서만 읽어 상태로 두지 않음 */
+private class LastLine {
+    var layout: TextLayoutResult? = null
+
+    fun right(): Int = layout?.run { ceil(getLineRight(lineCount - 1)).toInt() } ?: 0
+
+    fun center(): Int = layout?.run { ((getLineTop(lineCount - 1) + getLineBottom(lineCount - 1)) / 2).roundToInt() } ?: 0
 }
 
 internal val InsightSectionGap = DiarySpacing.x8
+private val TipGap = DiarySpacing.x6
 private val FlowCellPadding = DiarySpacing.x1
 
 @Composable
@@ -510,24 +518,22 @@ private fun Content(
             val title = DiaryTheme.typography.title2
             // 두 줄이면 줄 길이를 고르게(Android)
             // iOS는 이 설정이 없고 일본어는 아무 글자에서나 끊겨 마지막 줄에 "す"만 남아, 일본어 문구에 끊을 자리를 넣음
-            BasicText(
-                summary(period, top, today),
-                style = title.copy(color = colors.textPrimary, lineBreak = CenteredLineBreak),
-                inlineContent = moodFaces(top, title.lineHeight)
-            )
+            MoodSentence(summary(period, top, today), top, title.copy(color = colors.textPrimary, lineBreak = CenteredLineBreak))
             BasicText(countLine(counts), style = DiaryTheme.typography.caption.copy(color = colors.textSecondary))
         }
-        Spacer(Modifier.height(InsightSectionGap))
+        val belowTip = InsightSectionGap - TipGap
+        Spacer(Modifier.height(TipGap))
         // 기분을 누를 수 있다는 걸 처음 한 번 알림. 누를 기분이 없는 기간에는 띄우지 않음
         // 주별 기분 칸과 자주 고른 기분 줄이 모두 눌려, 처음 만나는 주별 기분 위에 두고 두 곳에 맞는 문구로
-        // 안내가 닫히면 자리가 남지 않게 아래 여백은 안내에 붙임
+        // 안내가 닫히면 묶음 사이 32만 남게 나머지 여백은 안내에 붙임
         if (top.isNotEmpty()) {
             ContextTipBar(
                 ContextTip.INSIGHT_OPEN,
                 stringResource(Res.string.tip_insight_open),
-                Modifier.padding(bottom = InsightSectionGap)
+                Modifier.padding(bottom = TipGap - belowTip)
             )
         }
+        Spacer(Modifier.height(belowTip))
         MoodFlow(period, days, rememberDiaryDateFormat(), onPeriod)
         Spacer(Modifier.height(InsightSectionGap - FlowCellPadding))
         if (period is StatsPeriod.Year) {
@@ -579,66 +585,89 @@ private fun SectionTitle(text: String) {
  * 셋 이상 같으면 나열 대신 고르게 나뉘었다고 알림
  */
 @Composable
-private fun summary(period: StatsPeriod, top: List<Mood>, today: LocalDate): AnnotatedString = when {
-    top.isEmpty() -> AnnotatedString(stringResource(Res.string.insight_no_moods))
+private fun summary(period: StatsPeriod, top: List<Mood>, today: LocalDate): String = when {
+    top.isEmpty() -> stringResource(Res.string.insight_no_moods)
 
-    top.size > MAX_NAMED_TOP -> AnnotatedString(stringResource(Res.string.insight_top_even))
+    top.size > MAX_NAMED_TOP -> stringResource(Res.string.insight_top_even)
 
     else -> {
         var names = withFace(0, moodName(top.first()))
         top.drop(1).forEachIndexed { index, mood ->
             names = stringResource(Res.string.insight_mood_join, names, withFace(index + 1, moodName(mood)))
         }
-        // 이름과 뒤 조사가 다른 줄로 갈리지 않게 단어 연결 문자
-        stringResource(summaryResource(period, today), names + WORD_JOINER).withFaces()
+        stringResource(summaryResource(period, today), names)
     }
 }
 
 private const val MAX_NAMED_TOP = 2
-private const val WORD_JOINER = '\u2060'
-
-private const val CHEVRON_ID = "period-chevron"
 private const val FACE_START = '\uE002'
 private const val FACE_END = '\uE003'
+private const val NAME_END = '\uE004'
+
+/** 여는 괄호, 얼굴 번호, 기분 이름, 이름에 붙은 조사나 문장 부호 */
+private val MOOD_PIECE = Regex("(\\p{Ps}?)$FACE_START(\\d+)$FACE_END([^$NAME_END]*)$NAME_END([^\\s$FACE_START]*)")
+
+/** 문장에서 줄이 갈리면 안 되는 기분 하나 */
+private class MoodPiece(match: MatchResult) {
+    val range = match.range
+    val open = match.groupValues[1]
+    val mood = match.groupValues[2].toInt()
+    val name = match.groupValues[3] + match.groupValues[4]
+}
 
 /** 리소스 자리에 넣을 기분 이름 앞에 얼굴 자리 표시. 어순이 달라도 얼굴이 이름에 붙음 */
-private fun withFace(index: Int, name: String): String = "$FACE_START$index$FACE_END$name"
+private fun withFace(index: Int, name: String): String = "$FACE_START$index$FACE_END$name$NAME_END"
 
-/** 얼굴 자리 표시를 글줄 안 그림 자리로 */
-private fun String.withFaces(): AnnotatedString = buildAnnotatedString {
-    var rest = this@withFaces
-    while (true) {
-        val start = rest.indexOf(FACE_START)
-        val end = if (start < 0) -1 else rest.indexOf(FACE_END, start)
-        if (start < 0 || end < 0) {
-            append(rest)
-            break
-        }
-        append(rest.substring(0, start))
-        val index = rest.substring(start + 1, end)
-        // 대체 글자가 비면 Compose가 예외를 던져 빈칸 하나로 둠(화면 읽기·복사용)
-        appendInlineContent(faceId(index), " ")
-        // 얼굴만 윗줄 끝에 남지 않게 이름에 붙임
-        append(WORD_JOINER)
-        rest = rest.substring(end + 1)
-    }
-}
-
-private fun faceId(index: Any) = "mood-face-$index"
-
-/** 글줄 높이만 한 기분 얼굴. 뒤 글자와 조금 띄움 */
+/**
+ * 기분 이름 앞에 글줄 높이만 한 얼굴을 그리는 문장
+ * iOS는 글줄 안 그림의 앞뒤를 늘 줄바꿈 자리로 봐서, 얼굴과 이름을 그림 자리 하나에 함께 그림
+ */
 @Composable
-private fun moodFaces(moods: List<Mood>, lineHeight: TextUnit): Map<String, InlineTextContent> {
-    val size = with(LocalDensity.current) { lineHeight.toDp() } * FACE_SCALE
-    return moods.mapIndexed { index, mood ->
-        faceId(index) to
-            InlineTextContent(
-                Placeholder(lineHeight * (FACE_SCALE + FACE_GAP), lineHeight * FACE_SCALE, PlaceholderVerticalAlign.TextCenter)
+private fun MoodSentence(text: String, moods: List<Mood>, style: TextStyle) = BoxWithConstraints {
+    val pieces = remember(text) { MOOD_PIECE.findAll(text).map(::MoodPiece).toList() }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val face = with(density) { style.lineHeight.toDp() } * FACE_SCALE
+    val gap = with(density) { style.lineHeight.toDp() } * FACE_GAP
+    val inline = pieces.mapIndexed { index, piece ->
+        val words = measurer.measure(piece.name, style, softWrap = false)
+        val width = with(density) {
+            val opening = if (piece.open.isEmpty()) 0 else measurer.measure(piece.open, style).size.width
+            minOf((opening + words.size.width).toDp() + face + gap, maxWidth)
+        }
+        // 그림 자리의 바닥을 글 기준선에 맞춰 어느 글꼴에서도 앞뒤 글과 나란함
+        val placeholder = with(density) {
+            Placeholder(width.toSp(), words.firstBaseline.toSp(), PlaceholderVerticalAlign.AboveBaseline)
+        }
+        pieceId(index) to InlineTextContent(placeholder) {
+            Row(
+                Modifier.wrapContentHeight(Alignment.Top, unbounded = true).clearAndSetSemantics {},
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { MoodFace(mood, size, contentDescription = null) }
+                if (piece.open.isNotEmpty()) BasicText(piece.open, style = style)
+                MoodFace(moods[piece.mood], face, contentDescription = null)
+                Spacer(Modifier.width(gap))
+                // 글자를 아주 키워 한 줄보다 길어지면 줄여서 담음
+                BasicText(piece.name, style = style, autoSize = shrinkToFit(style), maxLines = 1)
             }
+        }
     }.toMap()
+    BasicText(
+        buildAnnotatedString {
+            var end = 0
+            pieces.forEachIndexed { index, piece ->
+                append(text.substring(end, piece.range.first))
+                appendInlineContent(pieceId(index), piece.open + piece.name)
+                end = piece.range.last + 1
+            }
+            append(text.substring(end))
+        },
+        style = style,
+        inlineContent = inline
+    )
 }
+
+private fun pieceId(index: Int) = "mood-$index"
 
 /** 얼굴은 글줄 높이의 0.86배(20/28 글자에서 24), 뒤 글자와 사이는 그 0.14배 */
 private const val FACE_SCALE = 0.86f

@@ -47,6 +47,9 @@ abstract class DiaryDatabase : RoomDatabase() {
     abstract fun backupDao(): BackupDao
 }
 
+/** 전원이 끊겨도 남게 커밋하는 설정. `fullfsync`는 애플 기기에서만 쓰임(그 밖에서는 아무 일도 하지 않음) */
+private val DURABLE_COMMIT = mapOf("synchronous" to 2L, "fullfsync" to 1L)
+
 /**
  * 끝나면 전원이 갑자기 끊겨도 되돌아가지 않는 쓰기 트랜잭션
  * WAL의 보통 커밋은 디스크까지 내리지 않음
@@ -54,15 +57,17 @@ abstract class DiaryDatabase : RoomDatabase() {
  */
 suspend fun <R> DiaryDatabase.withDurableTransaction(block: suspend () -> R): R = useWriterConnection { connection ->
     val usual =
-        connection.usePrepared("PRAGMA synchronous") {
-            it.step()
-            it.getLong(0)
+        DURABLE_COMMIT.mapValues { (name, _) ->
+            connection.usePrepared("PRAGMA $name") {
+                it.step()
+                it.getLong(0)
+            }
         }
-    connection.executeSQL("PRAGMA synchronous = FULL")
     try {
+        DURABLE_COMMIT.forEach { (name, value) -> connection.executeSQL("PRAGMA $name = $value") }
         withWriteTransaction { block() }
     } finally {
-        withContext(NonCancellable) { connection.executeSQL("PRAGMA synchronous = $usual") }
+        withContext(NonCancellable) { usual.forEach { (name, value) -> connection.executeSQL("PRAGMA $name = $value") } }
     }
 }
 

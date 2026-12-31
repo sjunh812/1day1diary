@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -136,7 +137,9 @@ fun CalendarRoute(
     onEdit: (String) -> Unit,
     onTrash: (String) -> Unit,
     showText: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    toToday: Boolean = false,
+    onShownToday: () -> Unit = {}
 ) {
     val viewModel = koinViewModel<CalendarViewModel>()
     val day by viewModel.day.collectAsStateWithLifecycle()
@@ -165,12 +168,28 @@ fun CalendarRoute(
         }
         onPauseOrDispose {}
     }
+    val scroll = rememberScrollState()
+    val header = rememberDiaryCollapsingHeaderState()
+    // 이번 달 위젯으로 들어옴. 보던 달에서 넘어가는 움직임 없이 바로, 달을 고르던 시트는 닫고 맨 위부터
+    val shownToday by rememberUpdatedState(onShownToday)
+    LaunchedEffect(toToday) {
+        if (!toToday) return@LaunchedEffect
+        picking = false
+        header.snapToExpanded()
+        scroll.scrollTo(0)
+        viewModel.refreshToday()
+        viewModel.select(viewModel.today())
+        val page = viewModel.thisMonth().pageIndex()
+        snapshotFlow { pager.pageCount }.first { it > page }
+        pager.scrollToPage(page)
+        shownToday()
+    }
     // 날을 고르고 다른 달이면 그 달로 넘김. 오늘 버튼과 앞뒤 달 날짜가 같이 씀
     val pick: (LocalDate) -> Unit = { date ->
         viewModel.select(date)
         scope.launch { pager.animateScrollToPage(date.yearMonth.pageIndex()) }
     }
-    val onToday = { pick(today) }
+    val pickToday = { pick(today) }
     var titleHeight by remember { mutableIntStateOf(0) }
     val onMove: (Int) -> Unit = { step -> scope.launch { pager.animateScrollToPage(pager.targetPage + step) } }
     val calendar: @Composable () -> Unit = {
@@ -185,7 +204,7 @@ fun CalendarRoute(
             dates = dates,
             moods = viewModel::moods,
             onSelect = pick,
-            onToday = onToday,
+            onToday = pickToday,
             onPick = { picking = true },
             onMove = onMove
         )
@@ -211,8 +230,6 @@ fun CalendarRoute(
             }
         }
     }
-    val scroll = rememberScrollState()
-    val header = rememberDiaryCollapsingHeaderState()
     OnTabReselected {
         // 올리기와 머리 펼치기를 함께. 차례로 하면 올라간 뒤 머리가 펼쳐지며 한 번 멈칫함(홈과 같은 방식)
         coroutineScope {
@@ -256,7 +273,7 @@ fun CalendarRoute(
                     collapsed = { titleCollapse((-header.offset).toInt(), titleHeight) },
                     contentMaxWidth = DiaryCalendarSize.pane,
                     onTitleClick = { picking = true },
-                    actions = { MonthNav(shown < last, awayFromToday, onToday, onMove) }
+                    actions = { MonthNav(shown < last, awayFromToday, pickToday, onMove) }
                 )
             },
             header = {

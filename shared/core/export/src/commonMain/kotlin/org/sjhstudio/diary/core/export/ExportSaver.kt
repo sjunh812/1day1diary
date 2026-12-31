@@ -1,6 +1,7 @@
 package org.sjhstudio.diary.core.export
 
 import org.sjhstudio.diary.core.platform.FreeSpace
+import org.sjhstudio.diary.core.platform.isShort
 
 /** 만든 파일을 둔 곳. 알림 문구를 가름 */
 enum class ExportPlace {
@@ -30,12 +31,8 @@ fun interface ExportSaver {
  */
 class ExportSaveException(val reason: ExportProgress.Reason) : Exception("export save failed")
 
-// 복원 준비와 같은 여유(RestoreController)
-private const val ROOM_MARGIN = 10L * 1024 * 1024
-
 /** 쓰기 실패는 남은 공간으로만 가름. 부족할 때만 원인을 알림 */
-fun FreeSpace.writeFailure(): ExportProgress.Reason =
-    if (bytes() < ROOM_MARGIN) ExportProgress.Reason.NoSpace else ExportProgress.Reason.Other
+fun FreeSpace.writeFailure(): ExportProgress.Reason = if (isShort()) ExportProgress.Reason.NoSpace else ExportProgress.Reason.Other
 
 /** 같은 이름이 있으면 `이름 (2).확장자`처럼 번호를 붙임. 파일 앱과 같은 꼴 */
 fun freeName(name: String, taken: (String) -> Boolean): String {

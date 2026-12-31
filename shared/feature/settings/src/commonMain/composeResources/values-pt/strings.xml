@@ -91,6 +91,8 @@
     <string name="font_name_rix_watermelon">Watermelon Yang</string>
     <string name="font_name_sejong_geulggot">Sejong Geulggot</string>
     <string name="font_name_hakgyoansim_geurimilgi">Hakgyoansim Geurimilgi</string>
+    <string name="font_name_busan_dandi_gothic">Busan Dandi Gothic</string>
+    <string name="font_name_heejoy">HEEJOY</string>
     <string name="font_name_zen_maru_gothic">Zen Maru Gothic</string>
     <string name="font_name_klee_one">Klee One</string>
     <string name="font_name_shippori_mincho">Shippori Mincho</string>
@@ -164,7 +166,7 @@
     <string name="list_style_photo">Grade de fotos</string>
     <string name="list_group_style">Layout da lista</string>
     <string name="list_group_body">Texto</string>
-    <string name="list_group_length">Tamanho do texto</string>
+    <string name="list_group_length">Extensão do texto</string>
     <string name="list_length_three">3 linhas</string>
     <string name="list_length_five">5 linhas</string>
     <string name="list_length_full">Inteiro</string>
@@ -274,4 +276,25 @@
     </plurals>
     <string name="streak_notify_keep">Seria uma pena parar agora.</string>
     <string name="streak_notify_gentle">Você escreveu todos os dias até ontem. Conte como foi hoje também.</string>
+    <string name="settings_widget">Widgets</string>
+    <string name="widget_today">Hoje</string>
+    <string name="widget_today_body">Comece a escrever a entrada de hoje.</string>
+    <string name="widget_streak">Sequência</string>
+    <string name="widget_streak_body">Veja há quantos dias seguidos você escreve.</string>
+    <string name="widget_month">Este mês</string>
+    <string name="widget_month_body">Veja os humores do mês no calendário.</string>
+    <string name="widget_memory">Neste dia</string>
+    <string name="widget_memory_body">Veja o que você escreveu neste dia em anos anteriores.</string>
+    <string name="widget_size">Tamanho</string>
+    <string name="widget_add">Adicionar à tela inicial</string>
+    <string name="widget_guide">Como adicionar</string>
+    <string name="widget_guide_title">Como adicionar à tela inicial</string>
+    <string name="widget_guide_ios_1">Toque e segure uma área vazia da Tela de Início</string>
+    <string name="widget_guide_ios_2">Toque em Editar no canto superior esquerdo e escolha Adicionar Widget</string>
+    <string name="widget_guide_ios_17_2">Toque no botão + na parte superior da tela</string>
+    <string name="widget_guide_ios_3">Busque 1 Day 1 Diary e adicione o tamanho que quiser</string>
+    <string name="widget_guide_android_1">Toque e segure um espaço vazio da tela inicial</string>
+    <string name="widget_guide_android_2">Toque em Widgets e encontre 1 Day 1 Diary</string>
+    <string name="widget_guide_android_3">Toque e segure um widget e arraste para o lugar</string>
+    <string name="widget_guide_confirm">OK</string>
 </resources>

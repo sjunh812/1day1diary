@@ -70,6 +70,20 @@ final class HangulStyleFlow: DeviceTestCase {
         }
     }
 
+    /** 쓰던 낱말이 다른 앱을 다녀온 뒤 친 글자에 덮이지 않음 */
+    func testWordStaysAfterLeavingTheApp() throws {
+        guard let field = try openEmptyEditor() else { return }
+
+        type("ㅎㅏㄴㄷㅗ")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { field.tap() }
+        type("ㅈㅛ")
+        XCTAssertEqual(written(field), "한도죠")
+        shot("back-to-writing")
+    }
+
     /** 연결한 키보드의 위아래 키로 짧은 줄에 가서 이어 씀 */
     func testArrowKeysReachShortLines() throws {
         guard let field = try openEmptyEditor() else { return }

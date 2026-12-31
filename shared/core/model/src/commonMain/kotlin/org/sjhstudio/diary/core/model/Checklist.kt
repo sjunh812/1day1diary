@@ -1,5 +1,7 @@
 package org.sjhstudio.diary.core.model
 
+import org.sjhstudio.diary.core.model.richtext.BodyReader
+
 /** 글자 [start]부터 [end] 앞까지를 [text]로 바꾸는 편집. 시작과 끝이 같으면 끼워 넣음 */
 data class ChecklistEdit(val start: Int, val end: Int, val text: String) {
     override fun toString(): String = "ChecklistEdit"
@@ -36,12 +38,6 @@ object Checklist {
     /** 새 항목의 앞머리 */
     const val PREFIX: String = "$OPEN "
 
-    // 표시와 뒤 공백 사이에 서식이 끝나거나 시작해도 같은 항목
-    private val ITEM_IN_HTML = Regex(
-        """(?:<p\b[^>]*>|<br\s*/?>)(?:<[a-z][^>]*>)*[$OPEN$DONE](?=(?:</?(?:b|strong|i|em|u|s|strike|span|a|font|del|mark)\b[^>]*>)*(?: |&#(?:0*32|x0*20);))""",
-        RegexOption.IGNORE_CASE
-    )
-
     fun isItem(line: String): Boolean = startsItem(line, 0)
 
     /** [at]에서 항목 표시가 시작하는지. 줄을 잘라 만들지 않고 봄 */
@@ -74,10 +70,13 @@ object Checklist {
 
     /** 저장된 본문에서 [index]번째 항목을 뒤집음. 그런 항목이 없으면 null */
     fun toggleInHtml(html: String, index: Int): String? {
-        val match = ITEM_IN_HTML.findAll(html).elementAtOrNull(index) ?: return null
-        val at = match.range.last
-        val flipped = if (html[at] == OPEN) DONE else OPEN
-        return html.replaceRange(at, at + 1, flipped.toString())
+        // 화면과 같은 순서로 읽고, 숫자로 저장한 표시도 글자 전체를 교체
+        val lineStarts = mutableMapOf<Int, IntRange>()
+        val text = BodyReader(html).read(lineStarts)
+        val item = items(text).getOrNull(index) ?: return null
+        return lineStarts[item.start]?.let { range ->
+            html.replaceRange(range, (if (item.done) OPEN else DONE).toString())
+        }
     }
 
     /**

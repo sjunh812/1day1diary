@@ -1,0 +1,10 @@
+/* 홈 화면 위젯. 안드로이드 껍데기의 strings.xml과 같은 글 */
+"widget_today_name" = "Heute";
+"widget_streak_name" = "Serie";
+"widget_month_name" = "Dieser Monat";
+"widget_memory_name" = "An diesem Tag";
+"widget_today_about" = "Starte direkt mit dem heutigen Eintrag.";
+"widget_streak_about" = "Sieh, wie viele Tage in Folge du geschrieben hast.";
+"widget_month_about" = "Sieh die Stimmungen des Monats im Kalender.";
+"widget_memory_about" = "Sieh, was du an diesem Tag in früheren Jahren geschrieben hast.";
+"widget_open_app" = "Öffne die App einmal";

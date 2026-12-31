@@ -365,6 +365,88 @@ class KeyboardCaretTest {
         }
     }
 
+    @Test
+    fun reopening_at_the_first_mark_keeps_the_composing_letter_after_it() {
+        for (html in listOf("<ul><li>가</li></ul>", "<p>☐ 가</p>")) {
+            with(Connection(html)) {
+                outside { loadBody(html, caret = 0, writing = false) }
+                assertEquals(TextRange(2), input.field.selection)
+                type("ㅎ")
+                edit("하", 2, 3)
+                edit("한", 2, 3)
+                assertEquals("한가", state.toText().drop(2))
+                assertEquals(state.toText(), input.field.text.toString())
+            }
+        }
+    }
+
+    @Test
+    fun replacing_the_space_before_an_item_removes_the_mark_before_composing() {
+        for (body in listOf("<ul><li>가</li><li>나</li></ul>", "<p>☐ 가<br>☐ 나</p>")) {
+            with(Connection(body)) {
+                tap(input.field.text.indexOf('나'))
+                val at = input.field.selection.min - 1
+                assertEquals(NO_WIDTH.single(), input.field.text[at])
+                edit("ㅎ", at, at + 1)
+                edit("하", at, at + 1)
+                edit("한", at, at + 1)
+                assertEquals("가\n한나", state.toText().drop(2))
+                assertFalse(NO_WIDTH in state.toText())
+            }
+        }
+    }
+
+    @Test
+    fun one_undo_brings_back_the_mark_erased_with_the_first_letter() = with(Connection("<ul><li>가</li><li>나</li></ul>")) {
+        tap(input.field.text.indexOf('나'))
+        val at = input.field.selection.min - 1
+        val before = state.toText()
+        edit("ㅎ", at, at + 1)
+        outside { history.undo() }
+        assertEquals(before, state.toText())
+    }
+
+    /** 첫 줄의 표시는 입력칸에도 있어 표시의 공백을 지우며 글자가 옴 */
+    @Test
+    fun replacing_the_space_of_the_first_mark_keeps_the_letter_before_the_text() {
+        for (html in listOf("<ul><li>가나</li></ul>", "<p>☐ 가나</p>")) {
+            with(Connection(html)) {
+                tap(2)
+                edit("ㅎ", 1, 2)
+                assertEquals("ㅎ가나", state.toText(), html)
+            }
+        }
+    }
+
+    @Test
+    fun erasing_a_new_item_and_composing_in_the_same_edit_keeps_the_line_break() {
+        for (html in listOf("<ul><li>가</li></ul>", "<p>☐ 가</p>")) {
+            with(Connection(html)) {
+                edit("\n", input.field.text.length)
+                val at = input.field.selection.min - 1
+                edit("ㅎ", at, at + 1)
+                edit("하", at, at + 1)
+                edit("한", at, at + 1)
+                assertEquals("가\n한", state.toText().drop(2))
+            }
+        }
+    }
+
+    @Test
+    fun recomposing_two_letters_after_ending_a_list_preserves_the_new_line() {
+        for (html in listOf("<ul><li>가</li></ul>", "<p>☐ 가</p>")) {
+            with(Connection(html)) {
+                edit("\n", input.field.text.length)
+                val at = input.field.selection.min - 1
+                edit("ㅎ", at, at + 1)
+                edit("ㅏ", at + 1)
+                edit("하", at, at + 2)
+                edit("한", at, at + 1)
+                assertEquals("가\n한", state.toText().drop(2))
+            }
+        }
+    }
+
     /** 조합 중에 입력칸의 글을 바꾸면 키보드가 다시 연결되어 친 글자가 빠짐 */
     @Test
     fun a_letter_before_a_check_mark_waits_for_the_keyboard() = with(Connection("<p>☐ 가</p>")) {

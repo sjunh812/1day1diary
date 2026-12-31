@@ -19,6 +19,7 @@ class EntryShareTest {
             override fun monthShort(date: LocalDate) = ""
             override fun year(date: LocalDate) = ""
             override fun monthDay(date: LocalDate) = ""
+            override fun monthDayCompact(date: LocalDate) = ""
             override fun fullDate(date: LocalDate) = "2026년 11월 4일"
             override fun fullDateCompact(date: LocalDate) = error("쓰지 않음")
 

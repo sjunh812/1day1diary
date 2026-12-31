@@ -10,9 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
-import okio.IOException
 import org.sjhstudio.diary.core.model.AppSettings
 import org.sjhstudio.diary.core.model.AutoFillSettings
 import org.sjhstudio.diary.core.model.BodyTextSize
@@ -32,9 +30,9 @@ import org.sjhstudio.diary.core.model.ThemeMode
  * 이 저장소가 모르는 키는 건드리지 않음
  */
 class SettingsStore(private val dataStore: DataStore<Preferences>) {
-    /** 읽기에 실패했을 때 화면에 쓰는 기본값은 통계에서 제외 */
+    /** 읽지 못하면 던짐. 읽기에 실패했을 때 화면에 쓰는 기본값은 통계에서 제외 */
     val savedSettings: Flow<AppSettings> = dataStore.data.map { it.toAppSettings() }
-    val settings: Flow<AppSettings> = savedSettings.catch { if (it is IOException) emit(emptyPreferences().toAppSettings()) else throw it }
+    val settings: Flow<AppSettings> = savedSettings.rejoiningOr(emptyPreferences().toAppSettings())
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {
         dataStore.edit { preferences ->

@@ -11,7 +11,7 @@
     <string name="migration_progress_entries_value">%1$s / %2$s</string>
     <string name="migration_progress_photos">Fotos</string>
     <string name="migration_progress_photos_value">%1$s / %2$s</string>
-    <string name="migration_progress_note">Wird die App zwischendurch geschlossen, beginnt die Übertragung von vorn. Dein ursprüngliches Tagebuch bleibt unverändert.</string>
+    <string name="migration_progress_note">Wenn sich die App während der Übertragung schließt, beginnt die Übertragung beim nächsten Öffnen von vorn. Dein ursprüngliches Tagebuch bleibt unverändert.</string>
 
     <!-- 결과(M2) -->
     <plurals name="migration_done_title">
@@ -32,14 +32,14 @@
         <item quantity="one">Datum bei %1$s Eintrag korrigiert</item>
         <item quantity="other">Datum bei %1$s Einträgen korrigiert</item>
     </plurals>
-    <string name="migration_date_fixed_body">Die vorherige Version hat sie versehentlich einen Tag zu spät angezeigt. Jetzt stehen sie an dem Datum, das du beim Schreiben gewählt hast.</string>
+    <string name="migration_date_fixed_body">Die vorherige Version zeigte versehentlich das Datum des Folgetags an. Jetzt wird das beim Schreiben gewählte Datum angezeigt.</string>
     <string name="migration_start">Los geht’s</string>
 
     <!-- 일부만(M2-b). 숫자 둘 가운데 옮긴 일기 수로 꼴을 고른다. -->
     <string name="migration_partial_title">Nur ein Teil der Einträge wurde übertragen</string>
     <plurals name="migration_partial_body">
-        <item quantity="one">%1$s Eintrag wurde übertragen, aber %2$s konnten nicht gelesen werden, weil die ursprüngliche Datei beschädigt ist. Die App versucht es nach dem nächsten Update erneut. Dein ursprüngliches Tagebuch bleibt unverändert.</item>
-        <item quantity="other">%1$s Einträge wurden übertragen, aber %2$s konnten nicht gelesen werden, weil die ursprüngliche Datei beschädigt ist. Die App versucht es nach dem nächsten Update erneut. Dein ursprüngliches Tagebuch bleibt unverändert.</item>
+        <item quantity="one">%1$s Eintrag wurde übertragen. Nicht lesbar: %2$s, weil die ursprüngliche Datei beschädigt ist. Die App versucht es nach dem nächsten Update erneut. Dein ursprüngliches Tagebuch bleibt unverändert.</item>
+        <item quantity="other">%1$s Einträge wurden übertragen. Nicht lesbar: %2$s, weil die ursprüngliche Datei beschädigt ist. Die App versucht es nach dem nächsten Update erneut. Dein ursprüngliches Tagebuch bleibt unverändert.</item>
     </plurals>
     <string name="migration_partial_footnote">Du findest das wieder unter Einstellungen > Übertragungsergebnis.</string>
     <string name="migration_export_original">Originaldateien exportieren</string>

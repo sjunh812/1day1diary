@@ -47,7 +47,7 @@
     <string name="mood_group_neutral">淡々としていた</string>
     <!-- 연속 기록 기념일 카드·공유 이미지(스펙 016) -->
     <plurals name="anniversary_streak_title">
-        <item quantity="other">日記を書いて%1$s日目です</item>
+        <item quantity="other">%1$s日連続で日記を書きました</item>
     </plurals>
     <string name="anniversary_week_line">1週間、1日も欠かさず書きました。</string>
     <string name="anniversary_week_line_hard">しんどい日も、欠かさず書き残しました。</string>

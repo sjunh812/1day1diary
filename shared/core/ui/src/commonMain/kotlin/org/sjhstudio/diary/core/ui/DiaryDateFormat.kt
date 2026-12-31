@@ -8,6 +8,9 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
+import org.jetbrains.compose.resources.getString
+import org.sjhstudio.diary.core.designsystem.resources.Res as DesignRes
+import org.sjhstudio.diary.core.designsystem.resources.ds_language
 import org.sjhstudio.diary.core.designsystem.theme.diaryLanguage
 
 /**
@@ -35,6 +38,9 @@ interface DiaryDateFormat {
 
     /** 11월 1일, November 1, 11月1日 */
     fun monthDay(date: LocalDate): String
+
+    /** 11월 1일, Nov 1, 11月1日. 좁은 칸에. 낱말이 긴 언어만 줄임 */
+    fun monthDayCompact(date: LocalDate): String
 
     /** 2026년 11월 1일, November 1, 2026, 2026年11月1日 */
     fun fullDate(date: LocalDate): String
@@ -87,6 +93,12 @@ fun rememberDiaryDateFormat(): DiaryDateFormat = rememberPlatformDateFormat(diar
 @Composable
 internal expect fun rememberPlatformDateFormat(language: String): DiaryDateFormat
 
+/** 위젯처럼 화면 밖에서 만드는 글. 날짜만 쓰고 시각은 쓰지 않음 */
+suspend fun offScreenDateFormat(): DiaryDateFormat =
+    platformDateFormat(getString(DesignRes.string.ds_language), systemLocaleTag(), is24Hour = true)
+
+internal expect fun platformDateFormat(language: String, device: String, is24Hour: Boolean): DiaryDateFormat
+
 /**
  * 플랫폼 형식에 넘기는 틀(Unicode 날짜 틀 기호)
  * 순서와 낱말은 플랫폼이 언어에 맞춰 정함
@@ -96,6 +108,7 @@ internal object DateSkeleton {
     const val MONTH_SHORT = "MMM"
     const val YEAR = "y"
     const val MONTH_DAY = "MMMMd"
+    private const val MONTH_DAY_SHORT = "MMMd"
     const val YEAR_MONTH = "yMMMM"
     private const val YEAR_MONTH_SHORT = "yMMM"
     const val FULL_DATE = "yMMMMd"
@@ -112,6 +125,8 @@ internal object DateSkeleton {
     private val shortNames = setOf("ko", "ja", "zh")
 
     fun compactDay(language: String): String = if (language in shortNames) DAY_WITH_WEEKDAY else DAY_WITH_WEEKDAY_SHORT
+
+    fun compactMonthDay(language: String): String = if (language in shortNames) MONTH_DAY else MONTH_DAY_SHORT
 
     fun compactFullDate(language: String): String = if (language in shortNames) FULL_DATE else FULL_DATE_SHORT
 

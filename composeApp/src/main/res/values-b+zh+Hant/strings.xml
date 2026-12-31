@@ -9,4 +9,14 @@
     <string name="reminder_written_body">明天同一時間再提醒你。</string>
     <string name="streak_reminder_channel">連續紀錄提醒</string>
     <string name="font_module_title">日記字型</string>
+    <!-- 홈 화면 위젯. 위젯을 고르는 화면에 이름과 설명이 보임 -->
+    <string name="widget_today_name">今天</string>
+    <string name="widget_streak_name">連續紀錄</string>
+    <string name="widget_month_name">本月</string>
+    <string name="widget_memory_name">那年今日</string>
+    <string name="widget_today_about">馬上寫下今天的日記。</string>
+    <string name="widget_streak_about">查看連續寫了幾天。</string>
+    <string name="widget_month_about">用月曆查看本月的心情。</string>
+    <string name="widget_memory_about">查看往年今天寫的日記。</string>
+    <string name="widget_open_app">請先開啟一次 App</string>
 </resources>

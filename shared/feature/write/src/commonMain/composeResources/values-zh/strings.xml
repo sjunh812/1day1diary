@@ -10,7 +10,9 @@
     <string name="write_add_photo">照片</string>
     <string name="write_camera">相機</string>
     <string name="write_photo_count">%1$d/%2$d</string>
-    <string name="write_photo_remove">移除照片</string>
+    <string name="write_photo_remove">移除第%1$d張照片</string>
+    <string name="write_photo_move_before">往前移動</string>
+    <string name="write_photo_move_after">往後移動</string>
     <string name="write_photo_removed">已移除照片</string>
     <string name="write_photo_undo">復原</string>
     <string name="write_photo_limit">每篇日記最多可新增%1$d張照片</string>
@@ -21,9 +23,11 @@
     <string name="write_photo_no_space">裝置儲存空間不足，部分照片沒有加入</string>
     <string name="write_photo_unreadable">部分照片無法讀取</string>
     <string name="write_photo_add_failed">無法加入照片</string>
+    <string name="write_photo_add_some_failed">部分照片沒有加入</string>
     <string name="write_photo_remove_failed">無法移除照片</string>
     <string name="write_photo_undo_failed">無法復原照片</string>
     <string name="write_photo_move_failed">無法變更照片順序</string>
+    <string name="write_continue_failed">無法開啟沒寫完的日記</string>
     <string name="write_discard_failed">無法捨棄這篇日記</string>
     <string name="write_close_failed">無法關閉。你寫的內容都還在。</string>
     <string name="write_save_failed">無法儲存。你寫的內容都還在，請再點一次「儲存」。</string>
@@ -50,7 +54,7 @@
     <string name="write_none">無</string>
     <string name="write_done">完成</string>
     <string name="write_time">時間</string>
-    <string name="write_new_entry">寫日記</string>
+    <string name="write_new_entry">寫新日記</string>
     <string name="write_resume_title">有一篇還沒寫完的日記</string>
     <string name="write_resume_body">這是你在%1$s %2$s寫到一半的內容。</string>
     <string name="write_resume_continue">繼續寫</string>

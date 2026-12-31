@@ -341,8 +341,8 @@ class AppShellViewModelTest {
         assertEquals(AdNotice.AwaitingRemoval, shell.adNotice.value)
         assertEquals(0, ads.shown)
 
-        fixture.removal.close()
-        fixture.removal.close()
+        fixture.removal.dismiss()
+        fixture.removal.dismiss()
         advanceUntilIdle()
         assertEquals(AdNotice.None, shell.adNotice.value)
         assertEquals(1, ads.shown)
@@ -357,7 +357,7 @@ class AppShellViewModelTest {
         fixture.locked.value = true
         advanceUntilIdle()
         // 잠금이 시트를 닫음
-        fixture.removal.close()
+        fixture.removal.dismiss()
         advanceUntilIdle()
         assertEquals(AdNotice.None, shell.adNotice.value)
         assertEquals(0, ads.shown)
@@ -381,6 +381,36 @@ class AppShellViewModelTest {
         assertEquals(AdNotice.Showing, shell.adNotice.value)
     }
 
+    /** 안내를 둔 채 위젯이나 알림으로 쓰기를 열면 쓰기 위에 안내도 광고도 없음. 답하지 않아 다음 저장에 다시 뜸 */
+    @Test
+    fun leaving_from_outside_while_the_notice_shows_ends_the_ad_turn() = runTest(dispatcher) {
+        val ads = FakeAds(notice = true)
+        val shell = savedWith(ads)
+
+        shell.leftFromOutside()
+        shell.confirmAdNotice()
+        advanceUntilIdle()
+
+        assertEquals(AdNotice.None, shell.adNotice.value)
+        assertEquals(0, ads.shown)
+        assertTrue(ads.notice)
+    }
+
+    @Test
+    fun leaving_from_outside_with_the_removal_sheet_open_closes_it_without_an_ad() = runTest(dispatcher) {
+        val ads = FakeAds(notice = true)
+        val shell = savedWith(ads)
+        shell.removeAdsFirst()
+        advanceUntilIdle()
+
+        shell.leftFromOutside()
+        advanceUntilIdle()
+
+        assertTrue(fixture.removal.state.value.idle)
+        assertEquals(AdNotice.None, shell.adNotice.value)
+        assertEquals(0, ads.shown)
+    }
+
     /** [광고 없애기]로 연 시트를 기다리는 동안 잠기면 시트가 닫혀도 광고가 뜨지 않음 */
     @Test
     fun locking_while_the_removal_sheet_is_open_ends_the_ad_turn() = runTest(dispatcher) {
@@ -392,7 +422,7 @@ class AppShellViewModelTest {
 
         fixture.locked.value = true
         advanceUntilIdle()
-        fixture.removal.close()
+        fixture.removal.dismiss()
         advanceUntilIdle()
         assertEquals(0, ads.shown)
         assertEquals(AdNotice.None, shell.adNotice.value)
@@ -408,7 +438,7 @@ class AppShellViewModelTest {
         advanceUntilIdle()
         assertEquals(0, ads.shown)
 
-        fixture.removal.close()
+        fixture.removal.dismiss()
         advanceUntilIdle()
         assertEquals(1, ads.shown)
     }

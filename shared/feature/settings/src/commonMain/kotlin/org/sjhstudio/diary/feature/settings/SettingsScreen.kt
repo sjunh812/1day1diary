@@ -87,6 +87,7 @@ import org.sjhstudio.diary.feature.settings.resources.settings_version
 import org.sjhstudio.diary.feature.settings.resources.settings_version_downloading
 import org.sjhstudio.diary.feature.settings.resources.settings_version_restart
 import org.sjhstudio.diary.feature.settings.resources.settings_version_update
+import org.sjhstudio.diary.feature.settings.resources.settings_widget
 import org.sjhstudio.diary.feature.settings.resources.theme_row_value
 
 /**
@@ -106,6 +107,7 @@ fun SettingsScreen(
     onLicenses: () -> Unit,
     modifier: Modifier = Modifier,
     onListStyle: () -> Unit = {},
+    onWidgets: () -> Unit = {},
     onTrash: () -> Unit = {},
     onMoodTheme: () -> Unit = {},
     onConvenience: () -> Unit = {},
@@ -261,6 +263,11 @@ fun SettingsScreen(
                 onClick = onListStyle,
                 selected = selected == SettingsPane.LIST_STYLE,
                 value = if (state.loaded) listValue(state.settings.list) else null
+            )
+            DiarySettingsRow(
+                stringResource(Res.string.settings_widget),
+                onClick = onWidgets,
+                selected = selected == SettingsPane.WIDGETS
             )
             DiarySettingsHeader(stringResource(Res.string.settings_group_notification_security), gapAbove = true)
             val reminderValue =

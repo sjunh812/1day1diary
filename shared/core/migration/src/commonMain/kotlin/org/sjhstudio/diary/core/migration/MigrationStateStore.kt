@@ -31,12 +31,17 @@ class MigrationStateStore(private val fileSystem: FileSystem, private val dir: P
     }
 
     /** 파일이 있는데 읽지 못하면 null. 시작 전과 달라 사진 사본을 지울지 정할 때 씀 */
-    fun readStateOrNull(): MigrationState? =
-        if (fileSystem.exists(statePath)) read(statePath, StateJson.serializer())?.asState() else MigrationState()
+    fun readStateOrNull(): MigrationState? = if (fileSystem.exists(statePath)) {
+        read(statePath, StateJson.serializer())?.let { state ->
+            MigrationStep.fromId(state.step)?.let { state.asState(it) }
+        }
+    } else {
+        finished() ?: MigrationState()
+    }
 
-    private fun StateJson.asState() = MigrationState(
+    private fun StateJson.asState(current: MigrationStep) = MigrationState(
         version = version,
-        step = MigrationStep.fromId(step) ?: MigrationStep.NOT_STARTED,
+        step = current,
         attempt = attempt,
         retriedVersionCode = retriedVersionCode,
         photoRecheckAt = photoRecheckAt?.let(Instant::fromEpochMilliseconds),

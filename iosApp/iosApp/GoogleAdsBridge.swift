@@ -98,6 +98,8 @@ final class GoogleAdsBridge: NSObject, IosAdBridge {
         guard !started else { return }
         started = true
         MobileAds.shared.requestConfiguration.maxAdContentRating = .teen
+        // 켜 두면 위치 권한을 받은 사용자의 위치를 광고에 씀. 위치는 주소 변환과 날씨에만 씀(헌법 II)
+        MobileAds.shared.requestConfiguration.coarseLocationCollectionEnabled = false
         MobileAds.shared.start(completionHandler: nil)
     }
 
@@ -586,6 +588,8 @@ private final class NativeAdCardView: NativeAdView {
     private enum Size {
         static let padding: CGFloat = 8
         static let gap: CGFloat = 12
+        // 끝선이 광고 뷰와 겹치면 소수 오차로 넘쳐 AdMob 검사가 영역 밖으로 봄
+        static let trailing: CGFloat = 1
         // 영상 광고는 그림 자리가 가로세로 120 이상이어야 들어옴(AdMob 네이티브 정책)
         static let media: CGFloat = 120
         static let mediaCorner: CGFloat = 12
@@ -708,7 +712,7 @@ private final class NativeAdCardView: NativeAdView {
         NSLayoutConstraint.activate([
             content.topAnchor.constraint(equalTo: topAnchor, constant: verticalPadding),
             content.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Size.padding),
-            content.trailingAnchor.constraint(equalTo: trailingAnchor),
+            content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Size.trailing),
             content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -verticalPadding)
         ])
         headlineView = headline
@@ -762,10 +766,10 @@ private final class NativeAdCardView: NativeAdView {
 
 /// 앱과 같은 글꼴. 앱에 넣은 글꼴은 번들의 Compose 리소스에서, 받은 글꼴은 그 경로에서 읽음
 /// 굵기가 하나뿐인 글꼴은 그 글꼴 그대로. 파일을 읽지 못하면 시스템 글꼴
-/// 파일 읽기와 등록은 뒤에서 미리 하고, 카드는 준비된 이름만 씀
+/// 파일은 뒤에서 미리 읽고, 카드는 읽어 둔 것만 씀. 탭 바 이름(TabLabelFont.ios.kt)과 같은 방식
 private enum AdFont {
-    /// 파일별 글꼴 이름. 화면 스레드에서만 다룸
-    private static var names: [String: String] = [:]
+    /// 파일별 글꼴. 화면 스레드에서만 다룸
+    private static var fonts: [String: UIFontDescriptor] = [:]
     private static let queue = DispatchQueue(label: "org.sjhstudio.diary.ad-font", qos: .userInitiated)
     /// 번들 글꼴 목록. 뒤 큐에서만 읽음
     private static let bundled: [String: URL] = {
@@ -779,39 +783,37 @@ private enum AdFont {
         return found
     }()
 
-    /// 모르는 파일만 뒤에서 읽고 등록한 뒤 화면 스레드에서 [done]
+    /// 모르는 파일만 뒤에서 읽은 뒤 화면 스레드에서 [done]
     static func prepare(_ files: [String], done: @escaping () -> Void) {
-        let missing = files.filter { names[$0] == nil }
+        let missing = files.filter { fonts[$0] == nil }
         guard !missing.isEmpty else { return done() }
         queue.async {
-            var found: [String: String] = [:]
+            var found: [String: UIFontDescriptor] = [:]
             for file in missing {
-                found[file] = register(file)
+                found[file] = read(file)
             }
             DispatchQueue.main.async {
-                names.merge(found) { known, _ in known }
+                fonts.merge(found) { known, _ in known }
                 done()
             }
         }
     }
 
     static func make(_ file: String?, _ size: CGFloat, _ weight: UIFont.Weight) -> UIFont {
-        guard let file, let name = names[file], let font = UIFont(name: name, size: size) else {
-            return .systemFont(ofSize: size, weight: weight)
-        }
-        return font
+        guard let file, let font = fonts[file] else { return .systemFont(ofSize: size, weight: weight) }
+        return UIFont(descriptor: font, size: size)
     }
 
-    private static func register(_ file: String) -> String? {
+    /// 가변 글꼴은 가장 가는 굵기부터 들어 있어, 앱 글자와 같은 보통 굵기를 고름
+    private static func read(_ file: String) -> UIFontDescriptor? {
         let url = file.hasPrefix("/") ? URL(fileURLWithPath: file) : bundled[file]
-        guard let url,
-              let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor],
-              let first = descriptors.first,
-              let name = CTFontDescriptorCopyAttribute(first, kCTFontNameAttribute) as? String
-        else { return nil }
-        // 이미 등록된 파일이면 실패를 돌려주지만 이름으로 쓸 수 있음
-        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-        return name
+        guard let url, let styles = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [UIFontDescriptor] else { return nil }
+        return styles.first(where: isRegular) ?? styles.first
+    }
+
+    private static func isRegular(_ style: UIFontDescriptor) -> Bool {
+        let traits = style.object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any]
+        return traits?[.weight] as? CGFloat == UIFont.Weight.regular.rawValue
     }
 }
 

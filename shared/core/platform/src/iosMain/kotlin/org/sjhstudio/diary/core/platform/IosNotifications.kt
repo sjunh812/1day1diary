@@ -114,8 +114,11 @@ class IosStreakReminderScheduler : StreakReminderScheduler {
     }
 }
 
-// 기기 시간대의 그 날짜·시각에 한 번. 시간대가 바뀌어도 그곳의 같은 시각
-private fun onceAt(at: Instant): UNCalendarNotificationTrigger {
+/**
+ * 기기 시간대의 그 날짜·시각에 한 번. 시간대가 바뀌어도 그곳의 같은 시각
+ * 값에 달력을 넣으면 시간대도 고정되므로 비워 둠. iOS가 기기 달력으로 읽음
+ */
+internal fun onceAt(at: Instant): UNCalendarNotificationTrigger {
     val date = NSDate.dateWithTimeIntervalSince1970(at.epochSeconds.toDouble())
     val units = NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay or NSCalendarUnitHour or NSCalendarUnitMinute
     val components = NSCalendar.currentCalendar.components(units, fromDate = date)

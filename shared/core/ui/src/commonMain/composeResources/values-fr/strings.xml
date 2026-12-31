@@ -61,7 +61,7 @@
         <item quantity="one">Vous avez écrit %1$s jour au total</item>
         <item quantity="other">Vous avez écrit %1$s jours au total</item>
     </plurals>
-    <string name="anniversary_written_line">Même avec des pauses, vous êtes arrivé jusqu’ici.</string>
+    <string name="anniversary_written_line">Même avec des pauses, regardez le chemin parcouru.</string>
     <string name="anniversary_share">Partager</string>
     <string name="anniversary_confirm">OK</string>
     <plurals name="streak_art_days">

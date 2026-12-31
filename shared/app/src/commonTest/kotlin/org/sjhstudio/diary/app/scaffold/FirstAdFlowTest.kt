@@ -143,7 +143,7 @@ class FirstAdFlowTest {
         shell.removeAdsFirst()
         // 결제가 끝나면 시트가 닫히기 전에 요금제가 바뀜(StoreBilling.buy)
         plans.plan.value = Plan.AD_FREE
-        removal.close()
+        removal.dismiss()
         advanceUntilIdle()
         assertEquals(0, player.shown)
 
@@ -159,7 +159,7 @@ class FirstAdFlowTest {
         save()
         shell.removeAdsFirst()
         plans.plan.value = Plan.PLUS
-        removal.close()
+        removal.dismiss()
         advanceUntilIdle()
         assertEquals(0, player.shown)
     }
@@ -169,7 +169,7 @@ class FirstAdFlowTest {
         save()
         shell.removeAdsFirst()
         ads.watchReward()
-        removal.close()
+        removal.dismiss()
         advanceUntilIdle()
         assertEquals(0, player.shown)
     }
@@ -179,7 +179,7 @@ class FirstAdFlowTest {
     fun closing_the_sheet_without_buying_shows_the_ad() = runTest(dispatcher) {
         save()
         shell.removeAdsFirst()
-        removal.close()
+        removal.dismiss()
         advanceUntilIdle()
         assertEquals(1, player.shown)
     }
@@ -190,7 +190,7 @@ class FirstAdFlowTest {
         save()
         shell.removeAdsFirst()
         ads.watchReward()
-        removal.close()
+        removal.dismiss()
         advanceUntilIdle()
         assertEquals(1, player.shown)
     }
@@ -222,8 +222,8 @@ class FirstAdFlowTest {
         shell.removeAdsFirst()
         shell.removeAdsFirst()
         shell.confirmAdNotice()
-        removal.close()
-        removal.close()
+        removal.dismiss()
+        removal.dismiss()
         advanceUntilIdle()
         assertEquals(1, player.shown)
     }

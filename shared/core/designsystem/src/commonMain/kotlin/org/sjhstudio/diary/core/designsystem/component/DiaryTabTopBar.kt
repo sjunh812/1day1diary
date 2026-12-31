@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -267,6 +266,11 @@ class DiaryCollapsingHeaderState(initialFraction: Float = 0f) {
     fun snapToCollapsed() {
         pendingFraction = 1f
         offset = -height
+    }
+
+    fun snapToExpanded() {
+        pendingFraction = 0f
+        offset = 0f
     }
 
     /** 탭을 다시 눌러 맨 위로 갈 때처럼 스크롤 없이 목록을 올릴 때 머리도 펼침 */

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
+import platform.Foundation.NSBundle
 import platform.Foundation.NSBundleOnDemandResourceOutOfSpaceError
 import platform.Foundation.NSBundleResourceRequest
 import platform.Foundation.NSBundleResourceRequestLoadingPriorityUrgent
@@ -25,7 +26,7 @@ import platform.Foundation.NSURLErrorDomain
 
 /**
  * 글꼴마다 하나인 On-Demand Resources 태그(글꼴 ID)를 받아 `<id>.ttf`를 앱 파일 자리로 복사
- * 태그는 `iosApp/project.yml`이 정함
+ * 태그는 `iosApp/project.yml`이 정함. 굵은 파일도 같은 태그
  * 개발 빌드는 시험할 수 있게 자료를 앱 안에 담음(EMBED_ASSET_PACKS_IN_PRODUCT_BUNDLE)
  */
 @OptIn(ExperimentalForeignApi::class, ExperimentalAtomicApi::class)
@@ -81,8 +82,7 @@ class IosFontInstaller(private val files: AppFiles) : FontInstaller {
             emit(FontInstallState.Failed(error.reason()))
             return@flow
         }
-        val source = request.bundle.pathForResource(id, ofType = "ttf")
-        val installed = source?.let { copy(it, id) }
+        val installed = copy(request.bundle, id)
         request.endAccessingResources()
         emit(installed?.let { FontInstallState.Installed(it) } ?: FontInstallState.Failed(FontInstallState.Reason.Other))
     }.flowOn(Dispatchers.IO)
@@ -94,18 +94,25 @@ class IosFontInstaller(private val files: AppFiles) : FontInstaller {
         else -> FontInstallState.Reason.Other
     }
 
-    /** 반쯤 쓴 파일이 남지 않게 임시 이름으로 복사한 뒤 옮김 */
-    private fun copy(source: String, id: String): String? {
-        val target = target(id)
-        val partial = "$target.part"
+    /** 받은 자료의 글꼴 파일을 모두 복사. 하나라도 실패하면 null */
+    private fun copy(bundle: NSBundle, id: String): String? {
         manager.createDirectoryAtPath(files.fontDirectory, withIntermediateDirectories = true, attributes = null, error = null)
-        manager.removeItemAtPath(partial, error = null)
-        if (!manager.copyItemAtPath(source, toPath = partial, error = null)) return null
-        manager.removeItemAtPath(target, error = null)
-        return target.takeIf { manager.moveItemAtPath(partial, toPath = it, error = null) }?.also {
+        val copied = fontFileNames(id).all { name ->
+            bundle.pathForResource(name, ofType = "ttf")?.let { copyFile(it, target(name)) } == true
+        }
+        return target(id).takeIf { copied }?.also {
             remember(id, it)
             _changes.update { count -> count + 1 }
         }
+    }
+
+    /** 반쯤 쓴 파일이 남지 않게 임시 이름으로 복사한 뒤 옮김 */
+    private fun copyFile(source: String, target: String): Boolean {
+        val partial = "$target.part"
+        manager.removeItemAtPath(partial, error = null)
+        if (!manager.copyItemAtPath(source, toPath = partial, error = null)) return false
+        manager.removeItemAtPath(target, error = null)
+        return manager.moveItemAtPath(partial, toPath = target, error = null)
     }
 
     override fun removeExcept(ids: Set<String>) {
@@ -119,7 +126,7 @@ class IosFontInstaller(private val files: AppFiles) : FontInstaller {
         }
     }
 
-    private fun target(id: String) = "${files.fontDirectory}/$id.ttf"
+    private fun target(name: String) = "${files.fontDirectory}/$name.ttf"
 
     private companion object {
         const val PROGRESS_MILLIS = 200L

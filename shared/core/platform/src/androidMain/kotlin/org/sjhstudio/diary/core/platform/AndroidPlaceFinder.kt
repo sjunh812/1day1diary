@@ -10,14 +10,14 @@ import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
-import java.io.IOException
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.sjhstudio.diary.core.model.GeoPoint
+import org.sjhstudio.diary.core.model.orElseOnFailure
 
 /** 위치를 한 번 읽고 기기 지오코더로 동네 이름을 찾음. 대략 위치만 허용돼도 그대로 씀 */
 class AndroidPlaceFinder(private val context: Context, private val state: LocationState) : PlaceFinder {
@@ -68,12 +68,12 @@ class AndroidPlaceFinder(private val context: Context, private val state: Locati
                 )
             }
         }
-        return withContext(Dispatchers.IO) {
-            try {
+        // 막는 호출은 취소되지 않아, 기다림만 제때 끝나게 따로 실행
+        return suspendCancellableCoroutine { continuation ->
+            Dispatchers.IO.asExecutor().execute {
                 @Suppress("DEPRECATION")
-                geocoder.getFromLocation(location.latitude, location.longitude, 1)?.firstOrNull()
-            } catch (_: IOException) {
-                null
+                val found = orElseOnFailure(null) { geocoder.getFromLocation(location.latitude, location.longitude, 1) }
+                continuation.resume(found?.firstOrNull())
             }
         }
     }

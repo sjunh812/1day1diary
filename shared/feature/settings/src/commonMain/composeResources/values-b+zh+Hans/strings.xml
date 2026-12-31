@@ -88,6 +88,8 @@
     <string name="font_name_rix_watermelon">Watermelon Yang</string>
     <string name="font_name_sejong_geulggot">Sejong Geulggot</string>
     <string name="font_name_hakgyoansim_geurimilgi">Hakgyoansim Geurimilgi</string>
+    <string name="font_name_busan_dandi_gothic">Busan Dandi Gothic</string>
+    <string name="font_name_heejoy">HEEJOY</string>
     <string name="font_name_zen_maru_gothic">Zen Maru Gothic</string>
     <string name="font_name_klee_one">Klee One</string>
     <string name="font_name_shippori_mincho">Shippori Mincho</string>
@@ -268,4 +270,25 @@
     </plurals>
     <string name="streak_notify_keep">在这里停下太可惜了。</string>
     <string name="streak_notify_gentle">到昨天为止每天都写了。今天过得怎么样，也说给我们听吧。</string>
+    <string name="settings_widget">小组件</string>
+    <string name="widget_today">今天</string>
+    <string name="widget_today_body">马上写下今天的日记。</string>
+    <string name="widget_streak">连续记录</string>
+    <string name="widget_streak_body">查看连续写了几天。</string>
+    <string name="widget_month">本月</string>
+    <string name="widget_month_body">用日历查看本月的心情。</string>
+    <string name="widget_memory">那年今日</string>
+    <string name="widget_memory_body">查看往年今天写的日记。</string>
+    <string name="widget_size">大小</string>
+    <string name="widget_add">添加到主屏幕</string>
+    <string name="widget_guide">添加方法</string>
+    <string name="widget_guide_title">添加到主屏幕的方法</string>
+    <string name="widget_guide_ios_1">长按主屏幕的空白处</string>
+    <string name="widget_guide_ios_2">轻点左上角的“编辑”，再选“添加小组件”</string>
+    <string name="widget_guide_ios_17_2">轻点屏幕上方的“+”按钮</string>
+    <string name="widget_guide_ios_3">搜索“1日1日记”，添加想要的尺寸</string>
+    <string name="widget_guide_android_1">长按主屏幕的空白处</string>
+    <string name="widget_guide_android_2">点按“小部件”，找到“1日1日记”</string>
+    <string name="widget_guide_android_3">长按想要的小部件，拖到主屏幕</string>
+    <string name="widget_guide_confirm">确定</string>
 </resources>

@@ -29,7 +29,9 @@ class DefaultLockRepository(
     keys: PinKeyStore,
     private val newSalt: () -> ByteArray = ::randomSalt,
     // 기기 키 저장소는 디스크를 써 화면 스레드에서 부르지 않음. 틀린 횟수는 DataStore update가 차례로 적음
-    private val keyWork: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private val keyWork: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
+    /** 꺼져 있던 잠금을 켜는 저장을 감쌈. 홈 화면 위젯의 일기를 먼저 가림 */
+    private val locking: suspend (save: suspend () -> Unit) -> Unit = { save -> save() }
 ) : LockRepository {
     private val verifier = PinVerifier(keys)
     override val settings: Flow<LockSettings> = store.lock
@@ -67,26 +69,28 @@ class DefaultLockRepository(
         lock.enabled && !verifier.canCheck(lock)
     }
 
-    override suspend fun setPin(pin: Pin) = withContext(keyWork) {
-        try {
-            val alias = LockSettings.DEFAULT_KEY_ALIAS
-            verifier.ensureKey(alias)
-            val salt = newSalt()
-            val mac = checkNotNull(verifier.macOf(alias, salt, pin)) { "잠금 키를 쓸 수 없다" }
-            store.update {
-                it.copy(
-                    enabled = true,
-                    pinMac = Base64.encode(mac),
-                    pinSalt = Base64.encode(salt),
-                    keyAlias = alias,
-                    failedAttempts = 0,
-                    retryAfter = null
-                )
-            }
-            unsaved = null
-        } finally {
-            pin.clear()
+    override suspend fun setPin(pin: Pin) = try {
+        if (store.lock.first().enabled) write(pin) else locking { write(pin) }
+    } finally {
+        pin.clear()
+    }
+
+    private suspend fun write(pin: Pin) = withContext(keyWork) {
+        val alias = LockSettings.DEFAULT_KEY_ALIAS
+        verifier.ensureKey(alias)
+        val salt = newSalt()
+        val mac = checkNotNull(verifier.macOf(alias, salt, pin)) { "잠금 키를 쓸 수 없다" }
+        store.update {
+            it.copy(
+                enabled = true,
+                pinMac = Base64.encode(mac),
+                pinSalt = Base64.encode(salt),
+                keyAlias = alias,
+                failedAttempts = 0,
+                retryAfter = null
+            )
         }
+        unsaved = null
     }
 
     override suspend fun verify(pin: Pin, now: Instant): VerifyResult = withContext(keyWork) { judgeAndWrite(pin, now) { it } }
@@ -142,18 +146,19 @@ class DefaultLockRepository(
         }
     }
 
-    private fun LockSettings.with(attempts: Attempts?): LockSettings =
-        attempts?.let { copy(failedAttempts = it.failed, retryAfter = it.retryAfter) } ?: this
-
-    private fun LockSettings.turnedOff(): LockSettings =
-        copy(enabled = false, pinMac = null, pinSalt = null, failedAttempts = 0, retryAfter = null)
-
-    private data class Attempts(val failed: Int, val retryAfter: Instant?)
-
     companion object {
         const val MAX_ATTEMPTS = 5
     }
 }
+
+/** 틀린 횟수와 기다림 끝 시각 */
+private data class Attempts(val failed: Int, val retryAfter: Instant?)
+
+private fun LockSettings.with(attempts: Attempts?): LockSettings =
+    attempts?.let { copy(failedAttempts = it.failed, retryAfter = it.retryAfter) } ?: this
+
+private fun LockSettings.turnedOff(): LockSettings =
+    copy(enabled = false, pinMac = null, pinSalt = null, failedAttempts = 0, retryAfter = null)
 
 /**
  * 16바이트 임의값

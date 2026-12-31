@@ -9,7 +9,7 @@
     <string name="migration_progress_entries_value">%1$s / %2$s篇</string>
     <string name="migration_progress_photos">照片</string>
     <string name="migration_progress_photos_value">%1$s / %2$s张</string>
-    <string name="migration_progress_note">如果 App 中途关闭，会重新开始迁移。原本的日记会完整保留。</string>
+    <string name="migration_progress_note">如果 App 在迁移途中关闭，下次打开时会从头开始迁移。原本的日记会完整保留。</string>
 
     <plurals name="migration_done_title">
         <item quantity="other">已迁移全部%1$s篇日记 🎉</item>
@@ -25,7 +25,7 @@
     <plurals name="migration_date_fixed_title">
         <item quantity="other">已修正%1$s篇日记的日期</item>
     </plurals>
-    <string name="migration_date_fixed_body">旧版 App 因错误而晚一天显示这些日记，现在已改回你写日记时选的日期。</string>
+    <string name="migration_date_fixed_body">旧版 App 错把日记日期显示为所选日期的后一天，现在已改回写日记时选择的日期。</string>
     <string name="migration_start">开始使用</string>
 
     <string name="migration_partial_title">只迁移了部分日记</string>

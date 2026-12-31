@@ -161,7 +161,19 @@ final class FeatureFlow: DeviceTestCase {
 
         // 휴지통으로 옮기고 복원
         tap("홈")
-        let first = contains("First entry on a real device")
+        // 앞서 쓴 일기에 기대면 그 뒤 쓴 일기가 많을 때 목록에서 안 보임
+        startNewEntry()
+        if element("기분은 어땠나요?").waitForExistence(timeout: 3) { tap("좋음") }
+        typeBody("Entry to move to the trash")
+        tap("저장")
+        sleep(1)
+        if element("전면 광고는 하루 한 번이에요").waitForExistence(timeout: 4) { tap("확인") }
+        handleSystemAlert()
+        closeAdIfShown()
+        closeBadgeIfShown()
+        leaveDetail()
+        sleep(1)
+        let first = contains("Entry to move to the trash")
         if first.waitForExistence(timeout: 5) {
             first.tap()
             sleep(1)
@@ -172,12 +184,12 @@ final class FeatureFlow: DeviceTestCase {
             sleep(1)
             shot("after-trash")
             tapIfExists("뒤로 가기", timeout: 2)
-        } else { XCTFail("첫 일기 없음") }
+        } else { XCTFail("방금 쓴 일기 없음") }
         tap("설정")
         tapRow("휴지통")
         sleep(1)
         shot("trash")
-        let trashed = contains("First entry on a real device")
+        let trashed = contains("Entry to move to the trash")
         if trashed.waitForExistence(timeout: 3) {
             trashed.tap()
             sleep(1)

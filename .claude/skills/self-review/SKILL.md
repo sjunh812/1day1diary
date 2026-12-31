@@ -46,6 +46,16 @@ disable-model-invocation: false
 | 플랫폼 차이 | `expect`/`actual` 양쪽이 같은 뜻으로 동작한다. iOS에서만 다른 것(뒤로 밀기, 키보드, 안전 영역, 다크 전환)을 본다. 한쪽만 있는 기능이 없다 |
 | 개인정보 | 일기 내용, 사진, 주소, 기분이 로그, 사용 통계, 오류 보고, 광고에 들어가지 않는다(헌법 II) |
 
+아래 코드가 바뀌었으면 Android 공식 스킬의 `SKILL.md`를 읽고 점검 항목과 대조한다. Claude Code는 `~/.claude/skills`, Codex는 `~/.codex/skills`에 있다. 바뀌지 않았으면 읽지 않는다.
+
+| 바뀐 코드 | 스킬 |
+| --- | --- |
+| 권한 선언·요청, 매니페스트의 서비스·수신기·프로바이더, `FileProvider` 경로 | `android-permissions-security` |
+| 밖에서 받는 인텐트, `exported`, `PendingIntent`, 알림·위젯·공유로 앱을 여는 길 | `android-intent-security` |
+| 화면 전환, 넓은 화면, 화면 가장자리, 시험 구성 | `/cmp-architecture` "Android 공식 스킬" |
+
+스킬이 짚은 것도 이 앱에서 실제로 일어나는지 확인한 뒤 등급을 매긴다. 프로젝트 규칙과 다르면 프로젝트 규칙을 따른다.
+
 ## C. 이 저장소의 코드 관례
 
 `CLAUDE.md`에 정한 것이다. 검사가 잡지 못하는 부분을 사람이 본다.

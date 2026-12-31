@@ -88,10 +88,7 @@ interface RestorePhotoQueries {
     fun pendingFileCount(): Flow<Int>
 
     /** 내용 확인값이 남아 있어 다시 받을 수 있는 찾을 수 없는 사진 */
-    @Query(
-        "SELECT sha256, file_name AS fileName, MAX(byte_size) AS byteSize FROM media " +
-            "WHERE status = 'missing' AND sha256 IS NOT NULL AND file_name IS NOT NULL GROUP BY sha256, file_name"
-    )
+    @Query(LOST_FILES)
     suspend fun missingFiles(): List<LocalPhotoRow>
 
     /** 찾을 수 없던 사진을 다시 쓸 수 있게 됐거나 다시 받을 때 상태를 고침 */
@@ -211,6 +208,11 @@ private const val LATEST_ENTRY_FIRST = "ORDER BY MAX(e.date || e.time) DESC"
 const val LOCAL_PHOTOS =
     "SELECT m.sha256 AS sha256, m.file_name AS fileName, MAX(m.byte_size) AS byteSize " + FROM_LOCAL_PHOTOS +
         "GROUP BY m.sha256, m.file_name " + LATEST_ENTRY_FIRST + ", m.file_name"
+
+/** 파일이 깨지거나 없어졌지만 내용 확인값이 남은 사진. 드라이브의 사본으로 되찾을 수 있음 */
+const val LOST_FILES =
+    "SELECT sha256, file_name AS fileName, MAX(byte_size) AS byteSize FROM media " +
+        "WHERE status = 'missing' AND sha256 IS NOT NULL AND file_name IS NOT NULL GROUP BY sha256, file_name"
 
 /** [BackupDao.pendingFiles]. 백업이 스냅샷 파일에도 같은 쿼리를 씀 */
 const val PENDING_FILES =

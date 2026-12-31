@@ -32,7 +32,7 @@ The app is in Korean, English, Japanese, Traditional Chinese, Simplified Chinese
 | Export | Save entries as PDF or text files. |
 | Migration from 1.7.x | Moves existing entries, photos, and settings as they are. The original data is never changed or deleted. |
 | Lock and trash | Lock with a PIN or biometrics. Deleted entries stay in the trash for 30 days. |
-| Personalize | 7 app theme colors, 11 diary fonts, body text size, dark mode, and list styles. Tablets show the list and the entry side by side. |
+| Personalize | 7 app theme colors, diary fonts for each app language, body text size, dark mode, and list styles. Tablets show the list and the entry side by side. |
 
 Everything that was free in 1.7.4, including backups with photos, stays free in 2.0.
 2.0 adds ads, but never on the writing and reading screens, lock, backup, or settings. A full-screen ad shows at most once a day, only after saving an entry.
@@ -87,6 +87,7 @@ shared/
     designsystem/ Color, type, and spacing tokens and shared components
     ui/           Screen pieces used by several features
     export/       PDF and text export
+    widget/       What the home screen widgets show
     platform/     Android/iOS differences (expect/actual)
     testing/      Test doubles
   feature/        home, write, calendar, search, insight, trash, lock,

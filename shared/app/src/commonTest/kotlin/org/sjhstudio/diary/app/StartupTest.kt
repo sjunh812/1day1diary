@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.app
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import kotlin.test.Test
@@ -8,7 +9,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
+import okio.IOException
 import org.sjhstudio.diary.core.datastore.LockStore
 import org.sjhstudio.diary.core.datastore.SettingsStore
 import org.sjhstudio.diary.core.model.DiaryFont
@@ -83,6 +87,49 @@ class StartupTest {
         val ready = startup.state.value as StartupState.Ready
         assertTrue(ready.lock.enabled)
         assertFalse(ready.lock.hasPin)
+    }
+
+    /** iOS가 휴대폰 잠금을 풀기 전에 앱을 미리 깨우면 파일을 읽지 못함. 화면을 열 때 다시 읽어 옛 비밀번호와 설정을 씀 */
+    @Test
+    fun files_that_were_unreadable_are_read_again_when_the_screen_opens() = runTest {
+        val file = InMemoryDataStore<Preferences>(emptyPreferences())
+        SettingsStore(file).update { it.copy(themeMode = ThemeMode.DARK) }
+        LockStore(file).update { it.copy(enabled = true, pinMac = "bWFj", pinSalt = "c2FsdA==") }
+        var unlocked = false
+        val sealed =
+            object : DataStore<Preferences> by file {
+                override val data = flow {
+                    if (!unlocked) throw IOException("휴대폰 잠금을 풀기 전")
+                    emitAll(file.data)
+                }
+            }
+        var prepared: ThemeMode? = null
+        var rescheduled = 0
+        val startup =
+            Startup(
+                {},
+                SettingsStore(sealed),
+                LockStore(sealed),
+                this,
+                readFont = { prepared = it.themeMode },
+                // 설정을 읽지 못하는 동안의 알림 예약은 아무것도 하지 못함
+                afterReady = listOf({ if (unlocked) rescheduled++ })
+            )
+
+        startup.start()
+        testScheduler.advanceUntilIdle()
+        val early = startup.state.value as StartupState.Ready
+        assertTrue(early.lock.enabled)
+        assertFalse(early.lock.hasPin)
+
+        unlocked = true
+        startup.open()
+        val shown = startup.awaitScreen()
+        assertTrue(shown.lock.hasPin)
+        assertEquals(ThemeMode.DARK, shown.settings.themeMode)
+        assertEquals(ThemeMode.DARK, prepared)
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, rescheduled)
     }
 
     /** 설정 잇기가 실패해도 잠금을 건드리지 않고 기본 설정으로 열기 */

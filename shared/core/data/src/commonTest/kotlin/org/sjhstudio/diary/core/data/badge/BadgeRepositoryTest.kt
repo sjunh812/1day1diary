@@ -52,7 +52,10 @@ import org.sjhstudio.diary.core.testing.TestClock
 class BadgeRepositoryTest {
     private val today = LocalDate(2026, 12, 13)
     private val clock = TestClock(today.atStartOfDayIn(TimeZone.UTC) + 12.hours)
-    private val db = memoryDatabase()
+
+    // DB도 시험 시계 위에서. 실제 스레드에 두면 느린 CI에서 지켜보기의 첫 읽기가 누르기보다 늦음
+    private val dispatcher = StandardTestDispatcher()
+    private val db = memoryDatabase(dispatcher)
     private val prefs = InMemoryDataStore(emptyPreferences())
     private val hints = InMemoryDataStore(emptyPreferences())
     private val store = BadgeStore(prefs, hints)
@@ -73,7 +76,7 @@ class BadgeRepositoryTest {
     )
 
     @Test
-    fun failed_hint_write_is_remembered_until_next_launch_and_does_not_change_backup() = runTest {
+    fun failed_hint_write_is_remembered_until_next_launch_and_does_not_change_backup() = runTest(dispatcher) {
         val repo = repo()
         write(0, 1, 2, 3, 4, 5, 6, 7)
         repo.recount()
@@ -87,7 +90,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun a_third_hint_waits_until_the_first_is_exactly_a_week_old() = runTest {
+    fun a_third_hint_waits_until_the_first_is_exactly_a_week_old() = runTest(dispatcher) {
         db.seed(*Array(9) { entry("d$it", favorite = true, placeName = "장소 $it") })
         val repo = repo()
         repo.recount()
@@ -117,7 +120,7 @@ class BadgeRepositoryTest {
     )
 
     @Test
-    fun first_count_after_update_backdates_and_stays_quiet() = runTest {
+    fun first_count_after_update_backdates_and_stays_quiet() = runTest(dispatcher) {
         write(10)
         val repo = repo()
         assertEquals(emptyList(), repo.recount())
@@ -128,7 +131,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun later_badges_are_announced_and_dated_today() = runTest {
+    fun later_badges_are_announced_and_dated_today() = runTest(dispatcher) {
         val repo = repo()
         repo.recount()
         write(0)
@@ -139,7 +142,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun deleting_entries_keeps_earned_badges() = runTest {
+    fun deleting_entries_keeps_earned_badges() = runTest(dispatcher) {
         val repo = repo()
         repo.recount()
         write(0)
@@ -153,7 +156,7 @@ class BadgeRepositoryTest {
 
     /** 일기를 지워 다시 센 수가 줄어도 다음 목표는 받은 단계 다음 */
     @Test
-    fun the_next_goal_follows_the_kept_tier() = runTest {
+    fun the_next_goal_follows_the_kept_tier() = runTest(dispatcher) {
         val repo = repo()
         write(*IntArray(10) { it })
         repo.recount()
@@ -167,7 +170,7 @@ class BadgeRepositoryTest {
 
     /** 첫 해 첫눈이 빠져 있어도 카드 햇수는 모은 해 수 */
     @Test
-    fun a_repeating_badge_is_announced_with_every_kept_year() = runTest {
+    fun a_repeating_badge_is_announced_with_every_kept_year() = runTest(dispatcher) {
         val repo = repo()
         repo.recount()
         repo.mergeBackup(BadgeBackup(earned = mapOf(Badge.FIRST_SNOW.id to listOf(LocalDate(2025, 12, 1))), progress = BadgeProgress()))
@@ -178,7 +181,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun seasons_flip_in_southern_countries() = runTest {
+    fun seasons_flip_in_southern_countries() = runTest(dispatcher) {
         val repo = repo(region = "PE")
         repo.recount()
         write(*IntArray(10) { it })
@@ -191,7 +194,7 @@ class BadgeRepositoryTest {
 
     /** 예전 앱을 쓰지 않은 사람에게 받을 수 없는 배지를 세지 않음 */
     @Test
-    fun the_legacy_badge_shows_only_after_it_is_earned() = runTest {
+    fun the_legacy_badge_shows_only_after_it_is_earned() = runTest(dispatcher) {
         write(0)
         val repo = repo()
         repo.recount()
@@ -203,7 +206,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun seen_clears_the_new_dot() = runTest {
+    fun seen_clears_the_new_dot() = runTest(dispatcher) {
         write(3)
         val repo = repo()
         repo.recount()
@@ -213,7 +216,7 @@ class BadgeRepositoryTest {
 
     /** 모음을 열면 칩과 탭에는 그만 알리고, 배지마다의 새 표시는 남김 */
     @Test
-    fun opening_the_collection_clears_the_news_but_keeps_each_new_badge() = runTest {
+    fun opening_the_collection_clears_the_news_but_keeps_each_new_badge() = runTest(dispatcher) {
         write(3)
         val repo = repo()
         repo.recount()
@@ -228,7 +231,7 @@ class BadgeRepositoryTest {
 
     /** 다음 버전의 배지는 모음에 없어 눌러 지울 수 없음 */
     @Test
-    fun an_unknown_badge_from_a_backup_is_not_news() = runTest {
+    fun an_unknown_badge_from_a_backup_is_not_news() = runTest(dispatcher) {
         val repo = repo()
         repo.recount()
         repo.mergeBackup(BadgeBackup(earned = mapOf("future_badge" to listOf(day(1))), progress = BadgeProgress()))
@@ -237,7 +240,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun backup_merge_keeps_higher_tier_and_earlier_day() = runTest {
+    fun backup_merge_keeps_higher_tier_and_earlier_day() = runTest(dispatcher) {
         val repo = repo()
         store.earn(mapOf(Badge.DAILY_STREAK.id to listOf(day(5))), fresh = emptySet())
         repo.mergeBackup(
@@ -254,7 +257,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun tiers_from_a_later_version_stay_stored_but_show_only_known_ones() = runTest {
+    fun tiers_from_a_later_version_stay_stored_but_show_only_known_ones() = runTest(dispatcher) {
         val repo = repo()
         val sixTiers = (60 downTo 10 step 10).map(::day)
         repo.mergeBackup(BadgeBackup(earned = mapOf(Badge.DAILY_STREAK.id to sixTiers), progress = BadgeProgress()))
@@ -265,7 +268,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun the_book_waits_for_the_first_count_over_past_entries() = runTest {
+    fun the_book_waits_for_the_first_count_over_past_entries() = runTest(dispatcher) {
         write(10)
         val repo = repo()
         val shown = mutableListOf<BadgeBook?>()
@@ -280,7 +283,7 @@ class BadgeRepositoryTest {
 
     /** 탭을 다시 열 때 빈 값부터 시작하면 칩이 늦게 나타남 */
     @Test
-    fun a_watched_book_is_there_for_the_next_screen_at_once() = runTest {
+    fun a_watched_book_is_there_for_the_next_screen_at_once() = runTest(dispatcher) {
         write(10)
         val repo = repo()
         repo.recount()
@@ -290,7 +293,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun an_earlier_year_from_a_restore_joins_a_repeating_badge_by_year() = runTest {
+    fun an_earlier_year_from_a_restore_joins_a_repeating_badge_by_year() = runTest(dispatcher) {
         val repo = repo()
         val thisYear = LocalDate(2025, 12, 1)
         val earlier = LocalDate(2024, 12, 3)
@@ -300,7 +303,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun badges_from_a_restore_keep_the_day_they_were_earned() = runTest {
+    fun badges_from_a_restore_keep_the_day_they_were_earned() = runTest(dispatcher) {
         val repo = repo()
         repo.recount()
         repo.restoring { write(30) }
@@ -310,7 +313,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun older_entries_from_a_restore_move_the_earned_day_earlier() = runTest {
+    fun older_entries_from_a_restore_move_the_earned_day_earlier() = runTest(dispatcher) {
         val repo = repo()
         repo.recount()
         write(0)
@@ -322,7 +325,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun a_restore_of_newer_entries_keeps_the_earned_day() = runTest {
+    fun a_restore_of_newer_entries_keeps_the_earned_day() = runTest(dispatcher) {
         val repo = repo()
         write(10)
         repo.recount()
@@ -331,7 +334,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun a_count_while_restoring_waits_and_keeps_the_past_day() = runTest {
+    fun a_count_while_restoring_waits_and_keeps_the_past_day() = runTest(dispatcher) {
         val repo = repo()
         repo.recount()
         lateinit var during: Deferred<List<NewBadge>>
@@ -347,7 +350,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun a_restore_marks_the_past_entries_before_writing() = runTest {
+    fun a_restore_marks_the_past_entries_before_writing() = runTest(dispatcher) {
         val repo = repo()
         repo.recount()
         repo.book.filterNotNull().first()
@@ -366,7 +369,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun a_full_disk_for_badges_does_not_stop_the_restore() = runTest {
+    fun a_full_disk_for_badges_does_not_stop_the_restore() = runTest(dispatcher) {
         val repo = repo()
         repo.recount()
         prefs.failWrites = true
@@ -379,7 +382,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun a_restore_that_fails_partway_counts_what_arrived_quietly() = runTest {
+    fun a_restore_that_fails_partway_counts_what_arrived_quietly() = runTest(dispatcher) {
         val repo = repo()
         repo.recount()
         assertFailsWith<IllegalStateException> {
@@ -396,7 +399,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun repeating_an_action_already_counted_does_not_announce_again() = runTest {
+    fun repeating_an_action_already_counted_does_not_announce_again() = runTest(dispatcher) {
         val repo = repo()
         repo.recount()
         val news = Channel<List<NewBadge>>(Channel.UNLIMITED)
@@ -409,7 +412,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun passport_only_when_country_differs_from_device_region() = runTest {
+    fun passport_only_when_country_differs_from_device_region() = runTest(dispatcher) {
         val repo = repo(region = "KR")
         repo.placeCountry("KR")
         repo.placeCountry(null)
@@ -419,7 +422,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun settings_on_before_update_are_backdated_quietly() = runTest {
+    fun settings_on_before_update_are_backdated_quietly() = runTest(dispatcher) {
         inUse.value = setOf(Badge.AUTO_BACKUP, Badge.APP_LOCK)
         assertEquals(emptyList(), repo().recount())
         val earned = store.current().earned
@@ -427,7 +430,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun turning_a_setting_on_is_announced_once() = runTest {
+    fun turning_a_setting_on_is_announced_once() = runTest(dispatcher) {
         val repo = repo()
         repo.recount()
         val news = Channel<List<NewBadge>>(Channel.UNLIMITED)
@@ -447,7 +450,7 @@ class BadgeRepositoryTest {
 
     /** 홈·달력·상세 어디서 즐겨찾기를 눌러도 채우는 순간 토스트 */
     @Test
-    fun the_tenth_favorite_is_announced() = runTest {
+    fun the_tenth_favorite_is_announced() = runTest(dispatcher) {
         val days = (1..10).toList().toIntArray()
         write(*days)
         val repo = repo()
@@ -466,7 +469,7 @@ class BadgeRepositoryTest {
 
     /** 복원으로 즐겨찾기가 늘어 받은 배지는 토스트 없이 조용히 */
     @Test
-    fun favorites_arriving_with_a_restore_are_not_toasted() = runTest {
+    fun favorites_arriving_with_a_restore_are_not_toasted() = runTest(dispatcher) {
         val repo = repo()
         repo.recount()
         val news = Channel<List<NewBadge>>(Channel.UNLIMITED)
@@ -484,7 +487,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun settings_already_on_when_the_app_opens_are_not_toasted() = runTest {
+    fun settings_already_on_when_the_app_opens_are_not_toasted() = runTest(dispatcher) {
         inUse.value = setOf(Badge.REMINDER_ON)
         val repo = repo()
         val news = Channel<List<NewBadge>>(Channel.UNLIMITED)
@@ -495,7 +498,7 @@ class BadgeRepositoryTest {
     }
 
     @Test
-    fun export_is_announced() = runTest {
+    fun export_is_announced() = runTest(dispatcher) {
         val repo = repo()
         repo.recount()
         val news = Channel<List<NewBadge>>(Channel.UNLIMITED)

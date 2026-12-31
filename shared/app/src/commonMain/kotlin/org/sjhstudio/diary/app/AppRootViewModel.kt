@@ -3,10 +3,7 @@ package org.sjhstudio.diary.app
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
 import org.sjhstudio.diary.app.backup.catchUpWithDrive
 import org.sjhstudio.diary.app.maintenance.DiaryCleanup
 import org.sjhstudio.diary.app.scaffold.HomeTopState
@@ -18,8 +15,6 @@ import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.data.SettingsRepository
 import org.sjhstudio.diary.core.data.Today
 import org.sjhstudio.diary.core.data.badge.BadgeRepository
-import org.sjhstudio.diary.core.data.streak.StreakRepository
-import org.sjhstudio.diary.core.model.RestoreState
 import org.sjhstudio.diary.core.platform.Telemetry
 import org.sjhstudio.diary.core.ui.launchSafely
 import org.sjhstudio.diary.feature.home.HomeMonths
@@ -34,7 +29,6 @@ class AppRootViewModel(
     private val restore: RestoreRepository,
     private val updates: AppUpdateRepository,
     private val today: Today,
-    streaks: StreakRepository,
     private val badges: BadgeRepository,
     homeTop: HomeTopState,
     homeMonths: HomeMonths,
@@ -51,14 +45,6 @@ class AppRootViewModel(
         // 홈 큰 제목이 첫 장면부터 맞는 달이게 홈보다 먼저 읽기 시작
         homeMonths.start()
         viewModelScope.launchSafely { cleanup.run() }
-        // 복원한 기록으로 이미 지난 기념일은 띄우지 않음. 합친 일기가 DB에 들어간 때
-        viewModelScope.launchSafely {
-            restore.state
-                .map { it is RestoreState.FetchingPhotos || it is RestoreState.Done }
-                .distinctUntilChanged()
-                .filter { it }
-                .collect { streaks.restored() }
-        }
         // 자동 백업·잠금 켜기, 즐겨찾기처럼 저장 밖에서 받은 배지를 알림
         viewModelScope.launchSafely { badges.watchOutsideSave() }
     }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱의 누름 효과(DiaryPress)와 같은 색, 모서리, 시간. 물결은 누른 곳을 몰라 왼쪽 위에서 퍼짐 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:enterFadeDuration="75"
+    android:exitFadeDuration="150">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="12dp" />
+            <solid android:color="@color/widget_press" />
+        </shape>
+    </item>
+    <item android:drawable="@android:color/transparent" />
+</selector>

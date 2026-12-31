@@ -379,7 +379,7 @@ internal fun CatalogEntries() {
 
 @Composable
 private fun CatalogMeta(text: String) {
-    BasicText(text, style = DiaryTheme.typography.captionStrong.copy(color = DiaryTheme.colors.textSecondary), maxLines = 1)
+    BasicText(text, style = DiaryTheme.typography.caption.copy(color = DiaryTheme.colors.textSecondary), maxLines = 1)
 }
 
 @Composable

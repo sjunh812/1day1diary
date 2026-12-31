@@ -1,10 +1,15 @@
 package org.sjhstudio.diary.feature.write
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import com.mohamedrejeb.richeditor.annotation.ExperimentalRichTextApi
+import com.mohamedrejeb.richeditor.document.RichTextBlock
 import com.mohamedrejeb.richeditor.document.RichTextBlockType
+import com.mohamedrejeb.richeditor.document.RichTextSpanMark
 import com.mohamedrejeb.richeditor.model.RichTextState
 import org.sjhstudio.diary.core.model.richtext.BULLET_PREFIX
 import org.sjhstudio.diary.core.model.richtext.bodyToEditor
@@ -17,7 +22,11 @@ internal expect fun diaryClipboard(editor: EditorClipboard, platform: Clipboard)
 internal data class ClipboardText(val plain: String, val html: String)
 
 /** 입력칸이 잘라내기나 복사를 마치고 클립보드에 쓰기 전에 선택이 먼저 사라질 수 있음 */
-internal class EditorClipboard(private val state: RichTextState, private val hidden: () -> HiddenMarks) {
+internal class EditorClipboard(
+    private val state: RichTextState,
+    private val colors: () -> EditorColors,
+    private val hidden: () -> HiddenMarks
+) {
     class Selection(val raw: String, val content: ClipboardText)
 
     private var beforeEdit: Selection? = null
@@ -66,7 +75,7 @@ internal class EditorClipboard(private val state: RichTextState, private val hid
         state.history.group {
             state.removePicked()
             state.selection = TextRange(maxOf(state.selection.min, state.lineAt(state.selection.min).body.min))
-            state.insertHtmlAfterSelection(state.htmlToPaste(content, from, withBullet))
+            state.insertHtmlAfterSelection(state.htmlToPaste(content, from, withBullet, colors()))
             // 마지막 줄은 원래 문단 서식을 이어 가고 붙여넣기 한 번으로 되돌림
             state.addParagraphStyle(paragraph)
         }
@@ -97,28 +106,54 @@ internal fun RichTextState.textIn(selected: TextRange): ClipboardText {
 }
 
 @OptIn(ExperimentalRichTextApi::class)
-private fun RichTextState.htmlToPaste(content: ClipboardText, from: EditorLine, withBullet: Boolean): String {
-    val html = content.html
+private fun RichTextState.htmlToPaste(content: ClipboardText, from: EditorLine, withBullet: Boolean, colors: EditorColors): String {
+    // 본문에 넣지 못하는 그림은 빈 글자로 남음
+    val html = content.html.replace(IMAGE, "")
     val literal = if (html.contains("<ol", ignoreCase = true)) bodyToEditor(editorToBody(html)) else html
     // 마지막 br은 편집기가 닫는 표시로 읽으므로 빈 문단으로 넘김
     val pasted = RichTextState().apply { setHtml(if (literal.endsWith("<br>")) literal + "<br>" else literal) }
-    itemToJoin(content.plain)?.let { return checksToPaste(pasted, it) }
+    itemToJoin(content.plain)?.let { return checksToPaste(pasted, it, colors) }
     val lines = pasted.lines()
     val items = itemsToPaste(pasted, lines, from, withBullet)
     if (selection.min <= lineAt(selection.min).body.min || lines.size > 1) pasted.removeCopiedMarks(lines, items)
     val doc = pasted.toRichTextDocument()
     val blocks = doc.blocks.mapIndexed { i, block ->
         val type = if (items[i]) RichTextBlockType.ListItem(ordered = false, indent = (from.level - 1).coerceAtLeast(0)) else block.type
-        block.copy(type = type, isLineBreak = false)
+        block.pastedAs(type, colors)
     }
     return pasted.setRichTextDocument(doc.copy(blocks = blocks)).toHtml()
 }
 
+/** 그림 태그. 설명에 든 `>`는 태그 끝이 아님 */
+private val IMAGE = Regex("""<img\b[^>"']*(?:"[^"]*"[^>"']*|'[^']*'[^>"']*)*>""", RegexOption.IGNORE_CASE)
+
+/**
+ * 다른 앱에서 복사한 줄에서 일기에 저장하는 서식만 지금 테마의 색으로 남김
+ * 나머지는 저장하면 사라지고, 웹의 검은 글자는 다크 바탕에 묻혀 쓰는 동안 보이지 않음
+ */
+@OptIn(ExperimentalRichTextApi::class)
+private fun RichTextBlock.pastedAs(type: RichTextBlockType, colors: EditorColors): RichTextBlock {
+    val kept = spans.mapNotNull { span ->
+        when (span) {
+            is RichTextSpanMark.Bold, is RichTextSpanMark.Underline -> span
+            is RichTextSpanMark.FontWeight -> RichTextSpanMark.Bold(span.range).takeIf { span.weight >= FontWeight.SemiBold.weight }
+            is RichTextSpanMark.TextColor -> colors.inkOf(span.argb.toInt())?.let { RichTextSpanMark.TextColor(span.range, it.argb()) }
+            is RichTextSpanMark.Highlight -> colors.markOf(span.argb.toInt())?.let { RichTextSpanMark.Highlight(span.range, it.argb()) }
+            else -> null
+        }
+    }
+    // 제목은 굵은 글로 저장함
+    val bold = if (headingLevel > 0 && text.isNotEmpty()) listOf(RichTextSpanMark.Bold(text.indices)) else emptyList()
+    return RichTextBlock(text = text, type = type, spans = bold + kept)
+}
+
+private fun Color.argb(): Long = toArgb().toUInt().toLong()
+
 /** 항목 [mark]에 붙여넣을 [pasted]의 줄을 항목으로 만들고 커서를 둠 */
 @OptIn(ExperimentalRichTextApi::class)
-private fun RichTextState.checksToPaste(pasted: RichTextState, mark: TextRange): String {
+private fun RichTextState.checksToPaste(pasted: RichTextState, mark: TextRange, colors: EditorColors): String {
     val doc = pasted.toRichTextDocument()
-    pasted.setRichTextDocument(doc.copy(blocks = doc.blocks.map { it.copy(type = RichTextBlockType.Paragraph, isLineBreak = false) }))
+    pasted.setRichTextDocument(doc.copy(blocks = doc.blocks.map { it.pastedAs(RichTextBlockType.Paragraph, colors) }))
     pasted.applyEdits(itemEdits(pasted.toText(), joins = selection.min > mark.max, check = annotatedString.text[mark.min]))
     joinItem(mark, pasted.toText())
     return pasted.toHtml()

@@ -54,7 +54,10 @@
     <plurals name="intro_badges_title"><item quantity="one">Du hast %1$d Abzeichen erhalten</item><item quantity="other">Du hast %1$d Abzeichen erhalten</item></plurals>
     <string name="intro_badges_title_none">Schreib Tagebuch und sammle Abzeichen</string>
     <string name="intro_badges_body">Welche Abzeichen du bekommst, hängt davon ab, wann und wie du schreibst.</string>
-    <string name="intro_badges_point_tiers">Je schwerer das Abzeichen, desto prächtiger der Rand</string>
+    <string name="intro_badges_point_tiers">Je schwieriger es ist, ein Abzeichen zu bekommen, desto prächtiger ist sein Rand</string>
     <string name="intro_badges_point_hidden">Manche versteckten Abzeichen siehst du erst, wenn du sie hast</string>
     <string name="intro_badges_open">Abzeichen ansehen</string>
+    <string name="intro_widgets_title">Vier Widgets für den Startbildschirm sind da</string>
+    <string name="intro_widgets_body">Sieh deine heutige Stimmung, deine Serie, die Stimmungen des Monats und frühere Einträge auf dem Startbildschirm.</string>
+    <string name="intro_widgets_open">Widgets ansehen</string>
 </resources>

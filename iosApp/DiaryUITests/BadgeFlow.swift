@@ -32,7 +32,9 @@ final class BadgeFlow: DeviceTestCase {
 
         for _ in 0..<5 {
             // 시험 광고에 붙는 AdMob 점검 창이 화면 가운데를 가리면 밀리지 않음
-            tapIfExists("Dismiss", timeout: 1)
+            // 화면 밖으로 밀린 창은 요소만 남아 누를 수 없음
+            let dismiss = element("Dismiss")
+            if dismiss.waitForExistence(timeout: 1), dismiss.isHittable { dismiss.tap() }
             app.swipeDown()
         }
         tapContains("매일 쓰기")

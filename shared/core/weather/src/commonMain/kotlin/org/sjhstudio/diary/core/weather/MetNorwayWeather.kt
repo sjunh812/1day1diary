@@ -20,7 +20,7 @@ import org.sjhstudio.diary.core.model.GeoPoint
 
 /**
  * MET Norway Locationforecast 2.0
- * 좌표는 소수 둘째 자리로 뭉개 보내고, 마지막 응답 하나만 `Expires`까지 메모리에 둠
+ * 좌표는 약 5km 칸으로 뭉개 보내고, 마지막 응답 하나만 `Expires`까지 메모리에 둠
  */
 class MetNorwayWeather(private val client: HttpClient, private val clock: Clock = Clock.System) : WeatherSource {
     private class Cached(val place: GeoPoint, val slots: List<MetSlot>, val expires: Instant)

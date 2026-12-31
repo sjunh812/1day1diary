@@ -32,18 +32,19 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryCoverOption
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverOptions
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverPickMark
 import org.sjhstudio.diary.core.designsystem.component.DiaryCoverSceneThumb
+import org.sjhstudio.diary.core.designsystem.component.DiaryNotice
 import org.sjhstudio.diary.core.designsystem.component.DiarySheetButton
 import org.sjhstudio.diary.core.designsystem.component.PasteMenu
 import org.sjhstudio.diary.core.designsystem.component.SteadyMenu
 import org.sjhstudio.diary.core.designsystem.component.fieldName
 import org.sjhstudio.diary.core.designsystem.component.keepFirst
+import org.sjhstudio.diary.core.designsystem.component.revealWhenShown
 import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
-import org.sjhstudio.diary.core.designsystem.theme.DiaryFontMetrics
 import org.sjhstudio.diary.core.designsystem.theme.DiaryShapes
 import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTypeface
-import org.sjhstudio.diary.core.designsystem.theme.pretendardFamily
+import org.sjhstudio.diary.core.designsystem.theme.pretendardTypeface
 import org.sjhstudio.diary.core.ui.LocalChosenFont
 import org.sjhstudio.diary.core.ui.export.exportFooterIcon
 import org.sjhstudio.diary.core.ui.export.exportFooterName
@@ -56,6 +57,7 @@ import org.sjhstudio.diary.feature.export.resources.export_cover_flowers
 import org.sjhstudio.diary.feature.export.resources.export_cover_hills
 import org.sjhstudio.diary.feature.export.resources.export_cover_night
 import org.sjhstudio.diary.feature.export.resources.export_cover_photo
+import org.sjhstudio.diary.feature.export.resources.export_cover_photo_failed
 import org.sjhstudio.diary.feature.export.resources.export_cover_pick
 import org.sjhstudio.diary.feature.export.resources.export_cover_snow
 import org.sjhstudio.diary.feature.export.resources.export_cover_sunset
@@ -86,7 +88,7 @@ internal fun exportTypeface(): DiaryTypeface {
     return if (font.exportable && family != null) {
         DiaryTypeface(family, font.metrics)
     } else {
-        DiaryTypeface(pretendardFamily(), DiaryFontMetrics.Pretendard)
+        pretendardTypeface()
     }
 }
 
@@ -105,8 +107,7 @@ internal fun coverArtName(art: CoverArt): String = stringResource(
  */
 @Composable
 internal fun ExportCoverSheet(
-    cover: ExportCover,
-    readingPhoto: Boolean,
+    draft: CoverDraft,
     period: String,
     accent: Color,
     onTitle: (String) -> Unit,
@@ -115,10 +116,11 @@ internal fun ExportCoverSheet(
     onDone: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val cover = draft.cover
     DiaryBottomSheet(
         onDismiss = onDismiss,
         title = stringResource(Res.string.export_cover),
-        actions = { DiarySheetButton(stringResource(Res.string.export_cover_done), onDone, loading = readingPhoto) }
+        actions = { DiarySheetButton(stringResource(Res.string.export_cover_done), onDone, loading = draft.readingPhoto) }
     ) {
         Box(Modifier.fillMaxWidth().padding(vertical = DiarySpacing.x2), contentAlignment = Alignment.Center) {
             DiaryCoverFrame { ExportCoverArt(cover, period, accent, spine = true, Modifier.fillMaxSize()) }
@@ -141,6 +143,13 @@ internal fun ExportCoverSheet(
                     DiaryCoverSceneThumb(scene, accent)
                 }
             }
+        }
+        if (draft.photoFailed) {
+            DiaryNotice(
+                stringResource(Res.string.export_cover_photo_failed),
+                Modifier.revealWhenShown().padding(top = DiarySpacing.x2),
+                failure = true
+            )
         }
     }
 }

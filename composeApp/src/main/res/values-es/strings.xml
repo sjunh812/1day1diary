@@ -9,4 +9,14 @@
     <string name="reminder_written_body">Mañana te avisamos a la misma hora.</string>
     <string name="streak_reminder_channel">Recordatorio de racha</string>
     <string name="font_module_title">Fuente del diario</string>
+    <!-- 홈 화면 위젯. 위젯을 고르는 화면에 이름과 설명이 보임 -->
+    <string name="widget_today_name">Hoy</string>
+    <string name="widget_streak_name">Racha</string>
+    <string name="widget_month_name">Este mes</string>
+    <string name="widget_memory_name">Un día como hoy</string>
+    <string name="widget_today_about">Empieza a escribir la entrada de hoy.</string>
+    <string name="widget_streak_about">Mira cuántos días seguidos llevas.</string>
+    <string name="widget_month_about">Mira los ánimos del mes en un calendario.</string>
+    <string name="widget_memory_about">Mira lo que escribiste este día en años anteriores.</string>
+    <string name="widget_open_app">Abre la app una vez</string>
 </resources>

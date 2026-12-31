@@ -9,6 +9,7 @@ import org.sjhstudio.diary.core.model.BackupFailure
 import org.sjhstudio.diary.core.model.BackupNudge
 import org.sjhstudio.diary.core.model.BackupSkip
 import org.sjhstudio.diary.core.model.BackupStatus
+import org.sjhstudio.diary.core.model.ConnectFrom
 import org.sjhstudio.diary.core.platform.ConnectResult
 
 @Suppress("TooManyFunctions") // 저장소 약속을 그대로 흉내 내는 시험 대역
@@ -29,7 +30,7 @@ class FakeBackupRepository(initial: BackupStatus = BackupStatus()) : BackupRepos
 
     override val connectFailure = MutableStateFlow<BackupFailure?>(null)
 
-    override suspend fun connect(hint: String?): ConnectResult {
+    override suspend fun connect(hint: String?, from: ConnectFrom): ConnectResult {
         connectFailure.value = (connectResult as? ConnectResult.Failed)?.kind
         return connectResult
     }

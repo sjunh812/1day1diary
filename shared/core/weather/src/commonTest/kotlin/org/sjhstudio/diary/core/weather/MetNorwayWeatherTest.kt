@@ -52,7 +52,7 @@ class MetNorwayWeatherTest {
     fun sendsOnlyRoundedPointAndPicksSlotCoveringNow() = realTime {
         assertEquals(WeatherResult.Found(Weather.PARTLY_CLOUDY), weather.current(seoul))
         assertEquals(1, requests.size)
-        assertTrue(requests.single().endsWith("?lat=37.57&lon=126.98"), requests.single())
+        assertTrue(requests.single().endsWith("?lat=37.55&lon=127.0"), requests.single())
     }
 
     @Test
@@ -75,7 +75,7 @@ class MetNorwayWeatherTest {
         // 마지막 위치만 기억해 서울로 돌아오면 다시 받음
         weather.current(seoul)
         assertEquals(3, requests.size)
-        assertTrue(requests.last().endsWith("?lat=37.57&lon=126.98"), requests.last())
+        assertTrue(requests.last().endsWith("?lat=37.55&lon=127.0"), requests.last())
     }
 
     @Test

@@ -19,7 +19,7 @@
     <string name="badge_first_entry_name">Erster Eintrag</string>
     <string name="badge_first_entry_condition">Der Tag deines ersten Eintrags</string>
     <string name="badge_comeback_name">Neustart</string>
-    <string name="badge_comeback_condition">Nach über 30 Tagen Pause wieder geschrieben</string>
+    <string name="badge_comeback_condition">Nach mindestens 30 Tagen Pause wieder geschrieben</string>
     <string name="badge_new_year_name">Neujahr</string>
     <string name="badge_new_year_condition">Ein Eintrag am 1. Januar · Zeitlich begrenzt</string>
     <string name="badge_christmas_name">Weihnachten</string>
@@ -43,7 +43,7 @@
     <string name="badge_weather_all_name">Jedes Wetter</string>
     <string name="badge_weather_all_condition">Alle 7 Wetterarten</string>
     <string name="badge_all_day_name">Früh bis spät</string>
-    <string name="badge_all_day_condition">Morgengrauen, Morgen, Mittag, Abend und Nacht</string>
+    <string name="badge_all_day_condition">Nach Mitternacht, Morgen, Mittag, Abend und Nacht</string>
     <string name="badge_weekend_name">Wochenende</string>
     <string name="badge_weekend_condition">4 Wochen mit Einträgen am Samstag und Sonntag</string>
     <string name="badge_spring_name">Frühling</string>

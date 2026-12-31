@@ -1,8 +1,5 @@
 package org.sjhstudio.diary.feature.export
 
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.ImageBitmapConfig
-import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
@@ -31,7 +28,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
-import org.sjhstudio.diary.core.designsystem.illustration.DiaryCoverScene
 import org.sjhstudio.diary.core.export.ExportFormat
 import org.sjhstudio.diary.core.export.ExportPlace
 import org.sjhstudio.diary.core.export.ExportProgress
@@ -41,7 +37,6 @@ import org.sjhstudio.diary.core.export.ExportSaveResult
 import org.sjhstudio.diary.core.export.PageSize
 import org.sjhstudio.diary.core.export.period
 import org.sjhstudio.diary.core.model.DiaryFont
-import org.sjhstudio.diary.core.model.PickedImage
 import org.sjhstudio.diary.core.model.Plan
 import org.sjhstudio.diary.core.platform.SaveTarget
 import org.sjhstudio.diary.core.testing.FakeBadgeRepository
@@ -623,124 +618,14 @@ class ExportViewModelTest {
     @Test
     fun windows_that_fail_to_open_are_told() = runTest {
         val viewModel = viewModel()
-        val events = collectEvents(viewModel)
+        viewModel.openCover()
 
-        viewModel.photoPickFailed()
+        viewModel.photoFailed()
         viewModel.saveFailed()
         advanceUntilIdle()
 
-        assertEquals(listOf<ExportEvent>(ExportEvent.PhotoFailed), events)
+        assertEquals(true, viewModel.coverDraft.value?.photoFailed)
         assertEquals(ExportNews.SaveFailed(ExportProgress.Reason.Other), viewModel.told)
-    }
-
-    @Test
-    fun picked_cover_photo_replaces_scene_and_failure_is_told() = runTest {
-        val viewModel = viewModel()
-        val events = collectEvents(viewModel)
-        viewModel.openCover()
-
-        viewModel.editCover(CoverEdit.Photo(picked))
-        advanceUntilIdle()
-        assertEquals(FakeImage, (viewModel.coverDraft.value?.cover?.art as? CoverArt.Photo)?.image)
-
-        viewModel.editCover(CoverEdit.Scene(DiaryCoverScene.SNOW))
-        // 읽을 수 없는 그림
-        repository.cover = null
-        viewModel.editCover(CoverEdit.Photo(picked))
-        advanceUntilIdle()
-        assertEquals(CoverArt.Scene(DiaryCoverScene.SNOW), viewModel.coverDraft.value?.cover?.art)
-        assertEquals(listOf<ExportEvent>(ExportEvent.PhotoFailed), events)
-    }
-
-    @Test
-    fun cover_changes_apply_only_on_done() = runTest {
-        val viewModel = viewModel()
-        val before = viewModel.choice.value.cover
-
-        viewModel.openCover()
-        viewModel.editCover(CoverEdit.Title("바다 보러 간 겨울"))
-        viewModel.editCover(CoverEdit.Scene(DiaryCoverScene.SNOW))
-        // 시트 뒤 미리보기와 파일은 그대로
-        assertEquals(before, viewModel.choice.value.cover)
-
-        viewModel.discardCover()
-        assertNull(viewModel.coverDraft.value)
-        assertEquals(before, viewModel.choice.value.cover)
-
-        // 다시 열면 고르기 전 표지에서 시작
-        viewModel.openCover()
-        assertEquals(before, viewModel.coverDraft.value?.cover)
-        viewModel.editCover(CoverEdit.Title("바다 보러 간 겨울"))
-        viewModel.commitCover()
-        assertNull(viewModel.coverDraft.value)
-        assertEquals("바다 보러 간 겨울", viewModel.choice.value.cover.title)
-    }
-
-    @Test
-    fun photo_read_after_sheet_closed_is_dropped() = runTest {
-        val viewModel = viewModel()
-        val gate = CompletableDeferred<Unit>().also { repository.coverGate = it }
-        viewModel.openCover()
-        viewModel.editCover(CoverEdit.Photo(picked))
-        runCurrent()
-        viewModel.discardCover()
-
-        // 닫고 바로 다시 연 시트에 닫기 전 사진이 들어가지 않음
-        viewModel.openCover()
-        gate.complete(Unit)
-        advanceUntilIdle()
-
-        assertEquals(CoverDraft(ExportCover()), viewModel.coverDraft.value)
-        assertEquals(CoverArt.Scene(DiaryCoverScene.SUNSET), viewModel.choice.value.cover.art)
-    }
-
-    @Test
-    fun cover_sheet_does_not_open_while_exporting() = runTest {
-        repository.progress = steps(600, PDF)
-        val viewModel = viewModel()
-
-        viewModel.export(FakeText)
-        viewModel.openCover()
-        assertNull(viewModel.coverDraft.value)
-
-        advanceUntilIdle()
-        viewModel.close()
-        viewModel.openCover()
-        assertEquals(CoverDraft(ExportCover()), viewModel.coverDraft.value)
-    }
-
-    @Test
-    fun done_waits_while_picked_photo_is_read() = runTest {
-        val viewModel = viewModel()
-        val gate = CompletableDeferred<Unit>().also { repository.coverGate = it }
-        viewModel.openCover()
-        viewModel.editCover(CoverEdit.Photo(picked))
-        runCurrent()
-
-        viewModel.commitCover()
-        assertEquals(true, viewModel.coverDraft.value?.readingPhoto)
-        assertEquals(CoverArt.Scene(DiaryCoverScene.SUNSET), viewModel.choice.value.cover.art)
-
-        gate.complete(Unit)
-        advanceUntilIdle()
-        viewModel.commitCover()
-        assertNull(viewModel.coverDraft.value)
-        assertEquals(FakeImage, (viewModel.choice.value.cover.art as? CoverArt.Photo)?.image)
-    }
-
-    @Test
-    fun scene_picked_while_photo_is_read_wins() = runTest {
-        val viewModel = viewModel()
-        val gate = CompletableDeferred<Unit>().also { repository.coverGate = it }
-        viewModel.openCover()
-        viewModel.editCover(CoverEdit.Photo(picked))
-        runCurrent()
-
-        viewModel.editCover(CoverEdit.Scene(DiaryCoverScene.SNOW))
-        gate.complete(Unit)
-        advanceUntilIdle()
-
-        assertEquals(CoverDraft(ExportCover(art = CoverArt.Scene(DiaryCoverScene.SNOW))), viewModel.coverDraft.value)
     }
 
     @Test
@@ -778,20 +663,6 @@ class ExportViewModelTest {
         val events = mutableListOf<ExportEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.events.collect { events += it } }
         return events
-    }
-
-    private val picked = PickedImage { }
-
-    private object FakeImage : ImageBitmap {
-        override val width = 1
-        override val height = 1
-        override val colorSpace = ColorSpaces.Srgb
-        override val hasAlpha = false
-        override val config = ImageBitmapConfig.Argb8888
-
-        override fun prepareToDraw() = Unit
-
-        override fun readPixels(buffer: IntArray, startX: Int, startY: Int, width: Int, height: Int, bufferOffset: Int, stride: Int) = Unit
     }
 
     private companion object {

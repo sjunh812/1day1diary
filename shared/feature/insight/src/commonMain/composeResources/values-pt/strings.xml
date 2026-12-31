@@ -32,8 +32,8 @@
         <item quantity="other">%1$s entradas</item>
     </plurals>
     <plurals name="insight_no_mood_count">
-        <item quantity="one">%1$s sem humor</item>
-        <item quantity="other">%1$s sem humor</item>
+        <item quantity="one">%1$s sem humor registrado</item>
+        <item quantity="other">%1$s sem humor registrado</item>
     </plurals>
     <string name="insight_adv_title">Estatísticas avançadas</string>
     <string name="insight_adv_wd_sun">Domingo</string>
@@ -102,14 +102,14 @@
     <string name="insight_map_hint">Cada quadrado é um dia, colorido pelo humor daquele dia.</string>
     <string name="tip_insight_open">Toque em um humor para ver essas entradas juntas.</string>
     <string name="insight_section_moods">Humores principais</string>
-    <string name="insight_adv_no_moods">Poucas entradas com humor</string>
+    <string name="insight_adv_no_moods">Poucas entradas com humor registrado</string>
     <plurals name="insight_adv_no_moods_body">
-        <item quantity="one">Escolha um humor em mais %1$s entrada e vamos procurar diferenças.</item>
-        <item quantity="other">Escolha um humor em mais %1$s entradas e vamos procurar diferenças.</item>
+        <item quantity="one">Escolha um humor em mais %1$s entrada para ver isto.</item>
+        <item quantity="other">Escolha um humor em mais %1$s entradas para ver isto.</item>
     </plurals>
     <string name="insight_adv_recent_better">Você tem tido mais dias bons ☀️</string>
     <string name="insight_adv_recent_harder">Os últimos dias não foram fáceis ☁️</string>
-    <string name="insight_adv_recent_steady">Os últimos dias foram parecidos ⛅</string>
+    <string name="insight_adv_recent_steady">Ultimamente, os dias têm sido como de costume ⛅</string>
     <string name="insight_adv_recent_steady_body">Pouca diferença em relação aos 30 dias anteriores.</string>
     <string name="insight_adv_recent_good_up">Mais humores positivos que nos 30 dias anteriores.\n%1$d% → %2$d%</string>
     <string name="insight_adv_recent_good_down">Menos humores positivos que nos 30 dias anteriores.\n%1$d% → %2$d%</string>

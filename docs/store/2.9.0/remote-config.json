@@ -1,0 +1,13 @@
+{
+  "update_min_version": "2.9.0",
+  "update_note_version": "2.9.0",
+  "update_note_ko": "• 홈 화면 위젯을 추가했어요.\n• 앱 안정성을 개선했어요.",
+  "update_note_en": "• Added home screen widgets.\n• Improved app stability.",
+  "update_note_ja": "• ホーム画面ウィジェットを追加しました。\n• 動作の安定性を改善しました。",
+  "update_note_zh_Hant": "• 新增了主畫面小工具。\n• 提升了 App 的穩定性。",
+  "update_note_zh_Hans": "• 新增了主屏幕小组件。\n• 提升了应用的稳定性。",
+  "update_note_es": "• Agregamos widgets para la pantalla de inicio.\n• Mejoramos la estabilidad de la app.",
+  "update_note_pt": "• Adicionamos widgets para a tela inicial.\n• Melhoramos a estabilidade do app.",
+  "update_note_de": "• Widgets für den Startbildschirm hinzugefügt.\n• Die App läuft jetzt stabiler.",
+  "update_note_fr": "• Ajout de widgets pour l’écran d’accueil.\n• L’app est plus stable."
+}

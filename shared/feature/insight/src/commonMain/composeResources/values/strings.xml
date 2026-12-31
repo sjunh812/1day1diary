@@ -104,8 +104,8 @@
     <string name="insight_section_moods">Top moods</string>
     <string name="insight_adv_no_moods">Not enough entries with a mood</string>
     <plurals name="insight_adv_no_moods_body">
-        <item quantity="one">Pick a mood on %1$s more entry and we'll look for differences.</item>
-        <item quantity="other">Pick a mood on %1$s more entries and we'll look for differences.</item>
+        <item quantity="one">Pick a mood on %1$s more entry to see this.</item>
+        <item quantity="other">Pick a mood on %1$s more entries to see this.</item>
     </plurals>
     <string name="insight_adv_recent_better">You've had more good days lately ☀️</string>
     <string name="insight_adv_recent_harder">Lately hasn't been easy ☁️</string>

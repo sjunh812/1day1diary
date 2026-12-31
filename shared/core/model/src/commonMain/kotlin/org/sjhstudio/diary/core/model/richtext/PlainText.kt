@@ -28,10 +28,13 @@ internal class BodyReader(private val html: String, private val styles: BodyStyl
     private var hasItem = false
     private var lastBlock = ""
 
-    fun read(): String {
+    fun read(lineStarts: MutableMap<Int, IntRange>? = null): String {
         var i = 0
         while (i < html.length) {
-            when (val c = html[i]) {
+            val source = i
+            val at = out.length
+            val c = html[i]
+            when (c) {
                 '<' -> i = tag(i)
 
                 '&' -> i = entity(i)
@@ -41,6 +44,9 @@ internal class BodyReader(private val html: String, private val styles: BodyStyl
                     out.append(c)
                     i++
                 }
+            }
+            if (lineStarts != null && c != '<') {
+                if (at == 0 || out[at - 1] == '\n') lineStarts[at] = source until i
             }
         }
         return out.toString()

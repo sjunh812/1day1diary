@@ -44,8 +44,8 @@
 
 **목표**: 쓰기 시트 15칸, 모든 화면에 새 기분. **독립 시험**: 새 일기에 설렘을 골라 저장하고 목록·상세·달력·찾기에서 본다.
 
-- [ ] T030 [US1] Figma 기본 테마 15종을 SVG로 내보내 `design/mood-art/basic/`에 두고 생성기로 `ds/mood/art/MoodArtBasic.kt`를 만듦. 옛 9종이 `DiaryMoodFace`와 같은 표시(찌푸린 눈썹, 선글라스, 눈물…)를 지키는지 캡처로 견줌
-- [ ] T031 [US1] `ds/icon/DiaryMoodFace.kt`를 쓰는 곳을 모두 `MoodArtBasic`으로 옮기고 파일을 지움, `moodFaceLine`은 `ds/mood/MoodArt.kt`로 옮김(`NoMoodFace`가 씀). 안 쓰는 import 정리
+- [ ] ~~T030 [US1] Figma 기본 테마 15종을 SVG로 내보내 `design/mood-art/basic/`에 두고 생성기로 `ds/mood/art/MoodArtBasic.kt`를 만듦. 옛 9종이 `DiaryMoodFace`와 같은 표시(찌푸린 눈썹, 선글라스, 눈물…)를 지키는지 캡처로 견줌~~ 하지 않음: 기본 얼굴은 `DiaryMoodFace`로 그림(2026-11-28 개발 메모)
+- [ ] ~~T031 [US1] `ds/icon/DiaryMoodFace.kt`를 쓰는 곳을 모두 `MoodArtBasic`으로 옮기고 파일을 지움, `moodFaceLine`은 `ds/mood/MoodArt.kt`로 옮김(`NoMoodFace`가 씀). 안 쓰는 import 정리~~ 하지 않음: 기본 테마가 `DiaryMoodFace`를 계속 씀(T030과 같음)
 - [x] T032 [US1] `ui/DiaryMoodGrid.kt`: 15칸 3줄, 머리 주석 "9개" 고침. 작은 폰(360dp)·큰 글자에서 쓰기 시트가 스크롤 없이 들어가는지 보고, 넘치면 `DiaryWriteSize.moodCellHeight`부터 고침
 - [ ] T033 [P] [US1] `shared/core/ui/src/iosTest/.../MoodNameTest.kt`에 새 6종 이름(8개 언어)이 칸 폭에서 잘리지 않는지 더함
 - [ ] T034 [P] [US1] `shared/feature/write/src/iosTest/kotlin/org/sjhstudio/diary/feature/write/MoodSheetUiTest.kt`(새 파일): 시트에 15칸, 누르면 들어가고 닫힘, 큰 글자에서 이름 두 줄까지
@@ -75,10 +75,10 @@
 - [x] T053 [US3] `settings/MoodThemeViewModel.kt`: `MoodThemeUiState`(data-model "화면 상태"), `stateInSafely`, 쓰기는 `launchWrite`, `SettingsModule.kt`에 등록
 - [x] T054 [US3] `settings/MoodThemeSettingsScreen.kt`: 테마마다 이름·대표 얼굴 몇 개·무료/Plus 표시(`DiaryPlusChip`), 고른 테마 체크, 도형 줄에 "스티커 효과" 켜고 끄기. 원시 색·숫자 크기 없이 토큰만(`designTokenCheck`)
 - [x] T055 [US3] `shared/app/src/commonMain/kotlin/org/sjhstudio/diary/app/navigation/ScreenKeys.kt` `MoodThemeSettingsKey`(`@SerialName` 붙임), `shared/app/.../settings/SettingsEntries.kt` 연결, 태블릿 설정 오른쪽 칸(`settingsPane`)
-- [x] T056 [US3] `settings/SettingsScreen.kt` "화면" 묶음 "테마" 아래 "기분 테마" 줄과 값(보이는 테마 이름). 열린 결정 4를 다르게 정하면 자리를 옮김
+- [x] T056 [US3] `settings/SettingsScreen.kt` "화면" 묶음 "테마" 아래 "기분 테마" 줄과 값(보이는 테마 이름). 열린 결정 4를 다르게 정하면 자리를 옮김 → "일기" 묶음에 둠(2026-11-28)
 - [x] T057 [P] [US3] 테마 이름·화면 문구를 `shared/feature/settings/src/commonMain/composeResources/values*/strings.xml` 8벌에. 한국어 검사기 두 개
 - [ ] T058 [P] [US3] `settings/preview/MoodThemePreviews.kt`: 한국어 먼저, 라이트·다크, 기본·도트 고름, 태블릿 폭, 큰 글자
-- [ ] T059 [P] [US3] `shared/feature/settings/src/iosTest/.../MoodThemeSettingsUiTest.kt`: 무료 테마를 누르면 체크가 옮겨 감, Plus 표시는 무료일 때만, 큰 글자에서 이름이 잘리지 않음
+- [ ] ~~T059 [P] [US3] `shared/feature/settings/src/iosTest/.../MoodThemeSettingsUiTest.kt`: 무료 테마를 누르면 체크가 옮겨 감, Plus 표시는 무료일 때만, 큰 글자에서 이름이 잘리지 않음~~ 하지 않음: 누르면 바로 바뀌던 동작을 미리보기 뒤 [적용하기]로 바꿈(스펙 022, 2026-12-22). 지금 동작은 `MoodThemePreviewTest`가 확인
 - [x] T060 [US3] 백업 설정: `shared/app/src/commonTest/kotlin/org/sjhstudio/diary/app/backup/BackupSettingsBridgeTest.kt`를 먼저(새 백업 왕복, 옛 백업은 이 기기 값 그대로, 모르는 테마 id 건너뜀), 그다음 `backup/ManifestCodec.kt` `ManifestSettings`에 `moodTheme`·`clayHair`·`claySkin`·`clayGlasses`, `shared/app/.../backup/BackupSettingsBridge.kt` 담기·적용(한 번에 씀)
 - [x] T061 [US3] 통계 이벤트에 테마 id만(일기 내용·기분 기록 없음, 헌법 II). 쓰는 이벤트 이름은 기존 설정 이벤트 꼴을 따름
 
@@ -90,8 +90,8 @@
 - [x] T071 [US4] `MoodArtTest`(shared/core/ui commonTest)에서 클레이 머리 9가지마다 피부·머리·코·표정 겹이 있는지, 머리 겹이 기분 색을 곱하는 자리(`Tint.HAIR`)인지. 피부톤 6·안경 조합을 그려 보지는 않고, 쿨에 안경을 겹치지 않는 것은 `ClayLayersTest`가 봄
 - [x] T072 [US4] `shared/core/data/src/commonTest/.../CustomThemeResetTest.kt`를 `PlusLookResetTest.kt`로 넓혀 먼저: 확정된 무료면 Plus 테마 → 기본, 클레이 꼴은 남김, 요금제를 모르면 아무것도 지우지 않음, 테마 색 규칙(스펙 010 US6)은 그대로, 무료 기기에서 Plus 테마 백업 복원 → 기본
 - [x] T073 [US4] `shared/core/data/.../CustomThemeReset.kt` → `PlusLookReset.kt`(이름 바꿈, 테마 색과 기분 테마를 함께), `shared/app/.../AppRootViewModel.kt`·DI 등록 고침
-- [x] T074 [US4] `MoodThemeViewModelTest`에 더함: 무료에서 Plus 테마를 누르면 미리보기만 열리고 저장하지 않음, `pendingTheme`이 있는 채 요금제가 Plus로 확정되면 그 테마 저장, 결제 없이 돌아오면 `pendingTheme` 지움
-- [x] T075 [US4] `settings/MoodThemePreviewSheet.kt`: 그 테마로 15종과 최근 일기 3편(기기 안, 없으면 견본 문구), [Plus 알아보기]. 최근 일기는 저장소에서 읽어 `MoodPreviewSample` 불변 값으로
+- [x] T074 [US4] `MoodThemeViewModelTest`에 더함: 무료에서 Plus 테마를 누르면 미리보기만 열리고 저장하지 않음, `pendingTheme`이 있는 채 요금제가 Plus로 확정되면 그 테마 저장, 결제 없이 돌아오면 `pendingTheme` 지움 → 결제 뒤에도 [적용하기]를 눌러야 바뀜(스펙 022)
+- [x] T075 [US4] `settings/MoodThemePreviewSheet.kt`: 그 테마로 15종과 최근 일기 3편(기기 안, 없으면 견본 문구), [Plus 알아보기]. 최근 일기는 저장소에서 읽어 `MoodPreviewSample` 불변 값으로 → 최근 일기는 넣지 않고 기분 15종만 보임(2026-11-28)
 - [x] T076 [US4] 클레이 꼴 고르기(머리 9, 피부톤 6, 안경 켜고 끄기)를 테마 화면 안에. 고르면 그 자리에서 15종이 바뀜
 - [x] T077 [US4] `shared/feature/plus/.../PlusBenefit.kt` `MOOD_THEME(core = false)`, `PlusScreen.kt` 아이콘·이름·설명, `shared/feature/plus/src/commonMain/composeResources/values*/strings.xml` 8벌. `PlusBenefitTest`: 핵심 넷 차례 그대로, 테마 화면에서 들어오면 `enteredOther`가 `MOOD_THEME`. 열린 결정 2를 "핵심"으로 정하면 `scripts/lottie/make_onboarding.py` `plus()`와 `plus_benefits.json`도
 - [x] T078 [US4] `SettingsEntries.kt`: 미리보기 [Plus 알아보기] → `PlusKey(PlusBenefit.MOOD_THEME)`
@@ -113,12 +113,12 @@ US1이 새 기분을 저장할 수 있게 되는 순간 필요하므로 3단계�
 - [x] T100 `shared/core/backup/src/commonTest/kotlin/org/sjhstudio/diary/core/backup/SnapshotWriterTest.kt`를 먼저: `Snapshot.newMoods`가 옛 9종만이면 0, 살아 있는 일기·휴지통 일기의 새 기분을 셈, 임시 저장본(사본에서 지움)은 세지 않음
 - [x] T101 `ManifestCodecTest.kt`·`BackupRunnerTest.kt`·`BundleTest.kt`를 먼저: 새 기분 없으면 드라이브 3·묶음 2, 있으면 둘 다 4, 이 판은 4를 `OK`·5를 `NEEDS_NEWER_APP`, 드라이브 속성 `diary.format`이 목록 파일 번호와 같음. 지금 `ManifestCodecTest`의 `formatVersion = 4` → `NEEDS_NEWER_APP` 줄은 5로 옮김
 - [x] T102 `backup/SnapshotWriter.kt` `newMoods`(사본에서 `mood IS NOT NULL AND mood NOT IN (Mood.LEGACY)`), `backup/ManifestCodec.kt` `FORMAT_VERSION = 4`와 쓰는 번호를 정하는 함수 하나, `backup/BackupRunner.kt`(목록 파일·속성), `backup/BundleExporter.kt`. 주석 "3부터 스냅샷을 gzip으로"를 형식별 뜻으로 고침
-- [ ] T103 [P] `RestoreRoundTripTest.kt`·`CompressedBackupTest.kt`: 형식 2·3 옛 백업이 그대로 복원, 형식 4 백업 왕복에서 새 기분이 그대로
+- [x] T103 [P] `RestoreRoundTripTest.kt`·`CompressedBackupTest.kt`: 형식 2·3 옛 백업이 그대로 복원, 형식 4 백업 왕복에서 새 기분이 그대로 → `CompressedBackupTest`, `RestoreEdgeTest`, `BundleTest`에서 확인
 - [ ] T104 `/backup-roundtrip`: 두 에뮬레이터 왕복, 2.2.0 앱(`v2.2.0`)에서 형식 4 드라이브·묶음 백업이 "앱을 업데이트하면 복원할 수 있어요"로 막히고 형식 2 묶음은 복원되는지, 사진 해시 대조
 
 ## 9단계: 마무리
 
-- [ ] T110 [P] `shared/core/ui/.../DiaryLottie.kt` 자리표시 확인, `scripts/lottie/make_onboarding.py`의 `MOOD_SICK`을 자리표시로 바꾸고 온보딩·결제 그림을 다시 만듦(`python3 -I scripts/lottie/make_onboarding.py`)
+- [ ] ~~T110 [P] `shared/core/ui/.../DiaryLottie.kt` 자리표시 확인, `scripts/lottie/make_onboarding.py`의 `MOOD_SICK`을 자리표시로 바꾸고 온보딩·결제 그림을 다시 만듦(`python3 -I scripts/lottie/make_onboarding.py`)~~ 하지 않음: 결제 그림은 로띠를 쓰지 않고, 온보딩 생성기에는 `MOOD_SICK`이 없음
 - [ ] T111 [P] 오픈소스 그림을 쓰지 않았는지 확인. 썼다면 `./gradlew :composeApp:exportLibraryDefinitions`와 라이선스 목록(FR-011)
 - [ ] T112 크기 예산: `apkanalyzer apk download-size`로 `develop`과 비교(+500KB 이하), iOS 출시형 앱 크기(+1MB 이하). 넘으면 단순한 테마를 벡터로 바꾸는 것을 다음 판에서 본다
 - [ ] T113 성능: 실기기 `benchmarkRelease`로 `StartupBenchmark`·`ScrollBenchmark`를 기본·클레이·질감 테마에서(SC-004). `benchmarks/.../BaselineProfileGenerator.kt` 확인 뒤 Baseline Profile 다시 만듦(`/release-prep`). `adb logcat -s StrictMode`에 새 위반 없음
@@ -127,7 +127,7 @@ US1이 새 기분을 저장할 수 있게 되는 순간 필요하므로 3단계�
 - [ ] T116 9개 테마 × 15종을 16·28, 라이트·다크로 나란히 캡처해 이름 없이 구별되는지(SC-003)
 - [ ] T117 업데이트 안내 문구(기분 15종, 색이 바뀜, 기분 테마) 세 언어 초안을 사용자에게 확인받음. Remote Config·출시 노트에 넣지 않고 확인만
 - [ ] T118 `/self-review`, 안 쓰는 코드·import 정리와 포맷
-- [ ] T119 커밋(논리 단위, Conventional Commits, 형식 변경 커밋은 `feat(backup)!`와 `BREAKING CHANGE`), 푸시, PR(`/pr-review`). 머지는 사용자에게 물음
+- [x] T119 커밋(논리 단위, Conventional Commits, 형식 변경 커밋은 `feat(backup)!`와 `BREAKING CHANGE`), 푸시, PR(`/pr-review`). 머지는 사용자에게 물음 → PR #24, 2.3.0에 포함
 
 ## 순서와 의존
 

@@ -90,7 +90,7 @@
 - [x] T047 `/emulator-check`: 한국어 먼저, 다크, 글자 최대, 태블릿 두 칸, 영어·일본어, 1.7.4 업그레이드(quickstart 3) (한국어·다크·라이트·글자 2배·영어·일본어 확인. 태블릿 남음. 1.7.4 업그레이드는 2026-11-19 Android 10 에뮬레이터에서 통과: 일기 1,004편 모두 이전, 사진 336장, 원본 파일 그대로, `skip_note=false` → `previewLength=full`)
 - [ ] T048 `/backup-roundtrip`(quickstart 4)
 - [x] T049 CI와 같은 검사 전부(quickstart 1), 새 문구 `korean-humanizer`·맞춤법
-- [ ] T050 Baseline Profile에 새 경로가 필요한지 `/release-prep` 기준으로 본다
+- [x] T050 Baseline Profile에 새 경로가 필요한지 `/release-prep` 기준으로 본다 → 필요해서 목록 본문 길이 코드를 담음(`a5f5b2463`)
 
 ## 10단계: US6 Plus 화면 혜택 (P3)
 

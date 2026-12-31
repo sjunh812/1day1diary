@@ -42,7 +42,7 @@ data class Manifest(
         /** 새 6종 기분이 든 백업. 옛 앱이 새 기분을 "기분 없음"으로 읽어 수정 저장 때 지우지 않게 형식을 올림 */
         private const val NEW_MOODS_FORMAT_VERSION = 4
 
-        /** 드라이브 백업에 적는 형식. 새 기분이 없으면 옛 앱도 읽게 3 */
+        /** 드라이브 백업에 적는 형식. 새 기분이 없으면 형식 4를 모르는 앱도 읽게 3 */
         fun driveFormat(newMoods: Int): Int = if (newMoods > 0) NEW_MOODS_FORMAT_VERSION else DRIVE_FORMAT_VERSION
 
         /** 묶음 파일에 적는 형식. 새 기분이 없으면 옛 앱도 읽게 2 */

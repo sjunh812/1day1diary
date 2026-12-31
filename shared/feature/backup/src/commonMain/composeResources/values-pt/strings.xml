@@ -108,7 +108,7 @@
     <string name="restore_see_entries">Ver as entradas primeiro</string>
     <string name="restore_done_nothing">Backup mesclado</string>
     <string name="restore_done_body">As entradas deste dispositivo são mantidas.</string>
-    <string name="restore_note_both_body">Foram editadas separadamente em dois dispositivos. Estão marcadas na sua lista.</string>
+    <string name="restore_note_both_body">São diferentes neste dispositivo e no backup. Estão marcadas na sua lista.</string>
     <string name="restore_note_original_body">Essas fotos ainda não têm backup. Faça backup de novo no dispositivo original para vê-las aqui.</string>
     <string name="restore_note_pending_body">O download será retomado quando você abrir o app de novo.</string>
     <string name="restore_note_pending_file_body">Essas fotos não estão no arquivo. Se tiverem backup no Drive, serão baixadas quando você conectar.</string>

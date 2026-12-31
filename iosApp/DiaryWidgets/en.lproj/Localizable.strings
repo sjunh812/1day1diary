@@ -3,7 +3,7 @@
 "widget_streak_name" = "Streak";
 "widget_month_name" = "This month";
 "widget_memory_name" = "On this day";
-"widget_today_about" = "Pick a mood and start writing right away.";
+"widget_today_about" = "Start today's entry right away.";
 "widget_streak_about" = "See how many days in a row you have written.";
 "widget_month_about" = "See this month's moods on a calendar.";
 "widget_memory_about" = "See what you wrote on this day in past years.";

@@ -32,7 +32,7 @@
     <string name="detail_missing_photo">找不到照片</string>
     <string name="home_search">搜索</string>
     <string name="detail_kept_both_title">保留了两个版本</string>
-    <string name="detail_kept_both_body">这篇日记曾在两个地方编辑。如果只保留这个版本，另一个会移至回收站。</string>
+    <string name="detail_kept_both_body">两个版本的内容不同。如果只保留这个版本，另一个会移至回收站。</string>
     <string name="detail_kept_both_other">查看另一个版本</string>
     <string name="detail_kept_both_keep">只保留这个</string>
     <string name="detail_kept_both_close">两个都保留</string>

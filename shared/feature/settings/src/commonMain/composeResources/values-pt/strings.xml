@@ -278,7 +278,7 @@
     <string name="streak_notify_gentle">Você escreveu todos os dias até ontem. Conte como foi hoje também.</string>
     <string name="settings_widget">Widgets</string>
     <string name="widget_today">Hoje</string>
-    <string name="widget_today_body">Escolha um humor e comece a escrever.</string>
+    <string name="widget_today_body">Comece a escrever a entrada de hoje.</string>
     <string name="widget_streak">Sequência</string>
     <string name="widget_streak_body">Veja há quantos dias seguidos você escreve.</string>
     <string name="widget_month">Este mês</string>

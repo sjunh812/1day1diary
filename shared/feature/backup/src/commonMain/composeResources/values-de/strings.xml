@@ -109,7 +109,7 @@
     <string name="restore_see_entries">Erst Einträge ansehen</string>
     <string name="restore_done_nothing">Backup zusammengeführt</string>
     <string name="restore_done_body">Einträge auf diesem Gerät bleiben erhalten.</string>
-    <string name="restore_note_both_body">Diese wurden auf zwei Geräten getrennt bearbeitet. Sie sind in deiner Liste markiert.</string>
+    <string name="restore_note_both_body">Sie unterscheiden sich auf diesem Gerät und im Backup. Sie sind in deiner Liste markiert.</string>
     <string name="restore_note_original_body">Diese Fotos sind noch nicht gesichert. Sichere auf dem ursprünglichen Gerät erneut, um sie hier zu sehen.</string>
     <string name="restore_note_pending_body">Beim nächsten Öffnen der App wird der Download fortgesetzt.</string>
     <string name="restore_note_pending_file_body">Diese Fotos sind nicht in der Datei. Wenn sie in Drive gesichert sind, werden sie nach dem Verbinden geladen.</string>

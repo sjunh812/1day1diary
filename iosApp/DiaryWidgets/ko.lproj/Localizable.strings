@@ -3,7 +3,7 @@
 "widget_streak_name" = "연속 기록";
 "widget_month_name" = "이번 달";
 "widget_memory_name" = "지난 오늘";
-"widget_today_about" = "기분을 눌러 바로 일기를 써요.";
+"widget_today_about" = "오늘 일기를 바로 써요.";
 "widget_streak_about" = "며칠째 쓰고 있는지 한눈에 봐요.";
 "widget_month_about" = "한 달 기분을 달력으로 모아봐요.";
 "widget_memory_about" = "몇 년 전 오늘 쓴 일기를 다시 봐요.";

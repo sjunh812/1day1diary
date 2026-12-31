@@ -14,7 +14,7 @@
     <string name="widget_streak_name">Série</string>
     <string name="widget_month_name">Ce mois-ci</string>
     <string name="widget_memory_name">Ce jour-là</string>
-    <string name="widget_today_about">Choisissez une humeur et commencez à écrire.</string>
+    <string name="widget_today_about">Commencez tout de suite l’entrée du jour.</string>
     <string name="widget_streak_about">Voyez combien de jours de suite vous avez écrit.</string>
     <string name="widget_month_about">Voyez les humeurs du mois sur un calendrier.</string>
     <string name="widget_memory_about">Voyez ce que vous avez écrit ce jour-là les années passées.</string>

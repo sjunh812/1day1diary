@@ -197,13 +197,13 @@ internal fun ColumnScope.Running(photos: RestoreState.FetchingPhotos?, onSeeEntr
                 )
             }
         },
-        note = stringResource(
-            when {
-                !workContinuesInBackground -> Res.string.restore_running_note_open
-                notificationsAllowed() -> Res.string.restore_running_note
-                else -> Res.string.restore_running_note_quiet
-            }
-        )
+        // 사진을 받기 전에 앱이 꺼지면 이어 받을 것이 없음
+        note = when {
+            photos == null -> null
+            !workContinuesInBackground -> stringResource(Res.string.restore_running_note_open)
+            notificationsAllowed() -> stringResource(Res.string.restore_running_note)
+            else -> stringResource(Res.string.restore_running_note_quiet)
+        }
     ) {
         Spacer(Modifier.height(DiarySpacing.x10))
         Hero(

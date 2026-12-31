@@ -14,7 +14,7 @@
     <string name="widget_streak_name">Sequência</string>
     <string name="widget_month_name">Este mês</string>
     <string name="widget_memory_name">Neste dia</string>
-    <string name="widget_today_about">Escolha um humor e comece a escrever.</string>
+    <string name="widget_today_about">Comece a escrever a entrada de hoje.</string>
     <string name="widget_streak_about">Veja há quantos dias seguidos você escreve.</string>
     <string name="widget_month_about">Veja os humores do mês no calendário.</string>
     <string name="widget_memory_about">Veja o que você escreveu neste dia em anos anteriores.</string>

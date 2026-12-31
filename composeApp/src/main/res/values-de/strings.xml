@@ -15,7 +15,7 @@
     <string name="widget_streak_name">Serie</string>
     <string name="widget_month_name">Dieser Monat</string>
     <string name="widget_memory_name">An diesem Tag</string>
-    <string name="widget_today_about">Wähle eine Stimmung und schreib direkt los.</string>
+    <string name="widget_today_about">Starte direkt mit dem heutigen Eintrag.</string>
     <string name="widget_streak_about">Sieh, wie viele Tage in Folge du geschrieben hast.</string>
     <string name="widget_month_about">Sieh die Stimmungen des Monats im Kalender.</string>
     <string name="widget_memory_about">Sieh, was du an diesem Tag in früheren Jahren geschrieben hast.</string>

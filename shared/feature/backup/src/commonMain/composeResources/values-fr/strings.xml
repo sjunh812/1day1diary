@@ -108,7 +108,7 @@
     <string name="restore_see_entries">Voir les entrées</string>
     <string name="restore_done_nothing">Sauvegarde fusionnée</string>
     <string name="restore_done_body">Les entrées de cet appareil sont conservées.</string>
-    <string name="restore_note_both_body">Elles ont été modifiées séparément sur deux appareils. Elles sont signalées dans votre liste.</string>
+    <string name="restore_note_both_body">Elles sont différentes sur cet appareil et dans la sauvegarde. Elles sont signalées dans votre liste.</string>
     <string name="restore_note_original_body">Ces photos ne sont pas encore sauvegardées. Sauvegardez à nouveau sur l’appareil d’origine pour les voir ici.</string>
     <string name="restore_note_pending_body">Le téléchargement reprendra à la prochaine ouverture de l’app.</string>
     <string name="restore_note_pending_file_body">Ces photos ne figurent pas dans le fichier. Si elles sont sauvegardées sur Drive, elles seront téléchargées dès que vous vous connecterez à Drive.</string>

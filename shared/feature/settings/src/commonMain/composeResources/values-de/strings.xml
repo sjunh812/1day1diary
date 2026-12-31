@@ -284,7 +284,7 @@
     <string name="streak_notify_gentle">Du hast bis gestern jeden Tag geschrieben. Erzähl auch von heute.</string>
     <string name="settings_widget">Widgets</string>
     <string name="widget_today">Heute</string>
-    <string name="widget_today_body">Wähle eine Stimmung und schreib direkt los.</string>
+    <string name="widget_today_body">Starte direkt mit dem heutigen Eintrag.</string>
     <string name="widget_streak">Serie</string>
     <string name="widget_streak_body">Sieh, wie viele Tage in Folge du geschrieben hast.</string>
     <string name="widget_month">Dieser Monat</string>

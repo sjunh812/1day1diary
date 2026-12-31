@@ -281,7 +281,7 @@
     <string name="streak_notify_gentle">어제까지 매일 써왔어요. 오늘 하루도 들려주세요.</string>
     <string name="settings_widget">위젯</string>
     <string name="widget_today">오늘</string>
-    <string name="widget_today_body">기분을 눌러 바로 일기를 써요.</string>
+    <string name="widget_today_body">오늘 일기를 바로 써요.</string>
     <string name="widget_streak">연속 기록</string>
     <string name="widget_streak_body">며칠째 쓰고 있는지 한눈에 봐요.</string>
     <string name="widget_month">이번 달</string>

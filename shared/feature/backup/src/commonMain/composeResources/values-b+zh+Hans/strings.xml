@@ -107,7 +107,7 @@
     <string name="restore_see_entries">先看日记</string>
     <string name="restore_done_nothing">已合并备份</string>
     <string name="restore_done_body">这台设备上的日记会保留。</string>
-    <string name="restore_note_both_body">这些日记曾在两台设备上分别编辑，已在列表中标记。</string>
+    <string name="restore_note_both_body">这些日记在这台设备和备份中的内容不同，已在列表中标记。</string>
     <string name="restore_note_original_body">这些照片还没有备份。请在原本的设备上再备份一次，就能在这里看到。</string>
     <string name="restore_note_pending_body">下次打开 App 时会继续下载。</string>
     <string name="restore_note_pending_file_body">文件中没有这些照片。如果已备份到云端硬盘，连接后就会下载。</string>

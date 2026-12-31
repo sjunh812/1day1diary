@@ -3,7 +3,7 @@
 "widget_streak_name" = "Sequência";
 "widget_month_name" = "Este mês";
 "widget_memory_name" = "Neste dia";
-"widget_today_about" = "Escolha um humor e comece a escrever.";
+"widget_today_about" = "Comece a escrever a entrada de hoje.";
 "widget_streak_about" = "Veja há quantos dias seguidos você escreve.";
 "widget_month_about" = "Veja os humores do mês no calendário.";
 "widget_memory_about" = "Veja o que você escreveu neste dia em anos anteriores.";

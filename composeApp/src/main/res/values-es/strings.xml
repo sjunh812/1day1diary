@@ -14,7 +14,7 @@
     <string name="widget_streak_name">Racha</string>
     <string name="widget_month_name">Este mes</string>
     <string name="widget_memory_name">Un día como hoy</string>
-    <string name="widget_today_about">Elige un ánimo y empieza a escribir.</string>
+    <string name="widget_today_about">Empieza a escribir la entrada de hoy.</string>
     <string name="widget_streak_about">Mira cuántos días seguidos llevas.</string>
     <string name="widget_month_about">Mira los ánimos del mes en un calendario.</string>
     <string name="widget_memory_about">Mira lo que escribiste este día en años anteriores.</string>

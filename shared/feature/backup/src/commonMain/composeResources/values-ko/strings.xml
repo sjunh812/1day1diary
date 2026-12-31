@@ -106,7 +106,7 @@
     <string name="restore_see_entries">일기 먼저 보기</string>
     <string name="restore_done_nothing">백업을 합쳤어요</string>
     <string name="restore_done_body">이 기기의 일기는 그대로 있어요.</string>
-    <string name="restore_note_both_body">두 기기에서 따로 수정한 일기예요. 목록에 표시해 뒀어요.</string>
+    <string name="restore_note_both_body">이 기기와 백업의 내용이 서로 달라요. 목록에 표시해 뒀어요.</string>
     <string name="restore_note_original_body">아직 백업에 올라가지 않은 사진이에요. 백업한 기기에서 다시 백업하면 여기서도 볼 수 있어요.</string>
     <string name="restore_note_pending_body">앱을 다시 열면 이어서 받아요.</string>
     <string name="restore_note_pending_file_body">이 파일에는 없는 사진이에요. 드라이브에 백업해 두었다면 연결했을 때 받아요.</string>

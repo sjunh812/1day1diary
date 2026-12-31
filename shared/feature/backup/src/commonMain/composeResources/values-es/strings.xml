@@ -108,7 +108,7 @@
     <string name="restore_see_entries">Ver las entradas primero</string>
     <string name="restore_done_nothing">Copia combinada</string>
     <string name="restore_done_body">Las entradas de este dispositivo se conservan.</string>
-    <string name="restore_note_both_body">Se editaron por separado en dos dispositivos. Están marcadas en tu lista.</string>
+    <string name="restore_note_both_body">Son distintas en este dispositivo y en la copia. Están marcadas en tu lista.</string>
     <string name="restore_note_original_body">Estas fotos aún no están en la copia. Vuelve a hacer una copia en el dispositivo original para verlas aquí.</string>
     <string name="restore_note_pending_body">La descarga se reanudará cuando vuelvas a abrir la app.</string>
     <string name="restore_note_pending_file_body">Estas fotos no están en el archivo. Si están en una copia de Drive, se descargarán cuando te conectes.</string>

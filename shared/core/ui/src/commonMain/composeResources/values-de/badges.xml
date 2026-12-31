@@ -19,7 +19,7 @@
     <string name="badge_first_entry_name">Erster Eintrag</string>
     <string name="badge_first_entry_condition">Der Tag deines ersten Eintrags</string>
     <string name="badge_comeback_name">Neustart</string>
-    <string name="badge_comeback_condition">Nach über 30 Tagen Pause wieder geschrieben</string>
+    <string name="badge_comeback_condition">Nach mindestens 30 Tagen Pause wieder geschrieben</string>
     <string name="badge_new_year_name">Neujahr</string>
     <string name="badge_new_year_condition">Ein Eintrag am 1. Januar · Zeitlich begrenzt</string>
     <string name="badge_christmas_name">Weihnachten</string>

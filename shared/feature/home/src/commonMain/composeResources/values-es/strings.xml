@@ -32,7 +32,7 @@
     <string name="detail_missing_photo">No se encontró la foto</string>
     <string name="home_search">Buscar</string>
     <string name="detail_kept_both_title">Se guardaron dos versiones</string>
-    <string name="detail_kept_both_body">Esta entrada se editó en dos lugares. Si te quedas solo con esta, la otra se moverá a la papelera.</string>
+    <string name="detail_kept_both_body">Las dos versiones son distintas. Si te quedas solo con esta, la otra se moverá a la papelera.</string>
     <string name="detail_kept_both_other">Ver la otra versión</string>
     <string name="detail_kept_both_keep">Quedarme con esta</string>
     <string name="detail_kept_both_close">Conservar ambas</string>

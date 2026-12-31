@@ -15,7 +15,7 @@
     <string name="widget_streak_name">連続記録</string>
     <string name="widget_month_name">今月</string>
     <string name="widget_memory_name">あの日の日記</string>
-    <string name="widget_today_about">気分を選んで、すぐに日記を書けます。</string>
+    <string name="widget_today_about">今日の日記をすぐに書けます。</string>
     <string name="widget_streak_about">連続で書いた日数を確認できます。</string>
     <string name="widget_month_about">今月の気分をカレンダーで確認できます。</string>
     <string name="widget_memory_about">過去の同じ日に書いた日記を確認できます。</string>

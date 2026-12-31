@@ -106,7 +106,7 @@
     <string name="restore_see_entries">先に日記を見る</string>
     <string name="restore_done_nothing">バックアップを統合しました</string>
     <string name="restore_done_body">このデバイスの日記はそのまま残っています。</string>
-    <string name="restore_note_both_body">2台のデバイスで別々に編集された日記です。一覧に印を付けました。</string>
+    <string name="restore_note_both_body">このデバイスとバックアップで内容が異なる日記です。一覧に印を付けました。</string>
     <string name="restore_note_original_body">まだバックアップされていない写真です。元のデバイスでもう一度バックアップするとここでも見られます。</string>
     <string name="restore_note_pending_body">次にアプリを開くと続きからダウンロードします。</string>
     <string name="restore_note_pending_file_body">このファイルには含まれていない写真です。ドライブにバックアップがあれば、接続したときにダウンロードします。</string>

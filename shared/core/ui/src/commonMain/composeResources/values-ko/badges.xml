@@ -19,7 +19,7 @@
     <string name="badge_first_entry_name">첫 일기</string>
     <string name="badge_first_entry_condition">첫 일기를 쓴 날</string>
     <string name="badge_comeback_name">다시 시작</string>
-    <string name="badge_comeback_condition">30일 넘게 쉬다 다시 쓴 날</string>
+    <string name="badge_comeback_condition">30일 이상 쉬다 다시 쓴 날</string>
     <string name="badge_new_year_name">새해 첫 장</string>
     <string name="badge_new_year_condition">1월 1일에 쓴 일기 · 기간 한정</string>
     <string name="badge_christmas_name">크리스마스</string>

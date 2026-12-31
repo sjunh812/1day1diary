@@ -281,7 +281,7 @@
     <string name="streak_notify_gentle">昨日まで毎日書いてきました。今日の一日も聞かせてください。</string>
     <string name="settings_widget">ウィジェット</string>
     <string name="widget_today">今日</string>
-    <string name="widget_today_body">気分を選んで、すぐに日記を書けます。</string>
+    <string name="widget_today_body">今日の日記をすぐに書けます。</string>
     <string name="widget_streak">連続記録</string>
     <string name="widget_streak_body">連続で書いた日数を確認できます。</string>
     <string name="widget_month">今月</string>

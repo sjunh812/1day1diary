@@ -19,7 +19,7 @@
     <string name="badge_first_entry_name">Primera entrada</string>
     <string name="badge_first_entry_condition">El día de tu primera entrada</string>
     <string name="badge_comeback_name">Nuevo comienzo</string>
-    <string name="badge_comeback_condition">Volver a escribir tras más de 30 días</string>
+    <string name="badge_comeback_condition">Volver a escribir tras 30 días o más</string>
     <string name="badge_new_year_name">Año nuevo</string>
     <string name="badge_new_year_condition">Una entrada el 1 de enero · Por tiempo limitado</string>
     <string name="badge_christmas_name">Navidad</string>

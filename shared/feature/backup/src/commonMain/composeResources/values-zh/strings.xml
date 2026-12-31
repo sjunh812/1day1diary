@@ -107,7 +107,7 @@
     <string name="restore_see_entries">先看日記</string>
     <string name="restore_done_nothing">已合併備份</string>
     <string name="restore_done_body">這部裝置上的日記會保留。</string>
-    <string name="restore_note_both_body">這些日記曾在兩台裝置上分別編輯，已在列表中標示。</string>
+    <string name="restore_note_both_body">這些日記在這台裝置和備份中的內容不同，已在列表中標示。</string>
     <string name="restore_note_original_body">這些照片還沒有備份。請在原本的裝置上再備份一次，就能在這裡看到。</string>
     <string name="restore_note_pending_body">下次開啟 App 時會繼續下載。</string>
     <string name="restore_note_pending_file_body">檔案中沒有這些照片。如果已備份到雲端硬碟，連結後就會下載。</string>

@@ -4487,3 +4487,25 @@ Codex가 저장, 이전, 복원, 글쓰기 코드에서 드문 문제를 찾아 
 - Haze의 `hazeGlassContainer`는 소스만 읽고 뺐다. 떨어져 있는 유리는 묶어도 각자 그리고, 굴절 크기를 함께 써서 모양이 달라진다.
 - 탭을 옮길 때 늦는 프레임은 유리 때문이 아니다. 가장 늦은 열두 프레임은 평균 28ms이고, 거의 모두 화면 스레드가 새 화면을 구성하고 배치하는 시간이다.
 - 느린 기기에서는 재지 못했다. iOS는 코드를 바꾸지 않아 따로 재지 않았다.
+
+### 다른 앱과 라이브러리의 유리 구현과 비교
+
+같은 날 Android에서 유리 효과를 구현한 앱과 라이브러리의 소스를 읽고, 쓸 만한 방식은 S25에서 재봤다. Haze를 계속 쓴다.
+
+| 구현 | 그리는 방식 | 우리 앱에 쓸지 |
+| --- | --- | --- |
+| [Telegram](https://github.com/TelegramMessenger/Telegram-Android) | 유리가 있는 자리를 합쳐 흐린 그림 한 장을 만들고 유리끼리 나눠 쓴다. 가장자리 굴절은 기본으로 꺼져 있다 | 방식만 시험. GPL이라 코드는 쓸 수 없다 |
+| [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) | 유리마다 흐림과 굴절을 따로 계산한다 | S25에서 더 느리고 가장자리 모양이 달라 버림 |
+| [Haze](https://github.com/chrisbanes/haze) | 유리마다 줄인 그림을 흐리고 굴절을 더한다 | 지금 쓰는 것 |
+| [Cloudy](https://github.com/skydoves/Cloudy) | 줄인 원본을 배율별로 나눠 쓴다 | 유리끼리 원본을 나눠 써도 빨라지지 않아 재지 않음 |
+| [Liquid](https://github.com/FletchMcKee/liquid), [AndroidLiquidGlassView](https://github.com/QmDeve/AndroidLiquidGlassView) | 유리마다 흐림과 굴절을 계산한다 | Backdrop과 같은 계열이라 재지 않음 |
+| [BlurView](https://github.com/Dimezis/BlurView) | View 화면용 흐림이고 굴절은 없다 | Compose 화면에 맞지 않음 |
+
+| S25에서 바꿔본 것 | 검색(유리 7개) | 홈 | 화면 차이 | 판정 |
+| --- | --- | --- | --- | --- |
+| 지금 | 프레임마다 CPU 4.2M 사이클, 렌더 스레드 5.52ms | 3.25M | 없음 | 유지 |
+| 흐린 그림 한 장을 나눠 쓰기 | 3.33M, 5.36ms | 3.56M | 최대 6/255 | 버림 |
+| Backdrop 2.0.1 | 4.77M, 5.61ms | 3.53M | 최대 176/255 | 버림 |
+
+- 흐린 그림을 나눠 쓰면 검색은 가벼워지지만 렌더 스레드 시간은 3%만 줄고, 자주 보는 홈은 10% 무거워진다. 홈은 유리마다 흐림 세기가 달라 나눠 쓸 것이 없다.
+- Haze가 준비 중인 시스템 배경 방식은 Android 17.2부터 쓸 수 있고 기본으로 꺼져 있다. Haze가 Pixel 8a에서 잰 값도 지금 방식보다 CPU 시간이 길어 기다리지 않는다.

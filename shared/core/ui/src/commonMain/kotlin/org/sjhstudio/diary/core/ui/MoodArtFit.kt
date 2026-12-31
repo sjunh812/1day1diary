@@ -32,10 +32,16 @@ private fun shiftInside(start: Float, end: Float, scale: Float): Float {
 /** 조금이라도 칠한 곳을 모두 담는 네모. 빈 그림이면 null */
 internal fun ImageBitmap.paintedBounds(): IntRect? {
     val pixels = toPixelMap()
-    val columns = (0 until width).filter { x -> (0 until height).any { y -> pixels[x, y].alpha > 0f } }
-    if (columns.isEmpty()) return null
-    val rows = (0 until height).filter { y -> (0 until width).any { x -> pixels[x, y].alpha > 0f } }
-    return IntRect(columns.first(), rows.first(), columns.last() + 1, rows.last() + 1)
+    fun columnPainted(x: Int) = (0 until height).any { y -> pixels[x, y].alpha > 0f }
+    fun rowPainted(y: Int) = (0 until width).any { x -> pixels[x, y].alpha > 0f }
+    // 가장자리에서 안쪽으로 찾아 칠한 곳을 만나면 멈춤. 화면을 짜며 부름
+    val left = (0 until width).firstOrNull(::columnPainted) ?: return null
+    return IntRect(
+        left = left,
+        top = (0 until height).first(::rowPainted),
+        right = (width - 1 downTo left).first(::columnPainted) + 1,
+        bottom = (height - 1 downTo 0).first(::rowPainted) + 1
+    )
 }
 
 private const val CENTER = 0.5f

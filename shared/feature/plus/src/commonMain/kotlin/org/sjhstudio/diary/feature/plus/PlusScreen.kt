@@ -45,7 +45,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -71,8 +70,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
@@ -193,27 +192,7 @@ fun PlusRoute(onClose: () -> Unit, modifier: Modifier = Modifier, from: PlusBene
     val plan by viewModel.plan.collectAsStateWithLifecycle()
     val plusProduct by viewModel.plusProduct.collectAsStateWithLifecycle()
     val toast = remember { DiaryToastState() }
-    val scope = rememberCoroutineScope()
-    val failed = stringResource(Res.string.plus_failed)
-    val pending = stringResource(Res.string.plus_pending)
-    val restored = stringResource(Res.string.plus_restored)
-    val none = stringResource(Res.string.plus_restore_none)
-    val restoreFailed = stringResource(Res.string.plus_restore_failed)
-    LaunchedEffect(state.message) {
-        val message = state.message ?: return@LaunchedEffect
-        viewModel.messageShown()
-        scope.launch {
-            toast.show(
-                when (message) {
-                    PlusMessage.Failed -> failed
-                    PlusMessage.Pending -> pending
-                    PlusMessage.Restored -> restored
-                    PlusMessage.RestoreNone -> none
-                    PlusMessage.RestoreFailed -> restoreFailed
-                }
-            )
-        }
-    }
+    PlusResultNotice(state.message, toast, viewModel::messageShown)
     val openWeb = rememberOpenWebLink(toast)
     // 결제 화면의 아래 결제 칸 높이
     // 토스트가 버튼과 결제액을 가리지 않게 그 위에 띄움
@@ -258,6 +237,25 @@ fun PlusRoute(onClose: () -> Unit, modifier: Modifier = Modifier, from: PlusBene
     if (allBenefits) AllBenefitsSheet(onDismiss = { allBenefits = false }, newBenefits = newBenefits)
 }
 
+/** 결제와 구매 복원의 결과를 토스트로 한 번 알림 */
+@Composable
+internal fun PlusResultNotice(message: PlusMessage?, toast: DiaryToastState, onShow: () -> Unit) {
+    val shown by rememberUpdatedState(onShow)
+    LaunchedEffect(message) {
+        val text =
+            when (message ?: return@LaunchedEffect) {
+                PlusMessage.Failed -> Res.string.plus_failed
+                PlusMessage.Pending -> Res.string.plus_pending
+                PlusMessage.Restored -> Res.string.plus_restored
+                PlusMessage.RestoreNone -> Res.string.plus_restore_none
+                PlusMessage.RestoreFailed -> Res.string.plus_restore_failed
+            }
+        // 다 보인 뒤에 지움. 먼저 지우면 화면을 돌릴 때 못 보고 사라짐
+        toast.show(getString(text))
+        shown()
+    }
+}
+
 /**
  * 결제 화면(Figma P1)
  * 위쪽은 배지와 혜택 체크 목록, 아래 고정 칸은 요금제 칸·결제 버튼·고지
@@ -294,7 +292,13 @@ internal fun PaywallScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 DiaryGlassIconButton(DiaryIcons.Close, stringResource(Res.string.plus_close), onClose)
-                DiaryGlassTextButton(stringResource(Res.string.plus_restore), onRestore, tint = colors.textSecondary)
+                DiaryGlassTextButton(
+                    stringResource(Res.string.plus_restore),
+                    onRestore,
+                    tint = colors.textSecondary,
+                    enabled = !state.busy,
+                    loading = state.task == PlusTask.Restore
+                )
             }
         },
         modifier = modifier

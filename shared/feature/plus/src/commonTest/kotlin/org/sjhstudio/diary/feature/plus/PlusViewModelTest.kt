@@ -65,10 +65,12 @@ class PlusViewModelTest {
         }
 
         var waitInBuy = false
+        var waitInRestore = false
 
         override suspend fun restore(): PurchaseResult {
             restores++
             if (crash) error("store")
+            if (waitInRestore) gate.await()
             return result
         }
     }
@@ -435,6 +437,56 @@ class PlusViewModelTest {
         viewModel.restore()
         advanceUntilIdle()
         assertEquals(PlusMessage.RestoreFailed, viewModel.state.value.message)
+    }
+
+    /** 복원하는 동안 복원 버튼만 진행 표시를 보이고, 다시 눌러도 스토어를 한 번만 부름 */
+    @Test
+    fun restoring_is_told_apart_from_buying() = runTest(dispatcher) {
+        val store = Store(PurchaseResult.NOTHING).apply { waitInRestore = true }
+        val viewModel = PlusViewModel(plans, store)
+        advanceUntilIdle()
+
+        viewModel.restore()
+        advanceUntilIdle()
+        assertEquals(PlusTask.Restore, viewModel.state.value.task)
+        viewModel.restore()
+        advanceUntilIdle()
+        assertEquals(1, store.restores)
+
+        store.gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(null, viewModel.state.value.task)
+    }
+
+    @Test
+    fun buying_does_not_look_like_restoring() = runTest(dispatcher) {
+        val store = Store().apply { waitInBuy = true }
+        val viewModel = PlusViewModel(plans, store)
+        advanceUntilIdle()
+
+        viewModel.buy(ProductId.PLUS_YEARLY)
+        advanceUntilIdle()
+        assertEquals(PlusTask.Buy, viewModel.state.value.task)
+        store.gate.complete(Unit)
+    }
+
+    /** 앞 안내가 떠 있을 때 다시 복원하면 걷고, 같은 결과라도 새로 알림 */
+    @Test
+    fun a_new_try_takes_the_last_result_down() = runTest(dispatcher) {
+        val store = Store(PurchaseResult.NOTHING)
+        val viewModel = PlusViewModel(plans, store)
+        advanceUntilIdle()
+        viewModel.restore()
+        advanceUntilIdle()
+        assertEquals(PlusMessage.RestoreNone, viewModel.state.value.message)
+
+        store.waitInRestore = true
+        viewModel.restore()
+        advanceUntilIdle()
+        assertEquals(null, viewModel.state.value.message)
+        store.gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(PlusMessage.RestoreNone, viewModel.state.value.message)
     }
 
     /** 결제 실패 안내를 보고 구매 복원을 누르면 지난 실패 문구는 사라짐 */

@@ -25,7 +25,8 @@ import org.sjhstudio.diary.core.ui.stateInSafely
 data class PlusUiState(
     val products: List<StoreProduct> = emptyList(),
     val loading: Boolean = true,
-    val busy: Boolean = false,
+    /** 스토어에 맡기고 결과를 기다리는 일 */
+    val task: PlusTask? = null,
     /** 방금 광고 제거 결제의 결과. 실패나 보류일 때만 있음. 시트는 토스트가 없는 화면에서도 열려 직접 보임 */
     val adFreeNotice: PlusMessage? = null,
     /** 결제 화면이 한 번 띄울 안내. 띄운 뒤 [PlusViewModel.messageShown]으로 지움 */
@@ -33,6 +34,8 @@ data class PlusUiState(
     /** 결제 화면에서 고른 Plus 요금제. 처음은 1년 */
     val selected: ProductId = ProductId.PLUS_YEARLY
 ) {
+    val busy: Boolean get() = task != null
+
     fun price(id: ProductId): Price? = products.firstOrNull { it.id == id }?.price
 
     /** 스토어가 돌려준 Plus 요금제(1년 먼저). 하나만 오면 고르는 칸 없이 그 요금제만 */
@@ -59,6 +62,8 @@ data class PlusUiState(
 private val PLUS_PLANS = listOf(ProductId.PLUS_YEARLY, ProductId.PLUS_MONTHLY)
 private const val PERCENT = 100L
 private const val MONTHS = 12
+
+enum class PlusTask { Buy, Restore }
 
 enum class PlusMessage { Failed, Pending, Restored, RestoreNone, RestoreFailed }
 
@@ -120,9 +125,8 @@ class PlusViewModel(plans: PlanRepository, private val purchases: PurchaseReposi
             _purchased.trySend(id)
             return
         }
-        _state.update { it.copy(adFreeNotice = null) }
         viewModelScope.launchSafely {
-            val result = attempt { purchases.buy(id) }
+            val result = attempt(PlusTask.Buy) { purchases.buy(id) }
             val notice =
                 when (result) {
                     PurchaseResult.FAILED -> PlusMessage.Failed
@@ -134,7 +138,7 @@ class PlusViewModel(plans: PlanRepository, private val purchases: PurchaseReposi
             _state.update {
                 it.copy(
                     adFreeNotice = notice.takeIf { adFree },
-                    message = notice.takeUnless { adFree } ?: it.message
+                    message = notice.takeUnless { adFree }
                 )
             }
             if (result == PurchaseResult.DONE) _purchased.send(id)
@@ -147,8 +151,9 @@ class PlusViewModel(plans: PlanRepository, private val purchases: PurchaseReposi
     fun failureShown() = _state.update { it.copy(adFreeNotice = null) }
 
     /** 스토어가 예외를 던져도 실패로 돌려 버튼이 눌린 채로 멈추지 않게 함 */
-    private suspend fun attempt(call: suspend () -> PurchaseResult): PurchaseResult {
-        _state.update { it.copy(busy = true) }
+    private suspend fun attempt(task: PlusTask, call: suspend () -> PurchaseResult): PurchaseResult {
+        // 지난 안내를 걷어, 같은 결과가 또 와도 새로 알림
+        _state.update { it.copy(task = task, adFreeNotice = null, message = null) }
         return try {
             call()
         } catch (e: CancellationException) {
@@ -156,7 +161,7 @@ class PlusViewModel(plans: PlanRepository, private val purchases: PurchaseReposi
         } catch (_: Exception) {
             PurchaseResult.FAILED
         } finally {
-            _state.update { it.copy(busy = false) }
+            _state.update { it.copy(task = null) }
         }
     }
 
@@ -165,13 +170,13 @@ class PlusViewModel(plans: PlanRepository, private val purchases: PurchaseReposi
         viewModelScope.launchSafely {
             // 취소는 구매 취소처럼 아무 말 없이 그대로 둠
             val message =
-                when (attempt { purchases.restore() }) {
+                when (attempt(PlusTask.Restore) { purchases.restore() }) {
                     PurchaseResult.DONE -> PlusMessage.Restored
                     PurchaseResult.FAILED -> PlusMessage.RestoreFailed
                     PurchaseResult.NOTHING, PurchaseResult.PENDING -> PlusMessage.RestoreNone
                     PurchaseResult.CANCELLED -> null
                 }
-            _state.update { it.copy(adFreeNotice = null, message = message) }
+            _state.update { it.copy(message = message) }
         }
     }
 }

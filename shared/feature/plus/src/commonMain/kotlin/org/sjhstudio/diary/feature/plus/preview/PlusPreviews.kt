@@ -12,6 +12,7 @@ import org.sjhstudio.diary.feature.plus.PaywallScreen
 import org.sjhstudio.diary.feature.plus.PlusBenefit
 import org.sjhstudio.diary.feature.plus.PlusManageScreen
 import org.sjhstudio.diary.feature.plus.PlusMessage
+import org.sjhstudio.diary.feature.plus.PlusTask
 import org.sjhstudio.diary.feature.plus.PlusUiState
 
 /** 스토어가 1년·1개월을 모두 준 결제 화면 */
@@ -54,6 +55,14 @@ private fun PaywallNoStoreLight() = DiaryTheme(darkTheme = false) { Paywall(Plus
 @Preview(name = "결제 화면 · 가격 읽는 중", locale = "ko")
 @Composable
 private fun PaywallLoadingLight() = DiaryTheme(darkTheme = false) { Paywall(PlusUiState()) }
+
+@Preview(name = "결제 화면 · 구매 복원 중", locale = "ko")
+@Composable
+private fun PaywallRestoring() = DiaryTheme(darkTheme = false) { Paywall(Priced.copy(task = PlusTask.Restore)) }
+
+@Preview(name = "결제 화면 · 구매 복원 중 다크", locale = "ko")
+@Composable
+private fun PaywallRestoringDark() = DiaryTheme(darkTheme = true) { Paywall(Priced.copy(task = PlusTask.Restore)) }
 
 @Preview(name = "결제 화면 · 넓은 화면", locale = "ko", widthDp = 1194, heightDp = 834)
 @Composable

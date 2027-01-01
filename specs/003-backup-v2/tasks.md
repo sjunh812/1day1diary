@@ -109,7 +109,7 @@ description: "스펙 003 백업 v2 작업 목록"
 - [x] T045 [US1] `shared/feature/backup/{kt}/feature/backup/BackupSettingsScreen.kt`·`BackupSettingsViewModel.kt`: 연결, 상태(마지막 성공, 사진 n/N), 지금 백업과 진행, 자동 백업, "백업에서 복원하기"와 "백업 설정" 두 줄(복원은 지금 백업 버튼과 떨어뜨림, FR-027). `BackupOptionsScreen.kt`: 계정, 사진은 Wi-Fi에서만, 파일로 백업하기, 연결 끊기(드라이브 백업은 지우지 않음 안내). Figma "화면" 백업 (B1), 백업 설정 (B13), 드라이브 연결 (B2)
 - [x] T046 [US1] 홈 머리 백업 상태 줄 컴포넌트 `shared/feature/backup/{kt}/feature/backup/BackupStatusLine.kt`를 내보내고 스펙 002 홈에 꽂는다(`contracts/backup-flow.md` 상태 표시). Figma 홈 백업 상태와 권하기 (B11)
 - [x] T047 [P] [US1] `shared/feature/backup/{res}/values/strings.xml`: 백업 화면·상태 줄·README·진행 알림 문구(해요체, README 둘째 단락은 영어). 한국어 스킬로 다듬는다
-- [ ] T048 [US1] 실제 드라이브 시험 `shared/core/backup/src/androidDeviceTest/.../RealDriveBackupTest.kt`(시험 계정, CI 비밀값이 있을 때만): 왕복 준비용 백업, 끝나면 시험 폴더 지우기
+- [ ] ~~T048 [US1] 실제 드라이브 시험 `shared/core/backup/src/androidDeviceTest/.../RealDriveBackupTest.kt`(시험 계정, CI 비밀값이 있을 때만): 왕복 준비용 백업, 끝나면 시험 폴더 지우기~~ 하지 않음: 자동 시험은 메모리 구현으로 하고, 실제 드라이브는 iOS 실기기 `DriveFlow`와 손으로 확인(`docs/backup.md` 자동화)
 
 **Checkpoint**: 지금 백업이 끝까지 되고 드라이브 확인값으로 완료를 말한다.
 
@@ -250,10 +250,10 @@ description: "스펙 003 백업 v2 작업 목록"
 
 - [x] T090 [P] Android 시스템 백업 규칙(research R20): `composeApp/src/main/res/xml/data_extraction_rules.xml`(클라우드 백업과 기기 간 이전 모두 모든 영역 제외), Android 11 이하 `backup_rules.xml`(모든 영역 제외), `bmgr` 백업·복원과 기기 간 이전 뒤 일기가 따라가지 않고 빈 상태로 정상 시작하는 시험
 - [ ] T091 [P] SC-010 점검: Firebase DebugView로 `backup_*`, `restore_run`을 한 바퀴 돌려 고정 표 안인지, 로그·오류 보고에 토큰·이메일·파일 이름·경로가 없는지 `grep`과 함께 `specs/003-backup-v2/test-report.md`에 남긴다
-- [ ] T092 [P] 실제 드라이브 밤마다 시험을 `.github/workflows/ci.yml`에 더한다(왕복·끊김·공간 부족, 시험 계정 갱신 토큰은 저장소 비밀값)
+- [ ] ~~T092 [P] 실제 드라이브 밤마다 시험을 `.github/workflows/ci.yml`에 더한다(왕복·끊김·공간 부족, 시험 계정 갱신 토큰은 저장소 비밀값)~~ 하지 않음: 실제 드라이브는 CI에서 돌리지 않음(T048과 같음)
 - [ ] T093 [P] SC-004 시간 재기(1,000편·1,000장 Wi-Fi 10분, 하루치 1분)와 research O5(조각 크기, 동시 장수), O6(모바일 데이터 스냅샷 크기)을 재서 닫는다
 - [x] T094 [P] 태블릿·글자 크기 200%·다크 모드에서 백업 화면들을 보고 설정 두 칸 규칙(스펙 001 R25)대로 그린다. Compose UI 시험(설정 > 백업 상태들, 복원 미리보기의 합치기·바꾸기 구분, 권하기 카드)을 `shared/feature/backup/{test}`에 둔다
-- [ ] T095 `docs/release.md`의 포그라운드 서비스 신고, 브랜드 검증, 개인정보처리방침(드라이브 범위와 쓰는 까닭)을 이 스펙 결과와 맞춘다
+- [x] T095 `docs/release.md`의 포그라운드 서비스 신고, 브랜드 검증, 개인정보처리방침(드라이브 범위와 쓰는 까닭)을 이 스펙 결과와 맞춘다 → `docs/release.md`에 정리. 브랜드 검증은 하지 않기로 함(2026-11-17)
 - [ ] T096 문서 동기화: `docs/backup.md`, `docs/migration.md`, 스펙 001·002 data-model, 헌법, `docs/DECISIONS.md`가 같은 내용인지, Figma 진행 현황이 맞는지 본다. 백업·복원 화면과 진행 중이 광고를 띄우지 않는 화면 목록(스펙 006, FR-033)에 들어 있는지 본다
 - [ ] T097 quickstart.md 전체를 처음부터 돌려 통과를 확인하고 `checklists/data-safety.md`를 검토자에게 넘긴다
 

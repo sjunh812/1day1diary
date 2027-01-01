@@ -35,6 +35,7 @@ disable-model-invocation: false
 ```
 
 홈 목록 넘기기까지 담으려면 일기가 쌓인 Android 14 이상 에뮬레이터에서 만든다. Android 13 이하는 측정 도구가 앱을 다시 깔아 일기가 지워진다.
+에뮬레이터는 `-memory 8192`로 켠다. 메모리가 작으면 유리가 단색으로 그려져 유리 코드가 프로필에서 빠진다.
 사진이 있으면 이전에 여유 공간이 넉넉해야 해서(복사 뒤 1GB) 태블릿 에뮬레이터(Pixel_Tablet, API 35)를 쓴다.
 
 1. 견본 1만 편을 이전한다: `ANDROID_SERIAL=<에뮬레이터> ALARM=0 COUNT=10000 PHOTO_EVERY=2 WAIT=1800 sh scripts/legacy/upgrade-test.sh`

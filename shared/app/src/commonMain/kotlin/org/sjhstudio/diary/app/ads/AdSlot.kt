@@ -126,8 +126,9 @@ internal fun RewardNotSavedNotice(viewModel: AdRemovalViewModel, toast: DiaryToa
     // 값을 열쇠로 두면 알린 뒤 값이 바뀌며 띄우던 토스트가 취소됨
     LaunchedEffect(viewModel) {
         viewModel.state.filter { it.notSaved }.collect {
-            viewModel.notSavedShown()
+            // 다 보인 뒤에 지움. 먼저 지우면 화면을 돌릴 때 못 보고 사라짐
             toast.show(getString(Res.string.reward_not_saved))
+            viewModel.notSavedShown()
         }
     }
 }

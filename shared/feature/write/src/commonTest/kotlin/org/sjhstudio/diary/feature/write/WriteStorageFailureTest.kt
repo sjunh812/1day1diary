@@ -104,10 +104,13 @@ class WriteStorageFailureTest {
         val original = draft(DraftKey.New(), photo("a"))
         val drafts = FakeDraftRepository(listOf(original)).apply { failReads = true }
         val vm = vm(WriteTarget.New(), drafts)
+        val failures = failures(vm)
         advanceUntilIdle()
 
         assertEquals(false, vm.state.value.loading)
         assertEquals(false, vm.state.value.openFailed)
+        // 쓰던 글이 사라진 것으로 보이지 않게 알림
+        assertEquals(listOf(WriteFailure.CONTINUE), failures)
         drafts.failReads = false
         val editor = FakeEditor(vm)
         editor.type("<p>바로 쓴다</p>")

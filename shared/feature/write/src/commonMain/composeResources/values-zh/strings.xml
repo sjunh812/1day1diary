@@ -57,6 +57,7 @@
     <string name="write_new_entry">寫新日記</string>
     <string name="write_resume_title">有一篇還沒寫完的日記</string>
     <string name="write_resume_body">這是你在%1$s %2$s寫到一半的內容。</string>
+    <string name="write_resume_mood">心情：%1$s</string>
     <string name="write_resume_continue">繼續寫</string>
     <string name="write_discard">捨棄這篇日記</string>
     <string name="write_discard_title">要捨棄這篇日記嗎？</string>

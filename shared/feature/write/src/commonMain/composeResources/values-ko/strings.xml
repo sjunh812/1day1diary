@@ -57,6 +57,7 @@
     <string name="write_new_entry">새로 쓰기</string>
     <string name="write_resume_title">쓰던 일기가 있어요</string>
     <string name="write_resume_body">%1$s %2$s에 쓰던 글이에요.</string>
+    <string name="write_resume_mood">기분 %1$s</string>
     <string name="write_resume_continue">이어 쓰기</string>
     <string name="write_discard">이 글 버리기</string>
     <string name="write_discard_title">쓰던 글을 버릴까요?</string>

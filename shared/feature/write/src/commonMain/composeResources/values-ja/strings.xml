@@ -57,6 +57,7 @@
     <string name="write_new_entry">新しく書く</string>
     <string name="write_resume_title">書きかけの日記があります</string>
     <string name="write_resume_body">%1$s %2$sに書いていた日記です。</string>
+    <string name="write_resume_mood">気分：%1$s</string>
     <string name="write_resume_continue">続きを書く</string>
     <string name="write_discard">この日記を破棄</string>
     <string name="write_discard_title">書きかけの日記を破棄しますか？</string>

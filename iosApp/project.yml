@@ -12,7 +12,7 @@ settings:
     LM_SKIP_METADATA_EXTRACTION: YES
     # 앱과 위젯의 버전이 다르면 App Store가 받지 않아 한 곳에 둠
     MARKETING_VERSION: "2.9.0"
-    CURRENT_PROJECT_VERSION: "66"
+    CURRENT_PROJECT_VERSION: "67"
     CODE_SIGN_STYLE: Automatic
     # 개인 개발자 팀. 회사 팀은 쓰지 않음
     DEVELOPMENT_TEAM: C5XA3NN9J6

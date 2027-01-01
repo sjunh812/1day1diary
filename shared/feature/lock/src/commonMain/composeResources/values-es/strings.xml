@@ -27,7 +27,7 @@
     <string name="forgot_confirm">Confirmar</string>
     <string name="forgot_prompt_title">Crea un nuevo código</string>
     <string name="forgot_no_device_lock_title">Tu dispositivo no tiene bloqueo de pantalla</string>
-    <string name="forgot_no_device_lock_body">Sin bloqueo de pantalla, no puedes crear un nuevo código. Si tienes una copia de seguridad, reinstala la app y restaura tu diario desde ella.</string>
+    <string name="forgot_no_device_lock_body">Sin bloqueo de pantalla, no puedes crear un nuevo código. Si tienes una copia de seguridad, reinstala la app y restaura tu diario desde ella. Si eliminas la app, perderás las entradas y fotos que no estén en la copia.</string>
     <string name="lock_turned_off">Tu dispositivo no tiene bloqueo de pantalla, así que se desactivó el bloqueo del diario. Crea un nuevo código en Ajustes.</string>
 
     <string name="lock_settings_title">Bloqueo</string>

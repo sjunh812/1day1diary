@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import org.sjhstudio.diary.core.data.BackupList
 import org.sjhstudio.diary.core.data.RestoreRepository
 import org.sjhstudio.diary.core.model.BackupEntry
@@ -56,6 +57,9 @@ class RestorePreviewViewModel(private val snapshotName: String, private val rest
 
     /** null이면 받아서 확인하는 중 */
     val state: StateFlow<RestorePreparation?> = _state.asStateFlow()
+
+    /** 지난번 바꾸기를 아직 되돌릴 수 있음. 다시 바꾸면 그 사본은 지움 */
+    val replacedBefore: StateFlow<Boolean> = restore.rollback.map { it != null }.stateInSafely(viewModelScope, WhileUiSubscribed, false)
 
     init {
         load()

@@ -151,6 +151,7 @@
     <plurals name="restore_done_trash"><item quantity="one">%1$s Eintrag im Papierkorb wiederhergestellt</item><item quantity="other">%1$s Einträge im Papierkorb wiederhergestellt</item></plurals>
     <plurals name="restore_to_trash"><item quantity="one">%1$s Eintrag wird im Papierkorb wiederhergestellt.</item><item quantity="other">%1$s Einträge werden im Papierkorb wiederhergestellt.</item></plurals>
     <plurals name="restore_done_updated"><item quantity="one">%1$s Eintrag aktualisiert</item><item quantity="other">%1$s Einträge aktualisiert</item></plurals>
+    <plurals name="restore_done_also_updated"><item quantity="one">%1$s Eintrag wurde außerdem auf die neuere Fassung aus dem Backup gebracht.</item><item quantity="other">%1$s Einträge wurden außerdem auf die neuere Fassung aus dem Backup gebracht.</item></plurals>
     <plurals name="restore_done_photos"><item quantity="one">Auch das Foto ist wieder da.</item><item quantity="other">Auch alle %1$s Fotos sind wieder da.</item></plurals>
     <plurals name="restore_note_both"><item quantity="one">%1$s Eintrag in beiden Versionen behalten</item><item quantity="other">%1$s Einträge in beiden Versionen behalten</item></plurals>
     <plurals name="restore_note_original"><item quantity="one">%1$s Foto auf dem ursprünglichen Gerät</item><item quantity="other">%1$s Fotos auf dem ursprünglichen Gerät</item></plurals>
@@ -196,7 +197,6 @@
     <string name="backup_folder_ok">OK</string>
     <string name="rollback_title">Durch dieses Backup ersetzt</string>
     <string name="rollback_until">Du kannst das bis %1$s rückgängig machen.</string>
-    <string name="rollback_tomorrow">Du kannst das bis morgen rückgängig machen.</string>
     <string name="rollback_action">Rückgängig</string>
     <string name="rollback_waiting_title">Rücknahme ausstehend</string>
     <string name="rollback_waiting_body">Das Ersetzen wird rückgängig gemacht, sobald die Wiederherstellung fertig ist.</string>
@@ -208,6 +208,7 @@
     <string name="rollback_ask_body">Deine früheren Einträge (%1$s) kommen zurück.</string>
     <string name="rollback_ask_after">Deine früheren Einträge (%1$s) kommen zurück. Seitdem geschriebene Einträge (%2$s) bleiben erhalten.</string>
     <plurals name="restore_replace_body"><item quantity="one">%1$s Eintrag auf diesem Gerät wird durch dieses Backup ersetzt. Du kannst das 7 Tage lang rückgängig machen.</item><item quantity="other">%1$s Einträge auf diesem Gerät werden durch dieses Backup ersetzt. Du kannst das 7 Tage lang rückgängig machen.</item></plurals>
+    <string name="restore_replace_earlier">Die Kopie von vor deinem letzten Ersetzen wird gelöscht. Du kannst dann nicht mehr dorthin zurück.</string>
     <string name="file_top">In Datei sichern</string>
     <string name="file_row_body">Alles in einer Datei aufbewahren, ohne Drive.</string>
     <string name="file_title">Tagebuch als eine Datei speichern</string>

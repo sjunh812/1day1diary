@@ -25,7 +25,7 @@
     <string name="forgot_confirm">确认</string>
     <string name="forgot_prompt_title">设置新密码</string>
     <string name="forgot_no_device_lock_title">设备没有设置屏幕锁定</string>
-    <string name="forgot_no_device_lock_body">没有屏幕锁定就无法设置新密码。如果有备份，请重新安装 App 后从备份恢复日记。</string>
+    <string name="forgot_no_device_lock_body">没有屏幕锁定就无法设置新密码。如果有备份，请重新安装 App 后从备份恢复日记。删除 App 后，未备份的日记和照片会消失。</string>
     <string name="lock_turned_off">设备没有设置屏幕锁定，因此日记锁定已关闭。请在“设置”中设置新密码。</string>
 
     <string name="lock_settings_title">锁定</string>

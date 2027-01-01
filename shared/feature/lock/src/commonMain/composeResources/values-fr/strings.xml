@@ -27,7 +27,7 @@
     <string name="forgot_confirm">Confirmer</string>
     <string name="forgot_prompt_title">Choisir un nouveau code</string>
     <string name="forgot_no_device_lock_title">Aucun verrouillage de l’écran</string>
-    <string name="forgot_no_device_lock_body">Sans verrouillage de l’écran, vous ne pouvez pas choisir de nouveau code. Si vous avez une sauvegarde, réinstallez l’app et restaurez-y votre journal.</string>
+    <string name="forgot_no_device_lock_body">Sans verrouillage de l’écran, vous ne pouvez pas choisir de nouveau code. Si vous avez une sauvegarde, réinstallez l’app et restaurez-y votre journal. Si vous supprimez l’app, les entrées et photos non sauvegardées seront perdues.</string>
     <string name="lock_turned_off">Votre appareil n’a pas de verrouillage de l’écran, le verrouillage du journal est donc désactivé. Choisissez un nouveau code dans Paramètres.</string>
 
     <string name="lock_settings_title">Verrouillage</string>

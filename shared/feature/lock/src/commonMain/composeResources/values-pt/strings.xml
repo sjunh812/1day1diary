@@ -27,7 +27,7 @@
     <string name="forgot_confirm">Confirmar</string>
     <string name="forgot_prompt_title">Criar uma nova senha</string>
     <string name="forgot_no_device_lock_title">Seu dispositivo não tem bloqueio de tela</string>
-    <string name="forgot_no_device_lock_body">Sem bloqueio de tela, não é possível criar uma nova senha. Se você tiver um backup, reinstale o app e restaure seu diário a partir dele.</string>
+    <string name="forgot_no_device_lock_body">Sem bloqueio de tela, não é possível criar uma nova senha. Se você tiver um backup, reinstale o app e restaure seu diário a partir dele. Se você excluir o app, as entradas e fotos que não estiverem no backup serão perdidas.</string>
     <string name="lock_turned_off">Seu dispositivo não tem bloqueio de tela, então o bloqueio do diário foi desativado. Crie uma nova senha nas Configurações.</string>
 
     <string name="lock_settings_title">Bloqueio</string>

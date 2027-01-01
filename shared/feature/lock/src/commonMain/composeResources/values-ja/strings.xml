@@ -28,7 +28,7 @@
     <string name="forgot_confirm">確認する</string>
     <string name="forgot_prompt_title">新しいパスコードを決める</string>
     <string name="forgot_no_device_lock_title">デバイスに画面ロックがありません</string>
-    <string name="forgot_no_device_lock_body">画面ロックがないとパスコードを決め直せません。バックアップがあれば、アプリを入れ直してバックアップから日記を復元できます。</string>
+    <string name="forgot_no_device_lock_body">画面ロックがないとパスコードを決め直せません。バックアップがあれば、アプリを入れ直してバックアップから日記を復元できます。アプリを削除すると、バックアップしていない日記と写真は消えます。</string>
     <string name="lock_turned_off">デバイスに画面ロックがないため、日記のロックをオフにしました。設定で新しいパスコードを決めてください。</string>
 
     <!-- ロック設定(L4) -->

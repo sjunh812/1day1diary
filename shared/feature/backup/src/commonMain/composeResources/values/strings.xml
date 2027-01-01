@@ -151,6 +151,7 @@
     <plurals name="restore_done_trash"><item quantity="one">Restored %1$s entry to Trash</item><item quantity="other">Restored %1$s entries to Trash</item></plurals>
     <plurals name="restore_to_trash"><item quantity="one">%1$s entry will be restored to Trash.</item><item quantity="other">%1$s entries will be restored to Trash.</item></plurals>
     <plurals name="restore_done_updated"><item quantity="one">Updated %1$s entry</item><item quantity="other">Updated %1$s entries</item></plurals>
+    <plurals name="restore_done_also_updated"><item quantity="one">Also updated %1$s entry to the newer version in the backup.</item><item quantity="other">Also updated %1$s entries to the newer versions in the backup.</item></plurals>
     <plurals name="restore_done_photos"><item quantity="one">The photo is back too.</item><item quantity="other">All %1$s photos are back too.</item></plurals>
     <plurals name="restore_note_both"><item quantity="one">%1$s entry kept in both versions</item><item quantity="other">%1$s entries kept in both versions</item></plurals>
     <plurals name="restore_note_original"><item quantity="one">%1$s photo on the original device</item><item quantity="other">%1$s photos on the original device</item></plurals>
@@ -196,7 +197,6 @@
     <string name="backup_folder_ok">OK</string>
     <string name="rollback_title">Replaced with this backup</string>
     <string name="rollback_until">You can undo this until %1$s.</string>
-    <string name="rollback_tomorrow">You can undo this until tomorrow.</string>
     <string name="rollback_action">Undo</string>
     <string name="rollback_waiting_title">Waiting to undo</string>
     <string name="rollback_waiting_body">We'll undo the replace when the restore finishes.</string>
@@ -208,6 +208,7 @@
     <string name="rollback_ask_body">Your earlier entries (%1$s) will come back.</string>
     <string name="rollback_ask_after">Your earlier entries (%1$s) will come back. Entries written since then (%2$s) will stay.</string>
     <plurals name="restore_replace_body"><item quantity="one">%1$s entry on this device will be replaced by this backup. You can undo this for 7 days.</item><item quantity="other">%1$s entries on this device will be replaced by this backup. You can undo this for 7 days.</item></plurals>
+    <string name="restore_replace_earlier">The copy from before your last replacement will be deleted, so you won't be able to go back to it.</string>
     <string name="file_top">Back up to a file</string>
     <string name="file_row_body">Keep everything in one file without Drive.</string>
     <string name="file_title">Save your diary as one file</string>

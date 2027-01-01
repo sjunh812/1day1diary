@@ -150,6 +150,7 @@
     <plurals name="restore_done_trash"><item quantity="one">Se restauró %1$s entrada en la papelera</item><item quantity="other">Se restauraron %1$s entradas en la papelera</item></plurals>
     <plurals name="restore_to_trash"><item quantity="one">%1$s entrada se restaurará en la papelera.</item><item quantity="other">%1$s entradas se restaurarán en la papelera.</item></plurals>
     <plurals name="restore_done_updated"><item quantity="one">Se actualizó %1$s entrada</item><item quantity="other">Se actualizaron %1$s entradas</item></plurals>
+    <plurals name="restore_done_also_updated"><item quantity="one">También se actualizó %1$s entrada con la versión más reciente de la copia.</item><item quantity="other">También se actualizaron %1$s entradas con la versión más reciente de la copia.</item></plurals>
     <plurals name="restore_done_photos"><item quantity="one">La foto también volvió.</item><item quantity="other">Las %1$s fotos también volvieron.</item></plurals>
     <plurals name="restore_note_both"><item quantity="one">%1$s entrada con ambas versiones</item><item quantity="other">%1$s entradas con ambas versiones</item></plurals>
     <plurals name="restore_note_original"><item quantity="one">%1$s foto en el dispositivo original</item><item quantity="other">%1$s fotos en el dispositivo original</item></plurals>
@@ -195,7 +196,6 @@
     <string name="backup_folder_ok">OK</string>
     <string name="rollback_title">Se reemplazó con esta copia</string>
     <string name="rollback_until">Puedes deshacerlo hasta el %1$s.</string>
-    <string name="rollback_tomorrow">Puedes deshacerlo hasta mañana.</string>
     <string name="rollback_action">Deshacer</string>
     <string name="rollback_waiting_title">Esperando para deshacer</string>
     <string name="rollback_waiting_body">Desharemos el reemplazo cuando termine la restauración.</string>
@@ -207,6 +207,7 @@
     <string name="rollback_ask_body">Volverán tus entradas anteriores (%1$s).</string>
     <string name="rollback_ask_after">Volverán tus entradas anteriores (%1$s). Las entradas escritas desde entonces (%2$s) se conservan.</string>
     <plurals name="restore_replace_body"><item quantity="one">%1$s entrada de este dispositivo se reemplazará con esta copia. Puedes deshacerlo durante 7 días.</item><item quantity="other">%1$s entradas de este dispositivo se reemplazarán con esta copia. Puedes deshacerlo durante 7 días.</item></plurals>
+    <string name="restore_replace_earlier">La copia anterior a tu último reemplazo se eliminará y ya no podrás volver a ella.</string>
     <string name="file_top">Copia en un archivo</string>
     <string name="file_row_body">Guarda todo en un archivo, sin Drive.</string>
     <string name="file_title">Guarda tu diario en un archivo</string>

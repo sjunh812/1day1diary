@@ -25,8 +25,6 @@ import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.source
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -167,7 +165,6 @@ import org.sjhstudio.diary.feature.backup.resources.rollback_ask_after
 import org.sjhstudio.diary.feature.backup.resources.rollback_ask_body
 import org.sjhstudio.diary.feature.backup.resources.rollback_ask_title
 import org.sjhstudio.diary.feature.backup.resources.rollback_title
-import org.sjhstudio.diary.feature.backup.resources.rollback_tomorrow
 import org.sjhstudio.diary.feature.backup.resources.rollback_until
 
 /** 설정 > 백업(Figma "백업 (B1)") */
@@ -501,20 +498,11 @@ private const val TRASH_URL = "https://drive.google.com/drive/trash"
 @Composable
 private fun Rollback(info: RollbackInfo, onRollBack: () -> Unit) {
     var asking by rememberSaveable { mutableStateOf(false) }
-    val dates = rememberDiaryDateFormat()
-    val zone = TimeZone.currentSystemDefault()
-    val until = info.until.toLocalDateTime(zone).date
-    val tomorrow = (Clock.System.now() + 1.days).toLocalDateTime(zone).date
     DiaryStatusBox(
         DiaryIcons.Restore,
         stringResource(Res.string.rollback_title),
-        if (until <=
-            tomorrow
-        ) {
-            stringResource(Res.string.rollback_tomorrow)
-        } else {
-            stringResource(Res.string.rollback_until, dates.monthDay(until))
-        },
+        // 기한은 바꾼 시각부터 7일이라 마지막 날에는 시각까지 있어야 맞음
+        stringResource(Res.string.rollback_until, whenText(info.until)),
         actionLabel = stringResource(Res.string.rollback_action),
         onAction = { asking = true }
     )

@@ -118,8 +118,13 @@ object DevSamples {
                     )
 
                 RESTORE_CHECK ->
-                    RestorePreviewScreen(RestorePreparation.Ready(SAMPLE_BACKUP, SAMPLE_PREVIEW), onMerge = {
-                    }, onRetry = {}, onBack = close)
+                    RestorePreviewScreen(
+                        RestorePreparation.Ready(SAMPLE_BACKUP, SAMPLE_PREVIEW.copy(entriesHere = 1_204)),
+                        onMerge = {},
+                        onRetry = {},
+                        onBack = close,
+                        replacedBefore = true
+                    )
 
                 RESTORE_NO_SPACE ->
                     RestorePreviewScreen(

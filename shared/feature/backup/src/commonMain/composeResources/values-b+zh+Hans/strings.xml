@@ -149,6 +149,7 @@
     <plurals name="restore_done_trash"><item quantity="other">已将%1$s篇日记恢复到回收站</item></plurals>
     <plurals name="restore_to_trash"><item quantity="other">%1$s篇日记会恢复到回收站。</item></plurals>
     <plurals name="restore_done_updated"><item quantity="other">已更新%1$s篇日记</item></plurals>
+    <plurals name="restore_done_also_updated"><item quantity="other">另有%1$s篇日记已更新为备份中较新的内容。</item></plurals>
     <plurals name="restore_done_photos"><item quantity="other">%1$s张照片也都回来了。</item></plurals>
     <plurals name="restore_note_both"><item quantity="other">%1$s篇日记保留了两个版本</item></plurals>
     <plurals name="restore_note_original"><item quantity="other">%1$s张照片在原本的设备上</item></plurals>
@@ -194,7 +195,6 @@
     <string name="backup_folder_ok">确定</string>
     <string name="rollback_title">已用这份备份替换</string>
     <string name="rollback_until">%1$s前都可以撤销。</string>
-    <string name="rollback_tomorrow">明天前都可以撤销。</string>
     <string name="rollback_action">撤销</string>
     <string name="rollback_waiting_title">等待撤销</string>
     <string name="rollback_waiting_body">恢复完成后会撤销替换。</string>
@@ -206,6 +206,7 @@
     <string name="rollback_ask_body">替换前的%1$s篇日记会回来。</string>
     <string name="rollback_ask_after">替换前的%1$s篇日记会回来，替换后写的%2$s篇日记会保留。</string>
     <plurals name="restore_replace_body"><item quantity="other">这台设备上的%1$s篇日记会被这份备份替换。7天内可以撤销。</item></plurals>
+    <string name="restore_replace_earlier">上次替换前的记录会被删除，之后无法再撤销。</string>
     <string name="file_top">备份到文件</string>
     <string name="file_row_body">不用云端硬盘，把全部内容存成一个文件。</string>
     <string name="file_title">将日记存成一个文件</string>

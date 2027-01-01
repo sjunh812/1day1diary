@@ -11,13 +11,16 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.sjhstudio.diary.core.model.BackupEntry
 import org.sjhstudio.diary.core.model.BackupEntryState
 import org.sjhstudio.diary.core.model.RestorePreparation
 import org.sjhstudio.diary.core.model.RestorePreview
+import org.sjhstudio.diary.core.model.RollbackInfo
 import org.sjhstudio.diary.core.testing.FakeRestoreRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -65,6 +68,18 @@ class RestorePreviewViewModelTest {
 
         assertEquals(1, restore.replaces)
         assertEquals(emptyList(), restore.discarded)
+    }
+
+    /** 다시 바꾸면 지난 사본이 지워지므로 확인창이 알림 */
+    @Test
+    fun an_earlier_replace_that_can_be_undone_is_known() = runTest {
+        val viewModel = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.replacedBefore.collect {} }
+        assertEquals(false, viewModel.replacedBefore.value)
+
+        restore.rollback.value = RollbackInfo(Instant.fromEpochSeconds(100), 500, 0)
+
+        assertEquals(true, viewModel.replacedBefore.value)
     }
 
     /** 작은 백업은 두 번째 누름 전에 끝날 수 있음. 끝난 결과를 실패로 덮지 않음 */

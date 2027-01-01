@@ -3,6 +3,7 @@ package org.sjhstudio.diary.feature.backup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
@@ -38,9 +39,12 @@ internal fun deviceLabel(entry: BackupEntry): String = when (entry.platform) {
 }
 
 @Composable
-internal fun whenText(entry: BackupEntry): String {
+internal fun whenText(entry: BackupEntry): String = whenText(entry.createdAt)
+
+@Composable
+internal fun whenText(at: Instant): String {
     val dates = rememberDiaryDateFormat()
-    val local = entry.createdAt.toLocalDateTime(TimeZone.currentSystemDefault())
+    val local = at.toLocalDateTime(TimeZone.currentSystemDefault())
     return stringResource(Res.string.restore_when, dates.monthDay(local.date), dates.time(local.time))
 }
 

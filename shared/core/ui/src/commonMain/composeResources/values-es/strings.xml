@@ -84,7 +84,7 @@
     <string name="range_end">Fin</string>
     <string name="range_pick">Elige una fecha</string>
     <string name="range_done">Listo</string>
-    <string name="share_failed">No se pudo crear la imagen. Toca de nuevo.</string>
+    <string name="share_failed">No se pudo compartir la imagen. Toca de nuevo.</string>
     <string name="share_reward_title">Mira un anuncio corto para compartir</string>
     <string name="share_reward_body">Podrás compartir en cuanto termine el anuncio.</string>
     <string name="share_reward_cancel">Cancelar</string>

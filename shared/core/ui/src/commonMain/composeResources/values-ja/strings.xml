@@ -78,7 +78,7 @@
     <string name="range_end">終了日</string>
     <string name="range_pick">日付を選択</string>
     <string name="range_done">完了</string>
-    <string name="share_failed">画像を作成できませんでした。もう一度タップしてください。</string>
+    <string name="share_failed">画像を共有できませんでした。もう一度タップしてください。</string>
     <string name="share_reward_title">短い広告を見ると共有できます</string>
     <string name="share_reward_body">広告が終わるとすぐに共有できます。</string>
     <string name="share_reward_cancel">キャンセル</string>

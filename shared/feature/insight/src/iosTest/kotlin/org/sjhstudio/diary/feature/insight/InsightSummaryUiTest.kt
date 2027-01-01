@@ -3,6 +3,7 @@ package org.sjhstudio.diary.feature.insight
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -38,7 +39,7 @@ import org.sjhstudio.diary.feature.insight.resources.tip_insight_open
 // 요약 문장 글줄 안의 기분 얼굴. 얼굴 자리 하나라도 잘못 만들면 돌아보기를 여는 순간 앱이 꺼짐
 @OptIn(ExperimentalTestApi::class)
 class InsightSummaryUiTest {
-    private fun show(counts: MoodCounts, dark: Boolean = false) = runComposeUiTest {
+    private fun show(counts: MoodCounts, dark: Boolean = false, check: ComposeUiTest.() -> Unit = {}) = runComposeUiTest {
         setContent {
             DiaryTheme(darkTheme = dark) {
                 InsightScreen(
@@ -55,6 +56,7 @@ class InsightSummaryUiTest {
         }
         waitForIdle()
         onNode(hasText("이번 달", substring = true).or(hasText("this month", substring = true, ignoreCase = true)), useUnmergedTree = true)
+        check()
     }
 
     @Test
@@ -70,6 +72,13 @@ class InsightSummaryUiTest {
     @Test
     fun no_mood_at_all_still_opens() {
         show(MoodCounts(emptyMap(), noMood = 2))
+    }
+
+    // 고급 통계와 같은 분모. 기분 없는 일기를 넣으면 같은 달의 비율이 두 화면에서 달라짐
+    @Test
+    fun mood_shares_leave_out_entries_without_a_mood() = show(MoodCounts(mapOf(Mood.GOOD to 3, Mood.TIRED to 1), noMood = 4)) {
+        onNode(hasText("75%"), useUnmergedTree = true).assertExists()
+        onNode(hasText("25%"), useUnmergedTree = true).assertExists()
     }
 
     @Test

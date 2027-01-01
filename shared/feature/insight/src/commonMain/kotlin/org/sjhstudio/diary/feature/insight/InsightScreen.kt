@@ -557,10 +557,9 @@ private fun Content(
         // 이름·숫자 칸은 언어와 일기 수로 길이가 달라 가장 긴 글에 맞춰 줄마다 같은 폭
         val names = rows.map { (mood, _) -> moodName(mood) }
         val amounts = rows.map { (_, count) -> stringResource(Res.string.insight_mood_count, count.grouped()) }
-        val shares = rows.map { (_, count) -> stringResource(Res.string.insight_adv_share, percentOf(count, counts.total)) }
-        // 글자가 아주 커져도 막대 자리가 남게 이름 칸 최대 폭 제한
+        val shares = rows.map { (_, count) -> stringResource(Res.string.insight_adv_share, percentOf(count, counts.picked)) }
         val widths = MoodBarWidths(
-            name = widestText(names, DiaryTheme.typography.body).coerceAtMost(DiarySpacing.x14 * 2),
+            name = widestText(names, DiaryTheme.typography.body),
             amount = widestText(amounts, DiaryTheme.typography.bodyStrong),
             share = widestText(shares, DiaryTheme.typography.caption)
         )
@@ -837,7 +836,10 @@ internal fun widestText(texts: List<String>, style: TextStyle): Dp {
 
 /** 줄마다 세로로 맞는 칸 폭. 이름, 편수, 비율 */
 @Immutable
-private class MoodBarWidths(val name: Dp, val amount: Dp, val share: Dp)
+private class MoodBarWidths(val name: Dp, val amount: Dp, val share: Dp) {
+    /** 글자가 커 이름 옆에 막대 자리가 모자라면 막대를 아랫줄로 내림. 이름을 자르지 않음 */
+    val stacked get() = name > DiarySpacing.x14 * 2
+}
 
 @Composable
 private fun MoodBar(
@@ -864,32 +866,55 @@ private fun MoodBar(
         horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3)
     ) {
         MoodFace(mood, DiaryInsightSize.barFace)
+        if (widths.stacked) {
+            Column(
+                Modifier.weight(1f).padding(vertical = DiarySpacing.x1_5),
+                verticalArrangement = Arrangement.spacedBy(DiarySpacing.x1_5)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
+                    MoodBarName(name, Modifier.weight(1f).alignByBaseline())
+                    MoodBarAmounts(amount, share, widths, Modifier.alignByBaseline())
+                }
+                MoodBarFill(mood, filled, Modifier.fillMaxWidth())
+            }
+        } else {
+            MoodBarName(name, Modifier.width(widths.name))
+            MoodBarFill(mood, filled, Modifier.weight(1f))
+            MoodBarAmounts(amount, share, widths)
+        }
+    }
+}
+
+@Composable
+private fun MoodBarName(name: String, modifier: Modifier = Modifier) =
+    BasicText(name, modifier, style = DiaryTheme.typography.body.copy(color = DiaryTheme.colors.textPrimary))
+
+/**
+ * 트랙 없음. 웃음·슬픔 파스텔은 sunken과 밝기가 거의 같아 끝이 안 보이고,
+ * 막대는 가장 많은 기분을 끝으로 재 트랙이 뜻하는 값도 없음
+ */
+@Composable
+private fun MoodBarFill(mood: Mood, filled: Float, modifier: Modifier = Modifier) = Box(modifier.height(DiaryInsightSize.barHeight)) {
+    Box(Modifier.fillMaxWidth(filled).fillMaxHeight().clip(DiaryShapes.full).background(moodColor(mood)))
+}
+
+/** 크기가 다른 편수와 비율은 글자 밑줄을 맞춤 */
+@Composable
+private fun MoodBarAmounts(amount: String, share: String, widths: MoodBarWidths, modifier: Modifier = Modifier) {
+    val colors = DiaryTheme.colors
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
         BasicText(
-            name,
-            modifier = Modifier.width(widths.name),
-            style = DiaryTheme.typography.body.copy(color = colors.textPrimary),
+            amount,
+            modifier = Modifier.width(widths.amount).alignByBaseline(),
+            style = DiaryTheme.typography.bodyStrong.copy(color = colors.textPrimary, textAlign = TextAlign.End),
             maxLines = 1
         )
-        // 트랙 없음. 웃음·슬픔 파스텔은 sunken과 밝기가 거의 같아 끝이 안 보이고,
-        // 막대는 가장 많은 기분을 끝으로 재 트랙이 뜻하는 값도 없음
-        Box(Modifier.weight(1f).height(DiaryInsightSize.barHeight)) {
-            Box(Modifier.fillMaxWidth(filled).fillMaxHeight().clip(DiaryShapes.full).background(moodColor(mood)))
-        }
-        // 크기가 다른 편수와 비율은 글자 밑줄을 맞춤
-        Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
-            BasicText(
-                amount,
-                modifier = Modifier.width(widths.amount).alignByBaseline(),
-                style = DiaryTheme.typography.bodyStrong.copy(color = colors.textPrimary, textAlign = TextAlign.End),
-                maxLines = 1
-            )
-            BasicText(
-                share,
-                modifier = Modifier.width(widths.share).alignByBaseline(),
-                style = DiaryTheme.typography.caption.copy(color = colors.textSecondary, textAlign = TextAlign.End),
-                maxLines = 1
-            )
-        }
+        BasicText(
+            share,
+            modifier = Modifier.width(widths.share).alignByBaseline(),
+            style = DiaryTheme.typography.caption.copy(color = colors.textSecondary, textAlign = TextAlign.End),
+            maxLines = 1
+        )
     }
 }
 

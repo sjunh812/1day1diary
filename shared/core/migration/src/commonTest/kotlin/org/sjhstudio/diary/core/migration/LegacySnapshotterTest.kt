@@ -40,40 +40,6 @@ class LegacySnapshotterTest {
     }
 
     @Test
-    fun same_originals_reuse_the_snapshot_and_changed_ones_copy_again() {
-        TempDir().use { dir ->
-            dir.write("databases/note.db", "v1")
-            val files = legacy(dir)
-            val clock = TestClock()
-            val snapshotter = LegacySnapshotter(dir.fs, clock)
-            val first = snapshotter.snapshot(files, dir.root / "legacy-snapshot")
-
-            clock.advance(kotlin.time.Duration.parse("1m"))
-            assertEquals(first, snapshotter.snapshot(files, dir.root / "legacy-snapshot"))
-
-            dir.write("databases/note.db", "v2 바뀐 원본")
-            val third = snapshotter.snapshot(files, dir.root / "legacy-snapshot")
-            assertTrue(third.createdAtMillis > first.createdAtMillis)
-            assertEquals("v2 바뀐 원본", dir.fs.read(dir.root / "legacy-snapshot" / "note.db") { readUtf8() })
-        }
-    }
-
-    @Test
-    fun retries_replace_a_damaged_copy_even_if_its_size_matches() {
-        TempDir().use { dir ->
-            dir.write("databases/note.db", "abcd")
-            val snapshotter = LegacySnapshotter(dir.fs, TestClock())
-            val target = dir.root / "legacy-snapshot"
-            snapshotter.snapshot(legacy(dir), target)
-            for (damage in listOf("", "dcba")) {
-                dir.write("legacy-snapshot/note.db", damage)
-                snapshotter.snapshot(legacy(dir), target)
-                assertEquals("abcd", dir.fs.read(target / "note.db") { readUtf8() })
-            }
-        }
-    }
-
-    @Test
     fun no_originals_means_fresh_install() {
         TempDir().use { dir -> assertFalse(legacy(dir).exist(dir.fs)) }
     }

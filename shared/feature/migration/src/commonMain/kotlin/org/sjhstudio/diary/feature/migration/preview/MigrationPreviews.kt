@@ -50,6 +50,10 @@ private fun DoneDark() = Screen(MigrationUiState.Result(report(MigrationOutcome.
 @Composable
 private fun Partial() = Screen(MigrationUiState.Result(report(MigrationOutcome.PARTIAL)))
 
+@Preview(name = "M2-b 확인하지 못함", locale = "ko", widthDp = 390, heightDp = 844)
+@Composable
+private fun Unsure() = Screen(MigrationUiState.Result(report(MigrationOutcome.PARTIAL).copy(unsure = true)))
+
 @Preview(name = "M3 옮기지 못했어요", locale = "ko", widthDp = 390, heightDp = 844)
 @Composable
 private fun Failed() = Screen(MigrationUiState.Failed(MigrationFailureKind.READ_ERROR, shortfallBytes = null, hasCopy = true))

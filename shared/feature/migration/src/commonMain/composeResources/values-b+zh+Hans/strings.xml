@@ -30,7 +30,11 @@
 
     <string name="migration_partial_title">只迁移了部分日记</string>
     <plurals name="migration_partial_body">
-        <item quantity="other">已迁移%1$s篇日记，但原始文件损坏，有%2$s篇无法读取。App 会在下次更新后再试一次。原本的日记会完整保留。</item>
+        <item quantity="other">已迁移%1$s篇日记，另有%2$s篇无法迁移。App 会在下次更新后再试一次。原本的日记会完整保留。</item>
+    </plurals>
+    <string name="migration_unsure_title">无法确认是否已全部迁移</string>
+    <plurals name="migration_unsure_body">
+        <item quantity="other">已迁移%1$s篇日记。App 会在下次更新后再确认一次。</item>
     </plurals>
     <string name="migration_partial_footnote">之后也能在“设置 > 迁移结果”再次查看。</string>
     <string name="migration_export_original">导出原始文件</string>

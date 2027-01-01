@@ -6,7 +6,7 @@
     <string name="migration_report_photos">已轉移的照片</string>
     <string name="migration_report_missing_photos">找不到的照片</string>
     <string name="migration_report_date_fixed">已修正日期的日記</string>
-    <string name="migration_report_unreadable">無法讀取的日記</string>
+    <string name="migration_report_unreadable">無法轉移的日記</string>
     <plurals name="migration_report_entry_count">
         <item quantity="other">%1$s篇</item>
     </plurals>
@@ -14,8 +14,9 @@
         <item quantity="other">%1$s張</item>
     </plurals>
     <plurals name="migration_report_notice">
-        <item quantity="other">舊版 App 的檔案有部分損壞，因此有%1$s篇日記無法讀取。App 會在下次更新後再試一次。原本的日記會完整保留。</item>
+        <item quantity="other">有%1$s篇日記無法轉移。App 會在下次更新後再試一次。原本的日記會完整保留。</item>
     </plurals>
+    <string name="migration_report_unsure">無法確認舊版 App 的日記是否已全部轉移。App 會在下次更新後再確認一次。</string>
     <string name="migration_report_export">匯出原始檔案</string>
     <string name="migration_report_contact">聯絡我們</string>
 
@@ -200,10 +201,10 @@
     <string name="theme_custom_apply">使用這個顏色</string>
     <string name="theme_custom_cancel">取消</string>
     <string name="theme_custom_pad">飽和度與亮度</string>
-    <string name="theme_custom_hue">色相</string>
     <string name="theme_custom_pad_state">飽和度 %1$s%，亮度 %2$s%</string>
     <string name="theme_custom_brighter">調亮</string>
     <string name="theme_custom_darker">調暗</string>
+    <string name="theme_custom_hue">色相</string>
     <string name="theme_custom_hex">色碼</string>
     <string name="plus_badge">Plus</string>
     <string name="theme_swatch_plus">%1$s，Plus</string>

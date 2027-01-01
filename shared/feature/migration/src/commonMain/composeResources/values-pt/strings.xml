@@ -34,8 +34,13 @@
 
     <string name="migration_partial_title">Só algumas entradas foram transferidas</string>
     <plurals name="migration_partial_body">
-        <item quantity="one">%1$s entrada foi transferida, mas não foi possível ler %2$s porque o arquivo original está danificado. O app vai tentar de novo após a próxima atualização. Seu diário original não é alterado.</item>
-        <item quantity="other">%1$s entradas foram transferidas, mas não foi possível ler %2$s porque o arquivo original está danificado. O app vai tentar de novo após a próxima atualização. Seu diário original não é alterado.</item>
+        <item quantity="one">%1$s entrada foi transferida. Não transferidas: %2$s. O app vai tentar de novo após a próxima atualização. Seu diário original não é alterado.</item>
+        <item quantity="other">%1$s entradas foram transferidas. Não transferidas: %2$s. O app vai tentar de novo após a próxima atualização. Seu diário original não é alterado.</item>
+    </plurals>
+    <string name="migration_unsure_title">Não foi possível confirmar se tudo foi transferido</string>
+    <plurals name="migration_unsure_body">
+        <item quantity="one">%1$s entrada foi transferida. O app vai verificar de novo após a próxima atualização.</item>
+        <item quantity="other">%1$s entradas foram transferidas. O app vai verificar de novo após a próxima atualização.</item>
     </plurals>
     <string name="migration_partial_footnote">Você pode ver isto de novo em Configurações > Resultado da transferência.</string>
     <string name="migration_export_original">Exportar arquivos originais</string>

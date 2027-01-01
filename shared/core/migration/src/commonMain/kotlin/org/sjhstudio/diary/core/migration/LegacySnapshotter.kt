@@ -27,10 +27,9 @@ data class SnapshotManifest(val createdAtMillis: Long, val files: List<SnapshotF
  * 설정 사본에서는 비밀번호 줄을 뺌
  */
 class LegacySnapshotter(private val fileSystem: FileSystem, private val clock: Clock) {
-    /** 같은 원본으로 만든 사본이 이미 있으면 다시 복사하지 않음(다시 시도) */
+    /** 원본을 처음 뜸. 이미 뜬 사본이 온전한지는 [SnapshotRecovery]가 봄 */
     fun snapshot(legacy: LegacyFiles, snapshotDir: Path): SnapshotManifest {
         fileSystem.createDirectories(snapshotDir)
-        val manifestPath = snapshotDir / MANIFEST
         val originals = listOf(
             legacy.noteDb,
             legacy.noteDbWal,
@@ -38,9 +37,6 @@ class LegacySnapshotter(private val fileSystem: FileSystem, private val clock: C
             legacy.prefXml,
             legacy.pref2Xml
         ).filter(fileSystem::exists)
-        readManifest(manifestPath)?.let { old ->
-            if (sameAsOriginals(old, originals) && copiesMatch(old, snapshotDir, legacy.prefXml)) return old
-        }
         val files =
             originals.map { source ->
                 val target = snapshotDir / source.name
@@ -53,41 +49,22 @@ class LegacySnapshotter(private val fileSystem: FileSystem, private val clock: C
                 }
             }
         val manifest = SnapshotManifest(clock.now().toEpochMilliseconds(), files)
-        writeAtomically(manifestPath) { writeUtf8(JSON.encodeToString(SnapshotManifest.serializer(), manifest)) }
+        writeAtomically(snapshotDir / MANIFEST) { writeUtf8(JSON.encodeToString(SnapshotManifest.serializer(), manifest)) }
         return manifest
     }
 
-    fun readManifest(path: Path): SnapshotManifest? = if (!fileSystem.exists(path)) {
-        null
-    } else {
-        runCatching { JSON.decodeFromString(SnapshotManifest.serializer(), fileSystem.read(path) { readUtf8() }) }.getOrNull()
+    /** 없거나 내용이 깨졌으면 null. 읽기 오류는 던져 다음에 다시 읽게 함 */
+    fun readManifest(path: Path): SnapshotManifest? {
+        if (!fileSystem.exists(path)) return null
+        val text = fileSystem.read(path) { readUtf8() }
+        return runCatching { JSON.decodeFromString(SnapshotManifest.serializer(), text) }.getOrNull()
     }
 
     /** 원본 파일의 SHA-256. 원본은 읽기만 함 */
     fun sha256(path: Path): String = fileSystem.sha256Hex(path)
 
-    private fun copiesMatch(manifest: SnapshotManifest, directory: Path, prefs: Path): Boolean = manifest.files.all { file ->
-        val copy = directory / file.name
-        when {
-            !fileSystem.exists(copy) -> false
-
-            file.name == prefs.name -> fileSystem.read(copy) { readUtf8() } ==
-                LegacyPrefs.withoutPassword(fileSystem.read(prefs) { readUtf8() })
-
-            else -> sha256(copy) == file.sha256
-        }
-    }
-
-    private fun sameAsOriginals(manifest: SnapshotManifest, originals: List<Path>): Boolean {
-        if (manifest.files.map { it.name }.toSet() != originals.map { it.name }.toSet()) return false
-        return originals.all { path ->
-            val recorded = manifest.files.first { it.name == path.name }
-            recorded.size == (fileSystem.metadata(path).size ?: -1) && recorded.sha256 == sha256(path)
-        }
-    }
-
     /** 스트림으로 복사하며 원본 해시를 재고, 사본 해시가 같은지 다시 봄 */
-    private fun copyAndHash(source: Path, target: Path): SnapshotFile {
+    internal fun copyAndHash(source: Path, target: Path): SnapshotFile {
         val hash =
             replace(target) { temp ->
                 val hashing = HashingSink.sha256(fileSystem.sink(temp))

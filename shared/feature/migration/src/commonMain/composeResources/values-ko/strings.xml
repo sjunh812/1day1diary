@@ -34,7 +34,11 @@
     <!-- 일부만(M2-b) -->
     <string name="migration_partial_title">일부만 옮겼어요</string>
     <plurals name="migration_partial_body">
-        <item quantity="other">%1$s편을 옮겼어요. %2$s편은 원본 파일이 깨져서 읽지 못했어요. 앱을 업데이트하면 다시 읽어볼게요. 원래 기록은 그대로 있어요.</item>
+        <item quantity="other">%1$s편을 옮겼고, %2$s편은 옮기지 못했어요. 앱을 업데이트하면 다시 옮겨볼게요. 원래 기록은 그대로 있어요.</item>
+    </plurals>
+    <string name="migration_unsure_title">모두 옮겼는지 확인하지 못했어요</string>
+    <plurals name="migration_unsure_body">
+        <item quantity="other">일기 %1$s편을 옮겼어요. 앱을 업데이트하면 다시 확인할게요.</item>
     </plurals>
     <string name="migration_partial_footnote">이 결과는 설정 > 기록 이전 결과에서 다시 볼 수 있어요.</string>
     <string name="migration_export_original">원본 파일 내보내기</string>

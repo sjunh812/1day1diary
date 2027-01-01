@@ -6,7 +6,7 @@
     <string name="migration_report_photos">Photos transférées</string>
     <string name="migration_report_missing_photos">Photos introuvables</string>
     <string name="migration_report_date_fixed">Entrées à date corrigée</string>
-    <string name="migration_report_unreadable">Entrées illisibles</string>
+    <string name="migration_report_unreadable">Entrées non transférées</string>
     <plurals name="migration_report_entry_count">
         <item quantity="one">%1$s entrée</item>
         <item quantity="other">%1$s entrées</item>
@@ -16,9 +16,10 @@
         <item quantity="other">%1$s photos</item>
     </plurals>
     <plurals name="migration_report_notice">
-        <item quantity="one">Une partie du fichier de l’ancienne version est endommagée : %1$s entrée n’a pas pu être lue. L’app réessaiera après sa prochaine mise à jour. Votre journal d’origine reste intact.</item>
-        <item quantity="other">Une partie du fichier de l’ancienne version est endommagée : %1$s entrées n’ont pas pu être lues. L’app réessaiera après sa prochaine mise à jour. Votre journal d’origine reste intact.</item>
+        <item quantity="one">%1$s entrée n’a pas pu être transférée. L’app réessaiera après sa prochaine mise à jour. Votre journal d’origine reste intact.</item>
+        <item quantity="other">%1$s entrées n’ont pas pu être transférées. L’app réessaiera après sa prochaine mise à jour. Votre journal d’origine reste intact.</item>
     </plurals>
+    <string name="migration_report_unsure">Impossible de confirmer que toutes vos anciennes entrées ont été transférées. L’app vérifiera à nouveau après sa prochaine mise à jour.</string>
     <string name="migration_report_export">Exporter les fichiers d’origine</string>
     <string name="migration_report_contact">Nous contacter</string>
 
@@ -204,10 +205,10 @@
     <string name="theme_custom_apply">Utiliser cette couleur</string>
     <string name="theme_custom_cancel">Annuler</string>
     <string name="theme_custom_pad">Saturation et luminosité</string>
-    <string name="theme_custom_hue">Teinte</string>
     <string name="theme_custom_pad_state">Saturation %1$s %, luminosité %2$s %</string>
     <string name="theme_custom_brighter">Plus clair</string>
     <string name="theme_custom_darker">Plus sombre</string>
+    <string name="theme_custom_hue">Teinte</string>
     <string name="theme_custom_hex">Code couleur</string>
     <string name="plus_badge">Plus</string>
     <string name="theme_swatch_plus">%1$s, Plus</string>

@@ -237,7 +237,10 @@ class MissingNumbersRetryTest {
         assertEquals(PartialRetry.Added(0), runner(versionCode = 38).retryPartial(db))
 
         assertEquals(listOf("merged"), db.backupDao().allEntries().map { it.id })
-        assertEquals(MigrationStep.DONE, runner().state().step)
+        // 지운 일기인지 합쳐 온 일기의 번호인지 앞 버전의 파일로는 가릴 수 없음
+        val report = assertNotNull(runner().report())
+        assertTrue(report.unsure)
+        assertEquals(1, report.entriesMigrated)
     }
 
     /** 적어 둔 번호에 없으면 고친 일기라도 합쳐 온 일기. 옮긴 일기로 보면 이 기기의 사진이 빠짐 */
@@ -330,6 +333,7 @@ class MissingNumbersRetryTest {
         dir.write("files/migration/moved-numbers.txt", "1,2")
         val store = MigrationStateStore(dir.fs, paths.migrationDir)
         store.writeState(store.readState().copy(step = MigrationStep.PARTIAL))
+        db.forgetTurns()
 
         assertEquals(PartialRetry.Added(0), runner(versionCode = 39).retryPartial(db))
 

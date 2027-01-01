@@ -2,13 +2,17 @@ package org.sjhstudio.diary.core.migration
 
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import androidx.room3.useWriterConnection
 import kotlinx.datetime.TimeZone
+import okio.Buffer
 import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.IOException
 import okio.Path
 import okio.Sink
 import okio.Source
+import okio.buffer
+import okio.use
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.database.DiaryDatabaseConstructor
 import org.sjhstudio.diary.core.database.configured
@@ -99,6 +103,19 @@ internal class MigrationEnv(val dir: TempDir) {
         dir.fs.write(paths.photosJson) { writeUtf8(text.replace("0".repeat(64), sha(photo))) }
     }
 
+    /** 새 버전이 더 잘 읽는 상황. 손상된 옛 DB가 원본과 사본, 사본 목록까지 처음부터 [healthy]였던 것처럼 바꿈 */
+    fun nowReads(healthy: Path) {
+        val manifest = paths.snapshotDir / LegacySnapshotter.MANIFEST
+        val damaged = sha(legacy.noteDb)
+        listOf(legacy.noteDb, paths.snapshotDir / legacy.noteDb.name).forEach { target ->
+            dir.fs.delete(target)
+            dir.fs.copy(healthy, target)
+        }
+        val text = dir.fs.read(manifest) { readUtf8() }
+        check(damaged in text)
+        dir.fs.write(manifest) { writeUtf8(text.replace(damaged, sha(healthy))) }
+    }
+
     fun photo(name: String, bytes: ByteArray): Path = dir.write("cache/$name", bytes)
 
     fun migrationFiles(): Set<String> = dir.fs.list(paths.migrationDir).map { it.name }.toSet()
@@ -116,4 +133,19 @@ internal class MigrationEnv(val dir: TempDir) {
             check(step != MigrationStep.VERIFYING) { "끊김" }
         }
     }
+}
+
+/** 사진 목록([list])에서 [sha]를 늘 다르게 읽어, 그 사진이 든 일기가 검증에서 빠지는 저장소 */
+internal class WrongPhotoRecord(real: FileSystem, private val list: Path, private val sha: String) : ForwardingFileSystem(real) {
+    override fun source(file: Path): Source {
+        val source = super.source(file)
+        if (file != list) return source
+        val text = source.buffer().use { it.readUtf8() }
+        return Buffer().writeUtf8(text.replace(sha, "0".repeat(sha.length)))
+    }
+}
+
+/** 2.8.1까지 만든 DB에는 지난 일기를 들인 차례가 없음 */
+internal suspend fun DiaryDatabase.forgetTurns() = useWriterConnection { connection ->
+    connection.usePrepared("PRAGMA application_id = 0") { it.step() }
 }

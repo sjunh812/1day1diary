@@ -7,7 +7,7 @@
     <string name="migration_report_photos">Übertragene Fotos</string>
     <string name="migration_report_missing_photos">Nicht gefundene Fotos</string>
     <string name="migration_report_date_fixed">Einträge mit korrigiertem Datum</string>
-    <string name="migration_report_unreadable">Nicht lesbare Einträge</string>
+    <string name="migration_report_unreadable">Nicht übertragene Einträge</string>
     <plurals name="migration_report_entry_count">
         <item quantity="one">%1$s Eintrag</item>
         <item quantity="other">%1$s Einträge</item>
@@ -17,9 +17,10 @@
         <item quantity="other">%1$s Fotos</item>
     </plurals>
     <plurals name="migration_report_notice">
-        <item quantity="one">Ein Teil der Datei der vorherigen Version ist beschädigt, daher konnte %1$s Eintrag nicht gelesen werden. Die App versucht es nach dem nächsten Update erneut. Dein ursprüngliches Tagebuch bleibt unverändert.</item>
-        <item quantity="other">Ein Teil der Datei der vorherigen Version ist beschädigt, daher konnten %1$s Einträge nicht gelesen werden. Die App versucht es nach dem nächsten Update erneut. Dein ursprüngliches Tagebuch bleibt unverändert.</item>
+        <item quantity="one">%1$s Eintrag konnte nicht übertragen werden. Die App versucht es nach dem nächsten Update erneut. Dein ursprüngliches Tagebuch bleibt unverändert.</item>
+        <item quantity="other">%1$s Einträge konnten nicht übertragen werden. Die App versucht es nach dem nächsten Update erneut. Dein ursprüngliches Tagebuch bleibt unverändert.</item>
     </plurals>
+    <string name="migration_report_unsure">Es konnte nicht geprüft werden, ob alle früheren Einträge übertragen wurden. Die App prüft es nach dem nächsten Update erneut.</string>
     <string name="migration_report_export">Originaldateien exportieren</string>
     <string name="migration_report_contact">Kontakt</string>
 
@@ -210,10 +211,10 @@
     <string name="theme_custom_apply">Diese Farbe nutzen</string>
     <string name="theme_custom_cancel">Abbrechen</string>
     <string name="theme_custom_pad">Sättigung und Helligkeit</string>
-    <string name="theme_custom_hue">Farbton</string>
     <string name="theme_custom_pad_state">Sättigung %1$s %, Helligkeit %2$s %</string>
     <string name="theme_custom_brighter">Heller</string>
     <string name="theme_custom_darker">Dunkler</string>
+    <string name="theme_custom_hue">Farbton</string>
     <string name="theme_custom_hex">Farbcode</string>
     <string name="plus_badge">Plus</string>
     <string name="theme_swatch_plus">%1$s, Plus</string>

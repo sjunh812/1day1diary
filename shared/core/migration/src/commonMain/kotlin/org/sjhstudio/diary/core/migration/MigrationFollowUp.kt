@@ -47,7 +47,8 @@ class MigrationFollowUp(
                 if (retried is PartialRetry.NoSpace) return FollowUpResult(bytesShort = retried.bytesShort)
                 val added = (retried as? PartialRetry.Added)?.entries ?: 0
                 val found = orElseOnFailure(null) { migration.recheckMissingPhotos(db) } ?: 0
-                if (added + found > 0) _retries.update { it.copy(finished = it.finished + 1) }
+                // 더한 일기가 없어도 지난 결과의 숫자는 바뀌었을 수 있음
+                if (retried != null || found > 0) _retries.update { it.copy(finished = it.finished + 1) }
                 FollowUpResult(added, found)
             }
 

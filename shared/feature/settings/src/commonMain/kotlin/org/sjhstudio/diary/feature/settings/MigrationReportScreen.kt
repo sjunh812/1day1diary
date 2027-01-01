@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.designsystem.component.DiaryNotice
@@ -21,6 +23,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiarySpacing
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
+import org.sjhstudio.diary.core.model.MigrationReport
 import org.sjhstudio.diary.core.ui.grouped
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.sizeText
@@ -42,6 +45,7 @@ import org.sjhstudio.diary.feature.settings.resources.migration_report_photo_cou
 import org.sjhstudio.diary.feature.settings.resources.migration_report_photos
 import org.sjhstudio.diary.feature.settings.resources.migration_report_title
 import org.sjhstudio.diary.feature.settings.resources.migration_report_unreadable
+import org.sjhstudio.diary.feature.settings.resources.migration_report_unsure
 import org.sjhstudio.diary.feature.settings.resources.migration_report_when
 
 /**
@@ -59,8 +63,6 @@ fun MigrationReportScreen(
     modifier: Modifier = Modifier,
     onRetry: () -> Unit = {}
 ) {
-    val colors = DiaryTheme.colors
-    val dates = rememberDiaryDateFormat()
     DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.migration_report_title), onBack = onBack)
     }, modifier = modifier) { top ->
@@ -95,38 +97,50 @@ fun MigrationReportScreen(
                 onContact?.let { DiarySettingsRow(stringResource(Res.string.migration_report_contact), it, leadingIcon = DiaryIcons.Mail) }
                 return@DiaryPageScaffold
             }
-            val report = state.report ?: return@DiaryPageScaffold
-            state.migratedOn?.let { day ->
-                PhraseText(
-                    stringResource(Res.string.migration_report_when, dates.fullDate(day)),
-                    style = DiaryTheme.typography.caption.copy(color = colors.textSecondary),
-                    modifier =
-                        Modifier.padding(
-                            start = LocalScreenGutter.current,
-                            end = LocalScreenGutter.current,
-                            top = DiarySpacing.x1,
-                            bottom = DiarySpacing.x2
-                        )
-                )
-            }
-            DiaryValueRow(stringResource(Res.string.migration_report_entries), entries(report.entriesMigrated))
-            DiaryValueRow(stringResource(Res.string.migration_report_photos), photos(report.photosFound))
-            DiaryValueRow(stringResource(Res.string.migration_report_missing_photos), photos(report.photosMissing))
-            DiaryValueRow(stringResource(Res.string.migration_report_date_fixed), entries(report.dateDiffers))
-            DiaryValueRow(stringResource(Res.string.migration_report_unreadable), entries(report.entriesUnreadable))
-            if (report.entriesUnreadable > 0) {
-                DiaryNotice(
-                    pluralStringResource(Res.plurals.migration_report_notice, report.entriesUnreadable, report.entriesUnreadable.grouped()),
-                    Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x4),
-                    icon = DiaryIcons.ShieldCheck
-                )
-            }
+            state.report?.let { MigrationNumbers(it, state.migratedOn, state.unsure) }
+            if (state.unsure) ReportNotice(stringResource(Res.string.migration_report_unsure), DiaryIcons.Info)
             onExportOriginal?.let {
                 DiarySettingsRow(stringResource(Res.string.migration_report_export), it, leadingIcon = DiaryIcons.Download)
             }
             onContact?.let { DiarySettingsRow(stringResource(Res.string.migration_report_contact), it, leadingIcon = DiaryIcons.Mail) }
         }
     }
+}
+
+@Composable
+private fun MigrationNumbers(report: MigrationReport, migratedOn: LocalDate?, unsure: Boolean) {
+    val dates = rememberDiaryDateFormat()
+    migratedOn?.let { day ->
+        PhraseText(
+            stringResource(Res.string.migration_report_when, dates.fullDate(day)),
+            style = DiaryTheme.typography.caption.copy(color = DiaryTheme.colors.textSecondary),
+            modifier =
+                Modifier.padding(
+                    start = LocalScreenGutter.current,
+                    end = LocalScreenGutter.current,
+                    top = DiarySpacing.x1,
+                    bottom = DiarySpacing.x2
+                )
+        )
+    }
+    DiaryValueRow(stringResource(Res.string.migration_report_entries), entries(report.entriesMigrated))
+    DiaryValueRow(stringResource(Res.string.migration_report_photos), photos(report.photosFound))
+    DiaryValueRow(stringResource(Res.string.migration_report_missing_photos), photos(report.photosMissing))
+    DiaryValueRow(stringResource(Res.string.migration_report_date_fixed), entries(report.dateDiffers))
+    // 못 옮긴 일기가 몇 편인지 모르면 편수를 단정하지 않음
+    if (unsure) return
+    DiaryValueRow(stringResource(Res.string.migration_report_unreadable), entries(report.entriesUnreadable))
+    if (report.entriesUnreadable > 0) {
+        ReportNotice(
+            pluralStringResource(Res.plurals.migration_report_notice, report.entriesUnreadable, report.entriesUnreadable.grouped()),
+            DiaryIcons.ShieldCheck
+        )
+    }
+}
+
+@Composable
+private fun ReportNotice(text: String, icon: ImageVector) {
+    DiaryNotice(text, Modifier.padding(horizontal = LocalScreenGutter.current, vertical = DiarySpacing.x4), icon = icon)
 }
 
 @Composable

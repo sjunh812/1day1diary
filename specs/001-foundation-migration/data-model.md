@@ -18,7 +18,7 @@
 | 설정 | `files/datastore/settings.preferences_pb` | `Application Support/datastore/` | 목록 파일의 `settings`로 올림(스펙 003 `contracts/backup-format.md`) |
 | 잠금 | `files/datastore/lock.preferences_pb` | 같음 | 안 올림. Android 자동 백업에서도 뺀다 |
 | 이전 상태·결과·작업 DB | `files/migration/state.json`, `report.json`, `diary-new.db` | 없음 | 안 올림 |
-| 옮긴 일기 번호 | `files/migration/moved-entries.txt`(쓰는 동안 `moved-entries.tmp`, 첫 줄에 이번 이전의 차례, 2.8.0까지 `moved-numbers.txt`) | 없음 | 안 올림 |
+| 옮긴 일기 번호 | `files/migration/moved-entries.txt`(쓰는 동안 `moved-entries.tmp`, 첫 줄에 이번 이전의 차례, 둘째 줄에 확인한 번호, 셋째 줄에 확인하지 못한 번호, 2.8.0까지 `moved-numbers.txt`) | 없음 | 안 올림 |
 | 원본 사본 | `files/legacy-snapshot/` | 없음 | 안 올림 |
 
 ## DB: `diary.db` (Room 3, 버전 2)
@@ -159,6 +159,7 @@ R1 출시 때 버전 1이다. 002는 `draft`, `draft_media`를, 003은 백업 �
 | `thumbnailsFailed` | 썸네일을 못 만든 수(이전 실패 아님) |
 | `settingsMigrated` | 옮긴 설정 이름 목록(글꼴, 글자 크기, 화면 모드, 위치 안내, 잠금, 생체, 알림, 알림 시각) |
 | `finishedAt`, `outcome` | `Done` 또는 `Partial` |
+| `unsure` | 못 옮긴 일기가 더 있는지 확인하지 못함. 늘 `Partial` |
 
 ### LegacySnapshot (`legacy-snapshot/`)
 

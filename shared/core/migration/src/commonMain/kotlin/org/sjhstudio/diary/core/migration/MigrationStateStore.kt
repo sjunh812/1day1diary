@@ -71,7 +71,16 @@ class MigrationStateStore(private val fileSystem: FileSystem, private val dir: P
         )
     )
 
-    fun readReport(): MigrationReport? = read(reportPath, ReportJson.serializer())?.let { r ->
+    fun readReport(): MigrationReport? = read(reportPath, ReportJson.serializer())?.asReport()
+
+    /** 없거나 내용이 깨졌으면 null. 읽기 오류는 던져 다음에 다시 읽게 함 */
+    fun readReportUnlessBroken(): MigrationReport? {
+        if (!fileSystem.exists(reportPath)) return null
+        val text = fileSystem.read(reportPath) { readUtf8() }
+        return runCatching { JSON.decodeFromString(ReportJson.serializer(), text) }.getOrNull()?.asReport()
+    }
+
+    private fun ReportJson.asReport(): MigrationReport = let { r ->
         MigrationReport(
             entriesTotal = r.entriesTotal,
             entriesMigrated = r.entriesMigrated,
@@ -83,7 +92,8 @@ class MigrationStateStore(private val fileSystem: FileSystem, private val dir: P
             thumbnailsFailed = r.thumbnailsFailed,
             settingsMigrated = r.settingsMigrated.mapNotNull { runCatching { MigratedSetting.valueOf(it) }.getOrNull() },
             finishedAt = Instant.fromEpochMilliseconds(r.finishedAt),
-            outcome = if (r.outcome == "Partial") MigrationOutcome.PARTIAL else MigrationOutcome.DONE
+            outcome = if (r.outcome == "Partial") MigrationOutcome.PARTIAL else MigrationOutcome.DONE,
+            unsure = r.unsure
         )
     }
 
@@ -101,7 +111,8 @@ class MigrationStateStore(private val fileSystem: FileSystem, private val dir: P
             thumbnailsFailed = report.thumbnailsFailed,
             settingsMigrated = report.settingsMigrated.map { it.name },
             finishedAt = report.finishedAt.toEpochMilliseconds(),
-            outcome = if (report.outcome == MigrationOutcome.PARTIAL) "Partial" else "Done"
+            outcome = if (report.outcome == MigrationOutcome.PARTIAL) "Partial" else "Done",
+            unsure = report.unsure
         )
     )
 
@@ -147,7 +158,8 @@ class MigrationStateStore(private val fileSystem: FileSystem, private val dir: P
         val thumbnailsFailed: Int,
         val settingsMigrated: List<String>,
         val finishedAt: Long,
-        val outcome: String
+        val outcome: String,
+        val unsure: Boolean = false
     )
 
     private companion object {

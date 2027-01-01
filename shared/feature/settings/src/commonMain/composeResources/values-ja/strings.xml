@@ -7,7 +7,7 @@
     <string name="migration_report_photos">移行した写真</string>
     <string name="migration_report_missing_photos">見つからない写真</string>
     <string name="migration_report_date_fixed">日付を修正した日記</string>
-    <string name="migration_report_unreadable">読み込めなかった日記</string>
+    <string name="migration_report_unreadable">移行できなかった日記</string>
     <plurals name="migration_report_entry_count">
         <item quantity="other">%1$s件</item>
     </plurals>
@@ -15,8 +15,9 @@
         <item quantity="other">%1$s枚</item>
     </plurals>
     <plurals name="migration_report_notice">
-        <item quantity="other">以前のアプリのファイルの一部が壊れていて、日記%1$s件を読み込めませんでした。アプリをアップデートすると、もう一度読み込みます。元の日記はデバイスにそのまま残っています。</item>
+        <item quantity="other">日記%1$s件を移行できませんでした。アプリをアップデートすると、もう一度移行を試します。元の日記はデバイスにそのまま残っています。</item>
     </plurals>
+    <string name="migration_report_unsure">以前の日記をすべて移行できたか確認できませんでした。アプリをアップデートすると、もう一度確認します。</string>
     <string name="migration_report_export">元のファイルをエクスポート</string>
     <string name="migration_report_contact">お問い合わせ</string>
 
@@ -209,10 +210,10 @@
     <string name="theme_custom_apply">この色にする</string>
     <string name="theme_custom_cancel">キャンセル</string>
     <string name="theme_custom_pad">彩度と明るさ</string>
-    <string name="theme_custom_hue">色相</string>
     <string name="theme_custom_pad_state">彩度%1$s%、明るさ%2$s%</string>
     <string name="theme_custom_brighter">明るくする</string>
     <string name="theme_custom_darker">暗くする</string>
+    <string name="theme_custom_hue">色相</string>
     <string name="theme_custom_hex">カラーコード</string>
     <string name="plus_badge">Plus</string>
     <string name="theme_swatch_plus">%1$s、Plus</string>

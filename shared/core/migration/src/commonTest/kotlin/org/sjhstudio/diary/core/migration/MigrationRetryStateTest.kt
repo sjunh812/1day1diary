@@ -40,24 +40,49 @@ class MigrationRetryStateTest {
             val snapshot = env.paths.snapshotDir / "note.db"
             val db = env.open(env.paths.databasePath.toString())
             try {
+                val original = dir.root / "original.db"
+                dir.fs.atomicMove(env.legacy.noteDb, original)
                 LegacyFixtures.corruptHeader(snapshot)
                 assertEquals(PartialRetry.Added(0), env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(PartialRetry.Added(0), env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
 
-                dir.fs.delete(snapshot)
-                assertEquals(PartialRetry.Added(0), env.runner(versionCode = 38).retryPartial(db))
-                assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
-                dir.fs.write(snapshot) {}
-                assertEquals(PartialRetry.Added(0), env.runner(versionCode = 38).retryPartial(db))
-                assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
-                dir.fs.delete(snapshot)
-                LegacyFixtures.create(snapshot, LegacyFixtures.manyRows(1)).close()
-                assertEquals(PartialRetry.Added(0), env.runner(versionCode = 38).retryPartial(db))
-                assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
-                dir.fs.delete(snapshot)
-                dir.fs.copy(healthy, snapshot)
+                dir.fs.atomicMove(original, env.legacy.noteDb)
+                env.nowReads(healthy)
                 assertEquals(PartialRetry.Added(first.report.entriesUnreadable), env.runner(versionCode = 38).retryPartial(db))
                 assertEquals(2_000, db.entryDao().countAll())
                 assertNull(env.runner(versionCode = 38).retryPartial(db))
+            } finally {
+                db.close()
+            }
+        }
+    }
+
+    /** 원본 없이 사본만 사라지거나 줄었으면 끝났다고 하지 않고, 다음 업데이트에서 다시 봄 */
+    @Test
+    fun a_lost_or_shrunken_copy_without_the_original_never_finishes() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            LegacyFixtures.create(env.legacy.noteDb, LegacyFixtures.manyRows(2_000, contentLength = 300)).close()
+            LegacyFixtures.corruptMiddlePages(env.legacy.noteDb)
+            val first = assertIs<MigrationResult.Finished>(env.runner().run()).report
+            val snapshot = env.paths.snapshotDir / "note.db"
+            dir.fs.delete(env.legacy.noteDb)
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                val damages =
+                    listOf<() -> Unit>(
+                        {},
+                        { dir.fs.write(snapshot) {} },
+                        { LegacyFixtures.create(snapshot, LegacyFixtures.manyRows(1)).close() }
+                    )
+                damages.forEachIndexed { index, damage ->
+                    dir.fs.delete(snapshot, mustExist = false)
+                    damage()
+                    assertEquals(PartialRetry.Added(0), env.runner(versionCode = 38 + index).retryPartial(db), "손상 $index")
+                    assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
+                    assertEquals(first.copy(unsure = true), env.runner().report())
+                }
             } finally {
                 db.close()
             }

@@ -34,8 +34,13 @@
 
     <string name="migration_partial_title">Seule une partie des entrées a été transférée</string>
     <plurals name="migration_partial_body">
-        <item quantity="one">%1$s entrée a été transférée. Le fichier d’origine étant endommagé, d’autres n’ont pas pu être lues (%2$s). L’app réessaiera après sa prochaine mise à jour. Votre journal d’origine reste intact.</item>
-        <item quantity="other">%1$s entrées ont été transférées. Le fichier d’origine étant endommagé, d’autres n’ont pas pu être lues (%2$s). L’app réessaiera après sa prochaine mise à jour. Votre journal d’origine reste intact.</item>
+        <item quantity="one">%1$s entrée a été transférée. Non transférées : %2$s. L’app réessaiera après sa prochaine mise à jour. Votre journal d’origine reste intact.</item>
+        <item quantity="other">%1$s entrées ont été transférées. Non transférées : %2$s. L’app réessaiera après sa prochaine mise à jour. Votre journal d’origine reste intact.</item>
+    </plurals>
+    <string name="migration_unsure_title">Impossible de confirmer que tout a été transféré</string>
+    <plurals name="migration_unsure_body">
+        <item quantity="one">%1$s entrée a été transférée. L’app vérifiera à nouveau après sa prochaine mise à jour.</item>
+        <item quantity="other">%1$s entrées ont été transférées. L’app vérifiera à nouveau après sa prochaine mise à jour.</item>
     </plurals>
     <string name="migration_partial_footnote">Vous pouvez revoir ceci dans Paramètres > Résultats du transfert.</string>
     <string name="migration_export_original">Exporter les fichiers d’origine</string>

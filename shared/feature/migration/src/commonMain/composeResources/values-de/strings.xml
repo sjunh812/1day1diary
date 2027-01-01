@@ -38,8 +38,13 @@
     <!-- 일부만(M2-b). 숫자 둘 가운데 옮긴 일기 수로 꼴을 고른다. -->
     <string name="migration_partial_title">Nur ein Teil der Einträge wurde übertragen</string>
     <plurals name="migration_partial_body">
-        <item quantity="one">%1$s Eintrag wurde übertragen. Nicht lesbar: %2$s, weil die ursprüngliche Datei beschädigt ist. Die App versucht es nach dem nächsten Update erneut. Dein ursprüngliches Tagebuch bleibt unverändert.</item>
-        <item quantity="other">%1$s Einträge wurden übertragen. Nicht lesbar: %2$s, weil die ursprüngliche Datei beschädigt ist. Die App versucht es nach dem nächsten Update erneut. Dein ursprüngliches Tagebuch bleibt unverändert.</item>
+        <item quantity="one">%1$s Eintrag wurde übertragen. Nicht übertragen: %2$s. Die App versucht es nach dem nächsten Update erneut. Dein ursprüngliches Tagebuch bleibt unverändert.</item>
+        <item quantity="other">%1$s Einträge wurden übertragen. Nicht übertragen: %2$s. Die App versucht es nach dem nächsten Update erneut. Dein ursprüngliches Tagebuch bleibt unverändert.</item>
+    </plurals>
+    <string name="migration_unsure_title">Es konnte nicht geprüft werden, ob alles übertragen wurde</string>
+    <plurals name="migration_unsure_body">
+        <item quantity="one">%1$s Eintrag wurde übertragen. Die App prüft es nach dem nächsten Update erneut.</item>
+        <item quantity="other">%1$s Einträge wurden übertragen. Die App prüft es nach dem nächsten Update erneut.</item>
     </plurals>
     <string name="migration_partial_footnote">Du findest das wieder unter Einstellungen > Übertragungsergebnis.</string>
     <string name="migration_export_original">Originaldateien exportieren</string>

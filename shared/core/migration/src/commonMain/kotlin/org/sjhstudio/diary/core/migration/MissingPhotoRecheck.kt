@@ -40,7 +40,9 @@ internal class MissingPhotoRecheck(
                 val path = row.legacyPath ?: return@count false
                 val photo = importer.importOne(row.entryId, row.sortOrder, path, known[path]?.copySha256)
                 looked[path] = photo.record
-                bringBack(db, row, photo.media)
+                // 번호가 비었으면 백업에서 합쳐 온 일기라 결과에 없음
+                val counted = known[path]?.let { it.sha256 == null } == true && db.entryDao().get(row.entryId)?.legacyId != null
+                bringBack(db, row, photo.media, counted)
             }
         bringWaiting(db)
         // 다 옮겼는데 찾는 사진에 없으면 일기에서 지운 사본. 일부만 옮긴 기기에서는 아직 못 옮긴 일기의 사본일 수 있어 둠
@@ -60,7 +62,7 @@ internal class MissingPhotoRecheck(
         for ((path, fileName) in waiting) quietly { importer.bringExact(path, fileName) }
     }
 
-    private suspend fun bringBack(db: DiaryDatabase, row: MediaEntity, photo: Media): Boolean {
+    private suspend fun bringBack(db: DiaryDatabase, row: MediaEntity, photo: Media, counted: Boolean): Boolean {
         val fileName = photo.fileName
         val sha256 = photo.sha256
         if (fileName == null || sha256 == null) return false
@@ -76,11 +78,11 @@ internal class MissingPhotoRecheck(
                     byteSize = photo.byteSize
                 )
             )
-        if (filled) recordFound(thumbnailsFailed)
+        if (filled && counted) recordFound(thumbnailsFailed)
         return filled
     }
 
-    /** 못 찾은 수를 찾은 수로 옮김. 합쳐 온 일기의 사진은 이전 결과에 없어 합계를 늘리지 않음 */
+    /** 못 찾은 수를 찾은 수로 옮김. 합계를 늘리지 않음. 이 기기에서 못 찾은 사진([bringBack]의 `counted`)이 아니면 결과에 없어 세지 않음 */
     private fun recordFound(thumbnailsFailed: Int) {
         val report = store.readReport() ?: return
         val counted = minOf(1, report.photosMissing)

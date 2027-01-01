@@ -7,7 +7,7 @@
     <string name="migration_report_photos">옮긴 사진</string>
     <string name="migration_report_missing_photos">찾을 수 없는 사진</string>
     <string name="migration_report_date_fixed">날짜를 바로잡은 일기</string>
-    <string name="migration_report_unreadable">읽지 못한 일기</string>
+    <string name="migration_report_unreadable">옮기지 못한 일기</string>
     <plurals name="migration_report_entry_count">
         <item quantity="other">%1$s편</item>
     </plurals>
@@ -15,8 +15,9 @@
         <item quantity="other">%1$s장</item>
     </plurals>
     <plurals name="migration_report_notice">
-        <item quantity="other">예전 앱 파일 일부가 깨져 일기 %1$s편을 읽지 못했어요. 앱을 업데이트하면 다시 읽어볼게요. 원래 기록은 기기 안에 그대로 있어요.</item>
+        <item quantity="other">일기 %1$s편을 옮기지 못했어요. 앱을 업데이트하면 다시 옮겨볼게요. 원래 기록은 기기 안에 그대로 있어요.</item>
     </plurals>
+    <string name="migration_report_unsure">예전 일기를 모두 옮겼는지 확인하지 못했어요. 앱을 업데이트하면 다시 확인할게요.</string>
     <string name="migration_report_export">원본 파일 내보내기</string>
     <string name="migration_report_contact">문의하기</string>
 
@@ -209,10 +210,10 @@
     <string name="theme_custom_apply">이 색으로 하기</string>
     <string name="theme_custom_cancel">취소</string>
     <string name="theme_custom_pad">채도와 밝기</string>
-    <string name="theme_custom_hue">색상</string>
     <string name="theme_custom_pad_state">채도 %1$s%, 밝기 %2$s%</string>
     <string name="theme_custom_brighter">밝게</string>
     <string name="theme_custom_darker">어둡게</string>
+    <string name="theme_custom_hue">색상</string>
     <string name="theme_custom_hex">색 코드</string>
     <string name="plus_badge">Plus</string>
     <string name="theme_swatch_plus">%1$s, Plus</string>

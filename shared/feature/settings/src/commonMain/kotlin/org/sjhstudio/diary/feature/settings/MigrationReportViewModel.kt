@@ -36,13 +36,15 @@ sealed interface MigrationRetry {
 
 /**
  * 기록 이전 결과(M5) 화면 상태
- * 결과 파일이 없으면 [report]가 null.
+ * 결과 파일이 없으면 [report]가 null
+ * [unsure]면 모두 옮겼는지 확인하지 못한 기기. 결과 파일이나 처음 떠둔 사본을 잃었을 때
  * [deferred]면 예전 일기를 아직 옮기지 못한 기기라 다시 시도를 보임
  */
 data class MigrationReportUiState(
     val report: MigrationReport? = null,
     val migratedOn: LocalDate? = null,
     val deferred: Boolean = false,
+    val unsure: Boolean = false,
     val retry: MigrationRetry = MigrationRetry.Idle
 )
 
@@ -78,11 +80,13 @@ class MigrationReportViewModel(
     /** 끝날 때마다 결과 파일을 다시 읽음 */
     private suspend fun uiState(retries: DeferredRetries): MigrationReportUiState = withContext(background) {
         val report = migration.report()
-        val deferred = migration.state().step == MigrationStep.DEFERRED
+        val step = migration.state().step
+        val deferred = step == MigrationStep.DEFERRED
         MigrationReportUiState(
             report = report,
             migratedOn = report?.finishedAt?.toLocalDateTime(timeZone)?.date,
             deferred = deferred,
+            unsure = step == MigrationStep.PARTIAL && (report == null || report.unsure || report.entriesUnreadable == 0),
             retry = if (deferred) retries.asRetry() else MigrationRetry.Idle
         )
     }

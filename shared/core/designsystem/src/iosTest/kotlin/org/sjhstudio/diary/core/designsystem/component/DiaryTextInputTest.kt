@@ -7,7 +7,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -24,6 +28,8 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 // 입력칸이 사용자가 친 글을 규칙대로 받는지 확인
 @OptIn(ExperimentalTestApi::class)
 class DiaryTextInputTest {
+    private val labels = DiaryColorPickerLabels("판", { s, v -> "채도 $s 밝기 $v" }, "밝게", "어둡게", "띠", "색 코드")
+
     @Test
     fun keep_first_keeps_the_front_of_a_long_paste() = runComposeUiTest {
         val text = TextFieldState("제주")
@@ -56,7 +62,7 @@ class DiaryTextInputTest {
         val picked = mutableListOf<Int?>()
         setContent {
             DiaryTheme(darkTheme = false) {
-                DiaryColorPicker(initial = 0x46A6FF, onChange = { picked += it }, padLabel = "판", hueLabel = "띠", hexLabel = "색 코드")
+                DiaryColorPicker(initial = 0x46A6FF, onChange = { picked += it }, labels = labels)
             }
         }
         val field = onNodeWithContentDescription("색 코드")
@@ -68,6 +74,22 @@ class DiaryTextInputTest {
         assertEquals(0xFF0000, picked.last())
     }
 
+    /** 스크린 리더로 채도와 밝기를 모두 바꿈 */
+    @Test
+    fun brightness_changes_from_the_screen_reader_actions() = runComposeUiTest {
+        val picked = mutableListOf<Int?>()
+        setContent { DiaryTheme(darkTheme = false) { DiaryColorPicker(initial = 0xFF0000, onChange = { picked += it }, labels = labels) } }
+        val pad = onNodeWithContentDescription("판")
+        pad.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "채도 100 밝기 100"))
+
+        val darker = pad.fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == "어둡게" }
+        runOnIdle { darker.action() }
+        waitForIdle()
+
+        pad.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "채도 100 밝기 90"))
+        assertEquals(0xE60000, picked.last())
+    }
+
     /** 글자를 200%로 키워도 색 코드의 아래가 잘리지 않음 */
     @Test
     fun color_code_field_grows_with_large_type() = runComposeUiTest {
@@ -76,7 +98,7 @@ class DiaryTextInputTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
                 DiaryTheme(darkTheme = false) {
                     line = with(LocalDensity.current) { DiaryTheme.typography.reading.lineHeight.toDp() }
-                    DiaryColorPicker(initial = 0x46A6FF, onChange = {}, padLabel = "판", hueLabel = "띠", hexLabel = "색 코드")
+                    DiaryColorPicker(initial = 0x46A6FF, onChange = {}, labels = labels)
                 }
             }
         }

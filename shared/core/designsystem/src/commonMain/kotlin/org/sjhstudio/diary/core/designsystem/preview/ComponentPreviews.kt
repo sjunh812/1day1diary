@@ -30,6 +30,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryButton
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryColorPicker
+import org.sjhstudio.diary.core.designsystem.component.DiaryColorPickerLabels
 import org.sjhstudio.diary.core.designsystem.component.DiaryDateSlot
 import org.sjhstudio.diary.core.designsystem.component.DiaryDateSlots
 import org.sjhstudio.diary.core.designsystem.component.DiaryEmptyLine
@@ -322,7 +323,11 @@ private fun PlusChipDark() = PreviewCanvas(dark = true) { PlusChipRows() }
 
 @Composable
 private fun ColorPickerSample() = Column(Modifier.padding(16.dp)) {
-    DiaryColorPicker(initial = 0x46A6FF, onChange = {}, padLabel = "채도와 밝기", hueLabel = "색상", hexLabel = "색 코드")
+    DiaryColorPicker(
+        initial = 0x46A6FF,
+        onChange = {},
+        labels = DiaryColorPickerLabels("채도와 밝기", { s, v -> "채도 $s%, 밝기 $v%" }, "밝게", "어둡게", "색상", "색 코드")
+    )
 }
 
 @Preview(name = "색 고르기 · 라이트", locale = "ko", widthDp = 360)

@@ -25,6 +25,7 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryBottomSheet
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonPair
 import org.sjhstudio.diary.core.designsystem.component.DiaryButtonSize
 import org.sjhstudio.diary.core.designsystem.component.DiaryColorPicker
+import org.sjhstudio.diary.core.designsystem.component.DiaryColorPickerLabels
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsHeader
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsSwitchRow
@@ -53,10 +54,13 @@ import org.sjhstudio.diary.feature.settings.resources.plus_badge
 import org.sjhstudio.diary.feature.settings.resources.settings_theme
 import org.sjhstudio.diary.feature.settings.resources.theme_custom
 import org.sjhstudio.diary.feature.settings.resources.theme_custom_apply
+import org.sjhstudio.diary.feature.settings.resources.theme_custom_brighter
 import org.sjhstudio.diary.feature.settings.resources.theme_custom_cancel
+import org.sjhstudio.diary.feature.settings.resources.theme_custom_darker
 import org.sjhstudio.diary.feature.settings.resources.theme_custom_hex
 import org.sjhstudio.diary.feature.settings.resources.theme_custom_hue
 import org.sjhstudio.diary.feature.settings.resources.theme_custom_pad
+import org.sjhstudio.diary.feature.settings.resources.theme_custom_pad_state
 import org.sjhstudio.diary.feature.settings.resources.theme_dark
 import org.sjhstudio.diary.feature.settings.resources.theme_follow_system
 import org.sjhstudio.diary.feature.settings.resources.theme_group_color
@@ -262,9 +266,14 @@ private fun CustomColorSheet(initial: Int, onApply: (Int) -> Unit, onDismiss: ()
                 complete = rgb != null
                 if (rgb != null) picked = rgb
             },
-            padLabel = stringResource(Res.string.theme_custom_pad),
-            hueLabel = stringResource(Res.string.theme_custom_hue),
-            hexLabel = stringResource(Res.string.theme_custom_hex)
+            labels = DiaryColorPickerLabels(
+                pad = stringResource(Res.string.theme_custom_pad),
+                padState = { saturation, brightness -> stringResource(Res.string.theme_custom_pad_state, saturation, brightness) },
+                brighter = stringResource(Res.string.theme_custom_brighter),
+                darker = stringResource(Res.string.theme_custom_darker),
+                hue = stringResource(Res.string.theme_custom_hue),
+                hex = stringResource(Res.string.theme_custom_hex)
+            )
         )
     }
 }

@@ -210,6 +210,9 @@
     <string name="theme_custom_cancel">취소</string>
     <string name="theme_custom_pad">채도와 밝기</string>
     <string name="theme_custom_hue">색상</string>
+    <string name="theme_custom_pad_state">채도 %1$s%, 밝기 %2$s%</string>
+    <string name="theme_custom_brighter">밝게</string>
+    <string name="theme_custom_darker">어둡게</string>
     <string name="theme_custom_hex">색 코드</string>
     <string name="plus_badge">Plus</string>
     <string name="theme_swatch_plus">%1$s, Plus</string>

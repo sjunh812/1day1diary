@@ -24,6 +24,7 @@
     <string name="weather_snow">눈</string>
     <string name="entry_kept_both">두 버전</string>
     <string name="entry_favorite">즐겨찾기</string>
+    <plurals name="entry_photos"><item quantity="other">사진 %1$s장</item></plurals>
     <string name="tip_close">닫기</string>
     <string name="checklist_check">%1$s 체크하기</string>
     <string name="checklist_uncheck">%1$s 체크 해제</string>

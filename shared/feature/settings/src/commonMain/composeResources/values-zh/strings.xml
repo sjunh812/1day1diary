@@ -201,6 +201,9 @@
     <string name="theme_custom_cancel">取消</string>
     <string name="theme_custom_pad">飽和度與亮度</string>
     <string name="theme_custom_hue">色相</string>
+    <string name="theme_custom_pad_state">飽和度 %1$s%，亮度 %2$s%</string>
+    <string name="theme_custom_brighter">調亮</string>
+    <string name="theme_custom_darker">調暗</string>
     <string name="theme_custom_hex">色碼</string>
     <string name="plus_badge">Plus</string>
     <string name="theme_swatch_plus">%1$s，Plus</string>

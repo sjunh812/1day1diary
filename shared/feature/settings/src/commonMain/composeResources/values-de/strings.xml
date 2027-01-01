@@ -211,6 +211,9 @@
     <string name="theme_custom_cancel">Abbrechen</string>
     <string name="theme_custom_pad">Sättigung und Helligkeit</string>
     <string name="theme_custom_hue">Farbton</string>
+    <string name="theme_custom_pad_state">Sättigung %1$s %, Helligkeit %2$s %</string>
+    <string name="theme_custom_brighter">Heller</string>
+    <string name="theme_custom_darker">Dunkler</string>
     <string name="theme_custom_hex">Farbcode</string>
     <string name="plus_badge">Plus</string>
     <string name="theme_swatch_plus">%1$s, Plus</string>

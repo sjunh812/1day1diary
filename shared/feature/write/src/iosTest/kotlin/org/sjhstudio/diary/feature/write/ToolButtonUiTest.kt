@@ -29,4 +29,14 @@ class ToolButtonUiTest {
         onNodeWithContentDescription("off").assertIsNotSelected()
         onNodeWithContentDescription("plain").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
     }
+
+    @Test
+    fun a_color_tool_reads_the_picked_color() = runComposeUiTest {
+        setContent {
+            DiaryTheme(darkTheme = false) {
+                ToolButton(DiaryIcons.Highlight, "mark", Color.Black, onClick = {}, active = true, state = "노랑")
+            }
+        }
+        onNodeWithContentDescription("mark").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "노랑"))
+    }
 }

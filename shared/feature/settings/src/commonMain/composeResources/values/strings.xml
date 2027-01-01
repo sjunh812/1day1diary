@@ -216,6 +216,9 @@
     <string name="theme_custom_cancel">Cancel</string>
     <string name="theme_custom_pad">Saturation and brightness</string>
     <string name="theme_custom_hue">Hue</string>
+    <string name="theme_custom_pad_state">Saturation %1$s%, brightness %2$s%</string>
+    <string name="theme_custom_brighter">Brighter</string>
+    <string name="theme_custom_darker">Darker</string>
     <string name="theme_custom_hex">Color code</string>
     <string name="plus_badge">Plus</string>
     <string name="theme_swatch_plus">%1$s, Plus</string>

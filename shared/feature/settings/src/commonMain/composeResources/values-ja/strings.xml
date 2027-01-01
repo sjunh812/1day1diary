@@ -210,6 +210,9 @@
     <string name="theme_custom_cancel">キャンセル</string>
     <string name="theme_custom_pad">彩度と明るさ</string>
     <string name="theme_custom_hue">色相</string>
+    <string name="theme_custom_pad_state">彩度%1$s%、明るさ%2$s%</string>
+    <string name="theme_custom_brighter">明るくする</string>
+    <string name="theme_custom_darker">暗くする</string>
     <string name="theme_custom_hex">カラーコード</string>
     <string name="plus_badge">Plus</string>
     <string name="theme_swatch_plus">%1$s、Plus</string>

@@ -24,6 +24,7 @@
     <string name="weather_snow">Neige</string>
     <string name="entry_kept_both">Deux versions</string>
     <string name="entry_favorite">Favori</string>
+    <plurals name="entry_photos"><item quantity="one">%1$s photo</item><item quantity="other">%1$s photos</item></plurals>
     <string name="tip_close">Fermer</string>
     <string name="checklist_check">Cocher %1$s</string>
     <string name="checklist_uncheck">Décocher %1$s</string>

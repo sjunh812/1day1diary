@@ -205,6 +205,9 @@
     <string name="theme_custom_cancel">Cancelar</string>
     <string name="theme_custom_pad">Saturação e brilho</string>
     <string name="theme_custom_hue">Matiz</string>
+    <string name="theme_custom_pad_state">Saturação %1$s%, brilho %2$s%</string>
+    <string name="theme_custom_brighter">Mais claro</string>
+    <string name="theme_custom_darker">Mais escuro</string>
     <string name="theme_custom_hex">Código da cor</string>
     <string name="plus_badge">Plus</string>
     <string name="theme_swatch_plus">%1$s, Plus</string>

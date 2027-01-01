@@ -6,7 +6,7 @@
     <string name="migration_report_photos">Fotos transferidas</string>
     <string name="migration_report_missing_photos">Fotos não encontradas</string>
     <string name="migration_report_date_fixed">Entradas com data corrigida</string>
-    <string name="migration_report_unreadable">Entradas que não puderam ser lidas</string>
+    <string name="migration_report_unreadable">Entradas não transferidas</string>
     <plurals name="migration_report_entry_count">
         <item quantity="one">%1$s entrada</item>
         <item quantity="other">%1$s entradas</item>
@@ -16,9 +16,10 @@
         <item quantity="other">%1$s fotos</item>
     </plurals>
     <plurals name="migration_report_notice">
-        <item quantity="one">Parte do arquivo da versão anterior está danificada, então não foi possível ler %1$s entrada. O app vai tentar de novo após a próxima atualização. Seu diário original não é alterado.</item>
-        <item quantity="other">Parte do arquivo da versão anterior está danificada, então não foi possível ler %1$s entradas. O app vai tentar de novo após a próxima atualização. Seu diário original não é alterado.</item>
+        <item quantity="one">Não foi possível transferir %1$s entrada. O app vai tentar de novo após a próxima atualização. Seu diário original não é alterado.</item>
+        <item quantity="other">Não foi possível transferir %1$s entradas. O app vai tentar de novo após a próxima atualização. Seu diário original não é alterado.</item>
     </plurals>
+    <string name="migration_report_unsure">Não foi possível confirmar se todas as suas entradas anteriores foram transferidas. O app vai verificar de novo após a próxima atualização.</string>
     <string name="migration_report_export">Exportar arquivos originais</string>
     <string name="migration_report_contact">Fale conosco</string>
 
@@ -204,6 +205,9 @@
     <string name="theme_custom_apply">Usar esta cor</string>
     <string name="theme_custom_cancel">Cancelar</string>
     <string name="theme_custom_pad">Saturação e brilho</string>
+    <string name="theme_custom_pad_state">Saturação %1$s%, brilho %2$s%</string>
+    <string name="theme_custom_brighter">Mais claro</string>
+    <string name="theme_custom_darker">Mais escuro</string>
     <string name="theme_custom_hue">Matiz</string>
     <string name="theme_custom_hex">Código da cor</string>
     <string name="plus_badge">Plus</string>

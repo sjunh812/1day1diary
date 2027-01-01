@@ -24,6 +24,9 @@ data class MappedEntry(
     val dateDiffers: Boolean
 )
 
+/** 옛 일기를 쓴 날짜와 시각. [unparsed]와 [differs]는 [MappedEntry]와 같은 뜻 */
+internal class LegacyWrittenAt(val date: LocalDate, val time: LocalTime, val unparsed: Boolean, val differs: Boolean)
+
 /**
  * 레거시 `Note` 줄을 새 [Entry]로 옮김
  * 규칙은 contracts/legacy-mapping.md "일기 줄" 표 그대로
@@ -37,21 +40,16 @@ data class MappedEntry(
  */
 class LegacyEntryMapper(private val migratedOn: LocalDate, private val timeZone: TimeZone, private val newId: () -> String) {
     fun map(note: LegacyNote): MappedEntry {
-        val created = note.createDate
-        val strictDate = created?.let(::parseDate)
-        val date = strictDate ?: note.modifyDate?.let(::parseDate) ?: migratedOn
-        val strictTime = created?.let(::parseTime)
-        val time = strictTime ?: LocalTime(0, 0)
-        val createdAt = date.atTime(time).toInstant(timeZone)
+        val at = writtenAt(note)
+        val createdAt = at.date.atTime(at.time).toInstant(timeZone)
         val updatedAt = note.modifyDate?.let(::parseDateTime)?.toInstant(timeZone) ?: createdAt
-        val loose = created?.let(::looseLegacyDate)
         val contents = note.contents.orEmpty()
         return MappedEntry(
             entry =
                 Entry(
                     id = newId(),
-                    date = date,
-                    time = time,
+                    date = at.date,
+                    time = at.time,
                     bodyHtml = legacyToHtml(contents),
                     plainText = contents,
                     mood = moodOf(note.mood),
@@ -61,11 +59,26 @@ class LegacyEntryMapper(private val migratedOn: LocalDate, private val timeZone:
                     createdAt = createdAt,
                     updatedAt = updatedAt,
                     legacyId = note.id.toInt(),
-                    legacyCreateDate = created,
+                    legacyCreateDate = note.createDate,
                     legacyLocation = legacyLocationOf(note.locationX, note.locationY)
                 ),
-            dateUnparsed = strictDate == null || strictTime == null,
-            dateDiffers = loose != null && loose != date
+            dateUnparsed = at.unparsed,
+            dateDiffers = at.differs
+        )
+    }
+
+    /** 날짜와 시각만 읽음. 편수를 셀 때 본문까지 바꾸지 않게 따로 둠 */
+    internal fun writtenAt(note: LegacyNote): LegacyWrittenAt {
+        val created = note.createDate
+        val strictDate = created?.let(::parseDate)
+        val date = strictDate ?: note.modifyDate?.let(::parseDate) ?: migratedOn
+        val strictTime = created?.let(::parseTime)
+        val loose = created?.let(::looseLegacyDate)
+        return LegacyWrittenAt(
+            date = date,
+            time = strictTime ?: LocalTime(0, 0),
+            unparsed = strictDate == null || strictTime == null,
+            differs = loose != null && loose != date
         )
     }
 

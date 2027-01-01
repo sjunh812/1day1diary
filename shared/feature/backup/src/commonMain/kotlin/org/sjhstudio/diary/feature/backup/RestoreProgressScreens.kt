@@ -60,6 +60,7 @@ import org.sjhstudio.diary.core.ui.workContinuesInBackground
 import org.sjhstudio.diary.feature.backup.resources.Res
 import org.sjhstudio.diary.feature.backup.resources.restore_contact
 import org.sjhstudio.diary.feature.backup.resources.restore_done_added
+import org.sjhstudio.diary.feature.backup.resources.restore_done_also_updated
 import org.sjhstudio.diary.feature.backup.resources.restore_done_body
 import org.sjhstudio.diary.feature.backup.resources.restore_done_nothing
 import org.sjhstudio.diary.feature.backup.resources.restore_done_photos
@@ -292,9 +293,18 @@ internal fun resultTitle(result: RestoreResult): String = when {
 
 @Composable
 internal fun resultBody(result: RestoreResult): String {
-    val kept = stringResource(if (result.replaced) Res.string.restore_replaced_body else Res.string.restore_done_body)
-    if (!result.receivedAllPhotos) return kept
-    return "${pluralStringResource(Res.plurals.restore_done_photos, result.photosRestored, result.photosRestored.grouped())} $kept"
+    val updated = result.entriesUpdated
+    val photos = result.photosRestored
+    return listOfNotNull(
+        // 제목은 추가한 편수만 알림
+        if (!result.replaced && result.entriesAdded > 0 && updated > 0) {
+            pluralStringResource(Res.plurals.restore_done_also_updated, updated, updated.grouped())
+        } else {
+            null
+        },
+        if (result.receivedAllPhotos) pluralStringResource(Res.plurals.restore_done_photos, photos, photos.grouped()) else null,
+        stringResource(if (result.replaced) Res.string.restore_replaced_body else Res.string.restore_done_body)
+    ).joinToString(" ")
 }
 
 @Composable

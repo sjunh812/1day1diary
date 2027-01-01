@@ -150,6 +150,7 @@
     <plurals name="restore_done_trash"><item quantity="one">%1$s entrée restaurée dans la corbeille</item><item quantity="other">%1$s entrées restaurées dans la corbeille</item></plurals>
     <plurals name="restore_to_trash"><item quantity="one">%1$s entrée sera restaurée dans la corbeille.</item><item quantity="other">%1$s entrées seront restaurées dans la corbeille.</item></plurals>
     <plurals name="restore_done_updated"><item quantity="one">%1$s entrée mise à jour</item><item quantity="other">%1$s entrées mises à jour</item></plurals>
+    <plurals name="restore_done_also_updated"><item quantity="one">%1$s entrée a aussi été mise à jour avec la version plus récente de la sauvegarde.</item><item quantity="other">%1$s entrées ont aussi été mises à jour avec la version plus récente de la sauvegarde.</item></plurals>
     <plurals name="restore_done_photos"><item quantity="one">La photo est revenue aussi.</item><item quantity="other">Les %1$s photos sont revenues aussi.</item></plurals>
     <plurals name="restore_note_both"><item quantity="one">%1$s entrée gardée en deux versions</item><item quantity="other">%1$s entrées gardées en deux versions</item></plurals>
     <plurals name="restore_note_original"><item quantity="one">%1$s photo sur l’appareil d’origine</item><item quantity="other">%1$s photos sur l’appareil d’origine</item></plurals>
@@ -195,7 +196,6 @@
     <string name="backup_folder_ok">OK</string>
     <string name="rollback_title">Remplacé par cette sauvegarde</string>
     <string name="rollback_until">Vous pouvez annuler jusqu’au %1$s.</string>
-    <string name="rollback_tomorrow">Vous pouvez annuler jusqu’à demain.</string>
     <string name="rollback_action">Annuler</string>
     <string name="rollback_waiting_title">Annulation en attente</string>
     <string name="rollback_waiting_body">Le remplacement sera annulé à la fin de la restauration.</string>
@@ -207,6 +207,7 @@
     <string name="rollback_ask_body">Vos entrées précédentes (%1$s) reviendront.</string>
     <string name="rollback_ask_after">Vos entrées précédentes (%1$s) reviendront. Les entrées écrites depuis (%2$s) resteront.</string>
     <plurals name="restore_replace_body"><item quantity="one">%1$s entrée de cet appareil sera remplacée par cette sauvegarde. Vous pouvez annuler pendant 7 jours.</item><item quantity="other">%1$s entrées de cet appareil seront remplacées par cette sauvegarde. Vous pouvez annuler pendant 7 jours.</item></plurals>
+    <string name="restore_replace_earlier">La copie d’avant votre dernier remplacement sera supprimée et vous ne pourrez plus y revenir.</string>
     <string name="file_top">Sauvegarder dans un fichier</string>
     <string name="file_row_body">Gardez tout dans un seul fichier, sans Drive.</string>
     <string name="file_title">Enregistrer votre journal dans un fichier</string>

@@ -30,6 +30,7 @@
     <string name="detail_photo_page">%1$d / %2$d</string>
     <string name="detail_photo_label">Foto %1$d de %2$d</string>
     <string name="detail_missing_photo">Foto não encontrada</string>
+    <string name="detail_unreadable_photo">Não foi possível abrir a foto</string>
     <string name="home_search">Buscar</string>
     <string name="detail_kept_both_title">Mantida em duas versões</string>
     <string name="detail_kept_both_body">As duas versões são diferentes. Se você mantiver só esta, a outra vai para a lixeira.</string>

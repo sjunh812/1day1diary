@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -162,6 +163,7 @@ internal class WriteTools(
             stringResource(Res.string.write_format_color),
             style.color.takeOrElse { theme.textPrimary },
             modifier = slot,
+            state = colors().inkName(style.color)?.let { stringResource(it) },
             onClick = {
                 openPalette(PaletteKind.Ink)
             }
@@ -173,6 +175,7 @@ internal class WriteTools(
             tint(marked),
             modifier = slot,
             active = marked,
+            state = colors().markName(style.background)?.let { stringResource(it) },
             onClick = {
                 openPalette(PaletteKind.Mark)
             }
@@ -303,6 +306,10 @@ internal fun RichTextState.toggleList() {
     }
 }
 
+private fun EditorColors.inkName(color: Color): StringResource? = ink.entries.find { it.value == color }?.key?.label()
+
+private fun EditorColors.markName(color: Color): StringResource? = mark.entries.find { it.value == color }?.key?.label()
+
 internal fun InkColor.label(): StringResource = when (this) {
     InkColor.GRAY -> Res.string.write_color_gray
     InkColor.RED -> Res.string.write_color_red
@@ -361,7 +368,8 @@ internal fun ToolButton(
     tint: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    active: Boolean? = null
+    active: Boolean? = null,
+    state: String? = null
 ) {
     val theme = DiaryTheme.colors
     val interaction = remember { MutableInteractionSource() }
@@ -371,7 +379,9 @@ internal fun ToolButton(
             .diaryPress(interaction, theme.textPrimary, DiaryShapes.full)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             // 켜고 끄는 도구만 화면 읽기에 켜짐 상태를 알림
-            .then(if (active != null) Modifier.semantics { selected = active } else Modifier),
+            .then(if (active != null) Modifier.semantics { selected = active } else Modifier)
+            // 지금 고른 색 이름. 색은 눈으로만 보임
+            .then(if (state != null) Modifier.semantics { stateDescription = state } else Modifier),
         contentAlignment = Alignment.Center
     ) {
         // 켜진 도구는 색만이 아니라 바탕으로도 알림

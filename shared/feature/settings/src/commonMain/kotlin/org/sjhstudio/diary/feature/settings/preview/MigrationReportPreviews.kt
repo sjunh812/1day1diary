@@ -36,6 +36,12 @@ private fun MigrationReportDark() = DiaryTheme(darkTheme = true) {
     MigrationReportScreen(sample, onBack = {}, onExportOriginal = {}, onContact = {})
 }
 
+@Preview(name = "기록 이전 결과 · 확인하지 못함", locale = "ko", widthDp = 390, heightDp = 844)
+@Composable
+private fun MigrationReportUnsure() = DiaryTheme(darkTheme = false) {
+    MigrationReportScreen(sample.copy(unsure = true), onBack = {}, onExportOriginal = {}, onContact = {})
+}
+
 @Preview(name = "기록 이전 결과 · 영어", locale = "en", widthDp = 390, heightDp = 844)
 @Composable
 private fun MigrationReportEnglish() = DiaryTheme(darkTheme = false) {

@@ -5,11 +5,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.sjhstudio.diary.core.model.EntryRow
 import org.sjhstudio.diary.core.ui.resources.Res
 import org.sjhstudio.diary.core.ui.resources.entry_favorite
 import org.sjhstudio.diary.core.ui.resources.entry_kept_both
+import org.sjhstudio.diary.core.ui.resources.entry_photos
 
 /**
  * 목록의 일기 하나를 화면 읽기에 한 글로 알림. 피드, 카드, 격자, 휴지통이 같이 씀
@@ -31,8 +33,13 @@ fun Modifier.entryReadout(
         row.placeName,
         if (row.keptBoth) stringResource(Res.string.entry_kept_both) else null,
         if (row.isFavorite) stringResource(Res.string.entry_favorite) else null,
+        row.photos.size.takeIf { it > 0 }?.let { photoCount(it) },
         row.preview.ifBlank { null },
         note
     ).joinToString(", ")
     return clearAndSetSemantics { text = AnnotatedString(readout) }
 }
+
+/** "사진 2장" */
+@Composable
+fun photoCount(count: Int): String = pluralStringResource(Res.plurals.entry_photos, count, count.grouped())

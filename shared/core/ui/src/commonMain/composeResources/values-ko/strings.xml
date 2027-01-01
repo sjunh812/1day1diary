@@ -24,6 +24,7 @@
     <string name="weather_snow">눈</string>
     <string name="entry_kept_both">두 버전</string>
     <string name="entry_favorite">즐겨찾기</string>
+    <plurals name="entry_photos"><item quantity="other">사진 %1$s장</item></plurals>
     <string name="tip_close">닫기</string>
     <string name="checklist_check">%1$s 체크하기</string>
     <string name="checklist_uncheck">%1$s 체크 해제</string>
@@ -77,7 +78,7 @@
     <string name="range_end">종료일</string>
     <string name="range_pick">날짜 선택</string>
     <string name="range_done">완료</string>
-    <string name="share_failed">이미지를 만들지 못했어요. 다시 눌러주세요.</string>
+    <string name="share_failed">이미지를 공유하지 못했어요. 다시 눌러주세요.</string>
     <string name="share_reward_title">짧은 광고를 보고 공유할까요?</string>
     <string name="share_reward_body">광고가 끝나면 공유 창이 바로 열려요.</string>
     <string name="share_reward_cancel">취소</string>

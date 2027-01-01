@@ -1,6 +1,5 @@
 package org.sjhstudio.diary.core.migration
 
-import okio.ByteString.Companion.encodeUtf8
 import okio.FileSystem
 import okio.Path
 import org.sjhstudio.diary.core.database.DiaryDatabase
@@ -11,25 +10,9 @@ import org.sjhstudio.diary.core.model.MediaStatus
  * 같은 일기에 빠진 사진만 기존 순서 뒤에 추가. 일기 합치기 트랜잭션 안에서 호출
  * 파일이 없는 옛 사진은 경로로 대조하고, 사본을 찾으면 원래 자리에 복구
  */
-class LegacyPhotoMerge(private val db: DiaryDatabase, private val now: Long, private val fileSystem: FileSystem, workDir: Path) {
-    private val aliases = workDir / "legacy-photo-aliases"
-
-    /** 경로 원문을 남기지 않고, 같은 일기에서 파일 내용을 대조한 적이 있는 경로만 기록 */
-    private fun alias(entryId: String, path: String) = aliases / "$entryId\u0000$path".encodeUtf8().sha256().hex()
-
-    private fun knownHash(entryId: String, path: String): String? {
-        val file = alias(entryId, path)
-        return if (fileSystem.exists(file)) fileSystem.read(file) { readUtf8() } else null
-    }
-
-    private fun remember(entryId: String, path: String, hash: String) {
-        if (knownHash(entryId, path) == hash) return
-        fileSystem.createDirectories(aliases)
-        val target = alias(entryId, path)
-        val temp = aliases / "${target.name}.tmp"
-        fileSystem.write(temp) { writeUtf8(hash) }
-        fileSystem.atomicMove(temp, target)
-    }
+class LegacyPhotoMerge(private val db: DiaryDatabase, private val now: Long, fileSystem: FileSystem, workDir: Path) {
+    /** 같은 일기에서 파일 내용을 대조한 적이 있는 경로 */
+    private val aliases = PhotoAliases(fileSystem, workDir)
 
     suspend fun merge(entryId: String, incoming: List<MediaEntity>): List<MediaEntity> {
         if (incoming.isEmpty()) return emptyList()
@@ -53,7 +36,7 @@ class LegacyPhotoMerge(private val db: DiaryDatabase, private val now: Long, pri
 
     private suspend fun mergeAlias(entryId: String, rows: MutableList<MediaEntity>, path: String?, same: MediaEntity): Boolean {
         if (path == null || same.legacyPath == path) return false
-        remember(entryId, path, requireNotNull(same.sha256))
+        aliases.remember(entryId, path, requireNotNull(same.sha256))
         return removeMissing(rows, path)
     }
 
@@ -64,7 +47,7 @@ class LegacyPhotoMerge(private val db: DiaryDatabase, private val now: Long, pri
         return if (existing != null || photo.sha256 != null) {
             existing
         } else {
-            knownHash(entryId, path)?.let { known ->
+            aliases.hashOf(entryId, path)?.let { known ->
                 rows.firstOrNull { it.sha256 == known && it.status == MediaStatus.NORMAL.id }
             }
         }

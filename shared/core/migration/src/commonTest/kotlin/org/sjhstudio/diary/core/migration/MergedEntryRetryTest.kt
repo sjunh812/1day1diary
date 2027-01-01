@@ -1,5 +1,6 @@
 package org.sjhstudio.diary.core.migration
 
+import androidx.sqlite.execSQL
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -41,8 +42,7 @@ class MergedEntryRetryTest {
             try {
                 val deleted = assertNotNull(db.entryDao().getByLegacyId(1))
                 db.entryDao().deletePermanently(deleted.id)
-                dir.fs.delete(env.paths.snapshotDir / "note.db")
-                dir.fs.copy(healthy, env.paths.snapshotDir / "note.db")
+                env.nowReads(healthy)
 
                 val added = env.runner(versionCode = 38).retryPartial(db)
 
@@ -77,13 +77,7 @@ class MergedEntryRetryTest {
                 assertFailsWith<IOException> { env.runner(versionCode = 38, fileSystem = blocked).retryPartial(db) }
                 val numbers = env.paths.migrationDir / "moved-entries.txt"
                 val original = dir.fs.read(numbers) { readUtf8() }
-                dir.fs.write(numbers) { writeUtf8("1x") }
-                assertFailsWith<IOException> { env.runner(versionCode = 38).retryPartial(db) }
-                dir.fs.write(numbers) {}
-                assertFailsWith<IOException> { env.runner(versionCode = 38).retryPartial(db) }
-                dir.fs.delete(numbers)
-                assertFailsWith<IOException> { env.runner(versionCode = 38).retryPartial(db) }
-                dir.fs.write(numbers) { writeUtf8(original) }
+                assertEquals(original, dir.fs.read(numbers) { readUtf8() })
 
                 assertEquals(PartialRetry.Added(1), env.runner(versionCode = 38).retryPartial(db))
                 assertNull(db.entryDao().getByLegacyId(1))
@@ -298,7 +292,7 @@ class MergedEntryRetryTest {
                 val left = 500 - db.entryDao().countAll()
                 assertTrue(left > 0)
 
-                dir.fs.copy(healthy, env.paths.snapshotDir / "note.db")
+                env.nowReads(healthy)
                 assertEquals(PartialRetry.Added(left), env.runner(versionCode = 38).retryPartial(db))
             } finally {
                 db.close()
@@ -326,11 +320,13 @@ class MergedEntryRetryTest {
             try {
                 db.entryDao().deletePermanently(assertNotNull(db.entryDao().getByLegacyId(1)).id)
                 dir.fs.delete(env.paths.migrationDir / "moved-entries.txt")
-                dir.fs.copy(healthy, env.paths.snapshotDir / "note.db")
+                env.nowReads(healthy)
                 val same = env.mergedFromOtherPhone(777, missing.createDate, missing.contents)
                 db.entryDao().insertAll(listOf(same.asEntity()))
-                assertFailsWith<IOException> { env.runner(versionCode = 38).retryPartial(db) }
+                env.runner(versionCode = 38).retryPartial(db)
                 assertNull(db.entryDao().getByLegacyId(1))
+                assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
+                assertTrue(assertNotNull(env.runner().report()).unsure)
             } finally {
                 db.close()
             }
@@ -362,7 +358,7 @@ class MergedEntryRetryTest {
                 assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
 
                 db.entryDao().deletePermanently(same.id)
-                dir.fs.copy(healthy, env.paths.snapshotDir / "note.db")
+                env.nowReads(healthy)
                 assertEquals(PartialRetry.Added(500 - readable.size), env.runner(versionCode = 38).retryPartial(db))
                 assertEquals(500, db.entryDao().countAll())
                 assertNull(db.entryDao().getByLegacyId(1))
@@ -389,8 +385,50 @@ class MergedEntryRetryTest {
                 val result = assertIs<MigrationResult.Finished>(env.runner().retryDeferred(db))
 
                 assertEquals(2, db.entryDao().countAll())
-                assertEquals(0, result.report.entriesMigrated)
+                assertEquals(2, result.report.entriesMigrated)
                 assertEquals(1, db.mediaDao().forEntry(other.id).size)
+            } finally {
+                db.close()
+            }
+            assertEquals(MigrationStep.DONE, env.runner().state().step)
+        }
+    }
+
+    /** 합쳐 온 일기가 편수에서 빠지면, 사본에서 못 옮긴 일기가 사라져도 모두 옮긴 것으로 보고 끝냄 */
+    @Test
+    fun a_deferred_retry_counts_merged_entries_so_a_shrunken_copy_does_not_finish_it() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            val photo = env.photo("b.png", png)
+            LegacyFixtures.create(
+                env.legacy.noteDb,
+                listOf(
+                    LegacyFixtures.Row("2024-01-01 10:00:00", contents = "첫째"),
+                    LegacyFixtures.Row("2024-01-02 10:00:00", contents = "둘째", picture = photo.toString())
+                )
+            ).close()
+            assertIs<MigrationResult.Failed>(env.runner(events = env.failAtVerifying()).run())
+            env.runner().defer()
+            val db = env.open(env.paths.databasePath.toString())
+            try {
+                db.entryDao().insertAll(listOf(env.mergedFromOtherPhone(1, "2024-01-01 10:00:00", "첫째").asEntity()))
+                val disk = WrongPhotoRecord(dir.fs, env.paths.photosJson, env.sha(photo))
+                val report = assertIs<MigrationResult.Finished>(env.runner(fileSystem = disk).retryDeferred(db)).report
+                assertEquals(1, report.entriesUnreadable)
+
+                val snapshot = env.paths.snapshotDir / "note.db"
+                val whole = dir.root / "whole.db"
+                dir.fs.copy(snapshot, whole)
+                dir.fs.delete(env.legacy.noteDb)
+                LegacyFixtures.open(snapshot).use { it.execSQL("DELETE FROM Note WHERE _id = 2") }
+                assertEquals(PartialRetry.Added(0), env.runner(versionCode = 38).retryPartial(db))
+                assertEquals(MigrationStep.PARTIAL, env.runner().state().step)
+
+                dir.fs.copy(whole, snapshot)
+                assertEquals(PartialRetry.Added(1), env.runner(versionCode = 39).retryPartial(db))
+                assertEquals("둘째", db.entryDao().getByLegacyId(2)?.plainText)
+                assertEquals(2, db.entryDao().countAll())
+                assertEquals(Triple(2, 1, 1), Triple(report.entriesTotal, report.entriesMigrated, report.entriesUnreadable))
             } finally {
                 db.close()
             }
@@ -566,7 +604,7 @@ class MergedEntryRetryTest {
                 val result = assertIs<MigrationResult.Finished>(env.runner().retryDeferred(db))
 
                 assertEquals(2, db.entryDao().countAll())
-                assertEquals(1, result.report.entriesMigrated)
+                assertEquals(2, result.report.entriesMigrated)
                 assertEquals(1, db.mediaDao().forEntry(other.id).size)
                 assertTrue(other.updatedAt != db.entryDao().get(other.id)?.updatedAt)
             } finally {

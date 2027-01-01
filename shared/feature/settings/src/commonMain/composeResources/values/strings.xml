@@ -9,7 +9,7 @@
     <string name="migration_report_photos">Photos transferred</string>
     <string name="migration_report_missing_photos">Photos not found</string>
     <string name="migration_report_date_fixed">Entries with corrected dates</string>
-    <string name="migration_report_unreadable">Entries that couldn't be read</string>
+    <string name="migration_report_unreadable">Entries not transferred</string>
     <plurals name="migration_report_entry_count">
         <item quantity="one">%1$s entry</item>
         <item quantity="other">%1$s entries</item>
@@ -19,9 +19,10 @@
         <item quantity="other">%1$s photos</item>
     </plurals>
     <plurals name="migration_report_notice">
-        <item quantity="one">Part of the previous version's file is damaged, so %1$s entry couldn't be read. The app will try again after its next update. Your original diary is untouched.</item>
-        <item quantity="other">Part of the previous version's file is damaged, so %1$s entries couldn't be read. The app will try again after its next update. Your original diary is untouched.</item>
+        <item quantity="one">%1$s entry couldn't be transferred. The app will try again after its next update. Your original diary is untouched.</item>
+        <item quantity="other">%1$s entries couldn't be transferred. The app will try again after its next update. Your original diary is untouched.</item>
     </plurals>
+    <string name="migration_report_unsure">We couldn't confirm that all of your previous entries were transferred. The app will check again after its next update.</string>
     <string name="migration_report_export">Export original files</string>
     <string name="migration_report_contact">Contact us</string>
 
@@ -215,6 +216,9 @@
     <string name="theme_custom_apply">Use this color</string>
     <string name="theme_custom_cancel">Cancel</string>
     <string name="theme_custom_pad">Saturation and brightness</string>
+    <string name="theme_custom_pad_state">Saturation %1$s%, brightness %2$s%</string>
+    <string name="theme_custom_brighter">Brighter</string>
+    <string name="theme_custom_darker">Darker</string>
     <string name="theme_custom_hue">Hue</string>
     <string name="theme_custom_hex">Color code</string>
     <string name="plus_badge">Plus</string>

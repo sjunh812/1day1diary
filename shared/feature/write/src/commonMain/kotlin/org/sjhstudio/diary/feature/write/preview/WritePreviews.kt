@@ -180,13 +180,20 @@ private fun PermissionTipOff() = PermissionTip(canAsk = false)
 
 @Composable
 private fun ResumeSample(dark: Boolean, failed: WriteFailure? = null) {
-    val offer = ResumeOffer(DraftKey.New(), LocalDate(2026, 11, 3), LocalTime(21, 30), "퇴근길에 한강까지 걸었다.", failed)
+    val offer = ResumeOffer(DraftKey.New(), LocalDate(2026, 11, 3), LocalTime(21, 30), "퇴근길에 한강까지 걸었다.", failed = failed)
     DiaryTheme(darkTheme = dark) { ResumeSheet(offer, onContinue = {}, onFresh = {}, onDiscard = {}, onDismiss = {}) }
 }
 
 @Preview(name = "쓰던 일기 시트 · 라이트", locale = "ko")
 @Composable
 private fun ResumeSheetPreview() = ResumeSample(dark = false)
+
+@Preview(name = "쓰던 일기 시트 · 글 없이 사진과 기분만", locale = "ko")
+@Composable
+private fun ResumeSheetNoTextPreview() {
+    val offer = ResumeOffer(DraftKey.New(), LocalDate(2026, 11, 3), LocalTime(21, 30), "", Mood.GOOD, photos = 2)
+    DiaryTheme(darkTheme = false) { ResumeSheet(offer, onContinue = {}, onFresh = {}, onDiscard = {}, onDismiss = {}) }
+}
 
 @Preview(name = "쓰던 일기 시트 · 불러오지 못함", locale = "ko")
 @Composable

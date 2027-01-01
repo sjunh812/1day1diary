@@ -30,7 +30,11 @@
 
     <string name="migration_partial_title">只轉移了部分日記</string>
     <plurals name="migration_partial_body">
-        <item quantity="other">已轉移%1$s篇日記，但原始檔案損壞，有%2$s篇無法讀取。App 會在下次更新後再試一次。原本的日記會完整保留。</item>
+        <item quantity="other">已轉移%1$s篇日記，另有%2$s篇無法轉移。App 會在下次更新後再試一次。原本的日記會完整保留。</item>
+    </plurals>
+    <string name="migration_unsure_title">無法確認是否已全部轉移</string>
+    <plurals name="migration_unsure_body">
+        <item quantity="other">已轉移%1$s篇日記。App 會在下次更新後再確認一次。</item>
     </plurals>
     <string name="migration_partial_footnote">之後也能在「設定 > 轉移結果」再次查看。</string>
     <string name="migration_export_original">匯出原始檔案</string>

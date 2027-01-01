@@ -150,6 +150,7 @@
     <plurals name="restore_done_trash"><item quantity="one">%1$s entrada restaurada na lixeira</item><item quantity="other">%1$s entradas restauradas na lixeira</item></plurals>
     <plurals name="restore_to_trash"><item quantity="one">%1$s entrada será restaurada na lixeira.</item><item quantity="other">%1$s entradas serão restauradas na lixeira.</item></plurals>
     <plurals name="restore_done_updated"><item quantity="one">%1$s entrada atualizada</item><item quantity="other">%1$s entradas atualizadas</item></plurals>
+    <plurals name="restore_done_also_updated"><item quantity="one">%1$s entrada também foi atualizada com a versão mais recente do backup.</item><item quantity="other">%1$s entradas também foram atualizadas com a versão mais recente do backup.</item></plurals>
     <plurals name="restore_done_photos"><item quantity="one">A foto também voltou.</item><item quantity="other">As %1$s fotos também voltaram.</item></plurals>
     <plurals name="restore_note_both"><item quantity="one">%1$s entrada mantida nas duas versões</item><item quantity="other">%1$s entradas mantidas nas duas versões</item></plurals>
     <plurals name="restore_note_original"><item quantity="one">%1$s foto no dispositivo original</item><item quantity="other">%1$s fotos no dispositivo original</item></plurals>
@@ -195,7 +196,6 @@
     <string name="backup_folder_ok">OK</string>
     <string name="rollback_title">Substituído por este backup</string>
     <string name="rollback_until">Você pode desfazer até %1$s.</string>
-    <string name="rollback_tomorrow">Você pode desfazer até amanhã.</string>
     <string name="rollback_action">Desfazer</string>
     <string name="rollback_waiting_title">Aguardando para desfazer</string>
     <string name="rollback_waiting_body">Vamos desfazer a substituição quando a restauração terminar.</string>
@@ -207,6 +207,7 @@
     <string name="rollback_ask_body">Suas entradas anteriores (%1$s) vão voltar.</string>
     <string name="rollback_ask_after">Suas entradas anteriores (%1$s) vão voltar. As entradas escritas desde então (%2$s) continuam.</string>
     <plurals name="restore_replace_body"><item quantity="one">%1$s entrada deste dispositivo será substituída por este backup. Você pode desfazer por 7 dias.</item><item quantity="other">%1$s entradas deste dispositivo serão substituídas por este backup. Você pode desfazer por 7 dias.</item></plurals>
+    <string name="restore_replace_earlier">A cópia de antes da sua última substituição será excluída, e não será mais possível voltar a ela.</string>
     <string name="file_top">Backup em arquivo</string>
     <string name="file_row_body">Guarde tudo em um arquivo, sem o Drive.</string>
     <string name="file_title">Salve seu diário em um arquivo</string>

@@ -13,14 +13,11 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
-import okio.Buffer
 import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.IOException
 import okio.Path
 import okio.Sink
-import okio.Source
-import okio.buffer
 import okio.use
 import org.sjhstudio.diary.core.database.DiaryDatabase
 import org.sjhstudio.diary.core.model.MigrationStep
@@ -244,16 +241,6 @@ class RetryInterruptTest {
             } finally {
                 db.close()
             }
-        }
-    }
-
-    /** 사진 목록([list])에서 [sha]를 늘 다르게 읽어, 그 사진이 든 일기가 검증에서 빠지는 저장소 */
-    private class WrongPhotoRecord(real: FileSystem, private val list: Path, private val sha: String) : ForwardingFileSystem(real) {
-        override fun source(file: Path): Source {
-            val source = super.source(file)
-            if (file != list) return source
-            val text = source.buffer().use { it.readUtf8() }
-            return Buffer().writeUtf8(text.replace(sha, "0".repeat(sha.length)))
         }
     }
 

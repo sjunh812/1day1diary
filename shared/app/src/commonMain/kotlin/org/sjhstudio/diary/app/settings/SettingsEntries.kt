@@ -134,7 +134,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     entry<SettingsKey>(metadata = SettingsListPane + tabRoot(SettingsKey)) {
         SettingsPage(push, open, opened)
     }
-    backupEntries(push, pop, home)
+    backupEntries(push, pop, home, open)
     entry<TrashKey>(metadata = SettingsDetailPane) { TrashRoute(onBack = pop) }
     fullScreenEntry<PlusKey> { key ->
         PlusRoute(onClose = pop, from = key.from, appVersion = koinInject<BackupAppInfo>().versionName)
@@ -227,7 +227,7 @@ private fun SettingsPage(push: (NavKey) -> Unit, open: (NavKey) -> Unit, opened:
     }
 }
 
-private fun EntryProviderScope<NavKey>.backupEntries(push: (NavKey) -> Unit, pop: () -> Unit, home: () -> Unit) {
+private fun EntryProviderScope<NavKey>.backupEntries(push: (NavKey) -> Unit, pop: () -> Unit, home: () -> Unit, open: (NavKey) -> Unit) {
     entry<BackupSettingsKey>(metadata = SettingsDetailPane) {
         Column(Modifier.fillMaxSize()) {
             BackupSettingsRoute(
@@ -251,7 +251,13 @@ private fun EntryProviderScope<NavKey>.backupEntries(push: (NavKey) -> Unit, pop
             push(RestoreProgressKey)
         })
     }
-    entry<RestoreProgressKey> { RestoreProgressRoute(onHome = home, onLock = { push(LockSettingsKey) }, onPickOther = pop) }
+    entry<RestoreProgressKey> {
+        RestoreProgressRoute(onHome = home, onLock = { push(LockSettingsKey) }, onPickOther = {
+            // 결과 토스트에서 열었으면 뒤가 백업 화면이 아님. 드라이브와 파일을 모두 고를 수 있는 화면으로
+            pop()
+            open(BackupSettingsKey)
+        })
+    }
 }
 
 @Composable

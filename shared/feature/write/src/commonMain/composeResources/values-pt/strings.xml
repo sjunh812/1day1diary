@@ -57,6 +57,7 @@
     <string name="write_new_entry">Nova entrada</string>
     <string name="write_resume_title">Você tem uma entrada não terminada</string>
     <string name="write_resume_body">Você estava escrevendo isto em %1$s às %2$s.</string>
+    <string name="write_resume_mood">Humor: %1$s</string>
     <string name="write_resume_continue">Continuar escrevendo</string>
     <string name="write_discard">Descartar esta entrada</string>
     <string name="write_discard_title">Descartar esta entrada?</string>

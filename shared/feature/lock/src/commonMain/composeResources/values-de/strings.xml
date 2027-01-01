@@ -30,7 +30,7 @@
     <string name="forgot_confirm">Bestätigen</string>
     <string name="forgot_prompt_title">Neuen Code festlegen</string>
     <string name="forgot_no_device_lock_title">Dein Gerät hat keine Displaysperre</string>
-    <string name="forgot_no_device_lock_body">Ohne Displaysperre kannst du keinen neuen Code festlegen. Wenn du ein Backup hast, installiere die App neu und stelle dein Tagebuch daraus wieder her.</string>
+    <string name="forgot_no_device_lock_body">Ohne Displaysperre kannst du keinen neuen Code festlegen. Wenn du ein Backup hast, installiere die App neu und stelle dein Tagebuch daraus wieder her. Wenn du die App löschst, gehen Einträge und Fotos ohne Backup verloren.</string>
     <string name="lock_turned_off">Dein Gerät hat keine Displaysperre, deshalb ist die Tagebuchsperre jetzt aus. Lege in den Einstellungen einen neuen Code fest.</string>
 
     <!-- Lock settings (L4) -->

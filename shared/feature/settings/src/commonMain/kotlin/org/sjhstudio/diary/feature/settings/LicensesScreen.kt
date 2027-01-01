@@ -1,9 +1,11 @@
 package org.sjhstudio.diary.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,8 +20,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -28,6 +30,8 @@ import org.sjhstudio.diary.core.designsystem.component.DiaryPageEdge
 import org.sjhstudio.diary.core.designsystem.component.DiaryPageScaffold
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsHeader
 import org.sjhstudio.diary.core.designsystem.component.DiarySettingsRow
+import org.sjhstudio.diary.core.designsystem.component.DiaryToastHost
+import org.sjhstudio.diary.core.designsystem.component.DiaryToastState
 import org.sjhstudio.diary.core.designsystem.component.DiaryTopBar
 import org.sjhstudio.diary.core.designsystem.component.PhraseText
 import org.sjhstudio.diary.core.designsystem.component.diaryPageContentPadding
@@ -37,8 +41,9 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.DiaryWriteSize
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.DiaryFont
-import org.sjhstudio.diary.core.model.quietly
 import org.sjhstudio.diary.core.ui.loadFailedRetryLabel
+import org.sjhstudio.diary.core.ui.rememberOpenWebLink
+import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.settings.resources.Res
 import org.sjhstudio.diary.feature.settings.resources.licenses_group_data
 import org.sjhstudio.diary.feature.settings.resources.licenses_group_fonts
@@ -64,7 +69,8 @@ fun LicensesScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     failed: Boolean = false,
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    onWeatherSource: () -> Unit = {}
 ) {
     DiaryPageScaffold(bar = {
         DiaryTopBar(title = stringResource(Res.string.settings_licenses), onBack = onBack)
@@ -78,11 +84,10 @@ fun LicensesScreen(
         ) {
             // 날씨 자동 입력의 출처 표기(CC BY 4.0)
             item(key = "data") {
-                val uri = LocalUriHandler.current
                 DiarySettingsHeader(stringResource(Res.string.licenses_group_data))
                 DiarySettingsRow(
                     stringResource(Res.string.licenses_weather_source),
-                    onClick = { quietly { uri.openUri(MET_LICENSE_URL) } },
+                    onClick = onWeatherSource,
                     description = stringResource(Res.string.licenses_weather_license)
                 )
             }
@@ -165,11 +170,28 @@ fun LicenseTextScreen(
  * 앱 틀은 이것만 부름
  */
 @Composable
-fun LicensesRoute(onFont: (DiaryFont) -> Unit, onLibrary: (String) -> Unit, onBack: () -> Unit) {
+fun LicensesRoute(onFont: (DiaryFont) -> Unit, onLibrary: (String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel = koinViewModel<LicensesViewModel>()
     val libraries by viewModel.libraries.collectAsStateWithLifecycle()
     val failed by viewModel.failed.collectAsStateWithLifecycle()
-    LicensesScreen(libraries, onFont = onFont, onLibrary = onLibrary, onBack = onBack, failed = failed, onRetry = viewModel::retry)
+    val toast = remember { DiaryToastState() }
+    val openWeb = rememberOpenWebLink(toast)
+    Box(modifier.fillMaxSize()) {
+        LicensesScreen(
+            libraries,
+            onFont = onFont,
+            onLibrary = onLibrary,
+            onBack = onBack,
+            failed = failed,
+            onRetry = viewModel::retry,
+            onWeatherSource = { openWeb(MET_LICENSE_URL) }
+        )
+        DiaryToastHost(
+            toast,
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = DiarySpacing.x4),
+            reduceMotion = rememberReduceMotion()
+        )
+    }
 }
 
 /**

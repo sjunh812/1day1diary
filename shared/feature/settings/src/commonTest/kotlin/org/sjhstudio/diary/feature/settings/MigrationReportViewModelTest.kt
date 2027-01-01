@@ -92,11 +92,27 @@ class MigrationReportViewModelTest {
         assertEquals(LocalDate(2026, 11, 1), vm.state.value.migratedOn)
     }
 
+    /** 결과 파일을 잃었거나 못 옮긴 일기가 있는지 모르면, 빈 화면 대신 확인하지 못했다고 알림 */
     @Test
-    fun missing_report_leaves_the_screen_empty() = runTest(dispatcher) {
-        val vm = MigrationReportViewModel(migration(MigrationStep.PARTIAL, null), TimeZone.UTC, dispatcher)
-        show(vm)
-        assertNull(vm.state.value.report)
+    fun an_unconfirmed_migration_says_so() = runTest(dispatcher) {
+        fun screen(result: MigrationReport?) = MigrationReportViewModel(migration(MigrationStep.PARTIAL, result), TimeZone.UTC, dispatcher)
+        val lost = screen(null)
+        show(lost)
+        assertNull(lost.state.value.report)
+        assertTrue(lost.state.value.unsure)
+
+        val unknown = screen(report.copy(entriesUnreadable = 0))
+        show(unknown)
+        assertTrue(unknown.state.value.unsure)
+
+        // 지난 결과에 못 옮긴 편수가 남아 있어도 이번에 확인하지 못했으면 마찬가지
+        val stale = screen(report.copy(unsure = true))
+        show(stale)
+        assertTrue(stale.state.value.unsure)
+
+        val known = screen(report)
+        show(known)
+        assertFalse(known.state.value.unsure)
     }
 
     /**

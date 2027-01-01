@@ -39,6 +39,26 @@ class MigrationCommitTest {
         }
     }
 
+    /** DB를 바꾼 직후 끊기고 원본까지 사라져도 결과를 적고 마무리함 */
+    @Test
+    fun a_commit_is_finished_even_if_the_originals_are_gone() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            LegacyFixtures.create(env.legacy.noteDb, LegacyFixtures.manyRows(3)).close()
+            assertIs<MigrationResult.Finished>(env.runner().run())
+            val store = MigrationStateStore(dir.fs, env.paths.migrationDir)
+            store.writeState(store.readState().copy(step = MigrationStep.COMMITTING))
+            dir.fs.delete(env.paths.migrationDir / "report.json")
+            dir.fs.delete(env.legacy.noteDb)
+
+            assertTrue(env.runner().needsMigration())
+            val result = assertIs<MigrationResult.Finished>(env.runner().run())
+
+            assertEquals(3, result.report.entriesMigrated)
+            assertFalse(env.runner().needsMigration())
+        }
+    }
+
     /** 빈 채 열렸던 옛 DB의 WAL이 남아 있으면 새 DB 위에 다시 적용될 수 있음 */
     @Test
     fun leftover_wal_of_the_old_empty_database_is_removed_before_the_swap() = runTest {
@@ -251,6 +271,28 @@ class MigrationCommitTest {
             } finally {
                 again.close()
             }
+        }
+    }
+
+    /** 결과 파일을 잠깐 읽지 못했을 뿐이면 다시 세어 덮지 않음. 그사이 지운 일기가 못 옮긴 일기로 바뀜 */
+    @Test
+    fun a_report_that_cannot_be_read_now_is_not_counted_again() = runTest {
+        TempDir().use { dir ->
+            val env = MigrationEnv(dir)
+            LegacyFixtures.create(env.legacy.noteDb, LegacyFixtures.manyRows(3)).close()
+            assertIs<MigrationResult.Finished>(env.runner().run())
+            val store = MigrationStateStore(dir.fs, env.paths.migrationDir)
+            val report = assertNotNull(store.readReport())
+            store.writeState(store.readState().copy(step = MigrationStep.COMMITTING))
+            val db = env.open(env.paths.databasePath.toString())
+            db.entryDao().deletePermanently(assertNotNull(db.entryDao().getByLegacyId(1)).id)
+            db.close()
+
+            env.runner(fileSystem = env.unreadable(env.paths.migrationDir / "report.json")).run()
+            assertEquals(report, store.readReport())
+
+            assertEquals(report, assertIs<MigrationResult.Finished>(env.runner().run()).report)
+            assertEquals(MigrationStep.DONE, env.runner().state().step)
         }
     }
 }

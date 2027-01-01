@@ -95,6 +95,8 @@ import org.sjhstudio.diary.core.ui.DiaryMoodGrid
 import org.sjhstudio.diary.core.ui.DiaryWeatherGrid
 import org.sjhstudio.diary.core.ui.MonthSaver
 import org.sjhstudio.diary.core.ui.diaryLastMonth
+import org.sjhstudio.diary.core.ui.moodName
+import org.sjhstudio.diary.core.ui.photoCount
 import org.sjhstudio.diary.core.ui.rememberDiaryDateFormat
 import org.sjhstudio.diary.core.ui.rememberDiaryMonthPicker
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
@@ -121,6 +123,7 @@ import org.sjhstudio.diary.feature.write.resources.write_place_recent
 import org.sjhstudio.diary.feature.write.resources.write_place_settings
 import org.sjhstudio.diary.feature.write.resources.write_resume_body
 import org.sjhstudio.diary.feature.write.resources.write_resume_continue
+import org.sjhstudio.diary.feature.write.resources.write_resume_mood
 import org.sjhstudio.diary.feature.write.resources.write_resume_title
 import org.sjhstudio.diary.feature.write.resources.write_time
 import org.sjhstudio.diary.feature.write.resources.write_weather_body
@@ -460,11 +463,10 @@ internal fun ResumeSheet(offer: ResumeOffer, onContinue: () -> Unit, onFresh: ()
         }
     ) {
         val colors = DiaryTheme.colors
-        // 기분이나 사진만 남긴 글은 미리 보여 줄 글자가 없음
-        if (offer.preview.isNotBlank()) {
+        val preview = offer.summary()
+        if (preview.isNotBlank()) {
             BasicText(
-                // 목록 앞뒤에 생기는 빈 줄은 미리보기에서 줄여 세 줄 안에 글이 더 보이게 함
-                Checklist.forPreview(offer.preview).withPlainBoxes(),
+                preview,
                 modifier = Modifier.fillMaxWidth().clip(DiaryShapes.r12).background(colors.sheetPanel).padding(DiarySpacing.x4),
                 style = DiaryTheme.typography.body.copy(color = colors.textPrimary),
                 maxLines = 3,
@@ -475,6 +477,19 @@ internal fun ResumeSheet(offer: ResumeOffer, onContinue: () -> Unit, onFresh: ()
             PhraseText(stringResource(it.message), style = DiaryTheme.typography.body.copy(color = colors.danger))
         }
     }
+}
+
+/** 쓴 글이 없으면 남긴 기분과 사진 수 */
+@Composable
+private fun ResumeOffer.summary(): String {
+    // 목록 앞뒤에 생기는 빈 줄은 미리보기에서 줄여 세 줄 안에 글이 더 보이게 함
+    if (preview.isNotBlank()) return Checklist.forPreview(preview).withPlainBoxes()
+    return listOfNotNull(
+        mood?.let {
+            stringResource(Res.string.write_resume_mood, moodName(it))
+        },
+        photos.takeIf { it > 0 }?.let { photoCount(it) }
+    ).joinToString(" · ")
 }
 
 private const val CALENDAR_TIME_ROWS = 3

@@ -20,10 +20,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -195,16 +197,24 @@ internal fun WidgetGuideSheet(style: HomeScreenStyle, onDismiss: () -> Unit) = D
 ) {
     val colors = DiaryTheme.colors
     val typography = DiaryTheme.typography
+    // 설명이 여러 줄이어도 번호를 첫 줄 가운데에 맞춤
+    val offset = (DiaryWidgetSize.step - with(LocalDensity.current) { typography.body.lineHeight.toDp() }) / 2
     Column(Modifier.padding(top = DiarySpacing.x3), verticalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
         style.steps().forEachIndexed { index, step ->
-            Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(DiarySpacing.x3)) {
                 Box(
-                    Modifier.size(DiaryWidgetSize.step).background(colors.sunken, DiaryShapes.full),
+                    Modifier.padding(
+                        top = (-offset).coerceAtLeast(Dp.Hairline)
+                    ).size(DiaryWidgetSize.step).background(colors.sunken, DiaryShapes.full),
                     contentAlignment = Alignment.Center
                 ) {
                     BasicText((index + 1).toString(), style = typography.captionStrong.copy(color = colors.textSecondary))
                 }
-                PhraseText(stringResource(step), style = typography.body.copy(color = colors.textPrimary))
+                PhraseText(
+                    stringResource(step),
+                    style = typography.body.copy(color = colors.textPrimary),
+                    modifier = Modifier.padding(vertical = offset.coerceAtLeast(Dp.Hairline))
+                )
             }
         }
     }

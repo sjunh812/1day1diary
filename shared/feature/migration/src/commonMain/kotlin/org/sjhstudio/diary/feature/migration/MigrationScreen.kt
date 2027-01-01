@@ -84,6 +84,8 @@ import org.sjhstudio.diary.feature.migration.resources.migration_progress_title
 import org.sjhstudio.diary.feature.migration.resources.migration_retry
 import org.sjhstudio.diary.feature.migration.resources.migration_skip
 import org.sjhstudio.diary.feature.migration.resources.migration_start
+import org.sjhstudio.diary.feature.migration.resources.migration_unsure_body
+import org.sjhstudio.diary.feature.migration.resources.migration_unsure_title
 import org.sjhstudio.diary.feature.migration.resources.migration_view_legacy
 
 /**
@@ -188,13 +190,21 @@ private fun ResultContent(state: MigrationUiState.Result, onStart: () -> Unit, o
     Frame(
         icon = if (partial) DiaryIcons.Info else DiaryIcons.CircleCheck,
         title =
-            if (partial) {
+            if (report.unsure) {
+                stringResource(Res.string.migration_unsure_title)
+            } else if (partial) {
                 stringResource(Res.string.migration_partial_title)
             } else {
                 pluralStringResource(Res.plurals.migration_done_title, report.entriesMigrated, report.entriesMigrated.grouped())
             },
         body =
-            if (partial) {
+            if (report.unsure) {
+                pluralStringResource(
+                    Res.plurals.migration_unsure_body,
+                    report.entriesMigrated,
+                    emphasis(report.entriesMigrated.grouped())
+                ).withEmphasis(numberEmphasis())
+            } else if (partial) {
                 pluralStringResource(
                     Res.plurals.migration_partial_body,
                     report.entriesMigrated,

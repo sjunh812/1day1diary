@@ -149,6 +149,7 @@
     <plurals name="restore_done_trash"><item quantity="other">已將%1$s篇日記還原到垃圾桶</item></plurals>
     <plurals name="restore_to_trash"><item quantity="other">%1$s篇日記會還原到垃圾桶。</item></plurals>
     <plurals name="restore_done_updated"><item quantity="other">已更新%1$s篇日記</item></plurals>
+    <plurals name="restore_done_also_updated"><item quantity="other">另有%1$s篇日記已更新為備份中較新的內容。</item></plurals>
     <plurals name="restore_done_photos"><item quantity="other">%1$s張照片也都回來了。</item></plurals>
     <plurals name="restore_note_both"><item quantity="other">%1$s篇日記保留了兩個版本</item></plurals>
     <plurals name="restore_note_original"><item quantity="other">%1$s張照片在原本的裝置上</item></plurals>
@@ -194,7 +195,6 @@
     <string name="backup_folder_ok">確定</string>
     <string name="rollback_title">已用這份備份取代</string>
     <string name="rollback_until">%1$s前都可以復原。</string>
-    <string name="rollback_tomorrow">明天前都可以復原。</string>
     <string name="rollback_action">復原</string>
     <string name="rollback_waiting_title">等待復原中</string>
     <string name="rollback_waiting_body">還原完成後會復原取代前的內容。</string>
@@ -206,6 +206,7 @@
     <string name="rollback_ask_body">取代前的%1$s篇日記會回來。</string>
     <string name="rollback_ask_after">取代前的%1$s篇日記會回來，取代後寫的%2$s篇日記會保留。</string>
     <plurals name="restore_replace_body"><item quantity="other">這部裝置上的%1$s篇日記會被這份備份取代。7天內可以復原。</item></plurals>
+    <string name="restore_replace_earlier">上次取代前的記錄會被刪除，之後無法再復原。</string>
     <string name="file_top">備份到檔案</string>
     <string name="file_row_body">不用雲端硬碟，把全部內容存成一個檔案。</string>
     <string name="file_title">將日記存成一個檔案</string>

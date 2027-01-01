@@ -64,7 +64,7 @@
     <!-- 복원(B2~B6) -->
     <string name="restore_row">Google ドライブから復元</string>
     <string name="restore_row_body">別のデバイスや以前のアプリのバックアップを統合します。</string>
-    <string name="restore_keep_note">復元しても、このデバイスの日記はそのまま残ります。</string>
+    <string name="restore_keep_note">復元しても、このデバイスの日記は削除されません。</string>
     <string name="restore_device_group">%1$s・%2$s</string>
     <string name="restore_device_unknown">名前のないデバイス</string>
     <string name="restore_platform_android">Android</string>
@@ -84,7 +84,7 @@
     <string name="restore_preview_top">復元</string>
     <string name="restore_preview_title">このバックアップを統合します</string>
     <string name="restore_preview_title_nothing">このバックアップの日記はすべてそろっています</string>
-    <string name="restore_preview_body">%1$s・%2$sのバックアップです。\nこのデバイスの日記はそのまま残して統合します。</string>
+    <string name="restore_preview_body">%1$s・%2$sのバックアップです。\nこのデバイスの日記と統合します。</string>
     <string name="restore_value_added">追加される日記</string>
     <string name="restore_value_updated">新しい方に更新される日記</string>
     <string name="restore_value_both">両方残す日記</string>
@@ -105,7 +105,7 @@
     <string name="restore_running_note_open">アプリを開いている間ダウンロードします。アプリを閉じると止まり、また開くと残りの写真だけダウンロードします。</string>
     <string name="restore_see_entries">先に日記を見る</string>
     <string name="restore_done_nothing">バックアップを統合しました</string>
-    <string name="restore_done_body">このデバイスの日記はそのまま残っています。</string>
+    <string name="restore_done_body">このデバイスの日記もすべて残っています。</string>
     <string name="restore_note_both_body">このデバイスとバックアップで内容が異なる日記です。一覧に印を付けました。</string>
     <string name="restore_note_original_body">まだバックアップされていない写真です。元のデバイスでもう一度バックアップするとここでも見られます。</string>
     <string name="restore_note_pending_body">次にアプリを開くと続きからダウンロードします。</string>
@@ -137,7 +137,7 @@
     <string name="restore_needs_update_body">ストアでアプリをアップデートしてから、もう一度お試しください。このデバイスの日記はそのままです。</string>
     <string name="restore_pick_other">別のバックアップを選ぶ</string>
     <string name="restore_found_title">Google ドライブにバックアップがあります</string>
-    <string name="restore_found_body">このデバイスの日記はそのまま残して統合します。</string>
+    <string name="restore_found_body">このデバイスの日記と統合します。</string>
     <string name="restore_found_later">あとで</string>
     <string name="restore_found_action">復元する</string>
     <plurals name="restore_count_entries"><item quantity="other">日記%1$s件</item></plurals>
@@ -148,6 +148,7 @@
     <plurals name="restore_done_trash"><item quantity="other">日記%1$s件をゴミ箱に復元しました</item></plurals>
     <plurals name="restore_to_trash"><item quantity="other">日記%1$s件はゴミ箱に復元されます。</item></plurals>
     <plurals name="restore_done_updated"><item quantity="other">日記を%1$s件更新しました</item></plurals>
+    <plurals name="restore_done_also_updated"><item quantity="other">日記%1$s件はバックアップの新しい内容に更新しました。</item></plurals>
     <plurals name="restore_done_photos"><item quantity="other">写真%1$s枚もすべてダウンロードしました。</item></plurals>
     <plurals name="restore_note_both"><item quantity="other">両方残した日記%1$s件</item></plurals>
     <plurals name="restore_note_original"><item quantity="other">元のデバイスにある写真%1$s枚</item></plurals>
@@ -159,7 +160,7 @@
     <string name="restore_legacy_row">以前のアプリのバックアップ・写真なし</string>
     <plurals name="restore_more_backups"><item quantity="other">以前のバックアップをあと%1$s件表示</item></plurals>
     <string name="restore_legacy_title">以前のアプリのバックアップを復元します</string>
-    <string name="restore_legacy_body">%1$sに以前のアプリが保存したバックアップです。\nこのデバイスの日記はそのまま残して統合します。</string>
+    <string name="restore_legacy_body">%1$sに以前のアプリが保存したバックアップです。\nこのデバイスの日記と統合します。</string>
     <string name="restore_legacy_no_photos">以前のバックアップに写真は含まれません</string>
     <string name="restore_legacy_no_photos_body">文章、気分、天気、場所、お気に入りを復元します。</string>
     <string name="restore_legacy_recent">その後に書いた日記は含まれていない場合があります</string>
@@ -193,7 +194,6 @@
     <string name="backup_folder_ok">OK</string>
     <string name="rollback_title">このバックアップに置き換えました</string>
     <string name="rollback_until">%1$sまで元に戻せます。</string>
-    <string name="rollback_tomorrow">明日まで元に戻せます。</string>
     <string name="rollback_action">元に戻す</string>
     <string name="rollback_waiting_title">元に戻すのを待っています</string>
     <string name="rollback_waiting_body">復元が終わると置き換える前に戻します。</string>
@@ -205,6 +205,7 @@
     <string name="rollback_ask_body">置き換える前の日記%1$s件が戻ります。</string>
     <string name="rollback_ask_after">置き換える前の日記%1$s件が戻ります。置き換えた後に書いた日記%2$s件はそのまま残ります。</string>
     <plurals name="restore_replace_body"><item quantity="other">このデバイスの日記%1$s件がこのバックアップに置き換わります。7日間は元に戻せます。</item></plurals>
+    <string name="restore_replace_earlier">前回置き換える前の記録は削除され、元に戻せなくなります。</string>
     <string name="file_top">ファイルにバックアップ</string>
     <string name="file_row_body">ドライブなしでファイル1つに保存します。</string>
     <string name="file_title">日記を1つのファイルにします</string>

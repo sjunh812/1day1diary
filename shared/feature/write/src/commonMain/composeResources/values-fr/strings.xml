@@ -57,6 +57,7 @@
     <string name="write_new_entry">Nouvelle entrée</string>
     <string name="write_resume_title">Vous avez une entrée inachevée</string>
     <string name="write_resume_body">Vous l’écriviez le %1$s à %2$s.</string>
+    <string name="write_resume_mood">Humeur : %1$s</string>
     <string name="write_resume_continue">Continuer</string>
     <string name="write_discard">Supprimer ce brouillon</string>
     <string name="write_discard_title">Supprimer ce brouillon ?</string>

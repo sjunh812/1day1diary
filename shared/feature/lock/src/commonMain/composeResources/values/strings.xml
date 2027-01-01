@@ -30,7 +30,7 @@
     <string name="forgot_confirm">Confirm</string>
     <string name="forgot_prompt_title">Set a new passcode</string>
     <string name="forgot_no_device_lock_title">Your device has no screen lock</string>
-    <string name="forgot_no_device_lock_body">Without a screen lock, you can't set a new passcode. If you have a backup, reinstall the app and restore your diary from it.</string>
+    <string name="forgot_no_device_lock_body">Without a screen lock, you can't set a new passcode. If you have a backup, reinstall the app and restore your diary from it. If you delete the app, entries and photos that aren't backed up are gone.</string>
     <string name="lock_turned_off">Your device has no screen lock, so the diary lock is now off. Set a new passcode in Settings.</string>
 
     <!-- Lock settings (L4) -->

@@ -47,7 +47,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -79,6 +78,7 @@ import org.sjhstudio.diary.core.model.EntryPhoto
 import org.sjhstudio.diary.core.ui.DiaryRichText
 import org.sjhstudio.diary.core.ui.LoadFailed
 import org.sjhstudio.diary.core.ui.MoodFace
+import org.sjhstudio.diary.core.ui.StoredPhoto
 import org.sjhstudio.diary.core.ui.WeatherIcon
 import org.sjhstudio.diary.core.ui.diaryBodyTextStyle
 import org.sjhstudio.diary.core.ui.moodName
@@ -103,6 +103,7 @@ import org.sjhstudio.diary.feature.home.resources.detail_more
 import org.sjhstudio.diary.feature.home.resources.detail_share
 import org.sjhstudio.diary.feature.home.resources.detail_trash
 import org.sjhstudio.diary.feature.home.resources.detail_unfavorite
+import org.sjhstudio.diary.feature.home.resources.detail_unreadable_photo
 
 /**
  * 일기 상세(Figma "일기 상세 (S3)")
@@ -475,10 +476,19 @@ private fun Cell(photos: List<EntryPhoto>, index: Int, onPhoto: (Int) -> Unit, m
             .clickable(interactionSource = interaction, indication = null, role = Role.Image, onClick = { onPhoto(index) }),
         contentAlignment = Alignment.Center
     ) {
-        if (photo.path == null) {
+        val path = photo.path
+        if (path == null) {
             DiaryIcon(if (photo.pending) DiaryIcons.Image else DiaryIcons.ImageOff, label, tint = colors.textTertiary)
         } else {
-            AsyncImage(model = photo.path, contentDescription = label, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            StoredPhoto(
+                path,
+                label,
+                ContentScale.Crop,
+                Modifier.fillMaxSize(),
+                unreadableText = stringResource(Res.string.detail_unreadable_photo)
+            ) {
+                DiaryIcon(DiaryIcons.ImageOff, contentDescription = null, tint = colors.textTertiary)
+            }
         }
     }
 }

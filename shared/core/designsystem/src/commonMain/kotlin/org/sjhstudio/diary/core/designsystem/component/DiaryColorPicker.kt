@@ -50,8 +50,10 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -74,14 +76,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
  * 색상은 따로 들고 있어 회색 쪽으로 끌어도 색상을 잃지 않음
  */
 @Composable
-fun DiaryColorPicker(
-    initial: Int,
-    onChange: (Int?) -> Unit,
-    padLabel: String,
-    hueLabel: String,
-    hexLabel: String,
-    modifier: Modifier = Modifier
-) {
+fun DiaryColorPicker(initial: Int, onChange: (Int?) -> Unit, labels: DiaryColorPickerLabels, modifier: Modifier = Modifier) {
     val start = remember(initial) { rgbToHsv(initial) }
     var hue by rememberSaveable(initial) { mutableFloatStateOf(start[0]) }
     var saturation by rememberSaveable(initial) { mutableFloatStateOf(start[1]) }
@@ -110,10 +105,10 @@ fun DiaryColorPicker(
     }
     val colors = DiaryTheme.colors
     Column(modifier.fillMaxWidth()) {
-        SaturationPad(hue, saturation, value, padLabel, onPick = { s, v -> picked(hue, s, v) })
+        SaturationPad(hue, saturation, value, labels, onPick = { s, v -> picked(hue, s, v) })
         // 누르는 곳은 48이고 그 남는 위아래만큼 줄여 띠와 판·칸 사이는 그대로 12
         Box(Modifier.padding(top = DiarySpacing.x3 - BAR_SLACK)) {
-            HueBar(hue, hueLabel, onPick = { picked(it, saturation, value) })
+            HueBar(hue, labels.hue, onPick = { picked(it, saturation, value) })
         }
         PasteMenu { menu ->
             BasicTextField(
@@ -129,7 +124,7 @@ fun DiaryColorPicker(
                         .fillMaxWidth()
                         .clip(DiaryShapes.r12)
                         .background(colors.sheetPanel)
-                        .fieldName(hexLabel) { hex.text.isEmpty() }
+                        .fieldName(labels.hex) { hex.text.isEmpty() }
                         .then(menu),
                 // 고른 색은 판을 덮지 않는 이 칸 앞에도 늘 보임
                 decorator = { field ->
@@ -154,15 +149,16 @@ fun DiaryColorPicker(
 }
 
 /**
- * 채도(가로)와 밝기(세로). 스크린 리더에서는 채도를 조절
+ * 채도(가로)와 밝기(세로). 스크린 리더에서는 값을 올리고 내려 채도를, 동작 메뉴로 밝기를 바꿈
  */
 @Composable
-private fun SaturationPad(hue: Float, saturation: Float, value: Float, label: String, onPick: (Float, Float) -> Unit) {
+private fun SaturationPad(hue: Float, saturation: Float, value: Float, labels: DiaryColorPickerLabels, onPick: (Float, Float) -> Unit) {
     // 손짓 감지는 한 번 걸어 두므로 늘 마지막 콜백을 부름
     val pickLatest by rememberUpdatedState(onPick)
     val inset = with(LocalDensity.current) { KNOB.toPx() / 2 }
     val pure = Color(hsvToRgb(hue, 1f, 1f).toLong() or OPAQUE)
     val current = Color(hsvToRgb(hue, saturation, value).toLong() or OPAQUE)
+    val state = labels.padState((saturation * PERCENT).roundToInt().toString(), (value * PERCENT).roundToInt().toString())
     fun pick(at: Offset, size: IntSize) = pickLatest(
         colorFraction(at.x, size.width.toFloat(), inset),
         1f - colorFraction(at.y, size.height.toFloat(), inset)
@@ -173,12 +169,18 @@ private fun SaturationPad(hue: Float, saturation: Float, value: Float, label: St
             .fillMaxWidth()
             .height(PAD_HEIGHT)
             .semantics {
-                contentDescription = label
-                stateDescription = "${(saturation * PERCENT).roundToInt()}%, ${(value * PERCENT).roundToInt()}%"
+                contentDescription = labels.pad
+                stateDescription = state
                 progressBarRangeInfo = ProgressBarRangeInfo(saturation, 0f..1f, steps = STEPS)
                 setProgress { target ->
                     onPick(target.coerceIn(0f, 1f), value)
                     true
+                }
+                customActions = listOf(labels.brighter to BRIGHTNESS_STEP, labels.darker to -BRIGHTNESS_STEP).map { (label, step) ->
+                    CustomAccessibilityAction(label) {
+                        onPick(saturation, (value + step).coerceIn(0f, 1f))
+                        true
+                    }
                 }
             }.pointerInput(inset) {
                 detectTapGestures { pick(it, size) }
@@ -319,4 +321,7 @@ private const val RGB = 0xFFFFFF
 private const val OPAQUE = 0xFF000000
 private const val PERCENT = 100
 private const val STEPS = 0
+
+/** 밝게·어둡게 한 번에 바뀌는 밝기 */
+private const val BRIGHTNESS_STEP = 0.1f
 private val HUES = listOf(0f, 60f, 120f, 180f, 240f, 300f, 360f)

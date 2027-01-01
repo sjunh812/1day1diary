@@ -1,9 +1,33 @@
 package org.sjhstudio.diary.core.migration
 
 import okio.FileSystem
-import okio.IOException
 import okio.Path
 import org.sjhstudio.diary.core.model.quietly
+
+/**
+ * 옛 일기 번호를 옮겼는지에 따라 나눔
+ * [confirmed]는 일기 DB에 들어간 것을 확인한 번호
+ * [doubtful]은 확인하지 못한 번호. 지운 일기인지 못 옮긴 일기인지 모르거나, 온전하지 않은 사본에서 읽음. 다시 옮기지 않지만 옮겼다고 하지도 않음
+ * [again]은 [doubtful] 가운데 글이 달라 이번에 원본을 한 편 더 넣을 번호. 넣기 전까지는 확인하지 못한 번호로 적음
+ */
+internal data class MovedList(val confirmed: Set<Int>, val doubtful: Set<Int> = emptySet(), val again: Set<Int> = emptySet()) {
+    /** 이번에 다시 옮기지 않을 번호 */
+    val settled: Set<Int> = confirmed + (doubtful - again)
+
+    /** [whole]이 아닌 사본의 일기는 마지막 글이 아닐 수 있어, 온전한 사본을 얻으면 다시 대조 */
+    fun with(arrived: Set<Int>, whole: Boolean) = if (whole) {
+        MovedList(confirmed + arrived, doubtful - arrived, again - arrived)
+    } else {
+        copy(doubtful = doubtful + (arrived - confirmed), again = again - arrived)
+    }
+}
+
+/**
+ * 파일에 적힌 그대로의 번호
+ * [complete]는 일기를 넣은 뒤 번호 전체를 적은 파일인지. 2.8.0까지의 파일이거나 파일이 없거나 깨졌으면 false
+ * [checked]는 확인하지 못한 번호를 [doubtful]로 가려 적은 파일인지
+ */
+internal class RecordedNumbers(val numbers: Set<Int>, val doubtful: Set<Int>, val complete: Boolean, val checked: Boolean)
 
 /**
  * 일기 DB에 들어간 옛 일기 번호
@@ -20,28 +44,40 @@ internal class MovedNumbers(private val fileSystem: FileSystem, private val dire
     /** 2.8.0까지 쓰던 파일. DB를 바꾸기 전에 적어, 들어가지 않은 번호가 섞였을 수 있음 */
     private val unsure = directory / "moved-numbers.txt"
 
-    /** 이 버전이 적은 번호가 있는지. 없으면 [read]에서 빠지거나 섞인 번호를 일기 DB와 대조해야 함 */
+    /** 일기를 넣은 뒤에 적은 번호가 있는지 */
     val reliable get() = fileSystem.exists(file)
-
-    /** 번호가 빠짐없이 적힌 파일인지. 차례를 적는 버전부터는 다 적은 뒤 이름을 바꿔 도중에 잘리지 않음 */
-    val complete get() = textOf(file).startsWith(TURN)
 
     /**
      * [turn]은 일기 DB의 지금 차례. 일기와 한 트랜잭션으로 바뀌어, [staged]에 적은 차례와 같으면 들어간 번호
      * 읽기 오류는 던짐. 빈 값으로 보면 삭제한 일기를 못 옮긴 일기로 알고 다시 넣음
      */
-    fun read(turn: Int): Set<Int> {
+    fun read(turn: Int): RecordedNumbers {
         val source = staged.takeIf { textOf(it).startsWith("$TURN$turn\n") } ?: listOf(file, unsure).firstOrNull(fileSystem::exists)
-        val numbers = source?.let(::textOf).orEmpty().substringAfter('\n')
-        if (numbers.isEmpty()) return emptySet()
-        return numbers.split(',').mapTo(HashSet()) { it.toIntOrNull() ?: throw IOException("이전 번호 손상") }
+        val text = source?.let(::textOf).orEmpty()
+        // 2.8.1까지는 번호 한 줄뿐. 첫 줄이 깨져도 줄 수로 구분해 아래 줄의 번호를 지킴
+        val lines = text.lines().let { if (it.size > 1) it.drop(1) else it }
+        val numbers = numbersIn(lines.firstOrNull())
+        // 끝까지 적은 파일만. 내부 시험 버전은 차례만 적고 확인하지 못한 번호를 가리지 않음
+        val doubtful = lines.takeIf { it.size == 3 && it.last().isEmpty() }?.let { numbersIn(it[1]) }
+        return RecordedNumbers(
+            numbers = numbers.orEmpty(),
+            doubtful = doubtful.orEmpty(),
+            complete = source != null && source != unsure && numbers != null,
+            checked = numbers != null && doubtful != null
+        )
+    }
+
+    /** 깨졌으면 null. 다시 읽어도 같아 번호를 잃은 것으로 봄 */
+    private fun numbersIn(line: String?): Set<Int>? {
+        val numbers = line.orEmpty().split(',').filter(String::isNotEmpty).map { it.toIntOrNull() }
+        return if (null in numbers) null else numbers.filterNotNull().toSet()
     }
 
     private fun textOf(source: Path): String = if (fileSystem.exists(source)) fileSystem.read(source) { readUtf8() } else ""
 
     /** 이미 일기 DB에 들어간 번호 전체를 적음. [turn]은 일기 DB의 지금 차례. 적지 못하면 던짐 */
-    fun record(numbers: Set<Int>, turn: Int) {
-        stage(numbers, turn)
+    fun record(moved: MovedList, turn: Int) {
+        stage(moved, turn)
         fileSystem.atomicMove(staged, file)
     }
 
@@ -51,10 +87,11 @@ internal class MovedNumbers(private val fileSystem: FileSystem, private val dire
      * [turn]은 이번에 넣고 나면 일기 DB가 갖게 될 차례. 도중에 꺼지면 실제로 들어갔는지 [read]가 이 값으로 가림
      * 새 DB를 만들어 바꿀 때는 null. 바꾸지 못하고 새로 연 빈 DB도 차례가 0이라 가릴 수 없음
      */
-    fun stage(numbers: Set<Int>, turn: Int?) {
+    fun stage(moved: MovedList, turn: Int?) {
         fileSystem.createDirectories(directory)
         try {
-            fileSystem.write(draft) { writeUtf8("$TURN${turn ?: ""}\n${numbers.joinToString(",")}") }
+            val lines = listOf("$TURN${turn ?: ""}", moved.confirmed.joinToString(","), moved.doubtful.joinToString(","), "")
+            fileSystem.write(draft) { writeUtf8(lines.joinToString("\n")) }
             fileSystem.atomicMove(draft, staged)
         } finally {
             quietly { fileSystem.delete(draft, mustExist = false) }
@@ -83,7 +120,7 @@ internal class MovedNumbers(private val fileSystem: FileSystem, private val dire
     }
 
     private companion object {
-        /** 파일 첫 줄. 2.8.1까지는 번호 한 줄뿐 */
+        /** 파일 첫 줄. 둘째 줄은 확인한 번호, 셋째 줄은 확인하지 못한 번호이고 줄바꿈으로 끝남. 2.8.1까지는 번호 한 줄뿐 */
         const val TURN = "turn="
     }
 }

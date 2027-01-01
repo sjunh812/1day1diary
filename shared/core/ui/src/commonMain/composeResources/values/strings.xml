@@ -24,6 +24,7 @@
     <string name="weather_snow">Snow</string>
     <string name="entry_kept_both">Two versions</string>
     <string name="entry_favorite">Favorite</string>
+    <plurals name="entry_photos"><item quantity="one">%1$s photo</item><item quantity="other">%1$s photos</item></plurals>
     <string name="tip_close">Close</string>
     <string name="checklist_check">Check %1$s</string>
     <string name="checklist_uncheck">Uncheck %1$s</string>
@@ -83,7 +84,7 @@
     <string name="range_end">End</string>
     <string name="range_pick">Pick a date</string>
     <string name="range_done">Done</string>
-    <string name="share_failed">Couldn't create the image. Please tap again.</string>
+    <string name="share_failed">Couldn't share the image. Please tap again.</string>
     <string name="share_reward_title">Watch a short ad to share</string>
     <string name="share_reward_body">You can share as soon as the ad ends.</string>
     <string name="share_reward_cancel">Cancel</string>

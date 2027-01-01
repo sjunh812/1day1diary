@@ -39,8 +39,13 @@
     <!-- 일부만(M2-b). 숫자 둘 가운데 옮긴 일기 수로 꼴을 고른다. -->
     <string name="migration_partial_title">Only some entries were transferred</string>
     <plurals name="migration_partial_body">
-        <item quantity="one">%1$s entry was transferred, but %2$s couldn't be read because the original file is damaged. The app will try again after its next update. Your original diary is untouched.</item>
-        <item quantity="other">%1$s entries were transferred, but %2$s couldn't be read because the original file is damaged. The app will try again after its next update. Your original diary is untouched.</item>
+        <item quantity="one">%1$s entry was transferred, but %2$s couldn't be. The app will try again after its next update. Your original diary is untouched.</item>
+        <item quantity="other">%1$s entries were transferred, but %2$s couldn't be. The app will try again after its next update. Your original diary is untouched.</item>
+    </plurals>
+    <string name="migration_unsure_title">We couldn't confirm everything was transferred</string>
+    <plurals name="migration_unsure_body">
+        <item quantity="one">%1$s entry was transferred. The app will check again after its next update.</item>
+        <item quantity="other">%1$s entries were transferred. The app will check again after its next update.</item>
     </plurals>
     <string name="migration_partial_footnote">You can see this again in Settings > Transfer results.</string>
     <string name="migration_export_original">Export original files</string>

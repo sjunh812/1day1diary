@@ -100,6 +100,7 @@ import org.sjhstudio.diary.feature.backup.resources.restore_preview_title_nothin
 import org.sjhstudio.diary.feature.backup.resources.restore_preview_top
 import org.sjhstudio.diary.feature.backup.resources.restore_replace_action
 import org.sjhstudio.diary.feature.backup.resources.restore_replace_body
+import org.sjhstudio.diary.feature.backup.resources.restore_replace_earlier
 import org.sjhstudio.diary.feature.backup.resources.restore_replace_entry
 import org.sjhstudio.diary.feature.backup.resources.restore_replace_title
 import org.sjhstudio.diary.feature.backup.resources.restore_retry
@@ -285,6 +286,7 @@ private fun problemText(state: BackupEntryState): String? = when (state) {
 fun RestorePreviewRoute(snapshotName: String, onBack: () -> Unit, onStartRestore: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel = koinViewModel<RestorePreviewViewModel>(key = snapshotName) { parametersOf(snapshotName) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val replacedBefore by viewModel.replacedBefore.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.refresh() }
     val updates = koinInject<AppUpdateRepository>()
     RestorePreviewScreen(state, {
@@ -293,7 +295,7 @@ fun RestorePreviewRoute(snapshotName: String, onBack: () -> Unit, onStartRestore
     }, viewModel::load, onBack, modifier, onReplace = {
         viewModel.replace()
         onStartRestore()
-    }, onUpdate = updates::openStorePage)
+    }, onUpdate = updates::openStorePage, replacedBefore = replacedBefore)
 }
 
 @Composable
@@ -304,7 +306,8 @@ fun RestorePreviewScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onReplace: () -> Unit = {},
-    onUpdate: () -> Unit = {}
+    onUpdate: () -> Unit = {},
+    replacedBefore: Boolean = false
 ) {
     Page(stringResource(Res.string.restore_preview_top), onBack, modifier) { top ->
         if (state !is RestorePreparation.Ready) Spacer(Modifier.height(top))
@@ -317,14 +320,21 @@ fun RestorePreviewScreen(
                 if (state.entry.platform == PLATFORM_LEGACY) {
                     LegacyPreview(state.entry, state.preview, top, onMerge)
                 } else {
-                    Preview(state.entry, state.preview, top, onMerge, onReplace)
+                    Preview(state.entry, state.preview, top, replacedBefore, onMerge, onReplace)
                 }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.Preview(entry: BackupEntry, preview: RestorePreview, top: Dp, onMerge: () -> Unit, onReplace: () -> Unit) {
+private fun ColumnScope.Preview(
+    entry: BackupEntry,
+    preview: RestorePreview,
+    top: Dp,
+    replacedBefore: Boolean,
+    onMerge: () -> Unit,
+    onReplace: () -> Unit
+) {
     val lacking = preview.bytesToDownload - preview.deviceBytesFree
     var asking by rememberSaveable { mutableStateOf(false) }
     DiaryActionScroll(
@@ -401,7 +411,11 @@ private fun ColumnScope.Preview(entry: BackupEntry, preview: RestorePreview, top
                 onReplace()
             },
             onDismiss = { asking = false },
-            message = pluralStringResource(Res.plurals.restore_replace_body, preview.entriesHere, preview.entriesHere.grouped()),
+            message =
+                listOfNotNull(
+                    pluralStringResource(Res.plurals.restore_replace_body, preview.entriesHere, preview.entriesHere.grouped()),
+                    if (replacedBefore) stringResource(Res.string.restore_replace_earlier) else null
+                ).joinToString("\n"),
             destructive = true
         )
     }

@@ -286,9 +286,7 @@ class MigrationRunnerTest {
                 // 같은 버전에서는 같은 파일을 같은 방법으로 읽어 결과가 같으므로 다시 읽지 않음
                 assertNull(env.runner().retryPartial(db))
 
-                // 새 버전이 더 잘 읽는다고 치고 사본을 멀쩡한 파일로 바꿈
-                dir.fs.delete(env.paths.snapshotDir / "note.db")
-                dir.fs.copy(healthy, env.paths.snapshotDir / "note.db")
+                env.nowReads(healthy)
                 val added = env.runner(versionCode = 38).retryPartial(db)
 
                 assertEquals(PartialRetry.Added(first.report.entriesUnreadable), added)

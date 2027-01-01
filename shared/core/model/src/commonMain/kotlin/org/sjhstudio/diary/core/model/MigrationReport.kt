@@ -19,7 +19,9 @@ data class MigrationReport(
     val thumbnailsFailed: Int,
     val settingsMigrated: List<MigratedSetting>,
     val finishedAt: Instant,
-    val outcome: MigrationOutcome
+    val outcome: MigrationOutcome,
+    /** 못 옮긴 일기가 더 있는지 확인하지 못함. 늘 [MigrationOutcome.PARTIAL] */
+    val unsure: Boolean = false
 )
 
 enum class MigrationOutcome {

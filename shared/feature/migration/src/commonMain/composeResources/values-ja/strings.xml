@@ -34,7 +34,11 @@
     <!-- 一部だけ(M2-b) -->
     <string name="migration_partial_title">一部だけ移行しました</string>
     <plurals name="migration_partial_body">
-        <item quantity="other">%1$s件を移行しましたが、%2$s件は元のファイルが壊れていて読み込めませんでした。アプリをアップデートすると、もう一度読み込みます。元の日記はそのまま残っています。</item>
+        <item quantity="other">%1$s件を移行しました。%2$s件は移行できませんでした。アプリをアップデートすると、もう一度移行を試します。元の日記はそのまま残っています。</item>
+    </plurals>
+    <string name="migration_unsure_title">すべて移行できたか確認できませんでした</string>
+    <plurals name="migration_unsure_body">
+        <item quantity="other">日記を%1$s件移行しました。アプリをアップデートすると、もう一度確認します。</item>
     </plurals>
     <string name="migration_partial_footnote">この結果は設定 > 移行結果でもう一度確認できます。</string>
     <string name="migration_export_original">元のファイルをエクスポート</string>

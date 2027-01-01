@@ -73,8 +73,8 @@ interface LegacyMediaRows {
     suspend fun legacyPaths(): List<LegacyPathRow>
 
     /** 일기에 보이는 옛 사진의 원래 경로 */
-    @Query("SELECT DISTINCT legacy_path FROM media WHERE status = 'normal' AND legacy_path IS NOT NULL")
-    suspend fun foundLegacyPaths(): List<String>
+    @Query("SELECT entry_id AS entryId, legacy_path AS path FROM media WHERE status = 'normal' AND legacy_path IS NOT NULL")
+    suspend fun foundLegacyPaths(): List<LegacyPathRow>
 
     /**
      * 다시 찾은 파일만 채움. 그사이 바뀐 사진 순서는 그대로

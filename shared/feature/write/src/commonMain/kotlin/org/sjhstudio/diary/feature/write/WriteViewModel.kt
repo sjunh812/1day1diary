@@ -211,7 +211,10 @@ class WriteViewModel(
         viewModelScope.launchSafely {
             when (target) {
                 // 쓰던 글을 읽지 못해도 저장본은 그대로 두고 빈 글로 바로 씀
-                is WriteTarget.New -> orElseOnFailure(null) { opening.openNew(target) } ?: opening.startBlankIfNotReady(target.date)
+                is WriteTarget.New -> orElseOnFailure(null) { opening.openNew(target) } ?: run {
+                    opening.startBlankIfNotReady(target.date)
+                    _failures.send(WriteFailure.CONTINUE)
+                }
 
                 // 수정할 일기를 읽지 못하면 빈 글로 덮어쓰지 않게 안내만 하고 저장 준비를 끝내지 않음
                 is WriteTarget.Edit ->
@@ -317,7 +320,17 @@ class WriteViewModel(
                 // "…에 쓰던 글"은 마지막으로 고친 때. 일기 날짜를 지난날로 바꿨어도 쓴 때를 알림
                 val edited = existing.updatedAt.toLocalDateTime(timeZone)
                 _state.update {
-                    it.blank(new.date).copy(resume = ResumeOffer(existing.key, edited.date, edited.time, toPlainText(existing.bodyHtml)))
+                    it.blank(new.date).copy(
+                        resume =
+                            ResumeOffer(
+                                key = existing.key,
+                                date = edited.date,
+                                time = edited.time,
+                                preview = toPlainText(existing.bodyHtml),
+                                mood = existing.mood,
+                                photos = existing.photos.size
+                            )
+                    )
                 }
                 return
             }

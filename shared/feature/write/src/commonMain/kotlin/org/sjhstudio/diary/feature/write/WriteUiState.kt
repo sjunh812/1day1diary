@@ -26,9 +26,18 @@ sealed interface WriteTarget {
 /**
  * "쓰던 일기가 있어요" 시트에 보일 것
  * [date]·[time]은 마지막으로 고친 때이고 일기 날짜가 아님
+ * [mood]·[photos]는 글 없이 남긴 저장본을 알아보게 함
  * [failed]는 시트에서 고른 일이 실패해 다시 보일 때의 안내. 토스트는 시트에 가림
  */
-data class ResumeOffer(val key: DraftKey, val date: LocalDate, val time: LocalTime, val preview: String, val failed: WriteFailure? = null) {
+data class ResumeOffer(
+    val key: DraftKey,
+    val date: LocalDate,
+    val time: LocalTime,
+    val preview: String,
+    val mood: Mood? = null,
+    val photos: Int = 0,
+    val failed: WriteFailure? = null
+) {
     override fun toString(): String = "ResumeOffer"
 }
 

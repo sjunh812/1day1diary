@@ -16,6 +16,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.model.EntryRow
@@ -23,6 +24,7 @@ import org.sjhstudio.diary.core.model.Mood
 import org.sjhstudio.diary.core.model.Weather
 import org.sjhstudio.diary.core.ui.resources.Res
 import org.sjhstudio.diary.core.ui.resources.entry_favorite
+import org.sjhstudio.diary.core.ui.resources.entry_photos
 
 @OptIn(ExperimentalTestApi::class)
 class EntryReadoutUiTest {
@@ -59,8 +61,8 @@ class EntryReadoutUiTest {
     }
 
     @Test
-    fun photo_cell_reads_the_diary_text() = readsEverything(day = { it.monthDay(row.date) }) { dates ->
-        Column(Modifier.clickable {}) { DiaryGridCellContent(row.copy(photos = listOf(null)), row.date, dates) }
+    fun photo_cell_reads_the_diary_text_and_photo_count() = readsEverything(day = { it.monthDay(row.date) }, photos = 2) { dates ->
+        Column(Modifier.clickable {}) { DiaryGridCellContent(row.copy(photos = listOf(null, null)), row.date, dates) }
     }
 
     // 칸에는 숫자 날짜를 써도 읽을 때는 긴 날짜
@@ -72,19 +74,21 @@ class EntryReadoutUiTest {
     /** iOS는 누르는 줄 하나에서 글과 설명을 다섯 조각까지만 읽음 */
     private fun readsEverything(
         day: (DiaryDateFormat) -> String = { it.dayWithWeekday(row.date) },
+        photos: Int = 0,
         content: @Composable (DiaryDateFormat) -> Unit
     ) = runComposeUiTest {
         var expected = emptyList<String>()
         setContent {
             DiaryTheme(darkTheme = false) {
                 val dates = rememberDiaryDateFormat()
-                expected = listOf(
+                expected = listOfNotNull(
                     day(dates),
                     moodName(Mood.GOOD),
                     dates.time(row.time),
                     weatherName(Weather.SUNNY),
                     "한강공원",
                     runBlocking { getString(Res.string.entry_favorite) },
+                    if (photos > 0) runBlocking { getPluralString(Res.plurals.entry_photos, photos, photos) } else null,
                     row.preview
                 )
                 content(dates)

@@ -91,7 +91,10 @@ data class TrashedEntry(val row: EntryRow, val deletedAt: Instant, val daysLeft:
 
 /** 한 기간의 기분 개수. 기분 없는 일기는 [noMood]로 따로 집계 */
 data class MoodCounts(val counts: Map<Mood, Int>, val noMood: Int) {
-    val total: Int get() = counts.values.sum() + noMood
+    /** 기분을 고른 일기 수. 기분 비율은 고급 통계처럼 이 수로 나눔 */
+    val picked: Int get() = counts.values.sum()
+
+    val total: Int get() = picked + noMood
 
     /** 가장 많았던 기분. 같으면 함께, 기분이 하나도 없으면 비어 있음 */
     val top: Set<Mood>

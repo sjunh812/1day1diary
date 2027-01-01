@@ -30,6 +30,7 @@
     <string name="detail_photo_page">%1$d / %2$d</string>
     <string name="detail_photo_label">第%1$d張照片，共%2$d張</string>
     <string name="detail_missing_photo">找不到照片</string>
+    <string name="detail_unreadable_photo">無法開啟照片</string>
     <string name="home_search">搜尋</string>
     <string name="detail_kept_both_title">保留了兩個版本</string>
     <string name="detail_kept_both_body">兩個版本的內容不同。如果只保留這個版本，另一個會移至垃圾桶。</string>

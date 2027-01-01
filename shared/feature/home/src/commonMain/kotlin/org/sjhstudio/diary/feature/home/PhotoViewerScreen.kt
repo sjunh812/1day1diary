@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
@@ -39,7 +40,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.annotation.ExperimentalCoilApi
-import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.compose.useExistingImageAsPlaceholder
 import coil3.request.ImageRequest
@@ -62,6 +62,7 @@ import org.sjhstudio.diary.core.designsystem.theme.DiaryTheme
 import org.sjhstudio.diary.core.designsystem.theme.LocalScreenGutter
 import org.sjhstudio.diary.core.model.EntryPhoto
 import org.sjhstudio.diary.core.ui.LoadFailed
+import org.sjhstudio.diary.core.ui.StoredPhoto
 import org.sjhstudio.diary.core.ui.rememberReduceMotion
 import org.sjhstudio.diary.feature.home.resources.Res
 import org.sjhstudio.diary.feature.home.resources.detail_elsewhere_photo
@@ -69,6 +70,7 @@ import org.sjhstudio.diary.feature.home.resources.detail_missing_photo
 import org.sjhstudio.diary.feature.home.resources.detail_photo_close
 import org.sjhstudio.diary.feature.home.resources.detail_photo_label
 import org.sjhstudio.diary.feature.home.resources.detail_photo_page
+import org.sjhstudio.diary.feature.home.resources.detail_unreadable_photo
 
 /**
  * 사진 크게 보기(Figma "S3-a · 사진 크게"). 바탕은 사진을 위해 테마와 상관없이 검정
@@ -108,7 +110,7 @@ fun PhotoViewerRoute(entryId: String, index: Int, onClose: () -> Unit, modifier:
 
                 state == EntryDetailState.Failed -> DiaryNightColors { LoadFailed(viewModel::retry) }
 
-                state != EntryDetailState.Loading -> PhotoNotice(pending = false)
+                state != EntryDetailState.Loading -> PhotoNotice(noticeText(pending = false))
             }
         }
     }
@@ -162,12 +164,12 @@ internal const val PAGE_DOTS = "page-dots"
 
 /** 보여 줄 사진이 없을 때의 한마디. [pending]이면 다른 기기에 있는 사진 */
 @Composable
-private fun PhotoNotice(pending: Boolean, modifier: Modifier = Modifier) {
+private fun PhotoNotice(text: String, modifier: Modifier = Modifier, icon: ImageVector = DiaryIcons.ImageOff) {
     val colors = DiaryTheme.colors
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(DiarySpacing.x2)) {
-        DiaryIcon(if (pending) DiaryIcons.Image else DiaryIcons.ImageOff, contentDescription = null, tint = colors.onPhotoContent)
+        DiaryIcon(icon, contentDescription = null, tint = colors.onPhotoContent)
         PhraseText(
-            noticeText(pending),
+            text,
             style = DiaryTheme.typography.body.copy(color = colors.onPhotoContent)
         )
     }
@@ -226,7 +228,7 @@ internal fun ZoomablePhoto(photo: EntryPhoto, label: String, zoom: PhotoZoom = r
         val path = photo.path
         val decodeSize = zoom.decodeSize
         if (path == null) {
-            PhotoNotice(photo.pending)
+            PhotoNotice(noticeText(photo.pending), icon = if (photo.pending) DiaryIcons.Image else DiaryIcons.ImageOff)
         } else if (decodeSize != null) {
             val context = LocalPlatformContext.current
             // 다시 푸는 동안 앞 그림을 그대로 둬 깜빡이지 않음
@@ -239,18 +241,20 @@ internal fun ZoomablePhoto(photo: EntryPhoto, label: String, zoom: PhotoZoom = r
                         .useExistingImageAsPlaceholder(true)
                         .build()
                 }
-            AsyncImage(
+            val unreadable = stringResource(Res.string.detail_unreadable_photo)
+            StoredPhoto(
+                path,
+                label,
+                ContentScale.Fit,
+                Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = zoom.scale
+                    scaleY = zoom.scale
+                    translationX = zoom.offset.x
+                    translationY = zoom.offset.y
+                },
                 model = request,
-                contentDescription = label,
-                contentScale = ContentScale.Fit,
-                modifier =
-                    Modifier.fillMaxSize().graphicsLayer {
-                        scaleX = zoom.scale
-                        scaleY = zoom.scale
-                        translationX = zoom.offset.x
-                        translationY = zoom.offset.y
-                    }
-            )
+                unreadableText = unreadable
+            ) { PhotoNotice(unreadable) }
         }
     }
 }

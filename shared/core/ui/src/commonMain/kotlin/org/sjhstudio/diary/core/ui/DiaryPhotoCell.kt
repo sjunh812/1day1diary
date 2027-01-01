@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import coil3.compose.AsyncImage
 import org.sjhstudio.diary.core.designsystem.component.DiaryIcon
 import org.sjhstudio.diary.core.designsystem.icon.DiaryIcons
 import org.sjhstudio.diary.core.designsystem.theme.DiaryIconSize
@@ -77,19 +76,22 @@ private const val MAX_TILES = 4
 @Composable
 private fun Photo(path: String?, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().background(DiaryTheme.colors.sunken), contentAlignment = Alignment.Center) {
-        if (path == EntryRow.PHOTO_PENDING) {
+        when (path) {
             // 받는 중인 사진이 잃어버린 사진처럼 보이지 않게
-            DiaryIcon(DiaryIcons.Image, contentDescription = null, tint = DiaryTheme.colors.textTertiary, size = DiaryIconSize.i20)
-        } else if (path == null) {
-            DiaryIcon(DiaryIcons.ImageOff, contentDescription = null, tint = DiaryTheme.colors.textTertiary, size = DiaryIconSize.i16)
-        } else {
+            EntryRow.PHOTO_PENDING ->
+                DiaryIcon(DiaryIcons.Image, contentDescription = null, tint = DiaryTheme.colors.textTertiary, size = DiaryIconSize.i20)
+
+            null -> NoPhoto()
+
             // 목록 칸은 원본이 아니라 썸네일을 읽음(ThumbnailFetcher)
-            AsyncImage(
-                model = Thumbnail(path),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            else ->
+                StoredPhoto(path, contentDescription = null, ContentScale.Crop, Modifier.fillMaxSize(), model = Thumbnail(path)) {
+                    NoPhoto()
+                }
         }
     }
 }
+
+@Composable
+private fun NoPhoto() =
+    DiaryIcon(DiaryIcons.ImageOff, contentDescription = null, tint = DiaryTheme.colors.textTertiary, size = DiaryIconSize.i16)

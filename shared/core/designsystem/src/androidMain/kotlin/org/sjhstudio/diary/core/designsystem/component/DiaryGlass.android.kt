@@ -1,6 +1,8 @@
 package org.sjhstudio.diary.core.designsystem.component
 
+import android.app.ActivityManager
 import android.content.ContentResolver
+import android.content.Context
 import android.database.ContentObserver
 import android.os.Build
 import android.os.Handler
@@ -22,9 +24,23 @@ import androidx.compose.ui.window.DialogWindowProvider
 /** Settings.Global의 숨은 상수. 앱에서 읽을 수 있음 */
 private const val DISABLE_WINDOW_BLURS = "disable_window_blurs"
 
-/** Android 12 이하는 흐림이 없거나 원본 글자가 비쳐 보임. 그 위는 시스템의 흐림 효과 줄이기를 따름 */
+/** 8GB로 파는 기기의 최소 메모리. Play Console의 RAM 구간과 같은 값 */
+private const val GLASS_MIN_MEMORY = 6_800L * 1024 * 1024
+
+/** Android 12 이하는 흐림이 없거나 원본 글자가 비쳐 보임. 그 위는 기기 메모리와 시스템의 흐림 효과 줄이기를 따름 */
 @Composable
-internal actual fun observeOpaqueGlass(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || observeBlursDisabled()
+internal actual fun observeOpaqueGlass(): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+    val context = LocalContext.current
+    val slow = remember(context) { context.totalMemory() < GLASS_MIN_MEMORY }
+    return slow || observeBlursDisabled()
+}
+
+private fun Context.totalMemory(): Long {
+    val memory = ActivityManager.MemoryInfo()
+    getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
+    return memory.totalMem
+}
 
 // isCrossWindowBlurEnabled는 창 흐림을 지원하지 않는 갤럭시에서 늘 false라 쓰지 않음
 @Composable
